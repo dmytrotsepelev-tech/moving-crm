@@ -815,12 +815,15 @@ Object.assign(ACT,{
  newlead:()=>{modal(`<h2>New lead</h2><div class="grid">${fld("Customer name","n_name","","text","w2")}${fld("Phone","n_phone","","tel")}${fld("Email","n_email","","email")}
    ${sel("Source","n_source","",BOOT.sources)}${sel("Assigned to","n_rep",MODE==="rest"?BOOT.me.name:"",repNames())}${fld("Move date","n_date","","date")}${sel("Move size","n_size","",plist(SET.sizes).map(a=>a[0]))}
    ${sel("Opportunity type","n_type","Local",["Local","Intrastate","Interstate"])}${sel("Service","n_service","Moving",lines(SET.service_types))}
-   ${fld("From: city","n_ocity","")}${fld("From: ZIP","n_ozip","")}${fld("To: city","n_dcity","")}${fld("To: ZIP","n_dzip","")}</div>
+   </div>
+   <h3 style="margin:12px 0 6px">Pick-up · origin</h3><div class="grid">${fld("Street address","n_oaddr","","text","w2")}${fld("City","n_ocity","")}${fld("ZIP","n_ozip","")}${sel("Property type","n_otype","",lines(SET.property_types))}${fld("Unit","n_ounit","")}${fld("Flights of stairs","n_oflights","","number")}<label class="chk" style="align-self:end"><input type="checkbox" id="n_oelev"> Elevator</label></div>
+   <h3 style="margin:12px 0 6px">Drop-off · destination</h3><div class="grid">${fld("Street address","n_daddr","","text","w2")}${fld("City","n_dcity","")}${fld("ZIP","n_dzip","")}${sel("Property type","n_dtype","",lines(SET.property_types))}${fld("Unit","n_dunit","")}${fld("Flights of stairs","n_dflights","","number")}<label class="chk" style="align-self:end"><input type="checkbox" id="n_delev"> Elevator</label></div>
    <label style="margin-top:10px">Note<textarea id="n_note" placeholder="What the customer told you"></textarea></label>
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savenewlead">Create lead</button></div>`)},
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savenewlead">Create lead</button></div>`,true)},
  savenewlead:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v};
    if(!g("n_name")&&!g("n_phone"))return toast("Enter a name or a phone number",true);
-   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),dest_city:g("n_dcity"),dest_zip:g("n_dzip")}});
+   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_address:g("n_oaddr"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),origin_type:g("n_otype"),dest_address:g("n_daddr"),dest_city:g("n_dcity"),dest_zip:g("n_dzip"),dest_type:g("n_dtype"),
+     extra:{stops:{origin:{unit:g("n_ounit"),flights:num(g("n_oflights")),elevator:$("#n_oelev").checked},dest:{unit:g("n_dunit"),flights:num(g("n_dflights")),elevator:$("#n_delev").checked}}}}});
      let B=b; if(g("n_note"))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:g("n_note")});
      closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){fail(e)}}
 });
@@ -1072,6 +1075,14 @@ function custCard(){
    <button class="btn sm" data-act="reservelink">Reserve your spot (deposit)</button>
    ${o.signed_at?`<button class="btn sm" data-act="signedview">Signed copy</button>`:""}${o.signed_at&&adm?`<button class="btn sm bad" data-act="unsign">Clear signature</button>`:""}</div></div>`;
 }
+function accessCard(){const x=((P.opp.extra||{}).stops)||{};
+  const row=(k,t)=>{const e=x[k]||{};return `<div class="kick" style="grid-column:1/-1;margin-top:4px">${t}</div><label>Flights of stairs<input type="number" min="0" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label>Long walk segments<input type="number" min="0" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label><label class="chk" style="align-self:end"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label>`};
+  return `<div class="card"><div class="ch"><h3>Stairs, elevator, long walk</h3><span class="sp"></span><span class="mut sml">changes the price right away</span></div><div class="grid">${row("origin","Pick-up · origin")}${row("dest","Drop-off · destination")}</div></div>`}
+function payCard(){const o=P.opp,paid=num(o.payments_total),adm=BOOT.me.role==="admin";
+  return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><span class="sml">Paid <b>${money(paid)}</b> · Balance <b>${money(Math.max(0,CALC.total-paid))}</b></span></div>
+   ${P.payments.map(p=>`<div class="line"><span>${esc(p.kind)}<small>${sdate(p.paid_at)} · ${esc(p.method||"")}${p.note?" · "+esc(p.note):""}</small></span><span>${money(p.amount)}${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}">remove</a>`:""}</span></div>`).join("")||'<p class="mut sml" style="margin:0 0 8px">No payments yet.</p>'}
+   <div class="grid" style="margin-top:8px">${fld("Amount $","p_amount","","number")}<label>Type<select id="p_kind"><option value="deposit">Deposit</option><option value="payment" selected>Payment</option><option value="tip">Tip</option><option value="refund">Refund (negative amount)</option></select></label><label>Method<select id="p_method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>Zelle</option><option>Check</option></select></label>${fld("Date","p_date",BOOT.today,"date")}${fld("Note","p_note","","text","w2")}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn pri sm" data-act="addpay">Add payment</button><button class="btn sm" data-act="reservelink">Reserve your spot (Stripe)</button></div></div>`}
 function tabEstimate(){
   const o=P.opp,c=CALC,T=SET.tariff,ex=o.extra||{},nt=EST.notes||{},ntab=COMP.ntab||"internal";
   const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
@@ -1091,15 +1102,18 @@ function tabEstimate(){
      <label>Round-trip miles<input type="number" step="any" data-chg="estf" data-f="rt_miles" value="${esc(EST.rt_miles??"")}"></label>
      <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${ex.confirmed==="yes"?"checked":""}> Customer confirmed</label></div></div>
    ${stopsCard()}
+   ${accessCard()}
    <div class="card"><div class="ch"><h3>Charges</h3><button class="btn soft sm" data-act="addcharge">${ic("plus")}Add charge</button></div><div id="es_charges">${chargesHtml()}</div>
     <div class="grid" style="margin-top:12px"><label>Upstairs cu ft (items carried on stairs)<input type="number" step="any" data-chg="estf" data-f="up_cuft" value="${esc(EST.up_cuft??"")}" placeholder="${c.inv.up||T.stairs_default_cuft}"></label>
      <label>Discount $<input type="number" step="any" data-chg="estf" data-f="discount" value="${esc(EST.discount??"")}"></label>
      <label class="w2">Valuation<select data-chg="estf" data-f="valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===c.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></label></div></div>
    <div class="card"><div class="ch"><h3>Job notes</h3></div><div class="subtabs" style="margin-bottom:8px">${[["internal","Internal"],["customer","Customer"],["crew","Crew notes"],["dispatcher","Dispatcher notes"]].map(t=>`<button class="${ntab===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
     <textarea data-chg="estnote" data-f="${ntab}" placeholder="${ntab==="customer"?"Shown to the customer on the estimate":"Visible to office only"}">${esc(nt[ntab]||"")}</textarea></div>
-  </div><div class="stack">${infoCard()}<div class="card" id="es_tot">${totCard()}</div><div id="es_cust" class="stack">${custCard()}${docsCard()}</div><div class="card" id="es_inv">${invCard()}</div></div></div>`;
+  </div><div class="stack">${infoCard()}<div class="card" id="es_tot">${totCard()}</div>${payCard()}<div id="es_cust" class="stack">${custCard()}${docsCard()}</div><div class="card" id="es_inv">${invCard()}</div></div></div>`;
 }
 Object.assign(CHG,{
+ acc:async el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.stops=ex.stops||{};const k=el.dataset.k;ex.stops[k]={...(ex.stops[k]||{})};ex.stops[k][el.dataset.f]=el.type==="checkbox"?el.checked:num(el.value);
+   try{setBundle(await api("save_opp",{id:P.opp.id,patch:{extra:ex}}));await saveEstimate(true);renderOpp();toast("Price updated")}catch(e){fail(e)}},
  estf:el=>{const f=el.dataset.f;let v=el.value;if(el.type==="number")v=v===""?"":num(v);EST[f]=v;if(f==="method")tabEstimate();queueSave()},
  estx:el=>{const ex={...(P.opp.extra||{})};ex[el.dataset.f]=el.type==="checkbox"?(el.checked?"yes":""):el.value;patchOpp({extra:ex},"Saved")},
  estnote:el=>{EST.notes=EST.notes||{};EST.notes[el.dataset.f]=el.value;queueSave()}
