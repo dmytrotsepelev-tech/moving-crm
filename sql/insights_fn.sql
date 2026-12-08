@@ -1,120 +1,35 @@
-create table if not exists public.ins_q (
-  q int primary key, lost_reason text, lost_at timestamptz, bad_reason text, bad_at timestamptz, cancel_reason text, cancel_at timestamptz,
-  booked_ev timestamptz, completed_ev timestamptz, closed_ev timestamptz, first_sent timestamptz, first_out timestamptz, last_comm timestamptz,
-  jobs int, job_numbers text, estimator text, coordinator text, branch text, est_cost numeric, act_cost numeric, est_hours numeric, act_hours numeric,
-  a_labor numeric, a_mat numeric, a_svc numeric, a_val numeric, a_tips numeric, a_tax numeric, a_disc numeric, a_trip numeric, a_truck numeric,
-  a_fuel numeric, a_travel numeric, a_other numeric, a_store numeric, a_wh numeric, a_ccfee numeric, wages numeric, rate numeric,
-  weight numeric, volume numeric, rt_miles numeric, crew text, trucks text, completed_at date, closed_at date, booked_at date, tbd boolean);
-alter table public.ins_q enable row level security;
-
-create or replace function public.ins_refresh() returns int language plpgsql security definer set search_path=public as $$
-declare n int;
-begin
-  truncate public.ins_jobs;
-  insert into public.ins_jobs select * from public.ins_jobs_src;
-  truncate public.ins_q;
-  insert into public.ins_q
-  with ev as (
-    select q,
-      (array_agg(reason order by at desc) filter (where to_status='lost'))[1] lost_reason, max(at) filter (where to_status='lost') lost_at,
-      (array_agg(reason order by at desc) filter (where to_status='bad lead'))[1] bad_reason, max(at) filter (where to_status='bad lead') bad_at,
-      (array_agg(reason order by at desc) filter (where to_status='cancelled'))[1] cancel_reason, max(at) filter (where to_status='cancelled') cancel_at,
-      min(at) filter (where to_status='booked') booked_ev, max(at) filter (where to_status='completed') completed_ev, max(at) filter (where to_status='closed') closed_ev
-    from public.ins_status_ev group by q),
-  ac as (
-    select quote_number q,
-      min(at) filter (where kind='email' and (body ilike '%Moving Estimate%' or (raw->>'sub') ilike '%estimate%' or subject ilike '%estimate%')) first_sent,
-      min(at) filter (where kind in ('call','text','email') and coalesce(raw->>'sub','') not ilike 'Tracked System Email%'
-                        and coalesce(raw->>'sub','') not ilike '%received%' and coalesce(raw->>'head','') not ilike 'Incoming%' and coalesce(direction,'') not ilike 'in%') first_out,
-      max(at) filter (where kind in ('call','text','email')) last_comm
-    from public.cust_sm_activity where quote_number is not null group by quote_number),
-  jb as (
-    select quote_number q, count(*) jobs, string_agg(job_number,', ' order by job_number) job_numbers,
-      max(estimator_name) estimator, max(move_coordinator_name) coordinator, max(branch_name) branch,
-      sum(total_estimated_cost) est_cost, sum(total_actual_cost) act_cost, sum(total_estimated_time_hours) est_hours, sum(actual_time_hours) act_hours,
-      sum(coalesce(actual_labor_cost,0)) a_labor, sum(coalesce(actual_materials_cost,0)) a_mat, sum(coalesce(actual_additional_services_cost,0)) a_svc,
-      sum(coalesce(actual_valuation_cost,0)) a_val, sum(coalesce(tip_amount,0)) a_tips, sum(coalesce(actual_tax_amount,0)) a_tax, sum(coalesce(actual_discount,0)) a_disc,
-      sum(coalesce(actual_trip_fees_cost,0)) a_trip, sum(coalesce(truck_fees_actual_cost,0)) a_truck, sum(coalesce(actual_fuel_surcharges_cost,0)) a_fuel,
-      sum(coalesce(travel_time_fees_actual_cost,0)) a_travel, sum(coalesce(actual_other_fees_cost,0)) a_other, sum(coalesce(actual_prepaid_storage_cost,0)) a_store,
-      sum(coalesce(actual_warehouse_handling_cost,0)) a_wh, sum(coalesce(credit_card_fees_actual_cost,0)) a_ccfee, sum(coalesce(wages,0)) wages,
-      max(coalesce(hourly_rate_billed,hourly_rate_quoted)) rate, max(weight) weight, max(volume) volume, max(round_trip_mileage) rt_miles,
-      string_agg(distinct nullif(crew_member_names,''),', ') crew, string_agg(distinct nullif(truck_names,''),', ') trucks,
-      max(completed_at_utc) completed_at, max(closed_at_utc) closed_at, max(booked_at_utc) booked_at,
-      bool_or(lower(coalesce(move_date_is_tbd,'')) in ('true','yes','1')) tbd
-    from public.ins_jobs where quote_number is not null group by quote_number),
-  qs as (select q from ev union select q from ac union select q from jb)
-  select qs.q, ev.lost_reason, ev.lost_at, ev.bad_reason, ev.bad_at, ev.cancel_reason, ev.cancel_at, ev.booked_ev, ev.completed_ev, ev.closed_ev,
-    ac.first_sent, ac.first_out, ac.last_comm,
-    jb.jobs, jb.job_numbers, jb.estimator, jb.coordinator, jb.branch, jb.est_cost, jb.act_cost, jb.est_hours, jb.act_hours,
-    jb.a_labor, jb.a_mat, jb.a_svc, jb.a_val, jb.a_tips, jb.a_tax, jb.a_disc, jb.a_trip, jb.a_truck, jb.a_fuel, jb.a_travel, jb.a_other, jb.a_store, jb.a_wh, jb.a_ccfee,
-    jb.wages, jb.rate, jb.weight, jb.volume, jb.rt_miles, jb.crew, jb.trucks, jb.completed_at, jb.closed_at, jb.booked_at, jb.tbd
-  from qs left join ev on ev.q=qs.q left join ac on ac.q=qs.q left join jb on jb.q=qs.q
-  where qs.q is not null;
-  get diagnostics n = row_count; return n;
-end $$;
-revoke all on function public.ins_refresh() from public, anon, authenticated;
-
-drop view if exists public.ins_opp cascade;
-create view public.ins_opp as
-select o.id, o.quote_number q, o.status, public.ins_status_label(o.status) status_label, o.lead_status,
-  coalesce(nullif(o.source,''),'(none)') source, coalesce(nullif(trim(o.sales_rep),''),'(unassigned)') rep,
-  o.customer_name customer, o.phone, o.email,
-  (o.created_at at time zone 'America/Los_Angeles') received_at, (o.created_at at time zone 'America/Los_Angeles')::date received,
-  o.service_date, coalesce(o.booked_at, x.booked_at, (x.booked_ev at time zone 'America/Los_Angeles')::date) booked,
-  coalesce(o.service_type,'Moving') service_type, coalesce(o.move_type,'Local') opp_type,
-  coalesce(s.data#>>'{branch,name}', x.branch, 'San Diego') branch,
-  coalesce(s.data#>>'{estimator,name}', x.estimator) estimator, coalesce(s.data#>>'{moveCoordinator,name}', x.coordinator) coordinator,
-  coalesce(o.volume, x.volume) volume, coalesce((s.data->>'weight')::numeric, x.weight, o.volume*7) weight,
-  coalesce(o.est_total, x.est_cost) est_total,
-  case when o.status in ('completed','closed') then coalesce(o.actual_total, x.act_cost, o.est_total) else coalesce(o.actual_total, x.act_cost) end invoiced,
-  coalesce(o.payments_total,0) paid,
-  coalesce(o.origin_address, concat_ws(', ',o.origin_city,o.origin_zip)) origin, o.origin_zip,
-  coalesce(o.dest_address, concat_ws(', ',o.dest_city,o.dest_zip)) dest, o.dest_zip,
-  x.rate hourly_rate, coalesce(o.est_hours, x.est_hours) est_hours, x.act_hours,
-  coalesce(least(o.sent_at, x.first_sent), o.sent_at, x.first_sent) sent_at, o.signed_at, o.follow_up_at,
-  x.lost_reason, (x.lost_at at time zone 'America/Los_Angeles')::date lost_date,
-  x.bad_reason, (x.bad_at at time zone 'America/Los_Angeles')::date bad_date,
-  coalesce(x.cancel_reason, s.data->>'cancellationReason') cancel_reason, (x.cancel_at at time zone 'America/Los_Angeles')::date cancel_date,
-  coalesce(x.completed_at,(x.completed_ev at time zone 'America/Los_Angeles')::date) completed_date,
-  coalesce(x.closed_at,(x.closed_ev at time zone 'America/Los_Angeles')::date) closed_date,
-  x.jobs, x.job_numbers, coalesce(nullif(o.crew_names,''),x.crew) crew, coalesce(nullif(o.truck_names,''),x.trucks) trucks, x.wages, coalesce(o.rt_miles,x.rt_miles) rt_miles, coalesce(x.tbd,false) tbd,
-  x.a_labor, x.a_mat, x.a_svc, x.a_val, x.a_tips, x.a_tax, x.a_disc, x.a_trip, x.a_truck, x.a_fuel, x.a_travel, x.a_other, x.a_store, x.a_wh, x.a_ccfee,
-  s.data->'payments' sm_payments, s.data->'utmFields' utm, s.data->'surveys' surveys,
-  round(extract(epoch from (x.first_out - o.created_at))/60) first_contact_mins,
-  (x.last_comm at time zone 'America/Los_Angeles') last_comm
-from public.crm_opportunities o
-left join public.ins_q x on x.q=o.quote_number
-left join public.sm_opportunities s on s.quote_number=o.quote_number;
-revoke all on public.ins_opp from anon, authenticated;
-
-create or replace function public.ins_pick(o public.ins_opp, df text) returns date language sql immutable as $$
-  select case coalesce(df,'service')
-    when 'received' then o.received when 'booked' then o.booked when 'lost' then o.lost_date
-    when 'cancel' then coalesce(o.cancel_date,o.service_date) when 'completed' then o.completed_date when 'closed' then o.closed_date
-    when 'sent' then (o.sent_at at time zone 'America/Los_Angeles')::date
-    else o.service_date end $$;
-
-select public.ins_refresh();
-
--- who did a Smart Moving activity, and what it was
 create or replace view public.ins_act as
-  select a.quote_number q, a.at, a.kind,
-    coalesce(nullif(trim(a.author),''),
-      nullif(trim(substring(a.raw->>'sub' from '^(.*?) (made a phone call|received a phone call|sent SMS|sent an? |sent email|replied)')),''),
-      nullif(trim(substring(a.raw->>'head' from '^(.*?) \d{2}/\d{2}/\d{4}')),'')) person,
-    case when a.kind='call' then
-      case when (a.raw->>'sub') ilike '%received a phone call%' or a.direction ilike 'in%' then 'in' else 'out' end
-      when a.kind in ('text','email') then case when (a.raw->>'head') ilike 'Incoming%' or a.direction ilike 'in%' or (a.raw->>'sub') ilike '%received%' then 'in' else 'out' end end dir,
-    (a.raw->>'sub') ilike '%RingCentral%' rc,
-    substring(a.raw->>'body' from 'Call Outcome: ([^\n]+)') outcome,
-    (a.raw->>'sub') ilike 'Tracked System Email%' or (a.raw->>'sub') ilike '%system%' sys,
-    coalesce(nullif(a.raw->>'sub',''), a.subject, '') || case when coalesce(a.body,a.raw->>'body','')<>'' then ' — '||left(coalesce(a.body,a.raw->>'body'),300) else '' end details
-  from public.cust_sm_activity a
-  union all
-  select o.quote_number, c.created_at, c.kind, c.created_by,
-    case when c.kind in ('call','text','email') then case when c.body ilike 'incoming%' or c.body ilike 'inbound%' then 'in' else 'out' end end,
-    false, null, false, coalesce(c.task_type||': ','')||left(coalesce(c.body,''),300)
-  from public.crm_activities c join public.crm_opportunities o on o.id=c.opp_id where coalesce(c.deleted,false)=false;
+with u as (
+  select distinct on (id) id, name from (
+    select raw->>'sentById' id, raw->>'sentByDisplayName' name from public.cust_sm_activity where kind='email' and raw ? 'sentByDisplayName' and raw->>'sentByDisplayName' is not null
+    union all
+    select raw->>'createdById', raw->>'createdByDisplayName' from public.cust_sm_activity where kind in ('call','note') and raw->>'createdByDisplayName' is not null) z
+  where id is not null order by id)
+select a.quote_number q, a.at, a.kind,
+  nullif(trim(coalesce(
+    a.raw->>'createdByDisplayName', a.raw->>'sentByDisplayName', u.name,
+    case when a.kind='text' and coalesce(a.raw->>'head','') ilike 'Incoming%' then substring(a.raw->>'sub' from 'sent SMS to (.*?) \(') end,
+    regexp_replace(coalesce(nullif(a.author,''), a.raw->>'sub', ''), ' (made a phone call|received a phone call|sent SMS|sent an? |sent email|replied).*$', ''),
+    substring(a.raw->>'head' from '^(.*?) \d{2}/\d{2}/\d{4}'))),'') person,
+  case
+    when a.raw ? 'callType' then case when a.raw->>'callType' ilike 'in%' then 'in' else 'out' end
+    when a.raw ? 'isOutbound' then case when (a.raw->>'isOutbound')::boolean then 'out' else 'in' end
+    when coalesce(a.raw->>'head','') ilike 'Incoming%' or coalesce(a.raw->>'sub','') ilike '%received a phone call%' or a.direction ilike 'in%' then 'in'
+    when a.kind in ('call','text','email') then 'out' end dir,
+  coalesce(a.raw->'ringCentralCallMetadata' is not null and a.raw->'ringCentralCallMetadata'<>'null'::jsonb, false) or coalesce(a.raw->>'sub','') ilike '%via RingCentral%' rc,
+  coalesce(a.raw->>'outcome', replace(substring(a.raw->>'body' from 'Call Outcome: ([A-Za-z ]+)'),' ','')) outcome,
+  coalesce((a.raw->>'isSystemEmail')::boolean, false) or coalesce(a.raw->>'sub','') ilike 'Tracked System Email%' sys,
+  trim(coalesce(nullif(a.raw->>'sub',''), case a.kind when 'call' then coalesce(a.raw->>'callType','')||' call '||coalesce(a.raw->>'customerName','')||' · '||coalesce(a.raw->>'outcome','')
+     when 'text' then 'SMS '||case when (a.raw->>'isOutbound')::boolean then 'to ' else 'from ' end||coalesce(a.raw->>'toName',a.raw->>'fromName','')
+     when 'email' then 'Email '||coalesce(a.raw->>'subject','')||' to '||coalesce(a.raw->>'toName','') else '' end, a.subject, '')
+   || case when coalesce(a.body,a.raw->>'message',a.raw->>'description',a.raw->>'body','')<>'' then ' — '||left(coalesce(a.body,a.raw->>'message',a.raw->>'description',a.raw->>'body'),300) else '' end) details
+from public.cust_sm_activity a left join u on u.id = a.raw->>'sentById'
+union all
+select o.quote_number, c.created_at, c.kind, c.created_by,
+  case when c.kind in ('call','text','email') then case when c.body ilike 'incoming%' or c.body ilike 'inbound%' then 'in' else 'out' end end,
+  false, null, false, coalesce(c.task_type||': ','')||left(coalesce(c.body,''),300)
+from public.crm_activities c join public.crm_opportunities o on o.id=c.opp_id where coalesce(c.deleted,false)=false;
+revoke all on public.ins_act from anon, authenticated;
 
 create or replace function public.crm_insights(action text, p jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path to 'public','extensions' as $$
@@ -478,31 +393,31 @@ begin
     if rpt='sp_act_det' then
       select jsonb_agg(jsonb_build_object('_id',o.id,'Activity Time',(a.at at time zone 'America/Los_Angeles'),'Details',
           initcap(a.kind)||coalesce(' · #'||a.q,'')||' — '||a.details) order by a.at) into res
-      from ins_act a left join crm_opportunities o on o.quote_number=a.q
-      where (a.at at time zone 'America/Los_Angeles')::date between d1 and d2 and a.kind in ('call','text','email','note','created')
-        and (nullif(p->>'person','') is null or a.person ilike (p->>'person')||'%')
-      limit 3000;
+      from (select * from ins_act a where a.at >= (d1::timestamp at time zone 'America/Los_Angeles') and a.at < ((d2+1)::timestamp at time zone 'America/Los_Angeles')
+              and a.kind in ('call','text','email','note','created')
+              and (nullif(p->>'person','') is null or a.person = (p->>'person')) order by a.at limit 3000) a
+      left join crm_opportunities o on o.quote_number=a.q;
     else
-      with a as (select * from ins_act where (at at time zone 'America/Los_Angeles')::date between d1 and d2 and person is not null),
+      with a as (select * from ins_act where at >= (d1::timestamp at time zone 'America/Los_Angeles') and at < ((d2+1)::timestamp at time zone 'America/Los_Angeles') and person is not null),
       st as (select o.rep person, count(*) filter (where e.to_status='booked') bk, count(*) filter (where e.to_status='opportunity') opp,
                     coalesce(sum(o.est_total) filter (where e.to_status='booked'),0) bk_amt
                from ins_status_ev e join ins_opp o on o.q=e.q where (e.at at time zone 'America/Los_Angeles')::date between d1 and d2 group by o.rep),
       qs as (select rep person, count(*) n from ins_opp where (sent_at at time zone 'America/Los_Angeles')::date between d1 and d2 group by rep),
       fu as (select created_by person, count(*) n from crm_activities where done and coalesce(deleted,false)=false and due_at between d1 and d2 group by created_by),
       ag as (select person, count(*) filter (where kind='email' and dir='out' and not sys) em,
-               count(*) filter (where kind='call' and dir='out') calls, count(*) filter (where kind='call' and dir='out' and not rc) manual,
-               count(*) filter (where kind='call' and dir='out' and rc) rcn, count(*) filter (where kind='call' and dir='out' and outcome ilike 'no answer%') na,
+               count(*) filter (where kind='call') calls, count(*) filter (where kind='call' and dir='out' and not rc) manual,
+               count(*) filter (where kind='call' and dir='out' and rc) rcn, count(*) filter (where kind='call' and dir='out' and outcome ilike 'noanswer%') na,
                count(*) filter (where kind='call' and dir='out' and outcome ilike 'connected%') con,
-               count(*) filter (where kind='call' and dir='out' and coalesce(outcome,'') not ilike 'no answer%' and coalesce(outcome,'') not ilike 'connected%') oth,
+               count(*) filter (where kind='call' and dir='out' and coalesce(outcome,'') not ilike 'noanswer%' and coalesce(outcome,'') not ilike 'connected%') oth,
                count(*) filter (where kind='call' and dir='in') inb, count(*) filter (where kind='text' and dir='out') tx
              from a group by person),
-      ppl as (select person from ag union select person from st union select person from qs)
+      ppl as (select person from ag where calls+tx+em>0 union select person from st union select person from qs)
       select jsonb_agg(jsonb_build_object('Sales Person',ppl.person,'# Booked',coalesce(st.bk,0),'# Quotes Sent',coalesce(qs.n,0),'# Opportunities',coalesce(st.opp,0),
         '# Emails',coalesce(ag.em,0),'# Total Calls',coalesce(ag.calls,0),'# Calls (Manual)',coalesce(ag.manual,0),'# Calls (RingCentral)',coalesce(ag.rcn,0),
         '# Calls - No Answer',coalesce(ag.na,0),'# Calls - Connected',coalesce(ag.con,0),'# Calls - Other',coalesce(ag.oth,0),'# Inbound Calls',coalesce(ag.inb,0),
         '# Texts Sent',coalesce(ag.tx,0),'# Follow-ups Completed',coalesce(fu.n,0),'# Auto Follow-ups Removed',0,'$ Booked',round(coalesce(st.bk_amt,0),2)) order by ppl.person) into res
       from ppl left join ag on ag.person=ppl.person left join st on st.person=ppl.person left join qs on qs.person=ppl.person left join fu on fu.person=ppl.person
-      where ppl.person not in ('(unassigned)');
+      where ppl.person not in ('(unassigned)','System User','API User','Note') and (f_rep is null or ppl.person=f_rep);
     end if;
 
   else
