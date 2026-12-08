@@ -581,6 +581,32 @@ window.tabAccounting=function(){
   const st=$$(".two > .stack",ob); (st[1]||ob).insertAdjacentHTML("beforeend",prof);
 };
 
+/* =====================================================================
+   FORGOT PASSWORD on the sign-in page
+   ===================================================================== */
+const backUrl=()=>location.origin+location.pathname+"?reset=1";
+function addForgot(){
+  const f=$("#lform"); if(!f||$("#l_forgot")) return;
+  f.insertAdjacentHTML("afterend",`<p style="margin:8px 0 0;text-align:center"><a href="#" id="l_forgot">Forgot password?</a></p><div id="l_fmsg"></div>`);
+  $("#l_forgot").addEventListener("click",async e=>{e.preventDefault();
+    const email=($("#l_email").value||"").trim(), box=$("#l_fmsg");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){box.innerHTML='<div class="banner bad" style="margin-top:8px">Type your email above first, then press “Forgot password?”.</div>';return}
+    try{const r=await fetch(CFG.url+"/auth/v1/recover?redirect_to="+encodeURIComponent(backUrl()),{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({email})});
+      if(!r.ok&&r.status!==429){const j=await r.json().catch(()=>({}));throw new Error(j.msg||j.error_description||"Couldn't send the email")}
+      box.innerHTML=`<div class="banner ok" style="margin-top:8px">${r.status===429?"An email was sent a moment ago. Check your inbox (and spam), or wait a minute and try again.":"If <b>"+esc(email)+"</b> is on the CRM user list, a reset link is on its way. Open it, and the CRM will ask you for a new password."}</div>`}
+    catch(err){box.innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(err.message)}</div>`}});
+}
+const origShowLogin=window.showLogin;
+window.showLogin=function(msg){origShowLogin(msg);addForgot()};
+addForgot();
+/* coming back from the reset email: signed in already, ask for the new password */
+(function waitReset(n){
+  if(!/[?&]reset=1/.test(location.search)) return;
+  if(typeof BOOT==="undefined"||!BOOT){ if(n<60) setTimeout(()=>waitReset(n+1),500); return }
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(_){}
+  if(ACT.pwmodal){ACT.pwmodal();toast("Choose your new password")}
+})(0);
+
 /* make sure an open lead re-renders with the new tabs once this file loads */
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
