@@ -179,7 +179,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 </style>
 </head>
 <body>
-<div id="root"><div class="center"><h1>Elite Moving CRM</h1><p class="mut">Connecting to your database…</p></div></div>
+<div id="root"><div class="center"><h1>Elite Furniture Moving CRM</h1><p class="mut">Connecting to your database…</p></div></div>
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <script>
@@ -924,7 +924,7 @@ function oppHead(){
   const o=P.opp,nt=nextTask(),col={lead:"var(--orange)",opportunity:"var(--accent)",booked:"var(--info)",completed:"var(--teal)",closed:"var(--teal)",lost:"var(--bad)",bad_lead:"var(--bad)",cancelled:"var(--muted)"}[o.status];
   return `<a href="#" class="kick" data-act="backsales">‹ Back to my leads</a>
   <div class="ohead"><div><h1>${who(o)} <button class="btn link sml" data-act="editcust" title="Edit customer">${ic("edit")}</button><span class="sml" style="font-weight:500"><span class="dot" style="background:${col}"></span>${esc(STAT[o.status]||o.status)}</span></h1>
-    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'<span class="mut">no phone</span>'} &nbsp; ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}</div></div><span class="sp"></span>
+    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <a class="btn sm" style="padding:2px 8px" href="rcapp://r/call?number=${encodeURIComponent("+1"+String(o.phone).replace(/\D/g,"").slice(-10))}" title="Opens the RingCentral app and dials this number">Call in RingCentral</a>`:'<span class="mut">no phone</span>'} &nbsp; ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}</div></div><span class="sp"></span>
     <div class="sml"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(nt.task_type?nt.task_type[0].toUpperCase()+nt.task_type.slice(1):"Follow up")} ${sdate(nt.due_at)}</b><div>${esc(o.sales_rep||"")}</div>`:'<span class="mut">none scheduled</span>'}</div></div>
   ${subtabs("otab",ST.otab,[["sales","Sales"],["estimate","Estimate"],["accounting","Accounting"]])}`;
 }
@@ -984,7 +984,7 @@ function tabSales(){
     ${COMP.tab==="email"?`<input id="c_subj" placeholder="Subject" style="border:0;border-bottom:1px solid var(--line);border-radius:0">`:""}
     <textarea id="c_body" placeholder="${{note:"Note",email:"Write the email, or pick a template below",call:"What was said on the call",text:"Write the text message, or pick a template below"}[COMP.tab]}"></textarea>
     <div class="cf">${COMP.tab==="call"?`<select id="c_out" style="width:auto" aria-label="Call result"><option>Spoke with customer</option><option>Left voicemail</option><option>No answer</option><option>Wrong number</option></select>`:""}
-     ${COMP.tab==="text"||COMP.tab==="email"?`<select id="c_tpl" data-chg="ctpl" style="width:auto;max-width:200px" aria-label="Template"><option value="">Template…</option>${tpls.map(t=>`<option>${esc(t.name)}</option>`).join("")}</select><button class="btn sm" data-act="ccopy">Copy</button><button class="btn sm" data-act="copen" title="${COMP.tab==="email"?"Opens your email program with this message filled in":"Opens your texting app with this message filled in (works on a phone, or a computer with a texting app)"}">${COMP.tab==="email"?"Open in email":"Open in texting app"}</button>`:""}
+     ${COMP.tab==="text"||COMP.tab==="email"?`<select id="c_tpl" data-chg="ctpl" style="width:auto;max-width:200px" aria-label="Template"><option value="">Template…</option>${tpls.map(t=>`<option>${esc(t.name)}</option>`).join("")}</select><button class="btn sm" data-act="ccopy">Copy</button><button class="btn sm" data-act="copen" title="${COMP.tab==="email"?"Opens your email program with this message filled in":"Opens your texting app with this message filled in (works on a phone, or a computer with a texting app)"}">${COMP.tab==="email"?"Open in email":"Open in texting app"}</button>${COMP.tab==="text"?`<button class="btn pri sm" data-act="smssend" title="Sends this text now through RingCentral from the main company number, and logs it here">Send text from (619) 731-0745</button>`:""}`:""}
      <label class="chk"><input type="checkbox" id="c_follow" data-chg="cfollow" ${COMP.follow?"checked":""}> Create a follow-up</label>
      ${COMP.follow?`<select id="c_ftype" style="width:auto" aria-label="Follow-up type"><option value="call">Call</option><option value="text">Text</option><option value="email">Email</option></select><input type="date" id="c_fdate" value="${addDays(BOOT.today,1)}" style="width:auto" aria-label="Follow-up date">`:""}
      <span class="sp"></span><button class="btn soft" data-act="cadd">${{note:"Add note",email:"Log email as sent",call:"Log call",text:"Log text as sent"}[COMP.tab]}</button></div>
@@ -1001,6 +1001,7 @@ Object.assign(ACT,{
  otab:el=>{ST.otab=el.dataset.t;renderOpp()},
  ctab:el=>{COMP.tab=el.dataset.t;tabSales()},
  afilter:el=>{COMP.filter=el.dataset.t;tabSales()},
+ smssend:async el=>{const o=P.opp,body=$("#c_body").value.trim();if(!o.phone)return toast("This customer has no phone number",true);if(!body)return toast("Type the text first",true);el.disabled=true;el.textContent="Sending...";try{setBundle(await api("sms_send",{opp_id:o.id,body}));renderOpp();toast("Text sent from (619) 731-0745")}catch(e){el.disabled=false;el.textContent="Send text from (619) 731-0745";fail(e)}},
  ccopy:async()=>{const t=$("#c_body");try{await navigator.clipboard.writeText(($("#c_subj")?$("#c_subj").value+"\n\n":"")+t.value);toast("Copied")}catch(_){t.focus();t.select();toast("Press Ctrl+C to copy")}},
  copen:()=>{const o=P.opp,body=$("#c_body").value,em=COMP.tab==="email";if(em&&!o.email)return toast("This customer has no email address",true);if(!em&&!o.phone)return toast("This customer has no phone number",true);
    const u=em?"mailto:"+encodeURIComponent(o.email)+"?subject="+encodeURIComponent(($("#c_subj")||{}).value||"")+"&body="+encodeURIComponent(body):"sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent(body);
