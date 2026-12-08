@@ -219,7 +219,7 @@ Object.assign(ACT,{
 /* =====================================================================
    LEAD PAGE
    ===================================================================== */
-const OTABS=[["profile","Customer Profile"],["sales","Sales"],["estimate","Estimate"],["storage","Storage"],["files","Files & Photos"],["accounting","Accounting"],["claims","Claims"]];
+const OTABS=[["profile","Customer Profile"],["sales","Sales"],["estimate","Estimate"],["storage","Storage"],["files","Files & Photos"],["accounting","Accounting"],["profit","Profitability"],["claims","Claims"]];
 const origTabSales=window.tabSales, origTabEstimate=window.tabEstimate, origTimeline=window.timeline, origInfoCard=window.infoCard, origPayCard=window.payCard;
 
 async function loadX(force){
@@ -255,8 +255,9 @@ window.oppHead=function(){
 };
 window.renderOpp=function(){
   $("#view").innerHTML=`<div class="owrap">`+oppHead()+`<div id="obody"></div></div>`;
-  ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,claims:tabClaims})[ST.otab]();
+  ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:tabProfit,claims:tabClaims})[ST.otab]();
   if(!XD()) loadX();
+  autoLegs();
 };
 ACT.backsales=()=>{go("sales")};
 
@@ -473,10 +474,7 @@ function sxEstimate(){
   const T=SET.tariff||{}, m=EST.method, tname=m==="guaranteed"?(T.name||"Guaranteed price"):m==="hourly"?"Hourly":"Flat price";
   const head=$(".ph h2",ob); if(head) head.insertAdjacentHTML("afterend",`<span class="chip" title="The tariff decides how this job is priced">${esc(tname)}</span><span class="chip gray">${esc(P.opp.move_type||"Local")}</span>`);
   const stacks=$$(".two > .stack",ob);
-  if(stacks[0]){const cards=$("#es_cards",ob); (cards||stacks[0].firstElementChild).insertAdjacentHTML("afterend",legsHtml())}
   if(stacks[1]){
-    const pay=[...stacks[1].children].find(c=>/Payments/.test(c.textContent||""));
-    (pay||stacks[1].lastElementChild).insertAdjacentHTML("afterend",payOptionsHtml());
     stacks[1].insertAdjacentHTML("beforeend",surveyCard()+boxCard()+tasksCard());
   }
 }
@@ -565,21 +563,154 @@ sxEstimate=function(){
   if(bk) bk.remove(); else if(ph){const b=$(".ph .bdg",ob); if(b) b.remove()}
   if(ph) ph.insertAdjacentHTML("beforeend",bookMenu());
   const st=$$(".two > .stack",ob); if(st[1]) st[1].insertAdjacentHTML("afterbegin",docsListCard());
+  $$(".card h3",ob).forEach(h=>{if(/Stops\s*&\s*route/i.test(h.textContent))h.textContent="Access: stairs, elevator, long walk"});
 };
 
-/* Accounting: add profitability + claims like Smart Moving */
-const origAcc=window.tabAccounting;
-window.tabAccounting=function(){
-  origAcc();
-  const ob=$("#obody"); if(!ob) return; const c=CALC,T=SET.tariff||{},xd=XD()||{},cl=((P.opp.extra||{}).claims||[]).length+((xd.claims||[]).length);
-  const bill=num(P.opp.actual_total??c.total), lead=num(xd.lead_price);
-  const prof=`<div class="card"><h3>${ic("chart")} Profitability</h3><div class="kv">
-   <span>Revenue</span><span>${money(bill)}</span><span>Crew labor (est.)</span><span>${money(c.labor)} <span class="mut sml">(${num(c.laborPct).toFixed(0)}% of moving charge, target ${esc(T.labor_target_pct||30)}%)</span></span>
-   <span>Lead cost</span><span>${lead?money(lead):"—"}</span><span>Est. profit</span><span><b style="color:${num(c.profitPct)<30?"var(--bad)":"var(--accent)"}">${money(num(c.profit)-lead)} (${num(c.profitPct).toFixed(0)}%)</b></span>
-   <span>Crew · trucks · hours</span><span>${c.men} movers · ${c.trucks} truck(s) · ~${c.hours} h</span></div></div>
-   <div class="card"><div class="ch"><h3>${ic("flag")} Claims</h3><span class="sp"></span><button class="btn sm" data-act="otab" data-t="claims">Open claims</button></div><p class="sml" style="margin:0">${cl?cl+" claim(s) on this job":"No claims on this job."}</p></div>`;
-  const st=$$(".two > .stack",ob); (st[1]||ob).insertAdjacentHTML("beforeend",prof);
+/* =====================================================================
+   v4: Smart Moving-style stops & route, payments panel, accounting, profitability, files & photos, survey/box widgets
+   ===================================================================== */
+const hm=m=>{m=Math.round(num(m));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"};
+const stopDetail=(o,p)=>{const e=(((o.extra||{}).stops)||{})[p]||{};return [o[p+"_type"],e.unit?"Unit "+e.unit:"",e.parking?"Parking: "+e.parking:"",num(e.flights)?"Stairs: "+num(e.flights):"",e.elevator?"Elevator: Yes":"",num(e.walk)?"Long walk":""].filter(Boolean).join(" | ")};
+window.stopsCard=function(){
+  const o=P.opp,L=((o.extra||{}).legs)||null,g=L&&L.legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  const st=(lbl,l)=>`<span style="white-space:nowrap"><b>${lbl}</b> ${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
+  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l.min),0),mi:r2(x.reduce((s,l)=>s+num(l.mi),0))});
+  const box=(k,body,right)=>`<div style="display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:10px"><span style="font-size:18px;color:${k?"var(--info)":"var(--muted)"}">●</span><div style="flex:1;min-width:0">${body}</div>${right||""}</div>`;
+  const zb=a=>a?`<a class="btn sm" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open this address on Zillow">Zillow</a>`:"";
+  const lab=(t,c)=>`<div class="sml" style="letter-spacing:.06em;font-weight:700;color:${c||"var(--muted)"};margin-bottom:3px">${t}</div>`;
+  return `<div class="card" style="background:var(--panel2);padding:18px"><div style="display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline"><h3 style="margin:0">Stops</h3>
+    ${g?st("RT",sum(g[0],g[1],g[2]))+st("O → O",g[0])+st("O → D",g[1])+st("D → O",g[2])+st("Travel",sum(g[0],g[2])):`<span class="mut sml">Miles not calculated yet</span>`}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px"><button class="btn soft sm" data-act="editstops">${ic("plus")}Add / edit stops</button><a class="btn soft sm" href="${esc(mapsUrl())}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="btn soft sm" data-act="sxcopystops">Copy stops</button><button class="btn soft sm" data-act="sxlegs">${g?"Recalculate miles":"Calculate miles"}</button></div>
+   ${box(0,lab("DISPATCH")+esc(OFFICE()))}
+   ${box(1,lab('PICK-UP - <span style="color:var(--info)">ORIGIN</span>')+(a1?`<div style="font-size:15px">${esc(a1)}</div>`:'<span class="mut">not entered</span>')+`<div class="mut sml" style="margin-top:3px">${esc(stopDetail(o,"origin"))}</div>`,zb(a1))}
+   ${box(1,lab('DROP-OFF - <span style="color:var(--info)">DESTINATION</span>')+(a2?`<div style="font-size:15px">${esc(a2)}</div>`:'<span class="mut">not entered</span>')+`<div class="mut sml" style="margin-top:3px">${esc(stopDetail(o,"dest"))}</div>`,zb(a2))}
+   ${box(0,lab("DISPATCH")+esc(OFFICE()))}
+   <p class="mut sml" style="margin:12px 0 0">RT = round trip · O → O = office to origin · O → D = origin to destination · D → O = destination to office · Travel = office to origin plus destination to office.${num(EST.rt_miles)?" Fuel uses "+num(EST.rt_miles)+" round-trip miles.":""}</p></div>`;
 };
+ACT.sxcopystops=async()=>{const o=P.opp,t=["Dispatch: "+OFFICE(),"Pick-up: "+addrOf(o,"origin"),"Drop-off: "+addrOf(o,"dest")].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}};
+async function calcLegs(silent){
+  const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  if(!a1||!a2){if(!silent)toast("Enter the pick-up and delivery addresses first (Add / edit stops)",true);return}
+  try{
+    const pts=[]; for(const a of [OFFICE(),a1,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
+    const seq=[pts[0],pts[1],pts[2],pts[0]];
+    const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.join(",")).join(";")+"?overview=false");
+    const j=await r.json(); if(j.code!=="Ok") throw new Error("The route service didn't answer. Try again in a minute.");
+    const legs=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
+    const rt=Math.round(legs.reduce((s,l)=>s+l.mi,0)), od=Math.round(legs[1].mi);
+    if(P.opp.id!==o.id) return;
+    setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2}}));
+    if(!num(EST.rt_miles)||!silent){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
+    if(!silent)toast(`Round trip ${rt} miles saved`); if((location.hash||"").slice(1)==="opp")renderOpp();
+  }catch(e){if(!silent)fail(e);else console.warn(e)}
+}
+ACT.sxlegs=async el=>{el.disabled=true;el.textContent="Calculating…";await calcLegs(false);if(el.isConnected){el.disabled=false;el.textContent="Calculate miles"}};
+const triedLegs=new Set();
+function autoLegs(){const o=P&&P.opp;if(!o||ST.otab!=="estimate")return;const L=(o.extra||{}).legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return; if(L&&L.a1===a1&&L.a2===a2)return; const k=o.id+a1+a2; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+
+/* ---- Survey and Box delivery: small widgets with "+ Schedule", like Smart Moving ---- */
+surveyCard=function(){const s=((P.opp.extra||{}).survey)||{};
+  return `<div class="card"><div class="ch"><h3>${ic("cal")} Survey</h3><span class="sp"></span><button class="btn link sml" data-act="sxsurveyform">${ic("plus")}${s.date?"Edit":"Schedule"}</button></div>
+   ${s.date?`<div class="line"><span>${esc(s.kind||"Survey")}<small>${sdate(s.date)} ${esc(s.time||"")}${s.by?" · "+esc(s.by):""}${s.note?" · "+esc(s.note):""}</small></span>${s.done?'<span class="sx-good sml">Done</span>':'<a href="#" class="sml" data-act="sxsurveydone">mark done</a>'}</div>`:'<p class="mut sml" style="margin:0;text-align:center">No Survey Scheduled</p>'}</div>`};
+ACT.sxsurveyform=()=>{const s=((P.opp.extra||{}).survey)||{};modal(`<h2>Schedule survey</h2><div class="grid" style="margin-top:8px"><label>Type<select id="sv_kind">${opts(["Virtual (video call)","In person","Photos / video from customer"],s.kind)}</select></label>${fld("Date","sv_date",s.date,"date")}${fld("Time","sv_time",s.time,"time")}<label>Surveyor<select id="sv_by">${opts(repNames(),s.by)}</select></label>${fld("Notes","sv_note",s.note,"text","w2")}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxsurvey">Save</button></div>`,true)};
+const _sv=ACT.sxsurvey; ACT.sxsurvey=async()=>{await _sv();closeModal()};
+boxCard=function(){const b=((P.opp.extra||{}).box_delivery)||{},n=num(b.s)+num(b.m)+num(b.l)+num(b.w);
+  return `<div class="card"><div class="ch"><h3>${ic("box")} Box Delivery</h3><span class="sp"></span><button class="btn link sml" data-act="sxboxform">${ic("plus")}${b.date?"Edit":"Schedule"}</button></div>
+   ${b.date?`<div class="line"><span>${sdate(b.date)} ${esc(b.win||"")}<small>${n} boxes (free)${b.note?" · "+esc(b.note):""}</small></span></div>`:'<p class="mut sml" style="margin:0;text-align:center">No Box Delivery Scheduled</p>'}</div>`};
+ACT.sxboxform=()=>{const b=((P.opp.extra||{}).box_delivery)||{};modal(`<h2>Schedule box delivery</h2><p class="mut sml" style="margin:4px 0 8px">Boxes are free: up to 50, depending on the size of the move. There is no delivery charge. Only packing is charged, on the estimate.</p>
+  <div class="grid">${fld("Delivery date","bx_date",b.date,"date")}${fld("Time window","bx_win",b.win,"text","",'placeholder="e.g. 9-11am"')}${fld("Small boxes","bx_s",b.s,"number")}${fld("Medium boxes","bx_m",b.m,"number")}${fld("Large boxes","bx_l",b.l,"number")}${fld("Wardrobe boxes","bx_w",b.w,"number")}${fld("Notes","bx_note",b.note,"text","w2")}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxbox">Save</button></div>`,true)};
+const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);await _bx();closeModal()};
+
+/* ---- Payments: list + "Payment" button that opens a Customer Payments panel, like Smart Moving ---- */
+const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total)));
+window.payCard=function(){const adm=BOOT.me.role==="admin";
+  return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><button class="btn link sml" data-act="sxpay">${ic("plus")}Payment</button></div>
+   <div class="sml mut" style="margin-bottom:6px">Transactions</div>
+   ${P.payments.map(p=>`<div class="line"><span>${esc(p.method||"Payment")} <span class="chip gray">${esc(cap(p.kind))}</span><small>${sdate(p.paid_at)}${p.note?" · "+esc(p.note):""}</small></span><span><b>${money(p.amount)}</b>${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}">remove</a>`:""}</span></div>`).join("")||`<p class="mut sml" style="margin:0">No payments yet.${num(P.opp.payments_total)?" "+money(P.opp.payments_total)+" was paid in Smart Moving.":""}</p>`}</div>`};
+const PAYOPT=[["Credit Card","mail"],["Debit Card","mail"],["Cash","dollar"],["Zelle","dollar"],["Check","doc"]];
+function panel(html){let d=$("#sxpanel");if(!d){d=document.createElement("div");d.id="sxpanel";document.body.appendChild(d)}
+  d.innerHTML=`<div data-act="sxpanelclose" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60"></div><div style="position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);z-index:61;display:flex;flex-direction:column;box-shadow:-4px 0 18px rgba(0,0,0,.25)"><div style="background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-weight:700;font-size:16px;display:flex"><span>Customer Payments</span><span class="sp"></span><a href="#" data-act="sxpanelclose" style="color:inherit;font-size:20px;line-height:1">×</a></div>${html}</div>`}
+ACT.sxpanelclose=(el,e)=>{if(e&&e.target.closest("[data-act]")!==el)return;const d=$("#sxpanel");if(d)d.remove()};
+ACT.sxpay=()=>panel(`<div style="padding:14px 16px;overflow:auto"><div class="sml mut" style="letter-spacing:.06em;font-weight:700;margin-bottom:8px">PAYMENT OPTIONS</div>
+  ${PAYOPT.map(o=>`<div class="line" data-act="sxpayform" data-m="${o[0]}" style="cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:8px"><span>${ic(o[1])} &nbsp;${o[0]}</span><span>→</span></div>`).join("")}</div>`);
+ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),cat=paid?"payment":"deposit";
+  panel(`<div style="padding:16px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start"><div><b>${esc(m)}</b></div>
+   <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>Est. Balance Due</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
+   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}"></label>
+   <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
+   ${card?`<div class="banner" style="margin:0">Typing a card number here isn't possible yet. To charge the <b>${money(dep)} deposit</b> by card, press “Charge deposit by card”: a secure card page opens and the payment records itself. For a card payment taken another way, press Save to record it.</div>`:""}</div>
+   <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaycard">Charge deposit by card</button>`:""}<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button></div>`)};
+CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:""};
+ACT.sxpaycard=()=>{const d=$("#sxpanel");if(d)d.remove();if(ACT.reservelink)ACT.reservelink()};
+ACT.sxpaysave=async el=>{let amt=num($("#pp_amt").value);const kind=$("#pp_kind").value;if(!amt)return toast("Enter the amount",true);if(kind==="refund"&&amt>0)amt=-amt;el.disabled=true;
+  try{setBundle(await api("payment_add",{opp_id:P.opp.id,amount:amt,kind,method:el.dataset.m,paid_at:$("#pp_date").value,note:$("#pp_note").value}));const d=$("#sxpanel");if(d)d.remove();renderOpp();toast("Payment recorded")}catch(e){el.disabled=false;fail(e)}};
+ACT.sxaddcard=ACT.sxtakepay=ACT.sxaddpay=ACT.sxpay;
+payOptionsHtml=function(){return ""};
+
+/* ---- Accounting tab, Smart Moving layout ---- */
+function oppTotalCard(){const o=P.opp,c=CALC,gt=num(o.actual_total??c.total),paid=num(o.payments_total);
+  return `<div class="card"><div class="ch"><h3>Opportunity Total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div><div class="line"><span>Discounts</span><span>${c.discount?"-"+money(c.discount):"—"}</span></div>
+   <div class="line"><span><b>Grand Total</b>${o.actual_total!=null?"<small>final bill</small>":"<small>estimate</small>"}</span><b>${money(gt)}</b></div><div class="line" style="background:var(--accent-soft);padding:8px;border-radius:4px"><span>Payments</span><span>${money(paid)}</span></div>
+   <div class="line"><span><b>Outstanding Balance</b></span><b style="color:${gt-paid>0.005?"var(--bad)":"inherit"}">${money(Math.max(0,gt-paid))}</b></div></div>`}
+window.tabAccounting=function(){
+  const o=P.opp,c=CALC,fin=o.actual_total!=null;
+  $("#obody").innerHTML=`<div class="two"><div class="stack"><div class="ph" style="margin:0"><h2>Accounting - #${o.quote_number}</h2></div>
+   <div class="card"><div class="ch"><h3>Job Overview</h3><span class="sp"></span><span class="chip ${fin?"":"gray"}">${fin?"Finalized":"Not finalized"}</span></div>
+    <div style="display:flex;gap:34px;flex-wrap:wrap;margin:6px 0 12px"><div><div class="sml mut">SCHEDULE</div><b>${sdate(o.service_date)}</b></div><div><div class="sml mut">ESTIMATED</div><b>${c.trucks} truck${c.trucks>1?"s":""} · ${c.men} crew · ~${c.hours} h</b></div><div><div class="sml mut">ESTIMATE</div><b>${money(c.total)}</b></div><div><div class="sml mut">INVOICED</div><b>${fin?money(o.actual_total):"—"}</b></div></div>
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><label style="max-width:200px">Final bill $<input id="p_actual" type="number" step="any" value="${esc(o.actual_total??"")}" placeholder="${c.total}"></label><button class="btn pri" data-act="saveactual">${fin?"Update final bill":"Finalize"}</button></div>
+    ${fin?"":'<p class="mut sml" style="margin:10px 0 0">Job needs to be finalized: enter the final bill after the move. Until then the balance uses the estimate.</p>'}</div>
+   <div class="card"><div class="ch"><h3>Charges</h3></div>${chargesHtml()}</div>
+   <div class="card"><div class="ch"><h3>Crew Payroll Preview</h3></div><div class="kv"><span>Crew labor (estimated)</span><span>${money(c.labor)}</span><span>Crew</span><span>${esc(o.crew_names||"not assigned")}</span><span>Truck</span><span>${esc(o.truck_names||"not assigned")}</span></div></div>
+  </div><div class="stack">${infoCard()}<div style="display:flex;gap:8px"><button class="btn sm" data-act="sxinvoice">${ic("doc")}Send Invoice</button><button class="btn sm" data-act="sxdoc" data-k="invoice">Invoice PDF</button></div>${oppTotalCard()}${payCard()}</div></div>`;
+};
+function tabProfit(){
+  const o=P.opp,c=CALC,T=SET.tariff||{},xd=XD()||{},rev=num(o.actual_total??c.total),lead=num(xd.lead_price),labor=num(c.labor),profit=num(c.profit)-lead;
+  const row=(a,b,cls)=>`<tr><td>${a}</td><td class="r ${cls||""}">${b}</td></tr>`;
+  $("#obody").innerHTML=`<div class="two"><div class="stack"><div class="ph" style="margin:0"><h2>Profitability - #${o.quote_number}</h2></div>
+   <div class="cards" style="margin:0"><div class="card stat"><span class="l">Revenue</span><b>${money(rev)}</b></div><div class="card stat"><span class="l">Est. profit</span><b style="color:${num(c.profitPct)<30?"var(--bad)":"var(--accent)"}">${money(profit)}</b></div><div class="card stat"><span class="l">Margin</span><b>${rev?Math.round(profit/rev*100):0}%</b></div><div class="card stat"><span class="l">Crew labor</span><b>${num(c.laborPct).toFixed(0)}%</b><span class="s">target ${esc(T.labor_target_pct||30)}%</span></div></div>
+   <div class="card"><h3>Summary breakdown</h3><table><tbody>${row("Revenue",money(rev))}${row("Crew labor (estimated)","-"+money(labor))}${row("Other job costs (truck, fuel, materials)","-"+money(Math.max(0,rev-labor-num(c.profit))))}${row("Lead cost",lead?"-"+money(lead):"—")}${row("<b>Estimated profit</b>","<b>"+money(profit)+"</b>")}</tbody></table>
+    <p class="mut sml" style="margin:8px 0 0">${c.men} movers · ${c.trucks} truck(s) · about ${c.hours} h. Costs come from the tariff's cost settings, the same ones the estimate's “Est. profit” box uses.</p></div>
+  </div><div class="stack">${infoCard()}${oppTotalCard()}</div></div>`;
+}
+
+/* ---- Files & Photos, Smart Moving layout with upload ---- */
+const FSEC=[["Documents",".doc,.docx,.xls,.xlsx,.pdf,.txt,.csv",1],["Customer"],["Survey"],["Pre-move"],["Descriptive Inventory"],["Post-move"],["Claims"]];
+const IMGX=".png,.jpeg,.jpg", isImg=f=>/\.(jpe?g|png|gif|webp)(\?|$)/i.test(f.path||f.url||f.name||"");
+const fileSec=f=>{const c=String(f.category||"");const m=FSEC.find(x=>x[0].toLowerCase()===c.toLowerCase());return m?m[0]:(isImg(f)?"Customer":"Documents")};
+function allFiles(){const xd=XD();return [...((xd&&xd.files)||[]).map(f=>({...f,sm:1})),...(((P.opp.extra||{}).files)||[])]}
+tabFiles=function(){
+  const xd=XD(),all=allFiles(),ph=all.filter(isImg).length,o=P.opp;
+  $("#obody").innerHTML=`<div class="stack"><div class="ph" style="margin:0"><h2>Files &amp; Photos - #${o.quote_number}</h2><span class="sp"></span><div style="text-align:center;margin-right:18px"><div style="font-size:20px">${ph}</div><div class="sml mut">PHOTOS</div></div><div style="text-align:center"><div style="font-size:20px">${all.length-ph}</div><div class="sml mut">FILES</div></div></div>
+   ${!xd?'<p class="mut">Loading…</p>':""}
+   ${FSEC.map(s=>{const list=all.filter(f=>fileSec(f)===s[0]),acc=s[1]||IMGX;return `<div class="card"><div class="ch"><h3>${ic(s[2]?"doc":"box")} ${s[0]} <span class="mut sml" style="font-weight:400">${acc.replace(/,/g,", ")}</span></h3><span class="sp"></span><span class="sml">${list.length} ${s[2]?"Documents":"Photos"}</span></div>
+     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:stretch"><label data-sxdrop="${esc(s[0])}" style="width:110px;height:110px;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-align:center;color:var(--muted)">${ic("plus")}<span class="sml">Drop ${s[2]?"documents":"photos"} here</span><input type="file" multiple accept="${acc}" data-chg="sxupload" data-sec="${esc(s[0])}" style="display:none"></label>
+      ${list.map(f=>`<a href="${f.url?esc(f.url):"#"}" ${f.url?'target="_blank" rel="noopener"':`data-act="sxfileopen" data-p="${esc(f.path)}"`} title="${esc(f.name||"")}" style="width:110px;height:110px;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;font-size:11.5px;text-align:center;word-break:break-word;background:var(--panel2)">${f.path&&isImg(f)?`<img data-thumb="${esc(f.path)}" alt="" style="max-width:100%;max-height:70px;border-radius:4px">`:ic(isImg(f)?"box":"doc")}<span style="max-height:30px;overflow:hidden">${esc(f.name||"File")}</span></a>`).join("")}</div></div>`}).join("")}
+   <p class="mut sml">Files up to 25 MB. They are stored privately in the CRM; only signed-in users can open them. <a href="#" data-act="sxfileadd">Add a Google Drive link instead</a></p></div>`;
+  loadThumbs();
+};
+const stg=(path,opt)=>fetch(CFG.url+"/storage/v1/"+path,{...opt,headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,...(opt&&opt.headers||{})}});
+async function loadThumbs(){const im=$$("img[data-thumb]");if(!im.length)return;
+  try{const r=await stg("object/sign/crm-files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths:im.map(i=>i.dataset.thumb)})});const j=await r.json();
+    (j||[]).forEach(x=>{const el=im.find(i=>i.dataset.thumb===x.path);if(el&&x.signedURL)el.src=CFG.url+"/storage/v1"+x.signedURL})}catch(e){console.warn(e)}}
+ACT.sxfileopen=async el=>{const w=window.open("","_blank");try{const r=await stg("object/sign/crm-files/"+el.dataset.p.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});const j=await r.json();if(!j.signedURL)throw new Error(j.message||"Couldn't open the file");w.location.href=CFG.url+"/storage/v1"+j.signedURL}catch(e){if(w)w.close();fail(e)}};
+async function uploadFiles(files,sec){
+  if(!files.length)return; if(MODE!=="rest")return toast("Open the CRM from its web address to upload files",true);
+  const o=P.opp,added=[];setBusy(1);toast("Uploading "+files.length+" file"+(files.length>1?"s":"")+"…");
+  try{await sapi("goals",{}); /* refreshes the sign-in if it is about to expire */
+    for(const f of files){if(f.size>26214400){toast(f.name+" is over 25 MB, skipped",true);continue}
+      const safe=f.name.replace(/[^A-Za-z0-9._ -]/g,"_"),path=o.quote_number+"/"+sec.toLowerCase().replace(/[^a-z]+/g,"-")+"/"+Date.now()+"-"+safe;
+      const r=await stg("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
+      added.push({name:f.name,path,category:sec,at:new Date().toISOString(),by:meRep()})}
+    if(added.length){setBundle(await sapi("extra_save",{id:o.id,key:"files",value:[...(((P.opp.extra||{}).files)||[]),...added],log:added.length+" file(s) added to "+sec}));toast(added.length+" uploaded")}
+  }catch(e){fail(e)}finally{setBusy(-1);if(ST.otab==="files")renderOpp()}
+}
+CHG.sxupload=el=>uploadFiles([...el.files],el.dataset.sec);
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("[data-sxdrop]"))e.preventDefault()});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-sxdrop]");if(!z)return;e.preventDefault();uploadFiles([...e.dataTransfer.files],z.dataset.sxdrop)});
 
 /* =====================================================================
    FORGOT PASSWORD on the sign-in page
