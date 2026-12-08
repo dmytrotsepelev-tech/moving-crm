@@ -1325,6 +1325,7 @@ VIEWS.settings=async()=>{
      <div class="banner ${s.connected?"ok":"warn"}" style="margin:10px 0">${s.connected?`Connected: ${s.mode==="live"?"<b>LIVE</b> (real cards)":"<b>TEST mode</b> (test cards only)"} · key ending ${esc(s.last4)} · ${s.paid_sessions} deposits paid so far`:"Not connected yet."}</div>
      ${adm?`<h3>Stripe secret key</h3><p class="mut sml">In Stripe: Developers → API keys → <b>Secret key</b> (starts with sk_live_) → Reveal → copy. Paste it here. It is stored in the database, never shown again, and Stripe is checked before it is saved.</p>
      <div class="grid" style="margin-top:8px">${fld("Secret key","st_key","","password","w2",'autocomplete="off" placeholder="sk_live_..."')}</div>
+     <div class="grid" style="margin-top:8px">${fld("Publishable key (starts with pk_live_) – puts the payment form right on the customer's estimate page","st_pk",SET.stripe_pk||"","text","w2",'autocomplete="off" placeholder="pk_live_..."')}</div>
      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-act="stripesave">Save key</button>${s.connected?'<button class="btn bad" data-act="stripeoff">Disconnect Stripe</button>':""}</div>`:'<p class="mut">Only an admin can change this.</p>'}`}
   else if(cur==="sizes") body=`<h2>Move sizes</h2><p class="mut sml">One per line: Name | typical cubic feet</p>${ta("s_sizes",SET.sizes,300)}${saveBtn("sizes")}`;
   else if(cur==="inventory") body=`<h2>Inventory</h2><div class="cols"><div><h3>Room types</h3><p class="mut sml">One per line</p>${ta("s_rooms",SET.rooms,170)}</div><div style="grid-column:span 2"><h3>Items (${catalog().length})</h3><p class="mut sml">One per line: Room | Item | cubic feet | * for a common item. Room “*” shows the item in every room.</p>${ta("s_inventory",SET.inventory,360)}</div></div>${saveBtn("inventory")}`;
@@ -1364,7 +1365,7 @@ Object.assign(ACT,{
    else if(k==="portal")jobs=[["portal",{require_consent:$("#s_p_require").checked,consent_text:v("s_p_consent"),thanks:v("s_p_thanks")}]];
    else jobs=[[k,v("s_"+k)]];
    try{for(const j of jobs)await api("setting_save",{key:j[0],value:j[1]});BOOT_AT=0;toast("Settings saved");route()}catch(e){fail(e)}},
- stripesave:async()=>{const k=$("#st_key").value.trim();if(!k)return toast("Paste the key first",true);try{const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")");route()}catch(e){fail(e)}},
+ stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
  stripeoff:async()=>{try{await api("stripe_key_save",{key:""});toast("Stripe disconnected");route()}catch(e){fail(e)}},
  saveuser:async()=>{try{await api("user_save",{name:$("#u_name").value,email:$("#u_email").value,role:$("#u_role").value,password:$("#u_pw").value,active:$("#u_active").checked});BOOT_AT=0;toast("User saved");route()}catch(e){fail(e)}}
 });
@@ -1401,6 +1402,17 @@ function renderPortal(box,d,opt){
      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="g_clear" type="button">Clear signature</button><span class="sp" style="flex:1"></span><button class="btn pri" id="g_sign">${opt.inPerson?"Sign on this device":jd?"Sign document":"Sign estimate"}</button></div><div id="g_err"></div>
      ${opt.inPerson?'<p class="mut sml">Signing here records it as signed in person. Use it when the customer is with you, or on a test record.</p>':""}</div>`}
    <div id="pterms">${jd?"":docsHtml}</div></div>`;
+  if(signed&&!jd&&opt.reserveEmbed&&d.can_reserve&&!d.paid&&d.stripe_pk){
+    const wrap=box.firstElementChild,det=document.createElement("details");
+    det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
+    while(wrap.firstChild)det.appendChild(wrap.firstChild);
+    const card=document.createElement("div");card.className="doc";const fn=String(d.customer_name||"").trim().split(/\s+/)[0];
+    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total, and there is no card fee on the deposit.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
+    wrap.appendChild(card);wrap.appendChild(det);
+    (async()=>{try{if(!window.Stripe)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The payment form could not load. Please try again."));document.head.appendChild(sc)});
+      const co=await window.Stripe(d.stripe_pk).initEmbeddedCheckout({fetchClientSecret:opt.reserveEmbed,onComplete:()=>{try{co.destroy()}catch(_){}card.innerHTML="<h2>Your spot is reserved. Thank you!</h2><p>We received your deposit. We will contact you to confirm your move. You can view or download your signed estimate below.</p>"}});
+      co.mount("#g_checkout")}catch(e){$("#g_rerr",box).innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(friendly(e))}</div>`}})();
+    return}
   if(signed){const rb=$("#g_reserve",box);if(rb)rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
       try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();$("#g_rerr",box).innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(friendly(e))}</div>`;rb.disabled=false}};return}
   const cv=$("#sig",box),cx=cv.getContext("2d");let on=false,ink=false;cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#111";
@@ -1436,7 +1448,7 @@ async function portalPage(token){
     if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
       if(!jd){$("#root").innerHTML=`<div class="center"><h1>Document</h1><div class="banner bad" style="margin-top:12px">This document is not available. Please contact us.</div></div>`;return}
       document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,sign:async payload=>{d=await call("doc_sign",payload);draw();window.scrollTo(0,0)}});return}
-    document.title="Estimate #"+d.quote_number;renderPortal($("#root"),d,{reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw();window.scrollTo(0,0)}})};
+    document.title="Estimate #"+d.quote_number;renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true"});return x.client_secret},reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw();window.scrollTo(0,0)}})};
   draw();
 }
 
