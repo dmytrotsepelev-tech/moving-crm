@@ -399,8 +399,8 @@ function legsHtml(){
   const tot=L?L.legs.reduce((s,l)=>s+num(l.mi),0):0, tmin=L?L.legs.reduce((s,l)=>s+num(l.min),0):0;
   return `<div class="card"><div class="ch"><h3>${ic("truck")} Stops &amp; route</h3><span class="sp"></span><button class="btn sm" data-act="sxlegs">Calculate miles</button><button class="btn link sml" data-act="editstops" style="margin-left:8px">Edit stops</button></div>
    <div class="sx-leg"><span class="dot2"></span><div><div class="k sml mut">DISPATCH</div>${esc(OFFICE())}</div><span></span></div>${leg("Office to origin",0)}
-   <div class="sx-leg"><span class="dot2 o"></span><div><div class="k sml mut">PICK-UP</div>${zlink(a1)}</div><span class="chip gray">${esc(o.origin_type||"")}</span></div>${leg("Origin to destination",1)}
-   <div class="sx-leg"><span class="dot2 d"></span><div><div class="k sml mut">DELIVERY</div>${zlink(a2)}</div><span class="chip gray">${esc(o.dest_type||"")}</span></div>${leg("Destination to office",2)}
+   <div class="sx-leg"><span class="dot2 o"></span><div><div class="k sml mut">PICK-UP</div>${zlink(a1)}</div>${o.origin_type?`<span class="chip gray">${esc(o.origin_type)}</span>`:"<span></span>"}</div>${leg("Origin to destination",1)}
+   <div class="sx-leg"><span class="dot2 d"></span><div><div class="k sml mut">DELIVERY</div>${zlink(a2)}</div>${o.dest_type?`<span class="chip gray">${esc(o.dest_type)}</span>`:"<span></span>"}</div>${leg("Destination to office",2)}
    <div class="sx-leg"><span class="dot2"></span><div><div class="k sml mut">DISPATCH</div>${esc(OFFICE())}</div><span></span></div>
    <div class="kv" style="margin-top:8px"><span>Total travel</span><span>${L?`<b>${r1(tot)} mi</b> · ${Math.floor(tmin/60)} h ${Math.round(tmin%60)} min driving`:'<span style="color:var(--warn)">Press “Calculate miles”</span>'}</span>
    <span>Round-trip miles (used for fuel)</span><span>${num(EST.rt_miles)||"—"}</span><span>Map</span><span><a href="${esc(mapsUrl())}" target="_blank" rel="noopener">Open route in Google Maps</a></span></div>
