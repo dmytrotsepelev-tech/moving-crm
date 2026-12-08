@@ -119,6 +119,24 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .ev.k-note{border-left:4px solid #ca8a04}.ev.k-note .av{background:#fef9c3;color:#a16207}
 .ev.k-payment{border-left:4px solid #0d9488}.ev.k-status{border-left:4px solid #94a3b8}
 .ev.d-in{background:color-mix(in srgb,var(--panel) 88%,#38bdf8 12%)}
+.dash4{grid-template-columns:repeat(4,minmax(0,1fr))}.dash4 .dtile b{font-size:28px}
+.dash2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;background:var(--panel);padding:7px 12px;cursor:pointer;color:var(--ink)}.seg button.on{background:var(--accent);color:#fff}
+.actgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.actgrid>div{border:1px solid var(--line);border-left:4px solid #94a3b8;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}.actgrid b{font-size:22px}.actgrid span{font-size:12px;color:var(--muted)}
+.actgrid .k-call{border-left-color:#2563eb}.actgrid .k-text{border-left-color:#16a34a}.actgrid .k-email{border-left-color:#7c3aed}.actgrid .k-voicemail{border-left-color:#ea580c}
+.revbars{height:200px}.revbars>div span:first-child{font-size:10.5px}
+@media(max-width:900px){.dash4{grid-template-columns:repeat(2,1fr)}.dash2{grid-template-columns:1fr}}
+.rcal{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}.rcal-h,.rcal-g{display:grid;grid-template-columns:repeat(7,1fr)}.rcal-h div{padding:8px;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
+.rc-d{min-height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;cursor:pointer;font-size:12px}.rc-d:hover{background:var(--accent-soft)}.rc-d.out{opacity:.45}.rc-d.today .rc-n{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.rc-n{font-weight:700;margin-bottom:4px}.rc-r{display:flex;justify-content:space-between}.rc-r b.over{color:var(--bad)}.rc-bar{height:4px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}.rc-bar i{display:block;height:100%}
+.dsum{display:flex;flex-wrap:wrap;gap:18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:12px;font-size:13px}
+.dboard{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 230px;gap:12px;align-items:start}.dcol h3{margin:0 0 8px}
+.djob{border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:8px;background:var(--panel);padding:9px 11px;margin-bottom:9px;box-shadow:var(--shadow);cursor:grab}.djob.conf{border-left-color:var(--accent)}.djob.over,.dlane.over{outline:2px dashed var(--accent);outline-offset:2px}
+.dj-h{display:flex;gap:8px;align-items:center}.dj-r{display:flex;gap:12px;font-size:12.5px;margin:4px 0}.dj-x{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:5px}.dj-x .kick{min-width:74px}.dj-f{display:flex;gap:10px;align-items:center;margin-top:7px}.dj-f select{width:auto;font-size:12px;padding:3px 6px}
+.dchip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:12px;border:1px solid var(--line);background:var(--accent-soft);cursor:grab;user-select:none}.dchip.truck{background:#dbeafe;color:#1e3a8a;border-color:#bfdbfe}.dchip.crew{background:#dcfce7;color:#14532d;border-color:#bbf7d0}.dchip.dbl{background:#fee2e2;color:#991b1b;border-color:#fecaca}.dchip a{color:inherit;text-decoration:none;font-weight:700}
+.dlane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 9px;margin-bottom:7px}.dl-n{display:flex;justify-content:space-between;align-items:center}.dl-j{display:flex;flex-direction:column;gap:3px;margin-top:5px}.dl-b{font-size:12px;padding:3px 7px;border-radius:5px;background:var(--accent-soft);text-decoration:none;color:var(--ink)}
+.dcrew .dc-r{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+@media(max-width:1100px){.dboard{grid-template-columns:1fr}}
 .ev .wh{font-size:11.5px;color:var(--muted);white-space:nowrap;text-align:right}
 .line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)} .line:last-child{border-bottom:0}
 .line small{display:block;color:var(--muted)}
@@ -845,20 +863,47 @@ Object.assign(ACT,{
 
 /* ---------- home ---------- */
 VIEWS.home=async()=>{
-  await reboot(); const k=BOOT.kpi, tr=BOOT.trend||[], mx=Math.max(1,...tr.map(t=>t.leads));
-  $("#view").innerHTML=ph("Home","Today at Elite Furniture Moving",`<span class="mut">${fdate(BOOT.today)}</span>`)+
-  `<div class="cards">
-    <div class="card stat"><span class="l">New leads today</span><b>${k.leads_today}</b><span class="s">${k.leads_7d} in the last 7 days</span></div>
-    <div class="card stat"><span class="l">Open leads</span><b>${k.open_leads}</b><span class="s">${k.open_opps} open opportunities</span></div>
-    <div class="card stat"><span class="l">Booked jobs coming up</span><b>${k.booked_upcoming}</b><span class="s">${k.unsigned_sent} estimates sent, not signed</span></div>
-    <div class="card stat"><span class="l">This month</span><b>${money0(k.month_revenue)}</b><span class="s">${k.month_jobs} jobs · ${k.leads_30d?Math.round(k.booked_30d/k.leads_30d*100):0}% of 30-day leads booked</span></div></div>
+  await reboot(); ST.home=ST.home||"month";
+  const t=new Date(BOOT.today+"T12:00:00"),y=t.getFullYear(),m=t.getMonth(),iso=d=>d.toISOString().slice(0,10);
+  const R={month:[new Date(y,m,1),new Date(y,m+1,0),"This month"],last:[new Date(y,m-1,1),new Date(y,m,0),"Last month"],year:[new Date(y,0,1),new Date(y,11,31),"This year"],l12:[new Date(y,m-11,1),new Date(y,m+1,0),"Last 12 months"]}[ST.home];
+  $("#view").innerHTML=ph("Home","Dashboard","")+'<p class="mut">Loading…</p>';
+  const d=await api("home_dash",{from:iso(R[0]),to:iso(R[1])}),a=d.activity||{},oi=d.open_items||{},rv=d.revenue_months||[],mx=Math.max(1,...rv.map(x=>num(x.amt)));
+  const tile=(l,v,s,act)=>`<div class="card stat dtile"${act?` data-act="${act}" style="cursor:pointer"`:""}><span class="l">${l}</span><b>${v}</b><span class="s">${s}</span></div>`;
+  const oiRow=(l,n,go)=>`<div class="line"${go?` data-act="go" data-r="${go}" style="cursor:pointer"`:""}><span>${l}</span><b class="r" style="color:${n?"var(--bad)":"var(--muted)"}">${n}</b></div>`;
+  const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+  $("#view").innerHTML=ph("Home","Dashboard",`<div class="seg">${[["month","This month"],["last","Last month"],["year","This year"],["l12","Last 12 months"]].map(x=>`<button class="${ST.home===x[0]?"on":""}" data-act="homeper" data-p="${x[0]}">${x[1]}</button>`).join("")}</div>`)+
+  `<div class="cards dash4">
+    ${tile("Moves",d.moves.n,money0(d.moves.amt)+" booked · "+R[2].toLowerCase())}
+    ${tile("Jobs",d.jobs.n,money0(d.jobs.amt)+" · "+d.jobs.done+" completed")}
+    ${tile("Moves not booked",d.not_booked.n,money0(d.not_booked.amt)+" estimated · "+d.not_booked.lost+" lost")}
+    ${tile("Average move",money0(d.avg_move),d.leads+" new leads · "+pct(d.moves.n,d.leads)+" booked")}
+  </div>
+  <div class="cols dash2">
+   <div class="card"><h3>Activity</h3>
+    <div class="actgrid">
+     <div class="k-call"><b>${a.calls_out||0}</b><span>Outgoing calls</span></div><div class="k-call"><b>${a.calls_in||0}</b><span>Incoming calls</span></div>
+     <div class="k-text"><b>${a.texts_out||0}</b><span>Texts sent</span></div><div class="k-text"><b>${a.texts_in||0}</b><span>Texts received</span></div>
+     <div class="k-email"><b>${a.emails||0}</b><span>Emails sent</span></div><div class="k-voicemail"><b>${a.voicemails||0}</b><span>Voicemails</span></div>
+    </div></div>
+   <div class="card"><h3>Open items</h3>
+    ${oiRow("Follow-ups overdue",oi.followups_overdue,"tasks")}${oiRow("Follow-ups due today",oi.followups_today,"tasks")}
+    ${oiRow("New leads not worked",oi.new_leads,"sales")}${oiRow("Leads without a salesperson",oi.unassigned,"sales")}
+    ${oiRow("Estimates sent, not signed",oi.sent_not_signed,"sales")}${oiRow("Jobs in next 7 days not confirmed",oi.unconfirmed_7d,"dispatch")}
+    ${oiRow("Booked jobs with no deposit",oi.no_deposit,"accounting")}${oiRow("Past jobs with a balance due",oi.balance_due,"accounting")}</div>
+  </div>
+  <div class="cols dash2">
+   <div class="card"><h3>Sales leaders</h3><div class="tw"><table><thead><tr><th>Salesperson</th><th class="r">Leads</th><th class="r">Booked</th><th class="r">Booked %</th><th class="r">Booked $</th></tr></thead><tbody>
+    ${(d.leaders||[]).map(x=>`<tr><td>${esc(x.rep)}</td><td class="r">${x.leads}</td><td class="r">${x.booked}</td><td class="r">${pct(x.booked,x.leads)}</td><td class="r"><b>${money0(x.amt)}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">No activity in this period.</td></tr>'}</tbody></table></div></div>
+   <div class="card"><h3>Top referral sources</h3><div class="tw"><table><thead><tr><th>Source</th><th class="r">Leads</th><th class="r">Booked</th><th class="r">Booked %</th><th class="r">Revenue</th></tr></thead><tbody>
+    ${(d.sources||[]).map(x=>`<tr><td>${esc(x.source)}</td><td class="r">${x.leads}</td><td class="r">${x.booked}</td><td class="r">${pct(x.booked,x.leads)}</td><td class="r">${money0(x.amt)}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No leads in this period.</td></tr>'}</tbody></table></div></div>
+  </div>
+  <div class="card"><h3>Job revenue by month</h3><div class="bars revbars">${rv.map(x=>`<div title="${x.jobs} jobs"><span>${money0(x.amt).replace(/\.00$/,"")}</span><i style="height:${Math.max(2,Math.round(num(x.amt)/mx*100))}%"></i><span>${new Date(x.m+"-15").toLocaleDateString("en-US",{month:"short",year:"2-digit"})}</span></div>`).join("")}</div></div>
   <div class="cols">
    <div class="card"><h3>Jobs in the next 14 days</h3>${(BOOT.upcoming||[]).map(o=>`<div class="line" data-act="open" data-id="${o.id}" data-tab="estimate" style="cursor:pointer"><span>${mdate(o.service_date)} · ${who(o)}<small>${routeTxt(o)} · ${o.volume?o.volume+" cuft":"no volume"} · ${esc(o.truck_names||"no truck yet")}${o.confirmed==="yes"?" · confirmed":""}</small></span><span class="r">${money0(o.est_total)}</span></div>`).join("")||'<p class="mut">Nothing booked in the next two weeks.</p>'}</div>
-   <div class="card"><h3>Follow-ups due</h3>${(BOOT.tasks||[]).map(t=>`<div class="line" data-act="open" data-id="${t.opp_id}" style="cursor:pointer"><span>${esc(t.body||"Follow up")}<small>${who(t)} · ${esc(t.phone||"")}</small></span><span style="color:${t.due_at<BOOT.today?"var(--bad)":"inherit"}">${mdate(t.due_at)}</span></div>`).join("")||'<p class="mut">No follow-ups due. Create one from any lead with “Create a follow-up”.</p>'}</div>
-   <div class="card"><h3>Newest leads</h3>${(BOOT.recent||[]).map(o=>`<div class="line" data-act="open" data-id="${o.id}" style="cursor:pointer"><span>${who(o)}<small>${esc(o.source||"")} · ${esc(o.lead_status||"")}</small></span><span class="r">${bdg(o.status)}<small>${fts(o.created_at)}</small></span></div>`).join("")||'<p class="mut">No open leads.</p>'}</div>
-   <div class="card"><h3>Leads per week</h3><div class="bars">${tr.map(t=>`<div><span>${t.leads}</span><i style="height:${Math.round(t.leads/mx*100)}%"></i><span>${mdate(t.week)}</span></div>`).join("")}</div><p class="mut sml" style="margin:8px 0 0">Smart Moving data last copied ${fts(BOOT.sync&&BOOT.sync.sm_last)}; new quotes and lead details copy over every hour.</p></div>
+   <div class="card"><h3>Follow-ups due</h3>${(BOOT.tasks||[]).map(t=>`<div class="line" data-act="open" data-id="${t.opp_id}" style="cursor:pointer"><span>${esc(t.body||"Follow up")}<small>${who(t)} · ${esc(t.phone||"")}</small></span><span style="color:${t.due_at<BOOT.today?"var(--bad)":"inherit"}">${mdate(t.due_at)}</span></div>`).join("")||'<p class="mut">No follow-ups due.</p>'}</div>
   </div>`;
 };
+
 
 /* ============ sales: dashboard, new leads, my leads, follow-ups ============ */
 const LVIEWS=[["active","Active"],["leads","Leads"],["open","Opportunities"],["sent","Estimate sent"],["accepted","Accepted"],["booked","Booked"],["closed","Closed"],["lost","Lost"],["tbd","Move date TBD"],["unassigned","Unassigned"],["stale","Stale"],["all","Everything"]];
@@ -1253,27 +1298,70 @@ VIEWS.calendars=async()=>{
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
-  await reboot(); const tab=ST.disp, head=subtabs("dtab",tab,[["board","Scheduling"],["confirm","Customer confirmation"]]);
-  if(tab==="confirm"){
-    const jobs=(await api("calendar",{from:BOOT.today,to:addDays(BOOT.today,21)})).filter(j=>j.status==="booked");
-    $("#view").innerHTML=ph("Dispatch","Customer confirmation")+head+`<div class="tw"><table><thead><tr><th>Move date</th><th>Customer</th><th>Phone</th><th>Arrival window</th><th>Route</th><th>Confirmed</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="nw">${fdate(j.service_date)}</td><td><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></td><td class="nw">${esc(j.phone||"")}</td><td>${esc(j.window||"not set")}</td><td>${routeTxt(j)}</td><td><label class="chk"><input type="checkbox" data-chg="jconfirm" data-id="${j.id}" ${j.confirmed==="yes"?"checked":""}> ${j.confirmed==="yes"?"Confirmed":"Not yet"}</label></td></tr>`).join("")||'<tr><td colspan="6" class="mut">No booked jobs in the next three weeks.</td></tr>'}</tbody></table></div>`;
-    DAYJOBS=jobs; return;
+  await reboot(); const tab=ST.disp==="board"?"sched":ST.disp||"sched"; ST.disp=tab;
+  const head=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
+  const split=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean), trucks=truckList(), crew=(BOOT.crew||[]).map(c=>c.name);
+  const isJob=j=>["booked","completed","closed"].includes(j.status);
+  if(tab==="rcal"){
+    const base=new Date((ST.mon||BOOT.today.slice(0,7))+"-01T12:00:00"),y=base.getFullYear(),m=base.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),iso=d=>d.toISOString().slice(0,10);
+    const end=new Date(start);end.setDate(start.getDate()+41);
+    const jobs=(await api("calendar",{from:iso(start),to:iso(end)})).filter(isJob),by={};jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+    const days=[...Array(42)].map((_,k)=>{const d=new Date(start);d.setDate(start.getDate()+k);return d});
+    $("#view").innerHTML=ph("Dispatch",base.toLocaleDateString("en-US",{month:"long",year:"numeric"}),`<button class="btn sm" data-act="monnav" data-d="-1">‹</button><button class="btn sm" data-act="monnav" data-d="0">Today</button><button class="btn sm" data-act="monnav" data-d="1">›</button>`)+head+
+    `<div class="rcal"><div class="rcal-h">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div>${x}</div>`).join("")}</div><div class="rcal-g">${days.map(d=>{const k=iso(d),js=by[k]||[],men=js.reduce((a,j)=>a+jobMen(j),0),tr=js.reduce((a,j)=>a+(num(j.trucks)||1),0),cf=js.reduce((a,j)=>a+num(j.volume),0),pctM=crew.length?Math.min(100,Math.round(men/crew.length*100)):0;
+      return `<div class="rc-d ${d.getMonth()!==m?"out":""} ${k===BOOT.today?"today":""}" data-act="gotoday" data-d="${k}"><div class="rc-n">${d.getDate()}</div>
+       <div class="rc-r"><span>Jobs</span><b>${js.length}</b></div><div class="rc-r"><span>Movers</span><b class="${men>crew.length?"over":""}">${men}/${crew.length}</b></div><div class="rc-r"><span>Trucks</span><b class="${tr>trucks.length?"over":""}">${tr}/${trucks.length}</b></div><div class="rc-r"><span>Cu ft</span><b>${Math.round(cf)}</b></div>
+       <div class="rc-bar"><i style="width:${pctM}%;background:${pctM>=100?"var(--bad)":pctM>=75?"#f59e0b":"var(--accent)"}"></i></div></div>`}).join("")}</div></div>`;
+    return;
+  }
+  if(tab==="confirm"||tab==="crewc"||tab==="trips"){
+    const jobs=(await api("calendar",{from:BOOT.today,to:addDays(BOOT.today,tab==="trips"?60:21)})).filter(j=>j.status==="booked"&&(tab!=="trips"||/inter|intra|long/i.test((j.move_type||"")+" "+(j.service_type||""))));DAYJOBS=jobs;
+    if(tab==="confirm"){$("#view").innerHTML=ph("Dispatch","Customer Confirmation")+head+`<div class="tw"><table><thead><tr><th>Move date</th><th>Job</th><th>Customer</th><th>Phone</th><th>Arrival window</th><th>Route</th><th>Confirmed</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="nw">${fdate(j.service_date)}</td><td>#${esc(j.quote_number||"")}</td><td><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></td><td class="nw">${esc(j.phone||"")}</td><td>${esc(j.window||"not set")}</td><td>${routeTxt(j)}</td><td><label class="chk"><input type="checkbox" data-chg="jconfirm" data-id="${j.id}" ${j.confirmed==="yes"?"checked":""}> ${j.confirmed==="yes"?"Confirmed":"Not yet"}</label></td></tr>`).join("")||'<tr><td colspan="7" class="mut">No booked jobs in the next three weeks.</td></tr>'}</tbody></table></div>`;return}
+    if(tab==="crewc"){const rows=[];jobs.forEach(j=>split(j.crew_names).forEach(c=>rows.push({c,j})));rows.sort((a,b)=>(a.j.service_date+a.c).localeCompare(b.j.service_date+b.c));
+      $("#view").innerHTML=ph("Dispatch","Crew Confirmation")+head+`<div class="tw"><table><thead><tr><th>Date</th><th>Crew member</th><th>Job</th><th>Arrival</th><th>Truck</th><th>Route</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw">${fdate(r.j.service_date)}</td><td><b>${esc(r.c)}</b></td><td><a href="#" data-act="open" data-id="${r.j.id}" data-tab="estimate">${who(r.j)}</a></td><td>${esc(r.j.window||"")}</td><td>${esc(r.j.truck_names||"")}</td><td>${routeTxt(r.j)}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No crew assigned to upcoming jobs yet. Assign crew in Scheduling.</td></tr>'}</tbody></table></div>`;return}
+    $("#view").innerHTML=ph("Dispatch","Trips (long distance)")+head+`<div class="tw"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Route</th><th>Cu ft</th><th>Truck</th><th>Crew</th><th class="r">Total</th></tr></thead><tbody>${jobs.map(j=>`<tr><td class="nw">${fdate(j.service_date)}</td><td><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></td><td>${esc(j.move_type||"")}</td><td>${routeTxt(j)}</td><td>${Math.round(num(j.volume))}</td><td>${esc(j.truck_names||"")}</td><td>${esc(j.crew_names||"")}</td><td class="r">${money0(j.est_total)}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No long-distance jobs in the next 60 days.</td></tr>'}</tbody></table></div>`;return;
   }
   const day=ST.day||BOOT.today; ST.day=day; DAYJOBS=await api("calendar",{from:day,to:day});
-  const bk=DAYJOBS.filter(j=>j.status!=="opportunity"), trucks=truckList(), crew=(BOOT.crew||[]).map(c=>c.name), sum=f=>bk.reduce((a,j)=>a+f(j),0);
-  const split=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean), use={};
-  bk.forEach(j=>[...split(j.truck_names),...split(j.crew_names)].forEach(n=>use[n]=(use[n]||0)+1)); const dbl=Object.keys(use).filter(n=>use[n]>1);
-  $("#view").innerHTML=ph("Dispatch",fdate(day),`<button class="btn sm" data-act="daynav" data-d="-1">‹ Previous day</button><input type="date" data-chg="dday" value="${day}" style="width:auto" aria-label="Day"><button class="btn sm" data-act="daynav" data-d="1">Next day ›</button>`)+head+
-  `<div class="cards"><div class="card stat"><span class="l">Booked jobs</span><b>${bk.length}</b></div><div class="card stat"><span class="l">Cubic feet</span><b>${Math.round(sum(j=>num(j.volume)))}</b></div><div class="card stat"><span class="l">Movers needed</span><b>${sum(jobMen)}</b><span class="s">${crew.length} active crew</span></div><div class="card stat"><span class="l">Trucks needed</span><b>${sum(j=>num(j.trucks)||1)}</b><span class="s">${trucks.length} trucks</span></div><div class="card stat"><span class="l">Job hours</span><b>${r1(sum(jobHrs))}</b></div><div class="card stat"><span class="l">Estimated revenue</span><b>${money0(sum(j=>num(j.est_total)))}</b></div></div>
-  ${dbl.length?`<div class="banner warn">Assigned to more than one job today: ${dbl.map(esc).join(", ")}. Check the times do not overlap.</div>`:""}
-  ${DAYJOBS.map(j=>{const tn=split(j.truck_names),cn=split(j.crew_names);
-   return `<div class="card" style="margin-bottom:12px" data-job="${j.id}"><div class="ch"><h2><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></h2>${bdg(j.status)}${j.signed_at?'<span class="chip">Signed</span>':""}<span class="chip gray">${j.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span>${cn.length&&cn.length<jobMen(j)?`<span class="chip warn">${cn.length} of ${jobMen(j)} movers assigned</span>`:""}<span class="sp"></span><span class="sml">${j.volume?j.volume+" cuft":"no volume"} · ${jobMen(j)} ${jobMen(j)===1?"mover":"movers"} planned · ${jobHrs(j)} h · ${money0(j.est_total)}</span></div>
-    <div class="mut sml" style="margin-bottom:8px">${esc(j.origin_address||j.origin_city||"")} → ${esc(j.dest_address||j.dest_city||"")} · ${esc(j.phone||"")}</div>
-    <div class="grid"><label>Arrival window<select name="win">${opts(lines(SET.windows),j.window)}</select></label><label class="w2">Dispatcher notes<input name="dn" value="${esc(j.dispatch_notes||"")}"></label></div>
-    <div style="margin-top:8px"><div class="kick" style="margin-bottom:4px">Trucks</div><div class="chips">${[...new Set([...trucks.map(t=>t.name),...tn])].map(t=>`<label><input type="checkbox" name="tr" value="${esc(t)}" ${tn.includes(t)?"checked":""}>${esc(t)}</label>`).join("")}</div></div>
-    <div style="margin-top:8px"><div class="kick" style="margin-bottom:4px">Crew</div><div class="chips">${[...new Set([...crew,...cn])].map(t=>`<label><input type="checkbox" name="cr" value="${esc(t)}" ${cn.includes(t)?"checked":""}>${esc(t)}</label>`).join("")}</div></div>
-    <div style="margin-top:10px"><button class="btn pri sm" data-act="savedispatch" data-id="${j.id}">Save assignment</button></div></div>`}).join("")||'<p class="mut">No jobs on this day.</p>'}`;
+  const bk=DAYJOBS.filter(isJob), sum=f=>bk.reduce((a,j)=>a+f(j),0), use={};
+  bk.forEach(j=>[...split(j.truck_names),...split(j.crew_names)].forEach(n=>use[n]=(use[n]||0)+1));
+  const nav=`<button class="btn sm" data-act="daynav" data-d="-1">‹</button><input type="date" data-chg="dday" value="${day}" style="width:auto" aria-label="Day"><button class="btn sm" data-act="daynav" data-d="1">›</button>`;
+  if(tab==="monitor"){
+    const st=["Not started","En route","On site","Loading","Driving","Unloading","Completed"];
+    $("#view").innerHTML=ph("Dispatch","Monitoring · "+fdate(day),nav)+head+`<div class="tw"><table><thead><tr><th>Job</th><th>Customer</th><th>Arrival</th><th>Truck</th><th>Crew</th><th>Status</th></tr></thead><tbody>${bk.map(j=>`<tr><td>#${esc(j.quote_number||"")}</td><td><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></td><td>${esc(j.window||"")}</td><td>${esc(j.truck_names||"")}</td><td>${esc(j.crew_names||"")}</td><td><select data-chg="jstage" data-id="${j.id}">${st.map(x=>`<option ${(j.stage||"Not started")===x?"selected":""}>${x}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="mut">No jobs on this day.</td></tr>'}</tbody></table></div>`;return;
+  }
+  const chip=(n,kind,jid)=>`<span class="dchip ${kind} ${use[n]>1?"dbl":""}" draggable="true" data-drag="${kind}" data-name="${esc(n)}"${jid?` data-from="${jid}"`:""}>${esc(n)}${jid?`<a href="#" data-act="dunassign" data-id="${jid}" data-k="${kind}" data-name="${esc(n)}" title="Remove">×</a>`:""}</span>`;
+  const jobCard=j=>{const tn=split(j.truck_names),cn=split(j.crew_names),need=jobMen(j);
+    return `<div class="djob ${j.confirmed==="yes"?"conf":""}" data-drop="job" data-id="${j.id}" draggable="true" data-drag="job">
+     <div class="dj-h"><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate"><b>${who(j)}</b></a><span class="mut sml">#${esc(j.quote_number||"")}</span><span class="sp"></span>${bdg(j.status)}</div>
+     <div class="dj-r"><span>${esc(j.window||"No arrival window")}</span><span>${Math.round(num(j.volume))} cuft</span><span>${jobHrs(j)} h</span><span><b>${money0(j.est_total)}</b></span></div>
+     <div class="dj-a mut sml">${esc(j.origin_city||j.origin_address||"")} → ${esc(j.dest_city||j.dest_address||"")}</div>
+     <div class="dj-x"><span class="kick">Trucks ${tn.length}/${num(j.trucks)||1}</span>${tn.map(t=>chip(t,"truck",j.id)).join("")||'<span class="mut sml">drop a truck here</span>'}</div>
+     <div class="dj-x"><span class="kick" style="color:${cn.length<need?"var(--bad)":"inherit"}">Crew ${cn.length}/${need}</span>${cn.map(c=>chip(c,"crew",j.id)).join("")||'<span class="mut sml">drop crew here</span>'}</div>
+     <div class="dj-f"><select data-chg="jwin" data-id="${j.id}">${opts(lines(SET.windows),j.window)}</select><label class="chk sml"><input type="checkbox" data-chg="jconfirm" data-id="${j.id}" ${j.confirmed==="yes"?"checked":""}> Confirmed</label></div></div>`};
+  const lanes=trucks.map(t=>{const js=bk.filter(j=>split(j.truck_names).includes(t.name));return `<div class="dlane" data-drop="truck" data-name="${esc(t.name)}"><div class="dl-n">${chip(t.name,"truck")}<span class="mut sml">${js.length?js.length+" job"+(js.length>1?"s":""):"available"}</span></div><div class="dl-j">${js.map(j=>`<a href="#" data-act="open" data-id="${j.id}" data-tab="estimate" class="dl-b">${esc((j.window||"").replace(/arrival/i,"").trim()||"TBD")} · ${who(j)}</a>`).join("")}</div></div>`}).join("");
+  $("#view").innerHTML=ph("Dispatch","Scheduling · "+fdate(day),nav)+head+
+  `<div class="dsum"><span><b>${bk.length}</b> jobs</span><span><b>${Math.round(sum(j=>num(j.volume)))}</b> cuft</span><span><b>${sum(jobMen)}</b>/${crew.length} movers</span><span><b>${sum(j=>num(j.trucks)||1)}</b>/${trucks.length} trucks</span><span><b>${r1(sum(jobHrs))}</b> job hours</span><span><b>${money0(sum(j=>num(j.est_total)))}</b> est. revenue</span>${DAYJOBS.length>bk.length?`<span class="mut">${DAYJOBS.length-bk.length} not booked yet</span>`:""}</div>
+  <div class="dboard"><div class="dcol"><h3>Jobs</h3>${bk.map(jobCard).join("")||'<p class="mut">No booked jobs on this day.</p>'}${DAYJOBS.filter(j=>!isJob(j)).length?`<h4 class="mut" style="margin-top:14px">Not booked yet</h4>`+DAYJOBS.filter(j=>!isJob(j)).map(j=>`<div class="line"><a href="#" data-act="open" data-id="${j.id}">${who(j)}</a><span class="mut sml">${bdg(j.status)} ${money0(j.est_total)}</span></div>`).join(""):""}</div>
+   <div class="dcol"><h3>Trucks</h3>${lanes||'<p class="mut">Add trucks in Settings → Fleet.</p>'}</div>
+   <div class="dcol dcrew"><h3>Crew</h3><p class="mut sml">Drag a name onto a job. Red = on two jobs today.</p>${crew.map(c=>`<div class="dc-r">${chip(c,"crew")}<span class="mut sml">${use[c]?use[c]+" job"+(use[c]>1?"s":""):"free"}</span></div>`).join("")||'<p class="mut">Add crew in Settings.</p>'}</div></div>`;
+  dragWire();
 };
+let DRAG=null;
+function dragWire(){
+  $$("[data-drag]").forEach(e=>e.addEventListener("dragstart",ev=>{ev.stopPropagation();DRAG={kind:e.dataset.drag,name:e.dataset.name,from:e.dataset.from,id:e.dataset.id};ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain",e.dataset.name||e.dataset.id||"")}catch(_){}}));
+  $$("[data-drop]").forEach(z=>{z.addEventListener("dragover",ev=>{if(!DRAG)return;const ok=(z.dataset.drop==="job"&&DRAG.kind!=="job")||(z.dataset.drop==="truck"&&DRAG.kind==="job");if(ok){ev.preventDefault();z.classList.add("over")}});
+    z.addEventListener("dragleave",()=>z.classList.remove("over"));
+    z.addEventListener("drop",async ev=>{ev.preventDefault();z.classList.remove("over");const d=DRAG;DRAG=null;if(!d)return;
+      if(z.dataset.drop==="job")await dAssign(z.dataset.id,d.kind,d.name,d.from);
+      else if(z.dataset.drop==="truck"&&d.kind==="job")await dAssign(d.id,"truck",z.dataset.name)})});
+}
+async function dAssign(jid,kind,name,from){
+  const f=kind==="truck"?"truck_names":"crew_names",sp=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
+  try{const j=DAYJOBS.find(x=>x.id===jid);const cur=sp(j&&j[f]);if(!cur.includes(name))cur.push(name);
+    if(from&&from!==jid){const o=DAYJOBS.find(x=>x.id===from);if(o){await api("save_opp",{id:from,patch:{[f]:sp(o[f]).filter(x=>x!==name).join(", ")||null}})}}
+    await api("save_opp",{id:jid,patch:{[f]:cur.join(", ")||null}});toast(name+" assigned");route()}catch(e){fail(e)}
+}
+
 VIEWS.customers=async()=>{await reboot();const s=ST.cust;s.view=s.view||"open";const d=await api("customers",{q:s.q,limit:50,offset:s.off,sort:s.sort,view:s.view});
   const th=(label,k,cls)=>`<th class="${cls||""} srt" data-act="csort" data-k="${k}" title="Sort">${label}<i>${s.sort===k?"▼":"↕"}</i></th>`;
   $("#view").innerHTML=ph("Customers","Customer Profiles",`<span class="mut sml">${d.total.toLocaleString()} total</span>`)+`<div class="filters"><input type="search" placeholder="Search customer profiles…" value="${esc(s.q)}" data-chg="custf" data-f="q" aria-label="Search customers" style="min-width:260px;margin-left:auto"></div>
@@ -1309,6 +1397,9 @@ Object.assign(ACT,{
 });
 Object.assign(CHG,{
  dday:el=>{ST.day=el.value;route()},
+ jwin:async el=>{try{const b=await api("opp",{id:el.dataset.id});await api("save_opp",{id:el.dataset.id,patch:{extra:{...(b.opp.extra||{}),arrival_window:el.value}}});toast("Arrival window saved");route()}catch(e){fail(e)}},
+ jstage:async el=>{try{const b=await api("opp",{id:el.dataset.id});await api("save_opp",{id:el.dataset.id,patch:{extra:{...(b.opp.extra||{}),stage:el.value}}});toast("Status: "+el.value)}catch(e){fail(e)}},
+
  custf:el=>{ST.cust[el.dataset.f]=el.value.trim();ST.cust.off=0;route()},
  accf:el=>{ST.acc[el.dataset.f]=el.value;route()}, repf:el=>{ST.rep[el.dataset.f]=el.value;route()},
  jconfirm:async el=>{try{const b=await api("opp",{id:el.dataset.id});await api("save_opp",{id:el.dataset.id,patch:{extra:{...(b.opp.extra||{}),confirmed:el.checked?"yes":""}}});toast(el.checked?"Marked confirmed":"Marked not confirmed");route()}catch(e){fail(e)}}
@@ -1387,6 +1478,11 @@ Object.assign(ACT,{
  mailsave:async()=>{const k=$("#ml_pass").value;if(!k)return toast("Paste the password first",true);toast("Checking with the mailbox...");try{await api("mail_pass_save",{pass:k});toast("Email connected");route()}catch(e){fail(e)}},
  mailoff:async()=>{try{await api("mail_pass_save",{pass:""});toast("Email disconnected");route()}catch(e){fail(e)}},
  emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{await api("mail_estimate",{id:o.id});closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
+ homeper:el=>{ST.home=el.dataset.p;VIEWS.home()},
+ go:el=>{location.hash="#"+el.dataset.r},
+ monnav:el=>{const d=+el.dataset.d;if(!d){ST.mon=BOOT.today.slice(0,7)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
+ gotoday:el=>{ST.day=el.dataset.d;ST.disp="sched";route()},
+ dunassign:async el=>{const f=el.dataset.k==="truck"?"truck_names":"crew_names",j=DAYJOBS.find(x=>x.id===el.dataset.id);try{await api("save_opp",{id:j.id,patch:{[f]:String(j[f]||"").split(",").map(x=>x.trim()).filter(x=>x&&x!==el.dataset.name).join(", ")||null}});toast("Removed");route()}catch(e){fail(e)}},
  stripeoff:async()=>{try{await api("stripe_key_save",{key:""});toast("Stripe disconnected");route()}catch(e){fail(e)}},
  saveuser:async()=>{try{await api("user_save",{name:$("#u_name").value,email:$("#u_email").value,role:$("#u_role").value,password:$("#u_pw").value,active:$("#u_active").checked});BOOT_AT=0;toast("User saved");route()}catch(e){fail(e)}}
 });
