@@ -1377,25 +1377,30 @@ function renderPortal(box,d,opt){
   const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=docContext(o,S,""), signed=jd?!!sg:!!d.signed_at;
   const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
   const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
-  const parts=docs.map((x,i)=>renderDoc(x.body,ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
+  const parts=docs.map((x,i)=>renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
   const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
   const sumHtml=jd?"":`<div class="doc est-head"><div class="eh-top"><div><div class="eh-co">${esc(C.name)}</div><div class="mut sml">${esc(C.address)}<br>${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div><div class="eh-num"><div class="kick">Binding estimate</div><b>#${esc(d.quote_number)}</b><div class="mut sml">${esc(ctx.EstimateCreatedDate)}</div></div></div>
    <div class="eh-grid"><div><div class="kick">Customer</div><b>${esc(d.customer_name||"")}</b><div>${esc(d.phone||"")}</div><div>${esc(d.email||"")}</div></div><div><div class="kick">Move date</div><b>${esc(ctx.JobDate)}</b><div>Arrival: ${esc(ctx.ArrivalWindow)}</div></div><div><div class="kick">Pick-up</div>${esc(ctx.OriginFormatted)}</div><div><div class="kick">Drop-off</div>${esc(ctx.DestinationFormatted)}</div></div>
    <div class="eh-price"><div><div class="kick">Guaranteed price</div><b>${money(d.total)}</b></div><div><div class="kick">Volume</div><b>${esc(ctx.Volume)}</b></div><div><div class="kick">Crew</div><b>${esc(ctx.NumberOfCrew)} movers · ${esc(ctx.NumberOfTrucks)} truck</b></div><div><div class="kick">Deposit to reserve</div><b>${esc(ctx.DepositAmount)}</b></div></div>
-   <h2>Charges</h2>${ctx.EstimatedChargesTableNarrow.html}<h2>Inventory</h2>${ctx.InventoryTable.html}</div>`;
+   <h2>Charges</h2>${ctx.EstimatedChargesTableNarrow.html}</div>`;
+  const docsHtml=docs.map((x,i)=>`<div class="doc"><div class="kick" style="margin-bottom:8px">${esc(x.title)}</div>${parts[i].html}</div>`).join("")||`<div class="doc"><h2>Estimate #${esc(d.quote_number)}</h2>${ctx.EstimatedChargesTableNarrow.html}</div>`;
+  const topHtml=topParts.map(t=>`<div class="doc">${t.html}</div>`).join("")+`<div class="doc"><h2>Inventory</h2>${ctx.InventoryTable.html}</div>`;
   box.innerHTML=`<div style="max-width:860px;margin:0 auto;padding:${opt.inPerson?"0":"22px 16px 60px"}">
    ${opt.inPerson?"":jd?`<div class="ph"><div><h1>${esc(C.name)}</h1><div class="mut sml">${esc(C.address)} · ${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div></div>`:`<div class="noprint" style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" onclick="window.print()">Download PDF</button></div>`}
    ${signed?`<div class="banner ok">Signed by <b>${esc(who.signed_name)}</b> on ${new Date(who.signed_at).toLocaleString("en-US")}. ${jd?"":esc(PT.thanks||"")}</div>`:""}
-   <div id="pdocs">${jd?"":sumHtml}${docs.map((x,i)=>`<div class="doc"><div class="kick" style="margin-bottom:8px">${esc(x.title)}</div>${parts[i].html}</div>`).join("")||`<div class="doc"><h2>Estimate #${esc(d.quote_number)}</h2>${ctx.EstimatedChargesTableNarrow.html}</div>`}
+   <div id="pdocs">${jd?"":sumHtml}${jd?docsHtml:topHtml}
    ${note?`<div class="doc"><h2>Notes</h2><p style="white-space:pre-wrap">${esc(note)}</p></div>`:""}</div>
    ${signed?`<div class="doc"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%"><p>${esc(who.signed_name)} · ${new Date(who.signed_at).toLocaleString("en-US")}${jd?"":" · "+money(d.total)}</p>${!jd&&opt.reserve&&d.can_reserve&&!d.paid?`<div class="banner ok noprint" style="margin:10px 0"><b>Reserve your spot</b><br>Hold your move date with a ${money(d.deposit)} deposit. It goes toward your total.<div style="margin-top:8px"><button class="btn pri" id="g_reserve">Reserve your spot</button></div><div id="g_rerr"></div></div>`:""}${!jd&&d.paid?'<div class="banner ok noprint">Your spot is reserved. Thank you!</div>':""}${opt.inPerson?"":'<button class="btn noprint" onclick="window.print()">Print or save a copy</button>'}<p class="mut sml">Questions? Call ${esc(C.phone)}.</p></div>`
    :`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
-     ${PT.require_consent?`<details style="margin:8px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Electronic records and signatures disclosure (tap to read)</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(PT.consent_text||"")}</div></details><label class="chk need"><input type="checkbox" id="g_consent"> <span>I agree to conduct business electronically and to use electronic documents and signatures.</span></label>`:""}
-     <label class="chk need"><input type="checkbox" id="g_agree"> <span>${jd?"I have read this document and I agree to it.":`I reviewed the inventory, the price of ${money(d.total)} and all the documents above, and I accept them.`}</span></label>
-     <label style="margin-top:10px">Full name<input id="g_name" autocomplete="name"></label>
+     ${PT.require_consent?`<details style="margin:8px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Electronic records and signatures disclosure (tap to read)</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(PT.consent_text||"")}</div></details>`:""}
+     <label class="chk need"><input type="checkbox" id="g_agree"> <span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
+     <label style="margin-top:10px">Full name<input id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}"></label>
      <label style="margin-top:10px">Signature (draw with your finger or mouse)<canvas id="sig" width="760" height="150"></canvas></label>
      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="g_clear" type="button">Clear signature</button><span class="sp" style="flex:1"></span><button class="btn pri" id="g_sign">${opt.inPerson?"Sign on this device":jd?"Sign document":"Sign estimate"}</button></div><div id="g_err"></div>
-     ${opt.inPerson?'<p class="mut sml">Signing here records it as signed in person. Use it when the customer is with you, or on a test record.</p>':""}</div>`}</div>`;
+     ${opt.inPerson?'<p class="mut sml">Signing here records it as signed in person. Use it when the customer is with you, or on a test record.</p>':""}</div>`}
+   <div id="pterms">${jd?"":docsHtml}</div></div>`;
   if(signed){const rb=$("#g_reserve",box);if(rb)rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
       try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();$("#g_rerr",box).innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(friendly(e))}</div>`;rb.disabled=false}};return}
   const cv=$("#sig",box),cx=cv.getContext("2d");let on=false,ink=false;cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#111";
@@ -1418,7 +1423,7 @@ function renderPortal(box,d,opt){
     if(!ink)return err("Please draw your signature in the white box.");
     const out=document.createElement("canvas");out.width=cv.width;out.height=cv.height;const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const btn=$("#g_sign",box);btn.disabled=true;
-    try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:out.toDataURL("image/png"),rendered:docText($("#pdocs",box)).slice(0,290000),ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
+    try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:out.toDataURL("image/png"),rendered:(docText($("#pdocs",box))+"\n"+docText($("#pterms",box))).slice(0,290000),ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
     catch(e){err(friendly(e));btn.disabled=false}
   };
 }
