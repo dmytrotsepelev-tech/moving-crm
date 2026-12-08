@@ -974,7 +974,7 @@ function timeline(){
   P.activities.forEach(a=>{if(a.kind==="task"&&!a.done)return;ev.push({t:a.created_at,kind:a.kind==="task"?"task":a.kind,title:{note:"Note",call:"Call logged",text:"Text logged",email:"Email logged",status:"Update",payment:"Payment",task:"Follow-up completed"}[a.kind]||a.kind,dir:["call","text","email"].includes(a.kind)?"outbound":"",body:a.body,who:a.created_by,id:a.id,del:["note","call","text","email"].includes(a.kind)})});
   const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
   P.comms.forEach(c=>ev.push({t:c.at,kind:c.channel==="call"?"call":c.channel==="sms"?"text":"voicemail",title:cap((c.direction||"")+" "+(c.channel==="sms"?"text":c.channel||""))+(c.dur?" · "+r1(c.dur/60)+" min":"")+(c.result?" · "+c.result:""),dir:String(c.direction||"").toLowerCase(),body:c.text,who:[c.rep,c.line].filter(Boolean).join(" · "),src:"RingCentral"}));
-  (P.sm||[]).forEach(a=>{const k=a.kind==="created"?"status":a.kind;const nm={call:"Call",text:"Text",email:"Email",note:"Note",status:"Estimate / update"}[k]||k;
+  (P.sm||[]).forEach(a=>{const k=a.kind==="created"||a.kind==="edited"?"status":a.kind;const nm={call:"Call",text:"Text",email:"Email",note:"Note",status:"Estimate / update"}[k]||k;
     ev.push({t:a.at,kind:k,dir:String(a.direction||"").toLowerCase(),title:(a.direction?cap(a.direction)+" ":"")+nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+(a.subject?": "+a.subject:""),body:a.body,who:[a.author,a.from&&a.direction?"from "+a.from:"",a.to&&a.direction?"to "+a.to:""].filter(Boolean).join(" · "),src:"Smart Moving"})});
   return ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
 }
