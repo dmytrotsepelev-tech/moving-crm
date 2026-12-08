@@ -1,0 +1,190 @@
+/* Settings module: same menu as Smart Moving's Settings. Loaded after index.html's main script.
+   Existing editors (company, users, tariff, documents...) are reused; every other page is stored in crm_settings as x_<key>.
+   Each page can show what Smart Moving had on the same page (copied Dec 8, 2026) so nothing is lost. */
+(function(){
+const OLD=VIEWS.settings;
+// [key, label, kind, smart moving page, help]
+const MENU=[
+ ["Company Settings",[
+  ["company","Company Details","old:company","company"],
+  ["hours","Business Hours","hours","company","Office hours. Used for follow-up times and (later) automatic messages."],
+  ["audit","Company Audit Activity","audit","company-audit-activity"],
+  ["branches","Branches","lines","branches","One per line: Name | phone | SMS number | dispatch address | sales tax %"],
+  ["branding","Branding","branding","branding"],
+  ["distribution","Distribution Lists","kv","distribution-lists","Email addresses that get each notice. Separate several with commas.",[["booked","Booked & cancelled job notices"],["accepted","Estimate accepted / signed notices"],["inventory","Inventory submitted notices"],["document","Document signed notices"],["review","Low review notices"]]],
+  ["payments","Payment Gateways","old:payments","payment-gateways"],
+  ["roles","Roles & Permissions","roles","roles-permissions"],
+  ["users","User Management","old:users","user-management"],
+  ["licenses","User Application Licenses","lines","user-application-licenses","For the crew app (not built yet). One per line: Person | app | access level"],
+  ["social","Social Media","kv","social-media","Links to your pages. They go in email footers and the customer portal.",[["website","Website"],["google","Google Business Profile"],["yelp","Yelp"],["facebook","Facebook"],["instagram","Instagram"],["youtube","YouTube"],["tiktok","TikTok"],["linkedin","LinkedIn"],["x","X (Twitter)"],["nextdoor","Nextdoor"],["thumbtack","Thumbtack"],["bbb","BBB"],["trustpilot","Trustpilot"],["pinterest","Pinterest"],["reddit","Reddit"]]],
+  ["smsusage","Text Message Usage","smsusage","text-message-usage"],
+  ["smscampaign","SMS Campaigns","lines","sms-campaign","One per line: Campaign name | who gets it | message. Campaigns are saved here; sending them is not switched on yet."],
+  ["emailtpl","Email / SMS Templates","emailtpl","email-and-sms-templates"],
+  ["email","Email (info@ mailbox)","old:email",""],
+  ["labs","Labs","labs","smartmoving-labs"]]],
+ ["Estimates",[
+  ["estcommon","Common","ref","estimate-common"],
+  ["customfields","Custom Information Fields","lines","custom-information-fields","One per line: Field name | type (text, number, yes/no, list) | choices"],
+  ["sizes","Move & Room Sizes","old:sizes","move-room-size"],
+  ["priceranges","Price Ranges","lines","range-tables","One per line: From | To | low % | high %"],
+  ["hourlyranges","Hourly Ranges","lines","hourly-ranges","One per line: From hours | To hours | shown as"],
+  ["cancelreasons","Cancellation Reasons","lines","job-cancellation","One per line"],
+  ["inventory","Inventory","old:inventory","inventory"],
+  ["parking","Parking Options","lines","parking-options","One per line"],
+  ["property","Property Types","old:property","property-types"],
+  ["regions","Regions","lines","regions","One per line: Name | description"],
+  ["servicetypes","Service Types","ref","service-types"],
+  ["tags","Tags","lines","job-attributes","One per line"]]],
+ ["Tariffs",[
+  ["tariff","Tariff Library","tariffs","tariffs"],
+  ["opptypes","Opportunity Types","ref","tariff-opportunity-type-settings"],
+  ["valuation","Valuation Templates","old:valuation","tariff-valuation-templates"],
+  ["handicaps","Handicaps","ref","tariff-handicaps"],
+  ["services","Additional Services","old:services","additional-services"],
+  ["deposits","Deposits","old:deposits","deposits"]]],
+ ["Sales",[
+  ["salescommon","Common","ref","sales-common"],
+  ["badreasons","Bad Lead Reasons","lines","bad-lead-reasons","One per line"],
+  ["lostreasons","Lead Lost Reasons","lines","lead-lost-reasons","One per line"],
+  ["providers","Lead Providers","ref","lead-providers"],
+  ["statuses","Lead Statuses","old:statuses","lead-statuses"],
+  ["sources","Referral Sources","old:sources","referral-source"],
+  ["scripts","Sales Scripts","scripts","sales-scripts"],
+  ["templates","Sales Templates","old:templates","sales-templates"]]],
+ ["Customer Portal",[
+  ["portal","Common","old:portal","customer-portal-common"],
+  ["online","Online Estimates","ref","customer-portal-types"]]],
+ ["Smart Reputation",[
+  ["reviews","Review Settings","ref","smart-reputation/review-settings"],
+  ["mktspend","Marketing Spend","ref","smart-reputation/marketing-spend"],
+  ["crewbonus","Crew Review Bonuses","ref","smart-reputation-settings/crew-review-bonuses"],
+  ["afftags","Affiliate Tags","ref","smart-reputation/affiliate-tags"]]],
+ ["Forms & Documents",[
+  ["docs","Document Library","old:docs","document-library"],
+  ["embedform","Embedded Form","embed","quote-form"],
+  ["jsform","JavaScript Form","embed","javascript-form"]]],
+ ["Dispatch",[
+  ["dispcommon","Common","ref","dispatch-common"],
+  ["windows","Arrival Windows","old:windows","arrival-windows"],
+  ["fleet","Fleet","old:fleet","trucks"],
+  ["crew","Crew Members","old:crew","crew-members"],
+  ["crewtags","Truck and Crew Tags","lines","tags","One per line"],
+  ["capacity","Capacity","ref","capacity"],
+  ["crewevents","Crew Event Templates","ref","crew-event-templates"]]],
+ ["Claims",[
+  ["claimsgen","General Settings","ref","claims/general-settings"],
+  ["claimstat","Statuses","lines","claims/statuses","One per line"],
+  ["commodities","Commodities","lines","claims/commodities","One per line"],
+  ["complaints","Complaint Types","lines","claims/complaint-types","One per line"],
+  ["settlements","Settlement Types","lines","claims/settlement-types","One per line"],
+  ["claimsaudit","Claims Audit Log","audit","claims/audit-log"]]],
+ ["Storage",[["storage","Storage settings","ref","storage-common"]]],
+ ["Accounting & Profitability",[
+  ["acccommon","Common","ref","accounting-common"],
+  ["cardfees","Credit Card Fees","ref","credit-card-fees"],
+  ["discounts","Job Discounts","lines","job-discounts","One per line: Name | amount or %"],
+  ["gptargets","Gross Profit Targets","ref","gross-profit-targets"],
+  ["expenses","Automatic Expense Rules","ref","automatic-expense-rules"]]],
+ ["Integrations",[["integrations","Integration Library","integrations","integrations"]]],
+ ["Workflow Automation",[
+  ["automation","Automation Rules","automation","automation-rules"],
+  ["tasktpl","Task Templates","lines","task-templates","One per line: Name | type (call, text, email) | due after (days)"]]]];
+const FIND=k=>{for(const g of MENU)for(const i of g[1])if(i[0]===k)return i;return null};
+const X=k=>SET["x_"+k];
+const smBlock=async pg=>{if(!pg)return "";let d={};try{d=await api("sm_ref",{page:pg})}catch(_){}
+  if(!d||!d.text)return `<p class="mut sml" style="margin-top:14px">Nothing was copied from Smart Moving for this page yet.</p>`;
+  const f=[...(d.inputs||[]),...(d.sels||[])].filter(x=>x&&x.replace(/[=\s]/g,"").length>1);
+  return `<details style="margin-top:16px"${f.length?"":""}><summary style="cursor:pointer;font-weight:600;color:var(--link)">What Smart Moving had on this page (copied Dec 8, 2026)</summary>
+   ${f.length?`<div class="tw" style="margin:8px 0"><table><tbody>${f.map(x=>{const i=x.lastIndexOf(" = ");return `<tr><td>${esc(x.slice(0,i))}</td><td><b>${esc(x.slice(i+3))}</b></td></tr>`}).join("")}</tbody></table></div>`:""}
+   <pre style="white-space:pre-wrap;font:inherit;font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:420px;overflow:auto">${esc(String(d.text).replace(/chevron_right[\s‌]*$/,"").replace(/\n{3,}/g,"\n\n"))}</pre></details>`};
+const smLines=async(pg,after)=>{try{const d=await api("sm_ref",{page:pg});const t=String(d.text||"");const i=after?t.search(after):-1;return i<0?"":t.slice(i).split("\n").slice(1).map(x=>x.trim()).filter(x=>x&&!/^(chevron_right|add_circle_outline|Add Row|[‌\s]*)$/.test(x)).join("\n")}catch(_){return ""}};
+const TA=(id,v,h=220)=>`<textarea id="${id}" style="min-height:${h}px">${esc(v||"")}</textarea>`;
+const F=(l,id,v,t="text",c="",x="")=>`<label class="${c}">${l}<input id="${id}" type="${t}" value="${esc(v??"")}" ${x}></label>`;
+const SAVE=k=>`<div style="margin-top:12px"><button class="btn pri" data-act="xsave" data-k="${k}">Save changes</button></div>`;
+const HOURS_DEF={Mon:"8:00 AM - 6:00 PM",Tue:"8:00 AM - 6:00 PM",Wed:"8:00 AM - 6:00 PM",Thu:"8:00 AM - 6:00 PM",Fri:"8:00 AM - 6:00 PM",Sat:"8:00 AM - 6:00 PM",Sun:"Closed"};
+const ROLES=["Admin","Sales","Dispatch","Customer Service","Accounting"],PERMS=["See all leads","Edit estimates","Send estimates & contracts","Take payments","Dispatch board","Customer service & claims","Accounting","Reports & insights","Settings","Delete records"];
+const ROLE_DEF={Admin:PERMS.slice(),Sales:PERMS.slice(0,4),Dispatch:[PERMS[0],PERMS[4]],"Customer Service":[PERMS[0],PERMS[5]],Accounting:[PERMS[0],PERMS[3],PERMS[6],PERMS[7]]};
+const AUTO_DEF=[{name:"Lead Automation Rule",on:false,trigger:"New lead received",steps:"Route the lead to: Eugene & Emmanuel"},{name:"2+1+1 Follow Up Lead Assigned",on:false,trigger:"Lead assigned to a salesperson",steps:"Call + text + email right away\nDay 2: call\nDay 3: call\nDay 4: call"},{name:"5x (leads you spoke to)",on:false,trigger:"Estimate sent to customer",steps:"Day 1: tentative reservation call\nDay 2: follow-up call\nDay 4: text\nDay 7: email\nDay 10: last call"}];
+
+async function page(it,adm){
+  const k=it[0],kind=it[2],sm=it[3],help=it[4]||"";let b=`<h2>${esc(it[1])}</h2>${help?`<p class="mut sml">${esc(help)}</p>`:""}`;
+  if(kind==="lines"){let v=X(k);if(v==null&&sm){const guess={cancelreasons:/CANCELLATION REASONS/,badreasons:/BAD LEAD REASONS/,lostreasons:/\nNAME\n/,parking:/DESCRIPTIONS/}[k];if(guess)v=await smLines(sm,guess)}
+    b+=TA("x_val",v,260)+SAVE(k)+await smBlock(sm)}
+  else if(kind==="ref"){b+=`<p class="mut sml">This page keeps what you had in Smart Moving, plus your own notes. It does not change how the CRM works yet.</p><label>Notes / values for the CRM${TA("x_val",X(k),120)}</label>${SAVE(k)}`+(await smBlock(sm)).replace("<details","<details open")}
+  else if(kind==="kv"){const o=X(k)||{};if(k==="social"&&!o.website)o.website=SET.company.website||"https://elitefurnituremoving.com";b+=`<div class="grid" style="margin-top:10px">${it[5].map(f=>F(f[1],"x_f_"+f[0],o[f[0]],"text","w2")).join("")}</div>${SAVE(k)}`+await smBlock(sm)}
+  else if(kind==="hours"){const o={...HOURS_DEF,...(X(k)||{})};b+=`<div class="grid" style="margin-top:10px">${Object.keys(HOURS_DEF).map(d=>F(d,"x_f_"+d,o[d])).join("")}${F("Time zone","x_f_tz",o.tz||"Pacific (Los Angeles)")}${F("Main phone number","x_f_phone",o.phone||SET.company.phone)}${F("System SMS number (texts go out from this number)","x_f_sms",o.sms||SET.company.phone,"text","w2")}</div><p class="mut sml">Write “Closed” for a day off. The system SMS number is the same as the main company number.</p>${SAVE(k)}`}
+  else if(kind==="audit"){const rows=adm?await api("audit_list",{limit:200,q:ST.auditq||""}):[];
+    b+=`<p class="mut sml">Every change made in the CRM: who, when and what. Nobody can edit or delete these lines, including admins.</p><div class="filters"><input id="x_aq" placeholder="Search a name, action or quote #" value="${esc(ST.auditq||"")}" data-enter="xaudit"><button class="btn" data-act="xaudit">Search</button></div>
+     <div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Quote</th><th>Details</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw">${fts(r.at)}</td><td>${esc(r.who||"")}<div class="mut sml">${esc(r.role||"")}</div></td><td>${esc(String(r.action).replace(/_/g," "))}</td><td>${r.quote_number?"#"+r.quote_number:""}</td><td class="sml" style="overflow-wrap:anywhere">${esc(r.detail||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">Nothing logged yet. Logging started Dec 8, 2026.</td></tr>'}</tbody></table></div>`+await smBlock(sm)}
+  else if(kind==="branding"){const o=X(k)||{};b+=`<div style="display:flex;gap:18px;align-items:center;margin:10px 0"><img src="${LOGO}" alt="" style="height:90px;background:#fff;border-radius:8px;padding:8px"><div class="mut sml">Logo used on the sign-in page, estimates, emails and the customer portal.</div></div><div class="grid">${F("Brand color (buttons, headers)","x_f_color",o.color||"#15803d")}${F("Email header color","x_f_email_color",o.email_color||"#14532d")}${F("Name shown on emails","x_f_from_name",o.from_name||"Elite Furniture Moving","text","w2")}${F("Email footer line","x_f_footer",o.footer||"(619) 731-0745 · 1720 Cleveland Avenue, National City, CA 91950 · elitefurnituremoving.com","text","w2")}</div>${SAVE(k)}`+await smBlock(sm)}
+  else if(kind==="roles"){const o=X(k)||ROLE_DEF;b+=`<p class="mut sml">What each role may do. <b>For now every user is an Admin</b>, so these boxes describe the plan and are not enforced yet, except that only Admins can change Settings and users.</p><div class="tw"><table><thead><tr><th>Permission</th>${ROLES.map(r=>`<th>${r}</th>`).join("")}</tr></thead><tbody>${PERMS.map((p,pi)=>`<tr><td>${p}</td>${ROLES.map((r,ri)=>`<td><input type="checkbox" class="x_perm" data-r="${r}" data-p="${esc(p)}" ${(o[r]||[]).includes(p)?"checked":""} ${r==="Admin"?"disabled":""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>${SAVE(k)}`+await smBlock(sm)}
+  else if(kind==="smsusage"){const u=await api("sms_usage");b+=`<p class="mut sml">Texts on your RingCentral numbers, by month. Texting from the CRM itself is waiting on RingCentral texting credits.</p><div class="tw"><table><thead><tr><th>Month</th><th class="r">Sent</th><th class="r">Received</th><th class="r">People texted</th></tr></thead><tbody>${u.map(x=>`<tr><td>${esc(x.m)}</td><td class="r">${x.sent}</td><td class="r">${x.received}</td><td class="r">${x.people}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No texts found.</td></tr>'}</tbody></table></div>`+await smBlock(sm)}
+  else if(kind==="emailtpl"){const t=await api("sm_templates",{key:ST.tplkey||""}),cur=t.find(x=>x.key===ST.tplkey),live={"New Estimate Request Response":"Built in the CRM, switched off","Estimate Signed / Accepted Customer Notification":"Sent by the CRM","Opportunity Booked":"Sent by the CRM when the deposit is paid","Send Quote":"Sent by the CRM (“Email it to the customer”)"};
+    b+=`<p class="mut sml">All ${t.length} email and text templates copied from Smart Moving, word for word. Click one to read it. “In the CRM” shows which ones the CRM already sends.</p>
+     ${cur?`<div class="card" style="margin:10px 0"><div class="ch"><h3>${esc(cur.title)}</h3><span class="sp"></span><button class="btn sm" data-act="xtpl" data-k="">Close</button></div><p class="mut sml">${esc(cur.meta||"")}</p><p><b>Subject:</b> ${esc(cur.subject||"")}</p>${cur.sms?`<p><b>Text message:</b></p><pre style="white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px">${esc(cur.sms)}</pre>`:""}<p><b>Email:</b></p><iframe sandbox="" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff" srcdoc="${esc(cur.email_html||"")}"></iframe></div>`:""}
+     <div class="tw"><table><thead><tr><th>Template</th><th>Subject</th><th>Text</th><th>In the CRM</th></tr></thead><tbody>${t.map(x=>`<tr><td><a href="#" data-act="xtpl" data-k="${esc(x.key)}">${esc(x.title)}</a><div class="mut sml">${esc(String(x.meta||"").slice(0,110))}</div></td><td>${esc(x.subject||"")}</td><td>${x.sms?"Yes":""}</td><td class="sml">${esc(live[x.title]||"Saved, not sending yet")}</td></tr>`).join("")}</tbody></table></div>`}
+  else if(kind==="labs"){b+=`<p>Dark mode is the <b>Dark / Light</b> button at the top right of the CRM. Nothing else from Smart Moving Labs is needed here.</p>`+await smBlock(sm)}
+  else if(kind==="scripts"){b+=`<p class="mut sml">Scripts and rebuttals for the sales team. They open from the <b>Sales scripts</b> button at the top of every page. Start a script with a line like “# Incoming - Large Sale”.</p>${TA("x_val",X(k),420)}${SAVE(k)}`+(await smBlock(sm)).replace("<details","<details open")}
+  else if(kind==="tariffs"){b+=`<p class="mut sml">Your Smart Moving tariff library. “Guaranteed Local (per cu ft)” is the one the CRM prices with today.</p>
+     <div class="card" style="margin:10px 0"><div class="ch"><h3>${esc(SET.tariff.name||"Guaranteed Local (per cu ft)")}</h3><span class="chip">Active in the CRM</span><span class="sp"></span><button class="btn pri sm" data-act="setgo" data-k="tariff_edit">Open: rates, access fees, fuel & travel, crew rules</button></div><div class="mut sml">Core setup · labor rates · materials & packing (Additional Services) · transportation rules · valuation · deposits</div></div>
+     <label>Other tariffs (notes until they are built)${TA("x_val",X(k),100)}</label>${SAVE(k)}`+(await smBlock(sm)).replace("<details","<details open")}
+  else if(kind==="embed"){const u="https://bkymlwbzrfsqdgpiyeed.supabase.co/functions/v1/crm-lead-intake";b+=`<p>A quote form on your website can send leads straight into the CRM. Your web person points the form at this address:</p><pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px">${u}</pre><p class="mut sml">Fields it accepts: name, phone, email, move_date, move_size, origin, origin_zip, destination, dest_zip, notes, source. It also needs the private intake key, which I will give to whoever sets up the form. The website form is not connected yet; website leads still arrive through the Smart Moving copy.</p>`+await smBlock(sm)}
+  else if(kind==="integrations"){let st={},ml={};try{st=await api("stripe_status")}catch(_){}try{ml=await api("mail_status")}catch(_){}const o=X(k)||{};
+    const card=(n,s,ok,d)=>`<div class="card" style="margin:0"><div class="ch"><h3>${n}</h3><span class="sp"></span><span class="chip ${ok===true?"":ok===false?"warn":"gray"}">${s}</span></div><div class="mut sml">${d}</div></div>`;
+    b+=`<div class="cols" style="margin-top:10px">
+     ${card("Stripe (card payments)",st.connected?"Connected · "+(st.mode||""):"Not connected",!!st.connected,"Deposits from the estimate page. Set up under Payment Gateways.")}
+     ${card("Email · info@elitefurnituremoving.com",ml.connected?"Connected":"Not connected",!!ml.connected,"Estimates, signed copies and booking emails.")}
+     ${card("RingCentral · calls & texts","Calls connected · texting blocked",false,"Calls and texts copy in every 20 minutes. Sending texts from the CRM is refused by RingCentral: not enough texting credits.")}
+     ${card("Smart Moving","Copying",true,"Leads, customers and jobs copy in every hour. Last copy: "+fts(BOOT.sync&&BOOT.sync.sm_last)+".")}
+     ${card("Mailchimp","Contact status copied",null,"Shows each customer's Mailchimp status. Sending campaigns stays in Mailchimp.")}
+     ${card("Facebook lead ads","Connected",true,"New Facebook leads arrive in the CRM and in Smart Moving at the same time.")}
+     ${card("Thumbtack","Connected",true,"New Thumbtack leads arrive in the CRM and in Smart Moving at the same time.")}
+     ${card("Website form · Quote Runner","Through Smart Moving",null,"These still come in through the hourly Smart Moving copy, not directly.")}
+     ${card("Google Maps",o.gmaps?"Key saved":"No key yet",o.gmaps?true:false,"Needed for a map on the page and automatic round-trip miles. Map links work without it.")}
+     ${card("CRM API (for other tools)","Available",null,"Lead intake address is on the Embedded Form page.")}
+    </div><h3 style="margin-top:16px">Google Maps key</h3><div class="grid">${F("Maps key (starts with AIza)","x_f_gmaps",o.gmaps||"","text","w2",'autocomplete="off"')}</div>${SAVE(k)}`+await smBlock(sm)}
+  else if(kind==="automation"){const rules=X(k)||AUTO_DEF;b+=`<div class="banner warn" style="margin:10px 0">These rules are saved but <b>do not run yet</b>. Follow-ups are still created by hand or by Smart Moving. The three below are copied from the rule names in your Smart Moving history; edit the steps to match.</div>
+     <div id="x_rules">${rules.map((r,i)=>ruleRow(r,i)).join("")}</div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn" data-act="xaddrule">${ic("plus")}Add rule</button><button class="btn pri" data-act="xsave" data-k="automation">Save changes</button></div>`+await smBlock(sm)}
+  return b;
+}
+const ruleRow=(r,i)=>`<div class="card" data-rule style="margin:0 0 10px"><div class="grid">${F("Rule name","",r.name,"text","w2",'class="r_name"')}<label>When<select class="r_trig">${["New lead received","Lead assigned to a salesperson","Estimate sent to customer","Estimate signed","Deposit paid","Job booked","Day before the move","Job completed","Lead lost"].map(t=>`<option ${r.trigger===t?"selected":""}>${t}</option>`).join("")}</select></label></div><label style="margin-top:8px">Steps, one per line<textarea class="r_steps" style="min-height:90px">${esc(r.steps||"")}</textarea></label><div style="display:flex;gap:12px;align-items:center;margin-top:6px"><label class="chk"><input type="checkbox" class="r_on" ${r.on?"checked":""}> Turned on</label><span class="sp" style="flex:1"></span><a href="#" data-act="xdelrule" class="sml">Remove</a></div></div>`;
+
+VIEWS.settings=async()=>{
+  await reboot(true);const adm=BOOT.me.role==="admin";let cur=ST.set||"company";
+  const menu=`<div class="card vlist">${MENU.map(g=>`<h4>${g[0]}</h4>`+g[1].map(i=>`<button class="${i[0]===cur||(cur==="tariff_edit"&&i[0]==="tariff")?"on":""}" data-act="setgo" data-k="${i[0]}">${i[1]}</button>`).join("")).join("")}</div>`;
+  const it=FIND(cur),oldKey=cur==="tariff_edit"?"tariff":it&&it[2].startsWith("old:")?it[2].slice(4):(!it?cur:null);
+  if(oldKey){ST.set=oldKey;await OLD();ST.set=cur;const m=document.querySelector("#view .setm .vlist");if(m)m.outerHTML=menu;
+    if(it&&it[3]){const host=document.querySelector("#view .setm > .card:last-child");if(host){const extra=cur==="inventory"?`<p class="mut sml" style="margin-top:10px">All 412 Smart Moving items are loaded with the same cubic feet. Short code and weight for each item are in the Smart Moving copy below.</p>`:"";host.insertAdjacentHTML("beforeend",extra+await smBlock(it[3]))}}
+    return}
+  $("#view").innerHTML=ph("Settings","Settings",adm?"":'<span class="mut">Only an admin can save changes.</span>')+`<div class="setm">${menu}<div class="card"><p class="mut">Loading…</p></div></div>`;
+  const body=await page(it,adm);const host=document.querySelector("#view .setm > .card:last-child");if(host&&ST.set===cur)host.innerHTML=body;
+};
+Object.assign(ACT,{
+ xsave:async el=>{const k=el.dataset.k,it=FIND(k),kind=it[2];let v;
+   if(kind==="kv")v=Object.fromEntries(it[5].map(f=>[f[0],$("#x_f_"+f[0]).value.trim()]));
+   else if(kind==="hours"||kind==="branding"||kind==="integrations")v=Object.fromEntries($$("[id^=x_f_]").map(i=>[i.id.slice(4),i.value.trim()]));
+   else if(kind==="roles"){v={Admin:PERMS.slice()};$$(".x_perm:checked").forEach(c=>{(v[c.dataset.r]=v[c.dataset.r]||[]).includes(c.dataset.p)||v[c.dataset.r].push(c.dataset.p)})}
+   else if(kind==="automation")v=$$("[data-rule]").map(c=>({name:$(".r_name",c).value.trim(),trigger:$(".r_trig",c).value,steps:$(".r_steps",c).value,on:$(".r_on",c).checked})).filter(r=>r.name);
+   else v=$("#x_val").value;
+   try{await api("setting_save",{key:"x_"+k,value:v});BOOT_AT=0;toast("Saved");route()}catch(e){fail(e)}},
+ xaudit:()=>{ST.auditq=$("#x_aq").value.trim();route()},
+ xtpl:el=>{ST.tplkey=el.dataset.k;route()},
+ xaddrule:()=>{$("#x_rules").insertAdjacentHTML("beforeend",ruleRow({name:"",trigger:"New lead received",steps:"",on:false},Date.now()))},
+ xdelrule:el=>el.closest("[data-rule]").remove(),
+ xscripts:async()=>{let t=SET.x_scripts;if(!t){try{t=(await api("sm_ref",{page:"sales-scripts"})).text}catch(_){}}
+   modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">Sales scripts & rebuttals</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><pre style="white-space:pre-wrap;font:inherit;max-height:70vh;overflow:auto">${esc(t||"No scripts saved yet. Add them in Settings → Sales → Sales Scripts.")}</pre>`,true)},
+ xlookup:()=>{const s=$("#gsearch");if(s){s.focus();s.select()}},
+ xnew:el=>{const m=$("#x_newmenu");if(m)m.hidden=!m.hidden},
+ xnewgo:el=>{$("#x_newmenu").hidden=true;const w=el.dataset.w;if(w==="task"||w==="follow"){location.hash="#tasks";toast("Open a lead and tick “Create a follow-up”, or use the Tasks page")}else{const b=document.querySelector('[data-act="newlead"]');if(b)b.click()}},
+ xacct:()=>{const m=$("#x_acctmenu");if(m)m.hidden=!m.hidden}
+});
+/* top bar: Lookup, New leads, Inbox, Sales scripts, + menu, account menu */
+function topBar(){const top=document.getElementById("top");if(!top||top.querySelector("#x_topbar"))return;const nl=document.querySelector('#top [data-act="newlead"]');if(!nl)return;
+  const cnt=(BOOT&&BOOT.counts&&BOOT.counts.lead)||0;
+  const w=document.createElement("span");w.id="x_topbar";w.style.cssText="display:inline-flex;gap:6px;align-items:center;position:relative";
+  w.innerHTML=`<button class="btn sm" data-act="xlookup" title="Look up a customer, phone, email or quote #">Lookup</button><a class="btn sm" href="#sales" title="Open leads">New leads <b>${cnt}</b></a><a class="btn sm" href="#tasks" title="Follow-ups and messages to answer">Inbox</a><button class="btn sm" data-act="xscripts">Sales scripts</button>
+   <button class="btn pri sm" data-act="xnew" title="Create">＋</button><div id="x_newmenu" hidden style="position:absolute;top:36px;right:0;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);min-width:190px;padding:6px;display:flex;flex-direction:column;gap:2px">${[["opp","New opportunity"],["lead","New lead"],["task","New task"],["follow","New follow-up"]].map(x=>`<button class="btn link" style="text-align:left" data-act="xnewgo" data-w="${x[0]}">${x[1]}</button>`).join("")}</div>`;
+  nl.insertAdjacentElement("afterend",w);const m=w.querySelector("#x_newmenu");m.hidden=true;m.style.display="";m.style.cssText+=";display:block";m.hidden=true}
+setInterval(topBar,1500);
+const st=document.createElement("style");st.textContent=".setm{grid-template-columns:230px minmax(0,1fr)!important}.setm .vlist{max-height:calc(100vh - 150px);overflow:auto;position:sticky;top:70px}#x_newmenu[hidden]{display:none!important}#x_newmenu .btn{display:block;width:100%}";document.head.appendChild(st);
+})();

@@ -137,6 +137,22 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .dlane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 9px;margin-bottom:7px}.dl-n{display:flex;justify-content:space-between;align-items:center}.dl-j{display:flex;flex-direction:column;gap:3px;margin-top:5px}.dl-b{font-size:12px;padding:3px 7px;border-radius:5px;background:var(--accent-soft);text-decoration:none;color:var(--ink)}
 .dcrew .dc-r{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
 @media(max-width:1100px){.dboard{grid-template-columns:1fr}}
+.smtiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin-bottom:14px}
+.smt{display:flex;gap:14px;align-items:center;justify-content:center;padding:16px 12px;border-right:1px solid var(--line)}.smt:last-child{border-right:0}
+.smt-i{width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center}.smt-i svg{width:22px;height:22px}
+.smt-l{font-size:13px}.smt-l small,.smh small{font-size:10px;color:var(--muted);font-weight:600}.smt-v{font-size:25px;font-weight:500;line-height:1.15}
+.smt-g .smt-v,.smt-g .smt-i{color:#3fba6c}.smt-g .smt-i{background:rgba(63,186,108,.13)}.smt-t .smt-v,.smt-t .smt-i{color:#3cc0b3}.smt-t .smt-i{background:rgba(60,192,179,.13)}
+.smt-p .smt-v,.smt-p .smt-i{color:#9b59b6}.smt-p .smt-i{background:rgba(155,89,182,.13)}.smt-b .smt-v,.smt-b .smt-i{color:#2d6cc0}.smt-b .smt-i{background:rgba(45,108,192,.13)}
+.smrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}.smrow2{grid-template-columns:2fr 1fr}
+.smcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}.smh{padding:10px 14px;border-bottom:2px solid var(--line);font-size:13.5px}
+.smact{margin:14px 6px 6px;width:calc(100% - 12px)}.smact th{background:none;border:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);font-weight:500}.smact td{border:0;padding:5px 12px;font-size:14px}
+.smcomm{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px 14px;border-top:1px dashed var(--line);margin-top:8px;font-size:12.5px;color:var(--muted)}.smcomm b{font-size:14px}.smcomm .c1 b{color:#2d6cc0}.smcomm .c2 b{color:#3fba6c}.smcomm .c3 b{color:#9b59b6}.smcomm .c4 b{color:#e07b2e}
+.smog{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;padding:14px}.smo{display:flex;align-items:center;gap:10px;padding:9px 2px;color:var(--text);text-decoration:none}.smo:hover{text-decoration:none;background:var(--panel2)}
+.smo-i{width:26px;height:26px;border-radius:5px;background:rgba(45,108,192,.1);color:#2d6cc0;display:flex;align-items:center;justify-content:center;flex:none}.smo-i svg{width:15px;height:15px}.smo-l{flex:1;font-size:13px}.smo-l small{color:var(--muted);font-size:10.5px}.smo b{font-size:23px;font-weight:400}
+.smbars{padding:14px}.smb{margin-bottom:12px}.smb-h{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}.smb-t{height:5px;background:var(--line);border-radius:3px}.smb-t i{display:block;height:100%;background:#5bc878;border-radius:3px}
+.smchart{display:flex;gap:8px;padding:18px 16px 12px;height:230px}.smy{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;padding-bottom:22px;text-align:right}
+.smplot{flex:1;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);position:relative;margin-bottom:22px}.smplot>div{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}.smplot i{display:block;width:7px;background:#2d6cc0}.smplot span{position:absolute;bottom:-20px;font-size:11px;white-space:nowrap}
+@media(max-width:1000px){.smtiles{grid-template-columns:1fr 1fr}.smrow,.smrow2{grid-template-columns:1fr}.smplot span{font-size:9px;transform:rotate(-35deg)}}
 .ev .wh{font-size:11.5px;color:var(--muted);white-space:nowrap;text-align:right}
 .line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)} .line:last-child{border-bottom:0}
 .line small{display:block;color:var(--muted)}
@@ -677,7 +693,7 @@ DEF.inventory=CATALOG.split(";").map(s=>{const i=s.lastIndexOf("=");let n=s.slic
   const room=(ROOM_RULES.find(r=>r[1].test(n))||["Other"])[0];return room+" | "+n+" | "+c+(star?" | *":"")}).join("\n");
 SET.inventory=DEF.inventory;
 /* catalog rows: {room, n, c, common}. room "*" shows in every room (boxes and bins). */
-function catalog(){return plist(SET.inventory).map(a=>({room:a[0],n:a[1],c:num(a[2]),common:a[3]==="*"})).filter(x=>x.n)}
+function catalog(){return plist(SET.inventory).map(a=>({room:a[0],n:a[1],c:num(a[2]),common:a[3]==="*",lb:num(a[4]),code:a[5]||""})).filter(x=>x.n)}
 const roomList=()=>lines(SET.rooms);
 
 /* ============ pricing engine (same rules as the "Guaranteed Local (per cu ft)" tariff in Smart Moving) ============ */
@@ -867,37 +883,36 @@ VIEWS.home=async()=>{
   const t=new Date(BOOT.today+"T12:00:00"),y=t.getFullYear(),m=t.getMonth(),iso=d=>d.toISOString().slice(0,10);
   const R={month:[new Date(y,m,1),new Date(y,m+1,0),"This month"],last:[new Date(y,m-1,1),new Date(y,m,0),"Last month"],year:[new Date(y,0,1),new Date(y,11,31),"This year"],l12:[new Date(y,m-11,1),new Date(y,m+1,0),"Last 12 months"]}[ST.home];
   $("#view").innerHTML=ph("Home","Dashboard","")+'<p class="mut">Loading…</p>';
-  const d=await api("home_dash",{from:iso(R[0]),to:iso(R[1])}),a=d.activity||{},oi=d.open_items||{},rv=d.revenue_months||[],mx=Math.max(1,...rv.map(x=>num(x.amt)));
-  const tile=(l,v,s,act)=>`<div class="card stat dtile"${act?` data-act="${act}" style="cursor:pointer"`:""}><span class="l">${l}</span><b>${v}</b><span class="s">${s}</span></div>`;
-  const oiRow=(l,n,go)=>`<div class="line"${go?` data-act="go" data-r="${go}" style="cursor:pointer"`:""}><span>${l}</span><b class="r" style="color:${n?"var(--bad)":"var(--muted)"}">${n}</b></div>`;
-  const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+  const d=await api("home_dash",{from:iso(R[0]),to:iso(R[1])}),a=d.activity||{},oi0=d.open_items||{},rv=d.revenue_months||[],mx=Math.max(1,...rv.map(x=>num(x.amt)));
+  const a3=d.act3||{},o2=d.open2||{},per=R[2].toLowerCase(),svg=p=>`<svg class="ic" viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+  const tile=(c,icon,l,sub,v)=>`<div class="smt smt-${c}"><span class="smt-i">${svg(icon)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${v}</div></div></div>`;
+  const arow=(l,k)=>{const v=a3[k]||[0,0,0];return `<tr><td>${l}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`};
+  const oi=(icon,l,n,go,bad)=>`<a class="smo" href="#${go}"><span class="smo-i">${svg(icon)}</span><span class="smo-l">${l}</span><b style="${bad&&n?"color:var(--bad)":""}">${n??0}</b></a>`;
+  const lmax=Math.max(1,...(d.leaders||[]).map(x=>num(x.amt))),smax=Math.max(1,...(d.sources||[]).map(x=>num(x.amt)||x.booked));
+  const bar=(name,right,w)=>`<div class="smb"><div class="smb-h"><span>${esc(name)}</span><span>${right}</span></div><div class="smb-t"><i style="width:${Math.max(2,Math.round(w*100))}%"></i></div></div>`;
+  const ymax=Math.max(1000,Math.ceil(mx/20000)*20000),ticks=[1,.8,.6,.4,.2,0].map(f=>Math.round(ymax*f));
   $("#view").innerHTML=ph("Home","Dashboard",`<div class="seg">${[["month","This month"],["last","Last month"],["year","This year"],["l12","Last 12 months"]].map(x=>`<button class="${ST.home===x[0]?"on":""}" data-act="homeper" data-p="${x[0]}">${x[1]}</button>`).join("")}</div>`)+
-  `<div class="cards dash4">
-    ${tile("Moves",d.moves.n,money0(d.moves.amt)+" booked · "+R[2].toLowerCase())}
-    ${tile("Jobs",d.jobs.n,money0(d.jobs.amt)+" · "+d.jobs.done+" completed")}
-    ${tile("Moves not booked",d.not_booked.n,money0(d.not_booked.amt)+" estimated · "+d.not_booked.lost+" lost")}
-    ${tile("Average move",money0(d.avg_move),d.leads+" new leads · "+pct(d.moves.n,d.leads)+" booked")}
+  `<div class="smtiles">
+    ${tile("g","M5 13l4 4L19 7","Moves",per,d.moves.n+" / "+money0(d.moves.amt))}
+    ${tile("t","M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01","Jobs","today",d.jobs_today??0)}
+    ${tile("p","M4 5h16v14H4zM8 10h8M8 14h5","Moves Not Booked",per,d.not_booked.n+" / "+money0(d.not_booked.amt))}
+    ${tile("b","M3 17l5-5 4 4 8-8M3 12l5-5 4 4","Avg. Move Value",per,money0(d.avg_move))}
   </div>
-  <div class="cols dash2">
-   <div class="card"><h3>Activity</h3>
-    <div class="actgrid">
-     <div class="k-call"><b>${a.calls_out||0}</b><span>Outgoing calls</span></div><div class="k-call"><b>${a.calls_in||0}</b><span>Incoming calls</span></div>
-     <div class="k-text"><b>${a.texts_out||0}</b><span>Texts sent</span></div><div class="k-text"><b>${a.texts_in||0}</b><span>Texts received</span></div>
-     <div class="k-email"><b>${a.emails||0}</b><span>Emails sent</span></div><div class="k-voicemail"><b>${a.voicemails||0}</b><span>Voicemails</span></div>
-    </div></div>
-   <div class="card"><h3>Open items</h3>
-    ${oiRow("Follow-ups overdue",oi.followups_overdue,"tasks")}${oiRow("Follow-ups due today",oi.followups_today,"tasks")}
-    ${oiRow("New leads not worked",oi.new_leads,"sales")}${oiRow("Leads without a salesperson",oi.unassigned,"sales")}
-    ${oiRow("Estimates sent, not signed",oi.sent_not_signed,"sales")}${oiRow("Jobs in next 7 days not confirmed",oi.unconfirmed_7d,"dispatch")}
-    ${oiRow("Booked jobs with no deposit",oi.no_deposit,"accounting")}${oiRow("Past jobs with a balance due",oi.balance_due,"accounting")}</div>
+  <div class="smrow">
+   <div class="smcard"><div class="smh">Activity</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${arow("Leads","leads")}${arow("Quotes Sent","quotes")}${arow("Booked","booked")}${arow("Cancellations","cancel")}</tbody></table>
+    <div class="smcomm"><span class="c1"><b>${a.calls_out||0}</b> calls out</span><span class="c1"><b>${a.calls_in||0}</b> calls in</span><span class="c2"><b>${a.texts_out||0}</b> texts out</span><span class="c2"><b>${a.texts_in||0}</b> texts in</span><span class="c3"><b>${a.emails||0}</b> emails</span><span class="c4"><b>${a.voicemails||0}</b> voicemails</span></div></div>
+   <div class="smcard"><div class="smh">Open Items</div><div class="smog">
+     ${oi("M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z","Unassigned Leads",o2.unassigned,"sales")}${oi("M12 5v14M5 12h14","New Leads",o2.new_leads,"sales")}
+     ${oi("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4","Accepted <small>(not booked)</small>",o2.accepted,"sales")}${oi("M12 3l10 18H2zM12 10v5M12 18h.01","Stale Opportunities",o2.stale,"sales",true)}
+     ${oi("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2","Customer Service Tickets",o2.tickets,"service")}${oi("M4 4h16v16H4zM8 9h8M8 13h8","Estimates Sent <small>(not signed)</small>",o2.sent_unsigned,"sales")}
+     ${oi("M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z","Follow-ups Overdue",oi0.followups_overdue,"tasks",true)}${oi("M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6","Past Jobs With Balance Due",oi0.balance_due,"accounting",true)}
+   </div></div>
+   <div class="smcard"><div class="smh">Sales Leaders <small>${per}</small></div><div class="smbars">${(d.leaders||[]).filter(x=>x.booked||x.leads).map(x=>bar(x.rep,`${x.booked} move${x.booked===1?"":"s"} / ${money0(x.amt)}`,num(x.amt)/lmax)).join("")||'<p class="mut">No moves booked in this period.</p>'}</div></div>
   </div>
-  <div class="cols dash2">
-   <div class="card"><h3>Sales leaders</h3><div class="tw"><table><thead><tr><th>Salesperson</th><th class="r">Leads</th><th class="r">Booked</th><th class="r">Booked %</th><th class="r">Booked $</th></tr></thead><tbody>
-    ${(d.leaders||[]).map(x=>`<tr><td>${esc(x.rep)}</td><td class="r">${x.leads}</td><td class="r">${x.booked}</td><td class="r">${pct(x.booked,x.leads)}</td><td class="r"><b>${money0(x.amt)}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">No activity in this period.</td></tr>'}</tbody></table></div></div>
-   <div class="card"><h3>Top referral sources</h3><div class="tw"><table><thead><tr><th>Source</th><th class="r">Leads</th><th class="r">Booked</th><th class="r">Booked %</th><th class="r">Revenue</th></tr></thead><tbody>
-    ${(d.sources||[]).map(x=>`<tr><td>${esc(x.source)}</td><td class="r">${x.leads}</td><td class="r">${x.booked}</td><td class="r">${pct(x.booked,x.leads)}</td><td class="r">${money0(x.amt)}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No leads in this period.</td></tr>'}</tbody></table></div></div>
+  <div class="smrow smrow2">
+   <div class="smcard"><div class="smh">Job Revenue <small>last 12 months</small></div><div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot">${rv.map(x=>`<div title="${x.jobs} jobs · ${money0(x.amt)}"><i style="height:${Math.max(1,Math.round(num(x.amt)/ymax*100))}%"></i><span>${new Date(x.m+"-15").toLocaleDateString("en-US",{month:"long"})}</span></div>`).join("")}</div></div></div>
+   <div class="smcard"><div class="smh">Top Referral Sources <small>${per}</small></div><div class="smbars">${(d.sources||[]).filter(x=>x.booked).sort((p,q)=>num(q.amt)-num(p.amt)).map(x=>bar(x.source,`${x.booked} move${x.booked===1?"":"s"} / ${money0(x.amt)}`,(num(x.amt)||x.booked)/smax)).join("")||(d.sources||[]).slice(0,6).map(x=>bar(x.source,`${x.leads} leads`,x.leads/Math.max(1,...(d.sources||[]).map(y=>y.leads)))).join("")||'<p class="mut">No leads in this period.</p>'}</div></div>
   </div>
-  <div class="card"><h3>Job revenue by month</h3><div class="bars revbars">${rv.map(x=>`<div title="${x.jobs} jobs"><span>${money0(x.amt).replace(/\.00$/,"")}</span><i style="height:${Math.max(2,Math.round(num(x.amt)/mx*100))}%"></i><span>${new Date(x.m+"-15").toLocaleDateString("en-US",{month:"short",year:"2-digit"})}</span></div>`).join("")}</div></div>
   <div class="cols">
    <div class="card"><h3>Jobs in the next 14 days</h3>${(BOOT.upcoming||[]).map(o=>`<div class="line" data-act="open" data-id="${o.id}" data-tab="estimate" style="cursor:pointer"><span>${mdate(o.service_date)} · ${who(o)}<small>${routeTxt(o)} · ${o.volume?o.volume+" cuft":"no volume"} · ${esc(o.truck_names||"no truck yet")}${o.confirmed==="yes"?" · confirmed":""}</small></span><span class="r">${money0(o.est_total)}</span></div>`).join("")||'<p class="mut">Nothing booked in the next two weeks.</p>'}</div>
    <div class="card"><h3>Follow-ups due</h3>${(BOOT.tasks||[]).map(t=>`<div class="line" data-act="open" data-id="${t.opp_id}" style="cursor:pointer"><span>${esc(t.body||"Follow up")}<small>${who(t)} · ${esc(t.phone||"")}</small></span><span style="color:${t.due_at<BOOT.today?"var(--bad)":"inherit"}">${mdate(t.due_at)}</span></div>`).join("")||'<p class="mut">No follow-ups due.</p>'}</div>
@@ -1437,7 +1452,7 @@ VIEWS.settings=async()=>{
      <div class="grid" style="margin-top:8px">${fld("Password for info@elitefurnituremoving.com","ml_pass","","password","w2",'autocomplete="new-password"')}</div>
      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-act="mailsave">Save and test</button>${s.connected?'<button class="btn bad" data-act="mailoff">Disconnect</button>':""}</div>`:'<p class="mut">Only an admin can change this.</p>'}`}
   else if(cur==="sizes") body=`<h2>Move sizes</h2><p class="mut sml">One per line: Name | typical cubic feet</p>${ta("s_sizes",SET.sizes,300)}${saveBtn("sizes")}`;
-  else if(cur==="inventory") body=`<h2>Inventory</h2><div class="cols"><div><h3>Room types</h3><p class="mut sml">One per line</p>${ta("s_rooms",SET.rooms,170)}</div><div style="grid-column:span 2"><h3>Items (${catalog().length})</h3><p class="mut sml">One per line: Room | Item | cubic feet | * for a common item. Room “*” shows the item in every room.</p>${ta("s_inventory",SET.inventory,360)}</div></div>${saveBtn("inventory")}`;
+  else if(cur==="inventory") body=`<h2>Inventory</h2><div class="cols"><div><h3>Room types</h3><p class="mut sml">One per line</p>${ta("s_rooms",SET.rooms,170)}</div><div style="grid-column:span 2"><h3>Items (${catalog().length})</h3><p class="mut sml">One per line: Room | Item | cubic feet | * for a common item | pounds | short code. Room “*” shows the item in every room. This list is the same as the Smart Moving inventory (same short codes, cubic feet and pounds).</p>${ta("s_inventory",SET.inventory,360)}</div></div>${saveBtn("inventory")}`;
   else if(cur==="property") body=`<h2>Property types &amp; parking</h2><div class="cols"><label>Property types, one per line${ta("s_property_types",SET.property_types,200)}</label><label>Parking options, one per line${ta("s_parking",SET.parking,200)}</label><label>Service types, one per line${ta("s_service_types",SET.service_types,200)}</label></div>${saveBtn("property")}`;
   else if(cur==="tariff") body=`<h2>${esc(T.name)}</h2><p class="mut sml">Copied from the Smart Moving tariff of the same name on Nov 20, 2026.</p>${TLAB.map(g=>`<h3 style="margin:14px 0 8px">${g[0]}</h3><div class="grid">${g[1].map(f=>fld(f[1],"s_t_"+f[0],T[f[0]],"number")).join("")}</div>`).join("")}<div class="grid" style="margin-top:10px">${fld("Crew size steps: add a mover when cuft is over (starts at 3 movers)","s_t_crew_steps",T.crew_steps,"text","w2")}${fld("Tariff name","s_t_name",T.name,"text","w2")}</div>${saveBtn("tariff")}`;
   else if(cur==="services") body=`<h2>Additional services</h2><p class="mut sml">One per line: Name | price. They appear under “Add charge” on an estimate.</p>${ta("s_services",SET.services,260)}${saveBtn("services")}`;
@@ -1624,9 +1639,10 @@ async function enter(){
 })();
 
 </script>
-<script src="sales.js?v=2"></script>
+<script src="sales.js?v=3"></script>
+<script src="settings.js?v=1"></script>
 <script src="calendars.js?v=1"></script>
-<script src="service.js?v=1"></script>
+<script src="service.js?v=2"></script>
 <script src="accounting.js?v=1"></script>
 </body>
 </html>
