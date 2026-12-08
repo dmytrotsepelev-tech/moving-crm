@@ -89,7 +89,10 @@ const MENU=[
  ["Workflow Automation",[
   ["automation","Automation Rules","automation","automation-rules"],
   ["tasktpl","Task Templates","lines","task-templates","One per line: Name | type (call, text, email) | due after (days)"]]]];
-const FIND=k=>{for(const g of MENU)for(const i of g[1])if(i[0]===k)return i;return null};
+const CUSTOM=()=>(Array.isArray(SET.x_custom)?SET.x_custom:[]).map(n=>["c_"+String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_"),n,"lines","","Your own page. Write anything you want here, one item per line or free text."]);
+const ALLMENU=()=>[...MENU,["My own settings",CUSTOM()]];
+const EXTRA=k=>`<div style="margin-top:18px;border-top:1px dashed var(--line);padding-top:12px"><label><b>Add anything you want on this page</b><span class="mut sml" style="display:block">Extra options, rules, notes, numbers. Saved with this page for the whole team.</span><textarea id="x_extra" style="min-height:110px">${esc(SET["x_extra_"+k]||"")}</textarea></label><div style="margin-top:8px"><button class="btn" data-act="xextra" data-k="${k}">Save my additions</button></div></div>`;
+const FIND=k=>{for(const g of ALLMENU())for(const i of g[1])if(i[0]===k)return i;return null};
 const X=k=>SET["x_"+k];
 const smBlock=async pg=>{if(!pg)return "";let d={};try{d=await api("sm_ref",{page:pg})}catch(_){}
   if(!d||!d.text)return `<p class="mut sml" style="margin-top:14px">Nothing was copied from Smart Moving for this page yet.</p>`;
@@ -151,13 +154,14 @@ const ruleRow=(r,i)=>`<div class="card" data-rule style="margin:0 0 10px"><div c
 
 VIEWS.settings=async()=>{
   await reboot(true);const adm=BOOT.me.role==="admin";let cur=ST.set||"company";
-  const menu=`<div class="card vlist">${MENU.map(g=>`<h4>${g[0]}</h4>`+g[1].map(i=>`<button class="${i[0]===cur||(cur==="tariff_edit"&&i[0]==="tariff")?"on":""}" data-act="setgo" data-k="${i[0]}">${i[1]}</button>`).join("")).join("")}</div>`;
+  const menu=`<div class="card vlist">${ALLMENU().map(g=>`<h4>${g[0]}</h4>`+g[1].map(i=>`<button class="${i[0]===cur||(cur==="tariff_edit"&&i[0]==="tariff")?"on":""}" data-act="setgo" data-k="${i[0]}">${i[1]}</button>`).join("")).join("")}${adm?`<button class="btn sm" style="margin-top:8px" data-act="xaddpage">＋ Add my own page</button>`:""}</div>`;
   const it=FIND(cur),oldKey=cur==="tariff_edit"?"tariff":it&&it[2].startsWith("old:")?it[2].slice(4):(!it?cur:null);
   if(oldKey){ST.set=oldKey;await OLD();ST.set=cur;const m=document.querySelector("#view .setm .vlist");if(m)m.outerHTML=menu;
-    if(it&&it[3]){const host=document.querySelector("#view .setm > .card:last-child");if(host){const extra=cur==="inventory"?`<p class="mut sml" style="margin-top:10px">All 412 Smart Moving items are loaded with the same cubic feet. Short code and weight for each item are in the Smart Moving copy below.</p>`:"";host.insertAdjacentHTML("beforeend",extra+await smBlock(it[3]))}}
+    if(it&&it[3]){const host=document.querySelector("#view .setm > .card:last-child");if(host){const extra=cur==="inventory"?`<p class="mut sml" style="margin-top:10px">All 412 Smart Moving items are loaded with the same short codes, cubic feet and pounds. You can add, change or remove any line.</p>`:"";host.insertAdjacentHTML("beforeend",extra+await smBlock(it[3]))}}
+    {const host=document.querySelector("#view .setm > .card:last-child");if(host&&!host.querySelector("#x_extra"))host.insertAdjacentHTML("beforeend",EXTRA(cur))}
     return}
   $("#view").innerHTML=ph("Settings","Settings",adm?"":'<span class="mut">Only an admin can save changes.</span>')+`<div class="setm">${menu}<div class="card"><p class="mut">Loading…</p></div></div>`;
-  const body=await page(it,adm);const host=document.querySelector("#view .setm > .card:last-child");if(host&&ST.set===cur)host.innerHTML=body;
+  const body=await page(it,adm);const host=document.querySelector("#view .setm > .card:last-child");if(host&&ST.set===cur)host.innerHTML=body+(it&&it[2]!=="audit"?EXTRA(cur):"")+(cur.startsWith("c_")&&adm?`<div style="margin-top:10px"><button class="btn link" data-act="xdelpage" data-n="${esc(it[1])}">Remove this page</button></div>`:"");
 };
 Object.assign(ACT,{
  xsave:async el=>{const k=el.dataset.k,it=FIND(k),kind=it[2];let v;
@@ -167,6 +171,10 @@ Object.assign(ACT,{
    else if(kind==="automation")v=$$("[data-rule]").map(c=>({name:$(".r_name",c).value.trim(),trigger:$(".r_trig",c).value,steps:$(".r_steps",c).value,on:$(".r_on",c).checked})).filter(r=>r.name);
    else v=$("#x_val").value;
    try{await api("setting_save",{key:"x_"+k,value:v});BOOT_AT=0;toast("Saved");route()}catch(e){fail(e)}},
+ xextra:async el=>{try{await api("setting_save",{key:"x_extra_"+el.dataset.k,value:$("#x_extra").value});BOOT_AT=0;toast("Saved")}catch(e){fail(e)}},
+ xaddpage:async()=>{modal(`<h2>Add my own settings page</h2><label>Page name<input id="x_pn" placeholder="For example: Truck rules"></label><div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-act="xaddpagego">Add page</button><button class="btn" data-act="closemodal">Cancel</button></div>`)},
+ xaddpagego:async()=>{const n=$("#x_pn").value.trim();if(!n)return;const l=(Array.isArray(SET.x_custom)?SET.x_custom:[]).filter(x=>x!==n).concat(n);try{await api("setting_save",{key:"x_custom",value:l});BOOT_AT=0;closeModal&&closeModal();ST.set="c_"+n.toLowerCase().replace(/[^a-z0-9]+/g,"_");route()}catch(e){fail(e)}},
+ xdelpage:async el=>{const l=(SET.x_custom||[]).filter(x=>x!==el.dataset.n);try{await api("setting_save",{key:"x_custom",value:l});BOOT_AT=0;ST.set="company";route()}catch(e){fail(e)}},
  xaudit:()=>{ST.auditq=$("#x_aq").value.trim();route()},
  xtpl:el=>{ST.tplkey=el.dataset.k;route()},
  xaddrule:()=>{$("#x_rules").insertAdjacentHTML("beforeend",ruleRow({name:"",trigger:"New lead received",steps:"",on:false},Date.now()))},
