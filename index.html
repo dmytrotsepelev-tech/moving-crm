@@ -169,6 +169,13 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 .owrap{max-width:1340px;margin:0 auto}
 .doc td.r,.doc th.r{white-space:nowrap}
 
+.est-head .eh-top{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:14px}
+.eh-co{font-size:22px;font-weight:700;color:var(--link)}
+.eh-num{text-align:right}.eh-num b{font-size:20px}
+.eh-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-bottom:14px}
+.eh-price{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:var(--accent-soft);border-radius:8px;padding:12px 14px;margin-bottom:6px}.eh-price b{font-size:17px}
+@media(max-width:640px){.eh-grid{grid-template-columns:1fr}.eh-price{grid-template-columns:1fr 1fr}}
+@media print{.noprint,#rail,#top,#toast,#modal{display:none!important}html,body{background:#fff!important;height:auto}.doc{box-shadow:none!important;border:0!important;padding:0 0 10px!important;margin:0 0 10px!important}.doc h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}@page{margin:14mm}}
 </style>
 </head>
 <body>
@@ -1372,10 +1379,14 @@ function renderPortal(box,d,opt){
   const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
   const parts=docs.map((x,i)=>renderDoc(x.body,ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
   const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
+  const sumHtml=jd?"":`<div class="doc est-head"><div class="eh-top"><div><div class="eh-co">${esc(C.name)}</div><div class="mut sml">${esc(C.address)}<br>${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div><div class="eh-num"><div class="kick">Binding estimate</div><b>#${esc(d.quote_number)}</b><div class="mut sml">${esc(ctx.EstimateCreatedDate)}</div></div></div>
+   <div class="eh-grid"><div><div class="kick">Customer</div><b>${esc(d.customer_name||"")}</b><div>${esc(d.phone||"")}</div><div>${esc(d.email||"")}</div></div><div><div class="kick">Move date</div><b>${esc(ctx.JobDate)}</b><div>Arrival: ${esc(ctx.ArrivalWindow)}</div></div><div><div class="kick">Pick-up</div>${esc(ctx.OriginFormatted)}</div><div><div class="kick">Drop-off</div>${esc(ctx.DestinationFormatted)}</div></div>
+   <div class="eh-price"><div><div class="kick">Guaranteed price</div><b>${money(d.total)}</b></div><div><div class="kick">Volume</div><b>${esc(ctx.Volume)}</b></div><div><div class="kick">Crew</div><b>${esc(ctx.NumberOfCrew)} movers · ${esc(ctx.NumberOfTrucks)} truck</b></div><div><div class="kick">Deposit to reserve</div><b>${esc(ctx.DepositAmount)}</b></div></div>
+   <h2>Charges</h2>${ctx.EstimatedChargesTableNarrow.html}<h2>Inventory</h2>${ctx.InventoryTable.html}</div>`;
   box.innerHTML=`<div style="max-width:860px;margin:0 auto;padding:${opt.inPerson?"0":"22px 16px 60px"}">
-   ${opt.inPerson?"":`<div class="ph"><div><h1>${esc(C.name)}</h1><div class="mut sml">${esc(C.address)} · ${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div></div>`}
+   ${opt.inPerson?"":jd?`<div class="ph"><div><h1>${esc(C.name)}</h1><div class="mut sml">${esc(C.address)} · ${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div></div>`:`<div class="noprint" style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" onclick="window.print()">Download PDF</button></div>`}
    ${signed?`<div class="banner ok">Signed by <b>${esc(who.signed_name)}</b> on ${new Date(who.signed_at).toLocaleString("en-US")}. ${jd?"":esc(PT.thanks||"")}</div>`:""}
-   <div id="pdocs">${docs.map((x,i)=>`<div class="doc"><div class="kick" style="margin-bottom:8px">${esc(x.title)}</div>${parts[i].html}</div>`).join("")||`<div class="doc"><h2>Estimate #${esc(d.quote_number)}</h2>${ctx.EstimatedChargesTableNarrow.html}</div>`}
+   <div id="pdocs">${jd?"":sumHtml}${docs.map((x,i)=>`<div class="doc"><div class="kick" style="margin-bottom:8px">${esc(x.title)}</div>${parts[i].html}</div>`).join("")||`<div class="doc"><h2>Estimate #${esc(d.quote_number)}</h2>${ctx.EstimatedChargesTableNarrow.html}</div>`}
    ${note?`<div class="doc"><h2>Notes</h2><p style="white-space:pre-wrap">${esc(note)}</p></div>`:""}</div>
    ${signed?`<div class="doc"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%"><p>${esc(who.signed_name)} · ${new Date(who.signed_at).toLocaleString("en-US")}${jd?"":" · "+money(d.total)}</p>${!jd&&opt.reserve&&d.can_reserve&&!d.paid?`<div class="banner ok noprint" style="margin:10px 0"><b>Reserve your spot</b><br>Hold your move date with a ${money(d.deposit)} deposit. It goes toward your total.<div style="margin-top:8px"><button class="btn pri" id="g_reserve">Reserve your spot</button></div><div id="g_rerr"></div></div>`:""}${!jd&&d.paid?'<div class="banner ok noprint">Your spot is reserved. Thank you!</div>':""}${opt.inPerson?"":'<button class="btn noprint" onclick="window.print()">Print or save a copy</button>'}<p class="mut sml">Questions? Call ${esc(C.phone)}.</p></div>`
    :`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
