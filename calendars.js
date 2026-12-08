@@ -1,0 +1,211 @@
+/* Moving CRM — Calendars & Tasks module (owned by the "Calendars / rate overrides" chat).
+   Loaded after index.html and sales.js.
+   Left rail: Calendars and Tasks open as folders, like Smart Moving:
+     Calendars ▸ Job calendar · Office calendar · Rate overrides
+     Tasks     ▸ Open tasks · Completed tasks
+   Rate overrides: per day and per tariff (Move Rates, Furniture Only, or All tariffs) an admin can
+     · close the day for booking (salespeople cannot book a job on that date), or
+     · set a special $/cu ft rate (the estimate uses it automatically for that date).
+   Stored in crm_settings key "rate_overrides"; office events in "office_events". */
+(function(){
+"use strict";
+if(typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
+
+const TARIFFS=["Move Rates","Furniture Only"];
+const ALL="All tariffs";
+const isAdmin=()=>!!(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin");
+const RO=()=>Array.isArray(SET.rate_overrides)?SET.rate_overrides:[];
+const OE=()=>Array.isArray(SET.office_events)?SET.office_events:[];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const oppTariff=o=>{o=o||{};const x=o.extra||{},e=o.estimate||{};return x.tariff||((e.furniture_only||(typeof EST!=="undefined"&&EST&&P&&P.opp===o&&EST.furniture_only))?"Furniture Only":"Move Rates")};
+const forDay=(d,tf)=>RO().filter(r=>r.date===d&&(!tf||tf==="all"||r.tariff===ALL||r.tariff===tf));
+const closedFor=(d,tf)=>forDay(d,tf).find(r=>r.type==="closed");
+const rateFor=(d,tf)=>{const r=forDay(d,tf).filter(r=>r.type==="rate"&&num(r.rate)>0);return r.find(x=>x.tariff===tf)||r[0]};
+async function saveKey(key,value){await api("setting_save",{key,value});SET[key]=value;if(BOOT&&BOOT.settings)BOOT.settings[key]=value}
+
+/* ---------- CSS ---------- */
+const css=document.createElement("style");
+css.textContent=`
+#rail .fold{position:relative}
+#rail .fold>a::after{content:"▸";font-size:9px;opacity:.7;margin-top:-2px}
+#rail .fold.open>a::after{content:"▾"}
+#rail .sub{display:none;background:rgba(0,0,0,.18)}
+#rail .fold.open .sub{display:block}
+#rail .sub a{padding:7px 2px;text-align:center;font-size:9.5px;font-weight:600;gap:2px}
+#rail .sub a svg{width:15px;height:15px}
+.cx-tag{display:block;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-closed{background:var(--bad);color:#fff}
+.cx-rate{background:var(--info);color:#fff}
+.cx-ev{background:var(--teal);color:#fff}
+.cx-task{background:var(--orange);color:#fff}
+.day.cx-shut{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(201,57,47,.08) 8px 16px)}
+.cx-legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:12.5px}
+.cx-legend span{display:inline-flex;align-items:center;gap:6px}
+.cx-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cx-list td{vertical-align:middle}
+`;
+document.head.appendChild(css);
+
+/* ---------- left rail: folders ---------- */
+const FOLDERS={
+  calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
+  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["tasksdone","Completed","doc"]]}
+};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks"};
+function folderRail(){
+  const rail=document.getElementById("rail"); if(!rail||rail.dataset.cx)return; rail.dataset.cx="1";
+  Object.keys(FOLDERS).forEach(k=>{
+    const a=rail.querySelector(`a[data-r="${k}"]`); if(!a)return; const f=FOLDERS[k];
+    const w=document.createElement("div"); w.className="fold"; w.dataset.fold=k;
+    w.innerHTML=`<a href="#" data-fold="${k}">${ic(f.icon)}<span>${f.label}</span></a><div class="sub">${f.items.map(i=>`<a href="#${i[0]}" data-r="${i[0]}">${ic(i[2])}<span>${i[1]}</span></a>`).join("")}</div>`;
+    a.replaceWith(w);
+  });
+  rail.addEventListener("click",e=>{const t=e.target.closest("[data-fold]");if(!t)return;e.preventDefault();const w=t.parentElement,open=!w.classList.contains("open");
+    w.classList.toggle("open",open);if(open){const cur=(location.hash||"").slice(1);if(ROUTE_FOLDER[cur]!==w.dataset.fold)go(FOLDERS[w.dataset.fold].items[0][0])}});
+  markRail();
+}
+function markRail(){
+  const r=(location.hash||"#home").slice(1);
+  document.querySelectorAll("#rail .fold").forEach(w=>{const on=ROUTE_FOLDER[r]===w.dataset.fold;if(on)w.classList.add("open");w.firstElementChild.classList.toggle("on",on)});
+}
+const _shell=shell;
+shell=function(){_shell.apply(this,arguments);folderRail()};
+window.addEventListener("hashchange",()=>setTimeout(markRail,0));
+if(document.getElementById("rail"))folderRail();
+
+const calTabs=cur=>subtabs("cxtab",cur,[["calendars","Job calendar"],["officecal","Office calendar"],["rates","Rate overrides"]]);
+ACT.cxtab=el=>go(el.dataset.t);
+const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["tasksdone","Completed"]]);
+
+/* ---------- month grid helper ---------- */
+function monthGrid(stKey,cellFn,act){
+  const cur=ST[stKey]?pd(ST[stKey]):pd(BOOT.today); cur.setDate(1); ST[stKey]=iso(cur);
+  const start=new Date(cur); start.setDate(1-start.getDay()); let cells="";
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===cur.getMonth(),c=cellFn(k,inM)||{};
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""} ${c.cls||""}" data-act="${act}" data-d="${k}" tabindex="0" data-enter="${act}"><div><span class="dn">${d.getDate()}</span><span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>${c.html||""}</div>`}
+  return {cur,start,from:iso(start),to:addDays(iso(start),41),cells};
+}
+const navBtns=act=>`<button class="btn sm" data-act="${act}" data-d="-1">‹</button><button class="btn sm" data-act="${act}" data-d="0">Today</button><button class="btn sm" data-act="${act}" data-d="1">›</button>`;
+const monthNav=(stKey,el)=>{const d=+el.dataset.d,c=pd(ST[stKey]||BOOT.today);if(!d)ST[stKey]=BOOT.today;else{c.setDate(1);c.setMonth(c.getMonth()+d);ST[stKey]=iso(c)}route()};
+const tagsFor=(k,tf)=>forDay(k,tf).map(r=>r.type==="closed"
+  ?`<span class="cx-tag cx-closed" title="${esc(r.tariff)}${r.note?" · "+esc(r.note):""}">Closed · ${esc(r.tariff===ALL?"All":r.tariff)}</span>`
+  :`<span class="cx-tag cx-rate" title="${esc(r.tariff)}${r.note?" · "+esc(r.note):""}">$${num(r.rate).toFixed(2)}/cuft · ${esc(r.tariff===ALL?"All":r.tariff)}</span>`).join("");
+
+/* ---------- Job calendar: tabs on top + closed days marked ---------- */
+const _jobCal=VIEWS.calendars;
+VIEWS.calendars=async()=>{
+  await _jobCal(); const v=$("#view"); if(!v)return;
+  const ph1=v.querySelector(".ph"); if(ph1)ph1.insertAdjacentHTML("afterend",calTabs("calendars"));
+  v.querySelectorAll(".day[data-d]").forEach(c=>{const k=c.dataset.d,t=tagsFor(k,"all");if(!t)return;
+    if(closedFor(k,ALL))c.classList.add("cx-shut");const top=c.firstElementChild;if(top)top.insertAdjacentHTML("afterend",t)});
+};
+
+/* ---------- Rate overrides ---------- */
+ST.rtf=ST.rtf||"all";
+VIEWS.rates=async()=>{
+  await reboot(true); const tf=ST.rtf, adm=isAdmin();
+  const g=monthGrid("rcal",(k,inM)=>{const t=tagsFor(k,tf);return {html:t,cls:closedFor(k,tf==="all"?ALL:tf)?"cx-shut":""}},"rday");
+  const up=RO().filter(r=>r.date>=BOOT.today&&(tf==="all"||r.tariff===ALL||r.tariff===tf)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  $("#view").innerHTML=ph("Calendars","Rate overrides",`<label class="sml" style="display:inline-flex;align-items:center;gap:6px">Tariff <select data-chg="rtf">${[["all","Show all"],...TARIFFS.map(t=>[t,t])].map(o=>`<option value="${esc(o[0])}" ${o[0]===tf?"selected":""}>${esc(o[1])}</option>`).join("")}</select></label><span class="mut sml" style="margin-left:6px">${g.cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</span>${navBtns("rnav")}`)
+   +calTabs("rates")
+   +`<div class="cx-legend"><span><i class="cx-closed"></i>Closed: salespeople cannot book a job on this date</span><span><i class="cx-rate"></i>Special rate: the estimate uses this $/cu ft on this date</span>${adm?`<span class="mut">Click a day to add or remove an override.</span>`:`<span class="mut">Only an admin can change overrides.</span>`}</div>`
+   +`<div class="cal">${g.cells}</div>`
+   +`<h2 style="margin:18px 0 8px">Upcoming overrides</h2><div class="tw cx-list"><table><thead><tr><th>Date</th><th>Tariff</th><th>Override</th><th>Note</th><th>Set by</th><th></th></tr></thead><tbody>${up.map(r=>`<tr><td class="nw">${fdate(r.date)}</td><td>${esc(r.tariff)}</td><td>${r.type==="closed"?'<span class="cx-tag cx-closed" style="display:inline-block">Closed for booking</span>':`<span class="cx-tag cx-rate" style="display:inline-block">$${num(r.rate).toFixed(2)} / cu ft</span>`}</td><td>${esc(r.note||"")}</td><td class="mut sml">${esc(r.by||"")}</td><td>${adm?`<button class="btn sm bad" data-act="rdel" data-id="${esc(r.id)}">Remove</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No overrides coming up.</td></tr>'}</tbody></table></div>`;
+};
+CHG.rtf=el=>{ST.rtf=el.value;route()};
+ACT.rnav=el=>monthNav("rcal",el);
+ACT.rday=el=>{
+  const k=el.dataset.d, list=forDay(k,"all"), adm=isAdmin();
+  modal(`<h2>Rate overrides · ${fdate(k)}</h2>
+   ${list.length?`<div class="tw" style="box-shadow:none;margin:8px 0"><table><tbody>${list.map(r=>`<tr><td>${esc(r.tariff)}</td><td>${r.type==="closed"?"Closed for booking":"$"+num(r.rate).toFixed(2)+" / cu ft"}</td><td class="mut sml">${esc(r.note||"")}</td><td>${adm?`<button class="btn sm bad" data-act="rdel" data-id="${esc(r.id)}">Remove</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut">No overrides on this day.</p>`}
+   ${adm?`<h3 style="margin:14px 0 8px">Add an override</h3><div class="grid">
+     <label>Tariff<select id="ro_tf">${[ALL,...TARIFFS].map(t=>`<option ${t===(ST.rtf!=="all"?ST.rtf:ALL)?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+     <label>Override<select id="ro_type" data-chg="rotype"><option value="closed">Close the day: no booking</option><option value="rate">Special rate ($ per cu ft)</option></select></label>
+     <label id="ro_rate_w" style="display:none">Rate $ / cu ft<input id="ro_rate" type="number" step="0.01" min="0" placeholder="${SET.tariff.rate_small}"></label>
+     ${fld("Note (shown to salespeople)","ro_note","","text","w2",'placeholder="e.g. fully booked, holiday, trucks in the shop"')}
+     ${fld("Repeat until (optional)","ro_until","","date")}</div>
+     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button><button class="btn pri" data-act="radd" data-d="${k}">Save override</button></div>`
+   :`<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button></div>`}`);
+};
+CHG.rotype=el=>{const w=$("#ro_rate_w");if(w)w.style.display=el.value==="rate"?"":"none"};
+ACT.radd=async el=>{
+  const k=el.dataset.d,type=$("#ro_type").value,tariff=$("#ro_tf").value,rate=num($("#ro_rate").value),note=$("#ro_note").value.trim(),until=$("#ro_until").value;
+  if(type==="rate"&&!(rate>0))return toast("Enter the $ per cu ft rate",true);
+  if(until&&until<k)return toast("The repeat date is before this day",true);
+  const days=[];for(let d=k;d<=(until||k)&&days.length<366;d=addDays(d,1))days.push(d);
+  const keep=RO().filter(r=>!(days.includes(r.date)&&r.tariff===tariff&&r.type===type));
+  const add=days.map(d=>({id:uid(),date:d,tariff,type,rate:type==="rate"?rate:null,note,by:BOOT.me.name||"",at:new Date().toISOString()}));
+  try{await saveKey("rate_overrides",keep.concat(add).filter(r=>r.date>=addDays(BOOT.today,-60)));closeModal();toast(days.length>1?days.length+" days saved":"Override saved");route()}catch(e){fail(e)}
+};
+ACT.rdel=async el=>{try{await saveKey("rate_overrides",RO().filter(r=>r.id!==el.dataset.id));closeModal();toast("Override removed");route()}catch(e){fail(e)}};
+
+/* ---------- Office calendar: office events + follow-up tasks + overrides ---------- */
+VIEWS.officecal=async()=>{
+  await reboot(true); let tasks=[]; try{tasks=await api("tasks",{all:true})}catch(_){}
+  const tby={}; tasks.forEach(t=>{if(t.due_at)(tby[t.due_at]=tby[t.due_at]||[]).push(t)});
+  const g=monthGrid("ocal",k=>{const ev=OE().filter(e=>e.date===k),ts=tby[k]||[],open=ts.filter(t=>!t.done);
+    return {cls:closedFor(k,ALL)?"cx-shut":"",html:ev.map(e=>`<span class="cx-tag cx-ev" title="${esc(e.title)}${e.note?" · "+esc(e.note):""}">${e.time?esc(e.time)+" ":""}${esc(e.title)}</span>`).join("")
+      +(open.length?`<span class="cx-tag cx-task">${open.length} open task${open.length===1?"":"s"}</span>`:"")+(ts.length-open.length?`<span class="mut">${ts.length-open.length} done</span>`:"")+tagsFor(k,"all")}},"oday");
+  $("#view").innerHTML=ph("Calendars","Office calendar",`<span class="mut sml">${g.cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</span>${navBtns("onav")}`)+calTabs("officecal")
+   +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event (meetings, estimates, time off)</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`
+   +`<div class="cal">${g.cells}</div>`;
+  VIEWS.officecal._tby=tby;
+};
+ACT.onav=el=>monthNav("ocal",el);
+ACT.oday=el=>{
+  const k=el.dataset.d, ev=OE().filter(e=>e.date===k), ts=(VIEWS.officecal._tby||{})[k]||[], adm=isAdmin();
+  modal(`<h2>${fdate(k)}</h2>
+   <h3 style="margin:10px 0 6px">Office events</h3>${ev.length?ev.map(e=>`<div class="line" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span class="cx-tag cx-ev" style="display:inline-block">${esc(e.time||"All day")}</span><b>${esc(e.title)}</b><span class="mut sml" style="flex:1">${esc(e.note||"")}${e.who?" · "+esc(e.who):""}</span>${adm?`<button class="btn sm bad" data-act="odel" data-id="${esc(e.id)}">Remove</button>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
+   <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}</div>`).join(""):'<p class="mut sml">None.</p>'}
+   ${forDay(k,"all").length?`<h3 style="margin:12px 0 6px">Rate overrides</h3><div class="chips">${tagsFor(k,"all")}</div>`:""}
+   ${adm?`<h3 style="margin:14px 0 8px">Add an office event</h3><div class="grid">${fld("What","oe_title","","text","w2",'placeholder="e.g. Sales meeting, in-home estimate, Eugene off"')}${fld("Time","oe_time","","text","",'placeholder="10:00 AM"')}${fld("Who","oe_who","")}${fld("Note","oe_note","","text","w2")}</div>
+     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button><button class="btn pri" data-act="oadd" data-d="${k}">Add event</button></div>`
+   :`<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button></div>`}`,true);
+};
+ACT.oadd=async el=>{const title=$("#oe_title").value.trim();if(!title)return toast("Type what the event is",true);
+  const e={id:uid(),date:el.dataset.d,title,time:$("#oe_time").value.trim(),who:$("#oe_who").value.trim(),note:$("#oe_note").value.trim(),by:BOOT.me.name||""};
+  try{await saveKey("office_events",OE().concat([e]).filter(x=>x.date>=addDays(BOOT.today,-120)));closeModal();toast("Event added");route()}catch(err){fail(err)}};
+ACT.odel=async el=>{try{await saveKey("office_events",OE().filter(e=>e.id!==el.dataset.id));closeModal();toast("Event removed");route()}catch(e){fail(e)}};
+
+/* ---------- Tasks folder ---------- */
+const _tasks=VIEWS.tasks;
+VIEWS.tasks=async()=>{await _tasks();const p=$("#view .ph");if(p)p.insertAdjacentHTML("afterend",taskTabs("tasks"))};
+VIEWS.tasksdone=async()=>{
+  await reboot(); const d=(await api("tasks",{all:true})).filter(t=>t.done).sort((a,b)=>(b.due_at||"")<(a.due_at||"")?-1:1).slice(0,200);
+  $("#view").innerHTML=ph("Tasks","Completed tasks")+taskTabs("tasksdone")+`<div class="tw"><table><thead><tr><th>Due</th><th>Task</th><th>Customer</th><th>Phone</th><th>Assigned to</th></tr></thead><tbody>${d.map(x=>`<tr class="row" data-act="open" data-id="${x.opp_id}"><td class="nw">${sdate(x.due_at)}</td><td>${esc(x.task_type?x.task_type[0].toUpperCase()+x.task_type.slice(1)+": ":"")}${esc(x.body||"")}</td><td>${who(x)}</td><td class="nw">${esc(x.phone||"")}</td><td>${esc(x.sales_rep||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No completed tasks yet.</td></tr>'}</tbody></table></div>`;
+};
+
+/* ---------- Booking guard: a closed day cannot be booked by salespeople ---------- */
+function blockedMsg(o){
+  if(!o||!o.service_date)return null; const tf=oppTariff(o), r=closedFor(o.service_date,tf); if(!r)return null;
+  return {r,tf};
+}
+function showBlocked(b,o){
+  modal(`<h2>This date is closed for booking</h2><div class="banner bad" style="margin:10px 0">${fdate(o.service_date)} is closed for <b>${esc(b.tf)}</b>${b.r.tariff===ALL?" (all tariffs)":""}.${b.r.note?" Reason: "+esc(b.r.note):""}</div><p>Pick another move date with the customer${isAdmin()?", or remove the override under Calendars → Rate overrides":", or ask the owner"}.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${isAdmin()?`<button class="btn" data-act="cxbookanyway">Book anyway (admin)</button>`:""}<button class="btn pri" data-act="closemodal">OK</button></div>`);
+}
+let override=false;
+["book","bookyes"].forEach(name=>{const orig=ACT[name];if(!orig)return;
+  ACT[name]=function(el,e){
+    const target=name==="bookyes"?"booked":(el&&el.dataset&&el.dataset.s);
+    const o=typeof P!=="undefined"&&P?P.opp:null;
+    if(target==="booked"&&!override){const b=blockedMsg(o);if(b){showBlocked(b,o);ACT._cxlast=[orig,el,e];return}}
+    override=false; return orig.apply(this,arguments);
+  }});
+ACT.cxbookanyway=()=>{const l=ACT._cxlast;closeModal();if(!l)return;override=true;l[0](l[1],l[2])};
+
+/* ---------- Special rates feed the estimate automatically ---------- */
+if(typeof calcEstimate==="function"){
+  const _calc=calcEstimate;
+  calcEstimate=function(est,opp,S){
+    est=est||{};const o=opp||{};
+    if((est.method||"guaranteed")==="guaranteed"&&!num(est.rate_override)&&o.service_date){
+      const r=rateFor(o.service_date,oppTariff(o));
+      if(r){const res=_calc.call(this,Object.assign({},est,{rate_override:num(r.rate)}),opp,S);
+        if(res&&Array.isArray(res.warnings))res.warnings.push("Special rate on "+sdate(o.service_date)+": $"+num(r.rate).toFixed(2)+" / cu ft (Calendars → Rate overrides).");
+        return res}
+    }
+    return _calc.apply(this,arguments);
+  };
+}
+if(document.getElementById("view")&&typeof route==="function"&&ROUTE_FOLDER[(location.hash||"").slice(1)])route();
+})();
