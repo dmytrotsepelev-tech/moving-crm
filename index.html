@@ -693,7 +693,7 @@ DEF.inventory=CATALOG.split(";").map(s=>{const i=s.lastIndexOf("=");let n=s.slic
   const room=(ROOM_RULES.find(r=>r[1].test(n))||["Other"])[0];return room+" | "+n+" | "+c+(star?" | *":"")}).join("\n");
 SET.inventory=DEF.inventory;
 /* catalog rows: {room, n, c, common}. room "*" shows in every room (boxes and bins). */
-function catalog(){return plist(SET.inventory).map(a=>({room:a[0],n:a[1],c:num(a[2]),common:a[3]==="*"})).filter(x=>x.n)}
+function catalog(){return plist(SET.inventory).map(a=>({room:a[0],n:a[1],c:num(a[2]),common:a[3]==="*",lb:num(a[4]),code:a[5]||""})).filter(x=>x.n)}
 const roomList=()=>lines(SET.rooms);
 
 /* ============ pricing engine (same rules as the "Guaranteed Local (per cu ft)" tariff in Smart Moving) ============ */
@@ -1452,7 +1452,7 @@ VIEWS.settings=async()=>{
      <div class="grid" style="margin-top:8px">${fld("Password for info@elitefurnituremoving.com","ml_pass","","password","w2",'autocomplete="new-password"')}</div>
      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-act="mailsave">Save and test</button>${s.connected?'<button class="btn bad" data-act="mailoff">Disconnect</button>':""}</div>`:'<p class="mut">Only an admin can change this.</p>'}`}
   else if(cur==="sizes") body=`<h2>Move sizes</h2><p class="mut sml">One per line: Name | typical cubic feet</p>${ta("s_sizes",SET.sizes,300)}${saveBtn("sizes")}`;
-  else if(cur==="inventory") body=`<h2>Inventory</h2><div class="cols"><div><h3>Room types</h3><p class="mut sml">One per line</p>${ta("s_rooms",SET.rooms,170)}</div><div style="grid-column:span 2"><h3>Items (${catalog().length})</h3><p class="mut sml">One per line: Room | Item | cubic feet | * for a common item. Room “*” shows the item in every room.</p>${ta("s_inventory",SET.inventory,360)}</div></div>${saveBtn("inventory")}`;
+  else if(cur==="inventory") body=`<h2>Inventory</h2><div class="cols"><div><h3>Room types</h3><p class="mut sml">One per line</p>${ta("s_rooms",SET.rooms,170)}</div><div style="grid-column:span 2"><h3>Items (${catalog().length})</h3><p class="mut sml">One per line: Room | Item | cubic feet | * for a common item | pounds | short code. Room “*” shows the item in every room. This list is the same as the Smart Moving inventory (same short codes, cubic feet and pounds).</p>${ta("s_inventory",SET.inventory,360)}</div></div>${saveBtn("inventory")}`;
   else if(cur==="property") body=`<h2>Property types &amp; parking</h2><div class="cols"><label>Property types, one per line${ta("s_property_types",SET.property_types,200)}</label><label>Parking options, one per line${ta("s_parking",SET.parking,200)}</label><label>Service types, one per line${ta("s_service_types",SET.service_types,200)}</label></div>${saveBtn("property")}`;
   else if(cur==="tariff") body=`<h2>${esc(T.name)}</h2><p class="mut sml">Copied from the Smart Moving tariff of the same name on Nov 20, 2026.</p>${TLAB.map(g=>`<h3 style="margin:14px 0 8px">${g[0]}</h3><div class="grid">${g[1].map(f=>fld(f[1],"s_t_"+f[0],T[f[0]],"number")).join("")}</div>`).join("")}<div class="grid" style="margin-top:10px">${fld("Crew size steps: add a mover when cuft is over (starts at 3 movers)","s_t_crew_steps",T.crew_steps,"text","w2")}${fld("Tariff name","s_t_name",T.name,"text","w2")}</div>${saveBtn("tariff")}`;
   else if(cur==="services") body=`<h2>Additional services</h2><p class="mut sml">One per line: Name | price. They appear under “Add charge” on an estimate.</p>${ta("s_services",SET.services,260)}${saveBtn("services")}`;
