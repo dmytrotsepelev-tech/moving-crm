@@ -241,7 +241,7 @@ async function renderRatings(){
       <select data-chg="mrp" aria-label="Period" style="width:auto">${[["12m","Last 12 months"],["year","This year"],["all","All time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.mrp?"selected":""}>${o[1]}</option>`).join("")}</select>
       <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 10 jobs</label></div>
     ${mrTable(mr||[])}
-    <p class="mut sml" style="margin-top:8px">Score starts at 100: minus 4 for every complaint ticket or 3★-or-less review per 100 jobs, then plus 10 for each star their Google/Yelp review average is above 4.5★ (minus 10 per star below), and plus or minus 5 per star for the ratings you give on this page. Highest score is 100. Movers need 10+ jobs to get a score. Claims paid is the money paid on claims for their jobs, split between everyone on the crew.</p></div>
+    <p class="mut sml" style="margin-top:8px">Score starts at 100: minus 2 for every complaint ticket or 3★-or-less review per 100 jobs, then plus 10 for each star their Google/Yelp review average is above 4.5★ (minus 10 per star below), and plus or minus 5 per star for the ratings you give on this page. Scores run from 0 to 100. Movers need 10+ jobs to get a score. Claims paid is the money paid on claims for their jobs, split between everyone on the crew.</p></div>
   </div>`;
 }
 CHG.svrm=el=>{SV.rmonth=el.value;route()};
