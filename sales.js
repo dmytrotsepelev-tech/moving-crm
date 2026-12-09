@@ -245,7 +245,7 @@ window.oppHead=function(){
   if(!OTABS.some(t=>t[0]===ST.otab)) ST.otab="sales";
   return `<a href="#" class="kick" data-act="backsales">‹ Back to Sales</a>
   <div class="ohead"><div><h1>${who(o)} <button class="btn link sml" data-act="editcust" title="Edit customer">${ic("edit")}</button></h1>
-    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <a class="btn sm" style="padding:2px 8px" target="_blank" rel="noopener" href="https://app.ringcentral.com/r/call?number=${encodeURIComponent(rc)}">Call in RingCentral</a>`:'<span class="mut">no phone</span>'} &nbsp; ${ic("mail")} ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}
+    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <button class="btn pri sm" style="padding:2px 10px" data-act="sxcall">${ic("phone")}Call</button> <a href="#" class="sml mut" data-act="sxcallpick" title="Choose which of your phones rings first">${esc(ringLabel())}</a>`:'<span class="mut">no phone</span>'} &nbsp; ${ic("mail")} ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}
      ${xd&&xd.lead_price?` &nbsp; <span class="chip gray">Lead price $${esc(xd.lead_price)}</span>`:""}</div></div><span class="sp"></span>
     <div style="text-align:right"><div class="sml mut">Quote #</div><div style="font-size:20px;font-weight:700">${o.quote_number}</div></div>
     <div class="sml" style="min-width:150px;padding-left:14px;border-left:1px solid var(--line)"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(cap(nt.task_type||"Follow up"))} ${sdate(nt.due_at)}</b>`:'<span class="mut">none scheduled</span>'}
@@ -717,6 +717,18 @@ async function uploadFiles(files,sec){
 CHG.sxupload=el=>uploadFiles([...el.files],el.dataset.sec);
 document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("[data-sxdrop]"))e.preventDefault()});
 document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-sxdrop]");if(!z)return;e.preventDefault();uploadFiles([...e.dataTransfer.files],z.dataset.sxdrop)});
+
+/* ---- Click to call through RingCentral: your phone rings first, then it dials the customer ---- */
+const ringGet=()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}};
+function ringLabel(){const r=ringGet();return r?"rings "+r.label:"choose my phone"}
+ACT.sxcallpick=async(el,e,then)=>{let L;try{L=await sapi("call_lines")}catch(x){return fail(x)}const cur=ringGet();
+  modal(`<h2>Which phone should ring?</h2><p class="mut sml" style="margin:4px 0 10px">When you press Call, RingCentral rings this phone first (your RingCentral app or desk phone rings if it's your RingCentral number). When you pick up, it dials the customer, and the customer sees (619) 731-0745. Saved on this computer.</p>
+   <label>My phone<select id="rg_sel">${L.map(l=>`<option value="${esc(l.phone)}" ${cur&&cur.phone===l.phone?"selected":""}>${esc(l.label)} · ${esc(l.phone)}</option>`).join("")}</select></label>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcallsave" data-then="${then?1:""}">Save${then?" and call":""}</button></div>`)};
+ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.setItem("crm_ring",JSON.stringify({phone:o.value,label:o.textContent.split(" · ")[0]}))}catch(_){}closeModal();if(el.dataset.then)ACT.sxcall();else renderOpp()};
+ACT.sxcall=async()=>{const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
+  toast("Calling: your phone ("+r.label+") will ring first…");
+  try{await sapi("call",{id:P.opp.id,ring:r.phone});toast("Pick up your phone. It connects you to "+(P.opp.customer_name||"the customer")+".")}catch(e){fail(e)}};
 
 /* =====================================================================
    FORGOT PASSWORD on the sign-in page
