@@ -1558,7 +1558,8 @@ function renderPortal(box,d,opt){
      <label style="margin-top:10px">Signature (draw with your finger or mouse)<canvas id="sig" width="760" height="150"></canvas></label>
      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="g_clear" type="button">Clear signature</button><span class="sp" style="flex:1"></span><button class="btn pri" id="g_sign">${opt.inPerson?"Sign on this device":jd?"Sign document":"Sign estimate"}</button></div><div id="g_err"></div>
      ${opt.inPerson?'<p class="mut sml">Signing here records it as signed in person. Use it when the customer is with you, or on a test record.</p>':""}</div>`}
-   <div id="pterms">${jd?"":docsHtml}</div></div>`;
+   <div id="pterms">${jd?"":docsHtml}</div>
+   ${jd?"":`<p class="mut sml noprint" style="text-align:center;margin:26px 0 0;opacity:.8">Prefer to pay over time? <a href="${esc((SET.company&&SET.company.financing_link)||"https://wisetack.us/#/5yzromv/prequalify")}" target="_blank" rel="noopener">See monthly payment options</a> <span style="white-space:nowrap">(financing by Wisetack; checking won't affect your credit score)</span></p>`}</div>`;
   if(signed&&!jd&&d.can_reserve&&!d.paid&&((opt.reserveEmbed&&d.stripe_pk)||opt.reserve)){
     const wrap=box.firstElementChild,det=document.createElement("details");
     det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
