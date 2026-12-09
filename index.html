@@ -1551,7 +1551,7 @@ function renderPortal(box,d,opt){
    <div id="pdocs">${jd?"":sumHtml}${jd?docsHtml:topHtml}
    ${note?`<div class="doc"><h2>Notes</h2><p style="white-space:pre-wrap">${esc(note)}</p></div>`:""}</div>
    ${signed?`<div class="doc"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%"><p>${esc(who.signed_name)} · ${new Date(who.signed_at).toLocaleString("en-US")}${jd?"":" · "+money(d.total)}</p>${!jd&&opt.reserve&&d.can_reserve&&!d.paid?`<div class="banner ok noprint" style="margin:10px 0"><b>Reserve your spot</b><br>Hold your move date with a ${money(d.deposit)} deposit. It goes toward your total.<div style="margin-top:8px"><button class="btn pri" id="g_reserve">Reserve your spot</button></div><div id="g_rerr"></div></div>`:""}${!jd&&d.paid?'<div class="banner ok noprint"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Our moving consultant will contact you shortly about your booking details and packing.</div>':""}${opt.inPerson?"":'<button class="btn noprint" onclick="window.print()">Print or save a copy</button>'}<p class="mut sml">Questions? Call ${esc(C.phone)}.</p></div>`
-   :`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
+   :opt.viewOnly?"":`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
      ${PT.require_consent?`<details style="margin:8px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Electronic records and signatures disclosure (tap to read)</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(PT.consent_text||"")}</div></details>`:""}
      <label class="chk need"><input type="checkbox" id="g_agree" checked> <span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
      <label style="margin-top:10px">Full name<input id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}"></label>
@@ -1611,7 +1611,7 @@ async function portalPage(token){
   const draw=()=>{
     if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
       if(!jd){$("#root").innerHTML=`<div class="center"><h1>Document</h1><div class="banner bad" style="margin-top:12px">This document is not available. Please contact us.</div></div>`;return}
-      document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,sign:async payload=>{d=await call("doc_sign",payload);draw();window.scrollTo(0,0)}});return}
+      document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:new URLSearchParams(location.search).get("v")==="1",sign:async payload=>{d=await call("doc_sign",payload);draw();window.scrollTo(0,0)}});return}
     document.title="Estimate #"+d.quote_number;renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true"});return x.client_secret},reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw();window.scrollTo(0,0)}})};
   draw();
 }
@@ -1668,6 +1668,7 @@ async function enter(){
 <script src="settings.js?v=8"></script>
 <script src="calendars.js?v=2"></script>
 <script src="service.js?v=8"></script>
+<script src="documents.js?v=1"></script>
 <script src="storage.js?v=3"></script>
 <script src="insights.js?v=4"></script>
 <script src="crewapp.js?v=1"></script>
