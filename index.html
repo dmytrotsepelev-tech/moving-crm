@@ -1437,7 +1437,7 @@ const TAGHELP="@CustomerName @FirstName @CustomerPhoneNumber @CustomerEmail @Job
 const ta=(id,v,h=160)=>`<textarea id="${id}" style="min-height:${h}px">${esc(v)}</textarea>`;
 const saveBtn=(k,label)=>`<div style="margin-top:12px"><button class="btn pri" data-act="saveset" data-k="${k}">${label||"Save changes"}</button></div>`;
 VIEWS.settings=async()=>{
-  await reboot(true); const adm=BOOT.me.role==="admin", cur=ST.set, C=SET.company, T=SET.tariff; let body="";
+  await reboot(); const adm=BOOT.me.role==="admin", cur=ST.set, C=SET.company, T=SET.tariff; let body="";
   if(cur==="company") body=`<h2>Company details</h2><div class="grid" style="margin-top:10px">${fld("Company name","s_c_name",C.name)}${fld("Phone","s_c_phone",C.phone)}${fld("Email","s_c_email",C.email)}${fld("Address (also the dispatch address)","s_c_address",C.address,"text","w2")}${fld("State license number shown on documents","s_c_license",C.license)}${fld("Website","s_c_website",C.website)}${fld("CRM website address (for customer estimate links)","s_c_portal_base",C.portal_base,"url","w2")}</div>${saveBtn("company")}`;
   else if(cur==="users"){const users=adm?await api("users"):[];
     body=`<h2>User management</h2><p class="mut sml">These people can sign in to the CRM website. Inside Claude the CRM opens for you without a sign-in.</p><div class="tw" style="margin:10px 0"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Sign-in</th></tr></thead><tbody>${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}${u.active?"":" (turned off)"}</td><td>${u.has_login?"Password set":'<span style="color:var(--warn)">No password yet</span>'}</td></tr>`).join("")}</tbody></table></div>
@@ -1644,7 +1644,7 @@ async function enter(){
 
 </script>
 <script src="sales.js?v=5"></script>
-<script src="settings.js?v=2"></script>
+<script src="settings.js?v=3"></script>
 <script src="calendars.js?v=1"></script>
 <script src="service.js?v=2"></script>
 <script src="storage.js?v=1"></script>
