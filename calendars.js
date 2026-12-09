@@ -120,7 +120,7 @@ ACT.rday=el=>{
    ${list.length?`<div class="tw" style="box-shadow:none;margin:8px 0"><table><tbody>${list.map(r=>`<tr><td>${esc(r.tariff)}</td><td>${r.type==="closed"?"Closed for booking":"$"+num(r.rate).toFixed(2)+" / cu ft"}</td><td class="mut sml">${esc(r.note||"")}</td><td>${adm?`<button class="btn sm bad" data-act="rdel" data-id="${esc(r.id)}">Remove</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut">No overrides on this day.</p>`}
    ${adm?`<h3 style="margin:14px 0 8px">Add an override</h3><div class="grid">
      <label>Tariff<select id="ro_tf">${[ALL,...TARIFFS].map(t=>`<option ${t===(ST.rtf!=="all"?ST.rtf:ALL)?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
-     <label>Override<select id="ro_type" data-chg="rotype"><option value="closed">Close the day: no booking</option><option value="rate">Special rate ($ per cu ft)</option></select></label>
+     <div class="w2 ro-pick"><button type="button" class="ro-opt on" data-act="ropick" data-v="closed"><b>🚫 Close this day</b><span>Salespeople cannot book any job on this date</span></button><button type="button" class="ro-opt" data-act="ropick" data-v="rate"><b>$ Change the price</b><span>Use a special $ per cu ft on this date</span></button><select id="ro_type" hidden><option value="closed">closed</option><option value="rate">rate</option></select></div>
      <label id="ro_rate_w" style="display:none">Rate $ / cu ft<input id="ro_rate" type="number" step="0.01" min="0" placeholder="${SET.tariff.rate_small}"></label>
      ${fld("Note (shown to salespeople)","ro_note","","text","w2",'placeholder="e.g. fully booked, holiday, trucks in the shop"')}
      ${fld("Repeat until (optional)","ro_until","","date")}</div>
@@ -128,6 +128,8 @@ ACT.rday=el=>{
    :`<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button></div>`}`);
 };
 CHG.rotype=el=>{const w=$("#ro_rate_w");if(w)w.style.display=el.value==="rate"?"":"none"};
+ACT.ropick=el=>{document.querySelectorAll(".ro-opt").forEach(b=>b.classList.toggle("on",b===el));const t=$("#ro_type");t.value=el.dataset.v;CHG.rotype(t);if(el.dataset.v==="rate"){const r=$("#ro_rate");r&&r.focus()}};
+(()=>{const st=document.createElement("style");st.textContent=".ro-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ro-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit}.ro-opt b{font-size:15px}.ro-opt span{font-size:12px;color:var(--muted)}.ro-opt:hover{border-color:var(--link)}.ro-opt.on{border-color:#1f9d55;background:rgba(31,157,85,.10)}.ro-opt.on[data-v=closed]{border-color:#d64545;background:rgba(214,69,69,.10)}.cal .cx-shut{cursor:pointer}";document.head.appendChild(st)})();
 ACT.radd=async el=>{
   const k=el.dataset.d,type=$("#ro_type").value,tariff=$("#ro_tf").value,rate=num($("#ro_rate").value),note=$("#ro_note").value.trim(),until=$("#ro_until").value;
   if(type==="rate"&&!(rate>0))return toast("Enter the $ per cu ft rate",true);
