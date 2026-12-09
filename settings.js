@@ -67,7 +67,7 @@ const MENU=[
   ["dispcommon","Common","ref","dispatch-common"],
   ["windows","Arrival Windows","old:windows","arrival-windows"],
   ["fleet","Fleet","old:fleet","trucks"],
-  ["crew","Crew Members","old:crew","crew-members"],
+  ["crew","Crew Members","old:crew","crew-members"],["teams","Crews (rows on the Schedule)","lines","","One crew per line. These are the rows on Dispatch → Scheduling, like A Team, B Team in Smart Moving."],
   ["crewtags","Truck and Crew Tags","lines","tags","One per line"],
   ["capacity","Capacity","ref","capacity"],
   ["crewevents","Crew Event Templates","ref","crew-event-templates"]]],
@@ -112,7 +112,7 @@ const AUTO_DEF=[{name:"Lead Automation Rule",on:false,trigger:"New lead received
 
 async function page(it,adm){
   const k=it[0],kind=it[2],sm=it[3],help=it[4]||"";let b=`<h2>${esc(it[1])}</h2>${help?`<p class="mut sml">${esc(help)}</p>`:""}`;
-  if(kind==="lines"){let v=X(k);if(v==null&&sm){const guess={cancelreasons:/CANCELLATION REASONS/,badreasons:/BAD LEAD REASONS/,lostreasons:/\nNAME\n/,parking:/DESCRIPTIONS/}[k];if(guess)v=await smLines(sm,guess);if(!v){v=await smLines(sm);if(v)b+=`<p class="mut sml">Filled in from your Smart Moving page. Change anything, then press Save.</p>`}}
+  if(kind==="lines"){let v=X(k);if(k==="teams"&&v==null)v="A Team\nB Team\nC Team\nCrew Name 1\nCrew Name 2\nCrew Name 3";if(v==null&&sm){const guess={cancelreasons:/CANCELLATION REASONS/,badreasons:/BAD LEAD REASONS/,lostreasons:/\nNAME\n/,parking:/DESCRIPTIONS/}[k];if(guess)v=await smLines(sm,guess);if(!v){v=await smLines(sm);if(v)b+=`<p class="mut sml">Filled in from your Smart Moving page. Change anything, then press Save.</p>`}}
     b+=TA("x_val",v,260)+SAVE(k)+await smBlock(sm)}
   else if(kind==="ref"){b+=`<p class="mut sml">This page keeps what you had in Smart Moving, plus your own notes. It does not change how the CRM works yet.</p><label>Values for the CRM (starts as a copy of Smart Moving; change anything)${TA("x_val",X(k)??await smLines(sm),260)}</label>${SAVE(k)}`+(await smBlock(sm)).replace("<details","<details open")}
   else if(kind==="kv"){const o=X(k)||{};if(k==="social"&&!o.website)o.website=SET.company.website||"https://elitefurnituremoving.com";b+=`<div class="grid" style="margin-top:10px">${it[5].map(f=>F(f[1],"x_f_"+f[0],o[f[0]],"text","w2")).join("")}</div>${SAVE(k)}`+await smBlock(sm)}

@@ -138,6 +138,16 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .dcrew .dc-r{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
 @media(max-width:1100px){.dboard{grid-template-columns:1fr}}
 .smdocs .pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600}.smdocs .pill.g{background:rgba(63,186,108,.16);color:#2f9a57}.smdocs .pill.y{background:rgba(224,160,46,.18);color:#b97a10}.smdocs .pill.n{background:var(--line);color:var(--muted)}.smdocs td{vertical-align:middle}
+.sched{display:grid;grid-template-columns:215px minmax(0,1fr) 215px;gap:12px;align-items:start}.sp-box{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:0}
+.sp-h{display:flex;align-items:center;padding:12px 12px 6px;font-size:13px}.sp-tabs{display:flex;border-bottom:1px solid var(--line)}.sp-tabs button{flex:1;border:0;background:none;padding:7px 4px;font-size:11.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}.sp-tabs button.on{color:var(--text);border-bottom-color:#2d6cc0}
+.sp-list{padding:10px;max-height:calc(100vh - 290px);overflow:auto;min-height:120px}.sp-list.over{outline:2px dashed #2d6cc0;outline-offset:-4px}
+.sr-c{display:flex;gap:8px;align-items:flex-start;background:var(--panel2);border-radius:4px;padding:9px 8px;margin-bottom:6px;cursor:grab;font-size:11.5px}.sr-c small{display:block;font-size:9.5px;margin-top:3px}.sr-av{width:18px;height:18px;border-radius:50%;font-size:8.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;background:#bfe3f3;color:#1d5f80}.sr-av.crew{background:#f6c9b6;color:#8a3d1c}
+.sj-c{border-left:3px solid #2d6cc0;background:rgba(45,108,192,.09);padding:9px 10px;margin-bottom:8px;font-size:11.5px;line-height:1.75;cursor:grab}.sj-h{display:flex;justify-content:space-between;font-weight:700}.sj-h a{color:var(--text)}
+.st-wrap{overflow-x:auto}.st-head,.st-row{display:grid;grid-template-columns:260px minmax(620px,1fr);border-bottom:1px solid var(--line)}.st-head{position:sticky;top:0;background:var(--panel)}.st-hrs{display:grid;grid-template-columns:repeat(10,1fr);font-size:11.5px;padding:14px 0}.st-hrs span{padding-left:4px}
+.st-n{padding:12px 10px;border-right:1px solid var(--line);font-size:11px}.st-n b{display:inline-block;font-size:12.5px;font-weight:500;border-bottom:1px dashed var(--text);margin-bottom:8px}.st-l{line-height:1.9}.st-l.none{font-style:italic;color:var(--muted);font-size:10px}
+.st-t{position:relative;display:grid;grid-template-columns:repeat(10,1fr);min-height:112px}.st-t i{border-right:1px dotted var(--line)}.st-row.over .st-t{background:rgba(45,108,192,.08)}
+.st-b{position:absolute;top:10px;bottom:10px;border-left:3px solid #2d6cc0;background:rgba(45,108,192,.16);border-radius:3px;padding:6px 18px 6px 8px;font-size:11.5px;overflow:hidden;cursor:grab;box-sizing:border-box}.st-b.conf{border-left-color:#3fba6c;background:rgba(63,186,108,.16)}.st-b a{color:var(--text);font-weight:600}.st-b small{display:block;color:var(--muted);margin-top:3px}.st-b .st-x{position:absolute;top:2px;right:5px;font-weight:400}
+@media(max-width:1000px){.sched{grid-template-columns:1fr}}
 .smtiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin-bottom:14px}
 .smt{display:flex;gap:14px;align-items:center;justify-content:center;padding:16px 12px;border-right:1px solid var(--line)}.smt:last-child{border-right:0}
 .smt-i{width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center}.smt-i svg{width:22px;height:22px}
@@ -1348,32 +1358,41 @@ VIEWS.dispatch=async()=>{
     const st=["Not started","En route","On site","Loading","Driving","Unloading","Completed"];
     $("#view").innerHTML=ph("Dispatch","Monitoring · "+fdate(day),nav)+head+`<div class="tw"><table><thead><tr><th>Job</th><th>Customer</th><th>Arrival</th><th>Truck</th><th>Crew</th><th>Status</th></tr></thead><tbody>${bk.map(j=>`<tr><td>#${esc(j.quote_number||"")}</td><td><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${who(j)}</a></td><td>${esc(j.window||"")}</td><td>${esc(j.truck_names||"")}</td><td>${esc(j.crew_names||"")}</td><td><select data-chg="jstage" data-id="${j.id}">${st.map(x=>`<option ${(j.stage||"Not started")===x?"selected":""}>${x}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="mut">No jobs on this day.</td></tr>'}</tbody></table></div>`;return;
   }
-  const chip=(n,kind,jid)=>`<span class="dchip ${kind} ${use[n]>1?"dbl":""}" draggable="true" data-drag="${kind}" data-name="${esc(n)}"${jid?` data-from="${jid}"`:""}>${esc(n)}${jid?`<a href="#" data-act="dunassign" data-id="${jid}" data-k="${kind}" data-name="${esc(n)}" title="Remove">×</a>`:""}</span>`;
-  const jobCard=j=>{const tn=split(j.truck_names),cn=split(j.crew_names),need=jobMen(j);
-    return `<div class="djob ${j.confirmed==="yes"?"conf":""}" data-drop="job" data-id="${j.id}" draggable="true" data-drag="job">
-     <div class="dj-h"><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate"><b>${who(j)}</b></a><span class="mut sml">#${esc(j.quote_number||"")}</span><span class="sp"></span>${bdg(j.status)}</div>
-     <div class="dj-r"><span>${esc(j.window||"No arrival window")}</span><span>${Math.round(num(j.volume))} cuft</span><span>${jobHrs(j)} h</span><span><b>${money0(j.est_total)}</b></span></div>
-     <div class="dj-a mut sml">${esc(j.origin_city||j.origin_address||"")} → ${esc(j.dest_city||j.dest_address||"")}</div>
-     <div class="dj-x"><span class="kick">Trucks ${tn.length}/${num(j.trucks)||1}</span>${tn.map(t=>chip(t,"truck",j.id)).join("")||'<span class="mut sml">drop a truck here</span>'}</div>
-     <div class="dj-x"><span class="kick" style="color:${cn.length<need?"var(--bad)":"inherit"}">Crew ${cn.length}/${need}</span>${cn.map(c=>chip(c,"crew",j.id)).join("")||'<span class="mut sml">drop crew here</span>'}</div>
-     <div class="dj-f"><select data-chg="jwin" data-id="${j.id}">${opts(lines(SET.windows),j.window)}</select><label class="chk sml"><input type="checkbox" data-chg="jconfirm" data-id="${j.id}" ${j.confirmed==="yes"?"checked":""}> Confirmed</label></div></div>`};
-  const lanes=trucks.map(t=>{const js=bk.filter(j=>split(j.truck_names).includes(t.name));return `<div class="dlane" data-drop="truck" data-name="${esc(t.name)}"><div class="dl-n">${chip(t.name,"truck")}<span class="mut sml">${js.length?js.length+" job"+(js.length>1?"s":""):"available"}</span></div><div class="dl-j">${js.map(j=>`<a href="#" data-act="open" data-id="${j.id}" data-tab="estimate" class="dl-b">${esc((j.window||"").replace(/arrival/i,"").trim()||"TBD")} · ${who(j)}</a>`).join("")}</div></div>`}).join("");
-  $("#view").innerHTML=ph("Dispatch","Scheduling · "+fdate(day),nav)+head+
-  `<div class="dsum"><span><b>${bk.length}</b> jobs</span><span><b>${Math.round(sum(j=>num(j.volume)))}</b> cuft</span><span><b>${sum(jobMen)}</b>/${crew.length} movers</span><span><b>${sum(j=>num(j.trucks)||1)}</b>/${trucks.length} trucks</span><span><b>${r1(sum(jobHrs))}</b> job hours</span><span><b>${money0(sum(j=>num(j.est_total)))}</b> est. revenue</span>${DAYJOBS.length>bk.length?`<span class="mut">${DAYJOBS.length-bk.length} not booked yet</span>`:""}</div>
-  <div class="dboard"><div class="dcol"><h3>Jobs</h3>${bk.map(jobCard).join("")||'<p class="mut">No booked jobs on this day.</p>'}${DAYJOBS.filter(j=>!isJob(j)).length?`<h4 class="mut" style="margin-top:14px">Not booked yet</h4>`+DAYJOBS.filter(j=>!isJob(j)).map(j=>`<div class="line"><a href="#" data-act="open" data-id="${j.id}">${who(j)}</a><span class="mut sml">${bdg(j.status)} ${money0(j.est_total)}</span></div>`).join(""):""}</div>
-   <div class="dcol"><h3>Trucks</h3>${lanes||'<p class="mut">Add trucks in Settings → Fleet.</p>'}</div>
-   <div class="dcol dcrew"><h3>Crew</h3><p class="mut sml">Drag a name onto a job. Red = on two jobs today.</p>${crew.map(c=>`<div class="dc-r">${chip(c,"crew")}<span class="mut sml">${use[c]?use[c]+" job"+(use[c]>1?"s":""):"free"}</span></div>`).join("")||'<p class="mut">Add crew in Settings.</p>'}</div></div>`;
+  const teams=lines(SET.x_teams||"A Team\nB Team\nC Team\nCrew Name 1\nCrew Name 2\nCrew Name 3"),H0=8,HN=10,hrs=[...Array(HN)].map((_,k)=>H0+k),hl=h=>(h%12||12)+(h<12?"am":"pm");
+  const startOf=j=>{if(j.start_hr!=null&&j.start_hr!=="")return num(j.start_hr);const w=String(j.window||""),m=w.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i);if(!m)return H0;let h=+m[1];const ap=(m[3]||"").toLowerCase()||(/pm/i.test(w)&&h<8?"pm":"");if(ap==="pm"&&h<12)h+=12;return Math.max(H0,Math.min(H0+HN-1,h+(m[2]?+m[2]/60:0)))};
+  const sched=bk.filter(j=>j.team&&teams.includes(j.team)),uns=bk.filter(j=>!j.team||!teams.includes(j.team)),hoursOf={};
+  bk.forEach(j=>[...split(j.truck_names),...split(j.crew_names)].forEach(n=>hoursOf[n]=(hoursOf[n]||0)+jobHrs(j)));
+  const menUsed=sum(jobMen),pct=crew.length?Math.min(100,Math.round(menUsed/crew.length*100)):0,res=ST.dres||"trucks";
+  const rcard=(n,kind,sub)=>`<div class="sr-c" draggable="true" data-drag="${kind}" data-name="${esc(n)}"><span class="sr-av ${kind}">${kind==="truck"?"T":esc(n.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase())}</span><div><b>${esc(n)}</b><small>${r1(hoursOf[n]||0)} HRS</small>${sub?`<small class="mut">${esc(sub)}</small>`:""}</div></div>`;
+  const jcard=j=>`<div class="sj-c" draggable="true" data-drag="job" data-id="${j.id}"><div class="sj-h"><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${esc(j.quote_number||"")}-1</a><span>${esc(String(j.window||"").replace(/arrival( between)?/i,"").trim()||"No window")}</span></div>
+     <div>👤 ${who(j)}</div><div>🏠 ${esc(j.move_size||j.move_type||"Move")}</div><div>📦 ${Math.round(num(j.volume))} cft${j.weight?" / "+Math.round(num(j.weight))+"lb":" / "+Math.round(num(j.volume)*7)+"lb"}</div><div>📍 ${esc(j.origin_city||"")} → ${esc(j.dest_city||"")}</div>${j.origin_zip?`<div>🗺 ${esc(j.origin_zip)}</div>`:""}<div class="mut">🚚 ${num(j.trucks)||1} &nbsp; 👥 ${jobMen(j)} &nbsp; ⏳ ${r1(jobHrs(j))}hrs</div></div>`;
+  const trow=t=>{const js=sched.filter(j=>j.team===t),tn=[...new Set(js.flatMap(j=>split(j.truck_names)))],cn=[...new Set(js.flatMap(j=>split(j.crew_names)))];
+    const li=(i,v,e)=>`<div class="st-l ${v?"":"none"}">${i} ${v?esc(v):e}</div>`;
+    return `<div class="st-row" data-drop="team" data-name="${esc(t)}"><div class="st-n"><b>${esc(t)}</b>${li("🚚",tn.join(", "),"No Trucks")}${li("◉",cn[0],"No Driver")}${li("☺",cn[1]||(cn.length===1?cn[0]:""),"No Crew Foreman")}${li("👤",cn.slice(2).join(", "),"No Crew Member")}</div>
+     <div class="st-t">${hrs.map(()=>"<i></i>").join("")}${js.map(j=>{const st=startOf(j),w=Math.min(H0+HN-st,Math.max(1,jobHrs(j)));return `<div class="st-b ${j.confirmed==="yes"?"conf":""}" draggable="true" data-drag="job" data-id="${j.id}" style="left:${(st-H0)/HN*100}%;width:${w/HN*100}%" title="${who(j)} · ${Math.round(num(j.volume))} cft · ${r1(jobHrs(j))} hrs"><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate">${esc(j.quote_number||"")}-1 ${who(j)}</a><small>${esc(j.origin_city||"")} → ${esc(j.dest_city||"")} · ${Math.round(num(j.volume))} cft</small><a href="#" class="st-x" data-act="dteamoff" data-id="${j.id}" title="Back to Unscheduled">×</a></div>`}).join("")}</div></div>`};
+  $("#view").innerHTML=ph("Dispatch","Schedule",`<button class="btn pri sm" data-act="dpublish" data-d="${day}">Publish</button>`+nav)+head+
+  `<div class="sched"><div class="sp-box"><div class="sp-h"><b>Resources</b></div><div class="sp-tabs"><button class="${res==="trucks"?"on":""}" data-act="dres" data-v="trucks">Trucks (${trucks.length})</button><button class="${res==="crew"?"on":""}" data-act="dres" data-v="crew">Crew (${crew.length})</button></div>
+     <div class="sp-list">${res==="trucks"?(trucks.map(t=>rcard(t.name,"truck",t.note||t.type||"")).join("")||'<p class="mut sml">Add trucks in Settings → Fleet.</p>'):(crew.map(c=>rcard(c,"crew")).join("")||'<p class="mut sml">Add crew in Settings.</p>')}</div></div>
+   <div class="sp-box st-wrap"><div class="st-head"><div class="st-n mut sml">Crews</div><div class="st-hrs">${hrs.map(h=>`<span>${hl(h)}</span>`).join("")}</div></div>${teams.map(trow).join("")}</div>
+   <div class="sp-box"><div class="sp-h"><b>Jobs</b><span style="margin-left:auto;color:#2d6cc0">${pct}% Booked</span></div><div class="sp-tabs"><button class="on">Unscheduled (${uns.length})</button><button disabled>Cancelled (0)</button></div>
+     <div class="sp-list" data-drop="unsched">${uns.map(jcard).join("")||'<p class="mut sml">Every booked job on this day is on a crew.</p>'}${DAYJOBS.length>bk.length?`<p class="mut sml" style="margin-top:10px">${DAYJOBS.length-bk.length} more not booked yet.</p>`:""}</div></div></div>
+   <p class="mut sml" style="margin-top:8px">Drag a job onto a crew row at the start time. Drag a truck or crew member onto a crew row to put them on that crew's jobs. Crew names are in Settings → Dispatch → Crew.</p>`;
   dragWire();
 };
 let DRAG=null;
 function dragWire(){
   $$("[data-drag]").forEach(e=>e.addEventListener("dragstart",ev=>{ev.stopPropagation();DRAG={kind:e.dataset.drag,name:e.dataset.name,from:e.dataset.from,id:e.dataset.id};ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain",e.dataset.name||e.dataset.id||"")}catch(_){}}));
-  $$("[data-drop]").forEach(z=>{z.addEventListener("dragover",ev=>{if(!DRAG)return;const ok=(z.dataset.drop==="job"&&DRAG.kind!=="job")||(z.dataset.drop==="truck"&&DRAG.kind==="job");if(ok){ev.preventDefault();z.classList.add("over")}});
+  $$("[data-drop]").forEach(z=>{z.addEventListener("dragover",ev=>{if(!DRAG)return;const ok=(z.dataset.drop==="job"&&DRAG.kind!=="job")||(z.dataset.drop==="truck"&&DRAG.kind==="job")||z.dataset.drop==="team"||(z.dataset.drop==="unsched"&&DRAG.kind==="job");if(ok){ev.preventDefault();z.classList.add("over")}});
     z.addEventListener("dragleave",()=>z.classList.remove("over"));
     z.addEventListener("drop",async ev=>{ev.preventDefault();z.classList.remove("over");const d=DRAG;DRAG=null;if(!d)return;
-      if(z.dataset.drop==="job")await dAssign(z.dataset.id,d.kind,d.name,d.from);
+      if(z.dataset.drop==="team"){const tl=z.querySelector(".st-t"),rc=tl.getBoundingClientRect(),hr=Math.max(8,Math.min(17,Math.round((8+(ev.clientX-rc.left)/rc.width*10)*2)/2));
+        if(d.kind==="job")await dTeam(d.id,z.dataset.name,ev.clientX>=rc.left?hr:null);
+        else{const js=DAYJOBS.filter(j=>j.team===z.dataset.name);if(!js.length)return toast("Put a job on this crew first",true);const f=d.kind==="truck"?"truck_names":"crew_names",sp=x=>String(x||"").split(",").map(y=>y.trim()).filter(Boolean);try{for(const j of js){const cur=sp(j[f]);if(!cur.includes(d.name)){cur.push(d.name);await api("save_opp",{id:j.id,patch:{[f]:cur.join(", ")}})}}toast(d.name+" added to "+z.dataset.name);route()}catch(e){fail(e)}}}
+      else if(z.dataset.drop==="unsched")await dTeam(d.id,"",null);
+      else if(z.dataset.drop==="job")await dAssign(z.dataset.id,d.kind,d.name,d.from);
       else if(z.dataset.drop==="truck"&&d.kind==="job")await dAssign(d.id,"truck",z.dataset.name)})});
 }
+async function dTeam(jid,team,hr){try{const b=await api("opp",{id:jid}),ex={...(b.opp.extra||{}),team:team||""};if(hr!=null)ex.start_hr=String(hr);if(!team)delete ex.start_hr;await api("save_opp",{id:jid,patch:{extra:ex}});toast(team?"Scheduled on "+team:"Moved back to Unscheduled");route()}catch(e){fail(e)}}
 async function dAssign(jid,kind,name,from){
   const f=kind==="truck"?"truck_names":"crew_names",sp=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
   try{const j=DAYJOBS.find(x=>x.id===jid);const cur=sp(j&&j[f]);if(!cur.includes(name))cur.push(name);
@@ -1408,6 +1427,8 @@ Object.assign(ACT,{
  day:el=>{ST.day=el.dataset.d;ST.disp="board";go("dispatch")},
  daynav:el=>{ST.day=addDays(ST.day,+el.dataset.d);route()},
  dtab:el=>{ST.disp=el.dataset.t;route()},
+ dres:el=>{ST.dres=el.dataset.v;route()}, dteamoff:el=>dTeam(el.dataset.id,"",null),
+ dpublish:async el=>{try{await api("setting_save",{key:"x_published_"+el.dataset.d,value:{at:new Date().toISOString(),by:BOOT.me.name}});toast("Schedule for "+fdate(el.dataset.d)+" published")}catch(e){fail(e)}},
  cpage:el=>{ST.cust.off=Math.max(0,ST.cust.off+ +el.dataset.d);route()},
  cview:el=>{ST.cust.view=el.dataset.v;ST.cust.off=0;route()}, csort:el=>{ST.cust.sort=el.dataset.k;ST.cust.off=0;route()},
  savedispatch:async el=>{const card=el.closest("[data-job]"),j=DAYJOBS.find(x=>x.id===el.dataset.id),tr=$$("input[name=tr]:checked",card).map(i=>i.value),cr=$$("input[name=cr]:checked",card).map(i=>i.value);
@@ -1644,7 +1665,7 @@ async function enter(){
 
 </script>
 <script src="sales.js?v=6"></script>
-<script src="settings.js?v=5"></script>
+<script src="settings.js?v=6"></script>
 <script src="calendars.js?v=2"></script>
 <script src="service.js?v=3"></script>
 <script src="storage.js?v=3"></script>
