@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Elite Furniture Moving - Claim</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--g:#1f7a3a;--g2:#16602c;--ink:#1d2421;--mut:#5f6b65;--line:#d9e0dc;--bg:#f3f6f4;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+header img{height:38px}header b{color:var(--g);font-size:17px}header span{margin-left:auto;font-size:14px}header a{color:var(--g)}
+main{max-width:720px;margin:0 auto;padding:18px 14px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 10px}
+p{margin:0 0 10px}.mut{color:var(--mut)}.sml{font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:110px;resize:vertical}input:focus,textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;position:relative}
+.item .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:var(--mut);cursor:pointer}
+.g4{display:grid;grid-template-columns:2fr 70px 110px;gap:8px}@media(max-width:560px){.g4{grid-template-columns:1fr 70px}.g4>:nth-child(3){grid-column:1/-1}}
+button.btn{font:inherit;font-weight:600;padding:11px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}button.pri:hover{background:var(--g2)}button:disabled{opacity:.6;cursor:wait}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;display:block;font-weight:400}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.thumbs div{width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative;background:#eef2ef;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center}
+.thumbs img{width:100%;height:100%;object-fit:cover}.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.err{color:var(--bad);font-weight:600}.ok{color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+.terms{white-space:pre-wrap;font-size:14px;background:#f7faf8;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:auto;margin-top:4px}
+.sig{font-family:"Brush Script MT","Segoe Script",cursive;font-size:30px;color:#0b3d91;min-height:44px;border-bottom:1px solid var(--ink);padding:2px 4px}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
+<main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
+<script>
+const CFG={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
+const T=new URLSearchParams(location.search).get("t")||"";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null||n===""?"":"$"+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fdate=d=>d?new Date(String(d).length===10?d+"T12:00:00":d).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}):"";
+async function rpc(fn,p){const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({p})});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us.");return j}
+const done=(title,msg)=>{$("#app").innerHTML=`<div class="card"><h1>${esc(title)}</h1><p>${msg}</p><p class="mut sml">Elite Furniture Moving · (619) 731-0745</p></div>`};
+let H=null, PH=[], ITEMS=[{item:"",qty:1,damage:"",amount:""}];
+
+async function start(){
+  if(!T)return done("Link not found","Please use the link we texted or emailed you, or call us at (619) 731-0745.");
+  try{H=await rpc("crm_claim_form_get",{t:T})}catch(e){return done("Something went wrong",esc(e.message))}
+  if(H.error)return done("This link has expired",esc(H.error));
+  if(H.kind==="release")return release();
+  if(H.done)return done("We have your claim","Thank you. Your claim is with our customer service team and we will contact you soon.");
+  form();
+}
+
+/* ---------- Claim form ---------- */
+function form(){
+  $("#app").innerHTML=`<div class="card"><h1>${H.first_name?"Hi "+esc(H.first_name)+", ":""}tell us what happened</h1>
+    <p class="mut">Job #${esc(H.job_no||"")}${H.move_date?" · moved "+fdate(H.move_date):""}. We are sorry something went wrong. Fill this in and add photos, and our customer service team will review it and contact you.</p></div>
+  <div class="card"><h2>Your contact info</h2><div class="g2"><div><label for="f_name">Full name *</label><input id="f_name" autocomplete="name"></div><div><label for="f_phone">Phone *</label><input id="f_phone" type="tel" autocomplete="tel"></div></div>
+    <label for="f_email">Email</label><input id="f_email" type="email" autocomplete="email"></div>
+  <div class="card"><h2>Damaged or missing items</h2><div id="items"></div><button class="btn" type="button" id="addit">+ Add another item</button>
+    <label for="f_prop">Damage to the home or building (walls, floors, doors), if any</label><textarea id="f_prop" style="min-height:70px" placeholder="e.g. Scratch on the hallway floor, about 2 feet long"></textarea></div>
+  <div class="card"><h2>Photos</h2><p class="mut sml">Add clear photos of each damage, and of the item as a whole. Up to 20 photos.</p>
+    <label class="drop" for="f_ph">Tap to add photos<input id="f_ph" type="file" accept="image/*,.heic,.pdf" multiple hidden></label><div class="thumbs" id="thumbs"></div></div>
+  <div class="card"><h2>Anything else we should know</h2><textarea id="f_story" placeholder="When did you notice it? Which room? Anything the crew said?"></textarea>
+    <p id="msg" class="err" style="margin-top:10px"></p><button class="btn pri" id="send" style="width:100%">Send my claim</button>
+    <p class="mut sml" style="margin-top:10px">California law gives you 9 months from delivery to file a claim. We will acknowledge it within 30 days.</p></div>`;
+  drawItems(); $("#addit").onclick=()=>{ITEMS.push({item:"",qty:1,damage:"",amount:""});drawItems()};
+  $("#f_ph").onchange=e=>addPhotos([...e.target.files]); $("#send").onclick=send;
+}
+function drawItems(){$("#items").innerHTML=ITEMS.map((it,i)=>`<div class="item">${ITEMS.length>1?`<button class="x" type="button" data-rm="${i}" aria-label="Remove item">×</button>`:""}
+  <div class="g4"><div><label>Item *</label><input data-i="${i}" data-k="item" value="${esc(it.item)}" placeholder="e.g. Dining table"></div><div><label>Qty</label><input data-i="${i}" data-k="qty" type="number" min="1" value="${esc(it.qty)}"></div>
+  <div><label>Value $</label><input data-i="${i}" data-k="amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="optional"></div></div>
+  <label>What is wrong with it?</label><input data-i="${i}" data-k="damage" value="${esc(it.damage)}" placeholder="e.g. Leg broken, deep scratch on top"></div>`).join("");
+  document.querySelectorAll("#items input").forEach(el=>el.oninput=()=>{ITEMS[+el.dataset.i][el.dataset.k]=el.value});
+  document.querySelectorAll("#items [data-rm]").forEach(b=>b.onclick=()=>{ITEMS.splice(+b.dataset.rm,1);drawItems()})}
+function addPhotos(list){for(const f of list){if(PH.length>=20)break;if(f.size>26214400){alert(f.name+" is too big (over 25 MB).");continue}PH.push(f)}drawThumbs()}
+function drawThumbs(){$("#thumbs").innerHTML=PH.map((f,i)=>`<div>${/^image\/(jpe?g|png|gif|webp)$/.test(f.type)?`<img src="${URL.createObjectURL(f)}" alt="">`:esc(f.name)}<button type="button" data-rp="${i}" aria-label="Remove photo">×</button></div>`).join("");
+  document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{PH.splice(+b.dataset.rp,1);drawThumbs()})}
+async function send(){
+  const name=$("#f_name").value.trim(),phone=$("#f_phone").value.trim(),items=ITEMS.filter(i=>i.item.trim()),prop=$("#f_prop").value.trim(),msg=$("#msg");msg.textContent="";
+  if(!name||!phone){msg.textContent="Please add your name and phone number.";return}
+  if(!items.length&&!prop){msg.textContent="Please add at least one item, or describe the damage to the home.";return}
+  const b=$("#send");b.disabled=true;
+  try{const files=[];
+    for(let i=0;i<PH.length;i++){const f=PH[i];b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
+      const path="claim-form/"+T+"/"+Date.now()+"-"+i+"-"+f.name.replace(/[^A-Za-z0-9._-]/g,"_");
+      const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,"Content-Type":f.type||"application/octet-stream"},body:f});
+      if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push({name:f.name,path,size:f.size})}
+    b.textContent="Sending…";
+    const r=await rpc("crm_claim_form_submit",{t:T,name,phone,email:$("#f_email").value.trim(),property:prop,story:$("#f_story").value.trim(),items,files});
+    done("Thank you, we have your claim",`Your claim number is <b>${esc(r.claim_no)}</b>. Our customer service team will review it and contact you within 2 business days.`);scrollTo(0,0);
+  }catch(e){msg.textContent=e.message;b.disabled=false;b.textContent="Send my claim"}}
+
+/* ---------- Settlement agreement (e-sign) ---------- */
+function release(){
+  const c=H.claim||{},amt=money(c.amount);
+  const terms=c.terms||`In exchange for ${/^(cash|check|refund|credit)/i.test(c.settlement_type||"")||!c.settlement_type?"payment of "+(amt||"the amount above"):"the "+c.settlement_type.toLowerCase()+" listed above"+(amt?", valued at "+amt:"")}, I, the undersigned customer, accept this as full and final settlement of claim ${c.claim_no||""} for job #${H.job_no||""}${H.move_date?" (move date "+fdate(H.move_date)+")":""}.
+
+I release Elite Furniture Transportation, DBA Elite Furniture Moving, its employees, crew members and insurers from any further claims for loss of or damage to the items and property listed in this claim.
+
+I confirm the information I gave about this claim is true. Payment will be made within 30 days of signing, by the method we agreed on.`;
+  if(H.done){done("Agreement signed",`Thank you${c.signed_name?", "+esc(c.signed_name):""}. Your settlement for claim <b>${esc(c.claim_no||"")}</b> is signed${c.signed_at?" ("+fdate(c.signed_at)+")":""}. We will send payment as agreed.`);return}
+  $("#app").innerHTML=`<div class="card"><h1>Settlement agreement</h1><p class="mut">Claim ${esc(c.claim_no||"")} · Job #${esc(H.job_no||"")}${H.move_date?" · moved "+fdate(H.move_date):""}</p>
+    ${(c.items||[]).length?`<table><thead><tr><th>Item</th><th>Damage</th><th>Resolution</th></tr></thead><tbody>${c.items.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.damage)}</td><td>${esc(i.settlement)}</td></tr>`).join("")}</tbody></table>`:""}
+    ${amt?`<p style="font-size:20px;margin:14px 0 0">Settlement amount: <b>${amt}</b></p>`:""}</div>
+  <div class="card"><h2>Agreement</h2><div class="terms">${esc(terms)}</div>
+    <label for="s_name">Type your full name to sign *</label><input id="s_name" autocomplete="name">
+    <div class="sig" id="sigprev" aria-hidden="true"></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="s_ok"> <span>I have read this agreement and I sign it electronically. My typed name is my signature.</span></label>
+    <p id="msg" class="err" style="margin-top:10px"></p><button class="btn pri" id="sign" style="width:100%">Sign agreement</button></div>`;
+  $("#s_name").oninput=e=>$("#sigprev").textContent=e.target.value;
+  $("#sign").onclick=async()=>{const name=$("#s_name").value.trim(),msg=$("#msg");msg.textContent="";
+    if(name.length<3||!$("#s_ok").checked){msg.textContent="Type your full name and check the box to sign.";return}
+    const b=$("#sign");b.disabled=true;b.textContent="Signing…";
+    try{await rpc("crm_claim_release_sign",{t:T,name,agree:true,ua:navigator.userAgent,tz:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      H.done=true;c.signed_name=name;c.signed_at=new Date().toISOString();release();scrollTo(0,0)}
+    catch(e){msg.textContent=e.message;b.disabled=false;b.textContent="Sign agreement"}};
+}
+start();
+</script>
+</body>
+</html>

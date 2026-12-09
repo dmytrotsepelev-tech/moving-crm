@@ -137,7 +137,7 @@ function openPanel(b){
     <label>Notes<textarea id="sv_desc" placeholder="What the customer said, photos, the mover's side, the solution…">${esc(t.description||"")}</textarea></label>
     ${b?`<div class="sv-claimbox">${cl?`<div style="display:flex;align-items:center;gap:8px"><b>Claim ${esc(cl.claim_no)}</b> <span class="mut sml">${esc(cl.status||"")}</span><span style="flex:1"></span><button class="btn sm" data-act="svclaim" data-id="${cl.id}">Open claim</button></div>
       <div class="sml" style="margin-top:6px">Requested ${money(cl.amount_requested)} · Offered ${money(cl.amount_offered)} · <b>Paid ${money(cl.amount_paid)}</b>${cl.paid_by?" by "+esc(cl.paid_by):""}</div>`
-      :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span><button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
+      :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span>${t.job_no?`<button class="btn sm" data-act="cllink" data-kind="form" data-job="${esc(t.job_no)}">Text claim form</button>`:""}<button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
     <div class="sv-files" data-kind="ticket" data-id="${t.id}"></div>
     <div class="sv-notes"><b>Activity</b>
       <div style="display:flex;gap:6px;margin:8px 0"><input id="sv_note" placeholder="Add a note (call, text, update)…" data-enter="svaddnote"><button class="btn sm" data-act="svaddnote">Add</button></div>
@@ -244,6 +244,8 @@ async function renderClaimPage(id){
     <span class="mut">${esc(c.customer_name||"")}${o.phone?" | "+esc(o.phone):""}${o.email?" | "+esc(o.email):""}</span><span style="flex:1"></span>
     ${c.acknowledged_at?`<span class="mut sml">Acknowledged ${dtt(c.acknowledged_at)}${c.acknowledged_by?" by "+esc(c.acknowledged_by):""}</span>`:`<button class="btn" data-act="clack">Acknowledge</button>`}
     ${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}
+    <button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button>
+    <button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button>
     <button class="btn pri" data-act="clsave">Save</button></div></div>
   <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
     <div class="card"><h3>Claim Details</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
@@ -277,8 +279,9 @@ async function renderClaimPage(id){
   </div>
   ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
   <div class="card" style="margin-bottom:12px"><div class="sv-files"></div></div>
+  <div class="card" style="margin-bottom:12px" id="cl_links"><h3>Claim form &amp; agreement links</h3><p class="mut sml">Loading…</p></div>
   <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div>`;
-  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]);
+  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]); drawLinks(c.id);
 }
 function drawItems(){const L=CL.item_list, box=$("#cl_items"); if(!box)return;
   const n=v=>Number(v)||0, lim=i=>n(i.weight)*0.6*(n(i.qty)||1);
@@ -476,4 +479,30 @@ ACT.csdel=async el=>{const k=el.dataset.kind,id=el.dataset.id,list=[...(FILES[k+
   try{const res=await svc(null,{kind:k,id,files:list,log:"File removed: "+f.name},"crm_cs_files");FILES[k+id]=res.files;csRefresh(k,id)}catch(e){fail(e)}};
 document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("[data-csdrop]"))e.preventDefault()});
 document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-csdrop]");if(!z)return;e.preventDefault();const [k,id]=z.dataset.csdrop.split(":");csUpload(k,id,[...e.dataTransfer.files])});
+
+/* ---------- Customer links: online claim form (photos) and settlement agreement (e-sign), on claim.html ---------- */
+const claimUrl=tok=>location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+tok;
+async function drawLinks(id){const box=$("#cl_links");if(!box)return;
+  try{const L=await svc(null,{claim_id:id},"crm_claim_links_for");
+    box.innerHTML=`<h3>Claim form &amp; agreement links</h3>${L.length?`<table class="tight"><thead><tr><th>Link</th><th>Sent</th><th>Opened</th><th>Done</th><th>Signed as</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(l=>`<tr><td>${l.kind==="release"?"Settlement agreement":"Claim form"}</td><td>${dtt(l.created_at)}${l.created_by?" · "+esc(l.created_by):""}</td><td>${l.opened_at?dtt(l.opened_at):"—"}</td>
+      <td>${l.used_at?`<b style="color:var(--accent)">${l.kind==="release"?"Signed":"Sent"} ${dtt(l.used_at)}</b>`:(new Date(l.expires_at)<new Date()?'<span class="mut">Expired</span>':'<span class="mut">Waiting</span>')}</td><td>${esc(l.signed_name||"")}</td><td class="r">${l.amount?money(l.amount):""}</td>
+      <td><a href="${esc(claimUrl(l.token))}" target="_blank" rel="noopener">View</a></td></tr>`).join("")}</tbody></table>`:'<p class="mut sml">No links sent yet. Use "Send claim form" or "Send agreement to sign" at the top.</p>'}`}catch(e){box.innerHTML='<p class="mut sml">Could not load links.</p>'}}
+ACT.cllink=async el=>{const kind=el.dataset.kind, job=el.dataset.job, onClaim=!job&&CL;
+  if(kind==="release"&&onClaim){const amt=$("#cp_off").value||$("#cp_paid").value;
+    if(!amt&&!confirmNoAmt())return;}
+  try{const p=onClaim?{claim_id:CL.id,kind}:{job_no:job,kind};
+    if(kind==="release")p.data={amount:$("#cp_off").value||$("#cp_paid").value||"",settlement_type:$("#cp_set").value||""};
+    if(onClaim)await claimsApi("save",claimPayload({log:"Claim saved"}));
+    const r=await svc(null,p,"crm_claim_link_make"), url=claimUrl(r.token), fn=r.first_name||"there";
+    const body=kind==="release"?`Hi ${fn}, this is Elite Furniture Moving. Your settlement agreement is ready. Please review and sign it here: ${url}`
+      :`Hi ${fn}, this is Elite Furniture Moving. We're sorry something went wrong with your move. Please tell us what happened and add photos here: ${url}`;
+    modal(`<h2>${kind==="release"?"Send the settlement agreement":"Send the claim form"}</h2>
+      <label>Text to ${esc(r.customer_name||"customer")}${r.phone?" · "+esc(r.phone):""}<textarea id="cl_sms" style="min-height:110px">${esc(body)}</textarea></label>
+      <p class="sml" style="margin-top:6px">Link: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> <a href="#" data-act="clcopy" data-u="${esc(url)}">Copy</a></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Close</button>
+      ${r.phone&&r.opp_id?`<button class="btn pri" data-act="clsms" data-o="${r.opp_id}">Send text from (619) 731-0745</button>`:'<span class="mut sml">No phone on the job: copy the link and email it.</span>'}</div>`);
+    drawLinks(onClaim?CL.id:null)}catch(e){fail(e)}};
+function confirmNoAmt(){toast("Enter the amount offered in Settlement first",true);return false}
+ACT.clcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.u);toast("Link copied")}catch(_){toast("Copy failed - select the link and copy it",true)}};
+ACT.clsms=async el=>{el.disabled=true;try{await api("sms_send",{opp_id:el.dataset.o,body:$("#cl_sms").value});closeModal();toast("Text sent")}catch(e){el.disabled=false;fail(e)}};
 })();
