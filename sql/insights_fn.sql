@@ -7,11 +7,11 @@ with u as (
     select raw->>'createdById', raw->>'createdByDisplayName' from public.cust_sm_activity where kind in ('call','note') and raw->>'createdByDisplayName' is not null) z
   where id is not null order by id)
 select a.quote_number q, a.at, a.kind,
-  nullif(trim(coalesce(
+  nullif(replace(trim(coalesce(
     a.raw->>'createdByDisplayName', a.raw->>'sentByDisplayName', u.name,
     case when a.kind='text' and coalesce(a.raw->>'head','') ilike 'Incoming%' then substring(a.raw->>'sub' from 'sent SMS to (.*?) \(') end,
-    regexp_replace(coalesce(nullif(a.author,''), a.raw->>'sub', ''), ' (made a phone call|received a phone call|sent SMS|sent an? |sent email|replied).*$', ''),
-    substring(a.raw->>'head' from '^(.*?) \d{2}/\d{2}/\d{4}'))),'') person,
+    regexp_replace(coalesce(nullif(a.author,''), a.raw->>'sub', ''), ' (made a phone call|received a phone call|received a call|made a call|sent SMS|sent an? |sent email|replied|left a voicemail).*$', ''),
+    substring(a.raw->>'head' from '^(.*?) \d{2}/\d{2}/\d{4}'))),'You','Daniel Tsepelev'),'') person,
   case
     when a.raw ? 'callType' then case when a.raw->>'callType' ilike 'in%' then 'in' else 'out' end
     when a.raw ? 'isOutbound' then case when (a.raw->>'isOutbound')::boolean then 'out' else 'in' end
@@ -512,7 +512,7 @@ begin
       left join crm_opportunities o on o.quote_number=a.q;
     else
       with a as (select * from ins_act where at >= (d1::timestamp at time zone 'America/Los_Angeles') and at < ((d2+1)::timestamp at time zone 'America/Los_Angeles') and person is not null),
-      st as (select o.rep person, count(*) filter (where e.to_status='booked') bk, count(*) filter (where e.to_status='opportunity') opp,
+      st as (select o.rep person, count(*) filter (where e.to_status='booked') bk, 0 opp,
                     coalesce(sum(o.est_total) filter (where e.to_status='booked'),0) bk_amt
                from ins_status_sm e join ins_opp o on o.q=e.q where e.at >= (d1::timestamp at time zone 'America/Los_Angeles') and e.at < ((d2+1)::timestamp at time zone 'America/Los_Angeles') group by o.rep),
       qs as (select rep person, count(*) n from ins_opp where (sent_at at time zone 'America/Los_Angeles')::date between d1 and d2 group by rep),
@@ -523,14 +523,16 @@ begin
                count(*) filter (where kind='call' and dir='out' and outcome ilike 'connected%') con,
                count(*) filter (where kind='call' and dir='out' and coalesce(outcome,'') not ilike 'noanswer%' and coalesce(outcome,'') not ilike 'connected%') oth,
                count(*) filter (where kind='call' and dir='in') inb, count(*) filter (where kind='text' and dir='out') tx
-             from a group by person),
+             from a where not sys group by person),
+      oc as (select o.rep person, count(*) n from ins_act_sm a join ins_opp o on o.q=a.q where a.kind='created' and a.details ilike '%Estimate created%'
+               and a.at >= (d1::timestamp at time zone 'America/Los_Angeles') and a.at < ((d2+1)::timestamp at time zone 'America/Los_Angeles') group by o.rep),
       ppl as (select person from ag where calls+tx+em>0 union select person from st union select person from qs)
-      select jsonb_agg(jsonb_build_object('Sales Person',ppl.person,'# Booked',coalesce(st.bk,0),'# Quotes Sent',coalesce(qs.n,0),'# Opportunities',coalesce(st.opp,0),
+      select jsonb_agg(jsonb_build_object('Sales Person',ppl.person,'# Booked',coalesce(st.bk,0),'# Quotes Sent',coalesce(qs.n,0),'# Opportunities',coalesce(oc.n,0),
         '# Emails',coalesce(ag.em,0),'# Total Calls',coalesce(ag.calls,0),'# Calls (Manual)',coalesce(ag.manual,0),'# Calls (RingCentral)',coalesce(ag.rcn,0),
         '# Calls - No Answer',coalesce(ag.na,0),'# Calls - Connected',coalesce(ag.con,0),'# Calls - Other',coalesce(ag.oth,0),'# Inbound Calls',coalesce(ag.inb,0),
         '# Texts Sent',coalesce(ag.tx,0),'# Follow-ups Completed',coalesce(fu.n,0),'# Auto Follow-ups Removed',0,'$ Booked',round(coalesce(st.bk_amt,0),2)) order by ppl.person) into res
-      from ppl left join ag on ag.person=ppl.person left join st on st.person=ppl.person left join qs on qs.person=ppl.person left join fu on fu.person=ppl.person
-      where ppl.person not in ('(unassigned)','System User','API User','Note') and (f_rep is null or ppl.person=f_rep);
+      from ppl left join ag on ag.person=ppl.person left join st on st.person=ppl.person left join qs on qs.person=ppl.person left join fu on fu.person=ppl.person left join oc on oc.person=ppl.person
+      where ppl.person not in ('(unassigned)','System User','API User','Note','Admin','Claude (test)') and ppl.person !~ '^(Bounced|Delivered|Opened|Sent) ' and (f_rep is null or ppl.person=f_rep);
     end if;
 
   else
