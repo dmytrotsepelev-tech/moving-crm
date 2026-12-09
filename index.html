@@ -137,6 +137,7 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .dlane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 9px;margin-bottom:7px}.dl-n{display:flex;justify-content:space-between;align-items:center}.dl-j{display:flex;flex-direction:column;gap:3px;margin-top:5px}.dl-b{font-size:12px;padding:3px 7px;border-radius:5px;background:var(--accent-soft);text-decoration:none;color:var(--ink)}
 .dcrew .dc-r{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
 @media(max-width:1100px){.dboard{grid-template-columns:1fr}}
+.smdocs .pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600}.smdocs .pill.g{background:rgba(63,186,108,.16);color:#2f9a57}.smdocs .pill.y{background:rgba(224,160,46,.18);color:#b97a10}.smdocs .pill.n{background:var(--line);color:var(--muted)}.smdocs td{vertical-align:middle}
 .smtiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin-bottom:14px}
 .smt{display:flex;gap:14px;align-items:center;justify-content:center;padding:16px 12px;border-right:1px solid var(--line)}.smt:last-child{border-right:0}
 .smt-i{width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center}.smt-i svg{width:22px;height:22px}
@@ -1136,10 +1137,13 @@ const jobDocs=()=>(SET.docs||[]).filter(x=>x&&x.active!==false&&x.stage==="job"&
 const changeSig=()=>(P.signatures||[]).find(g=>Math.abs(num(g.total)-CALC.total)<0.005&&jobDocs().some(x=>x.multi&&x.id===g.doc_id));
 function signState(){const o=P.opp;if(!o.signed_at)return null;return Math.abs(num(o.signed_total)-CALC.total)<0.005||changeSig()?"ok":"changed"}
 function docsCard(){
-  const jd=jobDocs();if(!jd.length)return "";const sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink();
-  return `<div class="card"><div class="ch"><h3>${ic("doc")} Move-day documents</h3></div>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005);
-    return `<div class="drow"><div><b>${esc(x.title)}</b><div class="mut sml">${s.length?`Signed by ${esc(s[0].signed_name)}, ${fts(s[0].signed_at)}${x.multi?" for "+money(s[0].total):""}${s.length>1?" · "+s.length+" signed versions":""}`:"Not signed"}</div></div>
-     <div class="dbtn">${cur?"":`<button class="btn sm" data-act="docsign" data-doc="${esc(x.id)}">Sign in person</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">Signed copy</button>${adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`:""}</div></div>`}).join("")}</div>`;
+  const jd=jobDocs();if(!jd.length)return "";const sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
+  const done=jd.filter(x=>{const s=sigs.filter(g=>g.doc_id===x.id);return s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)}).length;
+  return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Contracts &amp; documents</h3><span class="sp"></span><span class="pill ${done===jd.length?"g":"y"}">${done} of ${jd.length} signed</span></div>
+   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["y","Needs new signature"]:["n","Not signed"];
+    return `<tr><td><b>${esc(x.title)}</b>${s.length>1?`<div class="mut sml">${s.length} signed versions</div>`:""}</td><td><span class="pill ${st[0]}">${st[1]}</span></td><td>${s[0]?esc(s[0].signed_name):"—"}</td><td>${s[0]?fts(s[0].signed_at)+(x.multi?`<div class="mut sml">${money(s[0].total)}</div>`:""):"—"}</td>
+     <td class="r"><div class="dbtn" style="justify-content:flex-end">${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign on this device</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy customer link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}</div></td></tr>`}).join("")}</tbody></table></div>
+   <p class="mut sml" style="margin:8px 0 0">The customer link opens the document on their phone to read and sign. Signed copies stay here on the job.</p></div>`;
 }
 function custCard(){
   const o=P.opp,ss=signState(),adm=BOOT.me.role==="admin";
@@ -1639,10 +1643,11 @@ async function enter(){
 })();
 
 </script>
-<script src="sales.js?v=3"></script>
-<script src="settings.js?v=1"></script>
+<script src="sales.js?v=4"></script>
+<script src="settings.js?v=2"></script>
 <script src="calendars.js?v=1"></script>
 <script src="service.js?v=2"></script>
+<script src="storage.js?v=1"></script>
 <script src="accounting.js?v=1"></script>
 </body>
 </html>
