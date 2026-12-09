@@ -31,6 +31,7 @@ const meRep=()=>BOOT&&BOOT.me?BOOT.me.name:"";
 /* ---------- styles (scoped with .sx) ---------- */
 const css=document.createElement("style");
 css.textContent=`
+.card .kv{grid-template-columns:max-content minmax(0,1fr);gap:1px 14px}.card .kv select,.card .kv input{padding:2px 6px;min-height:26px}.card .kv>span{line-height:26px}.card .kv>span:nth-child(even){padding-left:6px;line-height:1.35;align-self:center}
 .sx-pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .sx-pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 13px;font-weight:600;cursor:pointer;font-size:13px}
 .sx-pill.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
