@@ -15,7 +15,7 @@ const ABBR={California:"CA"};
 function pick(i){const it=items[i],inp=cur;if(!it||!inp)return;const [c,z]=MAP[inp.id];
   inp.value=it.street;const ce=document.getElementById(c),ze=document.getElementById(z);
   if(ce&&it.city)ce.value=it.city;if(ze&&it.zip)ze.value=it.zip;close();inp.dispatchEvent(new Event("change",{bubbles:true}))}
-function show(inp){close();if(!items.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
+function show(inp){const keep=items;close();items=keep;if(!items.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
   box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,320)+"px";
   box.innerHTML=items.map((it,i)=>`<div data-i="${i}">${it.street.replace(/</g,"&lt;")}<small>${[it.city,it.state,it.zip].filter(Boolean).join(", ").replace(/</g,"&lt;")}</small></div>`).join("");
   box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}});document.body.appendChild(box)}
@@ -76,4 +76,68 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="xs_q"){clearTi
 const st=document.createElement("style");
 st.textContent=".xs-wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;height:72vh}.xs-left{overflow:auto;border-right:1px solid var(--line);padding-right:10px}.xs-right{overflow:auto;padding-right:6px}.xs-g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}.xs-i{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;line-height:1.3}.xs-i:hover{background:rgba(127,127,127,.15)}.xs-i.on{background:#2d6cc0;color:#fff;font-weight:600}.xs-body{font-size:15px;line-height:1.6;padding:4px 2px}.xs-body ul,.xs-body ol{padding-left:22px}.xs-body li{margin:6px 0}.xs-greet{background:rgba(45,108,192,.12);border-left:3px solid #2d6cc0;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:15px}.xs-greet b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}.xs-greet p{margin:2px 0}.xs-reb{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:0 12px}.xs-reb summary{cursor:pointer;font-weight:600;padding:10px 0}@media(max-width:800px){.xs-wrap{grid-template-columns:1fr;height:auto}.xs-left{border-right:0;max-height:30vh}}";
 document.head.appendChild(st);
+})();
+
+/* ============ Search (name, phone, email, quote #) and the Inbox of incoming customer messages ============ */
+(function(){
+"use strict";
+if(typeof ACT==="undefined")return;
+const rpc=window.xrpc, fd=t=>{if(!t)return"";const d=new Date(t);return d.toLocaleDateString("en-US",{month:"numeric",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+const fphone=p=>{const d=String(p||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
+const STAT={lead:"Lead",opportunity:"Opportunity",booked:"Booked",completed:"Completed",closed:"Closed",lost:"Lost",cancelled:"Cancelled",bad_lead:"Bad lead"};
+/* ---- search ---- */
+const SR={q:"",rows:[],total:0,seq:0};
+async function runSearch(q){SR.q=q;const my=++SR.seq;let d={rows:[],total:0};
+  if(q){d=await api("opps",{view:"all",q,limit:50});
+    if(!d.total&&/\s/.test(q)){const w=q.split(/\s+/).sort((a,b)=>b.length-a.length)[0];if(w&&w.length>2)d=await api("opps",{view:"all",q:w,limit:50})}}
+  if(my!==SR.seq)return;const rows=(d.rows||[]).slice();rows.sort((a,b)=>(String(b.quote_number)===q)-(String(a.quote_number)===q));SR.rows=rows;SR.total=d.total||0;drawSearch()}
+function drawSearch(){
+  const body=SR.rows.length?`<div class="tw" style="max-height:62vh;overflow:auto"><table class="tight"><thead><tr><th>Quote #</th><th>Customer</th><th>Phone</th><th>Email</th><th>Status</th><th>Move date</th><th>Salesperson</th></tr></thead><tbody>`+
+    SR.rows.map(o=>`<tr class="row" data-act="xsropen" data-id="${esc(o.id)}" style="cursor:pointer"><td><b>${esc(o.quote_number)}</b></td><td>${esc(o.customer_name||"")}</td><td class="nw">${esc(fphone(o.phone))}</td><td>${esc(o.email||"")}</td><td>${esc(STAT[o.status]||o.status||"")}</td><td class="nw">${esc(o.service_date||"")}</td><td>${esc(o.sales_rep||"")}</td></tr>`).join("")+`</tbody></table></div>${SR.total>SR.rows.length?`<p class="mut sml">Showing the first ${SR.rows.length} of ${SR.total}. Type more to narrow it down.</p>`:""}`
+    :`<p class="mut">${SR.q?"Nothing found for “"+esc(SR.q)+"”.":"Type a name, phone number, email or quote number."}</p>`;
+  const ex=document.getElementById("xsr_body");if(ex){ex.innerHTML=body;return}
+  const m=modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">Search</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><input id="xsr_q" type="search" placeholder="Name, phone, email or quote #" value="${esc(SR.q)}" style="width:100%;margin-bottom:10px"><div id="xsr_body">${body}</div>`,true);
+  const i=document.getElementById("xsr_q");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+ACT.gsearch=async el=>{const q=(el.value||"").trim();if(!q)return;try{SR.rows=[];SR.q=q;drawSearch();await runSearch(q)}catch(e){fail(e)}};
+ACT.xsropen=el=>{closeModal();openOpp(el.dataset.id)};
+let st=null;document.addEventListener("input",e=>{if(e.target&&e.target.id==="xsr_q"){clearTimeout(st);const v=e.target.value.trim();st=setTimeout(()=>runSearch(v).catch(fail),350)}});
+/* ---- inbox ---- */
+const IB={d:null,only:false};
+function drawInbox(){const d=IB.d||{rows:[],unread:0},rows=d.rows.filter(r=>!IB.only||r.unread);
+  const html=`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">Inbox · incoming messages</h2><span class="sp"></span><label class="chk sml"><input type="checkbox" data-chg="xibonly" ${IB.only?"checked":""}> Only unanswered</label><button class="btn" data-act="xibreadall">Mark all read</button><button class="btn" data-act="closemodal">Close</button></div>
+   <p class="mut sml">Texts and voicemails from customers in the last 30 days, from RingCentral and Smart Moving. Bold = not answered yet. Click one to open the lead and reply.</p>
+   <div class="tw" style="max-height:64vh;overflow:auto"><table class="tight"><thead><tr><th>When</th><th>Customer</th><th>Message</th><th>Lead</th><th>Salesperson</th><th></th></tr></thead><tbody>`+
+   (rows.length?rows.map(r=>`<tr class="row" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" style="cursor:pointer;${r.unread?"font-weight:600":"opacity:.8"}"><td class="nw sml">${fd(r.at)}</td><td>${esc(r.name||"Unknown")}<div class="mut sml">${esc(fphone(r.phone))}</div></td><td>${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?" ("+r.secs+"s)":""}</span> `:""}${esc(r.text||"")}${r.n>1?` <span class="mut sml">(${r.n} messages)</span>`:""}</td><td class="nw">${r.quote?"#"+esc(r.quote):`<span class="mut sml">no lead</span>`}</td><td>${esc(r.rep||"")}<div class="mut sml">${esc(r.line||"")}</div></td><td class="nw sml">${r.answered?`<span class="mut">answered</span>`:r.unread?`<span style="color:#e0a02e">needs reply</span>`:`<span class="mut">read</span>`}</td></tr>`).join(""):`<tr><td colspan="6" class="mut">No messages.</td></tr>`)+`</tbody></table></div>`;
+  const ex=document.getElementById("xib_wrap");if(ex){ex.innerHTML=html}else modal(`<div id="xib_wrap">${html}</div>`,true);badge(d.unread)}
+ACT.xinbox=async()=>{try{IB.d=await rpc("crm_inbox","list");drawInbox()}catch(e){fail(e)}};
+ACT.xibopen=async el=>{const id=el.dataset.id,ph=el.dataset.ph;try{IB.d=await rpc("crm_inbox","read",{phone:ph});badge(IB.d.unread)}catch(_){}
+  if(id){closeModal();openOpp(id)}else{drawInbox();toast("No lead with this phone number yet: "+fphone(ph))}};
+ACT.xibreadall=async()=>{try{IB.d=await rpc("crm_inbox","read_all");drawInbox()}catch(e){fail(e)}};
+if(typeof CHG!=="undefined")CHG.xibonly=el=>{IB.only=el.checked;drawInbox()};
+function badge(n){const a=document.getElementById("x_inbox");if(!a)return;let b=a.querySelector("b");if(n>0){if(!b){b=document.createElement("b");a.appendChild(b)}b.textContent=n>99?"99+":n;b.style.background="#d9463c"}else if(b)b.remove()}
+let last=0,cnt=null;
+async function tick(){const top=document.getElementById("x_topbar");if(!top)return;let a=document.getElementById("x_inbox");
+  if(!a){const old=top.querySelector('a[href="#tasks"]');if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
+  if(Date.now()-last>(MODE==="mcp"?300000:60000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
+setInterval(tick,2000);
+})();
+
+/* ============ New lead form: suggest an existing customer while typing the name, phone or email (like Smart Moving) ============ */
+(function(){
+"use strict";
+if(typeof ACT==="undefined")return;
+const F={n_name:1,n_phone:1,n_email:1};let box=null,timer=null,seq=0,rows=[],cur=null;
+const STAT={lead:"Lead",opportunity:"Opportunity",booked:"Booked",completed:"Completed",closed:"Closed",lost:"Lost",cancelled:"Cancelled",bad_lead:"Bad lead"};
+const close=()=>{if(box){box.remove();box=null}};
+const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null&&v!=="")e.value=v};
+function show(inp){close();if(!rows.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
+  box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,420)+"px";
+  box.innerHTML=`<div style="cursor:default;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7">Existing customers · click to use</div>`+rows.map((o,i)=>`<div data-i="${i}"><b>${esc(o.customer_name||"(no name)")}</b> · ${esc(o.phone||"")}<small>${esc(o.email||"")} · #${esc(o.quote_number)} ${esc(STAT[o.status]||o.status||"")}${o.service_date?" · move "+esc(o.service_date):""} <a href="#" data-open="${esc(o.id)}" style="float:right">Open this lead</a></small></div>`).join("");
+  box.addEventListener("mousedown",e=>{e.preventDefault();const a=e.target.closest("[data-open]");if(a){close();closeModal();openOpp(a.dataset.open);return}
+    const d=e.target.closest("[data-i]");if(!d)return;const o=rows[+d.dataset.i];set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();toast("Customer filled in from #"+o.quote_number)});
+  document.body.appendChild(box)}
+async function look(inp){const v=inp.value.trim(),dg=v.replace(/\D/g,"");const ok=inp.id==="n_phone"?dg.length>=6:v.length>=3;if(!ok){close();return}const my=++seq;
+  try{const d=await api("opps",{view:"all",q:v,limit:8});if(my!==seq||document.activeElement!==inp)return;const seen=new Set();rows=(d.rows||[]).filter(o=>{const k=(o.customer_name||"").toLowerCase()+"|"+String(o.phone||"").replace(/\D/g,"").slice(-10);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);show(inp)}catch(_){}}
+document.addEventListener("input",e=>{const t=e.target;if(!t||!F[t.id])return;clearTimeout(timer);timer=setTimeout(()=>look(t),MODE==="mcp"?700:350)});
+document.addEventListener("focusout",e=>{if(e.target&&F[e.target.id])setTimeout(close,180)});
 })();
