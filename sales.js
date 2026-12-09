@@ -73,6 +73,7 @@ VIEWS.sales=async()=>{
   const head=ph("Sales",title)+subtabs("stab",tab,SALES_TABS);
   if(tab==="dashboard") return salesDash(head);
   if(tab==="followups") return sxFollowups(head);
+  if(tab==="my") return sxMyLeads(head);
   if(tab==="goals") return sxGoals(head);
   return sxLeads(head,tab);
 };
@@ -729,6 +730,48 @@ ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.set
 ACT.sxcall=async()=>{const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
   toast("Calling: your phone ("+r.label+") will ring first…");
   try{await sapi("call",{id:P.opp.id,ring:r.phone});toast("Pick up your phone. It connects you to "+(P.opp.customer_name||"the customer")+".")}catch(e){fail(e)}};
+
+/* ---- My Leads, Smart Moving layout: buckets on the left, filters on top, checkboxes with bulk actions ---- */
+const ML={bucket:"active",rep:"",status:"",lead_status:"",source:"",q:"",sort:"created",off:0,sel:new Set()};
+const BUCKETS=[["active","Active"],["inventory","Inventory Submitted"],["accepted","Accepted"],["booked","Booked"],["messages","Messages"],["closed","Closed"],["lost","Moves Lost / Bad"],["unassigned","Unassigned"]];
+const ago=t=>{if(!t)return "—";const d=Math.floor((Date.now()-new Date(t))/864e5);return d<=0?"today":d===1?"yesterday":d+" days ago"};
+async function sxMyLeads(head){
+  const m=ML,d=await sapi("leads2",{bucket:m.bucket,rep:m.rep,status:m.status,lead_status:m.lead_status,source:m.source,q:m.q,sort:m.sort,limit:50,offset:m.off});
+  const c=d.counts||{},th=(l,k,cls)=>k?`<th class="${cls||""} srt" data-act="mlsort" data-k="${k}">${l}<i>${m.sort===k?"▲":"↕"}</i></th>`:`<th class="${cls||""}">${l}</th>`;
+  const ids=d.rows.map(r=>r.id); [...m.sel].forEach(i=>{if(!ids.includes(i))m.sel.delete(i)});
+  const sel=(id,arr,cur,any)=>`<select data-chg="mlf" data-f="${id}" aria-label="${any}" style="width:auto"><option value="">${any}</option>${opts(arr,cur,false)}</select>`;
+  $("#view").innerHTML=head+`<div class="sx-split" style="grid-template-columns:190px 1fr"><div class="card sx-reps" style="padding:8px">
+    ${BUCKETS.map(b=>`<div class="line ${m.bucket===b[0]?"on":""}" data-act="mlbucket" data-b="${b[0]}"><span>${b[1]}</span><span>${c[b[0]]!=null?(b[0]==="messages"&&c.messages?`<b style="color:var(--orange)">${c.messages}</b>`:c[b[0]]):""}</span></div>`).join("")}</div>
+   <div><div class="filters">${sel("rep",d.reps||[],m.rep,"Any salesperson")}${sel("status",["lead","opportunity"],m.status,"Any opp status")}${sel("lead_status",d.lead_statuses||[],m.lead_status,"Any lead status")}${sel("source",BOOT.sources||[],m.source,"Any source")}
+     <input type="search" placeholder="Search leads…" value="${esc(m.q)}" data-chg="mlf" data-f="q" aria-label="Search leads" style="margin-left:auto;max-width:240px"></div>
+    <div id="mlbulk" class="card" style="display:${m.sel.size?"flex":"none"};gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px"><b><span id="mlcount">${m.sel.size}</span> selected</b>
+      <select id="mlb_rep" style="width:auto" aria-label="Assign to"><option value="">Assign to…</option>${opts(repNames(),"",false)}</select><button class="btn sm" data-act="mlbulk" data-k="sales_rep">Assign</button>
+      <select id="mlb_ls" style="width:auto" aria-label="Lead status"><option value="">Lead status…</option>${opts(d.lead_statuses||[],"",false)}</select><button class="btn sm" data-act="mlbulk" data-k="lead_status">Set status</button>
+      <span class="sp"></span><button class="btn sm" data-act="mlbulk" data-k="lost">Mark lost</button><button class="btn sm" data-act="mlbulk" data-k="bad_lead">Mark bad lead</button></div>
+    <div class="tw"><table class="tight"><thead><tr><th><input type="checkbox" data-chg="mlall" aria-label="Select all"></th>${th("#","created")}${th("Opp status")}${th("Lead status")}${th("Name","name")}${th("Type")}${th("Move size")}${th("Service date","service")}${th("Est. revenue","total","r")}${th("Est. profit","","r")}${th("Address")}${th("Messages")}${th("Create date")}${th("Last contact")}${th("Source")}${th("Assigned to")}</tr></thead><tbody>
+     ${d.rows.map(o=>`<tr class="row" data-act="open" data-id="${o.id}"><td data-stop="1"><input type="checkbox" data-chg="mlone" data-id="${o.id}" ${m.sel.has(o.id)?"checked":""} aria-label="Select"></td>
+      <td><a href="#" data-act="open" data-id="${o.id}">${o.quote_number}</a>${o.hot?" "+fire:""}</td><td>${bdg(o.status)}</td><td class="clip">${esc(o.lead_status||"")}</td><td class="clip"><b>${who(o)}</b></td><td>${esc(o.move_type||"")}</td>
+      <td class="clip">${esc(o.move_size||(o.volume?o.volume+" cuft":""))}</td><td class="nw">${sdate(o.service_date)}</td><td class="r">${o.est_total!=null?money0(o.est_total):"–"}</td><td class="r">${o.est_profit!=null?money0(o.est_profit):"–"}</td>
+      <td class="clip">${esc(cap(o.origin_address||o.origin_city||""))}</td><td>${o.unread?'<span class="chip" style="background:var(--orange);color:#fff">reply waiting</span>':""}</td>
+      <td class="nw">${sdate(String(o.created_at||"").slice(0,10))}</td><td class="nw">${ago(o.last_contact)}</td><td class="clip">${esc(o.source||"")}</td><td class="clip">${esc(o.sales_rep||"")}</td></tr>`).join("")||'<tr><td colspan="16" class="mut">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>'}
+    </tbody></table></div>${pager("mlpage",m.off,d.total)}
+    ${m.bucket==="messages"?'<p class="mut sml">Messages = active leads where the customer\'s last text or email came after our last call, text or email to them.</p>':""}</div></div>`;
+}
+const mlBar=()=>{const b=$("#mlbulk");if(b){b.style.display=ML.sel.size?"flex":"none";$("#mlcount").textContent=ML.sel.size}};
+Object.assign(ACT,{
+ mlbucket:el=>{ML.bucket=el.dataset.b;ML.off=0;ML.sel.clear();if(["booked","closed","lost"].includes(ML.bucket))ML.status="";route()},
+ mlsort:el=>{ML.sort=el.dataset.k;ML.off=0;route()},
+ mlpage:el=>{ML.off=Math.max(0,ML.off+ +el.dataset.d);route()},
+ mlbulk:async el=>{const k=el.dataset.k,ids=[...ML.sel];let p={ids};
+   if(k==="sales_rep"){const v=$("#mlb_rep").value;if(!v)return toast("Pick who to assign to",true);p.sales_rep=v}
+   else if(k==="lead_status"){const v=$("#mlb_ls").value;if(!v)return toast("Pick a lead status",true);p.lead_status=v}
+   else{if(el.dataset.sure!=="1"){el.dataset.sure="1";el.textContent="Click again: "+(k==="lost"?"mark ":"bad lead ")+ids.length+(k==="lost"?" lost":"");return}p.status=k}
+   try{const r=await sapi("bulk",p);ML.sel.clear();BOOT_AT=0;toast(r.changed+" lead"+(r.changed===1?"":"s")+" updated");route()}catch(e){fail(e)}}
+});
+CHG.mlf=el=>{ML[el.dataset.f]=el.value.trim();ML.off=0;route()};
+CHG.mlone=el=>{el.checked?ML.sel.add(el.dataset.id):ML.sel.delete(el.dataset.id);mlBar()};
+CHG.mlall=el=>{$$('input[data-chg="mlone"]').forEach(c=>{c.checked=el.checked;el.checked?ML.sel.add(c.dataset.id):ML.sel.delete(c.dataset.id)});mlBar()};
+document.addEventListener("click",e=>{if(e.target.matches&&e.target.matches('input[type=checkbox][data-chg="mlone"]'))e.stopPropagation()},true);
 
 /* =====================================================================
    FORGOT PASSWORD on the sign-in page

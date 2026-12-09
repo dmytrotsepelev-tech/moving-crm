@@ -20,7 +20,7 @@ async function svc(action,p={},fn="crm_service"){
   try{
     if(MODE==="mcp"){
       const u=new TextEncoder().encode(JSON.stringify(p)); let bin=""; for(let i=0;i<u.length;i+=0x8000) bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
-      if(!/^[a-z_]+$/.test(action)) throw new Error("bad action");
+      if(fn==="crm_service"&&!/^[a-z_]+$/.test(action)) throw new Error("bad action");
       const query=fn==="crm_service"?"select public.crm_service('"+action+"', convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r":"select public."+fn+"(convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r";
       const res=await mcp.callTool("Supabase","execute_sql",{project_id:CFG.project,query},{cache:false});
       const rows=extractRows(res); if(!rows||!rows.length) throw new Error("Unexpected reply from the database."); return rows[0].r;
@@ -137,7 +137,8 @@ function openPanel(b){
     <label>Notes<textarea id="sv_desc" placeholder="What the customer said, photos, the mover's side, the solution…">${esc(t.description||"")}</textarea></label>
     ${b?`<div class="sv-claimbox">${cl?`<div style="display:flex;align-items:center;gap:8px"><b>Claim ${esc(cl.claim_no)}</b> <span class="mut sml">${esc(cl.status||"")}</span><span style="flex:1"></span><button class="btn sm" data-act="svclaim" data-id="${cl.id}">Open claim</button></div>
       <div class="sml" style="margin-top:6px">Requested ${money(cl.amount_requested)} · Offered ${money(cl.amount_offered)} · <b>Paid ${money(cl.amount_paid)}</b>${cl.paid_by?" by "+esc(cl.paid_by):""}</div>`
-      :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span><button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
+      :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span>${t.job_no?`<button class="btn sm" data-act="cllink" data-kind="form" data-job="${esc(t.job_no)}">Text claim form</button>`:""}<button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
+    <div class="sv-files" data-kind="ticket" data-id="${t.id}"></div>
     <div class="sv-notes"><b>Activity</b>
       <div style="display:flex;gap:6px;margin:8px 0"><input id="sv_note" placeholder="Add a note (call, text, update)…" data-enter="svaddnote"><button class="btn sm" data-act="svaddnote">Add</button></div>
       ${(b.notes||[]).map(n=>`<div class="sv-note ${n.kind==="system"?"system":""}">${esc(n.body)}<div class="m">${dtt(n.created_at)}${n.by_name?" · "+esc(n.by_name):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}
@@ -145,6 +146,7 @@ function openPanel(b){
   </div>
   <div class="ft">${b&&BOOT.me&&BOOT.me.role==="admin"?`<button class="btn bad sm" data-act="svdel" style="margin-right:auto">Delete</button>`:""}<button class="btn" data-act="svclose">Cancel</button><button class="btn pri" data-act="svsave">${b?"Update":"Create"}</button></div>`;
   p.classList.add("open"); setTimeout(()=>{const f=$("#sv_name");if(f)f.focus()},50);
+  if(b)drawFiles($(".sv-files",p),"ticket",t.id,t.files||[]);
 }
 ACT.svclose=()=>closePanel();
 CHG.svjoblook=async el=>{const v=el.value.replace(/\D/g,"");const box=$("#sv_jobinfo");if(!v){box.innerHTML="";return}
@@ -166,57 +168,142 @@ ACT.svdel=async()=>{const t=SV.t&&SV.t.ticket;if(!t)return;
 ACT.svdelno=()=>closeModal();
 ACT.svdelyes=async()=>{try{await svc("delete",{id:SV.t.ticket.id});closeModal();closePanel();toast("Ticket deleted");route()}catch(e){fail(e)}};
 
-/* ---------- Claims ---------- */
+/* ---------- Claims: list with Smart Moving's numbers and filters, and a full claim page ---------- */
+const CL_LIFE=["New","Open","Closed"];
+const SETTLE=["Repair","Replace","Cash","Credit on invoice","Denied"];
+const lifeB=l=>`<span class="sv-st ${l==="New"?"ns":l==="Open"?"ip":"dn"}">${esc(l)}</span>`;
+const clm=(fn,p)=>svc(fn,p,"__claims");
+async function claimsApi(action,p={}){setBusy(1);try{
+  if(MODE==="mcp"){const u=new TextEncoder().encode(JSON.stringify(p));let bin="";for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+    const res=await mcp.callTool("Supabase","execute_sql",{project_id:CFG.project,query:"select public.crm_claims_api('"+action+"', convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r"},{cache:false});
+    const rows=extractRows(res);if(!rows||!rows.length)throw new Error("Unexpected reply from the database.");return rows[0].r}
+  return await restCall("crm_claims_api",{action,p},true)}finally{setBusy(-1)}}
+SV.cf={life:"",status:"",assigned:"",ack:"",q:""}; SV.claim=null;
 async function renderClaims(){
-  const d=await svc("claims"); const T=d.totals||{}; const rows=d.rows||[];
-  const bm=(d.by_month||[]).slice(-12), mx=Math.max(1,...bm.map(x=>Number(x.paid)||0));
-  const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
+  if(SV.claim)return renderClaimPage(SV.claim);
+  const d=await claimsApi("list"); const K=d.kpi||{}, F=SV.cf;
+  let rows=d.rows||[];
+  if(F.life)rows=rows.filter(r=>r.lifecycle===F.life);
+  if(F.status)rows=rows.filter(r=>r.status===F.status);
+  if(F.assigned)rows=rows.filter(r=>(r.assigned_to||"")===(F.assigned==="(nobody)"?"":F.assigned));
+  if(F.ack)rows=rows.filter(r=>F.ack==="yes"?!!r.acknowledged_at:!r.acknowledged_at);
+  if(F.q){const q=F.q.toLowerCase();rows=rows.filter(r=>[r.claim_no,r.job_no,r.customer_name,r.claim_type,r.ticket_no].join(" ").toLowerCase().includes(q))}
+  const ratio=K.jobs_12m?(K.claims_12m/K.jobs_12m*100):0, loss=K.revenue_12m?(K.paid_12m/K.revenue_12m*100):0;
+  const card=(l,v,sub,col,tip)=>`<div class="card stat" ${tip?`title="${tip}"`:""}><span class="l">${l}</span><b${col?` style="color:${col}"`:""}>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
+  const statuses=[...new Set((d.rows||[]).map(r=>r.status).filter(Boolean))].sort(), users=[...new Set([...(d.users||[]),...(d.rows||[]).map(r=>r.assigned_to).filter(Boolean)])].sort();
+  const opt=(v,cur,l)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(l||v)}</option>`;
   $("#view").innerHTML=head("Claims")+tabs()+`
   <div class="cards">
-    ${card("Paid on claims - all time",money0(T.paid_all),`${T.all||0} claim${T.all===1?"":"s"}`)}
-    ${card("Paid this year",money0(T.paid_year))}
-    ${card("Paid by the company",money0(T.paid_by_company),"out of pocket")}
-    ${card("Paid by insurance",money0(T.paid_by_insurance))}
-    ${card("Open claims",T.open||0,`${money0(T.requested_open)} requested`)}
+    ${card("Total open claims",K.open||0,`${K.unacknowledged||0} not acknowledged`,K.unacknowledged?"var(--bad)":"")}
+    ${card("Claims ratio",ratio.toFixed(2)+"%",`${K.claims_12m||0} claims / ${K.jobs_12m||0} jobs, last 12 months`,"","Claims opened divided by completed jobs in the last 12 months")}
+    ${card("Loss ratio",loss.toFixed(2)+"%",`${money0(K.paid_12m)} paid / ${money0(K.revenue_12m)} revenue`,loss?"var(--bad)":"","Claims paid divided by revenue from completed jobs in the last 12 months")}
+    ${card("Valuation balance total",money0(K.valuation_open),"$0.60/lb limit on open claims' items","","What you owe at most under the $0.60 per pound valuation, from the item weights on open claims")}
+    ${card("Claims paid",money0(K.paid_12m),`last 12 months · ${money0(K.paid_all)} all time`,K.paid_12m?"var(--bad)":"")}
   </div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px">
-    <div class="card"><h3>What we pay for</h3><table class="tight"><thead><tr><th>Claim type</th><th class="r">Claims</th><th class="r">Paid</th></tr></thead><tbody>
-      ${(d.by_type||[]).map(x=>`<tr><td>${esc(x.claim_type||"Other")}</td><td class="r">${x.n}</td><td class="r">${money0(x.paid)}</td></tr>`).join("")||'<tr><td colspan="3" class="mut">No claims yet.</td></tr>'}</tbody></table></div>
-    <div class="card"><h3>Paid by month</h3>${bm.length?`<div class="sv-bars">${bm.map(x=>`<div style="height:${Math.round((Number(x.paid)||0)/mx*100)}%" title="${esc(x.m)}: ${money0(x.paid)} (${x.n})"><span>${esc(String(x.m).slice(5))}/${esc(String(x.m).slice(2,4))}</span></div>`).join("")}</div><div style="height:18px"></div>`:'<p class="mut sml">No payouts entered yet. Enter the amount paid on each settled claim and it shows here.</p>'}</div>
+    ${await claimBreakdown()}
   </div>
-  <div class="filters"><b>All claims</b><button class="btn" style="margin-left:auto" data-act="svclaimnew2">${ic("plus")}New Claim</button></div>
-  <div class="tw"><table class="tight"><thead><tr><th>Claim #</th><th>Job #</th><th>Customer</th><th>Type</th><th>Status</th><th>Opened</th><th class="r">Requested</th><th class="r">Offered</th><th class="r">Paid</th><th>Paid by</th><th>Closed</th></tr></thead><tbody>
-  ${rows.map(c=>`<tr class="row" data-act="svclaim" data-id="${c.id}"><td><a href="#" data-act="svclaim" data-id="${c.id}">${esc(c.claim_no)}</a></td><td>${c.opp_id?`<a href="#" data-act="svjob" data-id="${c.opp_id}">${esc(c.job_no||"")}</a>`:esc(c.job_no||"")}</td>
-    <td class="clip">${esc(c.customer_name||"")}</td><td>${esc(c.claim_type||"")}</td><td>${stB(c.status)}</td><td>${sdate(c.opened_at)}</td>
-    <td class="r">${money0(c.amount_requested)}</td><td class="r">${money0(c.amount_offered)}</td><td class="r"><b>${money0(c.amount_paid)}</b></td><td class="clip">${esc(c.paid_by||"")}</td><td>${c.closed_at?sdate(c.closed_at):"--"}</td></tr>`).join("")||'<tr><td colspan="11" class="mut">No claims yet.</td></tr>'}
-  </tbody></table></div>`;
+  <div class="filters">
+    <select data-chg="cff" data-f="life" aria-label="Lifecycle"><option value="">All Lifecycles</option>${CL_LIFE.map(x=>opt(x,F.life)).join("")}</select>
+    <select data-chg="cff" data-f="status" aria-label="Status"><option value="">All Statuses</option>${statuses.map(x=>opt(x,F.status)).join("")}</select>
+    <select data-chg="cff" data-f="assigned" aria-label="Assigned"><option value="">All Assigned</option>${["(nobody)",...users].map(x=>opt(x,F.assigned)).join("")}</select>
+    <select data-chg="cff" data-f="ack" aria-label="Acknowledged"><option value="">Any Acknowledgements</option>${opt("yes",F.ack,"Acknowledged")}${opt("no",F.ack,"Not acknowledged")}</select>
+    <input type="search" placeholder="Search Claim Number or Claimant Name" value="${esc(F.q)}" data-chg="cff" data-f="q" aria-label="Search claims" style="min-width:250px;margin-left:auto">
+    <button class="btn pri" data-act="clnew">${ic("plus")}New Claim</button></div>
+  <div class="tw"><table class="tight"><thead><tr><th>Claim number</th><th>Lifecycle</th><th>Status</th><th>Type</th><th>Claimant</th><th>Assigned to</th><th>Reference #</th><th>Received</th><th class="r">Days open</th><th>Acknowledged</th><th>Due date</th><th class="r">Claimed</th><th class="r">Paid</th></tr></thead><tbody>
+  ${rows.map(c=>`<tr class="row" data-act="clopen" data-id="${c.id}"><td><a href="#" data-act="clopen" data-id="${c.id}">${esc(c.claim_no)}</a></td><td>${lifeB(c.lifecycle)}</td><td>${esc(c.status||"")}</td><td>${esc(c.claim_type||"")}</td>
+    <td class="clip">${esc(c.customer_name||"")}</td><td class="clip">${esc(c.assigned_to||"--")}</td><td>${c.opp_id?`<a href="#" data-act="svjob" data-id="${c.opp_id}">${esc(c.job_no||"")}</a>`:esc(c.job_no||"")}</td>
+    <td>${sdate(c.opened_at)}</td><td class="r" style="${c.lifecycle!=="Closed"&&c.days_open>30?"color:var(--bad);font-weight:600":""}">${c.days_open??""}</td>
+    <td>${c.acknowledged_at?dt(c.acknowledged_at):(c.lifecycle==="Closed"?"--":'<span style="color:var(--bad)">✕</span>')}</td>
+    <td style="${c.due_date&&c.lifecycle!=="Closed"&&c.due_date<BOOT.today?"color:var(--bad)":""}">${c.due_date?sdate(c.due_date):"--"}</td>
+    <td class="r">${money0(c.amount_requested)}</td><td class="r" style="${c.amount_paid?"color:var(--bad)":""}">${c.amount_paid?money0(c.amount_paid):"—"}</td></tr>`).join("")||'<tr><td colspan="13" class="mut">No claims match.</td></tr>'}
+  </tbody></table></div><p class="mut sml" style="margin-top:6px">${rows.length} claim${rows.length===1?"":"s"}. Paid amounts in red are money that went out.</p>`;
 }
-function claimForm(c,ticket){
-  c=c||{}; const v=k=>c[k]??"";
-  modal(`<h2>${c.id?"Claim "+esc(c.claim_no):"New Claim"}</h2>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
-    ${fld("Claim #","cl_no",v("claim_no"),"text","",c.id?"":'placeholder="auto"')}
-    ${fld("Job #","cl_job",v("job_no")||(ticket&&ticket.job_no)||"","text","",c.id?"disabled":"")}
-    ${fld("Customer","cl_cust",v("customer_name")||(ticket&&ticket.customer_name)||"")}
-    ${sel("Claim type","cl_type",v("claim_type")||"Damage",CL_TYPES)}${sel("Status","cl_status",v("status")||"New",CL_STATUS)}${fld("Valuation","cl_val",v("valuation")||"$0.60 per lb")}
-    ${fld("Amount requested $","cl_req",v("amount_requested"),"number")}${fld("Amount offered $","cl_off",v("amount_offered"),"number")}${fld("Amount paid $","cl_paid",v("amount_paid"),"number")}
-    ${sel("Paid by","cl_by",v("paid_by"),PAID_BY)}${sel("Settlement","cl_set",v("settlement_type"),["Refund","Check","Repair","Replacement","Credit on invoice","Denied"])}${fld("Paid on","cl_pdate",v("paid_at"),"date")}
-    ${fld("Opened","cl_open",v("opened_at"),"date")}${fld("Closed","cl_close",v("closed_at"),"date")}
+async function claimBreakdown(){const d=await svc("claims");const bm=(d.by_month||[]).slice(-12),mx=Math.max(1,...bm.map(x=>Number(x.paid)||0));
+  return `<div class="card"><h3>What we pay for</h3><table class="tight"><thead><tr><th>Claim type</th><th class="r">Claims</th><th class="r">Paid</th></tr></thead><tbody>
+      ${(d.by_type||[]).map(x=>`<tr><td>${esc(x.claim_type||"Other")}</td><td class="r">${x.n}</td><td class="r" style="${x.paid?"color:var(--bad)":""}">${money0(x.paid)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><h3>Paid by month</h3>${bm.length?`<div class="sv-bars">${bm.map(x=>`<div style="height:${Math.round((Number(x.paid)||0)/mx*100)}%;background:var(--bad)" title="${esc(x.m)}: ${money0(x.paid)} (${x.n})"><span>${esc(String(x.m).slice(5))}/${esc(String(x.m).slice(2,4))}</span></div>`).join("")}</div><div style="height:18px"></div>`:'<p class="mut sml">No payouts entered yet.</p>'}</div>`}
+CHG.cff=el=>{SV.cf[el.dataset.f]=el.value;clearTimeout(CHG.cff.t);CHG.cff.t=setTimeout(route,el.dataset.f==="q"?300:0)};
+ACT.clopen=(el,e)=>{if(e&&e.target.closest('[data-act="svjob"]'))return;SV.tab="claims";SV.claim=el.dataset.id;closePanel();if((location.hash||"").slice(1)==="service")route();else location.hash="service"};
+ACT.clback=()=>{SV.claim=null;route()};
+ACT.clnew=()=>modal(`<h2>New Claim</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${fld("Job #","nc_job","")}${fld("Claimant","nc_cust","")}</div>
+  <p class="mut sml" style="margin-top:8px">Leave the claimant empty to use the customer on the job.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="clnewgo">Create claim</button></div>`);
+ACT.clnewgo=async()=>{try{const r=await claimsApi("save",{job_no:$("#nc_job").value,customer_name:$("#nc_cust").value.trim(),log:"Claim created"});closeModal();SV.claim=r.id;route()}catch(e){fail(e)}};
+ACT.svclaim=(el,e)=>ACT.clopen(el,e);
+ACT.svclaimnew=async()=>{const t=SV.t&&SV.t.ticket;if(!t)return;try{const r=await claimsApi("save",{job_no:t.job_no||"",ticket_id:t.id,customer_name:t.customer_name||"",log:"Claim opened from ticket "+(t.ticket_no||"")});
+  closePanel();SV.tab="claims";SV.claim=r.id;if((location.hash||"").slice(1)==="service")route();else location.hash="service"}catch(e){fail(e)}};
+ACT.svclaimnew2=()=>ACT.clnew();
+
+let CL=null;
+async function renderClaimPage(id){
+  const c=await claimsApi("get",{id}); CL=c; CL.item_list=Array.isArray(c.item_list)?c.item_list:[];
+  const o=c.opp||{}, users=[...new Set([...(c.users||[]),c.assigned_to].filter(Boolean))];
+  const g=(l,v)=>`<div><div class="mut sml" style="text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="margin-top:3px">${v}</div></div>`;
+  $("#view").innerHTML=`<div style="margin-bottom:10px"><a href="#" data-act="clback">‹ BACK TO CLAIMS</a></div>
+  <div class="card" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Claim ${esc(c.claim_no)}</h2>${lifeB(c.lifecycle)}
+    <span class="mut">${esc(c.customer_name||"")}${o.phone?" | "+esc(o.phone):""}${o.email?" | "+esc(o.email):""}</span><span style="flex:1"></span>
+    ${c.acknowledged_at?`<span class="mut sml">Acknowledged ${dtt(c.acknowledged_at)}${c.acknowledged_by?" by "+esc(c.acknowledged_by):""}</span>`:`<button class="btn" data-act="clack">Acknowledge</button>`}
+    ${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}
+    <button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button>
+    <button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button>
+    <button class="btn pri" data-act="clsave">Save</button></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+    <div class="card"><h3>Claim Details</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+      ${g("Status",`<select id="cp_status">${[...new Set([...CL_STATUS,c.status].filter(Boolean))].map(x=>`<option ${x===c.status?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
+      ${g("Complaint type",`<select id="cp_ctype">${["Customer Complaint","Damage","Missing Item","Property Damage","Billing","Delay","Other"].map(x=>`<option ${x===(c.complaint_type||"Customer Complaint")?"selected":""}>${x}</option>`).join("")}</select>`)}
+      ${g("Claim type",`<select id="cp_type">${[...new Set([...CL_TYPES,c.claim_type].filter(Boolean))].map(x=>`<option ${x===c.claim_type?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
+      ${g("Opportunity",o.id?`<a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}</a>`:esc(c.job_no||"--"))}
+      ${g("Opportunity type",esc(o.move_type||"--"))}
+      ${g("Valuation type",`<select id="cp_val">${["$0.60 per lb","Full Value Protection","Released (signed waiver)","Other"].map(x=>`<option ${x===(c.valuation||"$0.60 per lb")?"selected":""}>${x}</option>`).join("")}</select>`)}
+      ${g("Deductible",`<input id="cp_ded" type="number" step="0.01" value="${esc(c.deductible??"")}" placeholder="--">`)}
+      ${g("Assigned to",`<select id="cp_asg"><option value="">--</option>${users.map(x=>`<option ${x===c.assigned_to?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
+      ${g("Created by",esc(c.created_by||"Smart Moving import"))}
+      ${g("Crew on the job",esc(o.crew||"--"))}${g("Move date",o.service_date?sdate(o.service_date):"--")}${g("Job total",o.total?money(o.total):"--")}
+    </div></div>
+    <div class="card"><h3>Key Dates <span class="mut sml" style="font-weight:400">· ${c.days_open} days open</span></h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      ${g("Claim received date",`<input id="cp_open" type="date" value="${esc(c.opened_at||"")}">`)}${g("Created date",dt(c.created_at))}
+      ${g("Acknowledge date",c.acknowledged_at?dt(c.acknowledged_at):`<a href="#" data-act="clack">Acknowledge Claim</a>`)}${g("Due date",`<input id="cp_due" type="date" value="${esc(c.due_date||"")}">`)}
+      ${g("Closed date",`<input id="cp_close" type="date" value="${esc(c.closed_at||"")}">`)}${g("Paid on",`<input id="cp_pdate" type="date" value="${esc(c.paid_at||"")}">`)}
+    </div><p class="mut sml" style="margin-top:10px">California movers have to acknowledge a claim within 30 days and settle or deny it within 120 days. Acknowledging sets the due date 30 days out if it is empty.</p></div>
   </div>
-  <label style="margin-top:10px">Items / what happened<textarea id="cl_items" rows="2">${esc(v("items"))}</textarea></label>
-  <label style="margin-top:10px">Notes (photos, mover's side, repair quote, value found online)<textarea id="cl_notes" rows="4">${esc(v("notes"))}</textarea></label>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="svclmsave" data-id="${c.id||""}" data-t="${ticket?ticket.id:""}">Save claim</button></div>`,true);
+  <div class="card" style="margin-bottom:12px"><div class="ch"><h3 style="margin:0">Claims Inventory Items</h3><span class="sp"></span><button class="btn sm" data-act="cladd">${ic("plus")}Add Item</button></div>
+    <div id="cl_items"></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+    <div class="card"><h3>Settlement</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${fld("Amount claimed $","cp_req",c.amount_requested??"","number")}${fld("Amount offered $","cp_off",c.amount_offered??"","number")}
+      ${fld("Amount paid $","cp_paid",c.amount_paid??"","number")}${sel("Paid by","cp_by",c.paid_by,PAID_BY)}
+      ${sel("Settlement","cp_set",c.settlement_type,["Refund","Check","Repair","Replacement","Credit on invoice","Denied"])}
+    </div><p class="mut sml" style="margin-top:8px">Leave "Amount claimed" empty to use the total of the items.</p></div>
+    <div class="card"><h3>Notes</h3><textarea id="cp_notes" style="min-height:120px;width:100%">${esc(c.notes||"")}</textarea>
+      ${c.ticket?`<p class="sml" style="margin-top:8px">Ticket <a href="#" data-act="svopen" data-id="${c.ticket.id}">${esc(c.ticket.ticket_no||"")}</a> - ${esc(c.ticket.name||"")} (${esc(c.ticket.status||"")})</p>`:""}</div>
+  </div>
+  ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
+  <div class="card" style="margin-bottom:12px"><div class="sv-files"></div></div>
+  <div class="card" style="margin-bottom:12px" id="cl_links"><h3>Claim form &amp; agreement links</h3><p class="mut sml">Loading…</p></div>
+  <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div>`;
+  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]); drawLinks(c.id);
 }
-ACT.svclmclose=()=>closeModal();
-ACT.svclaim=async(el,e)=>{if(e&&e.target.closest('[data-act="svjob"]'))return;try{const d=await svc("claims");claimForm((d.rows||[]).find(x=>x.id===el.dataset.id))}catch(x){fail(x)}};
-ACT.svclaimnew=()=>claimForm(null,SV.t&&SV.t.ticket);
-ACT.svclaimnew2=()=>claimForm(null,null);
-ACT.svclmsave=async el=>{const g=id=>$("#"+id).value;
-  const p={claim_no:g("cl_no").trim(),customer_name:g("cl_cust").trim(),claim_type:g("cl_type"),status:g("cl_status"),valuation:g("cl_val"),
-    amount_requested:g("cl_req"),amount_offered:g("cl_off"),amount_paid:g("cl_paid"),paid_by:g("cl_by"),settlement_type:g("cl_set"),paid_at:g("cl_pdate"),
-    opened_at:g("cl_open"),closed_at:g("cl_close"),items:g("cl_items"),notes:g("cl_notes")};
-  if(el.dataset.id)p.id=el.dataset.id; else {p.job_no=g("cl_job");if(el.dataset.t)p.ticket_id=el.dataset.t}
-  try{await svc("claim_save",p);closeModal();toast("Claim saved");if(SV.t)openPanel(await svc("ticket",{id:SV.t.ticket.id}));if((location.hash||"").slice(1)==="service")route()}catch(e){fail(e)}};
+function drawItems(){const L=CL.item_list, box=$("#cl_items"); if(!box)return;
+  const n=v=>Number(v)||0, lim=i=>n(i.weight)*0.6*(n(i.qty)||1);
+  const tot={amount:L.reduce((a,i)=>a+n(i.amount),0), lim:L.reduce((a,i)=>a+lim(i),0), set:L.reduce((a,i)=>a+n(i.settled),0)};
+  const inp=(i,k,t,w)=>`<input data-chg="clitem" data-i="${i}" data-k="${k}" type="${t||"text"}" value="${esc(L[i][k]??"")}" style="width:${w||"100%"}">`;
+  box.innerHTML=L.length?`<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>Commodity</th><th>Item</th><th class="r">Qty</th><th>Damage</th><th class="r">Claim amount</th><th class="r">Weight (lbs)</th><th class="r" title="$0.60 per pound x weight x quantity">$0.60/lb limit</th><th>Crew</th><th>Settlement</th><th class="r">Settlement amount</th><th>Paid</th><th></th></tr></thead><tbody>
+    ${L.map((it,i)=>`<tr><td>${inp(i,"commodity")}</td><td>${inp(i,"item")}</td><td>${inp(i,"qty","number","60px")}</td><td>${inp(i,"damage")}</td><td>${inp(i,"amount","number","90px")}</td><td>${inp(i,"weight","number","70px")}</td>
+      <td class="r">${money(lim(it))}</td><td>${inp(i,"crew")}</td><td><select data-chg="clitem" data-i="${i}" data-k="settlement"><option value=""></option>${SETTLE.map(x=>`<option ${x===it.settlement?"selected":""}>${x}</option>`).join("")}</select></td>
+      <td>${inp(i,"settled","number","90px")}</td><td><input type="checkbox" data-chg="clitem" data-i="${i}" data-k="paid" ${it.paid?"checked":""} aria-label="Paid"></td><td><button class="btn sm" data-act="cldel" data-i="${i}" aria-label="Remove item">✕</button></td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="4"><b>Totals</b></td><td class="r"><b>${money(tot.amount)}</b></td><td></td><td class="r"><b>${money(tot.lim)}</b></td><td colspan="2"></td><td class="r"><b>${money(tot.set)}</b></td><td colspan="2"></td></tr></tfoot></table></div>
+    ${tot.set>tot.lim&&tot.lim>0?`<p class="sml" style="color:var(--bad);margin-top:6px">Settlement is ${money(tot.set-tot.lim)} more than the $0.60/lb limit - that part is goodwill.</p>`:""}`:'<p class="mut sml">No inventory item found. Add each damaged or missing item with its weight to see the $0.60/lb limit.</p>'}
+CHG.clitem=el=>{const it=CL.item_list[+el.dataset.i];it[el.dataset.k]=el.type==="checkbox"?el.checked:(el.type==="number"?(el.value===""?null:Number(el.value)):el.value);if(el.type!=="text")drawItems()};
+ACT.cladd=()=>{CL.item_list.push({commodity:"",item:"",qty:1,damage:"",amount:null,weight:null,crew:(CL.opp&&CL.opp.crew)||"",settlement:"",settled:null,paid:false});drawItems()};
+ACT.cldel=el=>{CL.item_list.splice(+el.dataset.i,1);drawItems()};
+function claimPayload(extra){const g=id=>{const e=$("#"+id);return e?e.value:""};
+  return Object.assign({id:CL.id,status:g("cp_status"),complaint_type:g("cp_ctype"),claim_type:g("cp_type"),valuation:g("cp_val"),deductible:g("cp_ded"),assigned_to:g("cp_asg"),
+    opened_at:g("cp_open"),due_date:g("cp_due"),closed_at:g("cp_close"),paid_at:g("cp_pdate"),amount_requested:g("cp_req"),amount_offered:g("cp_off"),amount_paid:g("cp_paid"),
+    paid_by:g("cp_by"),settlement_type:g("cp_set"),notes:g("cp_notes"),item_list:CL.item_list},extra||{})}
+ACT.clsave=async()=>{try{await claimsApi("save",claimPayload({log:"Claim saved"}));toast("Claim saved");route()}catch(e){fail(e)}};
+ACT.clack=async()=>{try{await claimsApi("save",claimPayload({log:"Claim saved"}));await claimsApi("ack",{id:CL.id});toast("Claim acknowledged");route()}catch(e){fail(e)}};
+ACT.clclose=async()=>{try{await claimsApi("save",claimPayload({closed_at:BOOT.today,status:$("#cp_status").value==="New"?"Closed":$("#cp_status").value,log:"Claim closed"}));toast("Claim closed");route()}catch(e){fail(e)}};
+ACT.clreopen=async()=>{try{await claimsApi("save",claimPayload({closed_at:"",log:"Claim reopened"}));toast("Claim reopened");route()}catch(e){fail(e)}};
 
 /* ---------- Ratings: Smart Moving style list of completed jobs to rate, plus mover rankings ---------- */
 function rangeFor(k){const t=pd(BOOT.today),y=t.getFullYear(),m=t.getMonth();
@@ -239,9 +326,9 @@ async function renderRatings(){
   </tbody></table></div>
   <div class="card"><div class="ch"><h3 style="margin:0">Mover rankings</h3><span class="mut sml">movers paid for each job in payroll (dispatch crew when a job has no payroll)</span><span class="sp"></span>
       <select data-chg="mrp" aria-label="Period" style="width:auto">${[["12m","Last 12 months"],["year","This year"],["all","All time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.mrp?"selected":""}>${o[1]}</option>`).join("")}</select>
-      <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 10 jobs</label></div>
+      <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 80 paid hours</label></div>
     ${mrTable(mr||[])}
-    <p class="mut sml" style="margin-top:8px">Score starts at 100: minus 2 for every complaint ticket or 3★-or-less review per 100 jobs, then plus 10 for each star their Google/Yelp review average is above 4.5★ (minus 10 per star below), and plus or minus 5 per star for the ratings you give on this page. Scores run from 0 to 100. Movers need 10+ jobs to get a score. Claims paid is the money paid on claims for their jobs, split between everyone on the crew.</p></div>
+    <p class="mut sml" style="margin-top:8px">Everything is per 100 paid hours from payroll, so movers who work more are not punished for it. Score starts at 100: minus 12 for each complaint ticket or 3★-or-less review per 100 paid hours, minus 8 more for each damage ticket per 100 paid hours, then plus or minus 10 per star their Google/Yelp average is above or below 4.5★, and 5 per star for your ratings on this page. Scores run 0 to 100; movers need 80+ paid hours to get one.</p></div>
   </div>`;
 }
 CHG.svrm=el=>{SV.rmonth=el.value;route()};
@@ -249,15 +336,20 @@ CHG.mrp=el=>{SV.mrp=el.value;route()};
 CHG.mrall=el=>{SV.mrall=el.checked;route()};
 ACT.mrsort=el=>{SV.mrsort=el.dataset.k;route()};
 function mrTable(rows){
-  const k=SV.mrsort, dir={mover:1,problems_per_100:1}[k]?1:-1;
-  let r=rows.filter(x=>SV.mrall||x.jobs>=10);
-  r.sort((a,b)=>{const va=a[k],vb=b[k];if(va==null&&vb==null)return b.jobs-a.jobs;if(va==null)return 1;if(vb==null)return -1;return (typeof va==="string"?va.localeCompare(vb):va-vb)*dir});
-  const th=(l,key,cls)=>`<th class="srt ${cls||""}" data-act="mrsort" data-k="${key}">${l}<i>${k===key?(dir>0?"▲":"▼"):"↕"}</i></th>`;
+  const k=SV.mrsort, low={mover:1,problems_per_100h:1,tickets_per_100h:1,damage_per_100h:1,bad_reviews_per_100h:1,claims_paid_per_100h:1}, dir=low[k]?1:-1;
+  let r=rows.filter(x=>SV.mrall||x.hours>=80);
+  r.sort((a,b)=>{const va=a[k],vb=b[k];if(va==null&&vb==null)return b.hours-a.hours;if(va==null)return 1;if(vb==null)return -1;return (typeof va==="string"?va.localeCompare(vb):va-vb)*dir});
+  const th=(l,key,t)=>`<th class="srt r" data-act="mrsort" data-k="${key}" ${t?`title="${t}"`:""}>${l}<i>${k===key?(dir>0?"▲":"▼"):"↕"}</i></th>`;
   const sc=v=>v==null?'<span class="mut">—</span>':`<b style="color:${v>=80?"var(--accent)":v>=60?"inherit":"var(--bad)"}">${v}</b>`;
-  return `<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>#</th>${th("Mover","mover")}<th>Role</th>${th("Score","score","r")}${th("Jobs","jobs","r")}${th("Reviews","reviews","r")}${th("Review avg","review_avg","r")}${th("3★ or less","bad_reviews","r")}${th("Tickets","tickets","r")}${th("Problems / 100 jobs","problems_per_100","r")}${th("Claims","claims","r")}${th("Claims paid","claims_paid","r")}${th("Your ratings","rating_avg","r")}${th("Last job","last_job")}</tr></thead><tbody>
-  ${r.map((x,i)=>`<tr><td>${i+1}</td><td class="clip">${esc(x.mover)}${x.on_payroll?"":' <span class="mut sml" title="Not on payroll - from the dispatch crew">(dispatch)</span>'}</td><td class="mut sml">${esc(x.role||"")}</td><td class="r">${sc(x.score)}</td><td class="r">${x.jobs}</td><td class="r">${x.reviews||"—"}</td>
-    <td class="r" style="${x.review_avg!=null&&x.review_avg<4?"color:var(--bad)":""}">${x.review_avg??"—"}</td><td class="r" style="${x.bad_reviews?"color:var(--bad)":""}">${x.bad_reviews||"—"}</td><td class="r">${x.tickets||"—"}</td><td class="r">${x.problems_per_100}</td>
-    <td class="r">${x.claims||"—"}</td><td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td><td class="r">${x.rating_avg!=null?x.rating_avg+" ("+x.ratings+")":"—"}</td><td>${sdate(x.last_job)}</td></tr>`).join("")||'<tr><td colspan="14" class="mut">No movers with 10 or more jobs in this period.</td></tr>'}
+  const rate=(v,n,bad)=>!n?'<span class="mut">—</span>':`<span style="${bad&&v>=2?"color:var(--bad);font-weight:600":""}">${v}</span> <span class="mut sml">(${n})</span>`;
+  return `<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>#</th><th class="srt" data-act="mrsort" data-k="mover">Mover<i>${k==="mover"?"▲":"↕"}</i></th><th>Role</th>${th("Score","score")}${th("Paid hours","hours")}${th("Jobs","jobs")}
+    ${th("Reviews / 100 h","reviews_per_100h","Google + Yelp reviews per 100 paid hours (count in brackets)")}${th("Review avg","review_avg")}${th("Bad reviews / 100 h","bad_reviews_per_100h","3 stars or less per 100 paid hours")}
+    ${th("Tickets / 100 h","tickets_per_100h","All complaint tickets per 100 paid hours")}${th("Damage / 100 h","damage_per_100h","Damage or missing-item tickets per 100 paid hours")}${th("Claims paid","claims_paid","Money paid on claims for their jobs, split across the crew")}${th("Your ratings","rating_avg")}<th>Last job</th></tr></thead><tbody>
+  ${r.map((x,i)=>`<tr><td>${i+1}</td><td class="clip">${esc(x.mover)}${x.on_payroll?"":' <span class="mut sml" title="Not on payroll - from the dispatch crew">(dispatch)</span>'}</td><td class="mut sml">${esc(x.role||"")}</td><td class="r">${sc(x.score)}</td>
+    <td class="r">${Math.round(x.hours||0).toLocaleString()}</td><td class="r">${x.jobs}</td><td class="r">${rate(x.reviews_per_100h,x.reviews)}</td>
+    <td class="r" style="${x.review_avg!=null&&x.review_avg<4?"color:var(--bad)":""}">${x.review_avg??"—"}</td><td class="r">${rate(x.bad_reviews_per_100h,x.bad_reviews,1)}</td>
+    <td class="r">${rate(x.tickets_per_100h,x.tickets,1)}</td><td class="r">${rate(x.damage_per_100h,x.damage_tickets,1)}</td>
+    <td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td><td class="r">${x.rating_avg!=null?x.rating_avg+" ("+x.ratings+")":"—"}</td><td>${sdate(x.last_job)}</td></tr>`).join("")||'<tr><td colspan="14" class="mut">No movers with 80+ paid hours in this period.</td></tr>'}
   </tbody></table></div>`}
 CHG.svrq=el=>{SV.rq=el.value;clearTimeout(CHG.svrq.t);CHG.svrq.t=setTimeout(route,300)};
 ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el.dataset.crew};if(el.dataset.rid)p.id=el.dataset.rid;
@@ -347,4 +439,70 @@ function addRailLink(){const rail=$("#rail");if(!rail||rail.querySelector('a[dat
 addRailLink();
 new MutationObserver(addRailLink).observe(document.getElementById("root")||document.body,{childList:true});
 if((location.hash||"").slice(1)==="service"&&$("#view"))route();
+ACT.svclmclose=()=>closeModal();
+
+/* ---------- Photos and documents on tickets and claims (private "crm-files" storage) ---------- */
+const FILES={};
+const isPic=f=>/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name||f.path||"");
+const csStg=(path,opt)=>fetch(CFG.url+"/storage/v1/"+path,{...opt,headers:{apikey:CFG.key,Authorization:"Bearer "+(SESS&&SESS.access_token),...(opt&&opt.headers||{})}});
+function drawFiles(box,kind,id,files){if(!box)return;FILES[kind+id]=files;box.dataset.kind=kind;box.dataset.id=id;
+  const pics=files.filter(isPic).length;
+  box.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>Photos &amp; documents</b><span class="mut sml">${pics} photo${pics===1?"":"s"} · ${files.length-pics} document${files.length-pics===1?"":"s"}</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <label data-csdrop="${kind}:${id}" style="width:86px;height:86px;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;text-align:center;color:var(--muted)">${ic("plus")}<span class="sml">Add or drop files</span>
+      <input type="file" multiple hidden data-chg="csupload" data-kind="${kind}" data-id="${id}" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.heic"></label>
+    ${files.map((f,i)=>`<div style="position:relative;width:86px"><a href="#" data-act="csopen" data-p="${esc(f.path)}" title="${esc(f.name)}${f.by?" · added by "+esc(f.by):""}${f.at?" · "+dtt(f.at):""}" style="width:86px;height:86px;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;text-decoration:none">
+      ${isPic(f)?`<img data-csthumb="${esc(f.path)}" alt="${esc(f.name)}" style="width:100%;height:100%;object-fit:cover">`:`${ic("doc")}<span class="sml clip" style="max-width:78px">${esc(f.name)}</span>`}</a>
+      <button class="btn sm" data-act="csdel" data-kind="${kind}" data-id="${id}" data-i="${i}" aria-label="Remove ${esc(f.name)}" style="position:absolute;top:2px;right:2px;padding:0 5px;min-height:0;line-height:18px">✕</button></div>`).join("")}
+  </div><p class="mut sml" style="margin-top:6px">Damage photos, the customer's claim form, repair quotes, receipts. Up to 25 MB each, stored privately.</p>`;
+  csThumbs(box)}
+async function csThumbs(box){const im=[...box.querySelectorAll("img[data-csthumb]")];if(!im.length||MODE!=="rest")return;
+  try{const r=await csStg("object/sign/crm-files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths:im.map(i=>i.dataset.csthumb)})});const j=await r.json();
+    (j||[]).forEach(x=>{const el=im.find(i=>i.dataset.csthumb===x.path);if(el&&x.signedURL)el.src=CFG.url+"/storage/v1"+x.signedURL})}catch(e){console.warn(e)}}
+async function csUpload(kind,id,list){
+  if(!list.length)return; if(MODE!=="rest")return toast("Open the CRM from its web address to upload files",true);
+  const added=[];setBusy(1);toast("Uploading "+list.length+" file"+(list.length>1?"s":"")+"…");
+  try{await svc("list",{view:"active",limit:1}); /* refreshes the sign-in if it is about to expire */
+    for(const f of list){if(f.size>26214400){toast(f.name+" is over 25 MB, skipped",true);continue}
+      const safe=f.name.replace(/[^A-Za-z0-9._ -]/g,"_"),path="service/"+kind+"s/"+id+"/"+Date.now()+"-"+safe;
+      const r=await csStg("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
+      added.push({name:f.name,path,size:f.size,at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""})}
+    if(added.length){const all=[...(FILES[kind+id]||[]),...added];
+      const res=await svc(null,{kind,id,files:all,log:added.length+" file"+(added.length>1?"s":"")+" added: "+added.map(a=>a.name).join(", ")},"crm_cs_files");
+      FILES[kind+id]=res.files;toast(added.length+" uploaded");csRefresh(kind,id)}
+  }catch(e){fail(e)}finally{setBusy(-1)}}
+function csRefresh(kind,id){const box=document.querySelector(`.sv-files[data-kind="${kind}"][data-id="${id}"]`);if(box)drawFiles(box,kind,id,FILES[kind+id]||[])}
+CHG.csupload=el=>csUpload(el.dataset.kind,el.dataset.id,[...el.files]);
+ACT.csopen=async el=>{const w=window.open("","_blank");try{const r=await csStg("object/sign/crm-files/"+el.dataset.p.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});const j=await r.json();if(!j.signedURL)throw new Error(j.message||"Couldn't open the file");w.location.href=CFG.url+"/storage/v1"+j.signedURL}catch(e){if(w)w.close();fail(e)}};
+ACT.csdel=async el=>{const k=el.dataset.kind,id=el.dataset.id,list=[...(FILES[k+id]||[])],f=list[+el.dataset.i];if(!f)return;list.splice(+el.dataset.i,1);
+  try{const res=await svc(null,{kind:k,id,files:list,log:"File removed: "+f.name},"crm_cs_files");FILES[k+id]=res.files;csRefresh(k,id)}catch(e){fail(e)}};
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("[data-csdrop]"))e.preventDefault()});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-csdrop]");if(!z)return;e.preventDefault();const [k,id]=z.dataset.csdrop.split(":");csUpload(k,id,[...e.dataTransfer.files])});
+
+/* ---------- Customer links: online claim form (photos) and settlement agreement (e-sign), on claim.html ---------- */
+const claimUrl=tok=>location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+tok;
+async function drawLinks(id){const box=$("#cl_links");if(!box)return;
+  try{const L=await svc(null,{claim_id:id},"crm_claim_links_for");
+    box.innerHTML=`<h3>Claim form &amp; agreement links</h3>${L.length?`<table class="tight"><thead><tr><th>Link</th><th>Sent</th><th>Opened</th><th>Done</th><th>Signed as</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(l=>`<tr><td>${l.kind==="release"?"Settlement agreement":"Claim form"}</td><td>${dtt(l.created_at)}${l.created_by?" · "+esc(l.created_by):""}</td><td>${l.opened_at?dtt(l.opened_at):"—"}</td>
+      <td>${l.used_at?`<b style="color:var(--accent)">${l.kind==="release"?"Signed":"Sent"} ${dtt(l.used_at)}</b>`:(new Date(l.expires_at)<new Date()?'<span class="mut">Expired</span>':'<span class="mut">Waiting</span>')}</td><td>${esc(l.signed_name||"")}</td><td class="r">${l.amount?money(l.amount):""}</td>
+      <td><a href="${esc(claimUrl(l.token))}" target="_blank" rel="noopener">View</a></td></tr>`).join("")}</tbody></table>`:'<p class="mut sml">No links sent yet. Use "Send claim form" or "Send agreement to sign" at the top.</p>'}`}catch(e){box.innerHTML='<p class="mut sml">Could not load links.</p>'}}
+ACT.cllink=async el=>{const kind=el.dataset.kind, job=el.dataset.job, onClaim=!job&&CL;
+  if(kind==="release"&&onClaim){const amt=$("#cp_off").value||$("#cp_paid").value;
+    if(!amt&&!confirmNoAmt())return;}
+  try{const p=onClaim?{claim_id:CL.id,kind}:{job_no:job,kind};
+    if(kind==="release")p.data={amount:$("#cp_off").value||$("#cp_paid").value||"",settlement_type:$("#cp_set").value||""};
+    if(onClaim)await claimsApi("save",claimPayload({log:"Claim saved"}));
+    const r=await svc(null,p,"crm_claim_link_make"), url=claimUrl(r.token), fn=r.first_name||"there";
+    const body=kind==="release"?`Hi ${fn}, this is Elite Furniture Moving. Your settlement agreement is ready. Please review and sign it here: ${url}`
+      :`Hi ${fn}, this is Elite Furniture Moving. We're sorry something went wrong with your move. Please tell us what happened and add photos here: ${url}`;
+    modal(`<h2>${kind==="release"?"Send the settlement agreement":"Send the claim form"}</h2>
+      <label>Text to ${esc(r.customer_name||"customer")}${r.phone?" · "+esc(r.phone):""}<textarea id="cl_sms" style="min-height:110px">${esc(body)}</textarea></label>
+      <p class="sml" style="margin-top:6px">Link: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> <a href="#" data-act="clcopy" data-u="${esc(url)}">Copy</a></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Close</button>
+      ${r.phone&&r.opp_id?`<button class="btn pri" data-act="clsms" data-o="${r.opp_id}">Send text from (619) 731-0745</button>`:'<span class="mut sml">No phone on the job: copy the link and email it.</span>'}</div>`);
+    drawLinks(onClaim?CL.id:null)}catch(e){fail(e)}};
+function confirmNoAmt(){toast("Enter the amount offered in Settlement first",true);return false}
+ACT.clcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.u);toast("Link copied")}catch(_){toast("Copy failed - select the link and copy it",true)}};
+ACT.clsms=async el=>{el.disabled=true;try{await api("sms_send",{opp_id:el.dataset.o,body:$("#cl_sms").value});closeModal();toast("Text sent")}catch(e){el.disabled=false;fail(e)}};
 })();
