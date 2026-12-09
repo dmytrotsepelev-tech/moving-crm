@@ -5,7 +5,7 @@
 if(typeof NAV==="undefined"||typeof VIEWS==="undefined")return;
 if(!NAV.some(n=>n[0]==="service")){const i=NAV.findIndex(n=>n[0]==="dispatch");NAV.splice(i<0?NAV.length-1:i+1,0,["service","Customer Service","flag"]);}
 
-const SV={rvpf:"",rvst:"",rvrp:"",rvq:"",rvsel:{},tab:"tickets",view:"active",q:"",type:"",status:"",emp:"",sort:"activity",t:null,users:[]};
+const SV={mrp:"12m",mrsort:"score",mrall:false,rvpf:"",rvst:"",rvrp:"",rvq:"",rvsel:{},tab:"tickets",view:"active",q:"",type:"",status:"",emp:"",sort:"activity",t:null,users:[]};
 ST.svc=SV;
 const TYPES=["Claim","Review","Other","Billing","Bad Review"];
 const STATUSES=["Not Started","In Progress","Waiting on Customer","Completed"];
@@ -227,7 +227,8 @@ function rangeFor(k){const t=pd(BOOT.today),y=t.getFullYear(),m=t.getMonth();
 function starPick(o){const r=o.rating,v=r?r.rating:0;return `<span class="sv-stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button class="btn link" style="padding:0 1px;color:#e0a400;font-size:16px" title="${i} star${i>1?"s":""}" data-act="svstar" data-n="${i}" data-job="${esc(o.quote_number)}" data-rid="${r?r.id:""}" data-crew="${esc(o.crew_names||"")}">${i<=v?"★":"☆"}</button>`).join("")}</span>`}
 async function renderRatings(){
   const [f,t]=rangeFor(SV.rmonth);
-  const [d,jobs]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs")]); const S=d.summary||{};
+  const today=pd(BOOT.today), mrFrom={"12m":iso(new Date(today.getFullYear()-1,today.getMonth(),today.getDate())),"year":iso(new Date(today.getFullYear(),0,1)),"all":""}[SV.mrp];
+  const [d,jobs,mr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings")]); const S=d.summary||{};
   const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   $("#view").innerHTML=head("Ratings")+tabs()+`
   <div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
@@ -236,14 +237,28 @@ async function renderRatings(){
   <div class="tw" style="margin-bottom:14px"><table class="tight"><thead><tr><th>Job #</th><th>Customer</th><th>Service date</th><th>Job type</th><th>Move size</th><th>Rating</th><th>Crew</th></tr></thead><tbody>
   ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}-1</a></td><td class="clip">${esc(o.customer_name||"")}</td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${starPick(o)}</td><td class="clip" title="${esc(o.crew_names||"")}">${esc(o.crew_names||"—")}</td></tr>`).join("")||'<tr><td colspan="7" class="mut">No completed jobs in this period.</td></tr>'}
   </tbody></table></div>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">
-    <div class="card"><h3>Mover rankings - customer ratings</h3><table class="tight"><thead><tr><th>#</th><th>Mover</th><th class="r">Ratings</th><th class="r">Average</th><th class="r">3★ or less</th></tr></thead><tbody>
-      ${(d.crew||[]).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.mover)}</td><td class="r">${x.n}</td><td class="r">${x.avg}</td><td class="r">${x.low||0}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No ratings yet. Click the stars on a job above to rate it.</td></tr>'}</tbody></table></div>
-    <div class="card"><h3>Tickets by mover</h3><table class="tight"><thead><tr><th>#</th><th>Mover</th><th class="r">Tickets</th><th class="r">Claims paid</th></tr></thead><tbody>
-      ${(d.tickets_by_crew||[]).slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.mover)}</td><td class="r">${x.n}</td><td class="r">${money0(x.paid)}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No tickets linked to jobs yet.</td></tr>'}</tbody></table></div>
+  <div class="card"><div class="ch"><h3 style="margin:0">Mover rankings</h3><span class="mut sml">movers paid for each job in payroll (dispatch crew when a job has no payroll)</span><span class="sp"></span>
+      <select data-chg="mrp" aria-label="Period" style="width:auto">${[["12m","Last 12 months"],["year","This year"],["all","All time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.mrp?"selected":""}>${o[1]}</option>`).join("")}</select>
+      <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 10 jobs</label></div>
+    ${mrTable(mr||[])}
+    <p class="mut sml" style="margin-top:8px">Score starts at 100: minus 4 for every complaint ticket or 3★-or-less review per 100 jobs, then plus 10 for each star their Google/Yelp review average is above 4.5★ (minus 10 per star below), and plus or minus 5 per star for the ratings you give on this page. Highest score is 100. Movers need 10+ jobs to get a score. Claims paid is the money paid on claims for their jobs, split between everyone on the crew.</p></div>
   </div>`;
 }
 CHG.svrm=el=>{SV.rmonth=el.value;route()};
+CHG.mrp=el=>{SV.mrp=el.value;route()};
+CHG.mrall=el=>{SV.mrall=el.checked;route()};
+ACT.mrsort=el=>{SV.mrsort=el.dataset.k;route()};
+function mrTable(rows){
+  const k=SV.mrsort, dir={mover:1,problems_per_100:1}[k]?1:-1;
+  let r=rows.filter(x=>SV.mrall||x.jobs>=10);
+  r.sort((a,b)=>{const va=a[k],vb=b[k];if(va==null&&vb==null)return b.jobs-a.jobs;if(va==null)return 1;if(vb==null)return -1;return (typeof va==="string"?va.localeCompare(vb):va-vb)*dir});
+  const th=(l,key,cls)=>`<th class="srt ${cls||""}" data-act="mrsort" data-k="${key}">${l}<i>${k===key?(dir>0?"▲":"▼"):"↕"}</i></th>`;
+  const sc=v=>v==null?'<span class="mut">—</span>':`<b style="color:${v>=80?"var(--accent)":v>=60?"inherit":"var(--bad)"}">${v}</b>`;
+  return `<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>#</th>${th("Mover","mover")}<th>Role</th>${th("Score","score","r")}${th("Jobs","jobs","r")}${th("Reviews","reviews","r")}${th("Review avg","review_avg","r")}${th("3★ or less","bad_reviews","r")}${th("Tickets","tickets","r")}${th("Problems / 100 jobs","problems_per_100","r")}${th("Claims","claims","r")}${th("Claims paid","claims_paid","r")}${th("Your ratings","rating_avg","r")}${th("Last job","last_job")}</tr></thead><tbody>
+  ${r.map((x,i)=>`<tr><td>${i+1}</td><td class="clip">${esc(x.mover)}${x.on_payroll?"":' <span class="mut sml" title="Not on payroll - from the dispatch crew">(dispatch)</span>'}</td><td class="mut sml">${esc(x.role||"")}</td><td class="r">${sc(x.score)}</td><td class="r">${x.jobs}</td><td class="r">${x.reviews||"—"}</td>
+    <td class="r" style="${x.review_avg!=null&&x.review_avg<4?"color:var(--bad)":""}">${x.review_avg??"—"}</td><td class="r" style="${x.bad_reviews?"color:var(--bad)":""}">${x.bad_reviews||"—"}</td><td class="r">${x.tickets||"—"}</td><td class="r">${x.problems_per_100}</td>
+    <td class="r">${x.claims||"—"}</td><td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td><td class="r">${x.rating_avg!=null?x.rating_avg+" ("+x.ratings+")":"—"}</td><td>${sdate(x.last_job)}</td></tr>`).join("")||'<tr><td colspan="14" class="mut">No movers with 10 or more jobs in this period.</td></tr>'}
+  </tbody></table></div>`}
 CHG.svrq=el=>{SV.rq=el.value;clearTimeout(CHG.svrq.t);CHG.svrq.t=setTimeout(route,300)};
 ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el.dataset.crew};if(el.dataset.rid)p.id=el.dataset.rid;
   try{await svc("rating_save",p);toast("Rated "+el.dataset.n+" star"+(el.dataset.n>1?"s":""));route()}catch(e){fail(e)}};
@@ -285,7 +300,7 @@ async function renderReviews(){
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px">
     <div class="card"><h3>Movers named in reviews <span class="mut sml" style="font-weight:400">(reviews matched to a job)</span></h3><table class="tight"><thead><tr><th>#</th><th>Mover</th><th class="r">Reviews</th><th class="r">Average</th><th class="r">3★ or less</th></tr></thead><tbody>
       ${(d.movers||[]).filter(x=>x.n>=2).slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.mover)}</td><td class="r">${x.n}</td><td class="r" style="color:${avgCol(x.avg)}">${x.avg}</td><td class="r">${x.low}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">Not enough matched reviews yet.</td></tr>'}</tbody></table>
-      <p class="mut sml" style="margin-top:6px">Movers with 2 or more matched reviews.</p></div>
+      <p class="mut sml" style="margin-top:6px">Movers paid for the job in payroll, with 2 or more matched reviews. Full ranking is on the Ratings tab.</p></div>
     <div class="card"><h3>Email marketing (Mailchimp)</h3><table class="tight"><tbody>
       <tr><td>Audience</td><td class="r"><b>${(M.members||0).toLocaleString()}</b></td></tr><tr><td>Subscribed</td><td class="r">${(M.subscribed||0).toLocaleString()}</td></tr>
       <tr><td>Opened at least one email</td><td class="r">${(M.opened||0).toLocaleString()}${M.members?` <span class="mut sml">(${Math.round(M.opened/M.members*100)}%)</span>`:""}</td></tr>
