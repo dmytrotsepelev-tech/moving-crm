@@ -803,8 +803,32 @@ CHG.mlall=el=>{$$('input[data-chg="mlone"]').forEach(c=>{c.checked=el.checked;el
 document.addEventListener("click",e=>{if(e.target.matches&&e.target.matches('input[type=checkbox][data-chg="mlone"]'))e.stopPropagation()},true);
 
 /* ---- one Documents card: Smart Moving documents (sign, link, PDF) plus the extra forms ---- */
+/* ---- which document applies to which job (copied from Smart Moving: Settings, Document Library, a document, Applies To) ---- */
+let DOCAP=null, DOCAP_P=null;
+const AP_TYPES=["Local","Intrastate","Interstate"];
+const oppType=o=>{const m=String((o&&o.move_type)||"");return /inter/i.test(m)?"Interstate":/intra|long/i.test(m)?"Intrastate":"Local"};
+const docFits=(d,typ)=>{const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};
+function apLoad(){return DOCAP_P||(DOCAP_P=sapi("doc_applies").then(r=>{DOCAP=r||{}}).catch(()=>{DOCAP={};DOCAP_P=null}))}
+/* Settings, Document library: an "Applies To" row on every document, saved on its own */
+function apRow(card){
+  const id=card.dataset.id; if(!id||card.querySelector(".sx-ap")) return;
+  const r=(DOCAP&&DOCAP[id])||{}, on=t=>!Array.isArray(r.types)||r.types.includes(t);
+  card.querySelector(".grid").insertAdjacentHTML("afterend",`<div class="sx-ap" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border:1px dashed var(--line,#444);border-radius:8px">
+    <b class="sml">Applies To</b>${AP_TYPES.map(t=>`<label class="chk sml" style="margin:0"><input type="checkbox" data-ap="${t}" ${on(t)?"checked":""}> ${t} jobs</label>`).join("")}
+    <span class="mut sml">${r.sm?"Smart Moving: "+esc(r.sm)+(r.pricing?" · "+esc(r.pricing):""):"saved right away"}</span></div>`);
+}
+document.addEventListener("change",async e=>{
+  const c=e.target; if(!c.matches||!c.matches("input[data-ap]")) return;
+  const card=c.closest("[data-doc]"), id=card.dataset.id, types=[...card.querySelectorAll("input[data-ap]")].filter(x=>x.checked).map(x=>x.dataset.ap);
+  if(!types.length){c.checked=true;return toast("Keep at least one kind of job checked, or switch the document to not active",true)}
+  const rules={...(DOCAP||{})}; rules[id]={...(rules[id]||{}),types};
+  try{DOCAP=await sapi("doc_applies_save",{rules});toast("Saved: applies to "+types.join(", "))}catch(err){fail(err)}
+});
+new MutationObserver(()=>{const box=document.getElementById("docbox"); if(!box||!box.querySelector("[data-doc]:not(:has(.sx-ap))")) return;
+  apLoad().then(()=>box.querySelectorAll("[data-doc]").forEach(apRow))}).observe(document.body,{childList:true,subtree:true});
 window.docsCard=function(){
-  const all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
+  if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
+  const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
   const row=x=>{const job=x.stage==="job",s=job?sigs.filter(g=>g.doc_id===x.id):[];
     const cur=job?(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
     const st=cur?["g","Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
@@ -813,7 +837,7 @@ window.docsCard=function(){
      <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}">Create document</button>
       ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
           :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};
-  return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3></div>${all.map(row).join("")}
+  return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3><span class="sp"></span><span class="chip gray" title="Only the documents set to apply to this kind of job are listed. Change it in Settings, Document library, Applies To.">${esc(typ)} job</span></div>${all.map(row).join("")||'<p class="mut sml">No document is set to apply to this kind of job. Settings, Document library, Applies To.</p>'}
    ${EXTRA_DOCS.filter(d=>d[0]!=="estimate").map(d=>`<div class="line"><span>${d[1]}</span><button class="btn sm" data-act="sxdoc" data-k="${d[0]}">Create document</button></div>`).join("")}</div>`;
 };
 
