@@ -15,7 +15,7 @@ const ABBR={California:"CA"};
 function pick(i){const it=items[i],inp=cur;if(!it||!inp)return;const [c,z]=MAP[inp.id];
   inp.value=it.street;const ce=document.getElementById(c),ze=document.getElementById(z);
   if(ce&&it.city)ce.value=it.city;if(ze&&it.zip)ze.value=it.zip;close();inp.dispatchEvent(new Event("change",{bubbles:true}))}
-function show(inp){close();if(!items.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
+function show(inp){const keep=items;close();items=keep;if(!items.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
   box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,320)+"px";
   box.innerHTML=items.map((it,i)=>`<div data-i="${i}">${it.street.replace(/</g,"&lt;")}<small>${[it.city,it.state,it.zip].filter(Boolean).join(", ").replace(/</g,"&lt;")}</small></div>`).join("");
   box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}});document.body.appendChild(box)}
