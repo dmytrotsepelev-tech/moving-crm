@@ -79,8 +79,12 @@ const R=[
 
  {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"]],
   cols:[C("Task Name"),C("Status"),C("Created Date","date"),C("Due Date","date"),C("Completed Date","date"),C("Assigned"),C("Priority"),C("Customer Name","txt",{link:1}),C("Quote Number"),C("Claim Number"),C("Type")],sm:"Task Report",smd:"Due Date"},
- {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",exp:"Containers"},
- {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",exp:"Storage Accounts"},
+ {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",nodate:true,by:[["","All"],["used","In Use"],["empty","Empty"]],go:["storage","Open Storage"],
+  cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Accounts"),C("Zone"),C("Location"),C("Status")],
+  cards:[["Total Containers","count"]],empty:"No containers yet. Add containers on a storage account in the Storage tab and they show up here."},
+ {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["","All Accounts"],["active","Active"],["closed","Closed"]],go:["storage","Open Storage"],
+  cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number"),C("Status"),C("Warehouse"),C("Type"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
+  cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Recurring Storage","sum","$ Recurring Storage","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
  {k:"profit_det",n:"Profitability Details",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
   cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To"),C("Weight (lbs)","int"),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
   cards:[["Overall Average Profitability","pctratio","Profit Amount","pct","Revenue"],["Revenue","sumavg","Revenue","money"],["Profit","sumavg","Profit Amount","money"]]},
@@ -94,16 +98,16 @@ const R=[
   cards:[["Billed Variance","sumavg","Total Billed Variance","money"],["Hours Variance","sumavg","Total Hours Variance","hrs"],["Total Estimated","sumavg","Total Estimated","money"],["Total Billed","sumavg","Total Billed","money"],["Estimated Hours","sumavg","Estimated Hours","hrs"],["Actual Hours","sumavg","Actual Hours","hrs"]]},
  {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
   cols:[C("Name"),C("Title"),C("Email"),C("Phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
- {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",
+ {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",go:["service","Open Customer Service"],
   cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","dt"),C("Priority"),C("Assigned"),C("Last Activity","dt"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
- {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"lastMonth",
-  cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],sm:"Crew Ratings",smd:"Job Date"},
+ {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"thisYear",go:["service","Open Customer Service"],
+  cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],cards:[["Ratings","count"],["Average Rating","avg","Rating","num"]]},
  {k:"completed",n:"Completed Moves",a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
   cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
   cards:[["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]]},
- {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"last90",
+ {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"thisYear",go:["service","Open Customer Service"],
   cols:[C("Claim Number","txt",{link:1}),C("Life Cycle"),C("Status"),C("Customer"),C("Complaint Type"),C("Agency"),C("Assigned To"),C("Claim Received Date","date"),C("Acknowledge Date","date"),C("Closed Date","date"),C("Days Open","int"),C("Items"),C("Weight (lbs)","int"),C("Claim Amount","money"),C("Settlement Amount","money"),C("Branch")],
-  cards:[["Total Claims","count"],["Claims Paid","sum","Settlement Amount","money"]],sm:"Claims Management",smd:"Claim Received Date"},
+  cards:[["Total Claims","count"],["Claim Amount","sum","Claim Amount","money"],["Claims Paid","sum","Settlement Amount","money"]]},
  {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold"},
  {k:"all_jobs",n:"All Jobs",a:"Operations",d:"All of your jobs by job date.",per:"thisMonth",
   cols:[C("Job Number","txt",{link:1}),C("Opportunity Status"),C("Job Date","date"),C("Customer Name"),C("Sales Person"),C("Opportunity Type"),C("Job Type"),C("Referral Source"),C("Volume","int"),C("Weight","int"),C("Round Trip Mileage","num"),C("Hourly Rate Billed","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Estimated Cost","money"),C("Total Actual Cost","money"),C("Tip Amount","money"),C("Wages","money"),C("Crew Member Names"),C("Truck Names"),C("Job Rating","int")],
@@ -132,8 +136,11 @@ const R=[
   cols:[C("Quote #","txt",{link:1}),C("Status"),C("Customer"),C("Email"),C("Branch"),C("Date","date"),C("Type"),C("Sales Person"),C("Booked Date","date"),C("Estimated Amount","money")],
   cards:[["Booked Without Deposit","count"],["Estimated Amount","sum","Estimated Amount","money"]]},
  {k:"pay_ratio",n:"Payment Ratio",a:"Accounting",d:"Ratio of payments by payment type.",per:"yesterday",cols:[C("Payment Type"),C("# Payments","int"),C("Amount","money"),C("Ratio (%)","pct")]},
- {k:"storage_rev",n:"Accounting Storage Revenue",a:"Accounting",d:"Revenue breakdown for storage by invoice date or payment date.",per:"thisMonth",exp:"Accounting Storage Revenue"},
- {k:"unapplied",n:"Unapplied Storage Payments",a:"Accounting",d:"Storage payments that are not fully applied.",per:"all",exp:"Unapplied Storage Payments"},
+ {k:"storage_rev",n:"Accounting Storage Revenue",a:"Accounting",d:"Revenue breakdown for storage by invoice date or payment date.",per:"thisMonth",by:[["","Invoice Date"],["payment","Payment Date"]],nosort:true,go:["storage","Open Storage"],
+  cols:[C("Category"),C("Amount","money")]},
+ {k:"unapplied",n:"Unapplied Storage Payments",a:"Accounting",d:"Storage payments that are not fully applied.",per:"all",nodate:true,go:["storage","Open Storage"],
+  cols:[C("Storage Account #","txt",{link:1}),C("Customer"),C("Status"),C("Payment Date","date"),C("Type"),C("Payment Amount","money"),C("Payment Unapplied","money")],
+  cards:[["Payments With a Balance","count"],["Unapplied","sum","Payment Unapplied","money"]],sm:"Unapplied Storage Payments"},
  {k:"comm_sum",n:"Sales Commission Summary",a:"Accounting",d:"Summary of sales commission data by sales person.",per:"thisMonth",rate:true,
   cols:[C("Sales Person"),C("Total Estimated","money"),C("Invoiced (Before Taxes and Tip)","money"),C("Total Invoiced (Including Taxes and Tip)","money"),C("Commission Base","money"),C("Calculated Commissions","money"),C("Lump Sums","money"),C("Deductions","money"),C("Net Commissions","money")],sm:"Sales Commission Summary"},
  {k:"comm_det",n:"Sales Commission Details",a:"Accounting",d:"Detailed sales commission data by sales person.",per:"thisMonth",rate:true,
@@ -177,7 +184,10 @@ function range(per,c){
 /* ---------- remembered per viewer: favorites, recently viewed ---------- */
 const LS=k=>{try{return JSON.parse(localStorage.getItem("ins_"+k)||"null")}catch(_){return null}};
 const LSset=(k,v)=>{try{localStorage.setItem("ins_"+k,JSON.stringify(v))}catch(_){}};
-const IS={tab:LS("tab")||"all",q:"",cur:null,state:{},data:null,meta:null,sort:null,off:0,fopen:false};
+const IS={tab:LS("tab")||"all",q:"",cur:null,state:{},data:null,meta:null,sort:null,off:0,fopen:false,saved:null,hide:{},mine:null};
+const hidden=k=>IS.hide[k]||(IS.hide[k]=new Set());
+const vis=(r,cols)=>cols.filter(c=>!hidden(r.k).has(c.l));
+async function loadSaved(){if(IS.saved)return IS.saved;try{IS.saved=((await iapi("saved_get"))||{}).list||[]}catch(e){IS.saved=[]}return IS.saved}
 ST.ins=IS;
 const favs=()=>LS("favs")||["sp_perf","lead_status","missing_dep","outstanding","payments","payroll_sum","rev_fcst","mkt_roi"];
 const recent=()=>LS("recent")||{};
@@ -220,11 +230,21 @@ function listView(){
   let rows=R.slice();
   if(IS.tab==="fav")rows=f.map(k=>BYK[k]).filter(Boolean);
   if(IS.tab==="recent")rows=rows.filter(r=>rc[r.k]).sort((a,b)=>rc[b.k]-rc[a.k]);
+  if(IS.tab==="mine"){
+    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&IS.tab==="mine")listView()});}
+    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
+    $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
+    subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
+    `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>Saved By</th><th></th></tr></thead><tbody>`+
+    (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r"><button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button></td></tr>`).join("")
+      :`<tr><td colspan="5" class="mut">No saved insights yet. Open any report, set the dates, filters, sorting and columns the way you want, then click Filters → Save as My Insight.</td></tr>`)+`</tbody></table></div>`;
+    return;
+  }
   if(q)rows=rows.filter(r=>(r.n+" "+r.d+" "+r.a).toLowerCase().includes(q));
   if(IS.tab==="all")rows.sort((a,b)=>AREAS.indexOf(a.a)-AREAS.indexOf(b.a));
   const ago=t=>{if(!t)return"";const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?Math.round(s/60)+" minutes ago":s<86400?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
   $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
-  subtabs("instab",IS.tab,[["fav","Favorites"],["recent","Recent"],["all","All Reports"]])+
+  subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
   `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th><th>Insight Name</th><th>Business Area</th><th>Description</th><th>Last Viewed</th></tr></thead><tbody>`+
   (rows.length?rows.map(r=>`<tr><td><button class="ins-star ${f.includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" title="Favorite" aria-label="Favorite">${f.includes(r.k)?"★":"☆"}</button></td>
      <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area">${r.a}</span></td><td class="mut">${esc(r.d)}</td><td class="mut sml">${ago(rc[r.k])}</td></tr>`).join("")
@@ -239,7 +259,7 @@ function stFor(r){
 }
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate})}
 async function load(r){
-  const s=stFor(r),[from,to]=range(s.per,s);
+  const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
   const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
@@ -289,7 +309,11 @@ function cell(c,x,r){
   const v=x[c.l];
   if(c.of&&v!=null){const b=val(x,c.of);return `${fnum(v)} <span class="mut">(${b?Math.round(v/b*100):0}%)</span>`}
   let h=(FMT[c.t]||FMT.txt)(v);
-  if(c.link&&x._id&&v!=null&&v!=="")h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a>`;
+  if(c.link&&v!=null&&v!==""){
+    if(x._sid)h=`<a class="ql" data-act="insstor" data-id="${esc(x._sid)}">${h}</a>`;
+    else if(x._cid)h=`<a class="ql" data-act="insclaim" data-id="${esc(x._cid)}">${h}</a>`;
+    else if(x._id)h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a>`;
+  }
   return h;
 }
 function sorted(rows,cols){
@@ -303,7 +327,7 @@ function sorted(rows,cols){
 }
 const PAGE=100;
 function reportView(r){
-  const s=stFor(r),d=IS.data,rows=d?sorted(d.rows,d.cols):[],cols=d?d.cols:r.cols||[];
+  const s=stFor(r),d=IS.data,rows=d?sorted(d.rows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
   const [from,to]=range(s.per,s);
   const dfSel=r.df?`<select data-chg="insf" data-f="df" aria-label="Date type">${r.df.map(o=>`<option value="${o[0]}" ${o[0]===s.df?"selected":""}>${o[1]}</option>`).join("")}</select>`:"";
   const bySel=r.by?`<select data-chg="insf" data-f="by" aria-label="Group">${r.by.map(o=>`<option value="${o[0]}" ${o[0]===s.by?"selected":""}>${o[1]}</option>`).join("")}</select>`:"";
@@ -317,19 +341,21 @@ function reportView(r){
      ${r.person?`<label>Sales Person<select data-chg="insf" data-f="person"><option value="">Everyone</option>${reps.map(x=>`<option ${x===s.person?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
      ${r.rate?`<label>Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
      ${r.sm&&!r.exp?`<label>Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
-     <span class="mut sml">Branch: San Diego</span></div>`:"";
+     <span class="mut sml">Branch: San Diego</span>
+     <div style="flex-basis:100%"><div class="mut sml" style="font-weight:600;margin-bottom:4px">Columns</div><div style="display:flex;flex-wrap:wrap;gap:4px 14px">${allCols.map(c=>`<label style="flex-direction:row;align-items:center;gap:5px;font-weight:400;color:inherit"><input type="checkbox" style="width:auto" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}>${esc(c.l)}</label>`).join("")}</div></div>
+     <div style="flex-basis:100%;display:flex;gap:8px;align-items:center"><input id="ins_savename" placeholder="Name this view, e.g. Eugene – booked this month" style="max-width:360px" value="${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:"")}"><button class="btn primary" data-act="inssave">Save as My Insight</button></div></div>`:"";
   const total=rows.length, page=rows.slice(IS.off,IS.off+PAGE);
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
   else body=cardsHtml(r,d.rows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.l)}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
-     :`<tr><td colspan="${cols.length}" class="mut">No data matches your current filters. Please adjust and try again.</td></tr>`)+
+     :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
     `</tbody></table></div><div class="ins-foot"><span>${total.toLocaleString()} ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span>`+
     (total>PAGE?`<span><button class="btn sm" data-act="inspg" data-d="-1" ${IS.off?"":"disabled"}>‹ Prev</button> ${IS.off+1}–${Math.min(IS.off+PAGE,total)} <button class="btn sm" data-act="inspg" data-d="1" ${IS.off+PAGE<total?"":"disabled"}>Next ›</button></span>`:"")+`</div>`;
   $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">${esc(r.a)}</div><h1>${esc(r.n)}</h1></div>
     <button class="ins-star ${favs().includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="sp"></span>
-    ${bySel}${dfSel}${perSel}<button class="btn" data-act="insfilt">Filters${s.rep||s.source||s.person||s.sm?" (on)":""}</button><button class="btn" data-act="inscsv" title="Export to a spreadsheet file">Export</button></div>
+    ${r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:""}${bySel}${dfSel}${r.nodate?"":perSel}<button class="btn" data-act="insfilt">Filters${s.rep||s.source||s.person||s.sm?" (on)":""}</button><button class="btn" data-act="insprint">Print</button><button class="btn" data-act="inscsv" title="Export to a spreadsheet file">Export</button></div>
     <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${from?` · ${fd(from)} – ${fd(to)}`:" · All time"}</p>`+filt+body;
 }
 async function openReport(k){
@@ -362,12 +388,28 @@ ACT.insfilt=()=>{IS.fopen=!IS.fopen;render()};
 ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.sort.asc}:{k,asc:false};IS.off=0;render()};
 ACT.inspg=el=>{IS.off=Math.max(0,IS.off+Number(el.dataset.d)*PAGE);render();window.scrollTo(0,0)};
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
+ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
+ACT.insclaim=el=>{const id=el.dataset.id;if(typeof ACT.svclaim==="function"){try{ACT.svclaim({dataset:{id}})}catch(e){location.hash="service"}}else location.hash="service"};
+ACT.insgo=el=>{location.hash=el.dataset.h};
+CHG.inscol=el=>{const r=BYK[IS.cur];if(!r)return;const h=hidden(r.k);if(el.checked)h.delete(el.dataset.c);else h.add(el.dataset.c);render()};
+ACT.inssave=async()=>{const r=BYK[IS.cur];if(!r)return;const name=($("#ins_savename").value||"").trim();if(!name){toast("Type a name first");return}
+  const s=stFor(r),list=(await loadSaved()).slice();const ex=list.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+  const item={id:ex>=0?list[ex].id:"m"+Date.now().toString(36),name,k:r.k,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,sm:!!s.sm},hide:[...hidden(r.k)],sort:IS.sort,by:(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"",at:iso(new Date())};
+  if(ex>=0)list[ex]=item;else list.push(item);
+  try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=item;toast("Saved to My Insights")}catch(e){fail(e)}};
+ACT.insmine=async el=>{const x=(IS.saved||[]).find(y=>y.id===el.dataset.id);if(!x||!BYK[x.k])return;const r=BYK[x.k];
+  IS.state[r.k]={...stFor(r),...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;await openReport(r.k);IS.sort=x.sort||null;render()};
+ACT.insminerm=async el=>{const list=(IS.saved||[]).filter(y=>y.id!==el.dataset.id);try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;listView()}catch(e){fail(e)}};
+ACT.insprint=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const cols=vis(r,d.cols),rows=sorted(d.rows,d.cols),s=stFor(r),[from,to]=range(s.per,s);
+  const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print");return}
+  w.document.write(`<html><head><title>${esc(r.n)}</title><style>body{font:12px Arial;margin:18px}h1{font-size:18px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;font-size:11px}th{background:#eee}</style></head><body><h1>${esc(r.n)}</h1><div>Elite Furniture Moving · ${from?fd(from)+" – "+fd(to):"All time"} · ${rows.length} results</div><table><thead><tr>${cols.map(c=>"<th>"+esc(c.l)+"</th>").join("")}</tr></thead><tbody>${rows.map(x=>"<tr>"+cols.map(c=>"<td>"+(FMT[c.t]||FMT.txt)(x[c.l])+"</td>").join("")+"</tr>").join("")}</tbody></table></body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),300)};
 CHG.insf=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),f=el.dataset.f;
   if(f==="sm")s.sm=!!el.value; else s[f]=el.value;
   if(f==="per"&&el.value==="custom"){const[a,b]=range("thisMonth",s);s.from=s.from||a;s.to=s.to||b}
   saveSt(r); refresh()};
 ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("Nothing to export");return}
-  const cols=d.cols,q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cols=vis(r,d.cols),q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const lines=[cols.map(c=>q(c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
