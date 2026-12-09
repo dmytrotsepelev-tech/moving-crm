@@ -1654,6 +1654,8 @@ async function enter(){
 (async function start(){
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok))return portalPage(tok);
+  let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
+  if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
   if(window.claude&&typeof window.claude.use==="function"){
     MODE="mcp"; try{mcp=await window.claude.use("mcp")}catch(_){mcp=null}
     if(!mcp){$("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner warn" style="margin-top:12px">This view cannot reach your database. Open this page in Claude on your computer, with the Supabase connector connected, and choose Allow if it asks.</div><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
@@ -1671,7 +1673,7 @@ async function enter(){
 <script src="service.js?v=8"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=1"></script>
-<script src="storage.js?v=3"></script>
+<script src="storage.js?v=4"></script>
 <script src="insights.js?v=4"></script>
 <script src="crewapp.js?v=1"></script>
 <script src="extras.js?v=6"></script>

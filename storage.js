@@ -292,7 +292,7 @@ async function renderAcct(){
   </div>
   <div>
     ${subtabs("statab",S.acctTab,[["details","Details"],["inventory","Inventory"],["files","Files &amp; Photos"]])}
-    ${S.acctTab==="inventory"?`<div class="st-sec"><div class="bd">${d.opp?`The inventory for this storage account comes from job <b>${esc(d.opp.quote_number)}</b>: ${num(a.volume)} cu ft, ${num(a.weight)} lbs. <button class="btn sm" data-act="stjobinv" data-id="${d.opp.id}">Open the job's inventory</button>`:"No job is linked, so there is no inventory list. Link a job under Customer Information › Edit."}</div></div>`:
+    ${S.acctTab==="inventory"?`<div id="st_invbox"><p class="mut">Loading inventory…</p></div>`:
      S.acctTab==="files"?`<div class="st-sec"><div class="bd">${d.opp?`Photos and files are kept on the linked job <b>${esc(d.opp.quote_number)}</b>. <button class="btn sm" data-act="stjob" data-id="${d.opp.id}">Open job</button>`:"Link a job to keep photos and files with this account."}</div></div>`:`
     <div class="st-sec"><div class="hd">Unbilled Charges<span class="sp"></span><a href="#" data-act="stcharge" data-kind="one_time">Add charge</a></div><div class="bd">
       ${(a.one_time||[]).length||(a.recurring||[]).length?`<table class="tight"><thead><tr><th>Item</th><th>Kind</th><th class="r">Units</th><th class="r">Unit Price</th><th class="r">Amount</th><th></th></tr></thead><tbody>
@@ -606,4 +606,167 @@ if(typeof showOpp==="function"&&!window.__stHooked){window.__stHooked=true;const
       bar.innerHTML=`${ic("box")}<b>Storage</b>${rows.map(a=>`<a href="#" data-act="stacct" data-id="${a.id}">${esc(a.acct_no)}</a> ${pill(a.status)} <span class="mut sml">${money(a.monthly_total)}/mo${num(a.balance)?" · balance "+money(a.balance):""}</span>`).join(" · ")||'<span class="mut sml">This customer has no storage account yet.</span>'}<span class="sp" style="flex:1"></span><button class="btn sm" data-act="stfromjob" data-id="${id}">${ic("plus")}Create storage account</button>`;
       v.insertBefore(bar,v.firstChild)}).catch(()=>{});
     return r}}
+
+/* ---------- Inventory with photos, customer storage page link, release requests ---------- */
+async function inv(action,p={}){setBusy(1);try{
+  if(MODE==="mcp"){const u=new TextEncoder().encode(JSON.stringify(p));let bin="";for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+    const res=await mcp.callTool("Supabase","execute_sql",{project_id:CFG.project,query:"select public.crm_storage_inv('"+action.replace(/[^a-z_]/g,"")+"', convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r"},{cache:false});
+    const rows=extractRows(res);if(!rows||!rows.length)throw new Error("Unexpected reply from the database.");return rows[0].r}
+  return await restCall("crm_storage_inv",{action,p},true)}finally{setBusy(-1)}}
+const CONDS=["Good","Scratched","Dented","Chipped","Torn","Stained","Broken","Other"];
+const ROOMS=()=>{const r=BOOT.settings&&BOOT.settings.rooms;return Array.isArray(r)?r:String(r||"Bedroom\nDining Room\nKids Room\nKitchen\nLiving Room\nOffice\nOutdoor\nOther").split("\n").filter(Boolean)};
+const portalUrl=tok=>MODE==="rest"?location.origin+location.pathname+"?s="+tok:"";
+const sfetch=(path,opt)=>fetch(CFG.url+"/storage/v1/"+path,{...opt,headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,...(opt&&opt.headers||{})}});
+async function signPaths(paths){if(!paths.length||MODE!=="rest")return {};try{const r=await sfetch("object/sign/crm-files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths})});
+  const j=await r.json();const m={};(j||[]).forEach(x=>{if(x.signedURL)m[x.path]=CFG.url+"/storage/v1"+x.signedURL});return m}catch(_){return {}}}
+async function loadStThumbs(){const im=$$("img[data-stthumb]");if(!im.length)return;const m=await signPaths(im.map(i=>i.dataset.stthumb));im.forEach(i=>{if(m[i.dataset.stthumb])i.src=m[i.dataset.stthumb]})}
+const itPill=s=>`<span class="st-pill ${s==="In storage"?"Active":s==="Released"?"Closed":"Unpaid"}">${esc(s)}</span>`;
+
+const _renderAcct=renderAcct;
+renderAcct=async function(){await _renderAcct();if(S.acctTab==="inventory")await renderInv()};
+
+async function renderInv(){const box=$("#st_invbox");if(!box)return;const a=cur();const d=await inv("items",{id:a.id});S.inv2=d;if(!S.selIt||S.selAcct!==a.id){S.selIt=new Set();S.selAcct=a.id}
+  const its=d.items,cnt=s=>its.filter(i=>i.status===s).reduce((t,i)=>t+num(i.qty),0),url=portalUrl(d.portal_token),open=d.releases.filter(r=>r.status==="New"||r.status==="Scheduled");
+  box.innerHTML=`
+  <div class="st-sec"><div class="hd">Customer's storage page<span class="sp"></span>${url?`<button class="btn sm" data-act="stpcopy" data-url="${esc(url)}">Copy link</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Open</a>${a.email?`<button class="btn sm" data-act="stpmail" data-url="${esc(url)}">${ic("mail")}Email to customer</button>`:""}`:'<span class="mut sml">Open the CRM from its web address to get the link</span>'}</div>
+    <div class="bd mut sml">A private page for this customer: their items with photos, invoices, card payment, and a form to ask for items back. No password needed; anyone with the link can open it.</div></div>
+  ${open.length?`<div class="st-sec" style="border-color:var(--warn)"><div class="hd">Release Requests <span class="st-pill Unpaid">${open.length} open</span></div><div class="bd">${open.map(relCard).join("")}</div></div>`:""}
+  <div class="st-sec"><div class="hd">Inventory<span class="mut sml" style="font-weight:400">${its.reduce((t,i)=>t+num(i.qty),0)} pieces · ${cnt("In storage")} in storage · ${cnt("Release requested")} requested · ${cnt("Released")} released</span><span class="sp"></span>
+      ${d.job_inventory?`<button class="btn sm" data-act="stitimport">Copy from job</button>`:""}<button class="btn sm" data-act="stitprint">${ic("doc")}Print</button><button class="btn pri sm" data-act="stitem">${ic("plus")}Add item</button></div>
+    ${S.selIt.size?`<div class="bd" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel2)"><b>${S.selIt.size} selected</b><button class="btn sm" data-act="stitrel">Request release</button><button class="btn sm" data-act="stitset" data-s="Released">Mark released</button><button class="btn sm" data-act="stitset" data-s="In storage">Mark in storage</button><button class="btn sm link" data-act="stitclear">Clear</button></div>`:""}
+    <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th style="width:28px"><input type="checkbox" data-chg="stitall" aria-label="Select all" ${its.length&&S.selIt.size===its.length?"checked":""}></th><th>#</th><th>Photos</th><th>Item</th><th>Room</th><th class="r">Qty</th><th>Condition</th><th>Container / Location</th><th>Tag</th><th>Status</th><th></th></tr></thead><tbody>
+    ${its.map(i=>`<tr><td><input type="checkbox" data-chg="stitsel" data-id="${i.id}" aria-label="Select ${esc(i.name)}" ${S.selIt.has(i.id)?"checked":""}></td><td>${i.item_no}</td>
+      <td class="nw">${(i.photos||[]).length?`<a href="#" data-act="stphotos" data-id="${i.id}" title="See photos"><img data-stthumb="${esc(i.photos[0].path)}" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:6px;vertical-align:middle;background:var(--panel2)"> <span class="sml">${i.photos.length}</span></a> `:""}<label class="btn sm" style="cursor:pointer" title="Take or add photos">${ic("plus")}Photo<input type="file" accept="image/*" multiple hidden data-chg="stphotoup" data-id="${i.id}"></label></td>
+      <td style="white-space:normal;min-width:150px"><a href="#" data-act="stitem" data-id="${i.id}"><b>${esc(i.name)}</b></a></td><td>${esc(i.room||"")}</td><td class="r">${num(i.qty)}</td>
+      <td style="white-space:normal">${esc(i.condition||"")}${i.condition_notes?`<div class="mut sml">${esc(i.condition_notes)}</div>`:""}</td><td>${esc([i.container,i.location].filter(Boolean).join(" · "))}</td><td>${esc(i.tag||"")}</td>
+      <td>${itPill(i.status)}${i.released_at?`<div class="mut sml">${dts(i.released_at)}</div>`:""}</td><td><a href="#" data-act="stitem" data-id="${i.id}">Edit</a></td></tr>`).join("")||`<tr><td colspan="11" class="mut">No items yet. Press Add item${d.job_inventory?", or Copy from job to bring in the job's inventory":""}. Add photos from a phone with the Photo button.</td></tr>`}
+    </tbody></table></div></div>
+  ${d.releases.filter(r=>!open.includes(r)).length?`<div class="st-sec"><div class="hd">Past release requests</div><div class="bd">${d.releases.filter(r=>!open.includes(r)).map(relCard).join("")}</div></div>`:""}`;
+  loadStThumbs()}
+function relCard(r){const d=S.inv2,n=r.all_items?"All items":(r.item_ids||[]).length+" item"+((r.item_ids||[]).length===1?"":"s"),names=r.all_items?"":(r.item_ids||[]).map(id=>(d.items.find(i=>i.id===id)||{}).name).filter(Boolean).join(", ");
+  return `<div style="border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:6px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st-pill ${r.status==="Completed"?"Paid":r.status==="Cancelled"?"Void":r.status==="Scheduled"?"Active":"Unpaid"}">${esc(r.status)}</span><b>${n}</b><span class="mut sml">asked ${dtt(r.created_at)} · ${esc(r.source||"")}</span><span class="sp" style="flex:1"></span>
+    ${r.status==="New"||r.status==="Scheduled"?`<button class="btn sm" data-act="strelsched" data-id="${r.id}">${r.status==="Scheduled"?"Reschedule":"Schedule"}</button><button class="btn pri sm" data-act="streldone" data-id="${r.id}">Mark completed</button><button class="btn sm link" data-act="strelcancel" data-id="${r.id}">Cancel</button>`:""}</div>
+    <div class="sml" style="margin-top:6px">${names?esc(names)+"<br>":""}Wanted: <b>${r.wanted_date?dt(r.wanted_date):"no date given"}</b> · ${esc(r.delivery||"Deliver")}${r.address?" · "+esc(r.address):""}${r.contact_phone?" · "+esc(r.contact_phone):""}${r.scheduled_date?` · <b>Scheduled ${dt(r.scheduled_date)}</b>`:""}${r.job_no?" · job "+esc(r.job_no):""}</div>
+    ${r.notes?`<div class="sml mut" style="white-space:pre-wrap">Customer: ${esc(r.notes)}</div>`:""}${r.staff_note?`<div class="sml mut" style="white-space:pre-wrap">Office: ${esc(r.staff_note)}</div>`:""}</div>`}
+ACT.stpcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.url);toast("Link copied")}catch(_){prompt("Copy this link",el.dataset.url)}};
+ACT.stpmail=async el=>{if(!confirm("Email the storage page link to "+cur().email+"?"))return;try{await inv("portal_email",{id:cur().id,url:el.dataset.url});toast("Sent to the customer")}catch(e){fail(e)}};
+CHG.stitsel=el=>{el.checked?S.selIt.add(el.dataset.id):S.selIt.delete(el.dataset.id);renderInv().catch(fail)};
+CHG.stitall=el=>{S.selIt=new Set(el.checked?S.inv2.items.map(i=>i.id):[]);renderInv().catch(fail)};
+ACT.stitclear=()=>{S.selIt=new Set();renderInv().catch(fail)};
+ACT.stitimport=async()=>{if(S.inv2.items.length&&!confirm("This account already has items. Add the job's inventory to the list anyway?"))return;try{const r=await inv("items_import",{id:cur().id});toast(r.count+" items on the list");renderInv()}catch(e){fail(e)}};
+ACT.stitset=async el=>{try{await inv("items_status",{id:cur().id,item_ids:[...S.selIt],status:el.dataset.s});S.selIt=new Set();renderInv()}catch(e){fail(e)}};
+ACT.stitem=el=>{const i=(S.inv2.items.find(x=>x.id===el.dataset.id))||{};const last=S.lastIt||{};
+  modal(`<h2>${i.id?"Edit item #"+i.item_no:"Add item"}</h2><div class="grid" style="margin-top:8px">${fld("Item *","si_n",i.name||"","text","w2",'placeholder="e.g. Sofa (3 seater)"')}
+    ${fld("Room","si_r",i.room||(i.id?"":last.room||""),"text","",'list="si_rl"')}<datalist id="si_rl">${ROOMS().map(r=>`<option>${esc(r)}</option>`).join("")}</datalist>${fld("Qty","si_q",i.qty||1,"number")}
+    ${sel("Condition","si_c",i.condition||"Good",CONDS)}${fld("Condition notes","si_cn",i.condition_notes||"","text","",'placeholder="e.g. scratch on left side"')}
+    ${fld("Container / vault","si_ct",i.container||(i.id?"":last.container||""))}${fld("Location in warehouse","si_l",i.location||(i.id?"":last.location||""))}${fld("Tag / lot #","si_t",i.tag||"")}${fld("Cubic feet","si_cf",i.cuft??"","number")}
+    ${i.id?sel("Status","si_s",i.status,["In storage","Release requested","Released"]):""}</div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${i.id?`<button class="btn bad" data-act="stitdel" data-id="${i.id}">Delete</button>`:""}<span style="flex:1"></span><button class="btn" data-act="closemodal">Cancel</button>${i.id?"":`<button class="btn" data-act="stitsave" data-more="1">Save and add another</button>`}<button class="btn pri" data-act="stitsave" data-id="${i.id||""}">Save</button></div>`)};
+ACT.stitsave=async el=>{const p={id:cur().id,item_id:el.dataset.id||null,name:$("#si_n").value,room:$("#si_r").value,qty:$("#si_q").value,condition:$("#si_c").value,condition_notes:$("#si_cn").value,container:$("#si_ct").value,location:$("#si_l").value,tag:$("#si_t").value,cuft:$("#si_cf").value};
+  if($("#si_s"))p.status=$("#si_s").value;try{await inv("item_save",p);S.lastIt={room:p.room,container:p.container,location:p.location};toast("Saved");if(el.dataset.more){await renderInv();ACT.stitem({dataset:{}})}else{closeModal();renderInv()}}catch(e){fail(e)}};
+ACT.stitdel=async el=>{if(!confirm("Delete this item from the inventory?"))return;try{await inv("item_delete",{item_id:el.dataset.id});closeModal();renderInv()}catch(e){fail(e)}};
+async function shrink(file){try{const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.82))}catch(_){return file}}
+CHG.stphotoup=async el=>{const files=[...el.files].filter(f=>/^image\//.test(f.type));if(!files.length)return;if(MODE!=="rest")return toast("Open the CRM from its web address to add photos",true);
+  const a=cur(),it=S.inv2.items.find(i=>i.id===el.dataset.id),added=[];toast("Uploading "+files.length+" photo"+(files.length>1?"s":"")+"…");
+  try{await inv("items",{id:a.id});setBusy(1);let k=0;
+    for(const f of files){const blob=await shrink(f),path="storage/"+a.acct_no+"/"+it.item_no+"-"+Date.now()+"-"+(k++)+".jpg";
+      const r=await sfetch("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"image/jpeg"},body:blob});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
+      added.push({path,name:f.name,at:new Date().toISOString(),by:(BOOT.me||{}).name||""})}
+    setBusy(-1);await inv("item_photos",{item_id:it.id,photos:[...(it.photos||[]),...added]});toast(added.length+" photo"+(added.length>1?"s":"")+" added");renderInv()
+  }catch(e){setBusy(-1);if(added.length){try{await inv("item_photos",{item_id:it.id,photos:[...(it.photos||[]),...added]})}catch(_){}}fail(e);renderInv().catch(()=>{})}};
+ACT.stphotos=async el=>{const it=S.inv2.items.find(i=>i.id===el.dataset.id);if(!it)return;const m=await signPaths((it.photos||[]).map(p=>p.path));
+  modal(`<h2>#${it.item_no} ${esc(it.name)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px;max-height:70vh;overflow:auto">${(it.photos||[]).map((p,k)=>`<figure style="margin:0"><a href="${esc(m[p.path]||"#")}" target="_blank" rel="noopener"><img src="${esc(m[p.path]||"")}" alt="Photo ${k+1}" style="width:100%;border-radius:8px;background:var(--panel2)"></a><figcaption class="mut sml">${dtt(p.at)} ${esc(p.by||"")} · <a href="#" data-act="stphotodel" data-id="${it.id}" data-k="${k}">Remove</a></figcaption></figure>`).join("")}</div>
+  <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)};
+ACT.stphotodel=async el=>{if(!confirm("Remove this photo?"))return;const it=S.inv2.items.find(i=>i.id===el.dataset.id);const ph=[...(it.photos||[])];ph.splice(+el.dataset.k,1);try{await inv("item_photos",{item_id:it.id,photos:ph});closeModal();renderInv()}catch(e){fail(e)}};
+ACT.stitrel=()=>{const a=cur();modal(`<h2>Release request</h2><p class="mut sml">${S.selIt.size} item${S.selIt.size===1?"":"s"} selected.</p><div class="grid" style="margin-top:8px">${fld("Date wanted","sr_d","","date")}${sel("How","sr_h","Deliver",["Deliver","Pick up at warehouse"])}${fld("Delivery address","sr_a",[a.bill_address,a.bill_city,a.bill_state,a.bill_zip].filter(Boolean).join(", "),"text","w2")}${fld("Notes","sr_n","","text","w2")}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stitrelsave">Create request</button></div>`)};
+ACT.stitrelsave=async()=>{try{await inv("release_add",{id:cur().id,item_ids:[...S.selIt],wanted_date:$("#sr_d").value,delivery:$("#sr_h").value,address:$("#sr_a").value,notes:$("#sr_n").value});S.selIt=new Set();closeModal();toast("Release request created");renderAcct()}catch(e){fail(e)}};
+ACT.strelsched=el=>{const r=S.inv2.releases.find(x=>x.id===el.dataset.id);modal(`<h2>Schedule release</h2><div class="grid" style="margin-top:8px">${fld("Date","rs_d",r.scheduled_date||r.wanted_date||"","date")}${fld("Outbound job #","rs_j",r.job_no||"")}${fld("Office note","rs_n",r.staff_note||"","text","w2")}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="strelschedsave" data-id="${r.id}">Save</button></div>`)};
+ACT.strelschedsave=async el=>{if(!$("#rs_d").value){toast("Pick a date",true);return}try{await inv("release_save",{release_id:el.dataset.id,status:"Scheduled",scheduled_date:$("#rs_d").value,job_no:$("#rs_j").value,staff_note:$("#rs_n").value});closeModal();toast("Scheduled");renderAcct()}catch(e){fail(e)}};
+ACT.streldone=async el=>{if(!confirm("Mark this release completed? Its items change to Released."))return;try{await inv("release_save",{release_id:el.dataset.id,status:"Completed"});toast("Completed");renderAcct()}catch(e){fail(e)}};
+ACT.strelcancel=async el=>{if(!confirm("Cancel this release request? Its items go back to In storage."))return;try{await inv("release_save",{release_id:el.dataset.id,status:"Cancelled"});renderAcct()}catch(e){fail(e)}};
+ACT.stitprint=()=>{const a=cur(),its=S.inv2.items,w=window.open("","_blank");if(!w){toast("Allow pop-ups to print",true);return}
+  w.document.write(`<title>Inventory ${esc(a.acct_no)}</title><body style="font-family:Arial;padding:24px"><h2>Elite Furniture Moving – storage inventory</h2><p><b>${esc(a.customer_name||"")}</b> · account ${esc(a.acct_no)} · printed ${esc(dt(today()))}</p><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:13px"><tr><th>#</th><th>Item</th><th>Room</th><th>Qty</th><th>Condition</th><th>Container / location</th><th>Tag</th><th>Status</th></tr>${its.map(i=>`<tr><td>${i.item_no}</td><td>${esc(i.name)}</td><td>${esc(i.room||"")}</td><td>${num(i.qty)}</td><td>${esc([i.condition,i.condition_notes].filter(Boolean).join(": "))}</td><td>${esc([i.container,i.location].filter(Boolean).join(" · "))}</td><td>${esc(i.tag||"")}</td><td>${esc(i.status)}</td></tr>`).join("")}</table><p style="margin-top:40px">Customer signature: ______________________ &nbsp; Date: __________</p></body>`);w.document.close();setTimeout(()=>w.print(),300)};
+})();
+
+
+/* ============ Customer's private storage page (opened with ?s=<token>, no sign-in) ============ */
+(function(){const tok=window.__storagePortal;if(!tok)return;
+const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:p||{}},false);
+const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n;
+const P={d:null,tab:"items",sel:new Set(),busy:false};
+const root=()=>$("#root");
+if(!$("#modal")){const m=document.createElement("div");m.id="modal";document.body.appendChild(m)}
+if(!$("#toast")){const t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
+const st=document.createElement("style");st.textContent=`
+.spw{max-width:980px;margin:0 auto;padding:18px 14px 60px}.sph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.spc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.spc .card h4{margin-bottom:6px}.spc .big{font-size:20px;font-weight:600}
+.spt{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}.spt button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer}.spt button.on{border-color:var(--accent);font-weight:700}
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.spi{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.spi.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.spi .ph0{height:150px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px}.spi img{width:100%;height:150px;object-fit:cover;display:block;cursor:pointer}
+.spi .bd{padding:10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}.spp{display:inline-block;font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 8px;color:#fff}
+.spbar{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+@media (max-width:760px){.spc{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);
+const dt=d=>d?sdate(String(d).slice(0,10)):"—";
+const pillc=s=>({"In storage":"var(--accent)","Release requested":"var(--warn)","Released":"#5b6672","Paid":"#2c3a33","Unpaid":"var(--warn)","Overdue":"var(--bad)","New":"var(--warn)","Scheduled":"var(--accent)","Completed":"#2c3a33","Cancelled":"#7b8794"}[s]||"#5b6672");
+const pill=s=>`<span class="spp" style="background:${pillc(s)}">${esc(s)}</span>`;
+const withFee=v=>Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
+const invState=i=>i.status==="Unpaid"&&i.due&&i.due<iso(new Date())?"Overdue":i.status;
+function err(e){toast(String(e&&e.message||e),true)}
+async function load(){P.d=await call("get");draw()}
+function draw(){const d=P.d,a=d.account,co=d.company||{},avail=d.items.filter(i=>i.status==="In storage"),due=Number(d.balance||0);
+  document.title="Storage "+a.acct_no+" – "+(co.name||"Elite Furniture Moving");
+  const tabs=[["items","My items ("+d.items.length+")"],["invoices","Invoices"+(due>0?" · "+money(due)+" due":"")],["requests","Requests"+(d.releases.length?" ("+d.releases.length+")":"")]];
+  let body="";
+  if(P.tab==="items"){
+    body=d.items.length?`<p class="mut sml" style="margin:0 0 10px">${a.status==="Active"&&avail.length?"Tap “Select” on the items you want back, then press Request these items.":""}</p><div class="spg">${d.items.map(i=>`<div class="spi ${P.sel.has(i.id)?"on":""}">
+      ${i.photos?`<img src="${photo(i.id,0)}" loading="lazy" alt="${esc(i.name)}" data-act="spphotos" data-id="${i.id}">`:`<div class="ph0">No photo yet</div>`}
+      <div class="bd"><b>${esc(i.name)}</b><span class="mut sml">#${i.item_no}${i.room?" · "+esc(i.room):""} · Qty ${i.qty}${i.photos>1?" · "+i.photos+" photos":""}</span>
+        <span class="sml">Condition: ${esc(i.condition||"Good")}${i.condition_notes?" – "+esc(i.condition_notes):""}</span><span>${pill(i.status)}${i.released_at?` <span class="mut sml">${dt(i.released_at)}</span>`:""}</span>
+        ${a.status==="Active"&&i.status==="In storage"?`<button class="btn sm ${P.sel.has(i.id)?"pri":""}" data-act="spsel" data-id="${i.id}" style="margin-top:auto;justify-content:center">${P.sel.has(i.id)?"✓ Selected":"Select"}</button>`:""}</div></div>`).join("")}</div>
+      ${a.status==="Active"&&avail.length?`<div class="spbar"><b>${P.sel.size} selected</b><span style="flex:1"></span><button class="btn" data-act="spreq" data-all="1">Request everything back</button><button class="btn pri" data-act="spreq" ${P.sel.size?"":"disabled"}>Request these items</button></div>`:""}`
+      :`<div class="card"><b>Your item list is not ready yet.</b><div class="mut sml">We add each item with photos when it arrives at the warehouse. Check back soon, or call ${esc(co.phone||"")}.</div></div>`;
+  }else if(P.tab==="invoices"){
+    body=`${due>0?`<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Balance due: <b>${money(due)}</b></span><span style="flex:1"></span><button class="btn pri" data-act="sppay">Pay ${money(withFee(due))} by card</button>${Number(d.fee_pct)?`<span class="mut sml">includes ${d.fee_pct}% card fee</span>`:""}</div>`:""}
+    <div class="tw"><table class="tight"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th>Status</th><th class="r">Amount</th><th class="r">Balance</th><th></th></tr></thead><tbody>${d.invoices.map(i=>`<tr><td><a href="#" data-act="spinv" data-id="${i.id}"><b>${esc(i.inv_no)}</b></a></td><td>${dt(i.invoiced)}</td><td>${dt(i.due)}</td><td>${pill(invState(i))}</td><td class="r">${money(i.amount)}</td><td class="r">${Number(i.balance)?money(i.balance):"—"}</td><td><a href="#" data-act="spinv" data-id="${i.id}">View</a></td></tr>`).join("")||'<tr><td colspan="7" class="mut">No invoices yet.</td></tr>'}</tbody></table></div>`;
+  }else{
+    body=d.releases.length?d.releases.map(r=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${pill(r.status)}<b>${r.all_items?"All items":r.count+" item"+(r.count===1?"":"s")}</b><span class="mut sml">asked ${dt(r.created_at)}</span></div>
+      <div class="sml" style="margin-top:6px">Wanted: ${r.wanted_date?dt(r.wanted_date):"no date given"} · ${esc(r.delivery||"Deliver")}${r.scheduled_date?` · <b>Scheduled for ${dt(r.scheduled_date)}</b>`:r.status==="New"?" · We will call you to confirm the date.":""}</div></div>`).join("")
+      :`<div class="card mut">No requests yet. To get items back, go to My items, select them, and press Request these items.</div>`;
+  }
+  root().innerHTML=`<div class="spw"><div class="sph"><img src="${LOGO}" alt="${esc(co.name||"")}" style="height:54px;background:#fff;border-radius:6px;padding:3px 8px"><div><h1 style="margin:0;font-size:22px">Your storage</h1><div class="mut sml">${esc(a.customer_name||"")} · account ${esc(a.acct_no)}${a.status!=="Active"?" · "+esc(a.status):""}</div></div><span style="flex:1"></span><a class="btn" href="tel:${esc(String(co.phone||"").replace(/[^0-9+]/g,""))}">Call ${esc(co.phone||"")}</a></div>
+    ${P.note?`<div class="banner" style="border-left-color:var(--accent)">${esc(P.note)}</div>`:""}
+    <div class="spc"><div class="card"><h4>Monthly storage</h4><div class="big">${money(a.monthly_total)}</div><div class="mut sml">In storage since ${dt(a.date_in)}</div></div>
+      <div class="card"><h4>Next invoice</h4><div class="big">${a.next_invoice?dt(a.next_invoice):"—"}</div></div>
+      <div class="card"><h4>Balance due</h4><div class="big" style="${due>0?"color:var(--warn)":""}">${money(due)}</div>${due>0?`<a href="#" data-act="sppay" class="sml">Pay now</a>`:'<div class="mut sml">Nothing due</div>'}</div>
+      <div class="card"><h4>Card on file</h4><div style="font-weight:600">${esc(a.card_on_file||"None")}</div>${a.status==="Active"?`<a href="#" data-act="spcard" class="sml">${a.card_on_file?"Change card":"Add a card"}</a>`:""}${a.card_on_file&&a.auto_collect?'<div class="mut sml">Charged automatically each month</div>':""}</div></div>
+    <div class="spt" role="tablist">${tabs.map(t=>`<button data-act="sptab" data-t="${t[0]}" class="${P.tab===t[0]?"on":""}" role="tab" aria-selected="${P.tab===t[0]}">${t[1]}</button>`).join("")}</div>${body}
+    <p class="mut sml" style="margin-top:26px;text-align:center">${esc(co.name||"")} · ${esc(co.address||"")} · ${esc(co.phone||"")} · ${esc(co.email||"")}<br>This page is private to you. Please don't share the link.</p></div>`}
+ACT.sptab=el=>{P.tab=el.dataset.t;P.note="";draw()};
+ACT.spsel=el=>{P.sel.has(el.dataset.id)?P.sel.delete(el.dataset.id):P.sel.add(el.dataset.id);draw()};
+ACT.spphotos=el=>{const i=P.d.items.find(x=>x.id===el.dataset.id);if(!i)return;
+  modal(`<h2>#${i.item_no} ${esc(i.name)}</h2><div class="mut sml">Condition: ${esc(i.condition||"Good")}${i.condition_notes?" – "+esc(i.condition_notes):""}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px;max-height:72vh;overflow:auto">${Array.from({length:i.photos},(_,k)=>`<a href="${photo(i.id,k)}" target="_blank" rel="noopener"><img src="${photo(i.id,k)}" loading="lazy" alt="Photo ${k+1} of ${esc(i.name)}" style="width:100%;border-radius:8px;background:var(--panel2)"></a>`).join("")}</div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)};
+ACT.spinv=async el=>{const i=P.d.invoices.find(x=>x.id===el.dataset.id);if(!i)return;call("invoice_view",{invoice_id:i.id}).catch(()=>{});
+  modal(`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Invoice ${esc(i.inv_no)}</h2>${pill(invState(i))}</div><div class="mut sml">Invoiced ${dt(i.invoiced)} · Due ${dt(i.due)}${i.period_from?` · Storage ${dt(i.period_from)} – ${dt(i.period_to)}`:""}${i.paid_on?" · Paid "+dt(i.paid_on):""}</div>
+  <table style="margin-top:10px"><thead><tr><th>Item</th><th class="r">Amount</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${esc(l.item)}${l.note?` <span class="mut sml">(${esc(l.note)})</span>`:""}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}<tr><td class="r"><b>Total</b></td><td class="r"><b>${money(i.amount)}</b></td></tr><tr><td class="r">Balance</td><td class="r"><b>${money(i.balance)}</b></td></tr></tbody></table>
+  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:14px">${i.status==="Unpaid"&&Number(i.balance)>0?`${Number(P.d.fee_pct)?`<span class="mut sml">includes ${P.d.fee_pct}% card fee</span>`:""}<button class="btn pri" data-act="sppay" data-id="${i.id}">Pay ${money(withFee(i.balance))} by card</button>`:""}<button class="btn" data-act="spprint">Print</button><button class="btn" data-act="closemodal">Close</button></div>`)};
+ACT.spprint=()=>window.print();
+async function toStripe(action,p){if(P.busy)return;P.busy=true;toast("Opening the secure payment page…");try{const r=await call(action,{...p,return:location.origin+location.pathname+"?s="+tok});try{sessionStorage.setItem("sp_back",action)}catch(_){}location.href=r.url}catch(e){P.busy=false;err(e)}}
+ACT.sppay=el=>toStripe("pay",{invoice_id:el.dataset.id||null});
+ACT.spcard=()=>toStripe("card",{});
+ACT.spreq=el=>{const all=!!el.dataset.all;if(!all&&!P.sel.size)return;const names=all?"All items in storage":P.d.items.filter(i=>P.sel.has(i.id)).map(i=>i.name).join(", ");const tm=new Date(Date.now()+2*864e5);
+  modal(`<h2>Request items back</h2><p class="sml" style="margin:6px 0 10px"><b>${all?"Everything":P.sel.size+" item"+(P.sel.size===1?"":"s")}</b>: ${esc(names)}</p><div class="grid">
+    ${fld("Date you would like them","rq_d","","date","",'min="'+iso(tm)+'"')}${sel("How","rq_h","Deliver",["Deliver","Pick up at warehouse"])}${fld("Delivery address","rq_a","","text","w2")}${fld("Your name","rq_n",P.d.account.customer_name||"")}${fld("Best phone number","rq_p","","tel")}${fld("Anything we should know","rq_t","","text","w2")}</div>
+    <p class="mut sml" style="margin-top:8px">This sends a request, not a confirmed booking. We will call you to confirm the date and the delivery price.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="spreqsend" data-all="${all?1:""}">Send request</button></div>`)};
+ACT.spreqsend=async el=>{if(P.busy)return;const all=!!el.dataset.all;if($("#rq_h").value==="Deliver"&&!$("#rq_a").value.trim()){toast("Please enter the delivery address",true);return}P.busy=true;
+  try{await call("release",{all_items:all,item_ids:[...P.sel],wanted_date:$("#rq_d").value,delivery:$("#rq_h").value,address:$("#rq_a").value,contact_name:$("#rq_n").value,contact_phone:$("#rq_p").value,notes:$("#rq_t").value});
+    closeModal();P.sel=new Set();P.tab="requests";P.note="Request sent. We will call you to confirm the date.";await load()}catch(e){err(e)}finally{P.busy=false}};
+(async()=>{try{let back=null;try{back=sessionStorage.getItem("sp_back");sessionStorage.removeItem("sp_back")}catch(_){}
+  if(back){P.tab=back==="pay"?"invoices":P.tab;P.note=back==="pay"?"Thank you. If you just paid, it can take a minute to show here.":"Thank you. If you just saved a card, it can take a minute to show here."}
+  await load();if(back)setTimeout(()=>load().catch(()=>{}),70000)}
+ catch(e){root().innerHTML=`<div class="center"><h1>Storage</h1><div class="banner bad" style="margin-top:12px">${esc(e.message||e)}</div></div>`}})();
 })();
