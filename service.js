@@ -20,7 +20,7 @@ async function svc(action,p={},fn="crm_service"){
   try{
     if(MODE==="mcp"){
       const u=new TextEncoder().encode(JSON.stringify(p)); let bin=""; for(let i=0;i<u.length;i+=0x8000) bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
-      if(!/^[a-z_]+$/.test(action)) throw new Error("bad action");
+      if(fn==="crm_service"&&!/^[a-z_]+$/.test(action)) throw new Error("bad action");
       const query=fn==="crm_service"?"select public.crm_service('"+action+"', convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r":"select public."+fn+"(convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r";
       const res=await mcp.callTool("Supabase","execute_sql",{project_id:CFG.project,query},{cache:false});
       const rows=extractRows(res); if(!rows||!rows.length) throw new Error("Unexpected reply from the database."); return rows[0].r;
@@ -138,6 +138,7 @@ function openPanel(b){
     ${b?`<div class="sv-claimbox">${cl?`<div style="display:flex;align-items:center;gap:8px"><b>Claim ${esc(cl.claim_no)}</b> <span class="mut sml">${esc(cl.status||"")}</span><span style="flex:1"></span><button class="btn sm" data-act="svclaim" data-id="${cl.id}">Open claim</button></div>
       <div class="sml" style="margin-top:6px">Requested ${money(cl.amount_requested)} · Offered ${money(cl.amount_offered)} · <b>Paid ${money(cl.amount_paid)}</b>${cl.paid_by?" by "+esc(cl.paid_by):""}</div>`
       :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span><button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
+    <div class="sv-files" data-kind="ticket" data-id="${t.id}"></div>
     <div class="sv-notes"><b>Activity</b>
       <div style="display:flex;gap:6px;margin:8px 0"><input id="sv_note" placeholder="Add a note (call, text, update)…" data-enter="svaddnote"><button class="btn sm" data-act="svaddnote">Add</button></div>
       ${(b.notes||[]).map(n=>`<div class="sv-note ${n.kind==="system"?"system":""}">${esc(n.body)}<div class="m">${dtt(n.created_at)}${n.by_name?" · "+esc(n.by_name):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}
@@ -145,6 +146,7 @@ function openPanel(b){
   </div>
   <div class="ft">${b&&BOOT.me&&BOOT.me.role==="admin"?`<button class="btn bad sm" data-act="svdel" style="margin-right:auto">Delete</button>`:""}<button class="btn" data-act="svclose">Cancel</button><button class="btn pri" data-act="svsave">${b?"Update":"Create"}</button></div>`;
   p.classList.add("open"); setTimeout(()=>{const f=$("#sv_name");if(f)f.focus()},50);
+  if(b)drawFiles($(".sv-files",p),"ticket",t.id,t.files||[]);
 }
 ACT.svclose=()=>closePanel();
 CHG.svjoblook=async el=>{const v=el.value.replace(/\D/g,"");const box=$("#sv_jobinfo");if(!v){box.innerHTML="";return}
@@ -274,8 +276,9 @@ async function renderClaimPage(id){
       ${c.ticket?`<p class="sml" style="margin-top:8px">Ticket <a href="#" data-act="svopen" data-id="${c.ticket.id}">${esc(c.ticket.ticket_no||"")}</a> - ${esc(c.ticket.name||"")} (${esc(c.ticket.status||"")})</p>`:""}</div>
   </div>
   ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
+  <div class="card" style="margin-bottom:12px"><div class="sv-files"></div></div>
   <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div>`;
-  drawItems();
+  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]);
 }
 function drawItems(){const L=CL.item_list, box=$("#cl_items"); if(!box)return;
   const n=v=>Number(v)||0, lim=i=>n(i.weight)*0.6*(n(i.qty)||1);
@@ -433,5 +436,44 @@ function addRailLink(){const rail=$("#rail");if(!rail||rail.querySelector('a[dat
 addRailLink();
 new MutationObserver(addRailLink).observe(document.getElementById("root")||document.body,{childList:true});
 if((location.hash||"").slice(1)==="service"&&$("#view"))route();
-})();
 ACT.svclmclose=()=>closeModal();
+
+/* ---------- Photos and documents on tickets and claims (private "crm-files" storage) ---------- */
+const FILES={};
+const isPic=f=>/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name||f.path||"");
+const csStg=(path,opt)=>fetch(CFG.url+"/storage/v1/"+path,{...opt,headers:{apikey:CFG.key,Authorization:"Bearer "+(SESS&&SESS.access_token),...(opt&&opt.headers||{})}});
+function drawFiles(box,kind,id,files){if(!box)return;FILES[kind+id]=files;box.dataset.kind=kind;box.dataset.id=id;
+  const pics=files.filter(isPic).length;
+  box.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>Photos &amp; documents</b><span class="mut sml">${pics} photo${pics===1?"":"s"} · ${files.length-pics} document${files.length-pics===1?"":"s"}</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <label data-csdrop="${kind}:${id}" style="width:86px;height:86px;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;text-align:center;color:var(--muted)">${ic("plus")}<span class="sml">Add or drop files</span>
+      <input type="file" multiple hidden data-chg="csupload" data-kind="${kind}" data-id="${id}" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.heic"></label>
+    ${files.map((f,i)=>`<div style="position:relative;width:86px"><a href="#" data-act="csopen" data-p="${esc(f.path)}" title="${esc(f.name)}${f.by?" · added by "+esc(f.by):""}${f.at?" · "+dtt(f.at):""}" style="width:86px;height:86px;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;text-decoration:none">
+      ${isPic(f)?`<img data-csthumb="${esc(f.path)}" alt="${esc(f.name)}" style="width:100%;height:100%;object-fit:cover">`:`${ic("doc")}<span class="sml clip" style="max-width:78px">${esc(f.name)}</span>`}</a>
+      <button class="btn sm" data-act="csdel" data-kind="${kind}" data-id="${id}" data-i="${i}" aria-label="Remove ${esc(f.name)}" style="position:absolute;top:2px;right:2px;padding:0 5px;min-height:0;line-height:18px">✕</button></div>`).join("")}
+  </div><p class="mut sml" style="margin-top:6px">Damage photos, the customer's claim form, repair quotes, receipts. Up to 25 MB each, stored privately.</p>`;
+  csThumbs(box)}
+async function csThumbs(box){const im=[...box.querySelectorAll("img[data-csthumb]")];if(!im.length||MODE!=="rest")return;
+  try{const r=await csStg("object/sign/crm-files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths:im.map(i=>i.dataset.csthumb)})});const j=await r.json();
+    (j||[]).forEach(x=>{const el=im.find(i=>i.dataset.csthumb===x.path);if(el&&x.signedURL)el.src=CFG.url+"/storage/v1"+x.signedURL})}catch(e){console.warn(e)}}
+async function csUpload(kind,id,list){
+  if(!list.length)return; if(MODE!=="rest")return toast("Open the CRM from its web address to upload files",true);
+  const added=[];setBusy(1);toast("Uploading "+list.length+" file"+(list.length>1?"s":"")+"…");
+  try{await svc("list",{view:"active",limit:1}); /* refreshes the sign-in if it is about to expire */
+    for(const f of list){if(f.size>26214400){toast(f.name+" is over 25 MB, skipped",true);continue}
+      const safe=f.name.replace(/[^A-Za-z0-9._ -]/g,"_"),path="service/"+kind+"s/"+id+"/"+Date.now()+"-"+safe;
+      const r=await csStg("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
+      added.push({name:f.name,path,size:f.size,at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""})}
+    if(added.length){const all=[...(FILES[kind+id]||[]),...added];
+      const res=await svc(null,{kind,id,files:all,log:added.length+" file"+(added.length>1?"s":"")+" added: "+added.map(a=>a.name).join(", ")},"crm_cs_files");
+      FILES[kind+id]=res.files;toast(added.length+" uploaded");csRefresh(kind,id)}
+  }catch(e){fail(e)}finally{setBusy(-1)}}
+function csRefresh(kind,id){const box=document.querySelector(`.sv-files[data-kind="${kind}"][data-id="${id}"]`);if(box)drawFiles(box,kind,id,FILES[kind+id]||[])}
+CHG.csupload=el=>csUpload(el.dataset.kind,el.dataset.id,[...el.files]);
+ACT.csopen=async el=>{const w=window.open("","_blank");try{const r=await csStg("object/sign/crm-files/"+el.dataset.p.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});const j=await r.json();if(!j.signedURL)throw new Error(j.message||"Couldn't open the file");w.location.href=CFG.url+"/storage/v1"+j.signedURL}catch(e){if(w)w.close();fail(e)}};
+ACT.csdel=async el=>{const k=el.dataset.kind,id=el.dataset.id,list=[...(FILES[k+id]||[])],f=list[+el.dataset.i];if(!f)return;list.splice(+el.dataset.i,1);
+  try{const res=await svc(null,{kind:k,id,files:list,log:"File removed: "+f.name},"crm_cs_files");FILES[k+id]=res.files;csRefresh(k,id)}catch(e){fail(e)}};
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("[data-csdrop]"))e.preventDefault()});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-csdrop]");if(!z)return;e.preventDefault();const [k,id]=z.dataset.csdrop.split(":");csUpload(k,id,[...e.dataTransfer.files])});
+})();
