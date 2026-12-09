@@ -105,9 +105,9 @@ let st=null;document.addEventListener("input",e=>{if(e.target&&e.target.id==="xs
 const IB={d:null,only:false};
 function drawInbox(){const d=IB.d||{rows:[],unread:0},rows=d.rows.filter(r=>!IB.only||r.unread);
   const html=`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">Inbox · incoming messages</h2><span class="sp"></span><label class="chk sml"><input type="checkbox" data-chg="xibonly" ${IB.only?"checked":""}> Only unanswered</label><button class="btn" data-act="xibreadall">Mark all read</button><button class="btn" data-act="closemodal">Close</button></div>
-   <p class="mut sml">Texts and voicemails from customers in the last 30 days. Bold = not answered yet. Click one to open the lead and reply.</p>
+   <p class="mut sml">Texts and voicemails from customers in the last 30 days, from RingCentral and Smart Moving. Bold = not answered yet. Click one to open the lead and reply.</p>
    <div class="tw" style="max-height:64vh;overflow:auto"><table class="tight"><thead><tr><th>When</th><th>Customer</th><th>Message</th><th>Lead</th><th>Salesperson</th><th></th></tr></thead><tbody>`+
-   (rows.length?rows.map(r=>`<tr class="row" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" style="cursor:pointer;${r.unread?"font-weight:600":"opacity:.8"}"><td class="nw sml">${fd(r.at)}</td><td>${esc(r.name||"Unknown")}<div class="mut sml">${esc(fphone(r.phone))}</div></td><td>${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?" ("+r.secs+"s)":""}</span> `:""}${esc(r.text||"")}${r.n>1?` <span class="mut sml">(${r.n} messages)</span>`:""}</td><td class="nw">${r.quote?"#"+esc(r.quote):`<span class="mut sml">no lead</span>`}</td><td>${esc(r.rep||"")}</td><td class="nw sml">${r.answered?`<span class="mut">answered</span>`:r.unread?`<span style="color:#e0a02e">needs reply</span>`:`<span class="mut">read</span>`}</td></tr>`).join(""):`<tr><td colspan="6" class="mut">No messages.</td></tr>`)+`</tbody></table></div>`;
+   (rows.length?rows.map(r=>`<tr class="row" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" style="cursor:pointer;${r.unread?"font-weight:600":"opacity:.8"}"><td class="nw sml">${fd(r.at)}</td><td>${esc(r.name||"Unknown")}<div class="mut sml">${esc(fphone(r.phone))}</div></td><td>${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?" ("+r.secs+"s)":""}</span> `:""}${esc(r.text||"")}${r.n>1?` <span class="mut sml">(${r.n} messages)</span>`:""}</td><td class="nw">${r.quote?"#"+esc(r.quote):`<span class="mut sml">no lead</span>`}</td><td>${esc(r.rep||"")}<div class="mut sml">${esc(r.line||"")}</div></td><td class="nw sml">${r.answered?`<span class="mut">answered</span>`:r.unread?`<span style="color:#e0a02e">needs reply</span>`:`<span class="mut">read</span>`}</td></tr>`).join(""):`<tr><td colspan="6" class="mut">No messages.</td></tr>`)+`</tbody></table></div>`;
   const ex=document.getElementById("xib_wrap");if(ex){ex.innerHTML=html}else modal(`<div id="xib_wrap">${html}</div>`,true);badge(d.unread)}
 ACT.xinbox=async()=>{try{IB.d=await rpc("crm_inbox","list");drawInbox()}catch(e){fail(e)}};
 ACT.xibopen=async el=>{const id=el.dataset.id,ph=el.dataset.ph;try{IB.d=await rpc("crm_inbox","read",{phone:ph});badge(IB.d.unread)}catch(_){}
@@ -120,4 +120,24 @@ async function tick(){const top=document.getElementById("x_topbar");if(!top)retu
   if(!a){const old=top.querySelector('a[href="#tasks"]');if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
   if(Date.now()-last>(MODE==="mcp"?300000:60000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
 setInterval(tick,2000);
+})();
+
+/* ============ New lead form: suggest an existing customer while typing the name, phone or email (like Smart Moving) ============ */
+(function(){
+"use strict";
+if(typeof ACT==="undefined")return;
+const F={n_name:1,n_phone:1,n_email:1};let box=null,timer=null,seq=0,rows=[],cur=null;
+const STAT={lead:"Lead",opportunity:"Opportunity",booked:"Booked",completed:"Completed",closed:"Closed",lost:"Lost",cancelled:"Cancelled",bad_lead:"Bad lead"};
+const close=()=>{if(box){box.remove();box=null}};
+const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null&&v!=="")e.value=v};
+function show(inp){close();if(!rows.length)return;cur=inp;const r=inp.getBoundingClientRect();box=document.createElement("div");box.className="xaddr";
+  box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,420)+"px";
+  box.innerHTML=`<div style="cursor:default;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7">Existing customers · click to use</div>`+rows.map((o,i)=>`<div data-i="${i}"><b>${esc(o.customer_name||"(no name)")}</b> · ${esc(o.phone||"")}<small>${esc(o.email||"")} · #${esc(o.quote_number)} ${esc(STAT[o.status]||o.status||"")}${o.service_date?" · move "+esc(o.service_date):""} <a href="#" data-open="${esc(o.id)}" style="float:right">Open this lead</a></small></div>`).join("");
+  box.addEventListener("mousedown",e=>{e.preventDefault();const a=e.target.closest("[data-open]");if(a){close();closeModal();openOpp(a.dataset.open);return}
+    const d=e.target.closest("[data-i]");if(!d)return;const o=rows[+d.dataset.i];set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();toast("Customer filled in from #"+o.quote_number)});
+  document.body.appendChild(box)}
+async function look(inp){const v=inp.value.trim(),dg=v.replace(/\D/g,"");const ok=inp.id==="n_phone"?dg.length>=6:v.length>=3;if(!ok){close();return}const my=++seq;
+  try{const d=await api("opps",{view:"all",q:v,limit:8});if(my!==seq||document.activeElement!==inp)return;const seen=new Set();rows=(d.rows||[]).filter(o=>{const k=(o.customer_name||"").toLowerCase()+"|"+String(o.phone||"").replace(/\D/g,"").slice(-10);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);show(inp)}catch(_){}}
+document.addEventListener("input",e=>{const t=e.target;if(!t||!F[t.id])return;clearTimeout(timer);timer=setTimeout(()=>look(t),MODE==="mcp"?700:350)});
+document.addEventListener("focusout",e=>{if(e.target&&F[e.target.id])setTimeout(close,180)});
 })();
