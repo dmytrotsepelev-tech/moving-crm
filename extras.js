@@ -88,9 +88,11 @@ const STAT={lead:"Lead",opportunity:"Opportunity",booked:"Booked",completed:"Com
 /* ---- search ---- */
 const SR={q:"",rows:[],total:0,seq:0};
 async function runSearch(q){SR.q=q;const my=++SR.seq;let d={rows:[],total:0};
-  if(q){d=await api("opps",{view:"all",q,limit:50});
+  const dg=q.replace(/\D/g,"");let jobq=null;
+  if(q&&/^[\d\s-]+$/.test(q)&&/[-\s]/.test(q)&&dg.length>=5&&dg.length<=7){for(const c of [dg.slice(0,5),dg.slice(0,4)]){const t=await api("opps",{view:"all",q:c,limit:50});if((t.rows||[]).some(o=>String(o.quote_number)===c)){d=t;jobq=c;break}}}
+  if(q&&!jobq){d=await api("opps",{view:"all",q,limit:50});
     if(!d.total&&/\s/.test(q)){const w=q.split(/\s+/).sort((a,b)=>b.length-a.length)[0];if(w&&w.length>2)d=await api("opps",{view:"all",q:w,limit:50})}}
-  if(my!==SR.seq)return;const rows=(d.rows||[]).slice();rows.sort((a,b)=>(String(b.quote_number)===q)-(String(a.quote_number)===q));SR.rows=rows;SR.total=d.total||0;drawSearch()}
+  if(my!==SR.seq)return;const rows=(d.rows||[]).slice();const qq=jobq||q;rows.sort((a,b)=>(String(b.quote_number)===qq)-(String(a.quote_number)===qq));SR.rows=rows;SR.total=d.total||0;drawSearch()}
 function drawSearch(){
   const body=SR.rows.length?`<div class="tw" style="max-height:62vh;overflow:auto"><table class="tight"><thead><tr><th>Quote #</th><th>Customer</th><th>Phone</th><th>Email</th><th>Status</th><th>Move date</th><th>Salesperson</th></tr></thead><tbody>`+
     SR.rows.map(o=>`<tr class="row" data-act="xsropen" data-id="${esc(o.id)}" style="cursor:pointer"><td><b>${esc(o.quote_number)}</b></td><td>${esc(o.customer_name||"")}</td><td class="nw">${esc(fphone(o.phone))}</td><td>${esc(o.email||"")}</td><td>${esc(STAT[o.status]||o.status||"")}</td><td class="nw">${esc(o.service_date||"")}</td><td>${esc(o.sales_rep||"")}</td></tr>`).join("")+`</tbody></table></div>${SR.total>SR.rows.length?`<p class="mut sml">Showing the first ${SR.rows.length} of ${SR.total}. Type more to narrow it down.</p>`:""}`
@@ -118,7 +120,7 @@ function badge(n){const a=document.getElementById("x_inbox");if(!a)return;let b=
 let last=0,cnt=null;
 async function tick(){const top=document.getElementById("x_topbar");if(!top)return;let a=document.getElementById("x_inbox");
   if(!a){const old=top.querySelector('a[href="#tasks"]');if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
-  if(Date.now()-last>(MODE==="mcp"?300000:60000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
+  if(Date.now()-last>(MODE==="mcp"?600000:180000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
 setInterval(tick,2000);
 })();
 
