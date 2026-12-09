@@ -176,6 +176,7 @@ VIEWS.settings=async()=>{
   const it=FIND(cur),oldKey=cur==="tariff_edit"?"tariff":it&&it[2].startsWith("old:")?it[2].slice(4):(!it?cur:null);
   if(oldKey){ST.set=oldKey;await OLD();ST.set=cur;const m=document.querySelector("#view .setm .vlist");if(m)m.outerHTML=menu;
     if(it&&it[3]){const host=document.querySelector("#view .setm > .card:last-child");if(host){const extra=cur==="inventory"?`<p class="mut sml" style="margin-top:10px">All 412 Smart Moving items are loaded with the same short codes, cubic feet and pounds. You can add, change or remove any line.</p>`:"";host.insertAdjacentHTML("beforeend",extra+await smBlock(it[3]))}}
+    if(it&&it[3]){try{const host=document.querySelector("#view .setm > .card:last-child");let recs=SET["x_tbl_"+cur]||recsFrom((await smRef(it[3])).deep);if(host&&recs.length&&ST.set===cur&&!host.querySelector(".xt")){const h2=host.querySelector("h2");const html=`<p class="mut sml">Click a row to open its settings, the same way as in Smart Moving.</p>`+TBL(cur,recs)+`<h3 style="margin:22px 0 4px">List the CRM uses on leads and estimates</h3>`;h2?h2.insertAdjacentHTML("afterend",html):host.insertAdjacentHTML("afterbegin",html)}}catch(_){}}
     {const host=document.querySelector("#view .setm > .card:last-child");if(host&&!host.querySelector("#x_extra"))host.insertAdjacentHTML("beforeend",EXTRA(cur))}
     return}
   $("#view").innerHTML=ph("Settings","Settings",adm?"":'<span class="mut">Only an admin can save changes.</span>')+`<div class="setm">${menu}<div class="card"><p class="mut">Loading…</p></div></div>`;
