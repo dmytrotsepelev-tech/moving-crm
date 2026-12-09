@@ -143,3 +143,28 @@ async function look(inp){const v=inp.value.trim(),dg=v.replace(/\D/g,"");const o
 document.addEventListener("input",e=>{const t=e.target;if(!t||!F[t.id])return;clearTimeout(timer);timer=setTimeout(()=>look(t),MODE==="mcp"?700:350)});
 document.addEventListener("focusout",e=>{if(e.target&&F[e.target.id])setTimeout(close,180)});
 })();
+
+/* ============ Password reset that does not depend on the Supabase redirect: our own emailed one-time link ============ */
+(function(){
+"use strict";
+const URL_="https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/crm_pw_reset",KEY="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji";
+const e_=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function call(action,p){const r=await fetch(URL_,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({action,p})});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Could not reach the CRM. Try again.");return j}
+document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("#l_forgot");if(!a)return;e.preventDefault();e.stopImmediatePropagation();
+  const email=((document.getElementById("l_email")||{}).value||"").trim(),box=document.getElementById("l_fmsg");if(!box)return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){box.innerHTML='<div class="banner bad" style="margin-top:8px">Type your email above first, then press “Forgot password?”.</div>';return}
+  box.innerHTML='<div class="banner" style="margin-top:8px">Sending…</div>';
+  try{await call("request",{email});box.innerHTML='<div class="banner ok" style="margin-top:8px">If <b>'+e_(email)+'</b> is on the CRM user list, a reset link is on its way from info@elitefurnituremoving.com. Open it and choose a new password. Check spam too.</div>'}
+  catch(err){box.innerHTML='<div class="banner bad" style="margin-top:8px">'+e_(err.message)+'</div>'}},true);
+const m=/[?&]pwreset=([0-9a-f-]{36})/i.exec(location.search);
+if(m){const tok=m[1];const ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#11161c;color:#eef2f6;display:flex;align-items:center;justify-content:center;font:16px system-ui,Arial,sans-serif;padding:16px";
+  ov.innerHTML='<form id="xpw_f" style="background:#1a222b;border:1px solid #2b3642;border-radius:12px;padding:24px;max-width:420px;width:100%"><h2 style="margin:0 0 6px">Choose a new password</h2><p style="margin:0 0 14px;color:#9aa7b4;font-size:14px">Elite Furniture Moving CRM. At least 10 characters.</p><input id="xpw_a" type="password" autocomplete="new-password" placeholder="New password" style="width:100%;padding:12px;margin-bottom:10px;border-radius:8px;border:1px solid #2b3642;background:#0f141a;color:#eef2f6;font-size:16px"><input id="xpw_b" type="password" autocomplete="new-password" placeholder="Type it again" style="width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #2b3642;background:#0f141a;color:#eef2f6;font-size:16px"><div id="xpw_m" style="margin-bottom:10px;font-size:14px"></div><button type="submit" style="width:100%;padding:13px;border:0;border-radius:8px;background:#2fa35a;color:#fff;font-weight:700;font-size:16px;cursor:pointer">Save password</button></form>';
+  const add=()=>{document.body.appendChild(ov);const f=document.getElementById("xpw_f"),msg=document.getElementById("xpw_m");
+    f.addEventListener("submit",async ev=>{ev.preventDefault();const a=document.getElementById("xpw_a").value,b=document.getElementById("xpw_b").value;
+      if(a.length<10){msg.style.color="#ffb4a8";msg.textContent="The password needs at least 10 characters.";return}
+      if(a!==b){msg.style.color="#ffb4a8";msg.textContent="The two passwords are not the same.";return}
+      msg.style.color="#9aa7b4";msg.textContent="Saving…";
+      try{const r=await call("set",{token:tok,password:a});f.innerHTML='<h2 style="margin:0 0 8px">Password changed</h2><p style="color:#9df0bb">You can now sign in as '+e_(r.email||"")+' with the new password.</p><a href="'+location.pathname+'" style="display:block;text-align:center;padding:13px;border-radius:8px;background:#2fa35a;color:#fff;font-weight:700;text-decoration:none">Go to sign in</a>'}
+      catch(err){msg.style.color="#ffb4a8";msg.textContent=err.message}})};
+  if(document.body)add();else document.addEventListener("DOMContentLoaded",add)}
+})();
