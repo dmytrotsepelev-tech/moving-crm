@@ -41,8 +41,11 @@ css.textContent=`
 .sx-steps{display:flex;margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
 .sx-steps div{flex:1;text-align:center;padding:7px 4px;font-size:12.5px;font-weight:600;color:var(--muted);border-right:1px solid var(--line);position:relative}
 .sx-steps div:last-child{border-right:0}
-.sx-steps div.done{background:var(--accent-soft);color:var(--link)}
-.sx-steps div.cur{background:var(--accent);color:var(--accent-ink)}
+.sx-steps div.done{background:var(--panel2);color:var(--muted)}
+.sx-steps div.done::before{content:"✓ "}
+.sx-steps div.cur{color:#fff;font-weight:700;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.sx-steps div.cur.s-new{background:#6b7280}.sx-steps div.cur.s-lead{background:#d97706}.sx-steps div.cur.s-opportunity{background:#2563eb}
+.sx-steps div.cur.s-booked{background:#16a34a}.sx-steps div.cur.s-completed{background:#0f766e}.sx-steps div.cur.s-closed{background:#374151}
 .sx-steps div.lost{background:var(--bad);color:#fff}
 .sx-leg{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);align-items:start}
 .sx-leg:last-child{border-bottom:0}
@@ -238,7 +241,7 @@ function progress(o){
   const lostish=["lost","cancelled","bad_lead"].includes(o.status);
   let cur=o.status==="lead"&&(!o.lead_status||/new lead/i.test(o.lead_status))&&daysSince(o.created_at)<1?"new":o.status;
   const idx=steps.findIndex(s=>s[0]===cur);
-  return `<div class="sx-steps" aria-label="Progress">${steps.map((s,i)=>`<div class="${lostish?"":i<idx?"done":i===idx?"cur":""}">${s[1]}</div>`).join("")}${lostish?`<div class="lost">${esc(STAT[o.status]||o.status)}</div>`:""}</div>`;
+  return `<div class="sx-steps" aria-label="Progress">${steps.map((s,i)=>`<div class="${lostish?"":i<idx?"done":i===idx?"cur s-"+s[0]:""}">${s[1]}</div>`).join("")}${lostish?`<div class="lost">${esc(STAT[o.status]||o.status)}</div>`:""}</div>`;
 }
 window.oppHead=function(){
   const o=P.opp,nt=nextTask(),xd=XD();
@@ -472,7 +475,7 @@ ACT.sxaddpay=()=>{const el=$("#p_amount");if(el){el.scrollIntoView({behavior:"sm
 function sxEstimate(){
   origTabEstimate();
   const ob=$("#obody"); if(!ob) return;
-  const T=SET.tariff||{}, m=EST.method, tname=m==="guaranteed"?(T.name||"Guaranteed price"):m==="hourly"?"Hourly":"Flat price";
+  const T=SET.tariff||{}, m=EST.method, tname=m==="guaranteed"?(T.name||"Guaranteed price"):m==="hourly"?"Hourly":EST.ld==="shared"?"Shared truck":EST.ld==="dedicated"?"Dedicated truck":EST.ld==="mile"?"$5 per mile":"Flat price";
   const head=$(".ph h2",ob); if(head) head.insertAdjacentHTML("afterend",`<span class="chip" title="The tariff decides how this job is priced">${esc(tname)}</span><span class="chip gray">${esc(P.opp.move_type||"Local")}</span>`);
   const stacks=$$(".two > .stack",ob);
   if(stacks[1]){
@@ -528,10 +531,22 @@ function invTable(){const rooms=(EST.rooms||[]).filter(r=>(r.items||[]).length);
 function openDocWindow(title,inner){const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to open documents",true);w.document.write(docPage(title,inner));w.document.close()}
 function smDocs(){return Array.isArray(SET.docs)?SET.docs:[]}
 const EXTRA_DOCS=[["estimate","Estimate"],["invoice","Invoice"],["inventory","Descriptive Inventory"],["survey","Customer Survey"],["premove","Pre-Move Checklist"],["claim","Post-Move Claim Form"]];
+async function smDocPdf(doc){
+  const w=window.open("","_blank"); if(!w) return toast("Allow pop-ups for this page to open documents",true);
+  w.document.write("<p style='font:15px Arial;padding:30px'>Creating the document…</p>");
+  try{await saveEstimate(true); const d=await api("portal_preview",{id:P.opp.id}), box=document.createElement("div");
+    renderPortal(box,d,doc.stage==="job"?{inPerson:true,doc,sign:async()=>{}}:{inPerson:true,sign:async()=>{}});
+    box.querySelectorAll("button,canvas,[data-act]").forEach(x=>x.remove());
+    const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
+    w.document.open();w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(doc.title)} #${P.opp.quote_number}</title><style>${css}
+      html,body{background:#fff!important;color:#111!important}body{margin:18px 24px;max-width:900px}.doc,.card{box-shadow:none!important;background:#fff!important;color:#111!important;border-color:#bbb!important}
+      @media print{.np{display:none}}</style></head><body class="light"><div class="np" style="background:#fffbe6;border:1px solid #e0c200;padding:8px;margin-bottom:14px;font:13px Arial">To save as PDF: press <b>Ctrl+P</b> and choose <b>Save as PDF</b>. <button onclick="print()">Print / Save PDF</button></div>${box.innerHTML}</body></html>`);w.document.close()}
+  catch(e){try{w.close()}catch(_){}fail(e)}
+}
 ACT.sxdoc=el=>{
   const k=el.dataset.k, o=P.opp, paid=num(o.payments_total), bal=Math.max(0,CALC.total-paid);
   const sm=smDocs().find(d=>d.id===k);
-  if(sm){const ctx=docContext(oppFull(),SET,portalLink()||"");return openDocWindow(sm.title,`<div style="margin-top:12px">${renderDoc(sm.body,ctx,"pdf",false)}</div><div class="sig"><div>Customer signature</div><div>Date</div></div>`)}
+  if(sm) return smDocPdf(sm);
   if(k==="estimate") return openDocWindow("Moving Estimate",`<h2>Charges</h2>${chargesTable()}<p>Deposit to reserve the date: <b>${money(CALC.deposit)}</b></p><h2>Inventory</h2>${invTable()}<div class="sig"><div>Customer signature</div><div>Date</div></div>`);
   if(k==="invoice") return openDocWindow("Invoice",`<h2>Charges</h2>${chargesTable()}<h2>Payments</h2><table><thead><tr><th>Date</th><th>Type</th><th>Method</th><th class="r">Amount</th></tr></thead><tbody>${P.payments.map(p=>`<tr><td>${sdate(p.paid_at)}</td><td>${esc(p.kind)}</td><td>${esc(p.method||"")}</td><td class="r">${money(p.amount)}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No payments yet</td></tr>'}</tbody></table><p style="font-size:15px">Balance due: <b>${money(bal)}</b></p>`);
   if(k==="inventory") return openDocWindow("Descriptive Inventory",`<h2>Items</h2>${invTable()}<p class="mut">Condition codes: BR broken · CH chipped · D dented · F faded · G gouged · M marred · R rubbed · SC scratched · SO soiled · T torn · W badly worn.</p><div class="sig"><div>Customer (origin)</div><div>Crew lead (origin)</div></div><div class="sig"><div>Customer (delivery)</div><div>Crew lead (delivery)</div></div>`);
@@ -563,7 +578,7 @@ sxEstimate=function(){
   const bk=$('.ph [data-act="book"]',ob)||null, ph=$(".ph",ob);
   if(bk) bk.remove(); else if(ph){const b=$(".ph .bdg",ob); if(b) b.remove()}
   if(ph) ph.insertAdjacentHTML("beforeend",bookMenu());
-  const st=$$(".two > .stack",ob); if(st[1]) st[1].insertAdjacentHTML("afterbegin",docsListCard());
+  ldCard(ob);
   $$(".card h3",ob).forEach(h=>{if(/Stops\s*&\s*route/i.test(h.textContent))h.textContent="Access: stairs, elevator, long walk"});
 };
 
@@ -634,24 +649,38 @@ window.payCard=function(){const adm=BOOT.me.role==="admin";
 const PAYOPT=[["Credit Card","mail"],["Debit Card","mail"],["Cash","dollar"],["Zelle","dollar"],["Check","doc"]];
 function panel(html){let d=$("#sxpanel");if(!d){d=document.createElement("div");d.id="sxpanel";document.body.appendChild(d)}
   d.innerHTML=`<div data-act="sxpanelclose" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60"></div><div style="position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);z-index:61;display:flex;flex-direction:column;box-shadow:-4px 0 18px rgba(0,0,0,.25)"><div style="background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-weight:700;font-size:16px;display:flex"><span>Customer Payments</span><span class="sp"></span><a href="#" data-act="sxpanelclose" style="color:inherit;font-size:20px;line-height:1">×</a></div>${html}</div>`}
-ACT.sxpanelclose=(el,e)=>{if(e&&e.target.closest("[data-act]")!==el)return;const d=$("#sxpanel");if(d)d.remove();if(P&&(location.hash||"").slice(1)==="opp")api("opp",{id:P.opp.id}).then(b=>{setBundle(b);renderOpp()}).catch(()=>{})};
-ACT.sxpay=()=>panel(`<div style="padding:14px 16px;overflow:auto"><div class="sml mut" style="letter-spacing:.06em;font-weight:700;margin-bottom:8px">PAYMENT OPTIONS</div>
-  ${PAYOPT.map(o=>`<div class="line" data-act="sxpayform" data-m="${o[0]}" style="cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:8px"><span>${ic(o[1])} &nbsp;${o[0]}</span><span>→</span></div>`).join("")}</div>`);
+ACT.sxpanelclose=(el,e)=>{if(e&&e.target.closest("[data-act]")!==el)return;if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}const d=$("#sxpanel");if(d)d.remove();if(P&&(location.hash||"").slice(1)==="opp")api("opp",{id:P.opp.id}).then(b=>{setBundle(b);renderOpp()}).catch(()=>{})};
+ACT.sxpay=()=>{if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}loadStripe().catch(()=>{});panel(`<div style="padding:14px 16px;overflow:auto"><div class="sml mut" style="letter-spacing:.06em;font-weight:700;margin-bottom:8px">PAYMENT OPTIONS</div>
+  ${PAYOPT.map(o=>`<div class="line" data-act="sxpayform" data-m="${o[0]}" style="cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:8px"><span>${ic(o[1])} &nbsp;${o[0]}</span><span>→</span></div>`).join("")}</div>`)};
 ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),cat=paid?"payment":"deposit";
   panel(`<div style="padding:16px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start"><div><b>${esc(m)}</b></div>
    <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>Est. Balance Due</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
    <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}"></label>
    <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
-   ${card?`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the 5% card fee (not for deposits)</label><div class="banner" style="margin:0">“Charge card” opens Stripe's secure card page for this amount. The customer types the card there (or you do, with them on the phone), and the payment records itself here about a minute later. You can also copy the link and text it. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
+   ${card?`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the 5% card fee (not for deposits)</label><div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaysave" data-m="${esc(m)}">Record only</button><button class="btn pri" data-act="sxpaycard">Charge card</button>`:`<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button>`}</div>`)};
 CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:"";const f=$("#pp_fee");if(f)f.checked=el.value==="payment"};
+function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
+let sxCo=null;
 ACT.sxpaycard=async el=>{const amt=num($("#pp_amt").value),kind=$("#pp_kind").value,fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
   if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("Refunds are done in Stripe, then recorded here with “Record only”",true);
-  const w=window.open("","stripe_pay","width=520,height=760");el.disabled=true;el.textContent="Opening…";
-  try{const d=await sapi("stripe_charge",{id:P.opp.id,amount:amt,kind,fee_pct:fee});if(w&&!w.closed)w.location.href=d.url;
-    panel(`<div style="padding:16px;display:grid;gap:12px;align-content:start"><b>Card page is open</b><p class="sml" style="margin:0">${money(amt)}${fee?" + "+money(r2(amt*fee/100))+" card fee":""}. Once it's paid, it shows under Payments within about a minute. The link works for 24 hours.</p><label>Payment link<input id="pp_url" readonly value="${esc(d.url)}"></label>
-     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="copyfrom" data-src="pp_url">Copy link</button><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Open again</a><button class="btn pri" data-act="sxpanelclose">Done</button></div></div>`)}
-  catch(e){if(w)w.close();el.disabled=false;el.textContent="Charge card";fail(e)}};
+  const tot=money(r2(amt*(1+fee/100)));
+  panel(`<div style="padding:14px 16px;overflow:auto;flex:1"><b>Card payment · ${tot}</b>${fee?`<div class="sml mut">${money(amt)} + ${money(r2(amt*fee/100))} card fee</div>`:""}<div id="sx_co" style="margin-top:10px;min-height:260px"><p class="mut">Loading the secure card form…</p></div></div>
+   <div style="padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button><button class="btn sm" data-act="sxpaylink" data-a="${amt}" data-k="${kind}" data-f="${fee}">Text a payment link instead</button></div>`);
+  try{const [d]=await Promise.all([sapi("stripe_charge",{id:P.opp.id,amount:amt,kind,fee_pct:fee,embed:true}),loadStripe()]);
+    if(!$("#sx_co"))return; if(sxCo){try{sxCo.destroy()}catch(_){}}
+    sxCo=await window.Stripe(d.pk).initEmbeddedCheckout({fetchClientSecret:async()=>d.secret,onComplete:async()=>{try{sxCo.destroy()}catch(_){}sxCo=null;
+      const box=$("#sx_co");if(box)box.innerHTML=`<div class="banner ok">Payment received: ${tot}. Recording it on the job…</div>`;
+      try{await api("stripe_sync")}catch(_){}
+      try{setBundle(await api("opp",{id:P.opp.id}))}catch(_){}
+      const d2=$("#sxpanel");if(d2)d2.remove();renderOpp();toast("Card payment recorded")}});
+    $("#sx_co").innerHTML="";sxCo.mount("#sx_co")}
+  catch(e){const box=$("#sx_co");if(box)box.innerHTML=`<div class="banner bad">${esc(e.message||String(e))}</div>`}};
+ACT.sxpaylink=async el=>{el.disabled=true;el.textContent="Making the link…";if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}
+  try{const d=await sapi("stripe_charge",{id:P.opp.id,amount:num(el.dataset.a),kind:el.dataset.k,fee_pct:num(el.dataset.f)});
+    panel(`<div style="padding:16px;display:grid;gap:12px;align-content:start"><b>Payment link</b><p class="sml" style="margin:0">Send this to the customer. Once it's paid, it shows under Payments within about a minute. The link works for 24 hours.</p><label>Link<input id="pp_url" readonly value="${esc(d.url)}" onfocus="this.select()"></label>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="copyfrom" data-src="pp_url">Copy link</button><button class="btn pri" data-act="sxpanelclose">Done</button></div></div>`)}
+  catch(e){el.disabled=false;el.textContent="Text a payment link instead";fail(e)}};
 ACT.sxpaysave=async el=>{let amt=num($("#pp_amt").value);const kind=$("#pp_kind").value;if(!amt)return toast("Enter the amount",true);if(kind==="refund"&&amt>0)amt=-amt;el.disabled=true;
   try{setBundle(await api("payment_add",{opp_id:P.opp.id,amount:amt,kind,method:el.dataset.m,paid_at:$("#pp_date").value,note:$("#pp_note").value}));const d=$("#sxpanel");if(d)d.remove();renderOpp();toast("Payment recorded")}catch(e){el.disabled=false;fail(e)}};
 ACT.sxaddcard=ACT.sxtakepay=ACT.sxaddpay=ACT.sxpay;
@@ -772,6 +801,39 @@ CHG.mlf=el=>{ML[el.dataset.f]=el.value.trim();ML.off=0;route()};
 CHG.mlone=el=>{el.checked?ML.sel.add(el.dataset.id):ML.sel.delete(el.dataset.id);mlBar()};
 CHG.mlall=el=>{$$('input[data-chg="mlone"]').forEach(c=>{c.checked=el.checked;el.checked?ML.sel.add(c.dataset.id):ML.sel.delete(c.dataset.id)});mlBar()};
 document.addEventListener("click",e=>{if(e.target.matches&&e.target.matches('input[type=checkbox][data-chg="mlone"]'))e.stopPropagation()},true);
+
+/* ---- one Documents card: Smart Moving documents (sign, link, PDF) plus the extra forms ---- */
+window.docsCard=function(){
+  const all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
+  const row=x=>{const job=x.stage==="job",s=job?sigs.filter(g=>g.doc_id===x.id):[];
+    const cur=job?(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
+    const st=cur?["g","Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
+    const by=job?(s[0]?esc(s[0].signed_name)+" · "+fts(s[0].signed_at):""):(o.signed_at?esc(o.signed_name||"")+" · "+fts(o.signed_at):"");
+    return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}">${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
+     <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}">Create document</button>
+      ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
+          :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};
+  return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3></div>${all.map(row).join("")}
+   ${EXTRA_DOCS.filter(d=>d[0]!=="estimate").map(d=>`<div class="line"><span>${d[1]}</span><button class="btn sm" data-act="sxdoc" data-k="${d[0]}">Create document</button></div>`).join("")}</div>`;
+};
+
+/* ---- Long-distance (interstate / intrastate) jobs: truck tariff, never the guaranteed per-cu-ft price ---- */
+const isLD=o=>/inter|intra|long/i.test(o.move_type||"");
+const LDT=[["shared","Shared truck",1750,"half truck, under about 750 cu ft, 3-day pick-up and delivery windows"],["dedicated","Dedicated truck",2750,"full truck, pick-up one day and delivery the next"]];
+function ldCard(ob){
+  const o=P.opp; if(!isLD(o)) return;
+  const sel=$('select[data-f="method"]',ob); if(sel){const g=sel.querySelector('option[value="guaranteed"]');if(g&&EST.method!=="guaranteed")g.remove()}
+  const od=num(EST.od_miles), far=od>500, cur=EST.ld||"";
+  const html=`<div class="card" style="border-left:4px solid var(--info)"><div class="ch"><h3>${ic("truck")} ${esc(o.move_type)} tariff</h3><span class="sp"></span>${cur&&EST.method==="flat"?`<span class="chip">${esc(cur==="mile"?"$5 per mile":(LDT.find(t=>t[0]===cur)||[])[1]||"")} · ${money(EST.flat)}</span>`:""}</div>
+   ${EST.method==="guaranteed"||!EST.method?`<div class="banner warn" style="margin:0 0 10px">This is ${/^i/i.test(o.move_type)?"an":"a"} ${esc(String(o.move_type).toLowerCase())} job, so the guaranteed per-cu-ft price doesn't apply. Pick the truck below.</div>`:""}
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${LDT.map(t=>`<button class="btn ${cur===t[0]&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="${t[0]}" title="${esc(t[3])}">${t[1]} · ${money0(t[2])}</button>`).join("")}
+    <button class="btn ${cur==="mile"&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="mile" title="Farther than the Bay Area (over about 500 miles): dedicated truck at $5 per mile">Over 500 miles · $5 per mile${od?" × "+od+" mi = "+money0(od*5):""}</button></div>
+   <p class="mut sml" style="margin:8px 0 0">Shared truck: ${LDT[0][3]}. Dedicated truck: ${LDT[1][3]}.${far?" This trip is over 500 miles, so use $5 per mile.":""} You can still change the price in “Flat price”.</p></div>`;
+  const cards=$("#es_cards",ob); if(cards) cards.insertAdjacentHTML("afterend",html);
+}
+ACT.sxld=async el=>{const t=el.dataset.t,od=num(EST.od_miles);let amt;
+  if(t==="mile"){if(!od)return toast("Calculate the miles first (Stops, Calculate miles)",true);amt=od*5}else amt=LDT.find(x=>x[0]===t)[2];
+  EST.method="flat";EST.flat=amt;EST.ld=t;try{await saveEstimate(true);CALC=calcEstimate(EST,P.opp);renderOpp();toast("Price set to "+money0(amt))}catch(e){fail(e)}};
 
 /* =====================================================================
    FORGOT PASSWORD on the sign-in page
