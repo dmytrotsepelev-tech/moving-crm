@@ -5,7 +5,7 @@
 if(typeof NAV==="undefined"||typeof VIEWS==="undefined")return;
 if(!NAV.some(n=>n[0]==="service")){const i=NAV.findIndex(n=>n[0]==="dispatch");NAV.splice(i<0?NAV.length-1:i+1,0,["service","Customer Service","flag"]);}
 
-const SV={rmonth:"cur",rq:"",tab:"tickets",view:"active",q:"",type:"",status:"",emp:"",sort:"activity",t:null,users:[]};
+const SV={rvpf:"",rvst:"",rvrp:"",rvq:"",rvsel:{},tab:"tickets",view:"active",q:"",type:"",status:"",emp:"",sort:"activity",t:null,users:[]};
 ST.svc=SV;
 const TYPES=["Claim","Review","Other","Billing","Bad Review"];
 const STATUSES=["Not Started","In Progress","Waiting on Customer","Completed"];
@@ -60,12 +60,13 @@ const prB=p=>`<span class="sv-pr ${esc(String(p||"Not Set").split(" ")[0])}">${e
 const dt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"}):"--";
 const dtt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"})+" @ "+new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"--";
 const stars=n=>`<span class="sv-stars" title="${n} of 5">${"★".repeat(n||0)}${"☆".repeat(5-(n||0))}</span>`;
-const tabs=()=>subtabs("svtab",SV.tab,[["tickets","Tickets"],["ratings","Ratings"],["claims","Claims"]]);
+const tabs=()=>subtabs("svtab",SV.tab,[["tickets","Tickets"],["ratings","Ratings"],["claims","Claims"],["reviews","Reviews & Marketing"]]);
 const head=(title)=>ph("Customer Service",title,`<button class="btn pri" data-act="svnew">${ic("plus")}New Ticket</button>`);
 
 VIEWS.service=async()=>{await reboot();
   if(SV.tab==="ratings")return renderRatings();
   if(SV.tab==="claims")return renderClaims();
+  if(SV.tab==="reviews")return renderReviews();
   return renderTickets();
 };
 
@@ -247,6 +248,78 @@ CHG.svrq=el=>{SV.rq=el.value;clearTimeout(CHG.svrq.t);CHG.svrq.t=setTimeout(rout
 ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el.dataset.crew};if(el.dataset.rid)p.id=el.dataset.rid;
   try{await svc("rating_save",p);toast("Rated "+el.dataset.n+" star"+(el.dataset.n>1?"s":""));route()}catch(e){fail(e)}};
 
+
+/* ---------- Reviews & Marketing (like Smart Moving's Smart Reputation): every Google and Yelp review, who needs a reply,
+   movers named in reviews, recent customers to ask for a review, and the Mailchimp audience ---------- */
+const REVIEW_URL="https://g.page/r/CfHBZLkNrD3OEBM/review", YELP_URL="https://www.yelp.com/biz/elite-furniture-moving-san-diego-3";
+const reviewMsg=name=>{const first=String(name||"").trim().split(/\s+/)[0]||"there";return `Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${YELP_URL}\n${REVIEW_URL}`};
+const pfName=p=>({google:"Google",yelp:"Yelp"}[p]||p);
+async function renderReviews(){
+  const d=await svc("",{platform:SV.rvpf,stars:SV.rvst,reply:SV.rvrp,q:SV.rvq,limit:150},"crm_reviews"); const T=d.totals||{}, M=d.mailchimp||{};
+  SV.rvdata=d;
+  const card=(l,v,sub,col)=>`<div class="card stat"><span class="l">${l}</span><b${col?` style="color:${col}"`:""}>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
+  const avgCol=a=>a==null?"":(a>=4.5?"var(--accent)":a>=4?"inherit":"var(--bad)");
+  const mo=d.months||[], mx=Math.max(1,...mo.map(x=>x.n));
+  const ask=(d.ask||[]).filter(a=>!a.reviewed);
+  $("#view").innerHTML=head("Reviews & Marketing")+tabs()+`
+  <div class="cards">
+    ${card("All reviews",T.n||0,`${T.avg||"—"} ★ average`)}
+    ${card("Google",(T.google_avg||"—")+" ★",`${T.google_n||0} reviews`,avgCol(T.google_avg))}
+    ${card("Yelp",(T.yelp_avg||"—")+" ★",`${T.yelp_n||0} reviews`,avgCol(T.yelp_avg))}
+    ${card("Last 90 days",(T.d90_avg||"—")+" ★",`${T.d90_n||0} reviews · ${T.low90||0} at 3★ or less`,avgCol(T.d90_avg))}
+    ${card("Waiting for our reply",T.no_reply||0,"reviews with no owner reply",T.no_reply?"var(--bad)":"")}
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-bottom:14px">
+    <div class="card"><h3>By location</h3><table class="tight"><thead><tr><th>Site</th><th>Location</th><th class="r">Reviews</th><th class="r">Average</th><th class="r">3★ or less</th><th class="r">No reply</th><th>Last review</th></tr></thead><tbody>
+      ${(d.locations||[]).map(x=>`<tr><td>${esc(pfName(x.platform))}</td><td class="clip">${esc(x.location_name||"")}</td><td class="r">${x.n}</td><td class="r" style="color:${avgCol(x.avg)}">${x.avg}</td><td class="r">${x.low}</td><td class="r" style="${x.no_reply?"color:var(--bad);font-weight:600":""}">${x.no_reply}</td><td>${dt(x.last)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><h3>Reviews per month <span class="mut sml" style="font-weight:400">(last 12 months, average stars on hover)</span></h3>${mo.length?`<div class="sv-bars">${mo.map(x=>`<div style="height:${Math.round(x.n/mx*100)}%;${x.avg<4?"background:var(--bad)":""}" title="${esc(x.m)}: ${x.n} reviews, ${x.avg}★ (Google ${x.g}, Yelp ${x.y})"><span>${esc(String(x.m).slice(5))}</span></div>`).join("")}</div><div style="height:18px"></div><p class="mut sml">Red bars = months averaging under 4 stars.</p>`:'<p class="mut sml">No reviews in the last 12 months.</p>'}</div>
+  </div>
+  <div class="card" style="margin-bottom:14px"><div class="ch"><h3 style="margin:0">Ask for a review <span class="mut sml" style="font-weight:400">· completed jobs in the last 45 days with no review yet</span></h3><span class="sp"></span>
+      <button class="btn sm" data-act="rvall">Select all not asked</button><button class="btn pri sm" data-act="rvsend">${ic("sms")}Text selected (${Object.keys(SV.rvsel).length})</button></div>
+    <div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th></th><th>Job #</th><th>Customer</th><th>Move date</th><th>Crew</th><th>Asked</th><th>Open ticket</th></tr></thead><tbody>
+    ${ask.map(a=>{const rq=a.review_request;return `<tr><td><input type="checkbox" data-chg="rvpick" data-id="${a.id}" ${SV.rvsel[a.id]?"checked":""} ${a.phone?"":"disabled title='No phone number'"} aria-label="Select ${esc(a.customer_name||"")}"></td>
+      <td><a href="#" data-act="svjob" data-id="${a.id}">${esc(a.quote_number)}</a></td><td class="clip">${esc(a.customer_name||"")}${a.phone?"":' <span class="mut sml">(no phone)</span>'}</td><td>${sdate(a.service_date)}</td><td class="clip" title="${esc(a.crew_names||"")}">${esc(a.crew_names||"—")}</td>
+      <td>${rq&&rq.at?`<span class="mut sml">${dt(rq.at)}${rq.by?" · "+esc(rq.by):""}</span>`:'<span style="color:var(--orange)">Not yet</span>'}</td><td>${a.open_ticket?'<span style="color:var(--bad)" title="Fix the complaint before asking for a review">Yes - fix first</span>':"—"}</td></tr>`}).join("")||'<tr><td colspan="7" class="mut">Every recent customer has a review or nothing was completed in the last 45 days.</td></tr>'}
+    </tbody></table></div>
+    <p class="mut sml" style="margin-top:6px">${(d.ask||[]).length-ask.length} of ${(d.ask||[]).length} recent jobs already have a review. Texts go from (619) 731-0745 with Smart Moving's review-survey wording (Yelp and Google links).</p></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px">
+    <div class="card"><h3>Movers named in reviews <span class="mut sml" style="font-weight:400">(reviews matched to a job)</span></h3><table class="tight"><thead><tr><th>#</th><th>Mover</th><th class="r">Reviews</th><th class="r">Average</th><th class="r">3★ or less</th></tr></thead><tbody>
+      ${(d.movers||[]).filter(x=>x.n>=2).slice(0,20).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.mover)}</td><td class="r">${x.n}</td><td class="r" style="color:${avgCol(x.avg)}">${x.avg}</td><td class="r">${x.low}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">Not enough matched reviews yet.</td></tr>'}</tbody></table>
+      <p class="mut sml" style="margin-top:6px">Movers with 2 or more matched reviews.</p></div>
+    <div class="card"><h3>Email marketing (Mailchimp)</h3><table class="tight"><tbody>
+      <tr><td>Audience</td><td class="r"><b>${(M.members||0).toLocaleString()}</b></td></tr><tr><td>Subscribed</td><td class="r">${(M.subscribed||0).toLocaleString()}</td></tr>
+      <tr><td>Opened at least one email</td><td class="r">${(M.opened||0).toLocaleString()}${M.members?` <span class="mut sml">(${Math.round(M.opened/M.members*100)}%)</span>`:""}</td></tr>
+      <tr><td>Clicked at least one link</td><td class="r">${(M.clicked||0).toLocaleString()}</td></tr></tbody></table>
+      <p class="mut sml" style="margin-top:6px">Last synced ${M.synced?dtt(M.synced):"—"}. Review links: <a href="${REVIEW_URL}" target="_blank" rel="noopener">Google</a> · <a href="${YELP_URL}" target="_blank" rel="noopener">Yelp</a></p></div>
+  </div>
+  <div class="filters"><b>All reviews</b>
+    <select data-chg="rvf" data-f="rvpf" aria-label="Site"><option value="">All sites</option><option value="google" ${SV.rvpf==="google"?"selected":""}>Google</option><option value="yelp" ${SV.rvpf==="yelp"?"selected":""}>Yelp</option></select>
+    <select data-chg="rvf" data-f="rvst" aria-label="Stars"><option value="">All stars</option><option value="low" ${SV.rvst==="low"?"selected":""}>3★ or less</option>${[5,4,3,2,1].map(n=>`<option value="${n}" ${SV.rvst==String(n)?"selected":""}>${n}★</option>`).join("")}</select>
+    <select data-chg="rvf" data-f="rvrp" aria-label="Reply"><option value="">Replied or not</option><option value="no" ${SV.rvrp==="no"?"selected":""}>No reply yet</option><option value="yes" ${SV.rvrp==="yes"?"selected":""}>Replied</option></select>
+    <input type="search" placeholder="Search reviewer, words, mover…" value="${esc(SV.rvq)}" data-chg="rvf" data-f="rvq" aria-label="Search reviews" style="min-width:240px;margin-left:auto"></div>
+  <div class="tw"><table class="tight"><thead><tr><th>Date</th><th>Site</th><th>Stars</th><th>Reviewer</th><th>Review</th><th>Our reply</th><th>Job</th><th></th></tr></thead><tbody>
+  ${(d.feed||[]).map(r=>`<tr${r.rating<=3?' style="background:rgba(220,60,60,.06)"':""}><td class="nw">${dt(r.created_at)}</td><td>${esc(pfName(r.platform))}<div class="mut sml clip" style="max-width:130px">${esc(r.location_name||"")}</div></td><td>${stars(Math.round(r.rating))}</td>
+    <td class="clip" style="max-width:140px">${esc(r.reviewer_name||"")}</td><td style="white-space:normal;min-width:260px;max-width:420px;font-size:13px">${esc(String(r.comment||"").slice(0,400))}${String(r.comment||"").length>400?"…":""}</td>
+    <td style="white-space:normal;max-width:240px;font-size:12.5px" class="${r.reply?"mut":""}">${r.reply?esc(String(r.reply).slice(0,160))+(r.reply.length>160?"…":""):'<span style="color:var(--bad);font-weight:600">No reply</span>'}</td>
+    <td class="nw">${r.opp_id?`<a href="#" data-act="svjob" data-id="${r.opp_id}">${esc(r.quote_number)}</a>${r.ticket_no?`<div class="mut sml">ticket ${esc(r.ticket_no)}</div>`:""}`:'<span class="mut">—</span>'}</td>
+    <td class="nw">${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a> `:""}${r.rating<=3?`<button class="btn sm" data-act="rvticket" data-id="${esc(r.id)}">Ticket</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No reviews match.</td></tr>'}
+  </tbody></table></div>
+  <p class="mut sml" style="margin-top:6px">Showing ${(d.feed||[]).length} newest. Reviews last pulled from Google and Yelp ${d.synced?dtt(d.synced):"—"}.</p>`;
+}
+CHG.rvf=el=>{SV[el.dataset.f]=el.value;clearTimeout(CHG.rvf.t);CHG.rvf.t=setTimeout(route,el.dataset.f==="rvq"?300:0)};
+CHG.rvpick=el=>{if(el.checked)SV.rvsel[el.dataset.id]=1;else delete SV.rvsel[el.dataset.id];const b=$('[data-act="rvsend"]');if(b)b.innerHTML=ic("sms")+"Text selected ("+Object.keys(SV.rvsel).length+")"};
+ACT.rvall=()=>{SV.rvsel={};((SV.rvdata||{}).ask||[]).filter(a=>!a.reviewed&&a.phone&&!(a.review_request&&a.review_request.at)&&!a.open_ticket).forEach(a=>SV.rvsel[a.id]=1);route()};
+ACT.rvsend=()=>{const ids=Object.keys(SV.rvsel);if(!ids.length)return toast("Tick the customers to text first",true);
+  modal(`<h2>Text ${ids.length} review request${ids.length>1?"s":""}?</h2><p class="mut sml">Each customer gets this text with their own first name, from (619) 731-0745:</p><pre style="white-space:pre-wrap;background:var(--panel2);padding:10px;border-radius:6px;font-size:12.5px">${esc(reviewMsg("Maria"))}</pre>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="rvsendgo">Send ${ids.length} text${ids.length>1?"s":""}</button></div>`)};
+ACT.rvsendgo=async el=>{const all=(SV.rvdata||{}).ask||[];const ids=Object.keys(SV.rvsel);el.disabled=true;let ok=0,bad=0;
+  for(const id of ids){const a=all.find(x=>x.id===id);if(!a||!a.phone){bad++;continue}el.textContent=`Sending ${ok+bad+1} of ${ids.length}…`;
+    try{await api("sms_send",{opp_id:id,body:reviewMsg(a.customer_name)});await svc("",{id,channel:"text"},"crm_review_mark");ok++}catch(e){console.error(e);bad++}}
+  closeModal();SV.rvsel={};toast(`${ok} review request${ok===1?"":"s"} sent${bad?`, ${bad} failed`:""}`,bad>0);route()};
+ACT.rvticket=el=>{const r=((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===el.dataset.id);if(!r)return;openPanel(null);
+  setTimeout(()=>{$("#sv_name").value=`${r.reviewer_name||"Customer"} - ${pfName(r.platform)} ${Math.round(r.rating)}★ review`;$("#sv_type").value="Review";$("#sv_prio").value="High";$("#sv_cust").value=r.reviewer_name||"";
+    $("#sv_desc").value=`${pfName(r.platform)} review (${r.location_name||""}) on ${dt(r.created_at)}, ${r.rating} stars:\n"${r.comment||""}"\n\nCall the customer, try to resolve it and ask them to update or remove the review.`;
+    if(r.quote_number){const j=$("#sv_job");j.value=r.quote_number;CHG.svjoblook(j)}},60)};
 /* ---------- a ticket button on the job page: list this job's tickets ---------- */
 window.svcNewTicketForJob=(job)=>{openPanel(null);setTimeout(()=>{const j=$("#sv_job");if(j){j.value=job;CHG.svjoblook(j)}},60)};
 
