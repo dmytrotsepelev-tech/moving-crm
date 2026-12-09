@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#11161c">
+<title>Crew App · Elite Furniture Moving</title>
+<style>
+:root{--bg:#11161c;--panel:#1a222b;--line:#2b3642;--ink:#eef2f6;--mut:#9aa7b4;--green:#2fa35a;--green2:#237c45;--warn:#e0a02e;--bad:#e5604f;--blue:#5aa9e6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--blue)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 80px}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+header img{height:38px;border-radius:6px;background:#fff;padding:2px}
+header .t{font-weight:700;font-size:17px}
+header .s{color:var(--mut);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+.job{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.job b{font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:#222c37;color:var(--ink);border-radius:10px;padding:13px 14px;font:600 16px system-ui;cursor:pointer;flex:1;min-width:120px;text-align:center;text-decoration:none}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.go:active{background:var(--green2)}
+.btn.warn{background:#3a2f17;border-color:#5b4a20;color:#f3cd7a}
+.btn.sm{padding:9px 10px;font-size:14px;flex:0 0 auto;min-width:0}
+.btn:disabled{opacity:.5}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#263341;color:var(--mut)}
+.pill.on{background:#173d27;color:#7be0a0}
+.mut{color:var(--mut)}.sml{font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.kv span:nth-child(odd){color:var(--mut)}
+.money{font-variant-numeric:tabular-nums}
+input,select,textarea{width:100%;background:#0f141a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:16px system-ui;margin:4px 0 8px}
+label{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap}
+canvas{width:100%;height:170px;background:#fff;border-radius:10px;touch-action:none;display:block}
+.err{background:#3b1d19;border:1px solid #6b2c25;color:#ffb4a8;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.ok{background:#173d27;border:1px solid #23683e;color:#9df0bb;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.back{background:none;border:0;color:var(--blue);font:600 16px system-ui;padding:6px 0 10px;cursor:pointer}
+details summary{cursor:pointer;font-weight:600;padding:4px 0}
+.steps .btn{flex-basis:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="logo.png" alt=""><div><div class="t">Crew App</div><div class="s" id="who">Elite Furniture Moving</div></div></header>
+  <div id="msg"></div>
+  <div id="view"><div class="card mut">Loading…</div></div>
+</div>
+<script>
+"use strict";
+const API="https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/crm_crew", KEY="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>"$"+Number(v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const digits=s=>String(s||"").replace(/\D/g,"").slice(-10);
+let TOKEN=null; try{TOKEN=new URLSearchParams(location.search).get("k")||localStorage.getItem("crew_k")}catch(_){}
+if(TOKEN&&/^[0-9a-f-]{36}$/i.test(TOKEN)){try{localStorage.setItem("crew_k",TOKEN)}catch(_){}}else TOKEN=null;
+const S={me:"",today:"",jobs:[],job:null,busy:false};
+
+async function call(action,p){
+  const r=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,action,p:p||{}})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((j&&(j.message||j.error))||"Could not reach the office system. Check your signal and try again.");
+  return j;
+}
+function note(text,ok){$("#msg").innerHTML=text?`<div class="${ok?"ok":"err"}">${esc(text)}</div>`:"";if(text&&ok)setTimeout(()=>{$("#msg").innerHTML=""},3500)}
+const fdate=d=>{if(!d)return"";const[y,m,x]=String(d).slice(0,10).split("-").map(Number);const dt=new Date(y,m-1,x);return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
+const ftime=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const mapUrl=a=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a||"");
+const KIND={on_the_way:"On the way",arrive:"Arrived",start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected"};
+
+function state(j){ // where the job stands, from the log
+  const ks=j.log.map(l=>l.kind), has=k=>ks.includes(k);
+  let onBreak=false; j.log.forEach(l=>{if(l.kind==="break_start")onBreak=true;if(l.kind==="break_end")onBreak=false});
+  let worked=0,start=null,brk=null;
+  j.log.forEach(l=>{const t=new Date(l.at).getTime();
+    if(l.kind==="start"&&start==null)start=t;
+    if(l.kind==="break_start"&&start!=null&&brk==null){brk=t}
+    if(l.kind==="break_end"&&brk!=null){worked-=(t-brk);brk=null}
+    if(l.kind==="finish"&&start!=null){worked+=(t-start);start=null}});
+  const running=start!=null; if(running)worked+=(Date.now()-start)-(brk!=null?(Date.now()-brk):0);
+  return {otw:has("on_the_way"),arrived:has("arrive"),started:has("start"),finished:has("finish")&&!running,onBreak,running,hours:worked/36e5,signed:has("signoff")};
+}
+
+function listView(){
+  S.job=null; $("#who").textContent=S.me+" · "+fdate(S.today);
+  const t=S.jobs.filter(j=>j.date===S.today), up=S.jobs.filter(j=>j.date>S.today), past=S.jobs.filter(j=>j.date<S.today);
+  const card=j=>{const st=state(j);return `<button class="card job" data-open="${esc(j.id)}"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(j.customer||"Customer")}</b><span class="pill ${st.running?"on":""}">${st.finished?"Finished":st.running?(st.onBreak?"On break":"In progress"):st.arrived?"Arrived":st.otw?"On the way":"#"+esc(j.quote)}</span></div>
+    <div class="mut sml">${fdate(j.date)}${j.window?" · "+esc(j.window):""} · ${esc(j.service_type||"Moving")}</div>
+    <div class="sml" style="margin-top:6px">${esc(j.origin.address||"")}</div><div class="sml mut">to ${esc(j.dest.address||"")}</div></button>`};
+  $("#view").innerHTML=(t.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Today</h2></div>`+t.map(card).join(""):`<div class="card mut">No jobs for you today.</div>`)+
+    (up.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Coming up</h2></div>`+up.map(card).join(""):"")+
+    (past.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Yesterday</h2></div>`+past.map(card).join(""):"")+
+    `<div class="row"><button class="btn sm" data-refresh="1">Refresh</button></div>`;
+}
+
+function access(a){if(!a)return"";const p=[];if(a.flights!=null&&Number(a.flights)>0)p.push(a.flights+" flight"+(Number(a.flights)>1?"s":"")+" of stairs");if(a.elevator)p.push("elevator");if(a.long_walk||a.walk)p.push("long walk");if(a.note)p.push(a.note);return p.join(" · ")}
+
+function jobView(){
+  const j=S.job, st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0)), ph=digits(j.phone);
+  const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
+  const count=(j.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,i)=>b+Number(i.q||i.qty||1),0),0);
+  let steps="";
+  if(st.finished)steps=`<div class="ok" style="margin:0">Job finished. Worked ${st.hours.toFixed(2)} hours.</div>`;
+  else if(!st.otw&&!st.arrived&&!st.started)steps=`<button class="btn go" data-log="on_the_way">On the way</button><button class="btn" data-log="arrive">Arrived</button>`;
+  else if(!st.arrived&&!st.started)steps=`<button class="btn go" data-log="arrive">Arrived at customer</button>`;
+  else if(!st.started)steps=`<button class="btn go" data-log="start">Start the job (start the clock)</button>`;
+  else steps=(st.onBreak?`<button class="btn warn" data-log="break_end">End break</button>`:`<button class="btn warn" data-log="break_start">Start break</button>`)+`<button class="btn go" data-log="finish" ${st.onBreak?"disabled":""}>Finish the job (stop the clock)</button>`;
+  $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(j.customer||"Customer")}</b><span class="pill">#${esc(j.quote)}</span></div>
+    <div class="mut">${fdate(j.date)}${j.window?" · "+esc(j.window):""}</div>
+    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call</a><a class="btn" href="sms:+1${ph}">Text</a>`:`<span class="mut sml">No phone number on file</span>`}</div></div>
+  <div class="card"><h2>Clock</h2><div class="row steps">${steps}</div>${st.started&&!st.finished?`<div class="mut sml" style="margin-top:8px">On the clock: ${st.hours.toFixed(2)} hours${st.onBreak?" (on break)":""}</div>`:""}</div>
+  <div class="card"><h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Directions</a></div>
+    <h2 style="margin-top:14px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions</a></div></div>
+  <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
+    ${j.notes?`<div style="margin-top:10px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}</div>
+  ${items?`<div class="card"><details><summary>Inventory (${count} items)</summary><table>${items}</table></details></div>`:""}
+  <div class="card"><h2>Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}<div class="mut sml">${esc(l.detail||"")}</div></td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}
+    <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance to collect</b></span><span class="money"><b>${money(bal)}</b></span></div>
+    <div class="mut sml" style="margin-top:6px">Card payments add the card fee. For a card, tap “Ask the office” and the office sends the customer a payment link.</div></div>
+  <div class="card"><h2>Record a payment you collected</h2><label>Amount</label><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
+    <label>How did they pay?</label><select id="p_how"><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option></select>
+    <label>Note (check number, who paid)</label><input id="p_note" placeholder="Optional">
+    <div class="row"><button class="btn go" data-pay="1">Save payment</button></div></div>
+  <div class="card"><h2>Customer sign-off</h2>${st.signed?`<div class="ok" style="margin:0">The customer already signed that the job is complete.</div>`:`<div class="sml mut" style="margin-bottom:6px">“I confirm the move is complete, my items were delivered, and I have checked my belongings and property.”</div>
+    <label>Customer's full name</label><input id="s_name" value="${esc(j.customer||"")}"><label>Signature (sign with a finger)</label><canvas id="sig"></canvas>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="1">Clear</button><button class="btn go" data-sign="1">Save signature</button></div>`}</div>
+  <div class="card"><h2>Materials used</h2><input id="m_text" placeholder="e.g. 2 tape rolls, 1 shrink wrap, 5 small boxes"><div class="row"><button class="btn" data-mat="1">Save materials</button></div></div>
+  <div class="card"><h2>Notes and office</h2><textarea id="n_text" rows="3" placeholder="Anything the office should know: damage, extra stops, the customer added items…"></textarea>
+    <div class="row"><button class="btn" data-note="note">Save note</button><button class="btn warn" data-note="need_office">Ask the office</button></div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
+  <div class="card"><h2>Activity on this job</h2>${j.log.length?`<table>${j.log.slice().reverse().map(l=>`<tr><td>${esc(KIND[l.kind]||l.kind)}${l.data&&l.data.text?": "+esc(l.data.text):""}${l.kind==="payment"?": "+money(l.data.amount)+" "+esc(l.data.method||""):""}<div class="mut sml">${esc(l.name)}</div></td><td class="r mut sml">${ftime(l.at)}</td></tr>`).join("")}</table>`:`<div class="mut sml">Nothing yet.</div>`}</div>`;
+  sigInit();
+}
+
+/* signature pad */
+let SIG=null;
+function sigInit(){const c=$("#sig");if(!c){SIG=null;return}const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap="round";x.strokeStyle="#111";
+  SIG={c,x,drawn:false};let down=false,last=null;const pos=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+  c.onpointerdown=e=>{down=true;last=pos(e);c.setPointerCapture(e.pointerId);e.preventDefault()};
+  c.onpointermove=e=>{if(!down)return;const p=pos(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke();last=p;SIG.drawn=true;e.preventDefault()};
+  c.onpointerup=c.onpointercancel=()=>{down=false};
+}
+
+async function act(fn){if(S.busy)return;S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
+async function load(){const d=await call("jobs");S.me=d.me;S.today=d.today;S.jobs=d.jobs||[];if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}listView()}
+function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;jobView()}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note]");if(!t)return;
+  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;jobView();window.scrollTo(0,0)}return}
+  if(t.dataset.back){listView();window.scrollTo(0,0);return}
+  if(t.dataset.refresh){act(load);return}
+  if(t.dataset.sigclear){sigInit();return}
+  const id=S.job&&S.job.id;if(!id)return;
+  if(t.dataset.log)return act(async()=>{setJob(await call("log",{id,kind:t.dataset.log}));note((KIND[t.dataset.log]||"Saved")+" — saved",true)});
+  if(t.dataset.pay)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount collected");
+    setJob(await call("pay",{id,amount,method:$("#p_how").value,note:$("#p_note").value}));note("Payment saved",true)});
+  if(t.dataset.sign)return act(async()=>{const name=$("#s_name").value.trim();if(!name)throw new Error("Type the customer's name");if(!SIG||!SIG.drawn)throw new Error("Ask the customer to sign in the white box");
+    setJob(await call("log",{id,kind:"signoff",data:{signed_name:name,signature:SIG.c.toDataURL("image/png"),statement:"I confirm the move is complete, my items were delivered, and I have checked my belongings and property."}}));note("Signature saved",true)});
+  if(t.dataset.mat)return act(async()=>{const text=$("#m_text").value.trim();if(!text)throw new Error("Type the materials used");setJob(await call("log",{id,kind:"materials",data:{text}}));note("Materials saved",true)});
+  if(t.dataset.note)return act(async()=>{const text=$("#n_text").value.trim();if(!text)throw new Error("Type the note first");setJob(await call("log",{id,kind:t.dataset.note,data:{text}}));note(t.dataset.note==="note"?"Note saved":"Sent to the office",true)});
+});
+
+(async function(){
+  if(!TOKEN){$("#view").innerHTML=`<div class="card">Open this page from the link the office sent you. If the link stopped working, ask the office for a new one.</div>`;return}
+  try{history.replaceState({},"",location.pathname)}catch(_){}
+  try{await load()}catch(e){$("#view").innerHTML="";note(e.message||String(e))}
+  setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible")load().catch(()=>{})},60000);
+})();
+</script>
+</body>
+</html>
