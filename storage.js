@@ -228,8 +228,12 @@ ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try
       ${i.status==="Unpaid"?`<button class="btn bad" data-act="stvoid" data-id="${i.id}">Void</button>`:""}<span style="flex:1"></span>
       <button class="btn" data-act="stprintinv">${ic("doc")}Print / PDF</button>
       ${a.email?`<button class="btn" data-act="stsend" data-id="${i.id}">${ic("mail")}Email to customer</button>`:""}
-      ${i.status==="Unpaid"?`<button class="btn pri" data-act="stpaymodal" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}">${ic("dollar")}Record payment</button>`:""}
+      ${i.status==="Unpaid"&&a.has_card?`<button class="btn pri" data-act="stinvcharge" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}" data-card="${esc(a.card_on_file||"")}">${ic("dollar")}Charge ${esc(a.card_on_file||"card")}</button>`:""}
+      ${i.status==="Unpaid"?`<button class="btn" data-act="stinvlink" data-id="${a.id}" data-inv="${i.id}">Card payment link</button><button class="btn ${a.has_card?"":"pri"}" data-act="stpaymodal" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}">${ic("dollar")}Record payment</button>`:""}
       <button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(x){fail(x)}};
+ACT.stinvcharge=async el=>{if(!confirm(`Charge ${money(el.dataset.amt)} to ${el.dataset.card||"the saved card"} now?`))return;
+  try{const r=await stc("charge",{id:el.dataset.id,invoice_id:el.dataset.inv});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));closeModal();toast("Charged "+money(r.amount));route()}catch(e){fail(e)}};
+ACT.stinvlink=async el=>{try{if(!S.cur||S.cur.a.id!==el.dataset.id)S.cur=await stc("account",{id:el.dataset.id});const r=await stc("card_link",{id:el.dataset.id,invoice_id:el.dataset.inv});S.lastCard=S.cur.a.stripe_pm?S.cur.a.card_on_file:null;cardModal(r,el.dataset.inv)}catch(e){fail(e)}};
 ACT.stprintinv=()=>{const doc=$("#st_invdoc");if(!doc)return;const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print",true);return}
   w.document.write(`<title>Invoice</title><style>body{font-family:Arial;padding:28px;color:#111}table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}.mut{color:#666}.sml{font-size:12px}.st-pill{font-weight:bold}</style>${doc.innerHTML}`);w.document.close();setTimeout(()=>w.print(),300)};
 ACT.stsend=async el=>{if(!confirm("Email this invoice to the customer now?"))return;try{const r=await stc("invoice_send",{id:el.dataset.id});if(r&&r.ok===false)throw new Error(r.error||"The email did not send");toast("Invoice emailed");closeModal();route()}catch(e){fail(e)}};
@@ -299,7 +303,11 @@ async function renderAcct(){
       ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dts(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"&&x.i.due<today()?Math.round((pd(today())-pd(x.i.due))/864e5)+" days":""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
         :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dts(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
       </tbody></table></div></div>
-    <div class="st-sec"><div class="hd">Payment Methods<span class="sp"></span><a href="#" data-act="stcard">${a.card_on_file?"Change Payment Method":"Add Payment Method"}</a></div><div class="bd">${a.card_on_file?`${ic("dollar")} ${esc(a.card_on_file)}`:'<span class="mut">No payment method configured.</span>'}</div></div>
+    <div class="st-sec"><div class="hd">Payment Methods<span class="sp"></span><a href="#" data-act="stcardadd">${a.stripe_pm?"Replace card":"Add Payment Method"}</a></div><div class="bd">
+      ${a.stripe_pm?`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${ic("dollar")}<b>${esc(a.card_on_file||"Card on file")}</b><span class="mut sml">saved in Stripe</span><span class="sp" style="flex:1"></span>
+        ${num(d.balance)>0?`<button class="btn pri sm" data-act="stcharge_go" data-amt="${d.balance}">Charge card ${money(d.balance)}</button>`:""}<button class="btn sm link" data-act="stcardrm">Remove</button></div>
+        <div class="mut sml" style="margin-top:6px">${a.auto_collect?"Auto-Collection is on: this card is charged automatically on each billing day.":"Auto-Collection is off: turn it on under Customer Information to charge this card automatically on each billing day."}</div>`
+      :a.card_on_file?`${ic("dollar")} ${esc(a.card_on_file)} <span class="mut sml">(copied from Smart Moving, not saved in Stripe, so it can't be charged here)</span>`:'<span class="mut">No payment method configured.</span>'}</div></div>
     <div class="st-sec"><div class="hd">Notes<span class="sp"></span><a href="#" data-act="stnote">Add Note</a></div><div class="bd">
       ${(a.notes||[]).map((n,i)=>`<div style="border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:6px 0"><div class="mut sml">${esc(n.by||"")} · ${dt(String(n.at).slice(0,10))} <a href="#" data-act="stnotedel" data-i="${i}" style="margin-left:6px">delete</a></div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")||'<span class="mut">No notes for this account.</span>'}</div></div>
     <div class="st-sec"><div class="hd">Customer's Jobs<span class="sp"></span><span class="mut sml">Every job with this phone or email</span></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><tbody>
@@ -311,7 +319,7 @@ ACT.stacc=el=>{S.open[el.dataset.k]=!S.open[el.dataset.k];renderAcct().catch(fai
 ACT.stjobinv=el=>{ST.oppId=el.dataset.id;openOpp(el.dataset.id,"inventory")};
 const cur=()=>S.cur&&S.cur.a;
 async function save(patch,msg){try{await stc("save",{id:cur().id,patch});closeModal();if(msg)toast(msg);await renderAcct()}catch(e){fail(e)}}
-ACT.sttoggle=el=>{const f=el.dataset.f;save({[f]:!cur()[f]},"Saved")};
+ACT.sttoggle=el=>{const f=el.dataset.f;if(f==="auto_collect"&&!cur().auto_collect&&!cur().stripe_pm){toast("Add a card first (Payment Methods › Add Payment Method), then turn on Auto-Collection",true);return}save({[f]:!cur()[f]},"Saved")};
 ACT.stedit_contact=()=>{const a=cur();const ph=(a.phones||[]).concat([{},{}]).slice(0,Math.max(2,(a.phones||[]).length));
   modal(`<h2>Edit customer</h2><div class="grid" style="margin-top:8px">${fld("Name *","se_name",a.customer_name,"text","w2")}${sel("Customer type","se_type",a.customer_type,["Residential","Commercial"])}${fld("Email","se_email",a.email,"email")}
   ${ph.map((p,i)=>fld("Phone "+(i+1),"se_ph"+i,p.number||"","tel")+sel("Phone type","se_pt"+i,p.type||"Mobile",PHONE_TYPES)).join("")}</div>
@@ -360,6 +368,26 @@ CHG.stchk=el=>{$("#sch_t").innerHTML=opts(el.value.startsWith("Rec")?LIST("recur
 ACT.stchargesave=async()=>{const t=$("#sch_t").value==="Custom"?$("#sch_n").value.trim():$("#sch_t").value;if(!t||!$("#sch_p").value){toast("Pick a charge type and amount",true);return}
   try{await stc("charge_add",{id:cur().id,kind:$("#sch_k").value.startsWith("Rec")?"recurring":"one_time",item:t,units:$("#sch_u").value,price:$("#sch_p").value});closeModal();toast("Charge added");renderAcct()}catch(e){fail(e)}};
 ACT.stchargedel=async el=>{if(!confirm("Remove this charge?"))return;try{await stc("charge_del",{id:cur().id,kind:el.dataset.kind,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
+ACT.stcardadd=async()=>{S.lastCard=cur().stripe_pm?cur().card_on_file:null;try{const r=await stc("card_link",{id:cur().id});cardModal(r,null)}catch(e){fail(e)}};
+function cardModal(r,inv){S.cardWait=true;const a=cur()||{};
+  modal(`<h2>${inv?"Card payment":"Add card"}${r.livemode===false?' <span class="mut sml">(Stripe TEST mode)</span>':""}</h2>
+  <p style="margin-top:8px">${inv?"This opens Stripe's secure payment page for this invoice. The card is also saved for next month.":"The card is typed into Stripe's secure page. The card number never touches the CRM; we keep only the brand and last 4 digits."}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener">${ic("dollar")}Open secure card form</a>
+    ${a.email||S.payEmail?`<button class="btn" data-act="stcardmail" data-url="${esc(r.url)}" data-inv="${inv||""}">${ic("mail")}Email it to ${esc(a.email||S.payEmail)}</button>`:""}
+    <button class="btn" data-act="stcardcopy" data-url="${esc(r.url)}">Copy link</button></div>
+  <p class="mut sml">Taking the card over the phone? Open the form and type it in for the customer. Or send the link: it works for 24 hours.</p>
+  <div id="st_cardstat" class="banner" style="margin-top:10px">Waiting for the card…</div>
+  <div style="text-align:right;margin-top:12px"><button class="btn" data-act="stcarddone">Close</button></div>`);
+  pollCard()}
+async function pollCard(){if(!S.cardWait||!$("#st_cardstat"))return;try{const st=await stc("card_check",{id:cur().id});const box=$("#st_cardstat");if(!box)return;
+  if(st.has_card&&st.card_on_file&&st.card_on_file!==S.lastCard){box.innerHTML="✓ Card saved: <b>"+esc(st.card_on_file)+"</b>"+(num(st.balance)?" · balance now "+money(st.balance):"");box.style.borderLeftColor="var(--accent)";S.cardWait=false;S.lastCard=st.card_on_file;setTimeout(()=>{closeModal();renderAcct()},1800);return}}catch(_){}
+  setTimeout(pollCard,4000)}
+ACT.stcarddone=()=>{S.cardWait=false;closeModal();renderAcct()};
+ACT.stcardmail=async el=>{try{await stc("card_email",{id:cur().id,url:el.dataset.url,invoice_id:el.dataset.inv||null});toast("Sent to the customer")}catch(e){fail(e)}};
+ACT.stcardcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.url);toast("Link copied")}catch(_){prompt("Copy this link",el.dataset.url)}};
+ACT.stcardrm=async()=>{if(!confirm("Remove this card from the account? Auto-Collection turns off."))return;try{await stc("card_remove",{id:cur().id});renderAcct()}catch(e){fail(e)}};
+ACT.stcharge_go=async el=>{const a=cur();if(!confirm(`Charge ${money(el.dataset.amt)} to ${a.card_on_file} now?`))return;
+  try{const r=await stc("charge",{id:a.id,invoice_id:el.dataset.inv||null});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));toast("Charged "+money(r.amount));closeModal();renderAcct()}catch(e){fail(e);renderAcct()}};
 ACT.stcard=()=>{const a=cur();modal(`<h2>Payment Method</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Card or account on file","scd",a.card_on_file||"","text","",'placeholder="e.g. Visa Credit Ending 3780"')}</div>
   <p class="mut sml" style="margin-top:8px">Only write the card brand and last 4 digits here — never the full card number. Charging the card itself happens in Stripe.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcardsave">Save</button></div>`)};
@@ -476,7 +504,7 @@ function renderWiz(){const w=S.w;
     ${w.discounts.map((x,i)=>`<div class="st-chip">${esc(x.kind)}${x.amount?" · "+money(x.amount):""}<span class="sp"></span><a href="#" data-act="stwdiscdel" data-i="${i}">Remove</a></div>`).join("")}
     <h3>Store Payment Information</h3><span class="mut sml">Store a payment method for this storage account?</span>
     ${["Credit Card","E-Check","Debit Card"].map(p=>`<div class="st-pay ${w.pay===p?"on":""}" data-act="stwpay" data-p="${p}">${ic(p==="E-Check"?"doc":"dollar")}<b>${p}</b><span class="sp" style="flex:1"></span>→</div>`).join("")}
-    ${w.pay?fld(w.pay+" on file (brand and last 4 only)","sw_card",w.card_on_file,"text","",'placeholder="e.g. Visa Credit Ending 3780"'):""}
+    ${w.pay?`<div class="banner" style="border-left-color:var(--accent)">After you press Create Account, Stripe's secure card form opens${w.prepay==="Pre-Pay"?" for the first invoice, and the card is saved":" to save the card"}. Auto-Collection will be on, so the card is charged on each billing day.</div>`:""}
     <h3>What day of the month should the customer be invoiced?</h3>
     <label class="chk"><input type="radio" name="sw_bill" value="first" data-chg="stwbill" ${w.bill_choice==="first"?"checked":""}> 1st of the Month</label>
     <label class="chk"><input type="radio" name="sw_bill" value="anniv" data-chg="stwbill" ${w.bill_choice==="anniv"?"checked":""}> ${din.getDate()}${["th","st","nd","rd"][(din.getDate()%10>3||[11,12,13].includes(din.getDate()))?0:din.getDate()%10]} of the Month <span class="mut sml">Month to Month billing</span></label>
@@ -561,8 +589,12 @@ ACT.stwcreatego=async el=>{const w=S.w;el.disabled=true;
     warehouse:w.warehouse,storage_type:w.storage_type,date_in:w.date_in,est_date_out:w.est_date_out,volume:w.volume,weight:w.weight,pads:w.pads,
     storage_method:w.storage_method,storage_rate:w.storage_rate,valuation_method:w.valuation_method,valuation_rate:w.valuation_rate,
     handling_method:w.handling_method,handling_rate:w.handling_rate,handling_units:w.handling_units,recurring:w.recurring,one_time:w.one_time,discounts:w.discounts,
-    bill_day:billInfo(w).day,bill_mode:billInfo(w).mode,prepay:w.prepay,card_on_file:w.card_on_file,lots:w.lots,oversized:w.oversized,container_ids:w.containers.map(c=>c.id),auto_send:true};
-  try{const r=await stc("create",p);closeModal();toast("Storage account "+r.acct_no+" created");S.w=null;S.from="accounts";S.page="acct";S.acct=r.id;S.open={info:true,rates:true,util:false,lots:false};route()}catch(e){el.disabled=false;fail(e)}};
+    bill_day:billInfo(w).day,bill_mode:billInfo(w).mode,prepay:w.prepay,card_on_file:"",auto_collect:!!w.pay,lots:w.lots,oversized:w.oversized,container_ids:w.containers.map(c=>c.id),auto_send:true};
+  const wantCard=!!w.pay;
+  try{const r=await stc("create",p);closeModal();toast("Storage account "+r.acct_no+" created");S.w=null;S.from="accounts";S.page="acct";S.acct=r.id;S.open={info:true,rates:true,util:false,lots:false};
+    await renderAcct();
+    if(wantCard){const inv=r.invoice&&num(r.invoice.balance)>0?r.invoice.id:null;const l=await stc("card_link",{id:r.id,invoice_id:inv});S.lastCard=null;cardModal(l,inv)}
+  }catch(e){el.disabled=false;fail(e)}};
 
 /* ---------- show the customer's storage on the lead / job page ---------- */
 if(typeof showOpp==="function"&&!window.__stHooked){window.__stHooked=true;const orig=showOpp;
