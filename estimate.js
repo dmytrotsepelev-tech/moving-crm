@@ -203,7 +203,7 @@ window.calcEstimate=function(est,opp,S){
   const base=_calc.apply(this,arguments);
   if(!est||!Array.isArray(est.charges)) return base;
   const c=ctxOf(est,opp,base);
-  const L=est.charges.map(ch=>{const r=priceCharge(ch,c);return {k:"ch",id:ch.id,cat:ch.cat,label:ch.name,detail:r.detail,amount:r.sub,disc:r.disc}});
+  const L=est.charges.map(ch=>{const r=priceCharge(ch,c);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,amount:r.sub,disc:r.disc}});
   const subtotal=r2(L.reduce((a,l)=>a+l.amount,0)),lineDisc=r2(L.reduce((a,l)=>a+l.disc,0));
   const discount=Math.min(subtotal,lineDisc+Math.max(0,num(est.discount))),total=r2(subtotal-discount);
   const dep=(S||SET).deposits||{},deposit=Math.min(total,num(dep[(opp||{}).move_type||"Local"]??dep.Local));
@@ -236,14 +236,22 @@ function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{};
    <div class="grid" style="margin-top:10px"><label>Pick-up from<input type="date" data-chg="smxsp" data-f="pu_from" value="${esc(sp.pu_from||o.service_date||"")}"></label><label>Pick-up to<input type="date" data-chg="smxsp" data-f="pu_to" value="${esc(sp.pu_to||"")}"></label>
     <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div></div>`}
 
-function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff||{};
+const svcTypes=()=>{const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
+const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
+let JOB="j1";
+function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff||{};const J=jobsOf();if(!J.some(j=>j.id===JOB))JOB="j1";const cur=J.find(j=>j.id===JOB);
+  if(!cur.main){const d2=cur.date?new Date(cur.date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No date";
+   return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${j.id}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
+   <div class="card job"><div class="jh"><span class="nm">${esc(cur.type)}</span><span class="mut">${o.quote_number}-${J.indexOf(cur)+1}</span><span style="flex:1"></span><button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
+    <div class="row" style="margin-top:8px"><span class="chipb">${ic("cal")}${esc(d2)}${cur.window?" @ "+esc(cur.window):""}</span><span class="chipg">Job charges <b style="margin-left:6px">${money(c.lines.filter(l=>l.job===cur.id).reduce((a,l)=>a+l.amount-(l.disc||0),0))}</b></span></div>
+    <div class="grid"><label>Service type<select data-chg="smxjobf" data-f="type">${opts(svcTypes(),cur.type,false)}</select></label><label>Date<input type="date" data-chg="smxjobf" data-f="date" value="${esc(cur.date||"")}"></label><label>Arrival window<select data-chg="smxjobf" data-f="window">${opts(lines(SET.windows),cur.window)}</select></label></div></div></div>`}
   const win=ex.arrival_window||"",d=o.service_date?new Date(o.service_date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No move date";
   const booked=["booked","completed","closed"].includes(o.status);
-  return `<div><div class="jobtabs"><div class="jt"><b>${esc(o.service_type||"Moving")}</b><span><span>${o.service_date?sdate(o.service_date):"no date"}</span><span>${o.quote_number}-1</span></span></div><div class="add">${ic("plus")}Add Job</div></div>
+  return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${j.id}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
   <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
-    <span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span><span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span></div>
+    <span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span><span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span><button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
    <div class="meta"><span title="Trucks">${ic("truck")} ${c.trucks}</span><span title="Movers">${ic("users")} ${c.men}</span><span title="Estimated hours">${ic("clock")} ${c.hours?r2(c.hours)+" hrs":"-- (Min. Hrs. --)"}</span><span title="Crew labor cost">crew labor ${money(c.labor)}</span></div>
-   <div class="row"><span class="chipb">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}</span><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
    <div class="grid"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>Movers (blank = auto)<input type="number" min="1" data-chg="estf" data-f="men" value="${esc(EST.men??"")}" placeholder="${c.men}"></label>
@@ -257,7 +265,8 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   return `<div class="card"><div class="hd"><h3 class="ct">Access</h3><span class="sml mut">stairs, elevator and long walk change the price right away</span></div><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${r("origin","Pick-up")}${r("dest","Drop-off")}</div></div>`}
 
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
-  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
+  const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
+  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
    <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
@@ -294,19 +303,22 @@ function infoSide(){const o=P.opp,t=tariffOf(o);
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Source</span>${s("source",BOOT.sources,o.source)}
-   <span>Service</span>${s("service_type",lines(SET.service_types),o.service_type)}
+   <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    ${o.signed_at?`<span>Signed at</span><span>${fts(o.signed_at)}</span>`:""}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
    ${o.imported?'<p class="mut sml" style="margin:10px 0 0">Copied from Smart Moving</p>':""}</div>`}
 
-function totalSide(){const c=CALC,lo=Math.floor(c.total*0.97/25)*25,hi=Math.ceil(c.total*1.07/25)*25;
+function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
+  if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
+function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
   return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">${ic("dollar")} Opportunity Total</h3></div>
    <div class="l"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>
    <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">${c.discount?"Change discount":"Add Discount"}</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
    <div class="l"><span>Sales Tax</span><span>--</span></div>
    <div class="l big"><span>Estimated Total</span><span>${money(c.total)}</span></div>
    <div class="rng"><span>Price Range</span><span>${money(lo)} - ${money(hi)}</span></div>
+   ${nte?`<div class="l"><span>Not-to-Exceed<br><a href="#" class="lnk" data-act="smxnte">Change</a></span><span>${money(nte)}</span></div>`:`<div class="l" style="border:0"><a href="#" class="lnk" data-act="smxnte">${ic("plus")}Add Not-to-Exceed</a></div>`}
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
    <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
 
@@ -349,7 +361,26 @@ Object.assign(ACT,{
    <tr><td>Estimated total</td><td class="r">${money(c.total)}</td></tr><tr><td>Crew: ${c.men} movers × ${Math.max(c.hours,num((SET.tariff||{}).min_hours))} paid hrs × $${num((SET.tariff||{}).wage)}/hr</td><td class="r">-${money(c.labor)}</td></tr>
    <tr><td>Payroll burden ${num((SET.tariff||{}).burden_pct)}% and fuel</td><td class="r">-${money(r2(c.cost-c.labor))}</td></tr><tr><td><b>Estimated profit</b></td><td class="r"><b>${money(c.profit)} (${fx(c.profitPct,1)}%)</b></td></tr></tbody></table></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)}
 });
+Object.assign(ACT,{
+ smxjob:el=>{JOB=el.dataset.j;refreshEst()},
+ smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
+ smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
+ smxjobmenu:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];modal(`<h2>${esc(cur.type)} · job ${P.opp.quote_number}-${J.indexOf(cur)+1}</h2><label>Change service type<select id="smx_st">${opts(svcTypes(),cur.type,false)}</select></label>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">${cur.main?"":`<button class="btn bad" data-act="smxjobdel" style="margin-right:auto">Delete job</button>`}<button class="btn" data-act="smxjobdup">Duplicate</button><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobtype">Save</button></div>`)},
+ smxjobtype:()=>{const v=$("#smx_st").value,J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];closeModal();if(cur.main){patchOpp({service_type:v},"Service type: "+v)}else{cur.type=v;EST.jobs=J.filter(j=>!j.main);save()}},
+ smxjobdup:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];EST.jobs=J.filter(j=>!j.main);const n={id:"j"+(Date.now()%1e6),type:cur.type,date:cur.date,window:cur.window};EST.jobs.push(n);ensureCharges();EST.charges.filter(ch=>(ch.job||"j1")===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;closeModal();save();toast("Job duplicated")},
+ smxjobdel:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
+ smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. It shows on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
+ smxnteok:()=>{EST.nte=num($("#smx_nte").value)||"";closeModal();save()},
+ smxdate:async()=>{const o=P.opp,base=o.service_date||BOOT.today,days=[-2,-1,0,1,2].map(d=>addDays(base,d));let jobs=[];try{jobs=await api("calendar",{from:days[0],to:days[4]})}catch(_){}
+   const cap=Math.max(1,lines(SET.trucks).length||5),W=lines(SET.windows),win=(o.extra||{}).arrival_window||"";
+   modal(`<h2>Service date</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px">${days.map(d=>{const n=jobs.filter(j=>j.service_date===d&&j.status==="booked").length,pct=Math.round(n/cap*100);
+     return `<div class="card" style="padding:10px;${d===o.service_date?"outline:2px solid var(--accent)":""}"><b>${new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",day:"2-digit"})}</b>${W.map(w=>`<label class="chk" style="font-size:12px;margin-top:6px"><input type="radio" name="smx_dw" value="${esc(d+"|"+w)}" ${d===o.service_date&&w===win?"checked":""}> ${esc(w)}</label>`).join("")}<div class="sml" style="margin-top:8px;color:${pct>=80?"var(--bad)":"var(--muted)"}">${n} booked · ${pct}%</div></div>`}).join("")}</div>
+     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdateok">Apply</button></div>`,true)},
+ smxdateok:()=>{const r=$('input[name="smx_dw"]:checked');if(!r)return toast("Pick a day and an arrival window",true);const [d,w]=r.value.split("|");const ex={...(P.opp.extra||{}),arrival_window:w};closeModal();patchOpp({service_date:d,extra:ex},"Date set")}
+});
 Object.assign(CHG,{
+ smxjobf:el=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB);if(!cur||cur.main)return;cur[el.dataset.f]=el.value;EST.jobs=J.filter(j=>!j.main);save()},
  smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
  smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Saved")}
 });
@@ -406,7 +437,7 @@ Object.assign(ACT,{
  smxfee:el=>{const f=feesFor(DR.cat)[+el.dataset.i];DR={mode:"form",cat:DR.cat,ch:newCharge(f)};drawDrawer()},
  smxback:()=>{if(DR.mode==="form"&&DR.cat&&feesFor(DR.cat).length>1){DR={mode:"fees",cat:DR.cat}}else DR={mode:"cats"};drawDrawer()},
  smxsave:()=>{const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim())return toast("Give the charge a name",true);ensureCharges();
-   if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
+   if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
  smxdrdel:()=>{ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
    if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum(true)}
