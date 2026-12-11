@@ -170,7 +170,7 @@ css.textContent=`
 .smx table.ch tr.tot td{background:#f6f8fa;font-weight:600;font-size:14px;padding:14px 8px}
 .smx .notes .subtabs button{font-size:13px}
 .smx .info .kv2{font-size:14px;gap:9px 12px}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
-.smx .info .kv2 select,.smx .info .kv2 input{font-size:14px;color:#306eba;appearance:none;-webkit-appearance:none;width:auto;max-width:100%;padding-right:14px;
+.smx .info .kv2 select,.smx .info .kv2 input{justify-self:start;font-size:14px;color:#306eba;appearance:none;-webkit-appearance:none;width:auto;max-width:100%;padding-right:14px;
  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right center}
 .smx .ct{font-size:16px;font-weight:500}.smx .ct svg{width:15px;height:15px;color:rgba(0,0,0,.6)}
 .smx .ot .l{font-size:14px;padding:11px 0}.smx .ot .rng{background:#e1efff;font-size:16px;padding:14px 16px}
@@ -332,16 +332,20 @@ const hfmt=h=>{h=num(h);const m=Math.round(h*60);return Math.floor(m/60)+"h "+(m
 let JOBEDIT=false,ACCOPEN=false,DOCSOPEN=false,TRIPOPEN=false;
 
 /* Stops, laid out like Smart Moving: grey band inside the job, white stop rows, legs on one line */
+const addrOf=(o,p)=>o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ");
+const OFFICE=()=>(SET.company||{}).address||"1720 Cleveland Ave, National City, CA 91950";
+const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
+const hm=m=>{m=Math.round(num(m));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"};
+const stopDetail=(o,p)=>{const e=(((o.extra||{}).stops)||{})[p]||{};return [o[p+"_type"],e.unit?"Unit "+e.unit:"",e.parking?"Parking: "+e.parking:"",num(e.flights)?"Stairs: "+num(e.flights):"",e.elevator?"Elevator(s): Yes":"",num(e.walk)?"Long walk":""].filter(Boolean).join(" | ")};
 function stopsBox(){
-  if(typeof addrOf!=="function"||typeof OFFICE!=="function") return typeof window.stopsCard==="function"?window.stopsCard():"";
   const o=P.opp,L=((o.extra||{}).legs)||null,g=L&&L.legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
-  const H=m=>typeof hm==="function"?hm(m):Math.round(num(m))+"m";
+  const H=hm;
   const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l.min),0),mi:r2(x.reduce((s,l)=>s+num(l.mi),0))});
   const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?H(l.min)+" / "+l.mi+"mi":"—"}</span>`;
-  const det=p=>typeof stopDetail==="function"?stopDetail(o,p):"";
+  const det=p=>stopDetail(o,p);
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
   const row=(cls,k,a,d,right)=>`<div class="stop ${cls}"><span class="hnd">${cls?"=":""}</span>${pin}<div style="flex:1;min-width:0"><div class="k">${k}</div><div class="a">${a?esc(a):'<span class="mut">Not entered · <a href="#" data-act="editstops">add address</a></span>'}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${right||""}</div>`;
-  const z=a=>a&&typeof zurl==="function"?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a><button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`:`<button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`;
+  const z=a=>a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a><button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`:`<button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`;
   return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}</div>
    <div class="acts"><button class="chipb" data-act="editstops">${ic("plus")}Add Stop</button><a class="chipb" href="${esc(typeof mapsUrl==="function"?mapsUrl():"#")}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button><button class="chipb" data-act="smxacc">${ic("edit")}Stairs / elevator / long walk</button></div>
    ${ACCOPEN?accessMini():""}
