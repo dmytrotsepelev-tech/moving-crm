@@ -180,6 +180,7 @@ css.textContent=`
 .smx .smdocs .dbtn .btn{background:none;border:0;box-shadow:none;color:#306eba;padding:0 4px;font-size:12px;font-weight:500;min-height:0}
 .smx .smdocs .dbtn .btn.pri{font-weight:700}.smx .smdocs .dbtn .btn.bad{color:var(--bad)}
 .smx .smdocs .pill{font-size:10.5px}
+.smx .smdocs .line>.btn{background:none;border:0;box-shadow:none;color:#306eba;padding:0 4px;font-size:12px;font-weight:500;min-height:0}
 .smx .doccol{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 `;
 document.head.appendChild(css);
@@ -332,7 +333,7 @@ const hfmt=h=>{h=num(h);const m=Math.round(h*60);return Math.floor(m/60)+"h "+(m
 let JOBEDIT=false,ACCOPEN=false,DOCSOPEN=false,TRIPOPEN=false;
 
 /* Stops, laid out like Smart Moving: grey band inside the job, white stop rows, legs on one line */
-const addrOf=(o,p)=>o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ");
+const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city"],z=o[p+"_zip"];if(c&&!a.toLowerCase().includes(String(c).toLowerCase()))a+=(a?", ":"")+c;if(z&&!a.includes(String(z)))a+=(a?" ":"")+z;return a};
 const OFFICE=()=>(SET.company||{}).address||"1720 Cleveland Ave, National City, CA 91950";
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
 const hm=m=>{m=Math.round(num(m));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"};
