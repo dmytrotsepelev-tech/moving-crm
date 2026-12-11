@@ -93,17 +93,17 @@ css.textContent=`
 #smxd .ftr{border-top:1px solid var(--line);padding:12px 16px;display:flex;justify-content:flex-end;gap:10px;align-items:center}
 #smxd .srch{padding:10px 18px;border-bottom:1px solid var(--line)}
 /* inventory */
-.smi .top{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
-.smi .top .st{display:flex;gap:22px;margin-left:auto}.smi .top .st div{display:flex;flex-direction:column}
-.smi .top .st span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}.smi .top .st b{font-size:20px;font-weight:600}
-.smi .bar{display:flex;gap:12px;align-items:center;background:var(--panel);padding:10px 14px;border-radius:4px 4px 0 0;box-shadow:0 1px 3px rgba(0,0,0,.16);flex-wrap:wrap}
-.smi .bar input[type=search]{max-width:320px;border:1px solid var(--accent);border-radius:3px}
-.smi .bar select{width:auto;border:0;color:var(--link);font-weight:600;font-size:15px;background:transparent}
-.smi .body{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;background:var(--panel);padding:14px;border-radius:0 0 4px 4px;box-shadow:0 1px 3px rgba(0,0,0,.16)}
-@media(max-width:800px){.smi .body{grid-template-columns:1fr}}
-.smi .side .rm{display:flex;justify-content:space-between;padding:7px 10px;border-left:2px solid transparent;cursor:pointer;font-size:13.5px;border-radius:0 3px 3px 0}
-.smi .side .rm.on{border-left-color:var(--accent);background:var(--panel2);font-weight:600}.smi .side .rm span{color:var(--muted);font-size:12px}
-.smi .side h4{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px 10px}
+.smi .itop{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+.smi .itop .st{display:flex;gap:22px;margin-left:auto}.smi .itop .st div{display:flex;flex-direction:column}
+.smi .itop .st span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}.smi .itop .st b{font-size:20px;font-weight:600}
+.smi .itb{display:flex;gap:12px;align-items:center;background:var(--panel);padding:10px 14px;border-radius:4px 4px 0 0;box-shadow:0 1px 3px rgba(0,0,0,.16);flex-wrap:wrap}
+.smi .itb input[type=search]{max-width:320px;border:1px solid var(--accent);border-radius:3px}
+.smi .itb select{width:auto;border:0;color:var(--link);font-weight:600;font-size:15px;background:transparent}
+.smi .ibd{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;background:var(--panel);padding:14px;border-radius:0 0 4px 4px;box-shadow:0 1px 3px rgba(0,0,0,.16)}
+@media(max-width:800px){.smi .ibd{grid-template-columns:1fr}}
+.smi .isd .rm{display:flex;justify-content:space-between;padding:7px 10px;border-left:2px solid transparent;cursor:pointer;font-size:13.5px;border-radius:0 3px 3px 0}
+.smi .isd .rm.on{border-left-color:var(--accent);background:var(--panel2);font-weight:600}.smi .isd .rm span{color:var(--muted);font-size:12px}
+.smi .isd h4{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px 10px}
 .smi .cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .smi .cats button{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:3px 11px;font-size:12.5px;cursor:pointer}
 .smi .cats button.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -507,12 +507,12 @@ VIEWS.inventory=async()=>{
   if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);
   if(IV.room&&!(EST.rooms||[]).some(r=>r.name===IV.room))IV.room="";
   $("#view").innerHTML=`<div class="smi"><a href="#" class="kick" data-act="backest">‹ Back to opportunity</a>
-   <div class="top"><div><h1 style="font-size:24px">Inventory</h1><div class="mut sml">For ${who(P.opp)} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><div class="st" id="inv_stats">${invStatsHtml()}</div></div>
+   <div class="itop"><div><h1 style="font-size:24px">Inventory</h1><div class="mut sml">For ${who(P.opp)} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><div class="st" id="inv_stats">${invStatsHtml()}</div></div>
    ${num(EST.manual_vol)>0?`<div class="warn" style="margin-bottom:10px">The estimate uses a typed-in volume of ${num(EST.manual_vol)} cuft, not this item list (${CALC.inv.inv} cuft). <button class="btn sm" data-act="invusetotal">Use the item list instead</button></div>`:""}
-   <div class="bar"><select data-chg="smiroomsel" aria-label="Room"><option value="">Summary</option>${(EST.rooms||[]).map(r=>`<option ${IV.room===r.name?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+   <div class="itb"><select data-chg="smiroomsel" aria-label="Room"><option value="">Summary</option>${(EST.rooms||[]).map(r=>`<option ${IV.room===r.name?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
     <input type="search" id="smi_q" placeholder="Search all items…  ( / )" value="${esc(IV.q)}" aria-label="Search items" autocomplete="off">
     <select data-chg="smisort" aria-label="Sort" style="font-size:13px;font-weight:500"><option value="name">Sort: Name</option><option value="cuft" ${IV.sort==="cuft"?"selected":""}>Sort: Largest first</option></select><span style="flex:1"></span><span class="mut sml">${invCatalog().length} items in the list</span></div>
-   <div class="body"><div class="side" id="smi_side">${sideHtml()}</div><div id="smi_grid">${gridHtml()}</div></div></div>`;
+   <div class="ibd"><div class="isd" id="smi_side">${sideHtml()}</div><div id="smi_grid">${gridHtml()}</div></div></div>`;
   const s=$("#smi_q");if(s&&IV.q){s.focus();s.setSelectionRange(s.value.length,s.value.length)}
 };
 /* instant search: redraw only the grid, never the whole page */
