@@ -886,6 +886,8 @@ addForgot();
   if(ACT.pwmodal){ACT.pwmodal();toast("Choose your new password")}
 })(0);
 
+/* shared with estimate.js (Smart Moving-style estimate tab) */
+window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 /* make sure an open lead re-renders with the new tabs once this file loads */
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
