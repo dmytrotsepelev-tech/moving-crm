@@ -272,7 +272,7 @@ window.timeline=function(){
   const seen=new Set(ev.map(e=>String(e.t).slice(0,16)+"|"+String(e.body||"").slice(0,40)));
   (xd.system||[]).forEach(a=>{const k=String(a.at).slice(0,16)+"|"+String(a.body||"").slice(0,40);if(seen.has(k))return;seen.add(k);
     ev.push({t:a.at,kind:"status",title:a.author==="System User"?"System":a.author==="Customer"?"Customer":"Update",body:a.body,who:a.author,src:"Smart Moving"})});
-  (xd.emails||[]).forEach(m=>ev.push({t:m.at,kind:"email",dir:String(m.direction||"").toLowerCase(),title:cap(m.direction||"")+" email"+(m.subject?": "+m.subject:""),body:m.body,who:[m.from&&"from "+m.from,m.to&&"to "+m.to].filter(Boolean).join(" · "),src:m.mailbox||"Email"}));
+  (xd.emails||[]).forEach(m=>ev.push({t:m.at,kind:"email",dir:String(m.direction||"").toLowerCase(),title:cap(m.direction||"")+" email"+(m.subject?": "+m.subject:""),body:m.body,who:[m.from&&"from "+m.from,m.to&&"to "+m.to].filter(Boolean).join(" · "),src:m.mailbox||"Email",em:{subj:m.subject,from:m.from,to:m.to,by:m.from}}));
   return ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
 };
 

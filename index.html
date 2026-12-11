@@ -115,6 +115,8 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .ev.k-call{border-left:4px solid #2563eb}.ev.k-call .av{background:#dbeafe;color:#1d4ed8}
 .ev.k-text{border-left:4px solid #16a34a}.ev.k-text .av{background:#dcfce7;color:#15803d}
 .ev.k-email{border-left:4px solid #7c3aed}.ev.k-email .av{background:#ede9fe;color:#6d28d9}
+.ev .emst{font-size:12px;color:#16a34a;margin-top:1px}.ev .emst.bad{color:var(--bad)}.ev .emsub{font-weight:700;margin-top:8px}
+.ev .emb{margin-top:6px!important;line-height:1.45}.ev .emb.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .ev.k-voicemail{border-left:4px solid #ea580c}.ev.k-voicemail .av{background:#ffedd5;color:#c2410c}
 .ev.k-note{border-left:4px solid #ca8a04}.ev.k-note .av{background:#fef9c3;color:#a16207}
 .ev.k-payment{border-left:4px solid #0d9488}.ev.k-status{border-left:4px solid #94a3b8}
@@ -1046,16 +1048,30 @@ function timeline(){
   const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
   P.comms.forEach(c=>ev.push({t:c.at,kind:c.channel==="call"?"call":c.channel==="sms"?"text":"voicemail",title:cap((c.direction||"")+" "+(c.channel==="sms"?"text":c.channel||""))+(c.dur?" · "+r1(c.dur/60)+" min":"")+(c.result?" · "+c.result:""),dir:String(c.direction||"").toLowerCase(),body:c.text,who:[c.rep,c.line].filter(Boolean).join(" · "),src:"RingCentral"}));
   (P.sm||[]).forEach(a=>{const k=a.kind==="created"||a.kind==="edited"?"status":a.kind;const nm={call:"Call",text:"Text",email:"Email",note:"Note",status:"Estimate / update"}[k]||k;
-    ev.push({t:a.at,kind:k,dir:String(a.direction||"").toLowerCase(),title:(a.direction?cap(a.direction)+" ":"")+nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+(a.subject?": "+a.subject:""),body:a.body,who:[a.author,a.from&&a.direction?"from "+a.from:"",a.to&&a.direction?"to "+a.to:""].filter(Boolean).join(" · "),src:"Smart Moving"})});
+    ev.push({t:a.at,kind:k,dir:String(a.direction||"").toLowerCase(),title:(a.direction?cap(a.direction)+" ":"")+nm.toLowerCase().replace(/^./,x=>x.toUpperCase())+(a.subject?": "+a.subject:""),body:a.body,who:[a.author,a.from&&a.direction?"from "+a.from:"",a.to&&a.direction?"to "+a.to:""].filter(Boolean).join(" · "),src:"Smart Moving",
+      em:k==="email"?{subj:a.subject,from:a.from,to:a.to,by:a.author,dlv:a.delivered,opn:a.opened,bnc:a.bounced,files:a.files}:null})});
   return ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
 }
 const EVIC={note:"note",call:"phone",text:"sms",email:"mail",status:"flag",payment:"dollar",task:"clock",voicemail:"phone"};
+/* Email card, laid out like Smart Moving: who sent it, Delivered/Opened, subject, first lines with Expand */
+function emailEv(e){
+  const m=e.em, inb=/^in/.test(e.dir||""), body=String(e.body||"").trim(), long=body.split("\n").length>6||body.length>420;
+  const line=inb?`${esc(m.from||"Customer")} sent an email${m.to?" to "+esc(m.to):""}`:`${esc(m.by||"You")} sent ${m.dlv||m.opn?"a tracked email":"an email"} to ${esc(m.to||"customer")}`;
+  const st=m.bnc?`<div class="emst bad">Bounced ${fts(m.bnc)}</div>`:m.opn?`<div class="emst">Opened ${fts(m.opn)}</div>`:m.dlv?`<div class="emst">Delivered ${fts(m.dlv)}</div>`:"";
+  return `<div class="ev k-email ${inb?"d-in":"d-out"}"><div class="av">${ic("mail")}</div><div class="bd"><b>Email</b>${e.src?' <span class="mut sml">'+esc(e.src)+'</span>':""}
+   <div class="mut sml">${line}</div>${st}
+   ${m.subj?`<div class="emsub">${esc(m.subj)}</div>`:""}
+   ${body?`<p class="emb${long?" clamp":""}">${esc(body)}</p>${long?'<a href="#" class="sml" data-act="emx">Expand</a>':""}`:'<p class="mut sml">Email text is still being copied from Smart Moving.</p>'}
+   ${m.files?`<div class="mut sml">${ic("note")} ${m.files} attachment${m.files>1?"s":""}</div>`:""}
+  </div><div class="wh">${fts(e.t)}</div></div>`;
+}
+ACT.emx=el=>{const p=el.previousElementSibling;if(!p)return;const c=p.classList.toggle("clamp");el.textContent=c?"Expand":"Collapse"};
 function tabSales(){
   const o=P.opp, ev=timeline(), f=COMP.filter||"all", open=P.activities.filter(a=>a.kind==="task"&&!a.done).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
   const cnt=k=>ev.filter(e=>e.kind===k).length, days=o.service_date?Math.round((pd(o.service_date)-pd(BOOT.today))/864e5):null;
   const shown=ev.filter(e=>f==="all"||(f==="notes"&&e.kind==="note")||(f==="emails"&&e.kind==="email")||(f==="calls"&&(e.kind==="call"||e.kind==="voicemail"))||(f==="texts"&&e.kind==="text")||(f==="tasks"&&e.kind==="task")||(f==="updates"&&e.kind==="status"));
   let last="",tl=""; shown.forEach(e=>{const m=new Date(e.t).toLocaleDateString("en-US",{month:"long",year:"numeric"});if(m!==last){tl+=`<h4>${m}</h4>`;last=m}
-    tl+=`<div class="ev k-${esc(e.kind||"")} ${/^in/.test(e.dir||"")?"d-in":/^out/.test(e.dir||"")?"d-out":""}"><div class="av">${ic(EVIC[e.kind]||"note")}</div><div class="bd"><b>${esc(e.title)}</b>${e.src?' <span class="mut sml">'+esc(e.src)+'</span>':""}${e.body?`<p>${esc(e.body)}</p>`:""}<div class="mut sml">${esc(e.who||"")}${e.del?` · <a href="#" data-act="actdel" data-id="${e.id}">remove</a>`:""}</div></div><div class="wh">${fts(e.t)}</div></div>`});
+    tl+=e.em?emailEv(e):`<div class="ev k-${esc(e.kind||"")} ${/^in/.test(e.dir||"")?"d-in":/^out/.test(e.dir||"")?"d-out":""}"><div class="av">${ic(EVIC[e.kind]||"note")}</div><div class="bd"><b>${esc(e.title)}</b>${e.src?' <span class="mut sml">'+esc(e.src)+'</span>':""}${e.body?`<p>${esc(e.body)}</p>`:""}<div class="mut sml">${esc(e.who||"")}${e.del?` · <a href="#" data-act="actdel" data-id="${e.id}">remove</a>`:""}</div></div><div class="wh">${fts(e.t)}</div></div>`});
   const tpls=(SET.templates||[]).filter(t=>t.kind===(COMP.tab==="email"?"email":"text"));
   $("#obody").innerHTML=`<div class="two"><div class="stack">
    <div class="ph" style="margin:0"><h2>Sales - #${o.quote_number}</h2><button class="btn soft sm" data-act="followmodal">${ic("clock")}Create follow-up</button><span class="sp"></span><button class="btn pri" data-act="otab" data-t="estimate">${o.estimate?"Open estimate":"Create estimate"}</button></div>
