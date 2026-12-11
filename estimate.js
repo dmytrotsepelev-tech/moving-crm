@@ -160,7 +160,7 @@ function priceCharge(ch,c){
   else if(t==="FlatFee"){const p=N(q.price)??num(s.amount),n=N(q.qty)??1;sub=p*n;detail=`${n} @ $${fx(p)}`}
   else if(t==="FlatFeeTwoFactor"){const cf=N(q.cost)??num(s.costFactor),mf=N(q.mult)??(/upstairs/i.test(ch.name)?(c.up||c.upDefault):num(s.multiplierFactor));sub=cf*mf;detail=`${r1(mf)} ${s.multiplierLabel||""} @ $${fx(cf,cf<1?3:2)} ${s.costLabel||""}`.replace(/\s+/g," ").trim()}
   else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
-    const n=N(q.units)??auto,cost=N(q.cost)??num(s.cost),cwt=N(q.cwt)??c.cwt,mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost*cwt):0;
+    const n=N(q.units)??(auto||(ch.manual?1:0)),cost=N(q.cost)??num(s.cost),cwt=N(q.cwt)??c.cwt,mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost*cwt):0;
     detail=`${n} ${unitName(s.unit)}${n===1?"":"s"} @ $${fx(cost)} per cwt and per ${unitName(s.unit)} (${r1(cwt)} cwt${mn?", $"+fx(mn)+" min":""})`}
   else if(t==="PerItem"){const n=N(q.units)??1,cost=N(q.cost)??num(s.cost),mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost):0;detail=`${n} @ $${fx(cost)}${mn?" ($"+fx(mn)+" min)":""}`}
   else if(t==="PerMile"){const mi=N(q.miles)??(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt),per=N(q.cost)??num(s.costPerMile),mn=N(q.min)??num(s.minimumCost),inc=num(s.includedMiles);
@@ -169,6 +169,7 @@ function priceCharge(ch,c){
     let v=0;rows.forEach(r=>{if(mi>=num(r.rangeStart))v=num(r.value)});const per=v>0&&v<=10;const amt=N(q.price)??(per?v*mi:v);sub=amt;detail=per?`${r2(mi)} miles @ $${fx(v)} per mile`:`${r2(mi)} miles (table)`}
   else if(t==="Hourly"){const crew=N(q.crew)??c.men,trucks=N(q.trucks)??c.trucks,rate=N(q.rate)??hourlyFor(crew),hrs=N(q.hours)??Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3),mh=N(q.minh)??0;
     const h=Math.max(hrs,mh);sub=rate*h;detail=`${trucks} truck${trucks===1?"":"s"}, ${crew} movers @ $${fx(rate)} / hr × ${r2(h)} hrs`}
+  else if(t==="Fixed"){sub=N(q.price)??0;detail=q.detail||""}
   else if(t==="DistanceRate"||t==="Flat"){const p=N(q.price)??num(s.amount);sub=p;detail=q.note||""}
   else if(t==="PackingCwt"){const rate=N(q.rate)??0,cwt=N(q.cwt)??c.cwt;sub=rate*cwt;detail=`${r1(cwt)} cwt @ $${fx(rate)} per cwt`}
   else if(t==="Materials"){const L=(q.items||[]).filter(x=>num(x.n)>0);sub=L.reduce((a,x)=>a+num(x.n)*num(x.p),0);detail=L.map(x=>`${x.n} ${x.name}`).join(", ")}
@@ -318,8 +319,9 @@ function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span><span id="es_ind" class="mut sml"></span><span class="sp"></span>
    <button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>${sx.bookMenu?sx.bookMenu():""}</div>`;
+  const se=(o.extra||{}).sm_est,syn=EST.src==="sm"?`<div class="sml mut">Copied from Smart Moving ${se&&se.synced_at?fts(se.synced_at):""}. It keeps following Smart Moving until someone changes it here.</div>`:se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
-  ob.innerHTML=`<div class="smx"><div class="col">${head}${imp}${kpis()}${tripCard()}${jobCard()}${typeof window.stopsCard==="function"?window.stopsCard():""}${accessMini()}${chargesCard()}${notesCard()}</div>
+  ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}${jobCard()}${typeof window.stopsCard==="function"?window.stopsCard():""}${accessMini()}${chargesCard()}${notesCard()}</div>
    <div class="col">${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${typeof docsCard==="function"?docsCard():""}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
   ensureDrawer();
 }
@@ -353,6 +355,7 @@ Object.assign(CHG,{
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
 
+const _qs=window.queueSave;window.queueSave=function(){if(EST&&EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}return _qs.apply(this,arguments)};
 /* =====================================================================
    ADD CHARGE side panel
    ===================================================================== */
@@ -408,7 +411,7 @@ Object.assign(ACT,{
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
    if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum(true)}
 });
-function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s:JSON.parse(JSON.stringify(f.s||{})),q:{}};
+function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s:JSON.parse(JSON.stringify(f.s||{})),q:{},manual:1};
   if(f.type==="Valuation"&&f.v){ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":"";ch.vopts=f.v.flat||[];if(ch.vopts.length){ch.q.declared=ch.vopts[0].declaredValue;ch.q.price=ch.vopts[0].value;ch.q.ded=ch.vopts[0].deductible}else ch.q.price=0}
   if(f.type==="Materials")ch.q.items=[];
   return ch}
@@ -420,13 +423,14 @@ function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;l
   else if(t==="FlatFee")h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,fx(s.amount))}</div>`;
   else if(t==="FlatFeeTwoFactor")h+=`<div class="g2">${inp(esc(s.multiplierLabel||"Quantity"),"mult",q.mult,/upstairs/i.test(ch.name)?(c.up||c.upDefault):s.multiplierFactor)}${inp("$ "+esc(s.costLabel||"each"),"cost",q.cost,s.costFactor)}</div>`;
   else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
-    h+=`<div class="g2">${inp("Units","units",q.units,auto)}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
+    h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
   else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
   else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
   else if(t==="MileageTable")h+=`<div class="g2">${inp("Miles","miles",q.miles,r2(/truck fee/i.test(ch.name)?c.od:c.rt))}${inp("Price $ (override)","price",q.price,"")}</div><div class="hint">${(s.distanceRangeStartValues||[]).map(r=>`from ${r.rangeStart} mi: $${r.value}`).join(" · ")}</div>`;
   else if(t==="Hourly")h+=`<div class="g3">${inp("Number of trucks","trucks",q.trucks,c.trucks)}${inp("Number of crew","crew",q.crew,c.men)}${inp("Hourly rate $","rate",q.rate,hourlyFor(N(q.crew)??c.men))}</div>
     <div class="g2">${inp("Estimated hours (labor + travel)","hours",q.hours,Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3))}${inp("Minimum hours","minh",q.minh,"0")}</div>`;
   else if(t==="Flat")h+=`<div class="g2">${inp("Price $","price",q.price,fx(s.amount))}</div>`;
+  else if(t==="Fixed")h+=`<label>Charge name<input data-inp="smxname" value="${esc(ch.name)}"></label><label>Rate (shown on the estimate)<input data-inp="smxdetail" value="${esc(q.detail||"")}"></label><div class="g2">${inp("Subtotal $","price",q.price,"0")}</div><div class="hint">Copied from Smart Moving as a fixed amount. Change the amount here, or remove it and add the charge again from the tariff to price it automatically.</div>`;
   else if(t==="PackingCwt")h+=`<div class="g2">${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","rate",q.rate,"0")}</div>`;
   else if(t==="Materials"){const mats=matList();h+=`<div class="hint">${mats.length?"Tap + on each material.":"No materials on this tariff."}</div><div style="display:flex;flex-direction:column;gap:6px">${mats.map(m=>{const it=(q.items||[]).find(x=>x.name===m.name);return `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(m.name)} <span class="mut sml">${esc(m.desc||"")}</span></span><span class="mut sml">${money(m.price)}</span><span class="smi"><span class="q"><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="-1">−</button><b>${it?it.n:0}</b><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="1">+</button></span></span></div>`}).join("")}</div>`}
   else if(t==="Valuation"){const o=ch.vopts||[];h+=o.length?`<label>Declared value<select data-inp="smxval">${o.map((v,i)=>`<option value="${i}" ${num(q.declared)===num(v.declaredValue)?"selected":""}>$${num(v.declaredValue).toLocaleString()} · $${v.value} · $${v.deductible} deductible</option>`).join("")}</select></label>`:"";h+=`<div class="g2">${inp("Price $","price",q.price,"0")}</div>`}
@@ -442,6 +446,7 @@ document.addEventListener("input",e=>{const el=e.target.closest&&e.target.closes
   const ch=DR.ch;if(!ch)return;
   if(k==="smxq"){ch.q[el.dataset.k]=el.value===""?null:el.value}
   else if(k==="smxname"){ch.name=el.value}
+  else if(k==="smxdetail"){ch.q.detail=el.value}
   else if(k==="smxdisc"){ch[el.dataset.k]=el.value===""?null:el.value;if(el.dataset.k==="disc"&&el.value!=="")ch.disc_amt=null;if(el.dataset.k==="disc_amt"&&el.value!=="")ch.disc=null}
   else if(k==="smxval"){const v=(ch.vopts||[])[+el.value];if(v){ch.q.declared=v.declaredValue;ch.q.price=v.value;ch.q.ded=v.deductible;drawDrawer();return}}
   updSum()});
