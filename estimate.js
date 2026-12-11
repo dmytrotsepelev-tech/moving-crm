@@ -119,6 +119,68 @@ css.textContent=`
 .smi .q input{width:46px;text-align:center;padding:2px;font-size:13px}
 .smi .sum h3{font-size:15px;margin:12px 0 8px;display:flex;gap:10px;align-items:baseline}.smi .sum h3 small{font-weight:400;color:var(--muted);font-size:12px}
 .smi mark{background:#fff3b0;color:inherit;padding:0}
+/* ---- v2 polish: sizes and colors measured from Smart Moving's estimate page ---- */
+.smx{font-size:14px;color:rgba(0,0,0,.87)}
+.smx .card{box-shadow:0 2px 2px rgba(0,0,0,.2);border-radius:4px}
+.smx h2.t{font-size:24px;font-weight:400;letter-spacing:0}
+.smx .lbl{font-size:10px;font-weight:500;letter-spacing:1.6px;color:rgba(0,0,0,.64)}
+.smx .kpi{min-height:118px}.smx .kpi .in{padding:16px 14px 6px}
+.smx .kpi .v{font-size:19.2px;font-weight:400;margin-top:8px}.smx .kpi .v small{font-size:19.2px;color:rgba(0,0,0,.87)}
+.smx .kpi .v select{font-size:19.2px;color:#306eba;font-weight:400}
+.smx .kpi .ft{border-top:0;padding:10px 14px;font-size:10px;font-weight:500;letter-spacing:1.6px;background:transparent}
+.smx .kpi.tot .ft{background:#ffdcc8;color:#b4501e}
+.smx .kpi .sub{font-size:12px;color:rgba(0,0,0,.6);margin-top:2px}
+.smx .chipb{background:#e1efff;color:#306eba;border-radius:3px;padding:4px 7px;font-size:12px;font-weight:500}
+.smx .chipg{background:rgba(0,0,0,.05);color:rgba(0,0,0,.64);border-radius:3px;padding:4px 7px;font-size:12px;font-weight:500}
+.smx .chipg b{color:rgba(0,0,0,.87);font-weight:600}
+.smx .synced{font-size:11px;color:#1e7a37;background:#e3f4e8;border-radius:10px;padding:2px 9px;font-weight:600;cursor:default}
+.smx .sec-link{font-size:10px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:#306eba;display:inline-flex;gap:5px;align-items:center;cursor:pointer;background:none;border:0;padding:0}
+.smx .sec-link svg{width:12px;height:12px}
+/* one card per job: tabs, job header, stops and charges together, like Smart Moving */
+.smx .jobbox{background:#fff;border-radius:4px;box-shadow:0 2px 2px rgba(0,0,0,.2);overflow:visible}
+.smx .jobbox .card{box-shadow:none;border-radius:0;margin:0}
+.smx .jobbox .jobtabs{box-shadow:none;border-bottom:1px solid #e3e7ec;border-radius:4px 4px 0 0}
+.smx .jobbox .jobtabs .jt{background:#f6f8fa;padding:12px 16px;min-width:150px}
+.smx .jobbox .jobtabs .jt b{font-size:14px;font-weight:500;color:#111}
+.smx .jobbox .jobtabs .jt span{font-size:12px;font-weight:500;color:rgba(0,0,0,.64)}
+.smx .jobbox .jobtabs .add{font-size:14px;font-weight:400;border-left:0;padding:12px 18px}
+.smx .job .jh .nm{font-size:16px;font-weight:500;color:#306eba}.smx .job .jh .mut{font-size:12px;font-weight:600;color:rgba(0,0,0,.6)}
+.smx .job .meta{color:rgba(0,0,0,.87);font-size:13px;gap:18px;margin:10px 0 10px}.smx .job .meta span{cursor:pointer}
+.smx .job .meta svg{color:rgba(0,0,0,.6)}
+.smx .job .jedit{margin-top:12px;background:#f6f8fa;border-radius:4px;padding:12px}
+.smx .stops2{background:#f6f8fa;padding:16px}
+.smx .stops2 .sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}.smx .stops2 .sh h3{margin:0;font-size:16px;font-weight:400}
+.smx .stops2 .leg{font-size:12px;color:rgba(0,0,0,.87);white-space:nowrap}.smx .stops2 .leg b{font-weight:600;margin-right:4px}
+.smx .stops2 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
+.smx .stops2 .acts .chipb{text-decoration:none}
+.smx .stop{display:flex;align-items:center;gap:14px;background:#fff;border-radius:4px;padding:12px 14px;margin-top:8px}
+.smx .stop .hnd{width:14px;color:#9aa3ad;font-size:15px;text-align:center}
+.smx .stop .pin{width:16px;height:16px;flex:none;color:#9aa3ad}.smx .stop.o .pin{color:#306eba}
+.smx .stop .k{font-size:10px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:rgba(0,0,0,.5)}.smx .stop .k i{font-style:normal;color:#306eba}
+.smx .stop .a{font-size:14px;margin-top:2px}.smx .stop .d{font-size:12px;color:rgba(0,0,0,.55);margin-top:3px}
+.smx .stop .z{color:#306eba;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.smx .acc2{background:#fff;border-radius:4px;padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.smx .jobbox .chg{padding:16px}
+.smx .jobbox .chg .hd h3{font-size:16px;font-weight:400}
+.smx table.ch{border:1px solid #e3e7ec;font-size:14px}
+.smx table.ch th{font-size:12px;font-weight:500;letter-spacing:0;color:rgba(0,0,0,.87);background:#fff;padding:10px 8px}
+.smx table.ch td{padding:12px 8px;border-bottom:1px solid #eef1f4}
+.smx table.ch td.nm{font-weight:400;color:#306eba}
+.smx table.ch td.rt{color:rgba(0,0,0,.87);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smx table.ch tr.tot td{background:#f6f8fa;font-weight:600;font-size:14px;padding:14px 8px}
+.smx .notes .subtabs button{font-size:13px}
+.smx .info .kv2{font-size:14px;gap:9px 12px}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
+.smx .info .kv2 select,.smx .info .kv2 input{font-size:14px;color:#306eba;appearance:none;-webkit-appearance:none;width:auto;max-width:100%;padding-right:14px;
+ background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right center}
+.smx .ct{font-size:16px;font-weight:500}.smx .ct svg{width:15px;height:15px;color:rgba(0,0,0,.6)}
+.smx .ot .l{font-size:14px;padding:11px 0}.smx .ot .rng{background:#e1efff;font-size:16px;padding:14px 16px}
+.smx .cardwarn{background:#fff0e8;color:#e37f46;border-radius:4px;padding:8px 10px;text-align:center;font-size:13px;box-shadow:0 2px 2px rgba(0,0,0,.12)}
+/* documents card: compact, links instead of a wall of buttons */
+.smx .smdocs .line{padding:8px 0;font-size:13px}.smx .smdocs .line b{font-weight:500}
+.smx .smdocs .dbtn .btn{background:none;border:0;box-shadow:none;color:#306eba;padding:0 4px;font-size:12px;font-weight:500;min-height:0}
+.smx .smdocs .dbtn .btn.pri{font-weight:700}.smx .smdocs .dbtn .btn.bad{color:var(--bad)}
+.smx .smdocs .pill{font-size:10.5px}
+.smx .doccol{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 `;
 document.head.appendChild(css);
 
@@ -230,11 +292,17 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{};
    <div class="card kpi pr"><div class="in"><div class="lbl">Est. profit</div><div class="v ${c.profitPct<30?"bad":""}">${fx(c.profitPct,2)}% (${money(c.profit)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
-function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{};
-  if(!ld) return "";
-  return `<div class="card"><div class="hd"><h3 class="ct">Trip Info</h3><span class="sp"></span><span class="sml mut">${esc(o.move_type)} · pick-up and delivery spread</span></div>
-   <div class="grid" style="margin-top:10px"><label>Pick-up from<input type="date" data-chg="smxsp" data-f="pu_from" value="${esc(sp.pu_from||o.service_date||"")}"></label><label>Pick-up to<input type="date" data-chg="smxsp" data-f="pu_to" value="${esc(sp.pu_to||"")}"></label>
-    <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div></div>`}
+function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.values(sp).some(Boolean),open=TRIPOPEN||has;
+  return `<div class="card" style="padding:18px 16px"><div class="hd"><h3 class="ct" style="font-weight:600">Trip Info</h3><span class="sp"></span>${open?`<span class="sml mut">${ld?esc(o.move_type)+" · ":""}pick-up and delivery spread</span>`:`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
+   ${open?`<div class="grid" style="margin-top:10px"><label>Pick-up from<input type="date" data-chg="smxsp" data-f="pu_from" value="${esc(sp.pu_from||o.service_date||"")}"></label><label>Pick-up to<input type="date" data-chg="smxsp" data-f="pu_to" value="${esc(sp.pu_to||"")}"></label>
+    <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div>`:""}</div>`}
+
+/* Documents: one compact line until opened (Smart Moving keeps them behind a Docs button) */
+function docsCompact(){if(typeof docsCard!=="function")return "";const h=docsCard();
+  const tot=(h.match(/class="pill /g)||[]).length,sg=(h.match(/class="pill g"/g)||[]).length,n=(h.match(/data-act="sxdoc"/g)||[]).length;
+  if(DOCSOPEN)return h.replace('<span class="sp"></span>','<span class="sp"></span><a href="#" class="lnk" data-act="smxdocs" style="margin-right:8px">Hide</a>');
+  return `<div class="card"><div class="doccol" data-act="smxdocs"><h3 class="ct" style="margin:0">${ic("doc")} Documents</h3><span class="lnk">Show ▾</span></div>
+   <div class="sml mut" style="margin-top:6px">${n} documents${tot?` · <b style="color:${sg===tot?"#1e7a37":"rgba(0,0,0,.75)"}">${sg} of ${tot} signed</b>`:""}</div></div>`}
 
 const svcTypes=()=>{const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
 const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
@@ -250,26 +318,48 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff
   return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${j.id}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
   <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
     <span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span><span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span><button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
-   <div class="meta"><span title="Trucks">${ic("truck")} ${c.trucks}</span><span title="Movers">${ic("users")} ${c.men}</span><span title="Estimated hours">${ic("clock")} ${c.hours?r2(c.hours)+" hrs":"-- (Min. Hrs. --)"}</span><span title="Crew labor cost">crew labor ${money(c.labor)}</span></div>
-   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
-   <div class="grid"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
+   <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${c.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${c.men}</span><span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${c.hours?hfmt(c.hours):"--"} (Min. Hrs. ${num((SET.tariff||{}).min_hours)?hfmt(num(SET.tariff.min_hours)):"--"})</span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}</button><button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
+   ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>Movers (blank = auto)<input type="number" min="1" data-chg="estf" data-f="men" value="${esc(EST.men??"")}" placeholder="${c.men}"></label>
     <label>Hours (blank = auto)<input type="number" step="0.25" min="0" data-chg="estf" data-f="hours" value="${esc(EST.hours??"")}" placeholder="${c.hours||""}"></label>
     <label>Round-trip miles<input type="number" step="any" data-chg="estf" data-f="rt_miles" value="${esc(EST.rt_miles??"")}"></label>
     ${Array.isArray(EST.charges)?"":`<label>Pricing<select data-chg="estf" data-f="method"><option value="guaranteed">Guaranteed (per cu ft)</option><option value="hourly" ${m==="hourly"?"selected":""}>Hourly</option><option value="flat" ${m==="flat"?"selected":""}>Flat price</option></select></label>`}
-    <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${ex.confirmed==="yes"?"checked":""}> Customer confirmed</label></div></div></div>`}
+    <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${ex.confirmed==="yes"?"checked":""}> Customer confirmed</label></div>
+    <div style="text-align:right;margin-top:8px"><button class="btn sm" data-act="smxjobedit">Done</button></div></div>`:""}</div></div>`}
+const hfmt=h=>{h=num(h);const m=Math.round(h*60);return Math.floor(m/60)+"h "+(m%60)+"m"};
+let JOBEDIT=false,ACCOPEN=false,DOCSOPEN=false,TRIPOPEN=false;
+
+/* Stops, laid out like Smart Moving: grey band inside the job, white stop rows, legs on one line */
+function stopsBox(){
+  if(typeof addrOf!=="function"||typeof OFFICE!=="function") return typeof window.stopsCard==="function"?window.stopsCard():"";
+  const o=P.opp,L=((o.extra||{}).legs)||null,g=L&&L.legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  const H=m=>typeof hm==="function"?hm(m):Math.round(num(m))+"m";
+  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l.min),0),mi:r2(x.reduce((s,l)=>s+num(l.mi),0))});
+  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?H(l.min)+" / "+l.mi+"mi":"—"}</span>`;
+  const det=p=>typeof stopDetail==="function"?stopDetail(o,p):"";
+  const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
+  const row=(cls,k,a,d,right)=>`<div class="stop ${cls}"><span class="hnd">${cls?"=":""}</span>${pin}<div style="flex:1;min-width:0"><div class="k">${k}</div><div class="a">${a?esc(a):'<span class="mut">Not entered · <a href="#" data-act="editstops">add address</a></span>'}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${right||""}</div>`;
+  const z=a=>a&&typeof zurl==="function"?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a><button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`:`<button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`;
+  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}</div>
+   <div class="acts"><button class="chipb" data-act="editstops">${ic("plus")}Add Stop</button><a class="chipb" href="${esc(typeof mapsUrl==="function"?mapsUrl():"#")}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button><button class="chipb" data-act="smxacc">${ic("edit")}Stairs / elevator / long walk</button></div>
+   ${ACCOPEN?accessMini():""}
+   ${row("","Dispatch",OFFICE(),"")}
+   ${row("o",'Pick-up · <i>Origin</i>',a1,det("origin"),z(a1))}
+   ${row("o",'Drop-off · <i>Destination</i>',a2,det("dest"),z(a2))}
+   ${row("","Dispatch",OFFICE(),"")}</div>`}
 
 function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   const r=(k,t)=>{const e=x[k]||{};return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:70px;font-size:12px">${t}</b><label class="chk">Stairs (flights) <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label class="chk"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label><label class="chk">Long walk <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label></div>`};
-  return `<div class="card"><div class="hd"><h3 class="ct">Access</h3><span class="sml mut">stairs, elevator and long walk change the price right away</span></div><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${r("origin","Pick-up")}${r("dest","Drop-off")}</div></div>`}
+  return `<div class="acc2">${r("origin","Pick-up")}${r("dest","Drop-off")}<div class="sml mut">Stairs, elevator and long walk change the price right away.</div></div>`}
 
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
    <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
-  return `<div class="card"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
+  return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
    ${!manual&&isLD(P.opp)?ldStart():""}
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
@@ -329,12 +419,13 @@ function invSide(){const c=CALC,i=c.inv||{};
 
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
-  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span><span id="es_ind" class="mut sml"></span><span class="sp"></span>
+  const se=(o.extra||{}).sm_est;
+  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span>${EST.src==="sm"?`<span class="synced" title="Copied from Smart Moving${se&&se.synced_at?" "+esc(fts(se.synced_at)):""}. It keeps following Smart Moving until someone changes it here.">✓ Same as Smart Moving</span>`:""}<span id="es_ind" class="mut sml"></span><span class="sp"></span>
    <button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>${sx.bookMenu?sx.bookMenu():""}</div>`;
-  const se=(o.extra||{}).sm_est,syn=EST.src==="sm"?`<div class="sml mut">Copied from Smart Moving ${se&&se.synced_at?fts(se.synced_at):""}. It keeps following Smart Moving until someone changes it here.</div>`:se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
+  const syn=EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
-  ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}${jobCard()}${typeof window.stopsCard==="function"?window.stopsCard():""}${accessMini()}${chargesCard()}${notesCard()}</div>
-   <div class="col">${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${typeof docsCard==="function"?docsCard():""}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
+  ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}</div>${notesCard()}</div>
+   <div class="col">${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${docsCompact()}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
   ensureDrawer();
 }
 /* the old code calls these after each change: point them at the new layout */
@@ -362,6 +453,10 @@ Object.assign(ACT,{
    <tr><td>Payroll burden ${num((SET.tariff||{}).burden_pct)}% and fuel</td><td class="r">-${money(r2(c.cost-c.labor))}</td></tr><tr><td><b>Estimated profit</b></td><td class="r"><b>${money(c.profit)} (${fx(c.profitPct,1)}%)</b></td></tr></tbody></table></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)}
 });
 Object.assign(ACT,{
+ smxjobedit:()=>{JOBEDIT=!JOBEDIT;refreshEst()},
+ smxacc:()=>{ACCOPEN=!ACCOPEN;refreshEst()},
+ smxdocs:()=>{DOCSOPEN=!DOCSOPEN;refreshEst()},
+ smxtrip:()=>{TRIPOPEN=!TRIPOPEN;refreshEst()},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
  smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
