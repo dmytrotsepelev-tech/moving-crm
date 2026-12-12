@@ -80,7 +80,7 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:13px}
 .gs-tabs{display:flex} .gs-tabs button{border:0;background:none;padding:14px 16px;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
 .gs-tabs button.on{color:#2d6cc0;border-bottom-color:#2d6cc0;font-weight:600}
 .gs-type{border:0;border-left:1px solid var(--line);background:none;color:var(--text);font-size:13.5px;padding:14px 14px;cursor:pointer;white-space:nowrap}
-.gs-in{flex:1;border:0!important;box-shadow:none!important;outline:0;font-size:15px;padding:14px 10px;background:none}
+.gs-in{flex:1;border:0!important;box-shadow:none!important;outline:none!important;font-size:15px;padding:14px 10px;background:none}
 .gs-x{border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer;padding:8px 16px}
 .gs-body{overflow:auto;padding:4px 0 10px}
 .gs-sec{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 18px 6px}
@@ -156,10 +156,10 @@ function drawLeads(){
     :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?"▲":"▼"):"↕"}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
   const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
     const st=`<td>${badge(r.st)}</td>`,nm=`<td><a data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
-    if(tab==="new")return `<tr>${c}${st}<td>${E(r.typ)}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td class="w">${addr(r)}</td><td>${E(r.move_size)}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
+    if(tab==="new")return `<tr>${c}${st}<td>${E(r.typ)}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size)}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
     const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${Number(r.est_profit).toFixed(2)}%</span>`;
     const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
-    return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(r.typ)}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td class="w">${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
+    return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(r.typ)}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
   $("#view").innerHTML=head+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-h"><h2>${tab==="my"?"My Leads":"New Leads"}</h2><span class="ll-tot">${LS.total.toLocaleString()} TOTAL</span></div>
     <div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}
