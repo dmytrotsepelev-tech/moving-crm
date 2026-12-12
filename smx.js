@@ -136,9 +136,9 @@ function legsLine(){const L=((P.opp.extra||{}).legs||{}).legs;if(!L)return "";co
 function accOpp(){const o=P.opp,A=SMX().acc,T=(A&&A.totals)||{},smPaid=(SMX().payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+num(p.amount)-num(p.refunded),0),
   crmPaid=(P.payments||[]).reduce((t,p)=>t+num(p.amount),0),paid=r2(smPaid+crmPaid),gt=num(T.actGrand??T.estGrand),disc=(T.discounts||[]).reduce((t,d)=>t+num(d.amount),0);
   return `<div class="card ot"><div class="hdx" style="margin-bottom:4px"><h3 style="font-weight:500">${ic("dollar")} Opportunity Total</h3><span class="sp"></span><a href="#" class="sml" data-act="smxaccest" style="color:#306eba">View Estimated</a></div>
-   <div class="l"><span>Subtotal</span><span>${cash(T.actSubtotal)}</span></div>
+   <div class="l"><span>Subtotal</span><span>${cash(T.actSubtotal??T.estSubtotal)}</span></div>
    <div class="l" style="display:block"><div style="display:flex;justify-content:space-between"><span>Discounts</span><span>${disc?"-"+money(disc):""}</span></div>${(T.discounts||[]).map(d=>`<div class="sml muted">${esc(d.name)} ${money(d.amount)}</div>`).join("")}</div>
-   <div class="l"><span>Subtotal (Less Discounts)</span><span>${cash(T.actLessDisc)}</span></div>
+   <div class="l"><span>Subtotal (Less Discounts)</span><span>${cash(T.actLessDisc??T.estLessDisc)}</span></div>
    ${num(T.nte)?`<div class="l"><span>Not-to-Exceed</span><span>${money(T.nte)}</span></div>`:""}
    ${num(T.actTax)?`<div class="l"><span>Sales Tax</span><span>${money(T.actTax)}</span></div>`:""}${num(T.ccFees)?`<div class="l"><span>Card Fees</span><span>${money(T.ccFees)}</span></div>`:""}
    <div class="l"><span>Grand Total</span><span>${cash(gt)}</span></div>
