@@ -1701,6 +1701,35 @@ Object.assign(ACT,{
  x8cedel:async el=>{if(!s5gate())return;const L=x8ceAll();const t=L.find(x=>x.id===el.dataset.id);if(!t)return;if(!confirm(`Delete the "${t.title}" template?`))return;t.isDeleted=true;try{await store(X8CE,L)}catch(e){fail(e)}}});
 window.crmCrewEventTemplates=()=>x8ceAll().filter(t=>!t.isDeleted);
 {const g=ACT.sxgo;ACT.sxgo=el=>{ST.x8cm=null;ST.x8cal=null;ST.x8awd=null;ST.x8tmp={};ST.x8dirty=false;return g(el)}}
+/* ===== v9: Claims lists (Statuses, Commodities, Complaint Types, Settlement Types) like Smart Moving ===== */
+const X9L={"claims/statuses":["STATUS","Status"],"claims/commodities":["COMMODITY","Commodity"],"claims/complaint-types":["COMPLAINT TYPE","Complaint Type"],"claims/settlement-types":["SETTLEMENT TYPE","Settlement Type"]};
+const x9all=r=>JSON.parse(JSON.stringify(cur(r)||[])).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+Object.keys(X9L).forEach(r=>{const [col,one]=X9L[r];
+ OWN[r]=async rr=>{const L=x9all(rr).filter(x=>!x.crmDeleted);const adm=isAdm();
+  return `<div class="sx-card" style="max-width:420px"><div class="sx-ch" style="border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px"><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="x9ed" data-r="${esc(rr)}" data-id="">⊕ Add ${esc(one)}</a>`:""}</div>
+  <table class="sx-t"><thead><tr><th>${col}</th><th style="width:70px">DEFAULT</th><th style="width:30px"></th></tr></thead><tbody>
+  ${L.map(x=>`<tr draggable="${adm}" data-id="${esc(x.id)}" data-r="${esc(rr)}" class="x9-row"><td><span class="sx-g">☰</span> ${x.isReadOnly||!adm?esc(x.name):`<a class="sx-name" data-act="x9ed" data-r="${esc(rr)}" data-id="${esc(x.id)}">${esc(x.name)}</a>`}</td><td>${x.isDefault?'<span class="sx-ck">✓</span>':""}</td><td>${x.isDefault||!adm?"":`<button class="sx-kb" data-act="x9kb" data-r="${esc(rr)}" data-id="${esc(x.id)}">⋮</button>`}</td></tr>`).join("")||'<tr><td colspan="3" class="mut">None yet</td></tr>'}</tbody></table></div>
+  <p class="mut sml">Drag rows to change the order. Changes save right away in the CRM. Smart Moving is not changed.</p>`};
+ HEAD[r]=()=>" ";DESC[r]=" "});
+function x9panel(r,id){const one=X9L[r][1];const x=id?x9all(r).find(z=>z.id===id):{name:""};if(!x)return;
+ sidePanel(`${id?"Edit":"Add"} ${one}`,`<label class="sx-f">Name *<input id="x9_n" maxlength="100" value="${esc(x.name||"")}" placeholder="Name" onkeydown="if(event.key==='Enter')document.getElementById('x9_ok').click()"></label>`,
+ `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" id="x9_ok" data-act="x9ok" data-r="${esc(r)}" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)}
+const x9save=async(r,L)=>{L.forEach((x,i)=>x.sortOrder=i+1);await store(r,L)};
+Object.assign(ACT,{
+ x9ed:el=>{if(!s5gate())return;x9panel(el.dataset.r,el.dataset.id)},
+ x9kb:el=>{const r=el.dataset.r,id=el.dataset.id;const x=x9all(r).find(z=>z.id===id)||{};kbMenu(el,`<button data-act="x9def" data-r="${esc(r)}" data-id="${esc(id)}">✓ Make Default</button>${x.isReadOnly?"":`<button data-act="x9ed" data-r="${esc(r)}" data-id="${esc(id)}">Edit</button><button data-act="x9del" data-r="${esc(r)}" data-id="${esc(id)}" style="color:var(--bad)">Delete</button>`}`)},
+ x9ok:async el=>{const r=el.dataset.r,id=el.dataset.id;const n=document.getElementById("x9_n").value.trim();if(!n)return toast("Enter a name.",true);
+  const L=x9all(r);if(L.some(z=>!z.crmDeleted&&z.id!==id&&z.name.toLowerCase()===n.toLowerCase()))return toast("That name is already in the list.",true);
+  if(id){const x=L.find(z=>z.id===id);if(x)x.name=n}else L.push({id:s5id(),name:n,isDefault:!L.filter(z=>!z.crmDeleted).length,isReadOnly:false});
+  try{document.getElementById("sx_panel")?.remove();await x9save(r,L)}catch(e){fail(e)}},
+ x9def:async el=>{if(!s5gate())return;const L=x9all(el.dataset.r);L.forEach(z=>z.isDefault=z.id===el.dataset.id);try{await x9save(el.dataset.r,L)}catch(e){fail(e)}},
+ x9del:async el=>{if(!s5gate())return;const L=x9all(el.dataset.r);const x=L.find(z=>z.id===el.dataset.id);if(!x)return;if(!confirm(`Delete "${x.name}"? Claims that already use it keep it.`))return;x.crmDeleted=true;try{await x9save(el.dataset.r,L)}catch(e){fail(e)}}});
+document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.x9-row");if(!tr)return;e.dataTransfer.setData("text/x9",tr.dataset.id);e.dataTransfer.effectAllowed="move"},true);
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("tr.x9-row"))e.preventDefault()},true);
+document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.closest("tr.x9-row");if(!tr)return;const from=e.dataTransfer.getData("text/x9");if(!from||from===tr.dataset.id)return;e.preventDefault();if(!s5gate())return;
+ const r=tr.dataset.r;const L=x9all(r);const a=L.findIndex(z=>z.id===from),b=L.findIndex(z=>z.id===tr.dataset.id);if(a<0||b<0)return;const [m]=L.splice(a,1);L.splice(b,0,m);try{await x9save(r,L)}catch(err){fail(err)}},true);
+/* for the Claims screens: the lists as set here (hidden items left out) */
+window.crmClaimLists=()=>Object.fromEntries(Object.keys(X9L).map(r=>[r.split("/")[1],x9all(r).filter(x=>!x.crmDeleted)]));
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
