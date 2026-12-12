@@ -65,7 +65,7 @@ function field(k,v,path){const id=`data-p="${esc(path)}"`;const hum=kk=>LBL(CUR_
  return ""}
 function formCard(r,obj){CUR_R=r;const ks=smOrder(r,Object.keys(obj).filter(k=>!isHiddenKey(k)));USED=new Set();const h=`<div class="sx-card sx-form"><div class="sx-grid1">${ks.map(k=>field(k,obj[k],k)).join("")}</div></div>`;USED=null;return h}
 const setPath=(o,p,v)=>{const ks=p.split(".");let c=o;ks.slice(0,-1).forEach(k=>{if(c[k]==null||typeof c[k]!=="object")c[k]={};c=c[k]});c[ks[ks.length-1]]=v};
-const readFields=(root,base)=>{const o=JSON.parse(JSON.stringify(base||{}));root.querySelectorAll("[data-p]").forEach(el=>{const t=el.dataset.t;let v=t==="b"?el.checked:t==="n"?(el.value===""?null:Number(el.value)):t==="a"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.value;setPath(o,el.dataset.p,v)});return o};
+const readFields=(root,base)=>{const o=JSON.parse(JSON.stringify(base||{}));root.querySelectorAll("[data-p]").forEach(el=>{const t=el.dataset.t;let v=t==="b"?el.checked:t==="d8"?(el.value?Number(el.value.replace(/-/g,"")):null):t==="n"?(el.value===""?null:Number(el.value)):t==="a"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.value;setPath(o,el.dataset.p,v)});return o};
 /* current value of a page: CRM edit if any, else the Smart Moving copy */
 function cur(r){const e=edited(r);if(e!==undefined)return e;const m=mainData(pageOf(r));return m?m.v:null}
 async function generic(r){const pg=pageOf(r),v=cur(r);
@@ -465,6 +465,53 @@ Object.assign(CHG,{
  sxdlbr:el=>{ST.dlbr=el.value;route()},
  sxdl:async el=>{const val=el.value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);if(val.some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))return toast("One of those emails doesn't look right");const v=JSON.parse(JSON.stringify(cur("distribution-lists")||{}));const b=ST.dlbr||"";if(b){v.byBranch=v.byBranch||{};v.byBranch[b]=v.byBranch[b]||{};v.byBranch[b][el.dataset.k]=val.join(",")}else v[el.dataset.k]=val.join(",");await api("setting_save",{key:ckey("distribution-lists"),value:v});SET[ckey("distribution-lists")]=v;toast("Saved")}
 });
+/* ---------- "Common" pages: Smart Moving's small cards (label on the left, control on the right) ---------- */
+const SL=(r,p)=>{const pg=pageOf(r);return ((pg&&pg.data&&pg.data[p])||[]).map(x=>[x.id,x.name])};
+const TIP=t=>t?` <span class="sx-i" title="${esc(t)}">ⓘ</span>`:"";
+function hrow(o,v){const val=getPath(v,o.k);const id=`data-p="${esc(o.k)}"`;let c="";
+ if(o.t==="tog")c=tog(!!val,id+' data-t="b"');
+ else if(o.t==="sel")c=`${o.cap?`<small class="sx-cap">${esc(o.cap)}</small>`:""}<select ${id} data-t="${o.num?"n":"s"}">${o.blank!=null?`<option value="">${esc(o.blank)}</option>`:""}${o.o.map(([a,b])=>`<option value="${esc(a)}" ${String(val)===String(a)?"selected":""}>${esc(b)}</option>`).join("")}</select>`;
+ else if(o.t==="num")c=`<span class="sx-pre">${o.pre?`<i>${esc(o.pre)}</i>`:""}<input type="number" step="any" min="0" value="${esc(val??"")}" ${id} data-t="n"></span>`;
+ else if(o.t==="date"){const s=String(val||"");const iso=/^\d{8}$/.test(s)?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6):s.slice(0,10);c=`<input type="date" value="${esc(iso)}" ${id} data-t="d8">`}
+ else c=`<input value="${esc(val??"")}" ${id} data-t="s">`;
+ return `<div class="sx-hr"><span class="sx-hl">${esc(o.l)}${o.req?" *":""}${o.t==="tog"||o.colon===false?"":":"}${TIP(o.tip)}</span><span class="sx-hc">${c}</span></div>${o.note?`<div class="sx-hn">${esc(o.note)}</div>`:""}`}
+/* one card, Save Changes in its footer (Smart Moving keeps the button greyed until something changes) */
+function hcard(r,title,rows,v){return `<div class="sx-card sx-hf" data-chg="sxdirty"><div class="sx-hft">${esc(title)}</div><div class="sx-hfb">${rows.map(o=>hrow(o,v)).join("")}</div><div class="sx-hff"><button class="btn sx-save" data-act="sxsave" data-r="${esc(r)}" disabled>Save Changes</button></div></div>`}
+/* headed sections whose changes save at once (Smart Moving saves these pages on every change) */
+function hsec(title,inner,tip){return `<div class="sx-card sx-sec"><div class="sx-sech">${esc(title)}${TIP(tip)}</div>${inner}</div>`}
+function hbox(t,d,ctl){return `<div class="sx-box"><div><b>${esc(t)}</b>${d?`<p>${d}</p>`:""}</div><span>${ctl}</span></div>`}
+OWN["estimate-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
+ {k:"defaultOpportunityVersion",l:"Default Opportunity Version",t:"sel",o:SL(r,"/select-lists/opportunity-versions"),tip:"Which estimate layout new opportunities start with. Version 2 is the newer layout with several jobs per opportunity."},
+ {k:"defaultNoteSelection",l:"Default note selection",t:"sel",cap:"Default note selection",o:SL(r,"/select-lists/default-note-selections")},
+ {k:"customerCanEditInventoryByDefault",l:"Customer can edit inventory on new jobs by default",t:"tog",tip:"New jobs let the customer change their inventory in the customer portal."},
+ {k:"autoConfirmNewCalendarEvents",l:"Auto-confirm new surveys and box deliveries",t:"tog",tip:"Surveys and box deliveries are marked confirmed as soon as they are booked."}],v)};
+OWN["sales-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
+ {k:"useCombinedEstimatorAndSalesPerson",l:"Enable combined sales and estimator statistics and notifications",t:"tog"},
+ {k:"useAutoMarkEstimatesLost",l:"Automatically mark opportunities as lost after move date passes",t:"tog"},
+ {k:"daysToWaitForAutoMarkEstimatesLost",l:"Days to wait",t:"num",req:1,colon:false},
+ {k:"payCommissionToValuationSeller",l:"Pay Commission to Valuation Seller",t:"tog"}],v)};
+OWN["accounting-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
+ {k:"payCommissionsOnSurveys",l:"Pay commission to estimators",t:"tog"},
+ {k:"defaultOpportunityInvoiceDate",l:"Default Opportunity Invoice Date",t:"sel",colon:false,o:SL(r,"/select-lists/default-opportunity-invoice-date-options"),note:"Note: This setting doesn’t apply to version 1 opportunities."}],v)};
+["estimate-common","sales-common","accounting-common"].forEach(r=>HEAD[r]=()=>" ");
+OWN["claims/general-settings"]=async r=>{const v=cur(r)||{};const us=SL(r,"/select-lists/office-users");
+ return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">${hsec("Start Calculating Claims Metrics",`<p class="sx-sd">Define the start date from which the system will begin importing your move data into the Claims module. This date marks the beginning of data collection for claims insights and metrics.</p>${hrow({k:"claimsMetricsStartDate",l:"Claims Start Date",req:1,t:"date",colon:false},v)}`)}
+ ${hsec("Annual Insurance Premium",hrow({k:"annualInsurancePremiumAmount",l:"Total Annual Insurance Premium",req:1,t:"num",pre:"$",colon:false},v))}
+ ${hsec("Auto Assign New Claim To",`<p class="sx-sd">This user will be the default assignee for new claims created by the customer. If it is not set then it would automatically assign to the sales person of the opportunity.</p>${hrow({k:"defaultClaimAssigneeId",l:"Default Claim Assignee",t:"sel",blank:"Claim Assignee",o:us,colon:false},v)}`)}</div>`};
+HEAD["claims/general-settings"]=()=>" ";
+const HM=h=>`${Math.floor(h)}h ${Math.round((h%1)*60)}m`;
+const JC=[["crewTruckArrival","Crew / truck arrival"],["moveSize","Move size"],["cityToCity","City to city"],["originZip","Origin zip"],["destinationZip","Destination zip"],["volumeWeight","Volume / weight"],["totalEstimatedTime","Total estimated time"],["handicaps","Handicaps"]];
+OWN["dispatch-common"]=async r=>{const v=cur(r)||{};const jc=v.jobCardDisplaySettings||{};const hrs=[];for(let q=0;q<=16;q++)hrs.push(q/4);
+ const lab=(k,lk,ck,ek)=>`<tr><td><small>${esc(lk)}</small><input data-p="${k}" data-t="s" value="${esc(v[k]||"")}"></td><td>${ck?`<span class="sx-colr"><i style="background:${esc(v[ck]||"#ccc")}"></i><input data-p="${ck}" data-t="s" value="${esc(v[ck]||"")}" maxlength="7"></span>`:""}</td><td><input type="checkbox" data-p="${ek}" data-t="b" ${v[ek]?"checked":""}></td></tr>`;
+ return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">
+ ${hsec("General",hbox("Allow Multiple Truck and Crew Assignments","Assign trucks and crew to multiple slots per day.",tog(v.allowMultipleDispatchAssignments,'data-p="allowMultipleDispatchAssignments" data-t="b"'))+hbox("Default Time to Arrive","How long before the start of the first job should the crew arrive?",`<select class="sx-bare" data-p="hoursBefore" data-t="n">${hrs.map(h=>`<option value="${h}" ${+v.hoursBefore===h?"selected":""}>${HM(h)}</option>`).join("")}</select>`))}
+ ${hsec("Crew Roles",`<div class="sx-box sx-boxc">${hbox("Assign Crew to Different Roles","Allow assignment of crew to different roles, each with its own hourly rate for payroll.",tog(v.assignCrewToDifferentRoles,'data-p="assignCrewToDifferentRoles" data-t="b"'))}
+  ${v.assignCrewToDifferentRoles?`<div class="sx-roles"><b>Adjust Labels and Visibility</b><p>Optionally show and hide specific roles and change their labels. <a class="sx-lnk" data-act="sxgo" data-r="crew-base-rates">Need to adjust payroll?</a></p>
+  <table><thead><tr><th>LABEL</th><th>LABEL COLOR</th><th>ENABLED</th></tr></thead><tbody>${lab("crewLabel","Crew Label",null,"isCrewLabelEnabled")}${lab("foremanLabel","Foreman Label","foremanColor","isForemanLabelEnabled")}${lab("driverLabel","Driver Label","driverColor","isDriverLabelEnabled")}</tbody></table></div>`:""}</div>`,"Roles show on the Dispatch board and set each person's hourly rate for payroll.")}
+ ${hsec("Job Card Display",hbox("Customize Job Cards","Choose which fields appear on Dispatch Scheduling job cards for each opportunity type. When off, job cards keep the standard layout.",tog(jc.enabled,'data-p="jobCardDisplaySettings.enabled" data-t="b"'))+(jc.enabled?`<table class="sx-t sx-jc"><thead><tr><th>FIELD</th><th>LOCAL</th><th>INTRASTATE</th><th>INTERSTATE</th></tr></thead><tbody>${JC.map(([k,l])=>`<tr><td>${esc(l)}</td>${["local","intrastate","interstate"].map(t=>`<td><input type="checkbox" data-p="jobCardDisplaySettings.${t}.${k}" data-t="b" ${(jc[t]||{})[k]?"checked":""}></td>`).join("")}</tr>`).join("")}</tbody></table>`:""))}</div>`};
+HEAD["dispatch-common"]=()=>" ";
+Object.assign(CHG,{sxdirty:el=>{const b=el.closest(".sx-hf")?.querySelector(".sx-hff button");if(b)b.disabled=false},
+ sxauto:async(el,e)=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);const box=el.closest("[data-r]");const r=box.dataset.r;const v=readFields(box,cur(r));const tp=e&&e.target&&e.target.dataset.p;if(tp&&/Color$/.test(tp)){const c=getPath(v,tp);if(c&&!/^#[0-9a-f]{3,8}$/i.test(c))return toast("Use a color like #7ae7bf",true)}try{await store(r,v)}catch(e){fail(e)}}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
@@ -522,5 +569,14 @@ const css=document.createElement("style");css.textContent=`
 .sx-chk{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:13px;color:var(--text);white-space:nowrap}.sx-chk input{width:auto!important;margin:0}
 .sx-crow{display:grid;grid-template-columns:150px 110px 60px 40px;align-items:center;gap:8px;padding:9px 4px;font-size:13px}.sx-crow input{padding:6px;font-size:12.5px}.sx-warn{font-style:normal;display:inline-block;width:13px;height:13px;border-radius:50%;background:#e08a2c;color:#fff;font-size:9px;text-align:center;line-height:13px}
 .sx-photo{display:flex;align-items:center;gap:12px;margin-top:6px}.sx-ph0{width:70px;height:70px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
+.sx-hf{max-width:440px;padding:0}.sx-hft{padding:12px 14px;border-bottom:1px solid #eef0f3;font-size:13px;font-weight:600}.sx-hfb{padding:8px 14px}
+.sx-hr{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:center;padding:9px 0;font-size:12.5px}.sx-hl{color:var(--text);line-height:1.35}.sx-hc select,.sx-hc input[type=number],.sx-hc input[type=date],.sx-hc input:not([type]){max-width:170px;padding:6px 8px;font-size:12.5px}
+.sx-cap{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}.sx-hn{font-size:12px;color:var(--mut);margin:-2px 0 6px 154px}.sx-hff{padding:10px 14px;text-align:right;border-top:1px solid #eef0f3}.sx-hff .btn[disabled]{opacity:.45;cursor:default}
+.sx-pre{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden}.sx-pre i{font-style:normal;padding:0 8px;color:var(--mut);background:#f6f7f9;align-self:stretch;display:flex;align-items:center}.sx-pre input{border:0!important;max-width:150px}
+.sx-secs{max-width:600px;display:flex;flex-direction:column;gap:12px}.sx-sec{padding:12px 14px}.sx-sech{font-size:13px;font-weight:600;margin-bottom:10px}.sx-sd{font-size:12.5px;color:var(--mut);margin:0 0 8px;line-height:1.45}.sx-sec .sx-hr{grid-template-columns:170px 1fr}
+.sx-box{display:flex;align-items:center;gap:14px;background:#f6f7f9;border-radius:6px;padding:12px 14px;margin-bottom:8px}.sx-box>div{flex:1}.sx-box b{font-size:12.5px;font-weight:600}.sx-box p{margin:3px 0 0;font-size:12px;color:var(--mut)}.sx-boxc{display:block}.sx-boxc>.sx-box{padding:0;margin:0 0 10px}
+.sx-bare{border:0!important;background:transparent!important;font-size:12.5px;color:#2d63c8;width:auto!important}.sx-roles{border-top:1px solid #e3e6ea;padding-top:10px}.sx-roles>b{font-size:12px}.sx-roles p{font-size:12px;color:var(--mut);margin:3px 0 8px}
+.sx-roles table{width:100%;border-collapse:collapse;font-size:12.5px}.sx-roles th{font-size:10.5px;color:var(--mut);text-align:left;font-weight:600;padding:4px 0}.sx-roles td{padding:5px 0;vertical-align:bottom}.sx-roles td small{display:block;font-size:11.5px;margin-bottom:3px}.sx-roles td input:not([type]){max-width:160px;padding:6px 8px}.sx-roles td:last-child,.sx-roles th:last-child{text-align:center;width:70px}
+.sx-colr{display:inline-flex;align-items:center;gap:6px}.sx-colr i{width:14px;height:14px;border-radius:50%;display:inline-block}.sx-colr input{width:80px!important;border:0!important;background:transparent!important;font-style:italic;color:var(--mut);padding:2px!important}.sx-jc td:not(:first-child),.sx-jc th:not(:first-child){text-align:center}
 @media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
