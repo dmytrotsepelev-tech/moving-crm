@@ -15,9 +15,9 @@ const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
  "move-room-size":"sizes","inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
  "trucks":"fleet","crew-members":"crew","quote-form":"embedform","javascript-form":"jsform","integrations":"integrations","text-message-usage":"smsusage",
- "company-audit-activity":"audit","sales-scripts":"scripts","smartmoving-labs":"labs","additional-services":"services","deposits":"deposits","valuation":"valuation",
- "arrival-windows":"windows","property-types":"property","sales-templates":"templates","referral-source":"sources","crm-email":"email","claims/audit-log":"claimsaudit"};
-const OWN={},HEAD={}; /* route -> async renderer (custom Smart Moving-style pages) */
+ "sales-scripts":"scripts","smartmoving-labs":"labs","additional-services":"services","deposits":"deposits","valuation":"valuation",
+ "arrival-windows":"windows","property-types":"property","sales-templates":"templates","referral-source":"sources","crm-email":"email"};
+const OWN={},HEAD={},PRE={}; /* route -> async renderer (custom Smart Moving-style pages) */
 const hum=k=>String(k).replace(/Url$/,"").replace(/CommaDelimited$/,"").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase()).replace(/\bSms\b/g,"SMS").replace(/\bId\b/g,"ID");
 const isHiddenKey=k=>/^(id|.*Id|.*Ids|sortOrder|deletedAtUtc|createdAtUtc|lastModified.*|companyId|branchId|concurrencyStamp|rowVersion|isStatic|canEdit|canDelete|usedByCount)$/.test(k);
 const ckey=r=>"smx:"+r;
@@ -173,7 +173,8 @@ VIEWS.settings=async function(){const my=++RENDER;
  if(work){ST.set=work;await PREV.apply(this,arguments);
   if(my!==RENDER||(ST.sxr||"company")!==r)return;
   const host=document.querySelector("#view .setm > .card:last-child");const html=host?host.innerHTML:"";
-  $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${html}</div></div>`);
+  const pre=PRE[r]?await PRE[r]():"";if(my!==RENDER)return;
+  $("#view").innerHTML=shell(`<div class="setm">${pre}<div class="card sx-host">${html}</div></div>`);
   const h2=document.querySelector("#view .sx-host");if(h2){strip(h2);const t=h2.querySelector("h2");if(t){t.classList.add("sx-h");t.textContent=t.textContent.replace(/\b[a-z]/g,c=>c.toUpperCase())}}
   if(h2)h2.querySelectorAll(".sx-co").forEach(x=>x.remove());
   return}
@@ -342,6 +343,56 @@ Object.assign(ACT,{
   w.document.write(`<!doctype html><title>CSS preview</title><style>body{font-family:sans-serif;margin:0;background:${g("backgroundColor")}}${(ta?ta.value:"").replace(/<\/style/gi,"")}</style><div class="sm-banner" style="background:${g("bannerColor")};color:${g("bannerTextColor")};padding:12px">Your Estimate</div><div style="padding:16px"><h2 style="color:${g("titleTextColor")}">Move Details</h2><a class="sm-text-branding-button-bg-color" style="background:${g("buttonColor")};color:${g("buttonTextColor")};padding:8px 14px;border-radius:4px;text-decoration:none">Reserve your spot</a><p class="call-us">Questions? Call us.</p></div>`);w.document.close()},
  sxcsspub:()=>{const ta=document.querySelector('#view [data-p="customerPortalBranding.previewCss"]');const live=document.getElementById("sx_livecss");if(ta&&live){live.value=ta.value;live.dataset.pub="1";toast("Draft copied to Live. Press Save Changes to keep it in the CRM.")}}
 });
+/* ---- Company Audit Activity: Smart Moving's history (copied) + every change made in the CRM ---- */
+const money=n=>"$"+Number(n||0).toFixed(2);
+const AFIELD={crew:"crew size",trucks:"trucks",volume:"volume",estimate:"estimate",status:"status",move_date:"move date",service_date:"move date",customer:"customer",name:"customer name",phone:"phone",email:"email",source:"source",assigned:"sales person",notes:"notes",stops:"addresses",origin:"origin",destination:"destination",inventory:"inventory",lead_status:"lead status",team:"team",start_time:"start time",arrival:"arrival window",tags:"tags",docs:"documents",extra:"other details",price:"price",deposit:"deposit"};
+function crmAudit(a){let d=null;try{d=JSON.parse(a.detail||"")}catch(_){}const q=a.quote_number?"#"+a.quote_number:"";const raw=String(a.detail||"");
+ if(a.action==="save_opp"){let ks=d&&d.patch?Object.keys(d.patch):[...new Set((raw.match(/"(\w+)":/g)||[]).map(x=>x.slice(1,-2)))].filter(k=>AFIELD[k]);ks=ks.filter(k=>k!=="id");const tot=(raw.match(/"total": ([\d.]+)/)||[])[1];
+  return {d:`Quote ${q} updated${ks.length?": "+ks.map(k=>AFIELD[k]||k.replace(/_/g," ")).join(", "):""}${tot?` (estimate total ${money(tot)})`:""}.`,t:"Edited",c:"Sales"}}
+ if(/^payment/.test(a.action)){const am=d&&d.amount!=null?money(d.amount):"";return {d:`Payment ${am}${d&&d.method?" ("+d.method+")":""} ${a.action==="payment_add"?"added to":"changed on"} quote ${q}.`,t:a.action==="payment_add"?"Created":"Edited",c:"Payments"}}
+ if(a.action==="user_save")return {d:`User ${d&&d.email?d.email:""}${d&&d.role?" saved with role "+d.role:" saved"}.`.replace("  "," "),t:"Edited",c:"Users"};
+ if(a.action==="setting_save")return {d:`Setting "${d&&d.key?d.key:raw.slice(0,40)}" updated.`,t:"Edited",c:"Settings"};
+ const verb=/add|create|new/.test(a.action)?"Created":/del|remove/.test(a.action)?"Deleted":"Edited";
+ return {d:`${String(a.action).replace(/_/g," ")}${q?" on quote "+q:""}.`,t:verb,c:q?"Sales":"Other"}}
+const CATW={CrewAppGeneralSettings:"Crew App Settings","Storage:DeleteAccount":"Storage",TariffPeriods:"Tariff Periods",QuickBooks:"QuickBooks"};
+OWN["company-audit-activity"]=async r=>{const adm=BOOT.me&&BOOT.me.role==="admin";let crm=[];if(adm){try{crm=await api("audit_list",{limit:500,q:""})||[]}catch(_){}}
+ const sm=((SMS&&SMS.audit&&SMS.audit.rows)||[]).map(x=>({at:x[0],d:x[1]||"",t:x[2]||"",c:CATW[x[3]]||x[3]||"",by:x[4]||"",src:"sm"}));
+ const rows=crm.map(a=>{const h=crmAudit(a);return {at:a.at,d:h.d,t:h.t,c:h.c,by:a.who||"",src:"crm"}}).concat(sm).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ const q=(ST.audq||"").toLowerCase(),src=ST.audsrc||"";const f=rows.filter(x=>(!src||x.src===src)&&(!q||(x.d+" "+x.t+" "+x.c+" "+x.by).toLowerCase().includes(q)));
+ const per=20,pages=Math.max(1,Math.ceil(f.length/per)),pg=Math.min(Math.max(1,ST.audpg||1),pages);const show=f.slice((pg-1)*per,pg*per);
+ let a=Math.max(1,pg-9),b=Math.min(pages,a+19);a=Math.max(1,b-19);const nums=[];for(let i=a;i<=b;i++)nums.push(i);
+ const when=t=>t?new Date(t).toLocaleString("en-US",{month:"numeric",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
+ const at=(sm.length&&SMS.audit.at)?when(SMS.audit.at):"";
+ return `<div class="sx-uf"><input class="sx-us" placeholder="Search" value="${esc(ST.audq||"")}" data-enter="sxaudq" id="sx_audq"><select class="sx-fsel" data-chg="sxaudsrc"><option value="">All activity</option><option value="crm" ${src==="crm"?"selected":""}>Made in the CRM</option><option value="sm" ${src==="sm"?"selected":""}>Smart Moving copy</option></select><span class="sp"></span><span class="mut sml">${f.length} entries${at?` · Smart Moving copy from ${esc(at)}`:""}</span></div>
+ <div class="sx-card" style="padding:0"><div class="tw"><table class="sx-t sx-aud"><thead><tr><th style="width:150px">CREATED AT</th><th>DESCRIPTION</th><th style="width:110px">ACTIVITY TYPE</th><th style="width:130px">CATEGORY</th><th style="width:150px">CHANGED BY</th></tr></thead><tbody>${show.map(x=>`<tr><td class="nw">${esc(when(x.at))}</td><td>${esc(x.d)}${x.src==="crm"?' <span class="sx-pill" title="This change was made in the CRM">CRM</span>':""}</td><td>${esc(x.t)}</td><td>${esc(x.c)}</td><td>${esc(x.by)}</td></tr>`).join("")||`<tr><td colspan="5" class="mut" style="text-align:center;padding:18px">No activity matches</td></tr>`}</tbody></table></div>
+ ${pages>1?`<div class="sx-pg"><a class="${pg<=1?"off":""}" data-act="sxaudpg" data-p="${pg-1}">« Previous</a>${nums.map(n=>`<a class="${n===pg?"on":""}" data-act="sxaudpg" data-p="${n}">${n}</a>`).join("")}<a class="${pg>=pages?"off":""}" data-act="sxaudpg" data-p="${pg+1}">Next »</a></div>`:""}</div>
+ ${adm?"":'<p class="mut sml">Only admins see changes made in the CRM.</p>'}`};
+Object.assign(ACT,{
+ sxaudpg:el=>{if(el.classList.contains("off")||el.classList.contains("on"))return;ST.audpg=+el.dataset.p;route()},
+ sxaudq:()=>{const i=document.getElementById("sx_audq");ST.audq=i?i.value.trim():"";ST.audpg=1;route()}
+});
+Object.assign(CHG,{sxaudsrc:el=>{ST.audsrc=el.value;ST.audpg=1;route()}});
+/* ---- Claims Audit Log: SM's date range + Generate Log (downloads a CSV of claim forms and acknowledgements) ---- */
+OWN["claims/audit-log"]=async r=>{const t=new Date(),s0=new Date(t.getFullYear(),t.getMonth(),1);const iso=d=>d.toISOString().slice(0,10);
+ return `<div class="sx-card" style="max-width:560px"><p style="font-size:13px;margin:0 0 14px">Generate and download a complete record of all claim forms and claim acknowledgements for the following period.</p>
+ <div class="sx-grid2"><label class="sx-f">Start Date *<input type="date" id="sx_cal_s" value="${esc(ST.cals||iso(s0))}"></label><label class="sx-f">End Date *<input type="date" id="sx_cal_e" value="${esc(ST.cale||iso(t))}"></label></div>
+ <div style="margin-top:12px"><button class="btn pri" data-act="sxclaimlog">Generate Log</button></div><div id="sx_cal_out" class="mut sml" style="margin-top:10px"></div></div>`};
+Object.assign(ACT,{sxclaimlog:async()=>{const s=(document.getElementById("sx_cal_s")||{}).value,e=(document.getElementById("sx_cal_e")||{}).value,out=document.getElementById("sx_cal_out");
+ if(!s||!e)return toast("Pick a start and end date");if(e<s)return toast("The end date is before the start date");ST.cals=s;ST.cale=e;
+ try{const res=await restCall("crm_claims_api",{action:"list",p:{}},true);const rows=(res&&res.rows)||[];const inR=d=>d&&String(d).slice(0,10)>=s&&String(d).slice(0,10)<=e;
+  const ev=[];rows.forEach(c=>{if(inR(c.opened_at||c.created_at))ev.push([String(c.opened_at||c.created_at).slice(0,10),"Claim form",c]);if(inR(c.acknowledged_at))ev.push([String(c.acknowledged_at).slice(0,10),"Claim acknowledgement",c])});
+  ev.sort((a,b)=>a[0].localeCompare(b[0]));const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const csv=[["Date","Record","Claim #","Job #","Customer","Claim type","Status","Acknowledged by","Amount requested","Amount paid"].map(q).join(",")].concat(ev.map(([d,k,c])=>[d,k,c.claim_no,c.job_no,c.customer_name,c.claim_type,c.status,k==="Claim acknowledgement"?c.acknowledged_by:"",c.amount_requested,c.amount_paid].map(q).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`claims-audit-log-${s}-to-${e}.csv`;document.body.appendChild(a);a.click();a.remove();
+  if(out)out.textContent=`${ev.length} record${ev.length===1?"":"s"} in this period (${rows.length} claims in the CRM). The file was downloaded.`}catch(err){fail(err)}}});
+/* ---- Payment Gateways: SM's Configured Gateways + Branch Settings above the CRM's own Stripe card ---- */
+PRE["payment-gateways"]=async()=>{const pg=pageOf("payment-gateways");const d=(pg&&pg.data)||{};const gws=d["/settings/payment-gateway"]||[];const brs=d["/settings/payment-gateway/branches"]||[];const x=SET["smx:payment-gateways"]||{};const xb=x.branches||{};
+ const nm=g=>g.description||g.terminalId||g.id;
+ return `<div class="card sx-host"><div class="sx-ph"><div><h2 class="sx-h">Payment Gateways</h2><p class="sx-d">Card processors set up in Smart Moving, and which one each branch uses.</p></div></div>
+ <div class="sx-bt" style="margin:4px 0 8px">Configured Gateways</div><div class="sx-card" style="padding:0;max-width:760px"><table class="sx-t"><thead><tr><th>ID</th><th>GATEWAY</th><th>CURRENCY</th><th>ENABLED</th></tr></thead><tbody>${gws.map(g=>`<tr><td>${esc(nm(g))}</td><td>${esc(g.gatewayType||g.gateway||"")}</td><td>${esc(g.currency||"")}</td><td>${g.enabled?'<span class="sx-ck">✓</span>':""}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No gateways in Smart Moving</td></tr>'}</tbody></table></div>
+ <div class="sx-bt" style="margin:16px 0 8px">Branch Settings</div><div class="sx-card" style="max-width:760px">${brs.map(b=>{const v=xb[b.id]!=null?xb[b.id]:b.terminalSettingsId;return `<div class="sx-crow" style="display:flex;align-items:center;gap:10px;margin:6px 0"><b style="width:120px">${esc(b.name)}</b><select class="sx-fsel" id="sx_pgb_${esc(b.id)}" style="min-width:220px"><option value="">(none)</option>${gws.map(g=>`<option value="${esc(g.id)}" ${g.id===v?"selected":""}>${esc(nm(g))}</option>`).join("")}</select><button class="btn" data-act="sxpgb" data-b="${esc(b.id)}">Update</button></div>`}).join("")||'<p class="mut sml">No branches</p>'}
+ <p class="mut sml" style="margin:8px 0 0">Update saves the choice in the CRM only. Card payments in the CRM go through Stripe, shown below.</p></div></div>`};
+Object.assign(ACT,{sxpgb:async el=>{const id=el.dataset.b;const sel=document.getElementById("sx_pgb_"+id);const x=JSON.parse(JSON.stringify(SET["smx:payment-gateways"]||{}));x.branches=x.branches||{};x.branches[id]=sel?sel.value:"";try{await api("setting_save",{key:"smx:payment-gateways",value:x});SET["smx:payment-gateways"]=x;toast("Branch gateway saved in the CRM (Smart Moving is not changed)")}catch(e){fail(e)}}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
@@ -392,7 +443,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-rte{border:1px solid var(--line);border-radius:3px;margin-top:4px}.sx-rtb{display:flex;gap:2px;flex-wrap:wrap;padding:6px;border-bottom:1px solid var(--line)}.sx-rtb button{border:0;background:none;min-width:26px;padding:3px 6px;cursor:pointer;color:var(--text);font-size:13px;border-radius:3px}.sx-rtb button:hover{background:var(--panel2)}
 .sx-rta{min-height:220px;padding:12px;font-size:12px;outline:none;background:#fff;color:#333}.sx-css{width:100%;min-height:220px;font-family:monospace;font-size:11.5px;margin-top:6px}.sx-pv{border:1px solid var(--line);border-radius:4px;margin-top:12px;overflow:hidden}
 .sx .sp{flex:1}.sx-uf{display:flex;gap:14px;align-items:center;margin:2px 0 12px}.sx-fsel{border:0!important;background:none!important;color:var(--link)!important;font-size:13px!important;padding:2px 0!important;width:auto!important;cursor:pointer;box-shadow:none!important}.sx-us{width:200px!important;font-size:12.5px}
-.sx-ut td{white-space:nowrap}.sx-pill{font-size:10px;background:#fff3d6;color:#8a5a00;border-radius:3px;padding:1px 5px;margin-left:4px}
+.sx-ut td{white-space:nowrap}.sx-pg{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;padding:12px}.sx-pg a{padding:5px 9px;border:1px solid #dfe3ea;border-radius:3px;font-size:12.5px;cursor:pointer;color:#1f6fd1;background:#fff}.sx-pg a.on{background:#1f6fd1;color:#fff;border-color:#1f6fd1;cursor:default}.sx-pg a.off{color:#aab;cursor:default}.sx-aud td{font-size:12.5px;vertical-align:top}.sx-pill{font-size:10px;background:#fff3d6;color:#8a5a00;border-radius:3px;padding:1px 5px;margin-left:4px}
 .sx-uedit{max-width:620px}.sx-tabs{display:flex;gap:14px;border-bottom:1px solid var(--line);margin:-6px 0 12px;padding-bottom:4px}
 .sx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:10px}.sx-grid3{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:10px 12px;margin-bottom:10px}
 .sx-grid2 select,.sx-grid3 select{font-size:13px}.sx-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:4px;padding:12px;font-size:13px}
