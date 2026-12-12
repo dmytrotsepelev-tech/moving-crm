@@ -140,6 +140,7 @@ function crmDocsHtml(){
    ${!D.rows.length?`<p class="note">No document is set to apply to this kind of job (Settings → Document Library → Applies To).</p>`:""}
    ${other?`<div class="sub">Other documents</div>${other}`:""}`}
 ACT.smxdkm=el=>{const k=el.dataset.k;DKM=DKM===k?null:k;ACT.smxdocopen()};
+document.addEventListener("click",e=>{if(DKM!=null&&document.getElementById("smxdoc")&&!e.target.closest("#smxdoc .dk")&&!e.target.closest("[data-act=smxdkgo]")){DKM=null;ACT.smxdocopen()}});
 /* run the document action, then close the menu (the drawer stays open unless the action opens a pop-up) */
 ACT.smxdkgo=(el,e)=>{const a=el.dataset.a,f=ACT[a];DKM=null;if(a!=="sxdoc"&&a!=="doclink")ACT.smxdocclose();else ACT.smxdocopen();if(typeof f==="function")f(el,e)};
 ACT.smxdocopen=()=>{const old=document.getElementById("smxdoc");if(old)old.remove();document.body.insertAdjacentHTML("beforeend",docsDrawer())};
