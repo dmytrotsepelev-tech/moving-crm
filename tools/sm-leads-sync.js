@@ -33,6 +33,13 @@ async function run(K,only){
     for(const [f,p] of [['inv','InventorySubmitted'],['acc','AcceptedNotBooked'],['tbd','MoveDateTBD'],['unread','UnreadCommunication']]){
       const rows=await pages('opportunities/summaries',[[p,'=','true']],200);
       await rpc({kind:'flags',rows:{flag:f,ids:rows.map(r=>r.id)}});log.push(f+' '+rows.length)}
+    // My Leads user filter: SM's "User" criteria lists every opportunity the user is on, not only by salesperson name
+    try{const us=await sm('select-lists/office-users');
+      for(const u of (us||[])){const rows=await pages('opportunities/summaries',[['User','=',u.id]],200);
+        const ids=rows.map(r=>r.id),name=String(u.name||u.displayName||'').trim();
+        await rpc({kind:'users',rows:{user:name,reset:true,ids:[]}}); // clear first, in its own call (3 s limit)
+        for(let i=0;i<ids.length;i+=250)await rpc({kind:'users',rows:{user:name,ids:ids.slice(i,i+250)}})}
+      log.push('users '+(us||[]).length)}catch(e){log.push('users skipped '+e.message)}
   }
   if(!only||only==='cust'){
     const all=await pages('customers/search-list',[],200);
