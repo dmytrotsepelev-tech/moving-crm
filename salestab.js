@@ -203,7 +203,7 @@ function composer(){
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
-function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.floor((pd(o.service_date)-nowPT)/864e5):null;
+function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.trunc((pd(o.service_date)-nowPT)/864e5):null;
   return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
 
 /* ---------- right column ---------- */
