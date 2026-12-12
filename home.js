@@ -50,7 +50,7 @@ const css=document.createElement("style");css.textContent=`
 .hm .smb{cursor:pointer}.hm .smb:hover .smb-h span:first-child{text-decoration:underline}
 .hm-brw{position:relative}.hm-brb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#2d6cc0;font-size:13px;cursor:pointer;padding:6px 4px}.hm-brb svg{width:16px;height:16px}
 .hm-brm{position:absolute;right:0;top:32px;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);min-width:170px;padding:6px 0}
-.hm-brm label{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:13px;cursor:pointer;margin:0}.hm-brm label:hover{background:var(--panel2)}.hm-brm input{width:auto;margin:0}
+.hm-brm label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:7px 14px;font-size:13px;font-weight:400;cursor:pointer;margin:0;color:var(--text)}.hm-brm label:hover{background:var(--panel2)}.hm-brm input[type=checkbox]{width:16px!important;height:16px;margin:0!important;flex:none}
 .hm-tg{display:inline-flex;margin-left:auto}.hm-tg button{border:1px solid #2d6cc0;background:var(--panel);color:#2d6cc0;font-size:11.5px;padding:3px 9px;cursor:pointer}.hm-tg button:first-child{border-radius:3px 0 0 3px}.hm-tg button:last-child{border-radius:0 3px 3px 0;border-left:0}.hm-tg button.on{background:#2d6cc0;color:#fff}
 .hm .smchart{height:250px}.hm .smplot>div{cursor:pointer}.hm .smplot>div:hover i{background:#1d4f94}.hm .smplot i{width:9px}.hm .smplot.d30 i{width:60%;max-width:12px}.hm-grid{position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
 .hm-note{font-size:11.5px;color:var(--muted);margin:-6px 0 10px}
