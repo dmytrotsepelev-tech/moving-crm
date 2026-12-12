@@ -304,7 +304,7 @@ async function trips(){
 const B={};
 const ROLES=[["dr","Driver",IC.wheel],["fm","Crew Foreman",IC.hat],["mb","Crew Member",IC.user]];
 const TYPE2ROLE={Driver:"dr",Foreman:"fm",Member:"mb"};
-const canEdit=()=>["admin","dispatch"].includes(((BOOT||{}).me||{}).role);
+const canEdit=()=>{const r=String(((BOOT||{}).me||{}).role||"").toLowerCase();return r==="admin"||r==="dispatch"||(typeof window.can==="function"&&window.can("Dispatch"))};
 const uid=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const tm=h=>{if(h==null||isNaN(h))return "";const hh=Math.floor(h),m=Math.round((h-hh)*60);return (hh%12||12)+":"+String(m).padStart(2,"0")+" "+(hh>=12&&hh<24?"PM":"AM")};
 const DEF_TPL="Please arrive at the office located at @BranchDispatchLocation by @CalculatedArrivalTime on @ServiceDate.\nYou have @JobCountForDay job(s) scheduled.\nThe first job is a @JobType job for @FullName, located at @OriginAddress.\n@DispatchNotes\nCall the office at @CompanyPhone if you have any other questions.\n\n<Reply C to Confirm.>";
@@ -375,7 +375,7 @@ const rowJobs=()=>{const o={};Object.keys(B.jobs).forEach(k=>{if(B.row.jobs[k])o
 /* saves go out one at a time in the order made; the board redraws at once so drags feel instant */
 let SAVEQ=Promise.resolve();
 function bsave(msg){
-  if(!canEdit()){toast("Only admins and dispatchers can change the board",true);bdraw();return Promise.resolve()}
+  if(!canEdit()){toast("Your role cannot change the Dispatch board",true);bdraw();return Promise.resolve()}
   const body={p:JSON.parse(JSON.stringify({day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}))};
   B.saved=true;B.pub.upd=new Date().toISOString();bdraw();
   SAVEQ=SAVEQ.then(()=>restCall("crm_dispatch_save",body,true)).then(()=>{if(msg)toast(msg)},async e=>{fail(e);try{await bload(B.day);bdraw()}catch(_){}});
