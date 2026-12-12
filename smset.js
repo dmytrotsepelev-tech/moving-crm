@@ -9,7 +9,17 @@
 if(typeof VIEWS==="undefined")return;
 const PREV=VIEWS.settings; /* settings.js page (working editors) */
 let SMS=null,SMS_AT=0,SMQ="";
-const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;try{SMS=await restCall("crm_sm_settings",{keys:null},true)}catch(e){SMS=SMS||{}}SMS_AT=Date.now();return SMS};
+/* the copy is kept in this browser too (IndexedDB), so Settings opens at once and still works when the database is busy */
+const IDB=(mode,fn)=>new Promise((ok,no)=>{try{const q=indexedDB.open("crm_smset",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onerror=()=>no(q.error);q.onsuccess=()=>{try{const tx=q.result.transaction("kv",mode);const r=fn(tx.objectStore("kv"));tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)}catch(e){no(e)}}}catch(e){no(e)}});
+let LOADERR=null,LOADING=null;
+const fetchSms=async()=>{let err;for(let i=0;i<3;i++){try{const d=await restCall("crm_sm_settings",{keys:null},true);if(d&&typeof d==="object"&&Object.keys(d).length){SMS=d;SMS_AT=Date.now();LOADERR=null;IDB("readwrite",st=>st.put({at:SMS_AT,d},"sms")).catch(()=>{});return SMS}err=new Error("empty")}catch(e){err=e}await new Promise(r=>setTimeout(r,800*(i+1)))}LOADERR=err;throw err};
+const load=async force=>{
+ if(!SMS){try{const c=await IDB("readonly",st=>st.get("sms"));if(c&&c.d&&Object.keys(c.d).length){SMS=c.d;SMS_AT=c.at||0}}catch(_){}}
+ const stale=!SMS||force||Date.now()-SMS_AT>=30*60e3;
+ if(!stale)return SMS;
+ if(!LOADING)LOADING=fetchSms().catch(()=>null).finally(()=>{LOADING=null});
+ if(SMS&&!force)return SMS; /* show the kept copy now; the fresh one is used on the next page */
+ await LOADING;return SMS};
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
 const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
@@ -136,7 +146,7 @@ OWN["company"]=async r=>{const pg=pageOf("company");const v=cur("company")||{};c
   ${inp("stateLicenseNumber","State License Number (optionally incl. label)",v.stateLicenseNumber||C.license,{req:1,hint:"Example: 'DMV: 123456789'"})}<label class="sx-f">Time Zone *<select data-p="ianaTzdbTimeZone">${(tz.length?tz:[{id:v.ianaTzdbTimeZone,name:v.ianaTzdbTimeZone}]).map(z=>`<option value="${esc(z.id)}" ${z.id===v.ianaTzdbTimeZone?"selected":""}>${esc(z.name)}</option>`).join("")}</select></label></div>
   <div class="sx-addr">Address :</div><div class="sx-grid2">${inp("address.street","Street",a.street)}${inp("address.city","City",a.city)}${inp("address.state","State",a.state)}${inp("address.zipCode","Zip Code",a.zipCode)}${inp("websiteAddress","Website Address",v.websiteAddress||C.website,{req:1,w:1})}</div>
   <div class="sx-sep"></div><div class="sx-subh">Hours of Operation</div><div class="sx-hours">${DAYS.map(d=>{const k=d.toLowerCase()+"Settings";const x=bh[k]||{};const p="businessHours."+k;
-   return `<div class="sx-hr"><b>${d}</b><label class="sx-chk"><input type="checkbox" data-p="${p}.isClosed" ${x.isClosed?"checked":""}> Closed</label>${tsel(p+".openingTime",x.openingTime||"08:00:00")}<span>-</span>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</div>`}).join("")}</div>
+   return `<div class="sx-hrs"><b>${d}</b><label class="sx-chk"><input type="checkbox" data-p="${p}.isClosed" ${x.isClosed?"checked":""}> Closed</label>${tsel(p+".openingTime",x.openingTime||"08:00:00")}<span>-</span>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</div>`}).join("")}</div>
   <div class="sx-subh" style="margin-top:14px">Holidays</div><div class="mut sml" style="margin-bottom:8px">Automatically adjust hours of operation for the following holidays:</div>
   <div class="sx-hol1"><label class="sx-chk"><input type="checkbox" data-act="sxholall" ${hol.length&&hol.every(h=>picked.has(h.id))?"checked":""}> Select All Holidays</label>${hol.map(h=>`<label class="sx-chk"><input type="checkbox" data-hol="${esc(h.id)}" ${picked.has(h.id)?"checked":""}> ${esc(h.name)}</label>`).join("")}</div></div>
   <div class="sx-card sx-co sx-cod"><div class="sx-ch"><b>CRM only</b><span class="mut sml" style="margin-left:6px">Smart Moving has no such fields</span></div><div class="sx-grid2">
@@ -171,6 +181,7 @@ setInterval(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},800);
 VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT&&oldOnScreen())setTimeout(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},0)}};
 const render=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
+ if(!SMS||!Object.keys(SMS).length){$("#view").innerHTML=`<div class="banner bad" style="margin:16px">The Settings pages could not load just now because the database is busy. <button class="btn sm" data-act="sxretry">Try again</button></div>`;return}
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=String(title0).replace(/\s+help$/,"");
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&!/^\+|^Add /.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
@@ -205,6 +216,7 @@ function panel(r,i){if(typeof SIMPLE!=="undefined"&&SIMPLE[r]){const c=SIMPLE[r]
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
 const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved");route()};
 Object.assign(ACT,{
+ sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
  sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;ST.sxcamp=null;route()},
  sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
@@ -2575,7 +2587,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-g1 i{font-style:normal;color:var(--muted);font-size:15px}.sx-g1.open i{font-size:13px}
 .sx-new{font-style:normal;font-size:9px;font-weight:700;background:#d9f5e3;color:#1c7c3f;border-radius:3px;padding:1px 4px;margin-left:4px}
 .sx-g2{display:flex;flex-direction:column;padding:0 0 6px 6px}.sx-g2 button{border:0;background:none;text-align:left;padding:5px 6px;font-size:12px;color:var(--text);cursor:pointer;border-radius:3px}
-.sx-g2 button.on{background:var(--panel2);font-weight:600}.sx-g2 button:hover{background:var(--panel2)}
+.sx-g2 button.on{background:rgba(120,130,145,.18);font-weight:600;border-radius:4px}.sx-g2 button:hover{background:var(--panel2)}
 .sx-main .setm{display:block}.sx-main .setm>.card{background:none;box-shadow:none;border:0;padding:0}
 .sx-ph{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}.sx-h{font-size:20px!important;font-weight:600!important;margin:0 0 4px}.sx-d{color:var(--muted);font-size:13px;max-width:560px;margin:0}
 .sx-host>h2.sx-h{margin-bottom:12px}
@@ -2608,7 +2620,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-bh select{padding:4px 6px;font-size:12.5px;width:auto;min-width:120px}.sx-hol input{width:auto!important;margin:0}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
 .sx-cod{max-width:520px}.sx-lock{position:relative;display:block}.sx-lock i{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;opacity:.6}.sx-lock input{padding-left:26px!important;width:100%;background:var(--panel2)}
 .sx-hint{font-size:10.5px;color:var(--muted)}.sx-addr{font-size:14px;color:var(--text);margin:4px 0 8px}.sx-sep{border-top:1px solid var(--line);margin:6px -14px 12px}
-.sx-hours{display:flex;flex-direction:column;gap:8px}.sx-hr{display:grid;grid-template-columns:96px 70px 1fr 10px 1fr;align-items:center;gap:8px;font-size:12.5px}.sx-hr select{font-size:12.5px;padding:6px}
+.sx-hours{display:flex;flex-direction:column;gap:8px}.sx-hrs{display:grid;grid-template-columns:96px 70px 1fr 10px 1fr;align-items:center;gap:8px;font-size:12.5px}.sx-hr select,.sx-hrs select{font-size:12.5px;padding:6px}
 .sx-hol1{display:flex;flex-direction:column;gap:9px}.sx-hol1 input{accent-color:#2d6cc0}
 .sx-bc{max-width:690px;padding:14px}.sx-bt{display:flex;align-items:center;gap:4px;font-size:15px;margin-bottom:14px}.sx-i{color:var(--muted);font-size:11px;cursor:help}
 .sx-logo{border:1px dashed #6b9bd6;width:246px;padding:10px;border-radius:2px}.sx-logo img{width:100%;display:block;background:#fff}.sx-logob{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.sx-logob .btn{font-size:11.5px;padding:5px 8px}
