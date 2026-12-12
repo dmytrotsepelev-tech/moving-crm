@@ -342,11 +342,14 @@ const resHours=id=>slotsWith(id).reduce((a,s)=>a+slotJobs(s.id).reduce((b,J)=>b+
 const rName=id=>{const r=B.R[id];if(r)return r.name;const p=(B.S.people||{})[id]||(B.S.trucks||{})[id];return p?String(p.n).trim():"(removed)"};
 
 const rowJobs=()=>{const o={};Object.keys(B.jobs).forEach(k=>{if(B.row.jobs[k])o[k]=B.row.jobs[k]});return o};
-async function bsave(msg){
-  if(!canEdit())return toast("Only admins and dispatchers can change the board",true);
-  try{await restCall("crm_dispatch_save",{p:{day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}},true);
-    B.saved=true;B.pub.upd=new Date().toISOString();if(msg)toast(msg)}catch(e){fail(e)}
-  bdraw();
+/* saves go out one at a time in the order made; the board redraws at once so drags feel instant */
+let SAVEQ=Promise.resolve();
+function bsave(msg){
+  if(!canEdit()){toast("Only admins and dispatchers can change the board",true);bdraw();return Promise.resolve()}
+  const body={p:JSON.parse(JSON.stringify({day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}))};
+  B.saved=true;B.pub.upd=new Date().toISOString();bdraw();
+  SAVEQ=SAVEQ.then(()=>restCall("crm_dispatch_save",body,true)).then(()=>{if(msg)toast(msg)},async e=>{fail(e);try{await bload(B.day);bdraw()}catch(_){}});
+  return SAVEQ;
 }
 
 /* ---------- drawing ---------- */
@@ -577,6 +580,7 @@ async function sched(mon){
   const day=ST.day||BOOT.today;ST.day=day;
   if(ST.dxsrc==="sm")return smSched(mon);
   await bload(day);
+  setTimeout(()=>[-1,1].forEach(d=>{const x=addDays(day,d);load(x,x).catch(()=>{})}),400);
   if(mon){$("#view").innerHTML=bheader("monitor","Monitor")+`<div class="dx">${btimeline(true)}</div>`;return true}
   bdraw();return true;
 }
@@ -646,7 +650,8 @@ Object.assign(CHG,{dxarr:el=>{const r=B.row.jobs[el.dataset.key];if(el.value==="
 
 /* ---------- route ---------- */
 VIEWS.dispatch=async()=>{
-  await reboot();
+  /* the board needs only settings and who is signed in from boot (400 KB), so don't wait for a fresh copy each time */
+  if(!BOOT)await reboot();else if(Date.now()-BOOT_AT>120000)reboot().catch(()=>{});
   const tab=ST.disp==="board"?"sched":ST.disp||"sched";ST.disp=tab;
   let ok=false;
   try{
