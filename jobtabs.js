@@ -84,7 +84,7 @@ const css=document.createElement("style");css.textContent=`
 .jt-list{width:100%;border-collapse:collapse;font-size:13px}.jt-list td{padding:5px 0;border-bottom:1px solid #eef0f3}.jt-list td.r{text-align:right}.jt-list tr:last-child td{border-bottom:0}
 .jt-x{background:none;border:0;cursor:pointer;color:#999;padding:2px;display:inline-flex}.jt-x:hover{color:var(--bad,#c0392b)}
 .jt-tbl{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}.jt-tbl th{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafbfc;cursor:default}
-.jt-tbl th.s{cursor:pointer}.jt-tbl td{padding:10px 9px;border-bottom:1px solid #eef0f3;white-space:nowrap}.jt-badge{color:#fff;font-size:11px;font-weight:600;border-radius:3px;padding:2px 6px}
+.jt-cw .jt-tbl th{white-space:normal;padding:8px 6px;vertical-align:bottom;line-height:1.25}.jt-cw .jt-tbl td{padding:9px 6px}.jt-tbl th.s{cursor:pointer}.jt-tbl td{padding:10px 9px;border-bottom:1px solid #eef0f3;white-space:nowrap}.jt-badge{color:#fff;font-size:11px;font-weight:600;border-radius:3px;padding:2px 6px}
 .jt-badge.New{background:#e07b39}.jt-badge.Open{background:#2f6fbd}.jt-badge.Closed{background:#8a929c}
 .jt-empty{text-align:center;padding:70px 10px;color:#555}.jt-empty .ico{width:54px;height:54px;border-radius:50%;background:#eef2f7;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#7b8794}
 .jt-modal-bg{position:fixed;inset:0;background:rgba(30,30,30,.45);z-index:9992;display:flex;align-items:center;justify-content:center}.jt-modal{background:#fff;border-radius:4px;padding:20px;width:min(320px,92vw);box-shadow:0 6px 24px rgba(0,0,0,.25)}
@@ -361,7 +361,7 @@ H.staddovgo=()=>{const L=setOf("oversized"),sel=$("#jt_ovsel"),nm=$("#jt_ovname"
   it.quantity=Math.max(1,n_($("#jt_ovqty").value)||1);SS.oversizedItems=[...(SS.oversizedItems||[]),it];closeSide();stChanged(true)};
 H.stdelov=el=>{SS.oversizedItems=SS.oversizedItems.filter((_,i)=>i!==+el.dataset.i);stChanged(true)};
 H.stadddisc=()=>{const L=setOf("discounts"),have=new Set((SS.discounts||[]).map(d=>d.id||d.name));
-  side("Add Discounts",`${L.length?L.map((d,i)=>`<label class="jt-f" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-i="${i}" class="jt-dck" ${have.has(d.id)?"checked disabled":""} style="width:auto;margin-top:3px"><span style="margin:0"><b style="font-weight:500;color:#222">${e_(d.name)}</b><br>${e_(discDesc(d))}</span></label>`).join("")
+  side("Add Discounts",`${L.length?L.map((d,i)=>`<label class="jt-f" style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;cursor:pointer;color:inherit;font-weight:400"><input type="checkbox" data-i="${i}" class="jt-dck" ${have.has(d.id)?"checked disabled":""} style="width:auto;margin-top:3px"><span style="margin:0"><b style="font-weight:500;color:#222">${e_(d.name)}</b><br>${e_(discDesc(d))}</span></label>`).join("")
      :'<p class="jt-note">No storage discounts are set up yet.</p>'}`,`<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="stadddiscgo">Add</button>`)};
 H.stadddiscgo=()=>{const L=setOf("discounts"),add=$$(".jt-dck").filter(c=>c.checked&&!c.disabled).map(c=>L[+c.dataset.i]);if(!add.length){closeSide();return}
   SS.discounts=[...(SS.discounts||[]),...add.map(d=>({id:d.id,name:d.name,amount:d.amount,discountAmountType:d.discountAmountType,discountAppliesTo:d.discountAppliesTo,storageDiscountType:d.storageDiscountType,occurrences:d.occurrences}))];closeSide();stChanged(true)};
@@ -393,7 +393,7 @@ function drawClaims(b){
   if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico">${sv("claim",26)}</div><div style="font-size:15px;margin-bottom:14px">No claims</div>
      <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button><button class="jt-btn o" data-jt="clform">Send Claim Form</button></div></div></div>`}</div>`;return}
   const th=(k,l)=>k?`<th class="s" data-jt="clsort" data-k="${k}">${l} ${CF.sort===k?(CF.dir>0?"▲":"▼"):"⇅"}</th>`:`<th>${l}</th>`;
-  b.innerHTML=`<div class="jt">${btns}
+  b.innerHTML=`<div class="jt jt-cw">${btns}
    <div style="display:flex;gap:16px;margin-bottom:12px"><button class="jt-dd" data-jt="clflife" data-jtmenu>${e_(CF.life||"All Lifecycles")} ${sv("chev",12)}</button><button class="jt-dd" data-jt="clfstat" data-jtmenu>${e_(CF.status||"All Statuses")} ${sv("chev",12)}</button></div>
    <div class="jt-card" style="overflow-x:auto"><table class="jt-tbl"><thead><tr>${th("no","CLAIM NUMBER")}${th("","LIFECYCLE")}${th("status","STATUS")}${th("assigned","ASSIGNED TO")}${th("date","CLAIM RECEIVED DATE")}${th("","DAYS OPEN")}${th("ack","ACKNOWLEDGED")}${th("","CLAIM AMOUNT")}${th("","SETTLEMENT AMOUNT")}<th></th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td><a href="#" data-jt="clopen" data-id="${e_(r.id)}" data-src="${r.src}">${e_(r.no)}</a> <span style="color:#7b8794">${sv("ext",12)}</span></td><td><span class="jt-badge ${e_(r.life)}">${e_(r.life)}</span></td><td>${e_(r.status||"–")}</td><td>${e_(r.assigned||"–")}</td>
@@ -427,7 +427,7 @@ H.clnewgo=async el=>{const u=$("#jt_cu").value,d=$("#jt_cd").value;if(!u)return 
     closeSide();toast("Claim "+(r&&r.claim_no?r.claim_no+" ":"")+"created");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clform=()=>{const o=P.opp;const nm=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"Customer";
   jm(`<h3>Send Claim Form</h3><p class="sml" style="margin:0 0 6px">Send a claim submission form to:</p><div class="sml" style="font-weight:600;margin-bottom:4px">Opportunity Contacts:</div>
-   <label style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);background:#f6f7f9;padding:8px 10px;font-size:12px;border-radius:3px">${e_(nm)}${o.email?" ("+e_(o.email)+")":""}<input type="checkbox" id="jt_cfck" checked style="width:auto"></label>
+   <label style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;color:inherit;font-weight:400;border:1px solid var(--line);background:#f6f7f9;padding:8px 10px;font-size:12px;border-radius:3px">${e_(nm)}${o.email?" ("+e_(o.email)+")":""}<input type="checkbox" id="jt_cfck" checked style="width:auto;margin:0"></label>
    <div id="jt_cflink"></div><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clformgo">Get Link</button></div>
    <p class="jt-note">Nothing is emailed or texted from here. Copy the link and send it yourself.</p>`)};
 H.clformgo=async el=>{if(!$("#jt_cfck").checked)return toast("Tick the contact first",true);el.disabled=true;
