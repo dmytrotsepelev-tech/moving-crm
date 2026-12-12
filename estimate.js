@@ -429,7 +429,7 @@ function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)
    <div class="stmg g3"><div><label>Stairs</label><select id="stm_fl">${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div><div><label>Walk Distance</label><select id="stm_wk">${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><label>Elevator(s)</label><select id="stm_el">${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
    <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
    <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsave">Save</button></div></div>`);
-  setTimeout(()=>{const q=$("#stm_q");if(q&&!s)q.focus()},50)}
+  setTimeout(()=>{const q=$("#stm_q");if(q){q.focus();if(s)q.setSelectionRange(q.value.length,q.value.length)}},50)}
 CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;STF.q=q;STF.verified=null;
   const run=async()=>{const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
   if(h){h.className="sml mut";h.textContent="Checking the address…"}
@@ -489,7 +489,7 @@ const stcss=document.createElement("style");stcss.textContent=`
 .smx .stempty{background:#fff;border-radius:4px;padding:18px;margin-top:8px;text-align:center;color:rgba(0,0,0,.55);font-size:13px}
 .stm{max-width:35rem}.stm h2{margin:0;font-size:20px;font-weight:500}.stm label{display:block;font-size:12px;color:rgba(0,0,0,.6);margin:0 0 4px}
 .stm input,.stm select,.stm textarea{width:100%;box-sizing:border-box;border:1px solid #d5dbe2;border-radius:4px;padding:8px 10px;font-size:14px;background:#fff;color:inherit}
-.stm .stmh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.stm .stmpop{width:auto;border:0;color:#306eba;font-weight:600;padding:2px 4px;cursor:pointer;background:transparent}
+.stm .stmh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.stm .stmpop{width:auto;border:0;color:#306eba;font-weight:600;padding:2px 4px;cursor:pointer;background:transparent;box-shadow:none}.stm .stmpop:focus{outline:none;box-shadow:none;background:#e1efff;border-radius:4px}
 .stm .stmrow{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}.stm .stmrow label{margin:0 0 4px}.stm .lnk{color:#306eba;font-weight:600;text-decoration:none;cursor:pointer}
 .stm .stmg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:14px}.stm .stmg.g3{grid-template-columns:1fr 1fr 1fr}.stm .stmg .w2{grid-column:1/-1}.stm .stmg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stm #stm_hint{margin-top:5px;min-height:16px}.stm .stmhc{margin-top:16px;border-top:1px solid #eef1f4;padding-top:12px}
