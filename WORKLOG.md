@@ -43,6 +43,10 @@ Gateways (SM tables above Stripe), Text Message Usage, Social Media, SMS Campaig
 Distribution Lists. CRM edits only (smx:<page>); nothing written to Smart Moving. Skipped on purpose: staff-login testing of roles (all 3
 CRM users are admins), logo and photo upload (stay in Smart Moving), SMS campaign EIN (not copied), buying licenses, auto refresh of the
 settings copy (run tools/sm-settings-sync.js again to refresh).
+Settings v3 (2026-12-12, smset.js?v=3 live): Common pages for Estimates, Sales, Accounting, Claims General Settings, Dispatch (crew roles,
+job card display); Estimates lists like SM: Custom Information Fields, Price Ranges, Hourly Ranges (+ Add Hourly Range panel), Service
+Types (colors, Set Activities), Truck/Crew Tags, Job Cancellation Reasons, Parking Options, Regions, Bad Lead and Lead Lost Reasons, Move &
+Room Size Presets (saving also rewrites the CRM Move size list SET.sizes), Property Types (saving also rewrites SET.property_types).
 
 ### Smart Insights (Dec 12, 07:50 UTC)
 - Live in the database: SM "Sent" rule (quote counts as sent at its first "Quote sent to customer" SM activity), SM-style filters (p.f, Is Any Of / Not Any Of), Lost report All/Lead/Opportunity (p.lt), CRM test quotes 900000+ left out, report email + scheduled email actions (crm_insights 'email', 'sched_get', 'sched_set'; cron job insights-scheduled-emails runs ins_sched_tick every 15 min; recipients limited to CRM users and company addresses).
