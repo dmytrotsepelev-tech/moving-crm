@@ -318,8 +318,20 @@ const DEF_TPL="Please arrive at the office located at @BranchDispatchLocation by
 const DEF_CANCEL="Job Cancellation Notice: The scheduled job @EstimateNumber (@JobType) on @ServiceDate has been cancelled. Call the office at @CompanyPhone if you have questions.";
 const tplBody=(re,def)=>{const t=(Array.isArray(SET.templates)?SET.templates:[]).find(x=>re.test(x.name||""));return (t&&t.body)||def};
 
-async function bload(day){
-  const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day)]);
+/* Speed: the last copy of each day is kept in the browser's cache, so the board draws at once and then refreshes quietly */
+const DXC="crm-dispatch-v1",ckey=k=>"/__dx/"+encodeURIComponent(k);
+async function cget(k){try{if(!window.caches)return null;const r=await (await caches.open(DXC)).match(ckey(k));return r?await r.json():null}catch(_){return null}}
+function cput(k,v){try{if(window.caches)caches.open(DXC).then(c=>c.put(ckey(k),new Response(JSON.stringify(v),{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(_){}}
+async function fetchDay(day){const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day)]);const f={g,sm,crm};cput("day:"+day,f);return f}
+const LIVE={};
+async function bload(day,fast){
+  if(fast){const c=LIVE[day]||await cget("day:"+day);
+    if(c){applyDay(day,c);const v=B.ver=(B.ver||0)+1;
+      fetchDay(day).then(f=>{LIVE[day]=f;if(B.day!==day||B.ver!==v||DXD)return;applyDay(day,f);B.ver=v;const tab=ST.disp;if(location.hash.startsWith("#dispatch")&&(tab==="sched"||tab==="monitor")&&ST.dxsrc!=="sm"&&!document.getElementById("dxren_in"))drawSched(tab==="monitor")}).catch(()=>{});
+      return}}
+  const f=await fetchDay(day);LIVE[day]=f;applyDay(day,f);B.ver=(B.ver||0)+1;
+}
+function applyDay(day,{g,sm,crm}){
   const S=(sm&&sm.static)||{},smDay=sm&&sm.days&&sm.days[key8(day)];
   B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};if(B.meta.smsync&&B.meta.smsync.on&&isAdmin())smBridge();B.outbox=g.outbox||[];
   B.res=(g.resources||[]).filter(r=>r.active!==false&&(!r.end_date||r.end_date>=day));B.R={};(g.resources||[]).forEach(r=>B.R[r.id]=r);
@@ -384,7 +396,8 @@ let SAVEQ=Promise.resolve();
 function bsave(msg){
   if(!canEdit()){toast("Only admins and dispatchers can change the board",true);bdraw();return Promise.resolve()}
   const body={p:JSON.parse(JSON.stringify({day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}))};
-  B.saved=true;B.pub.upd=new Date().toISOString();bdraw();
+  B.saved=true;B.pub.upd=new Date().toISOString();B.ver=(B.ver||0)+1;delete LIVE[B.day];bdraw();
+  {const dd=B.day,pb=body.p;cget("day:"+dd).then(c=>{if(!c||!c.g)return;c.g.days=c.g.days||{};c.g.days[dd]=Object.assign({},c.g.days[dd]||{},{slots:pb.slots,jobs:pb.jobs,off:pb.off,notes:pb.notes,seeded_from:pb.seeded_from,updated_at:new Date().toISOString()});cput("day:"+dd,c)})}
   SAVEQ=SAVEQ.then(()=>restCall("crm_dispatch_save",body,true)).then(()=>{if(msg)toast(msg)},async e=>{fail(e);try{await bload(B.day);bdraw()}catch(_){}});
   return SAVEQ;
 }
@@ -636,11 +649,11 @@ function smartDispatch(){
 async function sched(mon){
   const day=ST.day||BOOT.today;ST.day=day;
   if(ST.dxsrc==="sm")return smSched(mon);
-  await bload(day);
-  setTimeout(()=>[-1,1].forEach(d=>{const x=addDays(day,d);load(x,x).catch(()=>{})}),400);
-  if(mon){$("#view").innerHTML=bheader("monitor","Monitor")+`<div class="dx">${btimeline(true)}</div>`;return true}
-  bdraw();return true;
+  await bload(day,true);
+  setTimeout(()=>[-1,1].forEach(d=>{const x=addDays(day,d);if(!LIVE[x])fetchDay(x).then(f=>LIVE[x]=f).catch(()=>{})}),400);
+  drawSched(mon);return true;
 }
+function drawSched(mon){if(mon){$("#view").innerHTML=bheader("monitor","Monitor")+`<div class="dx">${btimeline(true)}</div>`;return}bdraw()}
 
 Object.assign(ACT,{
   dxjob:(el,e)=>{if(e&&e.target.closest("a[data-act=open]"))return;jobModal(el.dataset.key)},
