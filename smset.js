@@ -149,6 +149,7 @@ const GSTART=[["Company Settings","company"],["Estimates","estimate-common"],["T
 let MENU=null;
 function groups(){if(MENU)return MENU;const flat=[];((SMS&&SMS.menu)||[]).forEach(g=>g.items.forEach(i=>flat.push(i)));const out=[];let curg=null;
  flat.splice(Math.max(0,flat.findIndex(i=>i.u==="/settings/email-and-sms-templates")+1),0,{u:"/settings/crm-email",l:"Email (info@ mailbox)"});
+ {const a=flat.findIndex(i=>i.u==="/settings/smart-reputation-settings/crew-review-bonuses");if(a>=0)flat.splice(a+1,0,{u:"/settings/smart-reputation/manage-accounts",l:"Manage Accounts"});const b=flat.findIndex(i=>i.u==="/settings/smart-reputation/marketing-spend");if(b>=0)flat.splice(b+1,0,{u:"/settings/smart-reputation/reply-settings",l:"Reply Settings"})}
  flat.forEach(i=>{const r=i.u.replace("/settings/","");const st=GSTART.find(x=>x[1]===r);if(st||!curg)out.push(curg={g:st?st[0]:"Company Settings",items:[]});curg.items.push(i)});return MENU=flat.length?out:[]}
 const groupOf=r=>{const g=groups().find(g=>g.items.some(i=>i.u==="/settings/"+r));return g?g.g:""};
 const labelOf=r=>{for(const g of groups())for(const i of g.items)if(i.u==="/settings/"+r)return i.l;return ""};
@@ -1029,6 +1030,236 @@ Object.assign(ACT,{
  sxstdel:async el=>{if(!s5gate())return;const T=JSON.parse(JSON.stringify(SET.templates||[]));const t=T[+el.dataset.i];if(!t||!confirm("Delete the template “"+t.name+"” in the CRM? Smart Moving is not changed."))return;T.splice(+el.dataset.i,1);try{await stSave(T)}catch(e){fail(e)}},
  sxstimp:async()=>{if(!s5gate())return;const T=JSON.parse(JSON.stringify(SET.templates||[]));const miss=stSM().filter(x=>!T.some(t=>String(t.name).trim()===String(x.name).trim()&&t.kind===String(x.type).toLowerCase())).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));let n=0;for(const x of miss){if(T.length>=100)break;const o={name:x.name,kind:String(x.type).toLowerCase(),body:s5t(x.body),created:x.createdAtUtc||new Date().toISOString()};if(o.kind==="email")o.subject=x.subject||x.name;T.push(o);n++}
   if(!confirm("Copy "+n+" template"+(n===1?"":"s")+" from Smart Moving into the CRM?"))return;try{await stSave(T)}catch(e){fail(e)}}});
+/* ===== Customer Portal + Smart Reputation like Smart Moving (v6) ===== */
+delete WORKING["customer-portal-common"];
+const s6menu=(el,html,cls)=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";if(cls)m.className=cls;const b=el.getBoundingClientRect();
+ m.style.cssText=`position:fixed;top:${Math.min(b.bottom+2,innerHeight-120)}px;left:${Math.max(8,Math.min(b.left,innerWidth-300))}px`;m.innerHTML=html;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)};
+const s6tog=(on,attrs)=>`<label class="sx-tog"><input type="checkbox" ${on?"checked":""} ${attrs}><i></i></label>`;
+const s6row=(on,attrs,title,desc,extra)=>`<div class="sx6-row">${s6tog(on,attrs)}<div class="sx6-rt"><b>${title}</b>${desc?`<p>${desc}</p>`:""}${extra||""}</div></div>`;
+/* quiet save: no re-render (for editors that save on blur) */
+const s6quiet=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved")};
+/* caret memory, so a tag goes where the cursor was */
+let S6R=null;document.addEventListener("selectionchange",()=>{const s=getSelection();if(s&&s.rangeCount){const n=s.anchorNode;const ed=n&&(n.nodeType===1?n:n.parentElement)?.closest?.(".sx-rtx");if(ed)S6R={id:ed.id,range:s.getRangeAt(0).cloneRange()}}});
+const S6TG=["Company Tags","Customer Tags","Stop Tags","Trip Information Tags","Job Information Tags","Estimated Storage Tags","Charge Tags"];
+const s6tagBar=id=>{const g=(SMS&&SMS["tags:portal"]&&SMS["tags:portal"].groups)||{};return `<div class="sx6-tags">${S6TG.filter(n=>g[n]).map(n=>`<button type="button" class="sx6-tb" data-act="sx6tags" data-ed="${id}" data-g="${esc(n)}">${esc(n)} ⌄</button>`).join("")}</div>`};
+Object.assign(ACT,{
+ sx6tags:el=>{const g=((SMS&&SMS["tags:portal"]&&SMS["tags:portal"].groups)||{})[el.dataset.g]||[];
+  s6menu(el,`<input class="sx6-tq" placeholder="Search tags" onclick="event.stopPropagation()" oninput="var q=this.value.toLowerCase();this.parentNode.querySelectorAll('button').forEach(function(b){b.hidden=q&&b.textContent.toLowerCase().indexOf(q)<0})">${g.map(([l,t])=>`<button data-act="sx6tagins" data-ed="${el.dataset.ed}" data-t="${esc(t)}">${esc(l)}</button>`).join("")}`,"sx6-tagm")},
+ sx6tagins:el=>{const ed=document.getElementById(el.dataset.ed);if(!ed)return;ed.focus();const s=getSelection();if(S6R&&S6R.id===ed.id){s.removeAllRanges();s.addRange(S6R.range)}else{const rg=document.createRange();rg.selectNodeContents(ed);rg.collapse(false);s.removeAllRanges();s.addRange(rg)}
+  document.execCommand("insertText",false,el.dataset.t);S6SAVE[ed.id]&&S6SAVE[ed.id](ed)}});
+const S6SAVE={};/* editor id -> save(editorEl) */
+document.addEventListener("focusout",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("sx-rtx")&&S6SAVE[t.id]&&t.dataset.v!==t.innerHTML){t.dataset.v=t.innerHTML;S6SAVE[t.id](t)}});
+
+/* --- Customer Portal: Common --- */
+const CP="customer-portal-common",CPK="/settings/customer-portal/common";
+const cpAll=()=>{const d=pdata(CP);d[CPK]=d[CPK]||{};if(d.thanks===undefined)d.thanks=(SET.portal&&SET.portal.thanks)||"";return d};
+const CP_GENERIC=`<p><strong>CONSENT TO ELECTRONIC RECORDS AND SIGNATURES</strong></p><p>By checking the box below, you agree that we may provide your estimate, order for service, bill of lading, inventory and any other moving documents to you electronically, and that you may sign them electronically.</p><p>Your electronic signature has the same legal effect as a handwritten signature. You may ask for a paper copy of any document at no charge by contacting our office.</p><p>You may withdraw this consent at any time by contacting us before your move. To view and keep these documents you need a device with internet access and a program that can open PDF files.</p><p>Please keep a copy of all documents for your records.</p>`;
+OWN[CP]=async r=>{const d=cpAll(),c=d[CPK];const adm=isAdm();
+ const esa=c.requireElectronicSignatureAgreement?`<div class="sx6-ed"><div class="sx6-edh"><b>Electronic Records and Signatures Disclosure</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="sx6cptpl">Apply Template ⌄</a>`:""}</div>${s5rte("sx6_esa",c.electronicSignatureAgreementBody||"")}<p class="mut sml" style="margin:6px 0 0">Saves when you click outside the box. Customers see this on the signing page.</p></div>`:"";
+ return `<div class="sx-card"><h3 class="sx6-ct">Estimates &amp; Signatures</h3>
+  ${s6row(c.estimateSignaturesEnabled,`data-chg="sx6cp" data-k="estimateSignaturesEnabled"`,"Enable estimate signing","Allow customers to sign estimates through the Customer Portal.")}
+  ${s6row(c.depositsEnabled,`data-chg="sx6cp" data-k="depositsEnabled"`,"Enable customer deposits",`You can configure the deposit amount in your <a class="sx-lnk" data-act="sxgo" data-r="deposits">accounting settings</a>. The branch must also have a <a class="sx-lnk" data-act="sxgo" data-r="payment-gateways">gateway</a> configured before you can take deposits through the portal for related estimates.`)}
+  ${s6row(c.requireElectronicSignatureAgreement,`data-chg="sx6cp" data-k="requireElectronicSignatureAgreement"`,"Require electronic signature agreement","When enabled, customers are required to agree to an electronic signature agreement. You can customize the Electronic Records and Signatures Disclosure once this setting is on.",esa)}
+  <div class="sx6-row sx6-num"><div class="sx6-rt"><b>Minimum notice for online booking (business hours)</b><p>Customers can't sign or accept online within this many business hours of the first job's arrival window. Holidays and off-hours don't count. Leave blank to turn off.</p></div><span class="sx6-suf"><input type="number" min="0" step="1" value="${c.minimumBookingNoticeBusinessHours??""}" data-chg="sx6cpn" ${adm?"":"disabled"}><em>hrs</em></span></div>
+ </div>
+ <div class="sx-card"><h3 class="sx6-ct">Storage</h3>
+  ${s6row(c.showInventoryItemActivityLog,`data-chg="sx6cp" data-k="showInventoryItemActivityLog"`,"Show Item-Level Activity Log","When enabled, customers can view a full activity history for each stored item in their portal, including movement, scanning, and status events. Disable this to keep operational activity internal to your team.")}
+ </div>
+ <div class="sx-card"><h3 class="sx6-ct">Message after signing <span class="sx-badge">CRM</span></h3><p class="mut sml" style="margin:0 0 8px">What customers see after they sign in the CRM's signing page.</p>
+  <textarea class="sx6-ta" rows="2" data-chg="sx6cpth" ${adm?"":"disabled"}>${esc(d.thanks||"")}</textarea></div>`};
+HEAD[CP]=()=>" ";DESC[CP]=" ";
+AFTER[CP]=async v=>{const c=v[CPK]||{};const p=Object.assign({},SET.portal||{},{require_consent:!!c.requireElectronicSignatureAgreement,consent_text:s5t(c.electronicSignatureAgreementBody||""),thanks:v.thanks||""});await api("setting_save",{key:"portal",value:p});SET.portal=p};
+S6SAVE.sx6_esa=async ed=>{if(!isAdm())return;const d=cpAll();d[CPK].electronicSignatureAgreementBody=s5c(ed.innerHTML);try{await s6quiet(CP,d)}catch(e){fail(e)}};
+Object.assign(CHG,{
+ sx6cp:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=cpAll();d[CPK][el.dataset.k]=el.checked;try{await store(CP,d)}catch(e){fail(e)}},
+ sx6cpn:async el=>{if(!s5gate())return;const v=el.value.trim();if(v!==""&&!(+v>=0))return toast("Enter 0 or more hours, or leave it blank.",true);const d=cpAll();d[CPK].minimumBookingNoticeBusinessHours=v===""?null:Math.round(+v);try{await s6quiet(CP,d)}catch(e){fail(e)}},
+ sx6cpth:async el=>{if(!s5gate())return;const d=cpAll();d.thanks=el.value.trim();try{await s6quiet(CP,d)}catch(e){fail(e)}}});
+Object.assign(ACT,{
+ sx6cptpl:el=>s6menu(el,`<button data-act="sx6cpap" data-t="g">Generic Agreement</button><button data-act="sx6cpap" data-t="c">California</button>`),
+ sx6cpap:async el=>{if(!s5gate())return;const sm=((pageOf(CP)||{}).data||{})[CPK]||{};const body=el.dataset.t==="c"?(sm.electronicSignatureAgreementBody||""):CP_GENERIC;
+  if(!confirm("Replace the disclosure text with the "+(el.dataset.t==="c"?"California":"Generic Agreement")+" template?"))return;const d=cpAll();d[CPK].electronicSignatureAgreementBody=body;try{await store(CP,d)}catch(e){fail(e)}}});
+
+/* --- Customer Portal: Online Estimates (one page per pricing type) --- */
+const CT="customer-portal-types",CTK="/settings/customer-portal-types";
+const CT_ATT={"b36a200e":[0,1],"35e70245":[0,1],"14fd61e6":[0],"294d7475":[0,1],"84b20ec3":[2,0],"2b356392":[2,0]};
+const CT_URL=["https://smfilestore.blob.core.windows.net/docs/understanding-valuation-and-insurance.pdf","https://docs.cpuc.ca.gov/word_pdf/REPORT/23025.pdf","https://smfilestore.blob.core.windows.net/common-documents/RightsandResponsibilitiesBooklet_2022Update.pdf"];
+const ctAll=()=>{const d=pdata(CT);d[CTK]=d[CTK]||[];const names=(SMS&&SMS["tags:portal"]&&SMS["tags:portal"].attachments)||{};
+ d[CTK].forEach(t=>{if(!t.crmAttachments)t.crmAttachments=(CT_ATT[String(t.id).slice(0,8)]||[]).map(i=>({name:names[CT_URL[i]]||CT_URL[i].split("/").pop(),url:CT_URL[i]}));t.customerPortalValuationSettings=t.customerPortalValuationSettings||{}});return d};
+const ctFind=(d,id)=>d[CTK].find(t=>t.id===id);
+const PD={HourlyRate:"Hourly Rate",EstimatedPrice:"Estimated Price",PriceRange:"Price Range",HourlyRange:"Hourly Range"};
+const ctSave=async(d,t,quiet)=>{t.lastEditedAtUtc=new Date().toISOString();t.lastEditedByUser=s5me();return quiet?s6quiet(CT,d):store(CT,d)};
+OWN[CT]=async r=>{const d=ctAll();if(ST.cpt){const t=ctFind(d,ST.cpt);if(t)return ctDetail(t)}ST.cpt=null;
+ const L=d[CTK];const loc=L.filter(t=>!(t.appliesToOpportunityTypes||[]).includes("Interstate")),ist=L.filter(t=>(t.appliesToOpportunityTypes||[]).includes("Interstate"));
+ const row=(t,pre)=>`<a class="sx6-ctr" data-act="sx6ct" data-id="${esc(t.id)}"><span>${esc(String(t.name).replace(pre,"").trim())}</span><small class="mut">${t.lastEditedByUser?`Last edited by ${esc(t.lastEditedByUser.displayName||"")} ${s5s(t.lastEditedAtUtc).replace(/\/(\d{2})(\d{2})$/,"/$2")}`:""}</small><i>›</i></a>`;
+ return `<div class="sx6-two"><div class="sx-card"><h3 class="sx6-ct">Local/Intrastate</h3>${loc.map(t=>row(t,/^Local\/Intrastate/)).join("")}</div><div class="sx-card"><h3 class="sx6-ct">Interstate</h3>${ist.map(t=>row(t,/^Interstate/)).join("")}</div></div>`};
+HEAD[CT]=()=>ST.cpt?false:" ";DESC[CT]="Configure your online estimate for each pricing type";
+function ctDetail(t){const adm=isAdm();const hourly=(t.appliesToPricingTypes||[]).length===1&&t.appliesToPricingTypes[0]==="Hourly";const v=t.customerPortalValuationSettings;
+ const sh=(label,k,inv)=>{const on=inv?!t[k]:!!t[k];return `<div class="sx6-sh"><span>${label}</span><label><input type="radio" name="sx6_${k}" ${on?"checked":""} data-chg="sx6ctr" data-k="${k}" data-v="${inv?"0":"1"}" ${adm?"":"disabled"}> Show</label><label><input type="radio" name="sx6_${k}" ${on?"":"checked"} data-chg="sx6ctr" data-k="${k}" data-v="${inv?"1":"0"}" ${adm?"":"disabled"}> Hide</label></div>`};
+ const vt=(((pageOf("tariff-valuation-templates")||{}).data||{})["/settings/tariffs/valuation-templates"])||[];const en=v.enabledValuationTemplates||[];
+ const val=v.allowCustomerToAddValuation?`<div class="sx6-sub"><p class="sx6-l">Valuation options customers can pick</p>${vt.map(x=>`<label class="sx6-ck"><input type="checkbox" ${en.includes(x.id)?"checked":""} data-chg="sx6ctvt" data-vid="${esc(x.id)}" ${adm?"":"disabled"}> ${esc(String(x.name).trim())}</label>`).join("")||'<p class="mut sml">No valuation templates yet.</p>'}
+  ${s6row(v.showRecommendedTemplate,`data-chg="sx6ctv" data-k="showRecommendedTemplate"`,"Show a recommended option","",v.showRecommendedTemplate?`<select class="sx6-sel" data-chg="sx6ctrec" ${adm?"":"disabled"}><option value="">Pick the recommended option</option>${vt.filter(x=>en.includes(x.id)).map(x=>`<option value="${esc(x.id)}" ${v.recommendedTemplateId===x.id?"selected":""}>${esc(String(x.name).trim())}</option>`).join("")}</select>`:"")}
+  ${s6row(v.requireValuationSelection,`data-chg="sx6ctv" data-k="requireValuationSelection"`,"Require a valuation choice before signing","")}
+  ${s6row(v.enableValuationReminder,`data-chg="sx6ctv" data-k="enableValuationReminder"`,"Remind customers to choose valuation","")}</div>`:"";
+ const att=t.crmAttachments||[];
+ return `<div class="sx6-dh"><a class="sx6-back" data-act="sx6ctback">‹</a><h2 class="sx-h">${esc(t.name)}</h2></div>
+ <div class="sx-card"><h3 class="sx6-ct">General Settings</h3>
+  <div class="sx6-sh"><span>Pricing display</span><a class="sx-lnk" data-act="sx6ctpd" ${adm?"":'style="pointer-events:none"'}>${esc(PD[t.pricingDisplay]||t.pricingDisplay||"Estimated Price")} ⌄</a></div>
+  ${sh("Truck and crew count","showCrewAndTruckInfo")}${sh("Job contracts and addendums","showJobDocuments")}${sh("Sales person contact info","hideSalesPersonContactInfo",1)}${sh("Dates for unbooked jobs","hideDatesOnUnbookedJobs",1)}${sh("Inventory information","showInventoryCard")}</div>
+ <div class="sx-card"><h3 class="sx6-ct">Charges Table</h3>
+  ${sh(hourly?"Hourly rate:":"Distance rate details:","showLaborRateInCharges")}${t.pricingDisplay==="HourlyRate"?sh("Price for minimum hours:","showPriceForMinimum"):""}${t.pricingDisplay==="HourlyRange"?sh("Hourly price range:","showHourlyPriceRange"):""}${sh("Payments","showPayments")}${sh("Line-item subtotals","showLineItemSubtotals")}</div>
+ <div class="sx-card"><h3 class="sx6-ct">Upsell Valuation</h3>${s6row(v.allowCustomerToAddValuation,`data-chg="sx6ctv" data-k="allowCustomerToAddValuation"`,"Allow customers to add valuation to their estimate","Customers will be able to view, modify, and configure the valuation added to their job. Charges will automatically be updated based on the valuation selected.",val)}</div>
+ <div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Attachments</h3><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="sx6atmenu">⊕ Add Attachment</a>`:""}</div>
+  <table class="sx-t"><thead><tr><th style="width:24px"></th><th>NAME</th><th>URL</th><th style="width:34px"></th></tr></thead><tbody>${att.map((a,i)=>`<tr draggable="${adm}" data-i="${i}" class="sx6-drag"><td class="mut" style="cursor:grab">⠿</td><td>${esc(a.name)}</td><td><a href="${esc(a.url)}" target="_blank" rel="noopener" class="sx-lnk sx6-url">${esc(a.url)}</a></td><td>${adm?`<button class="sx-kb" data-act="sx6atkb" data-i="${i}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No attachments</td></tr>'}</tbody></table></div>
+ <div class="sx-card"><h3 class="sx6-ct">Header Notes</h3>${s6tagBar("sx6_hn")}${s5rte("sx6_hn",t.headerNotes||"")}</div>
+ <div class="sx-card"><h3 class="sx6-ct">Footer Notes</h3>${s6tagBar("sx6_fn")}${s5rte("sx6_fn",t.footerNotes||"")}<p class="mut sml" style="margin:8px 0 0">Changes save on their own when you click outside a box.</p></div>`}
+const ctEd=f=>async ed=>{if(!isAdm()||!ST.cpt)return;const d=ctAll();const t=ctFind(d,ST.cpt);if(!t)return;t[f]=s5c(ed.innerHTML);try{await ctSave(d,t,true)}catch(e){fail(e)}};
+S6SAVE.sx6_hn=ctEd("headerNotes");S6SAVE.sx6_fn=ctEd("footerNotes");
+const ctMut=async fn=>{if(!s5gate())return false;const d=ctAll();const t=ctFind(d,ST.cpt);if(!t)return false;fn(t);try{await ctSave(d,t)}catch(e){fail(e)}return true};
+Object.assign(CHG,{
+ sx6ctr:el=>ctMut(t=>t[el.dataset.k]=el.dataset.v==="1"),
+ sx6ctv:async el=>{if(!await ctMut(t=>t.customerPortalValuationSettings[el.dataset.k]=el.checked))el.checked=!el.checked},
+ sx6ctvt:el=>ctMut(t=>{const v=t.customerPortalValuationSettings;const s=new Set(v.enabledValuationTemplates||[]);el.checked?s.add(el.dataset.vid):s.delete(el.dataset.vid);v.enabledValuationTemplates=[...s];if(v.recommendedTemplateId&&!s.has(v.recommendedTemplateId))v.recommendedTemplateId=null}),
+ sx6ctrec:el=>ctMut(t=>t.customerPortalValuationSettings.recommendedTemplateId=el.value||null)});
+Object.assign(ACT,{
+ sx6ct:el=>{ST.cpt=el.dataset.id;route()},
+ sx6ctback:()=>{ST.cpt=null;route()},
+ sx6ctpd:el=>s6menu(el,Object.entries(PD).map(([k,l])=>`<button data-act="sx6ctpds" data-v="${k}">${l}</button>`).join("")),
+ sx6ctpds:el=>ctMut(t=>t.pricingDisplay=el.dataset.v),
+ sx6atmenu:el=>s6menu(el,`<button data-act="sx6atadd" data-m="url">Via Url</button><button data-act="sx6atadd" data-m="up">Via Upload</button>`),
+ sx6atadd:el=>{const up=el.dataset.m==="up";sidePanel("Add Attachment",`<label class="sx-f">Name *<input id="sx6_atn" placeholder="Name"></label>${up?`<label class="sx-f">File *<input id="sx6_atf" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"></label><p class="mut sml">The file is stored with your CRM files and linked here.</p>`:`<label class="sx-f">URL *<input id="sx6_atu" placeholder="Download Url"></label>`}`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sx6atok" data-m="${up?"up":"url"}" data-i="-1">Add</button>`)},
+ sx6atok:async el=>{const i=+el.dataset.i;const n=(document.getElementById("sx6_atn")||{}).value?.trim();if(!n)return toast("Enter a name.",true);let u="";
+  if(el.dataset.m==="up"){const f=document.getElementById("sx6_atf").files[0];if(!f)return toast("Pick a file.",true);try{u=await s6upload(f)}catch(e){return toast("Upload failed: "+(e.message||e),true)}}
+  else{u=document.getElementById("sx6_atu").value.trim();if(!/^https?:\/\/\S+$/i.test(u))return toast("Enter a full web address that starts with https://",true)}
+  document.getElementById("sx_panel")?.remove();await ctMut(t=>{t.crmAttachments=t.crmAttachments||[];if(i>=0)t.crmAttachments[i]={name:n,url:u};else t.crmAttachments.push({name:n,url:u})})},
+ sx6atkb:el=>kbMenu(el,`<button data-act="sx6ated" data-i="${el.dataset.i}">Edit</button><button data-act="sx6atdel" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`),
+ sx6ated:el=>{const d=ctAll();const t=ctFind(d,ST.cpt);const a=(t.crmAttachments||[])[+el.dataset.i];if(!a)return;sidePanel("Edit Attachment",`<label class="sx-f">Name *<input id="sx6_atn" value="${esc(a.name)}"></label><label class="sx-f">URL *<input id="sx6_atu" value="${esc(a.url)}"></label>`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sx6atok" data-m="url" data-i="${el.dataset.i}">Save</button>`)},
+ sx6atdel:el=>{if(!confirm("Remove this attachment from the online estimate?"))return;ctMut(t=>t.crmAttachments.splice(+el.dataset.i,1))}});
+const s6upload=async f=>{if(f.size>15e6)throw new Error("file is over 15 MB");const path="portal-attachments/"+Date.now()+"-"+f.name.replace(/[^\w.\-]+/g,"_");
+ const h={apikey:CFG.key,Authorization:"Bearer "+((typeof SESS!=="undefined"&&SESS&&SESS.access_token)||CFG.key)};
+ const res=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path,{method:"POST",headers:Object.assign({"Content-Type":f.type||"application/octet-stream"},h),body:f});if(!res.ok)throw new Error(await res.text());
+ const sg=await fetch(CFG.url+"/storage/v1/object/sign/crm-files/"+path,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},h),body:JSON.stringify({expiresIn:315360000})});const j=await sg.json();if(!j.signedURL)throw new Error("could not make a link");return CFG.url+"/storage/v1"+j.signedURL};
+/* drag to reorder attachments */
+document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.sx6-drag");if(tr)e.dataTransfer.setData("text/sx6",tr.dataset.i)});
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("tr.sx6-drag"))e.preventDefault()});
+document.addEventListener("drop",e=>{const tr=e.target.closest&&e.target.closest("tr.sx6-drag");if(!tr)return;const from=+e.dataTransfer.getData("text/sx6"),to=+tr.dataset.i;if(isNaN(from)||from===to)return;e.preventDefault();ctMut(t=>{const a=t.crmAttachments;a.splice(to,0,a.splice(from,1)[0])})});
+const _sxgo6=ACT.sxgo;ACT.sxgo=el=>{ST.cpt=null;ST.msm=null;return _sxgo6(el)};
+
+/* --- Smart Reputation: Crew Review Bonuses --- */
+const CB="smart-reputation-settings/crew-review-bonuses",CBK="/settings/marketing/crew-bonus";
+const cbAll=()=>{const d=pdata(CB);d[CBK]=d[CBK]||{amount:null,sources:[],isEnabled:false};return d};
+OWN[CB]=async r=>{const c=cbAll()[CBK];const adm=isAdm();
+ return `<div class="sx-card" style="max-width:640px"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Crew Bonuses</h3><span class="sp"></span>${s6tog(c.isEnabled,`data-chg="sx6cb" data-k="isEnabled" ${adm?"":"disabled"}`)}</div>
+  <p class="sml" style="margin:8px 0 14px">Use this page to configure whether you let crew members receive a bonus every time they receive a 5-star review. You will be able to view this information from the Crew Scoreboard, as well as the Payroll reports.</p>
+  ${c.isEnabled?`<p class="sx6-l">Bonus Configuration</p><div class="sx-grid2"><label class="sx-f">Amount *<span class="sx6-pre"><em>$</em><input type="number" min="0" step="0.01" value="${c.amount??""}" data-chg="sx6cba" ${adm?"":"disabled"}></span></label>
+  <label class="sx-f">Review Sources *<span class="sx6-ms">${["SmartMoving-only"].map(s=>`<label class="sx6-ck"><input type="checkbox" ${(c.sources||[]).includes(s)?"checked":""} data-chg="sx6cbs" data-s="${s}" ${adm?"":"disabled"}> ${s}</label>`).join("")}</span></label></div>`:""}</div>`};
+HEAD[CB]=()=>" ";DESC[CB]=" ";
+Object.assign(CHG,{
+ sx6cb:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=cbAll();d[CBK].isEnabled=el.checked;try{await store(CB,d)}catch(e){fail(e)}},
+ sx6cba:async el=>{if(!s5gate())return;const v=el.value.trim();if(!(+v>=0)||v==="")return toast("Enter a bonus amount of 0 or more.",true);const d=cbAll();d[CBK].amount=+(+v).toFixed(2);try{await s6quiet(CB,d)}catch(e){fail(e)}},
+ sx6cbs:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=cbAll();const s=new Set(d[CBK].sources||[]);el.checked?s.add(el.dataset.s):s.delete(el.dataset.s);if(!s.size){el.checked=true;return toast("Pick at least one review source.",true)}d[CBK].sources=[...s];try{await s6quiet(CB,d)}catch(e){fail(e)}}});
+
+/* --- Smart Reputation: Marketing Spend (Smart Moving's months + CRM edits) --- */
+const MS="smart-reputation/marketing-spend";
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const msSources=()=>{const d=((pageOf(MS)||{}).data||{});const k=Object.keys(d).find(x=>/^\/marketing\/marketing-spend\//.test(x));const map={};(d[k]||[]).forEach(s=>map[s.referralSourceId]=s.referralSourceDescription);
+ const all=((pageOf("referral-source")||{}).data||{})["/settings/referral-sources"]||[];all.forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc&&!s.isLeadProvider)map[s.id]=s.description});
+ ((edited("referral-source")||{})["/settings/referral-sources"]||[]).forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc&&!s.isLeadProvider)map[s.id]=s.description});return map};
+const msMonth=ym=>{const sm=((SMS&&SMS.mspend&&SMS.mspend.months)||{})[ym]||[];const ed=((edited(MS)||{}).months||{})[ym]||{};const names=msSources();const out={};
+ Object.entries(names).forEach(([id,n])=>out[id]={id,name:n,cpl:null,cpm:null});sm.forEach(x=>{out[x.id]=Object.assign(out[x.id]||{id:x.id,name:x.name},{cpl:x.cpl??null,cpm:x.cpm??null})});
+ Object.entries(ed).forEach(([id,v])=>{out[id]=Object.assign(out[id]||{id,name:names[id]||v.name||id},{cpl:v.cpl??null,cpm:v.cpm??null})});return Object.values(out)};
+OWN[MS]=async r=>{const now=new Date();const y=(ST.msm&&ST.msm.y)||now.getFullYear(),m=(ST.msm&&ST.msm.m)||now.getMonth()+1;const ym=y+"-"+String(m).padStart(2,"0");
+ const sort=(ST.msm&&ST.msm.s)||"name",dir=(ST.msm&&ST.msm.d)||1;const rows=msMonth(ym).sort((a,b)=>{const va=a[sort],vb=b[sort];if(sort==="name")return dir*String(va).localeCompare(String(vb));return dir*((va??-1)-(vb??-1))});
+ const years=[];for(let i=2023;i<=now.getFullYear()+1;i++)years.push(i);const adm=isAdm();
+ const cell=(x,f)=>{const v=x[f];const lbl=v!=null?s5m(v):(f==="cpl"?"Set cost per lead":"Set cost per month");return adm?`<a class="sx-lnk ${v==null?"sx6-unset":""}" data-act="sx6msed" data-id="${esc(x.id)}" data-f="${f}">${lbl}</a>`:(v!=null?s5m(v):"--")};
+ const th=(f,l,tip)=>`<th><a class="sx6-sort" data-act="sx6mss" data-s="${f}">${l}${tip?` <span title="${tip}">ⓘ</span>`:""}${sort===f?(dir>0?" ▲":" ▼"):""}</a></th>`;
+ const tot=rows.reduce((s,x)=>s+(+x.cpm||0),0);
+ return `<div class="sx6-msh"><a class="sx-lnk" data-act="sx6msmon">${MON[m-1]} ⌄</a><a class="sx-lnk" data-act="sx6msyr" data-y="${years.join(",")}">${y} ⌄</a><span class="sp"></span><span class="mut sml">Total cost per month: <b>${s5m(tot)}</b></span></div>
+ <div class="sx-card"><table class="sx-t"><thead><tr>${th("name","REFERRAL SOURCE")}${th("cpl","COST PER LEAD","The amount you pay for each lead from this source")}${th("cpm","COST PER MONTH","A flat amount you pay this source each month")}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${cell(x,"cpl")}</td><td>${cell(x,"cpm")}</td></tr>`).join("")||'<tr><td colspan="3" class="mut">No referral sources</td></tr>'}</tbody></table></div>
+ <p class="mut sml" style="margin:10px 2px 0">Months up to the copy date come from Smart Moving. Cost per month for the current month also updates the CRM's monthly spend used by the marketing reports.</p>`};
+HEAD[MS]=()=>" ";DESC[MS]="Track what you pay each referral source, by month";
+Object.assign(ACT,{
+ sx6mss:el=>{const s=el.dataset.s;const o=ST.msm||{};ST.msm=Object.assign({},o,{s,d:o.s===s?-(o.d||1):1});route()},
+ sx6msmon:el=>s6menu(el,MON.map((n,i)=>`<button data-act="sx6msset" data-m="${i+1}">${n}</button>`).join("")),
+ sx6msyr:el=>s6menu(el,el.dataset.y.split(",").map(y=>`<button data-act="sx6msset" data-y="${y}">${y}</button>`).join("")),
+ sx6msset:el=>{const n=new Date();const o=Object.assign({y:n.getFullYear(),m:n.getMonth()+1},ST.msm||{});if(el.dataset.m)o.m=+el.dataset.m;if(el.dataset.y)o.y=+el.dataset.y;ST.msm=o;route()},
+ sx6msed:el=>{if(!s5gate())return;const id=el.dataset.id,f=el.dataset.f;const n=new Date();const o=ST.msm||{};const ym=(o.y||n.getFullYear())+"-"+String(o.m||n.getMonth()+1).padStart(2,"0");const x=msMonth(ym).find(z=>z.id===id)||{};
+  const s=document.createElement("span");s.className="sx-ie";s.innerHTML=`<input id="sx_ie" type="number" step="0.01" min="0" value="${x[f]??""}" onkeydown="if(event.key==='Enter')this.nextElementSibling.click();if(event.key==='Escape')this.parentNode.querySelector('.x').click()"><button class="ok" data-act="sx6msok" data-id="${esc(id)}" data-f="${f}" data-ym="${ym}">✓</button><button class="x" data-act="sxlpx">✕</button>`;el.replaceWith(s);s.querySelector("input").focus()},
+ sx6msok:async el=>{const raw=document.getElementById("sx_ie").value.trim();if(raw!==""&&!(+raw>=0))return toast("Enter 0 or more, or leave it blank.",true);const {id,f,ym}=el.dataset;
+  const e=JSON.parse(JSON.stringify(edited(MS)||{months:{}}));e.months=e.months||{};const mo=e.months[ym]=e.months[ym]||{};const x=msMonth(ym).find(z=>z.id===id)||{};mo[id]=Object.assign({name:x.name,cpl:x.cpl??null,cpm:x.cpm??null},mo[id]||{});mo[id][f]=raw===""?null:+(+raw).toFixed(2);
+  try{await store(MS,e)}catch(err){return fail(err)}
+  const n=new Date();if(f==="cpm"&&ym===n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")&&x.name){const o=Object.assign({},SET.sources||{});o[x.name]=Object.assign({rate:null},o[x.name]||{},{spend:mo[id].cpm||0});try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(_){}}}});
+/* for reports: spend per source name between two dates (cost per month prorated by days) */
+window.crmMarketingSpend=(from,to)=>{const a=new Date(from),b=new Date(to);const out={};if(isNaN(a)||isNaN(b))return out;
+ for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1)){const ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const s=Math.max(a,d),e=Math.min(b,new Date(d.getFullYear(),d.getMonth(),dim));const days=Math.max(0,Math.round((e-s)/864e5)+1);
+  msMonth(ym).forEach(x=>{const o=out[x.name]=out[x.name]||{monthly:0,cpl:null};o.monthly+=(+x.cpm||0)*days/dim;if(x.cpl!=null)o.cpl=x.cpl})}
+ Object.values(out).forEach(o=>o.monthly=Math.round(o.monthly*100)/100);return out};
+
+/* --- Smart Reputation: Review Settings --- */
+const RV="smart-reputation/review-settings",RVR="/settings/subpar-review-reasons",RVS="/settings/marketing/review-screening",RVN="/settings/marketing/review-notification";
+const STARF=["isOneStarRatingEnabled","isTwoStarsRatingEnabled","isThreeStarsRatingEnabled","isFourStarsRatingEnabled","isFiveStarsRatingEnabled"];
+const rvAll=()=>{const d=pdata(RV);d[RVR]=d[RVR]||[];d[RVS]=d[RVS]||{isReviewScreeningEnabled:false};d[RVN]=d[RVN]||[];return d};
+OWN[RV]=async r=>{const d=rvAll(),s=d[RVS];const adm=isAdm();const N=d[RVN];
+ const scr=s.isReviewScreeningEnabled?`<div class="sx6-sub"><p class="sx6-l">Trigger for ratings up to: <span title="Customers who rate at or below this value will see the private feedback form, not a public review prompt.">ⓘ</span></p>
+  <div class="sx6-stars"><span class="mut sml">Screen ratings up to:</span>${STARF.map((f,i)=>`<button class="sx6-star ${s[f]?"on":""}" data-act="sx6rvst" data-n="${i+1}" ${adm?"":"disabled"}>${i+1}★</button>`).join("")}</div>
+  <p class="sx6-l" style="margin-top:16px">Subpar Review Reasons</p><p class="mut sml" style="margin:0 0 8px">Customers who are screened will be asked to pick a reason. You can customize these options.</p>
+  <div class="sx6-chips">${d[RVR].map(x=>`<span class="sx6-chip"><a data-act="sx6rved" data-id="${esc(x.id)}">${esc(x.description)}</a>${adm?`<button data-act="sx6rvdel" data-id="${esc(x.id)}" title="Remove">✕</button>`:""}</span>`).join("")}<span class="sx6-chip sx6-fixed">Other</span>${adm?`<a class="sx-lnk" data-act="sx6rved" data-id="">+ Add Reason</a>`:""}</div></div>`:"";
+ return `<div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Review Screening</h3><span class="sp"></span>${s6tog(s.isReviewScreeningEnabled,`data-chg="sx6rvon" ${adm?"":"disabled"}`)}</div>
+  <p class="sml" style="margin:8px 0 2px">When enabled, low-rated internal reviews are captured privately instead of being sent to a public review site.</p>
+  <p class="mut sml" style="margin:0 0 6px">Intercept low-rated reviews before they reach Google or Facebook. Set your threshold, capture private feedback, and route happy customers to leave a public review. <a class="sx-lnk" data-act="sx6rvhow">How does screening work?</a></p>${scr}</div>
+ <div class="sx-card"><div class="sx6-edh"><div><h3 class="sx6-ct" style="margin:0">Review Notifications</h3><p class="mut sml" style="margin:2px 0 0">Get notified when reviews meet certain conditions.</p></div><span class="sp"></span>${adm?`<button class="btn pri" data-act="sx6rvn" data-i="-1">Create Notification</button>`:""}</div>
+  <p class="mut sml" style="margin:10px 0 6px">${N.length} notification setting${N.length===1?"":"s"}</p>
+  <table class="sx-t"><thead><tr><th>NOTIFICATION</th><th>LAST UPDATED</th><th>TRIGGERED</th><th style="width:34px"></th></tr></thead><tbody>${N.map((n,i)=>`<tr><td><a class="sx-name" data-act="sx6rvn" data-i="${i}">${esc(n.name)}</a><br><small class="mut">${(n.stars||[]).sort().reverse().map(x=>x+"★").join(" ")} · ${esc(n.reviewType||"SmartMoving Only")}</small></td><td>${s5s(n.updatedAtUtc)}</td><td>${n.triggered||0}</td><td>${adm?`<button class="sx-kb" data-act="sx6rvnkb" data-i="${i}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="4" class="mut" style="text-align:center;padding:18px">No notifications created yet.</td></tr>'}</tbody></table></div>`};
+HEAD[RV]=()=>" ";DESC[RV]="Configure reminders, screening, notifications, and more.";
+const rvSave=async(d,quiet)=>quiet?s6quiet(RV,d):store(RV,d);
+Object.assign(CHG,{sx6rvon:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=rvAll();d[RVS].isReviewScreeningEnabled=el.checked;try{await rvSave(d)}catch(e){fail(e)}}});
+Object.assign(ACT,{
+ sx6rvst:async el=>{if(!s5gate())return;const n=+el.dataset.n;const d=rvAll();STARF.forEach((f,i)=>d[RVS][f]=i<n);try{await rvSave(d)}catch(e){fail(e)}},
+ sx6rved:el=>{if(!s5gate())return;const id=el.dataset.id;const x=rvAll()[RVR].find(z=>z.id===id)||{description:""};
+  sidePanel("Subpar Review Reasons Settings",`<label class="sx-f">Description *<input id="sx6_rvd" maxlength="80" value="${esc(x.description)}" placeholder="Description"></label>`,`<button class="btn" data-act="sxclose">Cancel</button>${id?`<button class="btn pri" data-act="sx6rvok" data-id="${esc(id)}">Save</button>`:`<button class="btn pri" data-act="sx6rvok" data-id="">Create</button><button class="btn" data-act="sx6rvok" data-id="" data-more="1">Create and Add Another</button>`}`);setTimeout(()=>document.getElementById("sx6_rvd")?.focus(),0)},
+ sx6rvok:async el=>{const v=document.getElementById("sx6_rvd").value.trim();if(!v)return toast("Enter a description.",true);const d=rvAll();const L=d[RVR];if(L.some(z=>z.description.toLowerCase()===v.toLowerCase()&&z.id!==el.dataset.id)||v.toLowerCase()==="other")return toast("That reason is already on the list.",true);
+  if(el.dataset.id){const x=L.find(z=>z.id===el.dataset.id);if(x)x.description=v}else L.push({id:s5id(),description:v});
+  try{await rvSave(d,!!el.dataset.more)}catch(e){return fail(e)}if(el.dataset.more){const i=document.getElementById("sx6_rvd");i.value="";i.focus()}else document.getElementById("sx_panel")?.remove()},
+ sx6rvdel:async el=>{if(!s5gate())return;const d=rvAll();const x=d[RVR].find(z=>z.id===el.dataset.id);if(!x||!confirm(`Remove "${x.description}" from the reasons list?`))return;d[RVR]=d[RVR].filter(z=>z!==x);try{await rvSave(d)}catch(e){fail(e)}},
+ sx6rvhow:()=>modal(`<div class="sx6-how"><h2>How Review Screening Works</h2>
+  <ol><li><b>A review request goes out after the move.</b> The customer opens the review page and picks a star rating.</li>
+  <li><b>Is the rating at or below your threshold?</b>
+   <div class="sx6-flow"><div><em class="no">Yes</em><p>The customer sees a private <b>"What went wrong?"</b> form and picks a reason.</p><p>A Customer Service ticket is created so your team can follow up.</p><p>The customer sees a <b>"Thank you for your feedback"</b> page.</p></div>
+   <div><em class="yes">No</em><p>The customer sees a <b>"Let Others Know"</b> page with your public review links.</p><p>A follow-up email encourages them to post on Google.</p><p>Public links come from <a class="sx-lnk" data-act="sxgo" data-r="social-media" onclick="document.getElementById('modal').classList.remove('open')">Company Settings — Social Media</a>.</p></div></div></li></ol>
+  <p class="mut sml">Screening applies only to internal reviews collected through review request emails. Reviews customers leave directly on Google or Facebook aren't screened.</p>
+  <div style="text-align:right;margin-top:12px"><button class="btn pri" data-act="closemodal">Got it</button></div></div>`,true),
+ sx6rvn:el=>{if(!s5gate())return;const i=+el.dataset.i;const n=rvAll()[RVN][i]||{name:"",list:"",reviewType:"SmartMoving Only",stars:[]};
+  sidePanel(i>=0?"Edit Notification":"Create Notification",`<label class="sx-f">Notification Name *<input id="sx6_nn" value="${esc(n.name)}" placeholder="Notification Name"></label>
+  <label class="sx-f">Notification List <span title="Email addresses of the people to tell, separated by commas">ⓘ</span><input id="sx6_nl" value="${esc(n.list||"")}" placeholder="name@company.com, name2@company.com"></label>
+  <label class="sx-f">Review Type<select id="sx6_nt"><option>SmartMoving Only</option></select></label>
+  <div class="sx-f">Review Stars *<div class="sx6-starck">${[5,4,3,2,1].map(s=>`<label class="sx6-ck"><input type="checkbox" value="${s}" ${(n.stars||[]).includes(s)?"checked":""}> ${"★".repeat(s)}</label>`).join("")}</div></div>
+  <p class="mut sml">Notifications are saved here. Nothing is emailed while Smart Moving is still in use.</p>`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sx6rvnok" data-i="${i}">Save</button>`)},
+ sx6rvnok:async el=>{const i=+el.dataset.i;const name=document.getElementById("sx6_nn").value.trim();const list=document.getElementById("sx6_nl").value.trim();const stars=[...document.querySelectorAll(".sx6-starck input:checked")].map(x=>+x.value);
+  if(!name)return toast("Enter a notification name.",true);if(!stars.length)return toast("Pick at least one star rating.",true);if(list&&list.split(",").some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.trim())))return toast("Check the email addresses in the notification list.",true);
+  const d=rvAll();const o={id:(d[RVN][i]||{}).id||s5id(),name,list,reviewType:document.getElementById("sx6_nt").value,stars,updatedAtUtc:new Date().toISOString(),triggered:(d[RVN][i]||{}).triggered||0};if(i>=0)d[RVN][i]=o;else d[RVN].push(o);
+  document.getElementById("sx_panel")?.remove();try{await rvSave(d)}catch(e){fail(e)}},
+ sx6rvnkb:el=>kbMenu(el,`<button data-act="sx6rvn" data-i="${el.dataset.i}">Edit</button><button data-act="sx6rvndel" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`),
+ sx6rvndel:async el=>{if(!s5gate())return;const d=rvAll();const n=d[RVN][+el.dataset.i];if(!n||!confirm(`Delete the notification "${n.name}"?`))return;d[RVN].splice(+el.dataset.i,1);try{await rvSave(d)}catch(e){fail(e)}}});
+
+/* --- Smart Reputation: Manage Accounts + Reply Settings (paid add-ons in Smart Moving; simple CRM versions) --- */
+const MA="smart-reputation/manage-accounts",RS="smart-reputation/reply-settings";
+const SITES=[["googleUrl","Google"],["facebookUrl","Facebook"],["yelpUrl","Yelp"],["bbbUrl","Better Business Bureau"]];
+OWN[MA]=async r=>{const sm=pdata("social-media")["/settings/company/social-media"]||{};const e=edited(MA)||{};const adm=isAdm();
+ return `<div class="sx-card"><p class="sml" style="margin:0 0 10px">The review sites your customers are sent to. Links come from <a class="sx-lnk" data-act="sxgo" data-r="social-media">Company Settings — Social Media</a>; you can add a separate "write a review" link for each site.</p>
+ <table class="sx-t"><thead><tr><th>SITE</th><th>PROFILE</th><th>WRITE A REVIEW LINK</th></tr></thead><tbody>${SITES.map(([k,l])=>`<tr><td>${l}</td><td>${sm[k]?`<a class="sx-lnk" href="${esc(sm[k])}" target="_blank" rel="noopener">Open profile</a>`:'<span class="mut">Not set</span>'}</td><td>${adm?`<input class="sx6-in" value="${esc((e[k]||{}).review||"")}" placeholder="https://" data-chg="sx6ma" data-k="${k}">`:esc((e[k]||{}).review||"--")}</td></tr>`).join("")}</tbody></table>
+ <p class="mut sml" style="margin:10px 0 0">In Smart Moving this page connects Google and Facebook accounts and is a paid add-on that isn't turned on for your company.</p></div>`};
+HEAD[MA]=()=>" ";DESC[MA]="Connect the review sites you collect reviews on";
+Object.assign(CHG,{sx6ma:async el=>{if(!s5gate())return;const v=el.value.trim();if(v&&!/^https?:\/\/\S+$/i.test(v))return toast("Enter a full web address that starts with https://",true);const e=JSON.parse(JSON.stringify(edited(MA)||{}));e[el.dataset.k]={review:v};try{await s6quiet(MA,e)}catch(err){fail(err)}}});
+OWN[RS]=async r=>{const e=edited(RS)||{on:false,rules:{}};const adm=isAdm();const R=e.rules||{};
+ return `<div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Suggested replies</h3><span class="sp"></span>${s6tog(e.on,`data-chg="sx6rson" ${adm?"":"disabled"}`)}</div>
+ <p class="sml" style="margin:8px 0 12px">Write a reply for each star rating. When a new review comes in, the CRM offers the matching reply for you to copy and post. Nothing is posted for you. Tags: @CustomerFirstName, @CompanyName.</p>
+ ${e.on?[5,4,3,2,1].map(s=>`<label class="sx-f">${"★".repeat(s)} reviews<textarea class="sx6-ta" rows="2" data-chg="sx6rsr" data-s="${s}" ${adm?"":"disabled"} placeholder="Thanks so much, @CustomerFirstName!">${esc(R[s]||"")}</textarea></label>`).join(""):""}
+ <p class="mut sml" style="margin:6px 0 0">In Smart Moving, automatic replies are a paid add-on that isn't turned on for your company.</p></div>`};
+HEAD[RS]=()=>" ";DESC[RS]="Set up replies to new reviews";
+Object.assign(CHG,{
+ sx6rson:async el=>{if(!s5gate()){el.checked=!el.checked;return}const e=JSON.parse(JSON.stringify(edited(RS)||{rules:{}}));e.on=el.checked;try{await store(RS,e)}catch(err){fail(err)}},
+ sx6rsr:async el=>{if(!s5gate())return;const e=JSON.parse(JSON.stringify(edited(RS)||{on:true,rules:{}}));e.rules=e.rules||{};e.rules[el.dataset.s]=el.value.trim();try{await s6quiet(RS,e)}catch(err){fail(err)}}});
+
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -1132,5 +1363,18 @@ const css=document.createElement("style");css.textContent=`
 .sx-rte{border:1px solid var(--line,#d1d5db);border-radius:4px;margin-top:12px}.sx-rtb{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--line,#e3e6ea)}.sx-rtb button{background:none;border:0;padding:3px 8px;cursor:pointer;color:var(--text);border-radius:3px;font-size:13px}.sx-rtb button:hover{background:var(--bg,#eef0f3)}.sx-rtx{min-height:300px;max-height:62vh;overflow:auto;padding:10px 12px;font-size:13px;outline:0}.sx-rtx:empty:before{content:attr(data-ph);color:#9ca3af}
 .sx-rbh{display:block;font-weight:600;font-size:13px;margin:12px 0 4px;cursor:pointer;color:var(--text)}.sx-rbg{margin:12px 0 6px;font-size:13px}.sx-rbx{display:flex!important;flex-direction:row!important;text-align:left!important;align-items:center;justify-content:space-between;border:1px solid var(--line,#d1d5db);background:var(--bg,#f3f4f6);border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:12px}
 .sx-rbx input{width:auto!important;margin:0!important;flex:none}.sx-lpm select{width:auto!important;display:inline-block!important;border:0!important;box-shadow:none!important;padding:0 4px!important;min-height:0!important;height:auto!important}.sx-pv{color:var(--text);font-size:12px;border-left:0!important;border-right:0!important}.sx-note{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:8px 12px;margin:0 0 12px;font-size:13px;color:#7c2d12}
-@media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
+.sx6-ct{font-size:15px;font-weight:600;margin:0 0 12px}.sx6-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}.sx6-row:first-of-type{border-top:0}.sx6-rt{flex:1;min-width:0}.sx6-rt b{font-weight:500}.sx6-rt p{margin:3px 0 0;color:var(--mut,#6b7280);font-size:13px}
+.sx6-num{align-items:center}.sx6-suf,.sx6-pre{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}.sx6-suf input,.sx6-pre input{border:0;width:90px;padding:6px 8px;background:none;color:var(--text)}.sx6-suf em,.sx6-pre em{font-style:normal;padding:0 8px;color:var(--mut,#6b7280);background:var(--panel2)}
+.sx6-ed{margin-top:12px}.sx6-edh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.sx6-ta{width:100%;border:1px solid var(--line);border-radius:4px;padding:8px;background:var(--panel);color:var(--text);font:inherit}.sx6-in{width:100%;border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel);color:var(--text)}
+.sx6-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.sx6-ctr{display:flex;align-items:center;gap:10px;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer;color:var(--text);text-decoration:none}.sx6-ctr:first-of-type{border-top:0}.sx6-ctr span{flex:1;color:var(--accent,#2563eb)}.sx6-ctr i{font-style:normal;color:var(--mut,#6b7280)}.sx6-ctr:hover{background:var(--panel2)}
+.sx6-dh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.sx6-back{font-size:26px;line-height:1;cursor:pointer;color:var(--text);text-decoration:none;padding:0 6px}
+.sx6-sh{display:flex;align-items:center;gap:18px;padding:9px 0;border-top:1px solid var(--line)}.sx6-sh:first-of-type{border-top:0}.sx6-sh>span{flex:0 0 240px}.sx6-sh label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.sx6-sub{margin-top:10px;padding:10px 12px;border-left:3px solid var(--line);background:var(--panel2);border-radius:4px}.sx6-l{font-weight:500;margin:0 0 6px}.sx6-ck{display:flex;gap:6px;align-items:center;padding:3px 0;cursor:pointer}.sx6-sel{margin-top:6px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}
+.sx6-url{display:inline-block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.sx6-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.sx6-tb{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer}.sx6-tb:hover{background:var(--panel2)}
+#sx_kbm.sx6-tagm{width:280px;max-height:320px;overflow:auto}#sx_kbm.sx6-tagm .sx6-tq{margin:4px 8px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}
+.sx6-ms{display:block;border:1px solid var(--line);border-radius:4px;padding:4px 8px}.sx6-msh{display:flex;gap:16px;align-items:center;margin-bottom:10px}.sx6-sort{cursor:pointer;color:inherit;text-decoration:none}.sx6-unset{font-style:italic}
+.sx6-stars{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sx6-star{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:4px 12px;cursor:pointer}.sx6-star.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.sx6-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sx6-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;background:var(--panel)}.sx6-chip a{cursor:pointer;color:var(--text)}.sx6-chip button{border:0;background:none;cursor:pointer;color:var(--mut,#6b7280);padding:0 4px}.sx6-fixed{padding-right:10px;color:var(--mut,#6b7280)}
+.sx6-starck{display:flex;flex-direction:column;color:#f59e0b}.sx6-how h2{margin:0 0 10px}.sx6-how ol{padding-left:20px}.sx6-how li{margin-bottom:10px}.sx6-flow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.sx6-flow>div{border:1px solid var(--line);border-radius:6px;padding:10px}.sx6-flow p{margin:4px 0;font-size:13px}.sx6-flow em{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:10px}.sx6-flow em.no{background:#fee2e2;color:#991b1b}.sx6-flow em.yes{background:#dcfce7;color:#166534}
+@media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
