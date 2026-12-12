@@ -51,7 +51,7 @@ const R=[
   drill:"sp_act_det"},
  {k:"sp_act_det",n:"Sales Person Activity Details",a:"Sales",d:"Detailed timeline of a sales person for a day.",per:"yesterday",person:true,
   cols:[C("Activity Time","dt"),C("Details")]},
- {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,
+ {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,by:[["","By Opportunity"],["job","By Job"]],
   cols:[C("Date"),C("# Not Booked","int"),C("Unbooked Revenue","money"),C("# Booked","int"),C("Booked Revenue","money"),C("# Completed","int"),C("Completed Revenue","money"),C("Committed Revenue","money"),C("Total Taxes","money"),C("Total Tips","money")]},
  {k:"opp_move",n:"Opportunities by Move Date",a:"Sales",d:"Opportunities by the date of the move.",per:"thisMonth",
   cols:[C("Customer"),C("Email"),C("Phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
