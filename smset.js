@@ -1274,6 +1274,7 @@ const d7Get=id=>{const o=SET["smx:doc:"+id];if(o&&typeof o==="object")return JSO
 const d7All=()=>{const ix=d7Idx();const del=new Set(ix.deleted||[]);const ids=[...d7SM().map(d=>d.id),...(ix.added||[])].filter((x,i,a)=>a.indexOf(x)===i&&!del.has(x));return ids.map(d7Get).filter(Boolean).sort((a,b)=>String(a.title).localeCompare(String(b.title)))};
 const d7Badge=d=>(d.appliesToEntityType==="StorageInvoice"&&d.type==="Invoice")?"Storage Invoice":(D7_ENT[d.appliesToEntityType]||d.appliesToEntityType||"")+" "+(D7_TYPE[d.type]||d.type||"");
 const d7Changed=d=>!d.lastPublishedUtc||(d.lastModifiedAtUtc&&new Date(d.lastModifiedAtUtc)>new Date(d.lastPublishedUtc));
+const dlx=d=>d.lastPublishedUtc&&d7Changed(d);
 const d7Will=d=>{if(d.appliesToEntityType==="StorageInvoice")return false;const e=k=>!(d[k]||[]).length;return e("appliesToJobTypes")||e("appliesToBranchIds")||e("appliesToTariffIds")||e("appliesToPricingTypes")||e("appliesToOpportunityTypes")};
 const d7Full=s=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})};
 /* keep the doc's own markup (inline styles, tokens, widgets); only drop scripts and handlers */
@@ -1295,10 +1296,10 @@ const d7Sum=(arr,nm)=>!arr.length?"None":nm(arr[0])+(arr.length>1?` plus ${arr.l
 OWN[D7L]=async r=>{if(ST.dlid){const d=ST.dlnew||d7Get(ST.dlid);if(d)return d7Editor(d)}ST.dlid=null;ST.dlnew=null;D7D=null;
  const L=d7All();const adm=isAdm();
  return `<div class="sx-ph"><div><h2 class="sx-h">Documents <small class="sx7-tot">· ${L.length} TOTAL</small></h2></div><span class="sp"></span>${adm?`<button class="btn sx7-pub" data-act="sx7pub">Publish to Existing Jobs</button><button class="btn pri" data-act="sx7new">+ New Document</button>`:""}</div>
- <div class="sx7-grid">${L.map(d=>`<div class="sx7-card"><div class="sx7-ct"><a class="sx-lnk sx7-t" data-act="sx7ed" data-id="${esc(d.id)}">${esc(d.title)}</a>${d.willNotApplyToAnything?`<span class="sx7-no" title="Document will not apply to any jobs.">⛔</span>`:""}<span class="sp"></span>${adm?`<button class="sx-kb" data-act="sx7kb" data-id="${esc(d.id)}">⋮</button>`:""}</div>
+ <div class="sx7-grid">${L.map(d=>{const ch=dlx(d);return `<div class="sx7-card"><div class="sx7-ct"><a class="sx-lnk sx7-t" data-act="sx7ed" data-id="${esc(d.id)}">${esc(d.title)}</a><span class="sp"></span>${d.willNotApplyToAnything?`<span class="sx7-no" title="Document will not apply to any jobs.">🗎</span>`:ch?`<span class="sx7-i on" title="Document has changed since it was last published.">ⓘ</span>`:""}</div>
   <span class="sx7-badge">${esc(d7Badge(d))}</span>
-  <div class="sx7-m">Modified: ${s5s(d.lastModifiedAtUtc)} - ${esc(d.lastModifiedByDisplayName||"--")} <i class="sx7-i ${d7Changed(d)&&d.lastPublishedUtc?"on":""}" title="${d7Changed(d)&&d.lastPublishedUtc?"Document has changed since it was last published.":esc(d7Full(d.lastModifiedAtUtc))}">ⓘ</i></div>
-  <div class="sx7-m">Published: ${d.lastPublishedUtc?`${s5s(d.lastPublishedUtc)} - ${esc(d.lastPublishedByDisplayName||"--")} <i class="sx7-i" title="${esc(d7Full(d.lastPublishedUtc))}">ⓘ</i>`:"Never"}</div></div>`).join("")}</div>`};
+  <div class="sx7-bot"><div><div class="sx7-m"><b>Modified:</b> ${s5s(d.lastModifiedAtUtc)} - ${esc(d.lastModifiedByDisplayName||"--")} <i class="sx7-i" title="${esc(d7Full(d.lastModifiedAtUtc))}">ⓘ</i></div>
+  <div class="sx7-m"><b>Published:</b> ${d.lastPublishedUtc?`${s5s(d.lastPublishedUtc)} - ${esc(d.lastPublishedByDisplayName||"--")} <i class="sx7-i" title="${esc(d7Full(d.lastPublishedUtc))}">ⓘ</i>`:"Never"}</div></div><span class="sp"></span>${adm?`<button class="sx-kb" data-act="sx7kb" data-id="${esc(d.id)}">⋮</button>`:""}</div></div>`}).join("")}</div>`};
 HEAD[D7L]=()=>false;
 
 /* --- editor --- */
@@ -1571,8 +1572,8 @@ const css=document.createElement("style");css.textContent=`
 .sx6-starck{display:flex;flex-direction:column;color:#f59e0b}.sx6-how h2{margin:0 0 10px}.sx6-how ol{padding-left:20px}.sx6-how li{margin-bottom:10px}.sx6-flow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.sx6-flow>div{border:1px solid var(--line);border-radius:6px;padding:10px}.sx6-flow p{margin:4px 0;font-size:13px}.sx6-flow em{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:10px}.sx6-flow em.no{background:#fee2e2;color:#991b1b}.sx6-flow em.yes{background:#dcfce7;color:#166534}
 .sx7-tot{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;margin-left:4px}.sx7-pub{background:#f0883e!important;border-color:#f0883e!important;color:#fff!important;margin-right:8px}
 .sx7-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.sx7-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.sx7-ct{display:flex;align-items:flex-start;gap:6px}.sx7-t{font-weight:500;font-size:14px;line-height:1.3;cursor:pointer;word-break:break-word}.sx7-no{color:#d64545;font-size:12px;cursor:help}
-.sx7-badge{align-self:flex-start;background:#eef1f5;color:#4b5563;border-radius:3px;font-size:11px;font-weight:600;padding:2px 7px}.sx7-m{font-size:12px;color:var(--muted)}.sx7-i{font-style:normal;cursor:help;color:var(--muted)}.sx7-i.on{color:#f0883e}
+.sx7-ct{display:flex;align-items:flex-start;gap:6px}.sx7-t{font-weight:500;font-size:14px;line-height:1.3;cursor:pointer;word-break:break-word}.sx7-no{color:#d64545;font-size:13px;cursor:help}
+.sx7-badge{align-self:flex-start;background:#cfe3fb;color:#1f5fa8;border-radius:3px;font-size:11px;font-weight:600;padding:2px 7px}.sx7-m{font-size:12px;color:var(--muted)}.sx7-m b{color:var(--text);font-weight:600}.sx7-bot{display:flex;align-items:flex-end;margin-top:auto}.sx7-i{font-style:normal;cursor:help;color:var(--muted)}.sx7-i.on{color:#f0883e}
 .sx7-eh{display:flex;align-items:center;gap:8px;margin-bottom:12px}.sx7-back{font-size:11px;font-weight:600;cursor:pointer}
 .sx7-ew{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}.sx7-wl{display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.sx7-wh{font-weight:500;margin-bottom:4px}
 .sx7-w{text-align:left;background:#f7f8fa;border:1px solid var(--line);border-radius:3px;padding:7px 9px;font-size:13px;cursor:pointer;color:var(--text)}.sx7-w:hover{background:#eef3fb}
