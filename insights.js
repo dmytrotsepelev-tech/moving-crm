@@ -23,7 +23,7 @@ async function iapi(action,p={}){
 
 /* ---------- column types ---------- */
 const $m=v=>v==null||v===""?"--":money(v);
-const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(m<0)return"--";if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
+const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(!isFinite(m))return"--";if(m<0)return"-"+fmtMins(-m);if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
 const fmtHrs=v=>{if(v==null||v==="")return"--";const neg=v<0;let m=Math.round(Math.abs(Number(v))*60);const h=Math.floor(m/60);m-=h*60;return(neg?"-":"")+(h?h+"h ":"")+(m?m+"m":"")||"0h"};
 const fdt=v=>{if(!v)return"--";const d=new Date(String(v).replace(" ","T"));if(isNaN(d))return esc(v);return d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})};
 const fd=v=>{if(!v)return"--";const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return esc(v);const[y,m,d]=s.split("-").map(Number);return m+"/"+d+"/"+y};
