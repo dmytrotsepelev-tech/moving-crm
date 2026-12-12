@@ -59,7 +59,7 @@ begin
           case when s.sm_id is null or o.updated_at > s.synced_at then o.sales_rep else s.sales_person end rep,
           coalesce(s.is_hot,false) hot, coalesce(s.flags,'{}') flags, o.phone, o.email
         from crm_opportunities o left join sm_opp_list s on s.quote_number = o.quote_number),
-      f as (select * from b where (case $1
+      f as (select * from b where (quote < 900000 or coalesce(name,'') !~* '\mtest\M') and (case $1
           when 'new' then st='NewLead' when 'hot' then st='NewLead' and hot
           when 'active' then st in ('NewLead','LeadInProgress','Opportunity')
           when 'inv' then 'inv'=any(flags) when 'acc' then 'acc'=any(flags) when 'tbd' then 'tbd'=any(flags) when 'msgs' then 'unread'=any(flags) or ut or ue
