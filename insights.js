@@ -121,9 +121,9 @@ const R=[
 
  {k:"mkt_roi",n:"Marketing ROI",a:"Marketing",d:"ROI-related statistics across your referral sources.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Source"),C("Potential Opportunities","int"),C("Booked","int",{of:"Potential Opportunities"}),C("Completed","int",{of:"Potential Opportunities"}),C("Lost","int",{of:"Potential Opportunities"}),C("Cancelled","int",{of:"Potential Opportunities"}),C("Bad","int",{of:"Potential Opportunities"}),
-        C("Actual Revenue","money"),C("Marketing Spent","money"),C("Cost Per Lead","money"),C("% Spent","pct"),C("Average Move","money"),C("Acquisition Cost","money")],
+        C("Actual Revenue","money"),C("Marketing Spent","money"),C("Cost Per Lead","money"),C("ROI","pct"),C("Marketing Spend %","pct"),C("Average Move","money"),C("Acquisition Cost","money")],
   cards:[["Total Number of Opportunities","sum","Potential Opportunities","int"],["Marketing Spent","sum","Marketing Spent","money"],["Average Lead Cost","ratio","Marketing Spent","money","Potential Opportunities"],
-         ["Average % Spent","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
+         ["ROI","roi","Actual Revenue","pct","Marketing Spent"],["Marketing Spend %","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
  {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
    .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",l==="Quote #"?{link:1}:{}))},
@@ -285,6 +285,9 @@ function addSpend(rows,from,to){
   rows.forEach(x=>{const sp=num((src[x.Source]||{}).spend)*days/30.4;x["Marketing Spent"]=r2(sp);
     x["Cost Per Lead"]=x["Potential Opportunities"]?r2(sp/x["Potential Opportunities"]):0;
     x["% Spent"]=x["Actual Revenue"]?r2(sp/x["Actual Revenue"]*100):null;
+    /* Daniel's rule: every ROI column is followed by Marketing Spend % (spend ÷ revenue) */
+    x["ROI"]=sp?r2((num(x["Actual Revenue"])-sp)/sp*100):null;
+    x["Marketing Spend %"]=x["% Spent"];
     x["Average Move"]=x.Completed?r2(x["Actual Revenue"]/x.Completed):0;
     x["Acquisition Cost"]=x.Completed?r2(sp/x.Completed):0});
 }
@@ -302,6 +305,7 @@ function cardsHtml(r,rows){
     else if(how==="sumavgof"){const n=sum(k2);main=show(sum(k),t);return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}</b><div class="s">Avg ${n?show(sum(k)/n,t):"--"}</div></div>`}
     else if(how==="ratio"){const b=sum(k2);main=b?show(sum(k)/b,t):"--"}
     else if(how==="pctratio"){const b=sum(k2);main=b?Math.round(sum(k)/b*100)+"%":"--"}
+    else if(how==="roi"){const sp=sum(k2);main=sp?Math.round((sum(k)-sp)/sp*100)+"%":"--"}
     else if(how==="net"){main=show(sum(k)-sum(k2),t)}
     return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}${sub}</b></div>`}).join("")+`</div>`;
 }
