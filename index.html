@@ -662,12 +662,21 @@ async function authFetch(grant,body){
   const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");
   SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email}; saveSess();
 }
-async function restCall(fn,body,auth){
-  if(auth&&SESS&&SESS.expires_at-Date.now()<60000){ try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){ signOut(); throw new Error("Please sign in again.") } }
+/* Several CRM tabs share one sign-in (localStorage crm_sess). A refresh token may be used only once: Supabase revokes the
+   whole sign-in when an old one is used again, and that signed everyone out. So each tab takes the newest sign-in another
+   tab saved, and refreshes inside a lock shared by all tabs. */
+function storedSess(){try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(_){return null}}
+function adoptStored(){const s=storedSess();if(s&&s.access_token&&(!SESS||s.refresh_token!==SESS.refresh_token)&&s.expires_at-Date.now()>60000){SESS=s;return true}return false}
+async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.now()>=60000||adoptStored())return;
+    try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){if(adoptStored())return;signOut();throw new Error("Please sign in again.")}};
+  return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
+window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
+async function restCall(fn,body,auth,again){
+  if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
   const h={apikey:CFG.key,"Content-Type":"application/json"}; if(auth&&SESS) h.Authorization="Bearer "+SESS.access_token;
   const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
   const j=await r.json().catch(()=>null);
-  if(r.status===401&&auth){signOut();throw new Error("Please sign in again.")}
+  if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
   if(!r.ok) throw new Error((j&&(j.message||j.error))||("Request failed ("+r.status+")"));
   return j;
 }
