@@ -503,13 +503,13 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove</div></div>`:""}</td></tr>`).join("");
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
    ${!manual&&isLD(P.opp)?ldStart():""}
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
-    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">No charges yet. Use Add Charge.</td></tr>`}${extraDisc}
+    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
    ${(c.warnings||[]).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
