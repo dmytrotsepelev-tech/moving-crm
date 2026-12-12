@@ -107,7 +107,7 @@ document.head.appendChild(css);
 
 /* ---------- state ---------- */
 const LS={new:{view:"all",src:"",q:"",sort:"age",dir:"desc",page:1},
-          my:{view:"active",user:null,opp:"",lead:"",src:"",br:"",q:"",sort:"service_date",dir:"asc",page:1},
+          my:{view:"active",user:null,opp:"",lead:"",src:"",br:"",q:"",job:"",sort:"default",dir:"asc",page:1},
           sel:new Set(),refs:null,rows:[],total:0};
 const CS={view:"opportunities",status:"",user:"",q:"",sort:"",dir:"asc",page:1,sel:new Set(),rows:[],total:0};
 async function refs(){if(!LS.refs){LS.refs=await cached("refs",{},d=>{LS.refs=d;if(!Array.isArray(d.users))d.users=[]});if(!Array.isArray(LS.refs.users))LS.refs.users=[]}return LS.refs}
@@ -123,6 +123,11 @@ function openMenu(btn,items,cur,onpick){closeMenu();const r=btn.getBoundingClien
   m.addEventListener("mousedown",e=>{e.preventDefault();const b=e.target.closest("[data-i]");if(!b)return;const it=items[+b.dataset.i];closeMenu();onpick(it[0])});MENU=m}
 document.addEventListener("mousedown",e=>{if(MENU&&!MENU.contains(e.target)&&!e.target.closest(".ll-dd,.gs-type"))closeMenu()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();closeSearch()}});
+const TYPL={Moving:"Moving",MovingAndPacking:"Moving and Packing",Packing:"Packing",LoadOnly:"Load Only",UnloadOnly:"Unload Only",LaborOnly:"Labor Only",JunkRemoval:"Junk Removal",Commercial:"Commercial",InnerHouse:"Inner House",StorageInBound:"Storage in Bound",StorageOutBound:"Storage Out Bound",Storage:"Storage"};
+const typL=t=>{if(t==null||t===""||t==="0"||t===0)return "--";return TYPL[t]||String(t).replace(/([a-z])([A-Z])/g,"$1 $2")};
+const JOB_ST=[["Booked","Booked"],["Scheduled","Scheduled"],["Confirmed","Confirmed"],["InProgress","In Progress"]];
+const stBadge=r=>{if(r.st!=="Booked"||!r.job_st)return badge(r.st);const j=JOB_ST.find(x=>x[0]===r.job_st);return badge("Booked",j?j[1]:"Booked")};
+const VIEW_DD={active:["user","opp","lead","src","br"],closed:["user","opp","lead","src","br"],inv:["user","lead","job","src","br"],acc:["user","lead","job","src","br"],booked:["user","lead","job","src","br"],msgs:["user","lead"],tbd:["user","lead","src","br"],unassigned:["opp","lead","src","br"]};
 const dd=(id,label)=>`<button class="ll-dd" data-act="lldd" data-k="${id}">${E(label)} <i>▼</i></button>`;
 
 /* ---------- Sales: New Leads + My Leads ---------- */
@@ -143,7 +148,7 @@ VIEWS.sales=async()=>{
   const R=await refs();
   const s=LS[tab];
   if(tab==="my"&&s.user===null)s.user=(R.users||[]).includes(R.me)?R.me:"";
-  const p=tab==="my"?{view:s.view,user:s.user,opp_status:s.opp,lead_status:s.lead,source:s.src,branch:s.br,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50}
+  const p=tab==="my"?{view:s.view,user:s.user,opp_status:s.opp,lead_status:s.lead,job_status:s.job,source:s.src,branch:s.br,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50}
                     :{view:s.view==="hot"?"hot":"new",source:s.src,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50};
   const key=lcKey("list",p);LS.cur=key;
   const use=d=>{LS.rows=d.rows||[];LS.total=d.total||0;LS.tab=tab;
@@ -158,7 +163,8 @@ function drawLeads(){
   let bar="";
   if(tab==="my"){
     const oppList=OPP_BY_VIEW[s.view]||ALL_ST;
-    bar+=(s.view==="unassigned"?"":dd("user",s.user||"Any User"))+dd("opp",s.opp&&oppList.includes(s.opp)?STL[s.opp]:"Any Opp Status")+dd("lead",s.lead||"Any Lead Status")+dd("src",s.src||"Any Source")+dd("br",s.br||"Any Branch");
+    const lab={user:s.user||"Any User",opp:s.opp&&oppList.includes(s.opp)?STL[s.opp]:"Any Opp Status",lead:s.lead||"Any Lead Status",job:(JOB_ST.find(x=>x[0]===s.job)||[0,"Any Job Status"])[1],src:s.src||"Any Source",br:s.br||"Any Branch"};
+    bar+=(VIEW_DD[s.view]||VIEW_DD.active).map(k=>dd(k,lab[k])).join("");
   } else bar+=dd("src",s.src||"Any Source");
   bar+=`<div class="ll-sb"><input type="search" placeholder="Search leads..." value="${E(s.q)}" data-enter="llq" aria-label="Search leads"><span>${IC.srch}</span></div>`;
   const cols=tab==="my"?MY_COLS:NEW_COLS;
@@ -167,11 +173,11 @@ function drawLeads(){
   const thead=LS.sel.size?`<tr class="ll-bulk">${ck}<th colspan="${cols.length}"><div class="bb"><b>${LS.sel.size} SELECTED</b><button data-act="llbulk" data-k="assign">Assign to User</button><button data-act="llbulk" data-k="status">Change Status</button><button data-act="llbulk" data-k="nem">Send to NationalExpress Move</button></div></th></tr>`
     :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?"▲":"▼"):"↕"}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
   const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
-    const st=`<td>${badge(r.st)}</td>`,nm=`<td><a data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
-    if(tab==="new")return `<tr>${c}${st}<td>${E(r.typ)}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size)}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
-    const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${Number(r.est_profit).toFixed(2)}%</span>`;
+    const st=`<td>${stBadge(r)}</td>`,nm=`<td><a data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
+    if(tab==="new")return `<tr>${c}${st}<td>${E(typL(r.typ))}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size)}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
+    const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${(Number(r.est_profit)*100).toFixed(2)}%</span>`;
     const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
-    return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(r.typ)}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
+    return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(typL(r.typ))}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
   $("#view").innerHTML=head+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-h"><h2>${tab==="my"?"My Leads":"New Leads"}</h2><span class="ll-tot">${LS.total.toLocaleString()} TOTAL</span></div>
     <div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}
@@ -183,7 +189,7 @@ function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"
   return h+`<button data-act="${act}" data-p="${cur+1}" ${cur>=n?"disabled":""}>Next »</button></div>`}
 
 Object.assign(ACT,{
-  llview:el=>{const s=LS[LS.tab];s.view=el.dataset.v;s.page=1;const ol=OPP_BY_VIEW[s.view]||ALL_ST;if(s.opp&&!ol.includes(s.opp))s.opp="";LS.sel.clear();route()},
+  llview:el=>{const s=LS[LS.tab];s.view=el.dataset.v;s.page=1;const ol=OPP_BY_VIEW[s.view]||ALL_ST;if(s.opp&&!ol.includes(s.opp))s.opp="";const vd=VIEW_DD[s.view]||[];if(!vd.includes("job"))s.job="";if(!vd.includes("opp"))s.opp="";if(!vd.includes("src"))s.src="";if(!vd.includes("br"))s.br="";LS.sel.clear();route()},
   llsort:el=>{const s=LS[LS.tab],k=el.dataset.k;if(s.sort===k)s.dir=s.dir==="asc"?"desc":"asc";else{s.sort=k;s.dir="asc"}s.page=1;route()},
   llpage:el=>{const s=LS[LS.tab];s.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
   llq:el=>{const s=LS[LS.tab];s.q=el.value.trim();s.page=1;route()},
@@ -192,6 +198,7 @@ Object.assign(ACT,{
     if(k==="user"){items=[["","Any User"],...(R.users||[]).map(u=>[u,u])];cur=s.user;set=v=>s.user=v}
     else if(k==="opp"){items=[["","Any Opp Status"],...(OPP_BY_VIEW[s.view]||ALL_ST).map(c=>[c,STL[c]])];cur=s.opp;set=v=>s.opp=v}
     else if(k==="lead"){items=[["","Any Lead Status"],...(R.lead_statuses||[]).map(x=>[x,x])];cur=s.lead;set=v=>s.lead=v}
+    else if(k==="job"){items=[["","Any Job Status"],...JOB_ST];cur=s.job;set=v=>s.job=v}
     else if(k==="src"){items=[["","Any Source"],...(R.sources||[]).map(x=>[x,x])];cur=s.src;set=v=>s.src=v}
     else if(k==="br"){items=[["","Any Branch"],...(R.branches||[]).map(x=>[x,x])];cur=s.br;set=v=>s.br=v}
     else return;
