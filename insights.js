@@ -176,7 +176,9 @@ function range(per,c){
     case"thisWeek":return[d(Y,M,D-wd),d(Y,M,D-wd+6)];case"lastWeek":return[d(Y,M,D-wd-7),d(Y,M,D-wd-1)];
     case"thisMonth":return[d(Y,M,1),d(Y,M+1,0)];case"lastMonth":return[d(Y,M-1,1),d(Y,M,0)];case"nextMonth":return[d(Y,M+1,1),d(Y,M+2,0)];
     case"last30":return[d(Y,M,D-29),iso(t)];case"last90":return[d(Y,M,D-89),iso(t)];
-    case"thisYear":return[d(Y,0,1),d(Y,11,31)];case"lastYear":return[d(Y-1,0,1),d(Y-1,11,31)];
+    case"thisYear":return[d(Y,0,1),d(Y,11,31)];case"nextYear":return[d(Y+1,0,1),d(Y+1,11,31)];case"next12":return[iso(t),d(Y+1,M,D)];
+    case"nextWeek":return[d(Y,M,D-wd+7),d(Y,M,D-wd+13)];
+    case"thisQuarter":{const q=Math.floor(M/3)*3;return[d(Y,q,1),d(Y,q+3,0)]}case"lastQuarter":{const q=Math.floor(M/3)*3;return[d(Y,q-3,1),d(Y,q,0)]}case"nextQuarter":{const q=Math.floor(M/3)*3;return[d(Y,q+3,1),d(Y,q+6,0)]}case"lastYear":return[d(Y-1,0,1),d(Y-1,11,31)];
     case"custom":return[c.from||iso(t),c.to||iso(t)];default:return["",""];
   }
 }
@@ -217,8 +219,77 @@ const css=`
 .ins-tbl tr.clk{cursor:pointer}
 .ins-tbl tr.clk:hover td{background:var(--accent-soft)}
 .ins-tbl a.ql{color:var(--link);font-weight:600}
-.ins-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
-.ins-filters label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted);font-weight:600;gap:3px}
+.ins-head .kick{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ins-help{font-size:14px;color:var(--muted);cursor:help;font-weight:400;vertical-align:2px}
+.ins-dd{position:relative;display:inline-block}
+.ins-ddb{display:inline-flex;align-items:center;gap:6px}
+.ins-ddb.on,.ins-head .btn.on{border-color:var(--accent);color:var(--link)}
+.ins-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;line-height:18px;text-align:center}
+.ins-ico{padding-left:9px;padding-right:9px;display:inline-flex;align-items:center}
+.ins-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(16,24,40,.18)}
+.ins-menu{min-width:190px;padding:6px}
+.ins-menu.right{right:0}
+.ins-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--text);font:inherit;white-space:nowrap}
+.ins-menu button:hover{background:var(--accent-soft)}
+.ins-menu button.sel{color:var(--link);font-weight:700}
+.ins-menu button.sel:after{content:" ✓"}
+.ins-date{display:flex;width:520px;max-width:92vw}
+.ins-date .qp{width:170px;border-right:1px solid var(--line);padding:8px}
+.ins-date .gh{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px}
+.ins-date .gh button,.ins-date .mh button{background:none;border:0;cursor:pointer;font-size:18px;color:var(--muted);padding:0 8px}
+.ins-date .q{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--text);font:inherit}
+.ins-date .q:hover{background:var(--accent-soft)}
+.ins-date .q.sel{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.ins-date .cal{flex:1;padding:10px 12px}
+.ins-date .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ins-date .mh select{width:auto;border:0;font-weight:700;background:none;color:var(--text);cursor:pointer}
+.ins-date .wk,.ins-date .days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.ins-date .wk span{font-size:11px;color:var(--muted);font-weight:700;padding:4px 0}
+.ins-date .d{background:none;border:0;height:32px;cursor:pointer;color:var(--text);font:inherit;border-radius:0}
+.ins-date .d:hover{background:var(--accent-soft)}
+.ins-date .d.in{background:var(--accent-soft)}
+.ins-date .d.end{background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:700}
+.ins-date .d.tdy:not(.end){box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:50%}
+.ins-date .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+.ins-back-drop{position:fixed;inset:0;background:rgba(16,24,40,.28);z-index:70}
+.ins-drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;background:var(--panel);z-index:71;display:flex;flex-direction:column;box-shadow:-8px 0 28px rgba(16,24,40,.18)}
+.ins-drawer .dh{display:flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-size:16px}
+.ins-drawer .dh b{flex:1}
+.ins-drawer .ib{background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}
+.ins-drawer .db{flex:1;overflow:auto;padding:14px 16px}
+.ins-drawer .df{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ins-drawer .df .sp{flex:1}
+.ins-drawer .vw{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.ins-drawer .vw select{flex:1}
+.ins-drawer .vf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:10px;margin-bottom:12px}
+.ins-drawer .vf input[type=text],.ins-drawer .vf input:not([type]){flex:1;min-width:140px}
+.ins-drawer .vf.cols{flex-direction:column;align-items:flex-start}
+.ins-drawer .vf.cols label{display:flex;gap:6px;align-items:center;font-size:13px}
+.ins-drawer .vf input[type=checkbox]{width:auto}
+.ins-drawer .cats{border-top:1px solid var(--line)}
+.ins-drawer .cat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 4px;cursor:pointer;font:inherit;color:var(--text);text-align:left}
+.ins-drawer .cat:hover{background:var(--accent-soft)}
+.ins-drawer .cat.in{cursor:default;font-weight:400}
+.ins-drawer .cat.in:hover{background:none}
+.ins-drawer .cat .fs{display:block;font-size:12px;color:var(--link);font-weight:600;margin-top:2px}
+.ins-drawer .cat .cv{color:var(--muted);font-size:18px}
+.ins-drawer .ins-mode{width:auto;font-weight:700;font-size:12px;letter-spacing:.04em;margin-bottom:10px}
+.ins-drawer #ins_fq{margin-bottom:8px}
+.ins-drawer .ck label{display:flex;gap:8px;align-items:center;padding:7px 2px;font-size:14px;cursor:pointer}
+.ins-drawer .ck label.all{font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ins-drawer .ck input{width:auto}
+.ins-drawer .fl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.ins-drawer .rad{display:flex;gap:18px;margin:4px 0 12px}
+.ins-drawer .rad label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ins-drawer .rad input{width:auto}
+.ins-drawer .sch .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ins-drawer .btn.link{background:none;border:0;color:var(--link);padding-left:0}
+.ins-pager{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+.ins-pager button{background:none;border:1px solid transparent;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--link);font:inherit}
+.ins-pager button.on{border-color:var(--line);background:var(--panel);color:var(--text);font-weight:700}
+.ins-pager button:disabled{color:var(--muted);cursor:default}
+.ins-pager .gap{padding:0 4px;color:var(--muted)}
+@media(max-width:720px){.ins-date{flex-direction:column;width:94vw}.ins-date .qp{width:auto;border-right:0;border-bottom:1px solid var(--line)}.ins-pop{position:fixed;left:3vw;right:3vw;top:120px}}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
 .ins-area{font-size:11.5px;font-weight:600;border-radius:10px;padding:2px 9px;background:var(--accent-soft);color:var(--link)}
 `;
@@ -254,13 +325,13 @@ function listView(){
 
 /* ---------- report page ---------- */
 function stFor(r){
-  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false}}
+  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
   return IS.state[r.k];
 }
-function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate})}
+function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
 async function load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
-  const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate};
+  const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
     const d=await iapi("export",{slug:name,dkey,from:dkey?from:"",to:dkey?to:""});
@@ -330,41 +401,195 @@ function sorted(rows,cols){
   return s.asc?out:out.reverse();
 }
 const PAGE=100;
+/* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
+/* reports the database filters itself (opportunity-based); the rest are filtered here on the rows */
+const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum"]);
+/* filter type: [label, list in meta, row columns to match when filtering on the page] */
+const FT={
+  Branch:["Branch","branches",["Branch","Branch Name"]],SalesPerson:["Sales Person","reps",["Sales Person","Salesperson","Sales Rep"]],
+  ReferralSource:["Referral Source","sources",["Referral Source","Source","Lead Source"]],Estimator:["Estimator","estimators",["Estimator"]],
+  ServiceType:["Service Type","service_types",["Service Type"]],OpportunityTags:["Opportunity Tags","tags",["Tags","Opportunity Tags"]],
+  Affiliate:["Affiliate","affiliates",["Affiliate","Affiliate Name"]],TaskStatus:["Task Status",null,["Task Status","Status"]],
+  Warehouse:["Warehouse",null,["Warehouse"]],ContainerType:["Container Type",null,["Container Type","Type"]],ContainerStatus:["Container Status",null,["Container Status","Status"]],
+  AccountStatus:["Account Status",null,["Account Status","Status"]],StorageAutoCollect:["Auto Collect",null,["Auto Collect"]],StorageCardOnFile:["Card On File",null,["Card On File"]],
+  PaymentType:["Payment Type",null,["Payment Type","Type"]],PaymentCategory:["Payment Category",null,["Payment Category"]],
+  TicketType:["Ticket Type",null,["Ticket Type","Type"]],TicketStatus:["Ticket Status",null,["Ticket Status","Status"]],TicketPriority:["Ticket Priority",null,["Priority","Ticket Priority"]],
+  Role:["Role",null,["Role"]],EmploymentType:["Employment Type",null,["Employment Type"]],EmploymentSchedule:["Employment Schedule",null,["Employment Schedule"]],
+  CrewMember:["Crew Member",null,["Crew Member","Name","Employee"]],ClaimStatus:["Claim Status",null,["Claim Status","Status"]],ClaimLifecycle:["Claim Lifecycle",null,["Claim Lifecycle","Lifecycle"]],
+  SurveyType:["Survey Type",null,["Survey Type"]],InventoryCreated:["Inventory Created",null,["Inventory Created"]]
+};
+const OPPF=["Branch","ReferralSource","SalesPerson","OpportunityTags","Affiliate"];
+const SMF={
+  sp_perf:["Branch","ReferralSource","SalesPerson"],sp_act_sum:["Branch","ReferralSource","SalesPerson","Estimator"],
+  rev_fcst:["Branch","ReferralSource","SalesPerson","Estimator"],opp_move:["Branch","SalesPerson","Estimator","OpportunityTags","Affiliate"],
+  new_leads:["Branch","ReferralSource","OpportunityTags","Affiliate"],moves_sold:["SalesPerson","Estimator","ReferralSource","Branch","ServiceType","OpportunityTags","Affiliate"],
+  lost_det:OPPF,lost_sum:OPPF,lead_status:["Branch","SalesPerson","Estimator","ReferralSource","OpportunityTags","Affiliate"],
+  canc_sum:["ReferralSource","SalesPerson","Branch","OpportunityTags","Affiliate"],canc_det:["ReferralSource","SalesPerson","Branch","OpportunityTags","Affiliate"],
+  survey_pct:["Branch","SalesPerson","Estimator","ReferralSource","OpportunityTags","Affiliate"],
+  booked_svc:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],booked_bk:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],
+  bad_leads:["Branch","ReferralSource","OpportunityTags","Affiliate"],tasks:["SalesPerson","TaskStatus"],containers:["Warehouse","ContainerType","ContainerStatus"],
+  storage_accts:["Warehouse","AccountStatus","StorageAutoCollect","StorageCardOnFile"],profit_det:["SalesPerson","Estimator","Branch","ServiceType","ReferralSource","Affiliate"],
+  materials_sold:["Branch","ReferralSource","SalesPerson"],itemized:["SalesPerson","Estimator","Branch","ServiceType","ReferralSource","Affiliate"],
+  acc_sum:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator"],acc_det:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator","ReferralSource"],
+  employees:["Branch","Role","EmploymentType","EmploymentSchedule"],tickets:["Branch","SalesPerson","TicketType","TicketStatus","TicketPriority"],
+  crew_ratings:["CrewMember","Branch","ReferralSource"],completed:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],
+  claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["SalesPerson","Branch"],
+  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],
+  comm_sum:["ReferralSource","SalesPerson","Branch","ServiceType"],comm_det:["ReferralSource","SalesPerson","Branch","ServiceType"],
+  refunds:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType"],payroll_sum:["Branch"],
+  payments:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType","PaymentCategory"],
+  outstanding:["Branch","OpportunityTags","SalesPerson","Estimator","ReferralSource","Affiliate"],job_rev:["ReferralSource","SalesPerson","Branch","Estimator","ServiceType"],
+  all_jobs:["Branch","SalesPerson","ServiceType"],missing_dep:["Branch","SalesPerson","ReferralSource"],storage_jobs:["Warehouse"],storage_rev:["Warehouse"],payroll:["Branch","Role"]
+};
+/* the date-type button in the header, worded the way Smart Moving words it */
+const SMDF={
+  sp_perf:[["service","Move Date"],["received","Lead Received Date"]],lost_det:[["service","By Move Date"],["lost","By Lost Date"]],lost_sum:[["service","By Move Date"],["lost","By Lost Date"]],
+  moves_sold:[["service","Service Date"],["booked","Date Booked"]],survey_pct:[["service","Service Date"],["received","Date Received"]],
+  lead_status:[["received","Received Date"],["service","Service Date"]],mkt_roi:[["service","Service Date"],["received","Received Date"]],
+  comm_sum:[["service","Job Date"],["closed","Closed Date"]],comm_det:[["service","Job Date"],["closed","Closed Date"]],job_rev:[["service","Job Date"],["closed","Closed Date"]]
+};
+Object.entries(SMDF).forEach(([k,v])=>{if(BYK[k])BYK[k].df=v});
+/* single-choice buttons in the header (Smart Moving's "All / Lead / Opportunity") */
+const SMHC={lost_det:["lt",[["All","All"],["Lead","Lead"],["Opportunity","Opportunity"]]],lost_sum:["lt",[["All","All"],["Lead","Lead"],["Opportunity","Opportunity"]]]};
+
+/* Smart Moving's date button: Past / Current / Future quick picks plus a calendar */
+const PGROUPS=[["Past",[["yesterday","Yesterday"],["lastWeek","Last Week"],["lastMonth","Last Month"],["lastQuarter","Last Quarter"],["lastYear","Last Year"],["last90","Last 90 Days"]]],
+  ["Current",[["today","Today"],["thisWeek","This Week"],["thisMonth","This Month"],["thisQuarter","This Quarter"],["thisYear","This Year"],["next12","Next 12 Months"],["all","All Time"]]],
+  ["Future",[["tomorrow","Tomorrow"],["nextWeek","Next Week"],["nextMonth","Next Month"],["nextQuarter","Next Quarter"],["nextYear","Next Year"]]]];
+const PLABEL=Object.fromEntries(PGROUPS.flatMap(g=>g[1]).concat(PERIODS));
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const sd=v=>{const[y,m,d]=String(v).split("-").map(Number);return MON[m-1]+" "+d+", "+y};
+function perLabel(s){if(s.per==="custom"){const[a,b]=range("custom",s);return a===b?sd(a):sd(a)+" - "+sd(b)}return PLABEL[s.per]||"This Month"}
+
+/* filters: which ones show for a report, their choices, and filtering rows on the page */
+function fcol(t,rows,cols){const names=FT[t][2],labels=(cols||[]).map(c=>c.l);const hit=names.find(n=>labels.includes(n));if(hit)return hit;
+  return rows&&rows.length?names.find(n=>rows.some(x=>x[n]!=null&&x[n]!=="")):null}
+function fTypes(r){
+  const d=IS.data,list=SMF[r.k]||[];
+  if(SERVER_F.has(r.k)&&!(d&&d.export))return list.filter(t=>FT[t]&&FT[t][1]);
+  if(!d)return[];
+  return list.filter(t=>FT[t]&&fcol(t,d.rows,d.cols));
+}
+function fOpts(r,t){
+  const d=IS.data,m=IS.meta||{};
+  if(SERVER_F.has(r.k)&&!(d&&d.export)){return[...new Set((m[FT[t][1]]||[]).filter(x=>x!=null&&x!==""))]}
+  const c=fcol(t,d.rows,d.cols);return c?[...new Set(d.rows.filter(x=>!x._b).map(x=>x[c]).filter(x=>x!=null&&x!==""))].map(String).sort((a,b)=>a.localeCompare(b)):[];
+}
+function fCount(s){return Object.values(s.f||{}).filter(x=>x&&x.v&&x.v.length).length}
+function viewRows(r){
+  const d=IS.data;if(!d)return[];const s=stFor(r);let rows=d.rows;
+  if(SERVER_F.has(r.k)&&!d.export)return rows;
+  Object.entries(s.f||{}).forEach(([t,f])=>{if(!f||!f.v||!f.v.length||!FT[t])return;const c=fcol(t,d.rows,d.cols);if(!c)return;const set=new Set(f.v.map(String));
+    rows=rows.filter(x=>x._b||(f.m==="not"?!set.has(String(x[c]??"")):set.has(String(x[c]??""))))});
+  return rows;
+}
+
+/* ---------- header pieces ---------- */
+const chev=`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+function ddBtn(id,label,items,cur,act,attr){
+  return `<span class="ins-dd"><button class="btn ins-ddb ${IS.pop===id?"on":""}" data-act="inspop" data-p="${id}" aria-haspopup="true" aria-expanded="${IS.pop===id}">${esc(label)} ${chev}</button>`+
+   (IS.pop===id?`<div class="ins-pop ins-menu" role="menu">${items.map(([v,l])=>`<button role="menuitemradio" aria-checked="${v===cur}" class="${v===cur?"sel":""}" data-act="${act}" data-v="${esc(v)}" ${attr||""}>${esc(l)}</button>`).join("")}</div>`:"")+`</span>`;
+}
+function datePop(r,s){
+  const c=IS.cal, g=PGROUPS[IS.dgroup], first=new Date(c.y,c.m,1), start=first.getDay(), dim=new Date(c.y,c.m+1,0).getDate(), today=BOOT&&BOOT.today?BOOT.today:iso(new Date());
+  const lo=c.a&&c.b?(c.a<c.b?c.a:c.b):c.a, hi=c.a&&c.b?(c.a<c.b?c.b:c.a):c.a;
+  let cells="";for(let i=0;i<start;i++)cells+=`<span></span>`;
+  for(let dd=1;dd<=dim;dd++){const v=iso(new Date(c.y,c.m,dd)),inr=lo&&hi&&v>=lo&&v<=hi,end=v===lo||v===hi;
+    cells+=`<button class="d ${inr?"in":""} ${end?"end":""} ${v===today?"tdy":""}" data-act="insday" data-d="${v}" aria-label="${sd(v)}">${dd}</button>`}
+  return `<div class="ins-pop ins-date" role="dialog" aria-label="Pick dates">
+    <div class="qp"><div class="gh"><button data-act="insdg" data-d="-1" aria-label="Previous group">‹</button><b>${g[0]}</b><button data-act="insdg" data-d="1" aria-label="Next group">›</button></div>
+      ${g[1].map(([k,l])=>`<button class="q ${s.per===k?"sel":""}" data-act="insper" data-p="${k}">${l}</button>`).join("")}</div>
+    <div class="cal"><div class="mh"><button data-act="inscalm" data-d="-1" aria-label="Previous month">‹</button>
+      <select data-chg="inscalj" aria-label="Month">${Array.from({length:37},(_,i)=>{const dt=new Date(c.y,c.m-18+i,1);return `<option value="${dt.getFullYear()}-${dt.getMonth()}" ${i===18?"selected":""}>${MON[dt.getMonth()].toUpperCase()} ${dt.getFullYear()}</option>`}).join("")}</select>
+      <button data-act="inscalm" data-d="1" aria-label="Next month">›</button></div>
+      <div class="wk">${["S","M","T","W","T","F","S"].map(x=>`<span>${x}</span>`).join("")}</div><div class="days">${cells}</div>
+      <div class="ft"><span class="mut sml">${lo?sd(lo)+(hi&&hi!==lo?" - "+sd(hi):""):"Pick a start and end day"}</span><button class="btn primary sm" data-act="insapply" ${lo?"":"disabled"}>Apply</button></div></div></div>`;
+}
+function drawerHtml(r,s){
+  if(IS.drawer==="export")return exportDrawer(r,s);
+  if(IS.drawer!=="filters")return"";
+  const head=(t,back)=>`<div class="dh">${back?`<button class="ib" data-act="insfback" aria-label="Back">‹</button>`:""}<b>${esc(t)}</b><button class="ib" data-act="insdclose" aria-label="Close">✕</button></div>`;
+  if(IS.fcat){
+    const t=IS.fcat,opts=IS.fcat==="_person"?(IS.meta&&IS.meta.reps)||[]:fOpts(r,t),cur=(s.f||{})[t]||{m:"any",v:[]},on=new Set(cur.v||[]);
+    const single=t==="_person", lab=t==="_person"?"Sales Person":FT[t][0];
+    return `<div class="ins-drawer" role="dialog" aria-label="${esc(lab)}">${head(lab,true)}<div class="db">
+      ${single?"":`<select id="ins_fm" class="ins-mode" aria-label="Match"><option value="any" ${cur.m!=="not"?"selected":""}>IS ANY OF</option><option value="not" ${cur.m==="not"?"selected":""}>NOT ANY OF</option></select>`}
+      ${opts.length>8?`<input type="search" id="ins_fq" placeholder="Search" aria-label="Search choices">`:""}
+      <div class="ck">${single?`<label><input type="radio" name="insps" value="" ${s.person?"":"checked"}> Everyone</label>`:(opts.length>1?`<label class="all"><input type="checkbox" id="ins_fall"> Select All</label>`:"")}
+      ${opts.length?opts.map(o=>`<label data-v="${esc(String(o).toLowerCase())}"><input type="${single?"radio":"checkbox"}" ${single?`name="insps" ${s.person===o?"checked":""}`:on.has(o)?"checked":""} value="${esc(o)}"> ${esc(o)}</label>`).join(""):`<p class="mut sml">No choices in this report's data.</p>`}</div></div>
+      <div class="df"><button class="btn" data-act="insfback">Back</button><button class="btn primary" data-act="insfapply">Apply</button></div></div>`;
+  }
+  const types=fTypes(r),saved=(IS.saved||[]).filter(x=>x.k===r.k);
+  const summ=t=>{const f=(s.f||{})[t];if(!f||!f.v||!f.v.length)return"";return `<span class="fs">${f.m==="not"?"Not ":""}${f.v.length===1?esc(f.v[0]):f.v.length+" selected"}</span>`};
+  const smName=r.exp||r.sm,meta=IS.meta||{},smSlug=smName?smName.toLowerCase().replace(/[^a-z0-9]/g,""):"",hasSm=smSlug&&meta.exports&&meta.exports[smSlug];
+  let vb="";
+  if(IS.vmode==="new"||IS.vmode==="rename")vb=`<div class="vf"><input id="ins_savename" placeholder="View name" value="${esc(IS.vmode==="rename"&&IS.mine?IS.mine.name:"")}" aria-label="View name"><button class="btn primary sm" data-act="${IS.vmode==="new"?"inssave":"insrename"}">${IS.vmode==="new"?"Save":"Rename"}</button><button class="btn sm" data-act="insvcancel">Cancel</button></div>`;
+  else if(IS.vmode==="cols")vb=`<div class="vf cols"><div class="mut sml" style="font-weight:700">Columns to show</div>${(IS.data?IS.data.cols:r.cols||[]).map(c=>`<label><input type="checkbox" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}> ${esc(c.l)}</label>`).join("")}<button class="btn sm" data-act="insvcancel">Done</button></div>`;
+  return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="db">
+    <div class="vw"><select data-chg="insview" aria-label="Saved view"><option value="">Default View</option>${saved.map(x=>`<option value="${esc(x.id)}" ${IS.mine&&IS.mine.id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+      <span class="ins-dd"><button class="btn ins-gear" data-act="inspop" data-p="gear" aria-label="View options">⚙</button>${IS.pop==="gear"?`<div class="ins-pop ins-menu right"><button data-act="insvm" data-m="new">Save as New View</button>${IS.mine&&IS.mine.k===r.k?`<button data-act="insvm" data-m="update">Save Changes to "${esc(IS.mine.name)}"</button><button data-act="insvm" data-m="rename">Rename</button><button data-act="insvm" data-m="delete">Delete</button>`:""}<button data-act="insvm" data-m="cols">Manage Views</button></div>`:""}</span></div>
+    ${vb}
+    <div class="cats">${types.map(t=>`<button class="cat" data-act="inscat" data-t="${t}"><span>${esc(FT[t][0])}${summ(t)}</span><span class="cv">›</span></button>`).join("")}
+    ${r.person?`<button class="cat" data-act="inscat" data-t="_person"><span>Sales Person${s.person?`<span class="fs">${esc(s.person)}</span>`:""}</span><span class="cv">›</span></button>`:""}
+    ${r.rate?`<label class="cat in">Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
+    ${r.sm&&!r.exp?`<label class="cat in">Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
+    ${!types.length&&!r.person&&!r.rate&&!(r.sm&&!r.exp)?`<p class="mut sml">This report has no filters in Smart Moving either.</p>`:""}</div></div>
+    <div class="df"><button class="btn" data-act="insfclear" ${fCount(s)||s.person?"":"disabled"}>Clear All</button><button class="btn primary" data-act="insdclose">Done</button></div></div>`;
+}
+function exportDrawer(r,s){
+  const sch=(IS.sched||[]).filter(x=>x.k===r.k),canSch=!(r.exp||s.sm);
+  return `<div class="ins-drawer" role="dialog" aria-label="Export">${`<div class="dh"><b>Export</b><button class="ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="db">
+    <label class="fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(IS.exto||"")}"></label>
+    <p class="mut sml" style="margin:2px 0 12px">Leave it empty to download the spreadsheet now. Reports only go to people on the CRM user list.</p>
+    <div class="rad"><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
+      <label class="${canSch?"":"mut"}"><input type="radio" name="insexm" value="sched" data-chg="insexm" ${IS.exm==="sched"?"checked":""} ${canSch?"":"disabled"}> Scheduled</label></div>
+    ${canSch?"":`<p class="mut sml">Scheduled emails work on reports built from CRM data. This one shows the Smart Moving copy.</p>`}
+    <div id="ins_schf" style="display:${IS.exm==="sched"?"block":"none"}">
+      <label class="fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+      <label class="fl">Starting On<input id="ins_exs" type="date" value="${esc(BOOT&&BOOT.today?BOOT.today:iso(new Date()))}"></label>
+      <label class="fl">Time<input id="ins_ext" type="time" value="07:00"></label>
+      <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the filters and columns you have now.</p></div>
+    ${sch.length?`<div class="sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
+    </div><div class="df"><button class="btn link" data-act="insprint">Print</button><span class="sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">Export</button></div></div>`;
+}
+function pager(total){
+  const pages=Math.ceil(total/PAGE),cur=Math.floor(IS.off/PAGE)+1;if(pages<=1)return"";
+  const n=new Set([1,pages,cur-1,cur,cur+1].filter(x=>x>=1&&x<=pages));let last=0,h="";
+  [...n].sort((a,b)=>a-b).forEach(p=>{if(p-last>1)h+=`<span class="gap">…</span>`;h+=`<button class="${p===cur?"on":""}" data-act="inspgn" data-n="${p}" aria-label="Page ${p}">${p}</button>`;last=p});
+  return `<div class="ins-pager"><button data-act="inspgn" data-n="${cur-1}" ${cur>1?"":"disabled"}>« Previous</button>${h}<button data-act="inspgn" data-n="${cur+1}" ${cur<pages?"":"disabled"}>Next »</button></div>`;
+}
 function reportView(r){
-  const s=stFor(r),d=IS.data,rows=d?sorted(d.rows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
+  const s=stFor(r),d=IS.data,vrows=viewRows(r),rows=d?sorted(vrows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
   const [from,to]=range(s.per,s);
-  const dfSel=r.df?`<select data-chg="insf" data-f="df" aria-label="Date type">${r.df.map(o=>`<option value="${o[0]}" ${o[0]===s.df?"selected":""}>${o[1]}</option>`).join("")}</select>`:"";
-  const bySel=r.by?`<select data-chg="insf" data-f="by" aria-label="Group">${r.by.map(o=>`<option value="${o[0]}" ${o[0]===s.by?"selected":""}>${o[1]}</option>`).join("")}</select>`:"";
-  const perSel=`<select data-chg="insf" data-f="per" aria-label="Date range">${PERIODS.map(o=>`<option value="${o[0]}" ${o[0]===s.per?"selected":""}>${o[1]}</option>`).join("")}</select>`+
-    (s.per==="custom"?`<input type="date" data-chg="insf" data-f="from" value="${esc(s.from||from)}" aria-label="From"><span class="mut">to</span><input type="date" data-chg="insf" data-f="to" value="${esc(s.to||to)}" aria-label="To">`:"");
-  const meta=IS.meta||{}, reps=meta.reps||[], srcs=meta.sources||[];
-  const smName=r.exp||r.sm, smSlug=smName?smName.toLowerCase().replace(/[^a-z0-9]/g,""):"", hasSm=smSlug&&meta.exports&&meta.exports[smSlug];
-  const filt=IS.fopen?`<div class="ins-filters">
-     ${r.exp?"":`<label>Sales Person<select data-chg="insf" data-f="rep"><option value="">All Sales People</option>${reps.map(x=>`<option ${x===s.rep?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
-     <label>Referral Source<select data-chg="insf" data-f="source"><option value="">All Sources</option>${srcs.map(x=>`<option ${x===s.source?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
-     ${r.person?`<label>Sales Person<select data-chg="insf" data-f="person"><option value="">Everyone</option>${reps.map(x=>`<option ${x===s.person?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
-     ${r.rate?`<label>Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
-     ${r.sm&&!r.exp?`<label>Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
-     <span class="mut sml">Branch: San Diego</span>
-     <div style="flex-basis:100%"><div class="mut sml" style="font-weight:600;margin-bottom:4px">Columns</div><div style="display:flex;flex-wrap:wrap;gap:4px 14px">${allCols.map(c=>`<label style="flex-direction:row;align-items:center;gap:5px;font-weight:400;color:inherit"><input type="checkbox" style="width:auto" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}>${esc(c.l)}</label>`).join("")}</div></div>
-     <div style="flex-basis:100%;display:flex;gap:8px;align-items:center"><input id="ins_savename" placeholder="Name this view, e.g. Eugene – booked this month" style="max-width:360px" value="${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:"")}"><button class="btn primary" data-act="inssave">Save as My Insight</button></div></div>`:"";
   const total=rows.length, page=rows.slice(IS.off,IS.off+PAGE);
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
-  else body=cardsHtml(r,d.rows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.l)}</th>`).join("")}</tr></thead><tbody>`+
+  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.l)}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
-    `</tbody></table></div><div class="ins-foot"><span>${total.toLocaleString()} ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span>`+
-    (total>PAGE?`<span><button class="btn sm" data-act="inspg" data-d="-1" ${IS.off?"":"disabled"}>‹ Prev</button> ${IS.off+1}–${Math.min(IS.off+PAGE,total)} <button class="btn sm" data-act="inspg" data-d="1" ${IS.off+PAGE<total?"":"disabled"}>Next ›</button></span>`:"")+`</div>`;
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">${esc(r.a)}</div><h1>${esc(r.n)}</h1></div>
-    <button class="ins-star ${favs().includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="sp"></span>
-    ${r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:""}${bySel}${dfSel}${r.nodate?"":perSel}<button class="btn" data-act="insfilt">Filters${s.rep||s.source||s.person||s.sm?" (on)":""}</button><button class="btn" data-act="insprint">Print</button><button class="btn" data-act="inscsv" title="Export to a spreadsheet file">Export</button></div>
-    <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${from?` · ${fd(from)} – ${fd(to)}`:" · All time"}</p>`+filt+body;
+    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total.toLocaleString()} Total ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span></div>`;
+  const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
+  const hdr=[
+    r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
+    r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
+    hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
+    r.df&&r.df.length>1?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog"><span aria-hidden="true">📅</span> ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    `<button class="btn ${nf?"on":""}" data-act="insdrawer" data-d="filters">Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
+    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+  ].join("");
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(r.n)} <span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">ⓘ</span></h1></div>
+    <button class="ins-star ${favs().includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="sp"></span>${hdr}</div>
+    <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${r.nodate?"":from?` · ${fd(from)} – ${fd(to)}`:" · All time"}${IS.mine&&IS.mine.k===r.k?` · View: ${esc(IS.mine.name)}`:""}</p>`+body+
+    (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
+  const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
+  const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
+    all.addEventListener("change",()=>boxes().forEach(b=>{if(b.closest("label").style.display!=="none")b.checked=all.checked}))}
 }
 async function openReport(k){
   const r=BYK[k]; if(!r)return;
-  IS.cur=k; IS.data=null; IS.sort=null; IS.off=0;
+  IS.cur=k; IS.data=null; IS.sort=null; IS.off=0; IS.drawer=null; IS.pop=null; IS.fcat=null;
   const rc=recent(); rc[k]=Date.now(); LSset("recent",rc);
   if((location.hash||"").slice(1)!=="insights")location.hash="insights"; else await refresh();
 }
@@ -386,21 +611,14 @@ ACT.instab=el=>{IS.tab=el.dataset.t;LSset("tab",IS.tab);listView()};
 ACT.insq=el=>{IS.q=el.value;listView()};
 CHG.insq=el=>{IS.q=el.value;listView()};
 ACT.insopen=el=>{openReport(el.dataset.k)};
-ACT.insback=()=>{IS.cur=null;IS.data=null;listView()};
+ACT.insback=()=>{IS.cur=null;IS.data=null;IS.drawer=null;IS.pop=null;IS.fcat=null;listView()};
 ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);render()};
-ACT.insfilt=()=>{IS.fopen=!IS.fopen;render()};
 ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.sort.asc}:{k,asc:false};IS.off=0;render()};
-ACT.inspg=el=>{IS.off=Math.max(0,IS.off+Number(el.dataset.d)*PAGE);render();window.scrollTo(0,0)};
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
 ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
 ACT.insclaim=el=>{const id=el.dataset.id;if(typeof ACT.svclaim==="function"){try{ACT.svclaim({dataset:{id}})}catch(e){location.hash="service"}}else location.hash="service"};
 ACT.insgo=el=>{location.hash=el.dataset.h};
 CHG.inscol=el=>{const r=BYK[IS.cur];if(!r)return;const h=hidden(r.k);if(el.checked)h.delete(el.dataset.c);else h.add(el.dataset.c);render()};
-ACT.inssave=async()=>{const r=BYK[IS.cur];if(!r)return;const name=($("#ins_savename").value||"").trim();if(!name){toast("Type a name first");return}
-  const s=stFor(r),list=(await loadSaved()).slice();const ex=list.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
-  const item={id:ex>=0?list[ex].id:"m"+Date.now().toString(36),name,k:r.k,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,sm:!!s.sm},hide:[...hidden(r.k)],sort:IS.sort,by:(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"",at:iso(new Date())};
-  if(ex>=0)list[ex]=item;else list.push(item);
-  try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=item;toast("Saved to My Insights")}catch(e){fail(e)}};
 ACT.insmine=async el=>{const x=(IS.saved||[]).find(y=>y.id===el.dataset.id);if(!x||!BYK[x.k])return;const r=BYK[x.k];
   IS.state[r.k]={...stFor(r),...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;await openReport(r.k);IS.sort=x.sort||null;render()};
 ACT.insminerm=async el=>{const list=(IS.saved||[]).filter(y=>y.id!==el.dataset.id);try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;listView()}catch(e){fail(e)}};
@@ -418,6 +636,66 @@ ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+
+/* header pop-ups and drawers */
+function openCal(r){const s=stFor(r);let[a,b]=range(s.per,s);if(!a){a=b=BOOT&&BOOT.today?BOOT.today:iso(new Date())}const dt=pd(a);IS.cal={y:dt.getFullYear(),m:dt.getMonth(),a,b};
+  IS.dgroup=Math.max(0,PGROUPS.findIndex(g=>g[1].some(x=>x[0]===s.per)));if(IS.dgroup<0)IS.dgroup=1}
+ACT.inspop=el=>{const p=el.dataset.p,r=BYK[IS.cur];if(!r)return;IS.pop=IS.pop===p?null:p;if(IS.pop==="date")openCal(r);render()};
+ACT.insset=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s[el.dataset.f]=el.dataset.v;IS.pop=null;saveSt(r);refresh()};
+ACT.insdg=el=>{IS.dgroup=(IS.dgroup+Number(el.dataset.d)+PGROUPS.length)%PGROUPS.length;render()};
+ACT.insper=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s.per=el.dataset.p;IS.pop=null;saveSt(r);refresh()};
+ACT.inscalm=el=>{const c=IS.cal;const dt=new Date(c.y,c.m+Number(el.dataset.d),1);c.y=dt.getFullYear();c.m=dt.getMonth();render()};
+CHG.inscalj=el=>{const[y,m]=el.value.split("-").map(Number);IS.cal.y=y;IS.cal.m=m;render()};
+ACT.insday=el=>{const c=IS.cal,v=el.dataset.d;if(!c.a||(c.a&&c.b&&c.a!==c.b)||c.pick!==1){c.a=v;c.b=v;c.pick=1}else{c.b=v;c.pick=0}render()};
+ACT.insapply=()=>{const r=BYK[IS.cur],c=IS.cal;if(!r||!c||!c.a)return;const s=stFor(r);const lo=c.a<c.b?c.a:c.b,hi=c.a<c.b?c.b:c.a;s.per="custom";s.from=lo;s.to=hi;IS.pop=null;saveSt(r);refresh()};
+ACT.insdrawer=el=>{IS.drawer=el.dataset.d;IS.fcat=null;IS.vmode=null;IS.pop=null;if(IS.drawer==="filters"&&!IS.saved)loadSaved().then(()=>render());
+  if(IS.drawer==="export"&&!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];render()}).catch(()=>{IS.sched=[]});render()};
+ACT.insdclose=()=>{IS.drawer=null;IS.fcat=null;IS.vmode=null;IS.pop=null;render()};
+ACT.inscat=el=>{IS.fcat=el.dataset.t;IS.pop=null;render()};
+ACT.insfback=()=>{IS.fcat=null;render()};
+ACT.insfapply=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),t=IS.fcat;
+  if(t==="_person"){const ch=$('.ins-drawer input[name="insps"]:checked');s.person=ch?ch.value:""}
+  else{const v=$$('.ins-drawer .ck label[data-v] input:checked').map(b=>b.value),m=($("#ins_fm")||{}).value||"any";s.f=Object.assign({},s.f);if(v.length)s.f[t]={m,v};else delete s.f[t]}
+  IS.fcat=null;saveSt(r);refresh()};
+ACT.insfclear=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s.f={};s.person="";saveSt(r);refresh()};
+ACT.insvm=async el=>{const m=el.dataset.m,r=BYK[IS.cur];IS.pop=null;
+  if(m==="delete"){if(!IS.mine)return;if(!confirm(`Delete the view "${IS.mine.name}"?`)){render();return}const list=(await loadSaved()).filter(y=>y.id!==IS.mine.id);
+    try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=null;toast("View deleted")}catch(e){fail(e)}render();return}
+  if(m==="update"){if(!IS.mine)return;IS.vmode=null;await saveView(r,IS.mine.name,IS.mine.id);render();return}
+  IS.vmode=m;render();const n=$("#ins_savename");if(n)n.focus()};
+ACT.insvcancel=()=>{IS.vmode=null;render()};
+CHG.insview=async el=>{const r=BYK[IS.cur];if(!r)return;const id=el.value;
+  if(!id){IS.mine=null;IS.state[r.k]=null;const s=stFor(r);s.f={};s.person="";IS.hide[r.k]=new Set();IS.sort=null;saveSt(r);refresh();return}
+  const x=(IS.saved||[]).find(y=>y.id===id);if(!x)return;IS.state[r.k]={...stFor(r),...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;IS.sort=x.sort||null;saveSt(r);refresh()};
+async function saveView(r,name,keepId){
+  const s=stFor(r),list=(await loadSaved()).slice();const ex=keepId?list.findIndex(x=>x.id===keepId):list.findIndex(x=>x.k===r.k&&x.name.toLowerCase()===name.toLowerCase());
+  const item={id:ex>=0?list[ex].id:"m"+Date.now().toString(36),name,k:r.k,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,f:s.f||{},rep:s.rep,source:s.source,person:s.person,rate:s.rate,sm:!!s.sm},hide:[...hidden(r.k)],sort:IS.sort,by:(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"",at:iso(new Date())};
+  if(ex>=0)list[ex]=item;else list.push(item);
+  try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=item;toast("Saved to My Insights")}catch(e){fail(e)}
+}
+ACT.inssave=async()=>{const r=BYK[IS.cur];if(!r)return;const name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}IS.vmode=null;await saveView(r,name);render()};
+ACT.insrename=async()=>{const r=BYK[IS.cur];if(!r||!IS.mine)return;const name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}
+  const list=(await loadSaved()).map(y=>y.id===IS.mine.id?{...y,name}:y);try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=IS.saved.find(y=>y.id===IS.mine.id)||null;IS.vmode=null;toast("Renamed")}catch(e){fail(e)}render()};
+CHG.insexm=el=>{IS.exm=el.value;const f=$("#ins_schf");if(f)f.style.display=IS.exm==="sched"?"block":"none"};
+function htmlTable(r,cols,rows,sub){
+  const e=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");const td="border:1px solid #d5dbe2;font-size:12px;padding:5px";
+  return `<div style="font:13px Arial,sans-serif;color:#1d2733"><h2 style="font-size:17px;margin:0 0 4px">${e(r.n)}</h2><div style="color:#6a7684;margin-bottom:10px">${e(sub)}</div><table style="border-collapse:collapse"><tr>${cols.map(c=>`<th style="${td};background:#eef1f4;text-align:left">${e(c.l)}</th>`).join("")}</tr>`+
+   rows.slice(0,1000).map(x=>"<tr>"+cols.map(c=>`<td style="${td}">${(FMT[c.t]||FMT.txt)(x[c.l])}</td>`).join("")+"</tr>").join("")+`</table>${rows.length>1000?`<p style="color:#6a7684">First 1,000 of ${rows.length} rows. Open the report in the CRM for the rest.</p>`:""}<p style="color:#6a7684;font-size:11px;margin-top:14px">Sent from Smart Insights in the Elite Furniture Moving CRM.</p></div>`;
+}
+ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=stFor(r),to=(($("#ins_exto")||{}).value||"").trim();IS.exto=to;
+  const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),[from,to2]=range(s.per,s),sub=(r.nodate?"":from?sd(from)+" - "+sd(to2):"All time")+" · "+rows.length+" results";
+  if(IS.exm==="sched"){
+    if(!to){toast("Add who gets the email");return}
+    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
+      to,freq:$("#ins_exf").value,start:$("#ins_exs").value,time:$("#ins_ext").value,by:(BOOT&&BOOT.me&&BOOT.me.name)||"",created:iso(new Date())};
+    try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
+  if(!to){ACT.inscsv();IS.drawer=null;render();return}
+  if(!rows.length){toast("Nothing to send");return}
+  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));IS.drawer=null;render()}catch(e){fail(e)}};
+ACT.insschrm=async el=>{const list=(IS.sched||[]).filter(x=>x.id!==el.dataset.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule removed");render()}catch(e){fail(e)}};
+ACT.inspgn=el=>{const n=Number(el.dataset.n);if(!n)return;IS.off=(n-1)*PAGE;render();window.scrollTo(0,0)};
+document.addEventListener("click",e=>{if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
 
 /* a link from anywhere in the CRM can open a report: #insights then ST.ins.cur */
 window.openInsight=k=>openReport(k);
