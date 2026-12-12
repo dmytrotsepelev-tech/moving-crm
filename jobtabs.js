@@ -51,8 +51,8 @@ const css=document.createElement("style");css.textContent=`
 .jt-lnk{color:var(--link,#2f6fbd);background:none;border:0;padding:0;font:inherit;font-size:13px;cursor:pointer}.jt-lnk:hover{text-decoration:underline}.jt-lnk[disabled]{color:var(--muted);cursor:default;text-decoration:none}
 .jt-chev{background:none;border:0;cursor:pointer;color:var(--muted);padding:2px;display:flex}.jt-chev.c svg{transform:rotate(-90deg)}
 .jt-tiles{display:flex;flex-wrap:wrap;gap:4px}.jt-tile{position:relative;width:74px;height:74px;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--panel2,#f6f7f9);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.jt-tile img{width:100%;height:100%;object-fit:cover;display:block}.jt-tile.doc{width:74px}.jt-tile.doc .nm{font-size:9.5px;line-height:1.15;max-height:22px;overflow:hidden;text-align:center;padding:0 3px;word-break:break-all}
-.jt-tile .pdf{font-size:9px;font-weight:700;color:#fff;background:#e57b2c;border-radius:2px;padding:1px 3px;margin-top:-6px;position:relative;z-index:1}
+.jt-tile img{width:100%;height:100%;object-fit:cover;display:block}.jt-tile.doc{width:74px;justify-content:flex-start;padding-top:12px;box-sizing:border-box;background:#fff}.jt-tile.doc .nm{font-size:9.5px;line-height:1.15;max-height:22px;overflow:hidden;text-align:center;padding:0 3px;margin-top:5px;word-break:break-all}
+.jt-tile .pdf{font-size:8px;font-weight:700;color:#fff;background:#e57b2c;border-radius:2px;padding:1px 3px;margin-top:-9px;position:relative;z-index:1;white-space:nowrap;line-height:1.2}
 .jt-tile .mn{position:absolute;top:2px;right:2px;background:rgba(255,255,255,.85);border:0;border-radius:3px;padding:1px;cursor:pointer;display:flex;color:#555}
 .jt-tile .ck{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;border:1.5px solid #4a6fa5;background:rgba(255,255,255,.7)}
 .jt-man .jt-tile{opacity:.55}.jt-man .jt-tile.sel{opacity:1;outline:2px solid #2f6fbd}.jt-man .jt-tile.sel .ck{background:#2f6fbd;border-color:#2f6fbd}
@@ -175,7 +175,7 @@ function secCard(s,list){
 function tile(f,s,man){
   const sel=FS.sel.has(f.id);
   if(!f.img){const e=(ext(f.name)||String(f.ft||"").toLowerCase()||"file").toUpperCase().slice(0,4);
-    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",26)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
+    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",24)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
   const im=f.thumb?`<img src="${e_(f.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;${f.url?`this.src='${e_(f.url)}'`:"this.remove()"}">`:f.path?`<img data-jtsign="${e_(f.path)}" data-b="${e_(f.bucket||"crm-files")}" alt="">`:f.url?`<img src="${e_(f.url)}" loading="lazy" alt="">`:sv("img",22);
   return `<div class="jt-tile ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${im}${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="Photo menu">${sv("dots",13)}</button>`}</div>`}
 async function signThumbs(){const im=$$("img[data-jtsign]");if(!im.length||!window.SESS)return;const by={};im.forEach(i=>{(by[i.dataset.b]=by[i.dataset.b]||[]).push(i)});
