@@ -6,6 +6,7 @@ recent branches, and add a line here so the other session can pick something els
 | Since (UTC) | Session / branch | Screen | Status |
 |---|---|---|---|
 | 2026-12-11 | estimate-v3 branch | Estimate tab, Documents (invoice), Payments/Accounting, profitability | active (last commit 2026-12-12 06:23) |
+| 2026-12-12 06:55 | estimate-v3 branch | Job Profitability tab + overhead from the P&L (new profit.js; monthly fixed costs and yearly truck costs spread over each month's jobs) and a monthly profitability summary inside profit.js (not insights.js); syncing the 8 CRM-edited jobs to Smart Moving (sm-estimate-save, with backups) | active |
 | 2026-12-12 06:30 | claude/project-thread-fe82ga ("sm" channel thread) | Dispatch board (dispatch.js: all six tabs from Smart Moving's copy in sm_reference smd_*) | live 2026-12-12 |
 | 2026-12-12 | claude/project-thread-fe82ga | Smart Insights reports (insights.js) | next |
 
