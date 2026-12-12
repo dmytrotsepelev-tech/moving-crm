@@ -168,7 +168,7 @@ VIEWS.settings=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";
- const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
+ const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&!/^\+|^Add /.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
  const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
   if(my!==RENDER||(ST.sxr||"company")!==r)return;
