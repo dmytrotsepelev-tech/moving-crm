@@ -1662,7 +1662,7 @@ async function seedSettings(){
     if(ch){await api("setting_save",{key:"seed",value:seed});await reboot(true);if(location.hash.slice(1)==="settings"||ST.oppId)route()}}catch(_){}
 }
 async function enter(){
-  try{await reboot(true)}catch(e){
+  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
     if(MODE==="rest"){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   shell();route();seedSettings();

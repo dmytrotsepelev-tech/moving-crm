@@ -139,20 +139,22 @@ function strip(host){/* drop the old raw copies from working pages */
  host.querySelectorAll("h3").forEach(h=>{if(/^Inside this page in Smart Moving/.test(h.textContent)){const p=h.nextElementSibling;if(p&&p.tagName==="P")p.remove();h.remove()}});
  const x=host.querySelector("#x_extra");if(x){const box=x.closest("div[style*='dashed']");(box||x.parentElement).remove()}
  host.querySelectorAll("p.mut.sml").forEach(p=>{if(/Copied from Smart Moving|keeps what you had in Smart Moving|Click a row to open its settings/.test(p.textContent))p.remove()});}
-VIEWS.settings=async function(){
- await reboot();await load();const adm=BOOT.me.role==="admin";
+let RENDER=0;
+VIEWS.settings=async function(){const my=++RENDER;
+ await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const title=(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
  const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
-  if((ST.sxr||"company")!==r)return;
+  if(my!==RENDER||(ST.sxr||"company")!==r)return;
   const host=document.querySelector("#view .setm > .card:last-child");const html=host?host.innerHTML:"";
   $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${html}</div></div>`);
-  const h2=document.querySelector("#view .sx-host");if(h2){strip(h2);const t=h2.querySelector("h2");if(t)t.classList.add("sx-h")}
+  const h2=document.querySelector("#view .sx-host");if(h2){strip(h2);const t=h2.querySelector("h2");if(t){t.classList.add("sx-h");t.textContent=t.textContent.replace(/\b[a-z]/g,c=>c.toUpperCase())}}
+  if(h2)h2.querySelectorAll(".sx-co").forEach(x=>x.remove());
   if(r==="company"&&h2&&pageOf("company"))h2.insertAdjacentHTML("beforeend",companyExtra());
   return}
- ST.set="sx:"+r;const b=await body(r);if((ST.sxr||"company")!==r)return;
+ ST.set="sx:"+r;const b=await body(r);if(my!==RENDER||(ST.sxr||"company")!==r)return;
  const right=OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(Array.isArray(cur(r))||OWN[r]==null&&cur(r)==null?"":saveTop(r));
  $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${ST.tplid&&r==="email-and-sms-templates"?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
 /* old ST.set keys -> routes, so links elsewhere keep working */
@@ -237,6 +239,6 @@ const css=document.createElement("style");css.textContent=`
 .sx-edbar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}.sx-edbar input{border:0;background:none;font-size:13px;min-width:260px;box-shadow:none}
 .sx-tab{cursor:pointer;color:var(--link);padding:2px 0;font-size:12.5px}.sx-tab.on{color:var(--text);border-bottom:2px solid #2d6cc0;font-weight:600}
 .sx-prev{display:flex;flex-direction:column;gap:12px}.sx-mail{border:1px solid var(--line);border-radius:4px;padding:14px;background:#fff;color:#222;max-height:520px;overflow:auto}.sx-bub{align-self:flex-start;max-width:340px;background:#e9edf3;color:#222;border-radius:14px;padding:9px 12px;white-space:pre-wrap;font-size:13px}
-.sx-bh select{padding:4px 6px;font-size:12.5px}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
+.sx-bh select{padding:4px 6px;font-size:12.5px;width:auto;min-width:120px}.sx-hol input{width:auto!important;margin:0}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
 @media (max-width:900px){.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
