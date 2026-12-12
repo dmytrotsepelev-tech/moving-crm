@@ -1,0 +1,365 @@
+/* Sales tab, laid out like Smart Moving's job Sales tab (owner: Sales tab thread, branch claude/project-thread-o4s2ed).
+   Activity comes from the Smart Moving copy (RPC crm_sm_sales: the newest copied batch, so it lists exactly what
+   Smart Moving lists), plus the CRM's own notes/calls/texts/emails and RingCentral events that came in after the copy.
+   Follow-ups: Smart Moving's copied follow-ups (tools/sm-sales-sync.js) plus the CRM's own (RPC crm_sales_tab).
+   Nothing on this tab writes to Smart Moving. Loaded after sales.js; replaces tabSales. */
+(function(){
+const TZ="America/Los_Angeles";
+const S={id:null,sm:null,tab:null,load:false,f:"all",comp:"note",cc:false,toEmail:null,dial:false,logcall:false,follow:false,menu:null};
+const st=(fn,p)=>restCall(fn,{p},true);
+const esc2=s=>esc(s==null?"":String(s));
+const D=t=>{if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleDateString("en-US",{timeZone:TZ,month:"2-digit",day:"2-digit",year:"numeric"})+" @ "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
+const monthOf=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("en-US",{timeZone:TZ,month:"long"})+", "+d.toLocaleDateString("en-US",{timeZone:TZ,year:"numeric"})};
+const ph=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
+const phd=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
+const words=s=>String(s||"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+const mmss=s=>{s=Math.round(+s||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const isAdmin=()=>BOOT&&BOOT.me&&BOOT.me.role==="admin";
+const FUT=["CMET","Call","Email","Text","Other"];
+const SVG={more:"M12 5.5a1.5 1.5 0 1 0 0 .01M12 12a1.5 1.5 0 1 0 0 .01M12 18.5a1.5 1.5 0 1 0 0 .01",reply:"M10 9V5l-7 7 7 7v-4c5 0 8.5 1.6 11 5-1-5-4-10-11-11z",play:"M8 5v14l11-7z",
+  cube:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",caret:"M6 9l6 6 6-6",x:"M6 6l12 12M18 6L6 18",pin:"M14 3l7 7-3 1-4 4 1 5-2 1-4-5-5 5-1-1 5-5-5-4 1-2 5 1 4-4z",
+  bold:"M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z",ital:"M10 5h8M6 19h8M14 5l-4 14",und:"M7 4v7a5 5 0 0 0 10 0V4M5 20h14",ul:"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  ol:"M10 6h10M10 12h10M10 18h10M4 5h1v4M4 14h2l-2 3h2",link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",clock:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  circle:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",check:"M5 12l5 5L20 7",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"};
+const sv=(n,c)=>`<svg class="st-i${c?" "+c:""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[n]||""}"/></svg>`;
+
+const css=document.createElement("style");css.textContent=`
+.st-wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media(max-width:980px){.st-wrap{grid-template-columns:1fr}}
+.st-i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+.st-i.f{fill:currentColor;stroke:none}
+.st-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.st-head h2{margin:0;font-size:20px}
+.st-chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:5px 12px;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--text)}
+.st-chip:hover{border-color:var(--link);color:var(--link)} .st-chip.on{background:var(--accent-soft);color:var(--link);border-color:transparent}
+.st-split{display:inline-flex;position:relative}.st-split .btn{border-radius:6px 0 0 6px}.st-split .btn+.btn{border-radius:0 6px 6px 0;border-left:1px solid rgba(255,255,255,.35);padding:7px 8px}
+.st-menu{position:absolute;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:170px;padding:4px 0;right:0;top:calc(100% + 4px)}
+.st-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 14px;cursor:pointer;color:var(--text);font-size:14px}.st-menu button:hover{background:var(--panel2)}
+.st-menu button.bad{color:var(--bad)}
+.btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
+.st-tabs{display:flex;border-bottom:1px solid var(--line)}.st-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 8px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center}
+.st-tabs button.on{color:var(--link);border-bottom-color:var(--link)}
+.st-cb{padding:12px 14px}.st-cb textarea{min-height:90px;resize:vertical}
+.st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.st-sp{flex:1}
+.st-to{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 0 8px;margin-bottom:8px}
+.st-to>span:first-child{color:var(--muted);font-weight:600;min-width:28px}
+.st-pill{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;display:inline-flex;gap:4px;align-items:center;font-size:13px}
+.st-pill button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;display:flex}
+.st-to input{border:0;flex:1;min-width:140px;padding:4px}
+.st-dd{position:relative;display:inline-block}
+.st-tool{display:flex;gap:2px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:4px;background:var(--panel2)}
+.st-tool button{background:none;border:0;border-radius:4px;padding:5px 6px;cursor:pointer;color:var(--text)}.st-tool button:hover{background:var(--panel)}
+.st-ed{border:1px solid var(--line);border-radius:0 0 6px 6px;min-height:130px;padding:9px;outline:none;background:var(--panel)}
+.st-ed:empty:before{content:attr(data-ph);color:var(--muted)}
+.st-foot{display:flex;gap:18px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);background:var(--panel2);border-radius:0 0 8px 8px;font-size:13px;color:var(--muted)}
+.st-foot b{color:var(--text)}
+.st-filt{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 10px}
+.st-month{font-weight:700;font-size:15px;margin:16px 0 8px}
+.st-ev{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.st-ev.unr{border-left-color:#2f80ed}.st-ev.pin{box-shadow:0 0 0 1px var(--link) inset}
+.st-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.st-av .st-i{width:17px;height:17px}
+.a-call{background:#2f80ed}.a-text{background:#8e5bd6}.a-email{background:#27a35a}.a-audit{background:#8a96a3}.a-note{background:#e3a008}.a-fu{background:#f2994a}
+.st-bd{flex:1;min-width:0}.st-bd b{font-size:14px}.st-sub{color:var(--muted);font-size:13px;margin-top:2px}
+.st-bd p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.st-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.st-when{font-size:12px;color:var(--muted);white-space:nowrap;text-transform:uppercase;letter-spacing:.02em}
+.st-act{display:flex;gap:2px;position:relative}.st-act>button{background:none;border:0;cursor:pointer;color:var(--muted);padding:3px;border-radius:4px}.st-act>button:hover{background:var(--panel2);color:var(--text)}
+.st-ok{color:#27a35a;font-size:13px;margin-top:4px}.st-bad{color:var(--bad);font-size:13px;margin-top:4px}
+.st-subj{color:var(--muted);margin-top:4px;font-weight:600}
+.st-clamp{max-height:7.5em;overflow:hidden}
+.st-rec{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 10px 3px 6px;font-size:13px;margin-top:8px;cursor:pointer;color:var(--text)}
+.st-over{color:var(--bad);font-weight:700}
+.st-fu .st-circ{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.st-fu .st-circ.done{color:#27a35a}
+.st-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+.st-card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.st-kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}.st-kv>span:nth-child(odd){color:var(--muted)}.st-kv>span:nth-child(even){text-align:right;overflow-wrap:anywhere}
+.st-lnk{background:none;border:0;color:var(--link);cursor:pointer;font-weight:600;padding:0;display:inline-flex;align-items:center;gap:2px;text-align:right}
+.st-pop{position:absolute;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);width:260px;right:0;top:calc(100% + 4px);text-align:left}
+.st-pop input{border:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding:9px 11px}
+.st-pop .st-opts{max-height:260px;overflow:auto;padding:4px 0}.st-pop .st-opts button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 12px;cursor:pointer;color:var(--text)}
+.st-pop .st-opts button:hover,.st-pop .st-opts button.on{background:var(--accent-soft);color:var(--link)}
+.st-stop{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.st-stop:first-of-type{border-top:0}
+.st-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--link)}.st-dot.d{background:var(--bad)}
+.st-det{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st-det div{background:var(--panel2);border-radius:6px;padding:8px 10px}.st-det small{color:var(--muted);display:block}
+.st-dr{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.25);display:flex;justify-content:flex-end}
+.st-drb{width:min(420px,100%);background:var(--panel);height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.2)}
+.st-drh{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.st-drh h2{margin:0;font-size:18px;flex:1}
+.st-drc{padding:16px 18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}.st-drc label{font-weight:600;font-size:13px;display:flex;flex-direction:column;gap:5px}
+.st-drc label i{color:var(--bad);font-style:normal}
+.st-drf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.st-date{display:flex;gap:4px;align-items:center}.st-date button{background:none;border:0;cursor:pointer;color:var(--muted)}
+.st-pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:12px;max-height:60vh;overflow:auto;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.st-mc{display:flex;align-items:center;gap:8px;font-weight:700}.st-mc span.lg{background:#ffe01b;color:#241c15;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+`;document.head.appendChild(css);
+
+/* ---------- data ---------- */
+async function load(force){
+  const id=P.opp.id; if(S.load&&!force) return; S.load=true;
+  try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};if(ST.otab==="sales"&&$("#st-root"))draw()}}
+  finally{S.load=false}
+}
+const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
+const uname=id=>(S.sm&&S.sm.users&&S.sm.users[id])||"";
+
+function items(){
+  const out=[],o=P.opp,sm=(S.sm&&S.sm.act)||[],synced=S.sm&&S.sm.act_synced;
+  sm.forEach(a=>{
+    const k=a.k==="created"||a.k==="edited"?"audit":a.k;
+    out.push({src:"sm",id:a.id,k,at:a.at,a});
+  });
+  (P.activities||[]).forEach(a=>{if(a.kind==="task")return;if(!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:a.kind,at:a.created_at,c:a})});
+  const smCalls=sm.filter(a=>a.k==="call"||a.k==="text").map(a=>+new Date(a.at));
+  (P.comms||[]).forEach(c=>{const t=+new Date(c.at);if(synced&&t<=+new Date(synced))return;if(smCalls.some(x=>Math.abs(x-t)<180000))return;
+    out.push({src:"rc",id:"rc:"+(c.id||c.at),k:c.channel==="sms"?"text":"call",at:c.at,r:c})});
+  return out.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
+}
+function followups(){
+  const L=[];
+  ((S.sm&&S.sm.fu)||[]).forEach(f=>{if(mark(f.id,"fuhide"))return;const dn=f.done||mark(f.id,"fudone");L.push({src:"sm",id:f.id,type:f.type||"Call",title:f.title,who:f.who,due:f.due,hasTime:!!f.dt,notes:f.notes,done:!!dn,rule:f.rule})});
+  ((S.tab&&S.tab.tasks)||[]).forEach(t=>L.push({src:"crm",id:t.id,type:words(t.type||"Call"),title:t.title,who:t.who,due:t.ts||t.due,hasTime:!!t.ts,notes:t.notes,done:!!t.done,rule:t.rule}));
+  return L.sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+}
+
+/* ---------- rendering one activity like Smart Moving ---------- */
+function kebab(it,opts){if(!opts.length)return "";const open=S.menu===it.id;
+  return `<div class="st-act">${opts.some(o=>o[0]==="reply")?`<button data-act="streply" data-k="${it.k}" data-id="${esc2(it.id)}" title="Reply">${sv("reply")}</button>`:""}<button data-act="stmenu" data-id="${esc2(it.id)}" aria-label="More">${sv("more","f")}</button>
+   ${open?`<div class="st-menu">${opts.map(o=>`<button data-act="stdo" data-do="${o[0]}" data-id="${esc2(it.id)}" data-k="${it.k}" class="${o[2]||""}">${o[1]}</button>`).join("")}</div>`:""}</div>`}
+function evHtml(it){
+  const o=P.opp,cust=o.customer_name||"customer",pin=mark(it.id,"pin");let av="audit",title="",sub="",body="",extra="",cls="",menu=[];
+  const pinOpt=[pin?"unpin":"pin",pin?"Unpin":"Pin"];
+  if(it.src==="sm"){const a=it.a;
+    if(it.k==="audit"){const who=uname(a.byid)||a.by||"System User";title=esc2(who);body=a.body;
+      if(/inventory/i.test(a.body||"")&&/submit|updat|unreview/i.test(a.body||"")){const rv=mark(it.id,"reviewed");extra=`<div class="st-sub">Status: ${rv?"Reviewed":"Unreviewed"}</div>`;if(!rv){cls="unr";menu=[["reviewed","Mark Reviewed"]]}av="cube"}
+    }else if(it.k==="call"){av="call";title="Call";const by=a.by||uname(a.byid)||"API User";
+      sub=a.ct==="Inbound"?`${esc2(by)} received a call from ${esc2(a.cust||cust)} ${esc2(ph(a.fno))}`:`${esc2(by)} made a phone call to ${esc2(a.cust||cust)} ${esc2(ph(a.tno))} via RingCentral`;
+      const cn=mark(it.id,"callnote");body=cn?cn.value:a.body;
+      extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(a.rec?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
+      menu=[pinOpt,["callnote","Edit"]];
+    }else if(it.k==="text"){av="text";const out=!/^in/i.test(a.dir||"");title=out?"Outgoing SMS":"Incoming SMS";
+      sub=out?`${esc2(a.fn||a.by||"You")} sent SMS to ${esc2(a.tn||cust)} (${esc2(phd(a.to))})`:`${esc2(a.fn||cust)} sent SMS to ${esc2(a.tn||"you")} (${esc2(phd(a.to))})`;body=a.body;
+      if(a.files)extra=`<div class="st-sub">${a.files.length} attachment${a.files.length>1?"s":""}</div>`;menu=[pinOpt,["reply","Reply"]];
+    }else if(it.k==="email"){av="email";title="Email";const out=!/^in/i.test(a.dir||"");
+      sub=a.sys?`Tracked System Email sent to ${esc2(a.tn||"")} ${esc2(a.to||"")}`:out?`${esc2(a.by||a.fn||"You")} sent a tracked email to ${esc2(a.to||cust)}`:`${esc2(a.fn||a.f||cust)} sent an email to ${esc2(a.to||"you")}`;
+      extra=(a.bnc?`<div class="st-bad">Bounced at ${D(a.bnc)}</div>`:a.opn?`<div class="st-ok">Opened at ${D(a.opn)}</div>`:a.dlv?`<div class="st-ok">Delivered at ${D(a.dlv)}</div>`:"")+(a.sub?`<div class="st-subj">${esc2(a.sub)}</div>`:"");
+      body=a.body||(a.html?a.html.replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim():"");
+      if(a.files)extra+=`<div class="st-sub">${a.files.map(esc2).join(", ")}</div>`;menu=[pinOpt,["reply","Reply"]];
+    }else if(it.k==="note"){av="note";title="Note";sub=`${esc2(a.by||uname(a.byid)||"System User")} updated a note.`;body=a.body;menu=[pinOpt];}
+    else{title=esc2(words(it.k));body=a.body}
+  }else if(it.src==="crm"){const c=it.c;av={note:"note",call:"call",text:"text",email:"email"}[it.k];
+    title={note:"Note",call:"Call",text:"Outgoing SMS",email:"Email"}[it.k];
+    sub={note:`${esc2(c.created_by||"You")} added a note.`,call:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
+    body=c.body;menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:[]),["del","Delete","bad"]];
+  }else{const r=it.r,inb=/^in/i.test(r.direction||"");av=it.k;
+    if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"";}
+    else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
+    body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
+  const long=String(body||"").length>420||String(body||"").split("\n").length>6;
+  const icon={call:"phone",text:"sms",email:"mail",note:"note",audit:"user",cube:"cube"}[av];
+  const ico=av==="cube"?sv("cube"):av==="audit"?sv("user"):ic(icon);
+  return `<div class="st-ev ${cls}${pin?" pin":""}"><div class="st-av a-${av==="cube"?"audit":av}">${ico}</div><div class="st-bd"><b>${title}</b>${sub?`<div class="st-sub">${sub}</div>`:""}${extra}
+    ${body?`<p class="${long?"st-clamp":""}">${esc2(body)}</p>${long?'<button class="st-lnk" data-act="stexp">Expand</button>':""}`:""}</div>
+    <div class="st-r"><div class="st-when">${D(it.at)}</div>${kebab(it,menu)}</div></div>`;
+}
+function fuHtml(f){
+  const over=!f.done&&f.due&&new Date(f.hasTime?f.due:String(f.due).slice(0,10)+"T23:59:59")<new Date();
+  const when=f.hasTime?D(f.due):sdate(String(f.due).slice(0,10));
+  const id="fu:"+f.id,open=S.menu===id;
+  return `<div class="st-ev st-fu"><div class="st-av a-fu">${sv("clock")}</div><div class="st-bd"><b>Follow-up (${esc2(f.rule||f.type)})</b>
+    <div class="st-sub">${over?'<span class="st-over">OVERDUE</span> ':""}${esc2(when)}</div>
+    <div style="margin-top:6px"><button class="st-circ${f.done?" done":""}" data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?sv("check"):sv("circle")} Follow-up ${f.done?"complete":"incomplete"}.</button></div>
+    <div class="st-sub">Assigned to ${esc2(f.who||"")}</div>${f.title?`<p>${esc2(f.title)}</p>`:""}${f.notes?`<p class="st-sub">${esc2(f.notes)}</p>`:""}</div>
+    <div class="st-r"><div class="st-when" style="color:${over?"var(--bad)":"inherit"}">${f.type?esc2(f.type):""}</div>
+     <div class="st-act"><button data-act="stmenu" data-id="${esc2(id)}" aria-label="More">${sv("more","f")}</button>${open?`<div class="st-menu">
+      <button data-act="stfuedit" data-src="${f.src}" data-id="${esc2(f.id)}">Edit</button><button data-act="stfudel" data-src="${f.src}" data-id="${esc2(f.id)}" class="bad">Delete</button>
+      <button data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?"Mark Incomplete":"Mark Complete"}</button></div>`:""}</div></div></div>`;
+}
+
+/* ---------- composer ---------- */
+function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);const open=S.menu==="tpl";
+  return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="left:0;right:auto;max-height:300px;overflow:auto;min-width:240px">${L.length?L.map(t=>`<button data-act="sttpl" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
+function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
+function composer(){
+  const o=P.opp,t=S.comp;
+  let c="";
+  if(t==="note") c=`<textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
+  if(t==="email"){const to=S.toEmail==null?(o.email||""):S.toEmail;
+    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
+     ${S.cc?`<div class="st-to"><span>Cc:</span><input id="st_cc" placeholder="Type an email"></div>`:""}
+     <div class="st-to"><input id="st_subj" placeholder="Subject" style="padding-left:0"></div>
+     <div class="st-tool">${[["bold","bold"],["italic","ital"],["underline","und"],["insertUnorderedList","ul"],["insertOrderedList","ol"],["createLink","link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${words(b[0])}">${sv(b[1])}</button>`).join("")}</div>
+     <div id="st_ed" class="st-ed" contenteditable="true" data-ph="Type something"></div>
+     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stmail" title="Opens your email program with this email filled in">Open in Email</button></div>`}
+  if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button><span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">${S.logcall?"Hide call log":"Log a Call"}</button></div>
+     ${S.dial?`<div class="st-row"><input id="st_dial" type="tel" placeholder="Phone number" style="max-width:220px"><button class="btn sm" data-act="stdialgo">Call</button></div>`:""}
+     ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
+     <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
+     <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
+  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}</div>
+     <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
+     <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
+  return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
+}
+function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,days=o.service_date?Math.round((pd(o.service_date)-pd(BOOT.today))/864e5):null;
+  return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
+
+/* ---------- right column ---------- */
+function pop(key,label,list,cur,saver){const open=S.menu==="pop:"+key;
+  return `<span class="st-dd"><button class="st-lnk" data-act="stmenu" data-id="pop:${key}">${esc2(cur||label)} ${sv("caret")}</button>${open?`<div class="st-pop" data-pop="${key}"><input placeholder="Search ${esc2(label.toLowerCase())}" data-inp="stpopq" autocomplete="off"><div class="st-opts">${list.map(v=>`<button class="${v===cur?"on":""}" data-act="stpick" data-s="${saver}" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")||'<div class="mut sml" style="padding:8px 12px">Nothing to choose</div>'}</div></div>`:""}</span>`}
+function infoCard2(){
+  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
+  return `<div class="st-card"><h3>Information</h3><div class="st-kv">
+   <span>Quote Number</span><span>${o.quote_number}</span>
+   <span>Service Type</span><span>${esc2(o.service_type||"Moving")}</span>
+   <span>Service Date</span><span>${o.service_date?sdate(o.service_date):"--"}</span>
+   <span>Move Size</span><span>${esc2(o.move_size||"--")}</span>
+   <span>Branch</span><span>${esc2(ex.branch||I.branch||"National City")}</span>
+   <span>Opportunity Type</span><span>${typ}</span>
+   <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
+   <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
+   <span>Estimator</span><span>${pop("est","Estimator",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
+   <span>Move Coordinator</span><span>${pop("coord","Move Coordinator",repNames(),ex.coordinator||I.coordinator||"",'x:coordinator')}</span>
+   <span>Lead Status</span><span>${pop("ls","Lead Status",lines(SET.lead_statuses),o.lead_status||I.leadStatus,"lead_status")}</span>
+   <span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
+}
+function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
+  const det=(p,k)=>{const e=x[k]||{};return [o[p+"_type"]||"",(num(e.flights)||0)+" flights of stairs",e.elevator?"Elevator":""].filter(Boolean).join(" • ")};
+  const a=p=>esc2(o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered");
+  return `<div class="st-card"><h3>Stops<span class="st-sp"></span><button class="st-lnk" data-act="editstops">${ic("edit")}</button></h3>
+   <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div>${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
+   <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div>${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
+function detailsCard(){const c=CALC||{},o=P.opp;
+  return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
+   <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
+function mailCard(){const xd=typeof XD==="function"?XD():null,o=P.opp,m=xd&&xd.mailchimp;
+  return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
+   <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
+function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
+  return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn" data-act="straw">View Inbound Lead Raw Body</button></div>`}
+
+/* ---------- the tab ---------- */
+function draw(){
+  const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
+  const all=items(),fus=followups();
+  const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text"));
+  let tl="";
+  if(f==="all"||f==="followups"){const up=fus.filter(x=>f==="followups"||!x.done);if(up.length)tl+=`<div class="st-month">${f==="followups"?"Follow-ups":"Upcoming"}</div>`+up.map(fuHtml).join("")}
+  if(f!=="followups"){const pins=shown.filter(x=>mark(x.id,"pin"));if(pins.length)tl+=`<div class="st-month">Pinned</div>`+pins.map(evHtml).join("");
+    let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
+  const bm=S.menu==="send";
+  const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  root.innerHTML=`<div class="st-wrap"><div>
+   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>
+    <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
+    <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
+   ${composer()}
+   <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
+   <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
+   ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
+  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${typeof origRelated==="function"?origRelated():""}</div></div>`;
+  if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
+  seg();
+  const pq=$(".st-pop input");if(pq)pq.focus();
+}
+function seg(){const b=$("#st_body"),s=$("#st_seg");if(!b||!s)return;const t=b.value,uni=/[^\x00-\x7F]/.test(t),n=t.length?Math.ceil(t.length/(uni?(t.length>70?67:70):(t.length>160?153:160))):0;s.textContent="Number of SMS segments: "+n}
+function tab(){
+  const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
+  if(S.id!==o.id){S.sm=null;S.tab=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
+  draw();load(S.id!==o.id||!S.sm);
+}
+window.smSalesTab=tab;
+window.tabSales=tab;
+const _render=window.renderOpp;
+window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="sales")tab()};
+
+/* ---------- follow-up drawer ---------- */
+function drawer(f){
+  const me=BOOT.me.name,d=f||{},due=d.due?String(d.due):"",dd=d.hasTime?new Date(due).toLocaleDateString("en-CA",{timeZone:TZ}):due.slice(0,10),
+    tm=d.hasTime?new Date(due).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}):"";
+  let w=$("#st-dr");if(w)w.remove();w=document.createElement("div");w.id="st-dr";w.className="st-dr";
+  w.innerHTML=`<div class="st-drb" role="dialog" aria-modal="true" aria-label="${f?"Edit":"Add"} Follow-up"><div class="st-drh"><h2>${f?"Edit":"Add"} Follow-up</h2><button class="btn link" data-act="stdrclose" aria-label="Close">${sv("x")}</button></div>
+   <div class="st-drc">
+    <label>Type <i>*</i><select id="fd_type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select></label>
+    <label>Title <i>*</i><input id="fd_title" value="${esc2(d.title||"")}"></label>
+    <label>Assigned To <i>*</i><select id="fd_who">${opts(repNames(),d.who||me)}</select></label>
+    <label>Due Date <i>*</i><span class="st-date"><input type="date" id="fd_due" value="${esc2(dd||BOOT.today)}"><button data-act="stclrdate" title="Clear">${sv("x")}</button></span></label>
+    <div id="fd_tw">${tm?`<label>Due Time<input type="time" id="fd_time" value="${tm}"></label>`:'<button class="st-lnk" data-act="staddtime">+ Add Time</button>'}</div>
+    <label>Notes<textarea id="fd_notes" rows="4">${esc2(d.notes||"")}</textarea></label>
+   </div><div class="st-drf"><button class="btn" data-act="stdrclose">Cancel</button><button class="btn pri" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save Follow-up":"Create Follow-up"}</button></div></div>`;
+  document.body.appendChild(w);w.addEventListener("click",e=>{if(e.target===w)w.remove()});$("#fd_title").focus();
+}
+async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
+
+/* ---------- actions ---------- */
+document.addEventListener("click",e=>{if(!S.menu)return;if(e.target.closest(".st-menu,.st-pop,[data-act=stmenu]"))return;S.menu=null;if($("#st-root"))draw()},true);
+document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="stseg")seg();
+  if(el.dataset.inp==="stpopq"){const q=el.value.toLowerCase();el.parentNode.querySelectorAll(".st-opts button").forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?"":"none")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
+const need=()=>P&&P.opp;
+Object.assign(ACT,{
+ stmenu:el=>{const id=el.dataset.id;S.menu=S.menu===id?null:id;draw()},
+ stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw()},
+ stf:el=>{S.f=el.dataset.t;draw()},
+ stexp:el=>{const p=el.previousElementSibling;if(!p)return;const c=p.classList.toggle("st-clamp");el.textContent=c?"Expand":"Collapse"},
+ stcc:()=>{S.cc=true;draw()},
+ sttoclear:()=>{S.toEmail="";draw()},
+ stdial:()=>{S.dial=!S.dial;draw()},
+ stlogcall:()=>{S.logcall=!S.logcall;draw()},
+ stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
+ stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
+ sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":"text"));S.menu=null;if(!t)return draw();
+   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(t.body,ctx,false);draw();
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(t.subject,ctx,false)}else{$("#st_body").value=body;seg()}},
+ stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
+   const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
+   try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+ stlog:async el=>{const s=$("#st_subj").value.trim(),b=$("#st_ed").innerText.trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
+   try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+ stmail:()=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
+   const cc=($("#st_cc")||{}).value||"",u="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent($("#st_subj").value)+(cc?"&cc="+encodeURIComponent(cc):"")+"&body="+encodeURIComponent($("#st_ed").innerText);
+   const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();toast("After you send it, press Log as Sent")},
+ stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
+ stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
+   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+ streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id);subj=it&&it.a&&it.a.sub||""}draw();
+   if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
+ stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;
+   if(d==="reply")return ACT.streply(el);
+   if(d==="del"){try{setBundle(await api("activity_del",{id}));draw();toast("Deleted")}catch(e){fail(e)}return}
+   if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||"";
+     modal(`<h2>Edit Call</h2><label style="display:block;margin-top:8px">Call Notes<textarea id="cn_v" rows="5">${esc2(cur)}</textarea></label><p class="mut sml">Saved in the CRM. Smart Moving keeps its own copy.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcnsave" data-id="${esc2(id)}">Save</button></div>`);return}
+   const kind=d==="pin"||d==="unpin"?"pin":d==="reviewed"?"reviewed":null;if(!kind)return draw();
+   try{await tabCall({action:d==="unpin"?"unmark":"mark",act:id,kind});draw();toast(d==="pin"?"Pinned":d==="unpin"?"Unpinned":"Marked reviewed")}catch(e){fail(e)}},
+ stcnsave:async el=>{try{await tabCall({action:"mark",act:el.dataset.id,kind:"callnote",value:$("#cn_v").value});closeModal();draw();toast("Call notes saved")}catch(e){fail(e)}},
+ stfuopen:()=>drawer(),
+ stdrclose:()=>{const w=$("#st-dr");if(w)w.remove()},
+ staddtime:()=>{$("#fd_tw").innerHTML=`<label>Due Time<input type="time" id="fd_time" value="09:00"></label>`;$("#fd_time").focus()},
+ stclrdate:()=>{$("#fd_due").value=""},
+ stfusave:async el=>{const p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
+   if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
+   try{await tabCall(p);if(el.dataset.hide)await tabCall({action:"mark",act:el.dataset.hide,kind:"fuhide"});$("#st-dr").remove();BOOT_AT=0;draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
+ stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f)drawer(f)},
+ stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
+ stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
+ stfudone:async el=>{S.menu=null;const on=el.dataset.on==="1";try{if(el.dataset.src==="crm")await tabCall({action:on?"fu_undone":"fu_done",id:el.dataset.id});else await tabCall({action:on?"unmark":"mark",act:el.dataset.id,kind:"fudone"});BOOT_AT=0;draw();toast(on?"Marked incomplete":"Follow-up complete")}catch(e){fail(e)}},
+ stomit:async()=>{const v=!(P.opp.extra||{}).omit_review;try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"omit_review",value:v}));draw();toast(v?"Review request omitted":"Review request back on")}catch(e){fail(e)}},
+ stlost:()=>{S.menu=null;draw();modal(`<h2>Mark Lost</h2><p>Mark quote #${P.opp.quote_number} as lost?</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
+ stlostyes:()=>{closeModal();patchOpp({status:"lost"},"Marked lost")},
+ stdelq:()=>{S.menu=null;draw();modal(`<h2>Delete quote #${P.opp.quote_number}</h2><p>Quotes aren't deleted from the CRM, so its history, payments and signed documents stay safe. To take it off the lists, mark it lost or as a bad lead.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="stbadyes">Mark Bad Lead</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
+ stbadyes:()=>{closeModal();patchOpp({status:"bad_lead"},"Marked bad lead")},
+ stpick:async el=>{const s=el.dataset.s,v=el.dataset.v;S.menu=null;
+   if(s.startsWith("x:")){try{setBundle(await sapi("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
+   else patchOpp({[s]:v||null},"Saved")},
+ straw:()=>{const r=S.sm&&S.sm.raw;let t=r;try{t=JSON.stringify(JSON.parse(r),null,2)}catch(_){}
+   modal(`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">Inbound Lead Raw Body</h2><button class="btn link" data-act="closemodal" aria-label="Close">${sv("x")}</button></div><pre class="st-pre" style="margin-top:12px">${esc2(t)}</pre>`,true)}
+});
+ACT.followmodal=()=>drawer();
+CHG.stfollow=el=>{S.follow=el.checked};
+CHG.stto=el=>{S.toEmail=el.value.trim();if(S.toEmail)draw()};
+if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp"&&typeof ST!=="undefined"&&ST.otab==="sales"&&$("#obody")){try{tab()}catch(_){}}
+})();
