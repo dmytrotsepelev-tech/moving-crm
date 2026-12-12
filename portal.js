@@ -161,7 +161,8 @@ function render(box,d,opt,T){
  const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
  const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
- const parts=docs.map((x,i)=>renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+ const htmlDoc=jd&&/^\s*<(h\d|p|div)\b/i.test(jd.body||"");
+ const parts=docs.map((x,i)=>htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
  const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
  const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
@@ -207,7 +208,7 @@ function render(box,d,opt,T){
    ||(jd?"":"");
 
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
- const signC=signed?`<div class="cp-card" id="cp-sign"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%"><p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
+ const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
   :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
    ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
