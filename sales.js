@@ -236,6 +236,7 @@ async function loadX(force){
   if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===id) renderOpp();
 }
 const XD=()=>X.id===(P&&P.opp.id)&&X.data?X.data:null;
+window.salesXD=XD;
 
 function progress(o){
   const steps=[["new","New Lead"],["lead","Lead In Progress"],["opportunity","Opportunity"],["booked","Booked"],["completed","Completed"],["closed","Closed"]];
@@ -260,6 +261,7 @@ window.oppHead=function(){
 };
 window.renderOpp=function(){
   $("#view").innerHTML=`<div class="owrap">`+oppHead()+`<div id="obody"></div></div>`;
+  if(ST.otab==="sales"&&window.smSalesTab){/* salestab.js draws the Sales tab; skip the old one */}else
   ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:window.tabProfit||tabProfit,claims:tabClaims})[ST.otab]();
   if(!XD()) loadX();
   autoLegs();

@@ -114,8 +114,8 @@ const css=document.createElement("style");css.textContent=`
 /* ---------- data ---------- */
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
-  try{const [sm,tb,xd]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null),sapi2("opp_extra",{id}).catch(()=>null)]);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||{};if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
+  try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
@@ -251,7 +251,7 @@ function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
 function detailsCard(){const c=CALC||{},o=P.opp;
   return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
-function mailCard(){const xd=S.xd,o=P.opp,m=xd&&xd.mailchimp;
+function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
@@ -299,7 +299,7 @@ const HSTAT={lead:["Lead","ok"],opportunity:["Opportunity","ok"],booked:["Schedu
 const DT=t=>{if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleDateString("en-US",{timeZone:TZ,month:"2-digit",day:"2-digit",year:"numeric"})+" at "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
 function nextFollow(){
   const o=P.opp;
-  if(S.id===o.id&&(S.sm||S.tab)){const f=followups().find(x=>!x.done);return f?{type:f.type,due:f.due,hasTime:f.hasTime,who:f.who}:null}
+  if(S.id===o.id&&(S.sm||S.tab)){const f=followups().find(x=>!x.done);if(f)return {type:f.type,due:f.due,hasTime:f.hasTime,who:f.who};if(S.tab&&S.tab.tasks)return null}
   const t=(P.activities||[]).filter(a=>a.kind==="task"&&!a.done&&!a.deleted).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)))[0];
   if(t)return {type:words(t.task_type||"Call"),due:t.due_at,hasTime:/T\d/.test(String(t.due_at||"")),who:t.assigned_to||o.sales_rep};
   return o.follow_up_at?{type:"Call",due:o.follow_up_at,hasTime:true,who:o.sales_rep}:null;
