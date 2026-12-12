@@ -13,11 +13,11 @@ const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;tr
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
 const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
- "move-room-size":"sizes","inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
+ "inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
  "trucks":"fleet","crew-members":"crew","quote-form":"embedform","javascript-form":"jsform","integrations":"integrations","text-message-usage":"smsusage",
  "sales-scripts":"scripts","additional-services":"services","deposits":"deposits","valuation":"valuation",
- "arrival-windows":"windows","property-types":"property","sales-templates":"templates","referral-source":"sources","crm-email":"email"};
-const OWN={},HEAD={},PRE={},PRET={}; /* route -> async renderer (custom Smart Moving-style pages) */
+ "arrival-windows":"windows","sales-templates":"templates","referral-source":"sources","crm-email":"email"};
+const OWN={},HEAD={},PRE={},PRET={},AFTER={}; /* route -> async renderer (custom Smart Moving-style pages) */
 const hum=k=>String(k).replace(/Url$/,"").replace(/CommaDelimited$/,"").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase()).replace(/\bSms\b/g,"SMS").replace(/\bId\b/g,"ID");
 const isHiddenKey=k=>/^(id|.*Id|.*Ids|sortOrder|deletedAtUtc|createdAtUtc|lastModified.*|companyId|branchId|concurrencyStamp|rowVersion|isStatic|canEdit|canDelete|usedByCount)$/.test(k);
 const ckey=r=>"smx:"+r;
@@ -198,7 +198,7 @@ function panel(r,i){if(typeof SIMPLE!=="undefined"&&SIMPLE[r]){const c=SIMPLE[r]
  document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
  d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp"><div class="xp-h"><b>${i>=0?"Edit":"Add"} ${esc(single(splitR(r)[1]?hum(splitR(r)[1]):labelOf(r)))}</b><button data-act="sxclose">✕</button></div><div class="xp-b sx-grid1">${Object.keys(o).filter(k=>!isHiddenKey(k)).map(k=>field(k,o[k],k)).join("")}</div>
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
-const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;BOOT_AT=0;toast("Saved");route()};
+const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved");route()};
 Object.assign(ACT,{
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
  sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;ST.sxcamp=null;route()},
@@ -609,6 +609,31 @@ function simpleList(r){const c=SIMPLE[r];let v=cur(r);if(!Array.isArray(v))v=[];
  return `<div class="sx-card sx-sl" style="max-width:${c.f.length>1?520:440}px">${c.card||!c.top?`<div class="sx-ch"><b style="font-weight:500;font-size:14px">${esc(c.card)}</b><span class="sp"></span><a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ Add Row</a></div>`:""}
  <table class="sx-t"><thead><tr><th style="width:26px"></th>${c.th.map(t=>`<th>${esc(t)}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>${rows||`<tr><td colspan="${c.th.length+2}" class="mut" style="text-align:center;padding:16px">${esc(c.empty||"Nothing added yet.")}</td></tr>`}</tbody></table></div>`}
 Object.keys(SIMPLE).forEach(r=>{OWN[r]=async rr=>simpleList(rr);HEAD[r]=()=>SIMPLE[r].top?`<button class="btn pri" data-act="sxrow" data-r="${r}" data-i="-1">${esc(SIMPLE[r].top)}</button>`:" "});
+/* ---------- Move & Room Size Presets: two tables like Smart Moving; move sizes also feed the CRM's Move size list ---------- */
+const MRP={move:"/settings/move-sizes",room:"/settings/room-sizes"};
+const mrsOf=()=>{const e=edited("move-room-size");if(e&&e.move)return JSON.parse(JSON.stringify(e));const pg=pageOf("move-room-size");const d=(pg&&pg.data)||{};const g=k=>JSON.parse(JSON.stringify(d[MRP[k]]||[])).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));return {move:g("move"),room:g("room")}};
+OWN["move-room-size"]=async r=>{const t=mrsOf();const fmt=n=>n==null||n===""?"--":Number(n).toLocaleString("en-US",{useGrouping:false});
+ const card=(k,h,b)=>`<div class="sx-card" style="margin-bottom:14px"><div class="sx-ch"><b style="font-weight:500;font-size:14px">${h}</b><span class="sp"></span><a class="sx-lnk" data-act="sxmrs" data-k="${k}" data-i="-1">⊕Add ${b}</a></div>
+ <table class="sx-t sx-mrs"><thead><tr><th style="width:26px"></th><th>NAME</th><th>DESCRIPTION</th><th>CUBIC FEET</th><th>WEIGHT</th><th style="width:34px"></th></tr></thead><tbody>${t[k].map((x,i)=>`<tr><td class="sx-g"><span class="sx-mv" data-act="sxmrsmv" data-k="${k}" data-i="${i}" data-d="-1" title="Move up">☰</span></td><td>${esc(x.name)}</td><td>${esc(x.description||"--")}</td><td>${fmt(x.volume)}</td><td>${x.volume==null||x.volume===""?"--":fmt(Math.round(x.volume*7))}</td><td><button class="sx-kb" data-act="sxmrskb" data-k="${k}" data-i="${i}">⋮</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut" style="text-align:center;padding:16px">Nothing added yet.</td></tr>`}</tbody></table></div>`;
+ return card("move","Move Sizes","Move Size")+card("room","Room Sizes","Room Size")};
+HEAD["move-room-size"]=()=>" ";
+AFTER["move-room-size"]=async v=>{const txt=(v.move||[]).map(x=>`${x.name} | ${x.volume==null?"":x.volume}`).join("\n");await api("setting_save",{key:"sizes",value:txt});SET.sizes=txt};
+function mrsPanel(k,i){const t=mrsOf();const x=i>=0?t[k][i]:{name:"",description:"",volume:""};const one=k==="move"?"Move Size":"Room Size";
+ sidePanel(`${one} Settings`,`<label class="sx-f">Name *<input id="sx_mr_n" value="${esc(x.name)}" placeholder="Name"></label><label class="sx-f">Description<input id="sx_mr_d" value="${esc(x.description||"")}" placeholder="Description"></label><label class="sx-f">Cubic Feet<input id="sx_mr_v" type="number" min="0" value="${esc(x.volume??"")}" placeholder="Cubic Feet"></label>`,
+  i>=0?`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxmrsok" data-k="${k}" data-i="${i}">Save</button>`:`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxmrsok" data-k="${k}" data-i="-1">Create</button><button class="btn pri" data-act="sxmrsok" data-k="${k}" data-i="-1" data-more="1">Create and Add Another</button>`)}
+/* ---------- Property Types: enabled boxes and names like Smart Moving; enabled names feed the CRM's Property type lists ---------- */
+OWN["property-types"]=async r=>{const v=cur(r)||[];const ord=v.map((x,i)=>[x,i]).sort((a,b)=>(a[0].propertyType==="Other")-(b[0].propertyType==="Other")||(a[0].sortOrder||0)-(b[0].sortOrder||0));
+ return `<div class="sx-card sx-pt" style="max-width:440px" data-chg="sxauto" data-r="${r}"><table><thead><tr><th>Enabled</th><th>Property Type</th></tr></thead><tbody>${ord.map(([x,i])=>`<tr><td><span class="sx-g">☰</span><input type="checkbox" data-p="${i}.isActive" data-t="b" ${x.isActive?"checked":""} ${x.propertyType==="Other"?"disabled title=\"Other is always shown\"":""}></td><td><input data-p="${i}.name" data-t="s" value="${esc(x.name)}" ${x.canEdit?"":"readonly"} class="${x.canEdit?"":"sx-ro"}"></td></tr>`).join("")}</tbody></table></div>`};
+HEAD["property-types"]=()=>" ";
+AFTER["property-types"]=async v=>{const a=(v||[]).filter(x=>x.isActive&&x.name).sort((a,b)=>(a.propertyType==="Other")-(b.propertyType==="Other")||(a.sortOrder||0)-(b.sortOrder||0)).map(x=>x.name);if(!a.length)return;const txt=a.join("\n");await api("setting_save",{key:"property_types",value:txt});SET.property_types=txt};
+Object.assign(ACT,{
+ sxmrs:el=>{if(!isAdm())return toast("Only an admin can change settings.",true);mrsPanel(el.dataset.k,+el.dataset.i)},
+ sxmrskb:el=>kbMenu(el,`<button data-act="sxmrs" data-k="${el.dataset.k}" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxmrsmv" data-k="${el.dataset.k}" data-i="${el.dataset.i}" data-d="-1">↑ Move up</button><button data-act="sxmrsmv" data-k="${el.dataset.k}" data-i="${el.dataset.i}" data-d="1">↓ Move down</button><button data-act="sxmrsdel" data-k="${el.dataset.k}" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxmrsok:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const g=id=>document.getElementById(id).value.trim();const n=g("sx_mr_n");if(!n)return toast("Name is required.",true);const vs=g("sx_mr_v");if(vs!==""&&!(+vs>=0))return toast("Cubic Feet must be a number.",true);
+  const t=mrsOf();const o={name:n,description:g("sx_mr_d")||"",volume:vs===""?null:+vs};if(i>=0)Object.assign(t[k][i],o);else t[k].push({id:"crm-"+Math.random().toString(36).slice(2,10),...o,sortOrder:(t[k].length?Math.max(...t[k].map(x=>x.sortOrder||0)):0)+1});
+  try{await store("move-room-size",t);if(el.dataset.more)mrsPanel(k,-1);else document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
+ sxmrsmv:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i,j=i+(+el.dataset.d);const t=mrsOf();if(j<0||j>=t[k].length)return;[t[k][i],t[k][j]]=[t[k][j],t[k][i]];t[k].forEach((x,n)=>x.sortOrder=n+1);try{await store("move-room-size",t)}catch(e){fail(e)}},
+ sxmrsdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const t=mrsOf();if(!confirm("Delete “"+t[k][i].name+"” in the CRM? Smart Moving is not changed."))return;t[k].splice(i,1);try{await store("move-room-size",t)}catch(e){fail(e)}}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
@@ -637,6 +662,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.sx-f input,.sx-f textarea{font-size:13px;color:var(--text)}.sx-w{grid-column:1/-1}
 .sx-fr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .sx-sub{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.sx-subh{font-weight:600;font-size:13px;margin-bottom:8px}
+.sx-mrs td:nth-child(2){font-weight:500}.sx-mv{cursor:pointer}.sx-pt{padding:8px 14px}.sx-pt table{border-collapse:collapse;width:100%}.sx-pt th{font-size:12px;font-weight:600;text-align:left;padding:6px 6px}.sx-pt td{padding:6px;border-top:1px solid var(--line)}.sx-pt td:first-child{width:70px;white-space:nowrap}.sx-pt td:first-child input{margin-left:8px}.sx-pt input[data-t="s"]{width:240px;padding:6px 8px}
 .sx-save{background:#4cbb6c!important;border-color:#4cbb6c!important;color:#fff!important}
 .sx-note{background:var(--panel2);border-left:3px solid #f0a020;padding:9px 12px;font-size:12.5px;margin:0 0 14px;border-radius:3px;max-width:780px}
 .sx-tc{max-width:780px;padding:14px}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
