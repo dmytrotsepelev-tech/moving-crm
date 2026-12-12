@@ -237,6 +237,7 @@ async function loadX(force){
   if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===id) renderOpp();
 }
 const XD=()=>X.id===(P&&P.opp.id)&&X.data?X.data:null;
+window.salesXD=XD;
 
 function progress(o){
   const steps=[["new","New Lead"],["lead","Lead In Progress"],["opportunity","Opportunity"],["booked","Booked"],["completed","Completed"],["closed","Closed"]];
@@ -261,6 +262,7 @@ window.oppHead=function(){
 };
 window.renderOpp=function(){
   $("#view").innerHTML=`<div class="owrap">`+oppHead()+`<div id="obody"></div></div>`;
+  if(ST.otab==="sales"&&window.smSalesTab){/* salestab.js draws the Sales tab; skip the old one */}else
   ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:window.tabProfit||tabProfit,claims:tabClaims})[ST.otab]();
   if(!XD()) loadX();
   autoLegs();
@@ -422,8 +424,8 @@ ACT.sxlegs=async el=>{
   if(!a1||!a2) return toast("Enter the pick-up and delivery addresses first (Edit stops)",true);
   el.disabled=true;el.textContent="Calculating…";
   try{
-    const pts=[]; for(const a of [OFFICE(),a1,...mids,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
-    const seq=[...pts,pts[0]];
+    const pts=[]; for(const a of [OFFICE(),a1,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
+    const seq=[pts[0],pts[1],pts[2],pts[0]];
     const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.join(",")).join(";")+"?overview=false");
     const j=await r.json(); if(j.code!=="Ok") throw new Error("The route service didn't answer. Try again in a minute.");
     const legs=j.routes[0].legs.map(l=>({mi:r1(l.distance/1609.344),min:Math.round(l.duration/60)}));
