@@ -359,7 +359,7 @@ Object.assign(ACT,{
  pertab:el=>{ST.perTab=el.dataset.t;renderAccPer()},
  fzladd:()=>{const tb=$("#fz_lines");tb.insertAdjacentHTML("beforeend",lineRow({name:"",qty:"",rate:"",amount:""},tb.children.length));fzSum()},
  fzldel:el=>{el.closest("tr").remove();fzSum()},
- ajinvoice:()=>{const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print the invoice",true);w.document.write(`<html><head><title>Invoice ${esc(ACCJ.job.job_number)}</title><style>body{font:14px system-ui;padding:30px;max-width:720px;margin:auto}td,th{padding:6px 4px;border-bottom:1px solid #eee}</style></head><body>${invoiceHtml()}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)},
+ ajinvoice:()=>{if(typeof window.smInvoiceFinal==="function")return window.smInvoiceFinal(ACCJ);const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print the invoice",true);w.document.write(`<html><head><title>Invoice ${esc(ACCJ.job.job_number)}</title><style>body{font:14px system-ui;padding:30px;max-width:720px;margin:auto}td,th{padding:6px 4px;border-bottom:1px solid #eee}</style></head><body>${invoiceHtml()}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)},
  accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);const b=$("#accbulkbar");if(b)b.outerHTML=bulkBar()},
  accselall:el=>{ACC_ROWS.forEach(j=>el.checked?ACC_SEL.add(j.id):ACC_SEL.delete(j.id));route()},
  accselclr:()=>{ACC_SEL.clear();route()},
