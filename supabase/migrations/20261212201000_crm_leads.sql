@@ -49,11 +49,14 @@ begin
       when 'opp_type' then 'opp_type' when 'assigned' then 'rep' when 'age' then 'created' else 'service_date' end;
     execute format($q$
       with b as (
-        select o.id, o.quote_number quote, crm_ll_status(o.status, s.status) st, o.lead_status, o.customer_name name,
+        select o.id, o.quote_number quote,
+          case when s.sm_id is null or o.updated_at > s.synced_at then crm_ll_status(o.status, s.status) else s.status end st,
+          case when s.sm_id is null or o.updated_at > s.synced_at then o.lead_status else s.lead_status end lead_status, o.customer_name name,
           coalesce(s.svc_type, o.service_type, 'Moving') typ, coalesce(s.move_size, o.move_size) move_size, o.service_date,
           coalesce(s.est_revenue, o.est_total) est_rev, s.est_profit, coalesce(s.o_city,o.origin_city) o_city, coalesce(s.o_zip,o.origin_zip) o_zip,
           coalesce(s.d_city,o.dest_city) d_city, coalesce(s.d_zip,o.dest_zip) d_zip, coalesce(s.unread_text,false) ut, coalesce(s.unread_email,false) ue,
-          coalesce(s.created_at,o.created_at) created, s.last_comm, o.source, s.branch, coalesce(s.opp_type,o.move_type) opp_type, o.sales_rep rep,
+          coalesce(s.created_at,o.created_at) created, s.last_comm, case when s.sm_id is null or o.updated_at > s.synced_at then o.source else coalesce(s.source,o.source) end source, s.branch, coalesce(s.opp_type,o.move_type) opp_type,
+          case when s.sm_id is null or o.updated_at > s.synced_at then o.sales_rep else s.sales_person end rep,
           coalesce(s.is_hot,false) hot, coalesce(s.flags,'{}') flags, o.phone, o.email
         from crm_opportunities o left join sm_opp_list s on s.quote_number = o.quote_number),
       f as (select * from b where (case $1
@@ -80,12 +83,12 @@ begin
     if nullif(p->>'sort','') is null then dir := 'desc'; end if;
     execute format($q$
       with b as (
-        select c.sm_id id, c.name, c.email, c.phone, c.source, c.created_at, c.has_storage, c.balance,
+        select c.sm_id id, c.name, c.email, c.phone, c.source, c.created_at, c.has_storage, c.active_storage, c.balance,
           o.id::text opp_id, coalesce(o.quote_number, c.cur_quote) quote,
           case when o.id is not null then crm_ll_status(o.status, c.cur_status) else c.cur_status end st,
           coalesce(c.cur_type, case when o.id is not null then 'Moving' end) cur_type, coalesce(o.sales_rep, c.cur_sales) rep
         from sm_cust_list c left join crm_opportunities o on o.quote_number = c.cur_quote),
-      f as (select * from b where (case $1 when 'opportunities' then st in ('Opportunity','Booked') when 'storage' then has_storage else true end)
+      f as (select * from b where (case $1 when 'opportunities' then st in ('Opportunity','Booked') when 'storage' then active_storage else true end)
         and ($3 is null or coalesce(st,'')=$3) and ($2 is null or coalesce(rep,'')=$2)
         and ($9 is null or lower(coalesce(name,'')) like $7 or lower(coalesce(email,'')) like $7
              or ($8 is not null and regexp_replace(coalesce(phone,''),'\D','','g') like '%%'||$8||'%%')))
