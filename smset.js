@@ -12,7 +12,7 @@ let SMS=null,SMS_AT=0,SMQ="";
 const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;try{SMS=await restCall("crm_sm_settings",{keys:null},true)}catch(e){SMS=SMS||{}}SMS_AT=Date.now();return SMS};
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
-const WORKING={"company":"company","payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
+const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
  "move-room-size":"sizes","inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
  "trucks":"fleet","crew-members":"crew","quote-form":"embedform","javascript-form":"jsform","integrations":"integrations","text-message-usage":"smsusage",
  "company-audit-activity":"audit","sales-scripts":"scripts","smartmoving-labs":"labs","additional-services":"services","deposits":"deposits","valuation":"valuation",
@@ -126,19 +126,23 @@ function tplEditor(t){const x=tplDetail(t);const tab=ST.tpltab||"email";
 /* Company Details: the parts of Smart Moving's page the CRM form doesn't have (time zone, currency, SMS number, business hours, holidays) */
 const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const t12=t=>{if(!t)return "";const [h,m]=t.split(":").map(Number);return ((h%12)||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM")};
-function companyExtra(){const pg=pageOf("company");const v=cur("company")||{};const bh=v.businessHours||{};const hol=(pg&&pg.data&&pg.data["/select-lists/holidays?country=US"])||[];const tz=(pg&&pg.data&&pg.data["/select-lists/time-zones"])||[];
+OWN["company"]=async r=>{const pg=pageOf("company");const v=cur("company")||{};const a=v.address||{};const C=SET.company||{};const bh=v.businessHours||{};const hol=(pg&&pg.data&&pg.data["/select-lists/holidays?country=US"])||[];const tz=(pg&&pg.data&&pg.data["/select-lists/time-zones"])||[];
  const picked=new Set(((bh.holidaySettings||{}).americaHolidays)||[]);const sms=String(v.smsNumber||"").replace(/^\+1(\d{3})(\d{3})(\d{4})$/,"($1) $2-$3");
- const times=[];for(let h=0;h<24;h++)for(const m of [0,30])times.push(String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":00");
- const tsel=(p,val)=>`<select data-p="${p}" data-t="s">${times.map(t=>`<option value="${t}" ${t===val?"selected":""}>${t12(t)}</option>`).join("")}</select>`;
- return `<div class="sx-card sx-co" data-r="company"><div class="sx-grid">
-  <label class="sx-f">SMS Number<input value="${esc(sms)}" disabled title="The texting number Smart Moving registered"></label>
-  <label class="sx-f">Currency<select data-p="currency" data-t="s">${["USD","CAD"].map(c=>`<option ${c===v.currency?"selected":""}>${c}</option>`).join("")}</select></label>
-  <label class="sx-f">Time Zone<select data-p="ianaTzdbTimeZone" data-t="s">${(tz.length?tz:[{id:v.ianaTzdbTimeZone,name:v.ianaTzdbTimeZone}]).map(z=>`<option value="${esc(z.id)}" ${z.id===v.ianaTzdbTimeZone?"selected":""}>${esc(z.name)}</option>`).join("")}</select></label>
-  <label class="sx-f">Customer Portal URL<input value="${esc(v.customerPortalUrl||"")}" data-p="customerPortalUrl" data-t="s"></label></div></div>
-  <div class="sx-card sx-co"><div class="sx-subh">Business Hours</div><table class="sx-t sx-bh"><thead><tr><th>DAY</th><th>OPEN</th><th>OPENS AT</th><th>CLOSES AT</th></tr></thead><tbody>${DAYS.map(d=>{const k=d.toLowerCase()+"Settings";const x=bh[k]||{};const p="businessHours."+k;
-   return `<tr><td>${d}</td><td>${tog(!x.isClosed,`data-p="${p}.isOpen" data-t="b"`)}</td><td>${tsel(p+".openingTime",x.openingTime||"08:00:00")}</td><td>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</td></tr>`}).join("")}</tbody></table></div>
-  <div class="sx-card sx-co"><div class="sx-subh">Holidays</div><div class="mut sml" style="margin-bottom:8px">The office is treated as closed on the days you tick.</div><div class="sx-hol">${hol.map(h=>`<label><input type="checkbox" data-hol="${esc(h.id)}" ${picked.has(h.id)?"checked":""}> ${esc(h.name)}</label>`).join("")}</div>
-  <div style="margin-top:12px"><button class="btn sx-save" data-act="sxco">Save Changes</button></div></div>`}
+ const times=[];for(let h=0;h<24;h++)for(const m of [0,15,30,45])times.push(String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":00");
+ const tsel=(p,val)=>`<select data-p="${p}">${times.map(t=>`<option value="${t}" ${t===val?"selected":""}>${t12(t).replace(/^(\d):/,"0$1:")}</option>`).join("")}</select>`;
+ const inp=(p,l,val,o={})=>`<label class="sx-f ${o.w?"sx-w":""}">${esc(l)}${o.req?" *":""}<input data-p="${p}" value="${esc(val==null?"":val)}" ${o.ph?`placeholder="${esc(o.ph)}"`:""}>${o.hint?`<span class="sx-hint">${esc(o.hint)}</span>`:""}</label>`;
+ return `<div class="sx-card sx-co sx-cod"><div class="sx-ch"><b>Company Details</b></div>
+  <div class="sx-grid2">${inp("name","Company Name",v.name||C.name,{req:1,w:1})}${inp("phoneNumber","Phone Number",v.phoneNumber||C.phone,{req:1})}<label class="sx-f">System SMS Number<span class="sx-lock"><i>🔒</i><input value="${esc(sms)}" disabled></span></label>
+  ${inp("stateLicenseNumber","State License Number (optionally incl. label)",v.stateLicenseNumber||C.license,{req:1,hint:"Example: 'DMV: 123456789'"})}<label class="sx-f">Time Zone *<select data-p="ianaTzdbTimeZone">${(tz.length?tz:[{id:v.ianaTzdbTimeZone,name:v.ianaTzdbTimeZone}]).map(z=>`<option value="${esc(z.id)}" ${z.id===v.ianaTzdbTimeZone?"selected":""}>${esc(z.name)}</option>`).join("")}</select></label></div>
+  <div class="sx-addr">Address :</div><div class="sx-grid2">${inp("address.street","Street",a.street)}${inp("address.city","City",a.city)}${inp("address.state","State",a.state)}${inp("address.zipCode","Zip Code",a.zipCode)}${inp("websiteAddress","Website Address",v.websiteAddress||C.website,{req:1,w:1})}</div>
+  <div class="sx-sep"></div><div class="sx-subh">Hours of Operation</div><div class="sx-hours">${DAYS.map(d=>{const k=d.toLowerCase()+"Settings";const x=bh[k]||{};const p="businessHours."+k;
+   return `<div class="sx-hr"><b>${d}</b><label class="sx-chk"><input type="checkbox" data-p="${p}.isClosed" ${x.isClosed?"checked":""}> Closed</label>${tsel(p+".openingTime",x.openingTime||"08:00:00")}<span>-</span>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</div>`}).join("")}</div>
+  <div class="sx-subh" style="margin-top:14px">Holidays</div><div class="mut sml" style="margin-bottom:8px">Automatically adjust hours of operation for the following holidays:</div>
+  <div class="sx-hol1"><label class="sx-chk"><input type="checkbox" data-act="sxholall" ${hol.length&&hol.every(h=>picked.has(h.id))?"checked":""}> Select All Holidays</label>${hol.map(h=>`<label class="sx-chk"><input type="checkbox" data-hol="${esc(h.id)}" ${picked.has(h.id)?"checked":""}> ${esc(h.name)}</label>`).join("")}</div></div>
+  <div class="sx-card sx-co sx-cod"><div class="sx-ch"><b>CRM only</b><span class="mut sml" style="margin-left:6px">Smart Moving has no such fields</span></div><div class="sx-grid2">
+  <label class="sx-f">Company Email (shown on documents)<input data-c="email" value="${esc(C.email||"")}"></label><label class="sx-f">CRM website address (for customer estimate links)<input data-c="portal_base" value="${esc(C.portal_base||"")}"></label>
+  <label class="sx-f">Currency<select data-p="currency">${["USD","CAD"].map(c=>`<option ${c===(v.currency||"USD")?"selected":""}>${c}</option>`).join("")}</select></label><label class="sx-f">Customer Portal URL (Smart Moving's)<input data-p="customerPortalUrl" value="${esc(v.customerPortalUrl||"")}"></label></div></div>`};
+HEAD["company"]=()=>`<button class="btn sx-save" data-act="sxco">Save Changes</button>`;
 /* ---------- shell ---------- */
 const DESC={"lead-statuses":"Configure custom lead statuses for use in estimates. These work alongside SmartMoving's built-in statuses.","email-and-sms-templates":"Customize your templates","referral-source":"Where your leads come from. Lead providers send leads in on their own.","bad-lead-reasons":"Reasons a lead can be marked as bad.","lead-lost-reasons":"Reasons a lead can be marked as lost.","job-cancellation":"Reasons a job can be cancelled."};
 const GSTART=[["Company Settings","company"],["Estimates","estimate-common"],["Tariffs","tariffs"],["Sales","sales-common"],["Customer Portal","customer-portal-common"],["Smart Reputation","smart-reputation-settings/crew-review-bonuses"],["Forms & Documents","document-library"],["Dispatch","dispatch-common"],["Claims","claims/general-settings"],["Crew App","crew-app-general-settings"],["Storage","storage/common"],["Accounting & Profitability","accounting-common"],["Integrations","integrations"],["Workflow Automation","workflow-automation/automation-rules"],["1.0 Legacy Settings","additional-services"]];
@@ -172,14 +176,13 @@ VIEWS.settings=async function(){const my=++RENDER;
   $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${html}</div></div>`);
   const h2=document.querySelector("#view .sx-host");if(h2){strip(h2);const t=h2.querySelector("h2");if(t){t.classList.add("sx-h");t.textContent=t.textContent.replace(/\b[a-z]/g,c=>c.toUpperCase())}}
   if(h2)h2.querySelectorAll(".sx-co").forEach(x=>x.remove());
-  if(r==="company"&&h2&&pageOf("company"))h2.insertAdjacentHTML("beforeend",companyExtra());
   return}
  ST.set="sx:"+r;const b=await body(r);if(my!==RENDER||(ST.sxr||"company")!==r)return;
  const cv=cur(r);const hasForm=cv&&typeof cv==="object"&&!Array.isArray(cv)&&Object.keys(cv).some(k=>!isHiddenKey(k)&&!(Array.isArray(cv[k])&&cv[k].some(x=>x&&typeof x==="object")));
  const hd=HEAD[r]?HEAD[r]():null;const right=hd===false?"":hd?hd:OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(hasForm?saveTop(r):"");const nohead=hd===false||(ST.tplid&&r==="email-and-sms-templates");
  $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${nohead?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
 /* old ST.set keys -> routes, so links elsewhere keep working */
-const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{users:"user-management",statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
+const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{company:"company",users:"user-management",statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
 const _go=ACT.setgo;
 /* ---------- side panel (row editor) ---------- */
 const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.slice(j+1)]};
@@ -209,9 +212,14 @@ Object.assign(ACT,{
    try{await api("setting_save",{key:"tpl_edit",value:m});SET.tpl_edit=m;toast("Template saved in the CRM (Smart Moving is not changed)")}catch(e){fail(e)}return}
   const host=document.querySelector("#view .sx-host .sx-card");if(!host)return;const v=readFields(host,cur(r));try{await store(r,v)}catch(e){fail(e)}},
  sxco:async()=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);const o=JSON.parse(JSON.stringify(cur("company")||{}));
-  document.querySelectorAll("#view .sx-co [data-p]").forEach(el=>{const p=el.dataset.p;if(p.endsWith(".isOpen")){setPath(o,p.replace(/\.isOpen$/,".isClosed"),!el.checked)}else setPath(o,p,el.value)});
+  document.querySelectorAll("#view .sx-co [data-p]").forEach(el=>{setPath(o,el.dataset.p,el.type==="checkbox"?el.checked:el.value.trim())});
   o.businessHours=o.businessHours||{};o.businessHours.holidaySettings=Object.assign({},o.businessHours.holidaySettings,{country:"US",americaHolidays:[...document.querySelectorAll("#view .sx-co [data-hol]")].filter(x=>x.checked).map(x=>x.dataset.hol)});
-  try{await store("company",o)}catch(e){fail(e)}},
+  const a=o.address||{};a.fullAddress=[a.street,[a.city,[a.state,a.zipCode].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(" ");
+  if(!o.name||!o.phoneNumber)return toast("Company Name and Phone Number are required.",true);
+  const C=Object.assign({},SET.company||{},{name:o.name,phone:o.phoneNumber,license:o.stateLicenseNumber||"",website:o.websiteAddress||"",address:[a.street,a.city,[a.state,a.zipCode].filter(Boolean).join(" ")].filter(Boolean).join(", ")});
+  document.querySelectorAll("#view .sx-co [data-c]").forEach(el=>C[el.dataset.c]=el.value.trim());
+  try{await api("setting_save",{key:"company",value:C});SET.company=C;await store("company",o)}catch(e){fail(e)}},
+ sxholall:el=>{document.querySelectorAll("#view .sx-co [data-hol]").forEach(x=>x.checked=el.checked)},
  sxtpl:el=>{ST.tpldraft=null;ST.tplid=el.dataset.id||"";ST.tpltab="email";route()},
  sxtpltab:el=>{/* keep what was typed when switching tabs */const d=ST.tpldraft&&ST.tpldraft.id===ST.tplid?ST.tpldraft:{id:ST.tplid};if($("#sx_tsub"))d.subject=$("#sx_tsub").value;if($("#sx_tbody"))d.body=$("#sx_tbody").value;if($("#sx_tsms"))d.sms=$("#sx_tsms").value;ST.tpldraft=d;ST.tpltab=el.dataset.k;route()}
 });
@@ -248,7 +256,7 @@ OWN["user-management"]=async r=>{const list=await allUsers();if(ST.sxu!=null)ret
  <div class="tw"><table class="sx-t sx-ut"><thead><tr>${["NAME","ROLE","TITLE","BRANCH","EMAIL","OFFICE","MOBILE","LAST LOGIN"].map(h=>`<th>${h}</th>`).join("")}<th style="width:28px"></th></tr></thead><tbody>${rows.map(u=>`<tr><td><a class="sx-name" data-act="sxuopen" data-e="${esc(u.email)}">${esc(u.name)}</a>${u.crm&&u.crm.has_login!==false?"":' <span class="sx-pill" title="This person has no CRM password yet">no CRM sign-in</span>'}</td><td>${esc(u.role)}</td><td>${esc(u.title)}</td><td>${esc(u.branch)}</td><td>${esc(u.email)}</td><td>${esc(fmtPh(u.office))}</td><td>${esc(fmtPh(u.mobile))}</td><td>${esc(ago(u.last))}</td><td><button class="sx-kb" data-act="sxukb" data-e="${esc(u.email)}">⋮</button></td></tr>`).join("")||`<tr><td colspan="9" class="mut" style="text-align:center;padding:18px">No users match</td></tr>`}</tbody></table></div></div>`};
 HEAD["user-management"]=()=>ST.sxu!=null?false:`<button class="btn pri" data-act="sxuopen" data-e="">Add User</button>`;
 function userEdit(e){const u=(UL||[]).find(x=>x.email===e)||null;const s=(u&&u.sm)||{};const x=Object.assign({},s,UX()[e]||{});if(u){x.displayName=u.name;x.email=u.email}
- const v=k=>x[k]==null?"":x[k];const dt=k=>{const t=v(k);return t?String(t).slice(0,10):""};
+ const v=k=>x[k]==null?"":x[k];const dt=k=>{const t=String(v(k));if(/^\d{8}$/.test(t))return t.slice(0,4)+"-"+t.slice(4,6)+"-"+t.slice(6,8);return t?t.slice(0,10):""};
  const inp=(k,l,o={})=>`<label class="sx-f ${o.w?"sx-w":""}">${esc(l)}${o.req?" *":""}<input data-u="${k}" type="${o.t||"text"}" value="${esc(o.t==="date"?dt(k):k==="mobileNumber"||k==="phoneNumber"?String(v(k)).replace(/\D/g,"").slice(-10)||v(k):v(k))}" placeholder="${esc(o.ph||l)}"></label>`;
  const sel=(k,l,opts,o={})=>{const cv=o.val!=null?o.val:v(k);return `<label class="sx-f">${esc(l)}${o.req?" *":""}<select data-u="${k}"><option value="">Not Set</option>${opts.map(op=>{const [val,lab]=Array.isArray(op)?op:[op,op];return `<option value="${esc(val)}" ${String(val)===String(cv)?"selected":""}>${esc(lab)}</option>`}).join("")}</select></label>`};
  const crmRole=u&&u.crm?(u.crm.role==="admin"?"admin":(RMAP[u.crm.role]||u.crm.role)):(x.roleName||"");
@@ -337,7 +345,11 @@ const css=document.createElement("style");css.textContent=`
 .sx-tab{cursor:pointer;color:var(--link);padding:2px 0;font-size:12.5px}.sx-tab.on{color:var(--text);border-bottom:2px solid #2d6cc0;font-weight:600}
 .sx-prev{display:flex;flex-direction:column;gap:12px}.sx-mail{border:1px solid var(--line);border-radius:4px;padding:14px;background:#fff;color:#222;max-height:520px;overflow:auto}.sx-bub{align-self:flex-start;max-width:340px;background:#e9edf3;color:#222;border-radius:14px;padding:9px 12px;white-space:pre-wrap;font-size:13px}
 .sx-bh select{padding:4px 6px;font-size:12.5px;width:auto;min-width:120px}.sx-hol input{width:auto!important;margin:0}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
-.sx-uf{display:flex;gap:14px;align-items:center;margin:2px 0 12px}.sx-fsel{border:0!important;background:none!important;color:var(--link)!important;font-size:13px!important;padding:2px 0!important;width:auto!important;cursor:pointer;box-shadow:none!important}.sx-us{width:200px!important;font-size:12.5px}
+.sx-cod{max-width:520px}.sx-lock{position:relative;display:block}.sx-lock i{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;opacity:.6}.sx-lock input{padding-left:26px!important;width:100%;background:var(--panel2)}
+.sx-hint{font-size:10.5px;color:var(--muted)}.sx-addr{font-size:14px;color:var(--text);margin:4px 0 8px}.sx-sep{border-top:1px solid var(--line);margin:6px -14px 12px}
+.sx-hours{display:flex;flex-direction:column;gap:8px}.sx-hr{display:grid;grid-template-columns:96px 70px 1fr 10px 1fr;align-items:center;gap:8px;font-size:12.5px}.sx-hr select{font-size:12.5px;padding:6px}
+.sx-hol1{display:flex;flex-direction:column;gap:9px}.sx-hol1 input{accent-color:#2d6cc0}
+.sx .sp{flex:1}.sx-uf{display:flex;gap:14px;align-items:center;margin:2px 0 12px}.sx-fsel{border:0!important;background:none!important;color:var(--link)!important;font-size:13px!important;padding:2px 0!important;width:auto!important;cursor:pointer;box-shadow:none!important}.sx-us{width:200px!important;font-size:12.5px}
 .sx-ut td{white-space:nowrap}.sx-pill{font-size:10px;background:#fff3d6;color:#8a5a00;border-radius:3px;padding:1px 5px;margin-left:4px}
 .sx-uedit{max-width:620px}.sx-tabs{display:flex;gap:14px;border-bottom:1px solid var(--line);margin:-6px 0 12px;padding-bottom:4px}
 .sx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:10px}.sx-grid3{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:10px 12px;margin-bottom:10px}
