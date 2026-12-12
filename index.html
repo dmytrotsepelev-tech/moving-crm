@@ -209,6 +209,36 @@ canvas#sig{background:#fff;border:1px solid var(--line);border-radius:6px;width:
 .doc table{margin:8px 0} .doc .need{display:flex;gap:8px;align-items:flex-start;background:var(--accent-soft);border-radius:6px;padding:8px 10px;margin:8px 0}
 .setm{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:900px){.two,.side,.setm{grid-template-columns:1fr}.grid .w2{grid-column:auto}#view{padding:12px}#brand{display:none}}
+/* phone layout (staff screens): section icons become a bar along the bottom, the search gets its own line, tables scroll sideways, bigger tap targets */
+@media (max-width:700px){
+#app{flex-direction:column}
+#main{order:1;min-height:0;flex:1}
+#rail{order:2;width:100%;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:0 0 env(safe-area-inset-bottom);flex:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#rail::-webkit-scrollbar{display:none}
+#rail a{min-width:66px;flex:none;padding:7px 2px 6px;border-left:0;border-top:3px solid transparent;font-size:10px}
+#rail a.on{border-left-color:transparent;border-top-color:var(--rail-on)}
+#app #rail .fold{display:flex;flex:none}#app #rail .fold.open .sub{display:flex}#app #rail .sub a{min-width:58px}
+#top{flex-wrap:wrap;gap:6px 8px;padding:6px 10px;min-height:0}
+#top .search{order:9;flex:1 1 100%;max-width:none}
+#mode{display:none}
+#view{padding:10px 10px 28px;-webkit-overflow-scrolling:touch}
+h1{font-size:20px}
+input,select,textarea{font-size:16px}
+.btn{min-height:38px}.btn.sm{min-height:32px;padding:4px 10px}
+.cols{grid-template-columns:minmax(0,1fr)}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filters>*{max-width:none;flex:1 1 140px}
+.subtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.subtabs button{white-space:nowrap;padding:9px 11px}
+.card{padding:12px;overflow-x:auto}
+.doc{padding:14px}
+.kv{grid-template-columns:100px minmax(0,1fr)}
+.actgrid{grid-template-columns:1fr}
+.grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.ohead{gap:8px}
+.pager{justify-content:space-between}
+#modal{padding:0;align-items:stretch}#modal .mbox,#modal .mbox.wide{width:100%;min-height:100%;border-radius:0;padding:14px}
+th,td{padding:8px 9px}
+}
 @media print{body{background:#fff;color:#000}#rail,#top,.noprint{display:none!important}#view{overflow:visible;padding:0}.doc,.card{box-shadow:none;border-color:#bbb}}
 @media (prefers-reduced-motion:reduce){#busy.on{animation:none}}
 .chip.warn{background:rgba(199,119,0,.13);color:var(--warn)}
@@ -662,14 +692,30 @@ async function authFetch(grant,body){
   const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");
   SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email}; saveSess();
 }
-async function restCall(fn,body,auth){
-  if(auth&&SESS&&SESS.expires_at-Date.now()<60000){ try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){ signOut(); throw new Error("Please sign in again.") } }
+/* Several CRM tabs share one sign-in (localStorage crm_sess). A refresh token may be used only once: Supabase revokes the
+   whole sign-in when an old one is used again, and that signed everyone out. So each tab takes the newest sign-in another
+   tab saved, and refreshes inside a lock shared by all tabs. */
+function storedSess(){try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(_){return null}}
+function adoptStored(){const s=storedSess();if(s&&s.access_token&&(!SESS||s.refresh_token!==SESS.refresh_token)&&s.expires_at-Date.now()>60000){SESS=s;return true}return false}
+async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.now()>=60000||adoptStored())return;
+    try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){if(adoptStored())return;signOut();throw new Error("Please sign in again.")}};
+  return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
+window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
+async function restCall(fn,body,auth,again){
+  if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
   const h={apikey:CFG.key,"Content-Type":"application/json"}; if(auth&&SESS) h.Authorization="Bearer "+SESS.access_token;
-  const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>null);
-  if(r.status===401&&auth){signOut();throw new Error("Please sign in again.")}
-  if(!r.ok) throw new Error((j&&(j.message||j.error))||("Request failed ("+r.status+")"));
-  return j;
+  /* a statement the database cancelled for taking too long changed nothing (it is rolled back), so it is tried once more before the error shows */
+  const TO=/statement timeout|canceling statement|57014/i;
+  for(let tries=0;;tries++){
+    const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>null);
+    if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
+    if(r.ok) return j;
+    const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
+    const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
+    if(slow&&tries<1){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
+    throw new Error(slow?"The database is busy and took too long to answer. Please try again in a moment.":msg);
+  }
 }
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
 let busy=0;
@@ -688,7 +734,14 @@ function closeModal(){const m=$("#modal");if(m){m.classList.remove("open");m.inn
 const fld=(label,id,v,type="text",cls="",extra="")=>`<label class="${cls}">${label}<input id="${id}" type="${type}"${type==="number"?' step="any"':""} value="${esc(v??"")}" ${extra}></label>`;
 const opts=(list,v,blank=true)=>(blank?'<option value=""></option>':"")+[...new Set([...(list||[]),v].filter(x=>x!=null&&x!==""))].map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
 const sel=(label,id,v,list,cls="",extra="")=>`<label class="${cls}">${label}<select id="${id}" ${extra}>${opts(list,v)}</select></label>`;
-async function reboot(force){if(!force&&BOOT&&Date.now()-BOOT_AT<8000)return;BOOT=await api("boot");BOOT_AT=Date.now();applySettings(BOOT.settings)}
+/* boot data (settings, users, counts) is reused while it is fresh; between 8 s and 5 min old the page shows at once and boot refreshes in the background. reboot(true) or BOOT_AT=0 still waits for a fresh copy. */
+let BOOT_P=null;
+function bootFetch(){const p=api("boot").then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
+async function reboot(force){const age=Date.now()-BOOT_AT;
+  if(!force&&BOOT&&BOOT_AT&&age<8000)return;
+  if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
+  if(!force&&BOOT_P){await BOOT_P;return}
+  await bootFetch()}
 const repNames=()=>[...new Set([...(BOOT.users||[]).filter(u=>u.active).map(u=>u.name),...(BOOT.reps||[])])];
 
 /* ============ inventory catalog (item = cubic feet; * marks a common item). Copied from the Smart Moving item list. ============ */
@@ -732,7 +785,8 @@ function calcEstimate(est,opp,S){
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
   const tot=invTotals(est), vol=tot.vol, weight=Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
   const method=est.method||"guaranteed"; let bill=vol, rate=0;
-  const flights=num(so.flights)+num(sd.flights), elev=(so.elevator?1:0)+(sd.elevator?1:0), walks=num(so.walk)+num(sd.walk);
+  const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
+  const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
   if(method==="guaranteed"){
     const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0;
     if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||srcRate||T.rate_small;
@@ -1288,6 +1342,7 @@ Object.assign(ACT,{
  preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
    renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
+   <h3 style="margin:14px 0 6px">Electronic signature record</h3><div class="doc" style="font-size:13px;line-height:1.7">Signer: <b>${esc(d.signed_name||"")}</b><br>Date and time: ${fts(d.signed_at)}<br>How: ${esc(d.via||"online")}, drawn signature, typed name and agreement box${String(d.consent)==="true"?", agreed to electronic records and signatures":""}<br>IP address: ${esc(d.ip||"not recorded (signed before Dec 12, 2026)")}<br>Device: ${esc(d.ua||"not recorded")}<br>Document fingerprint (SHA-256): <span style="word-break:break-all">${esc(d.sha256||"not recorded (signed before Dec 12, 2026)")}</span></div>
    <h3 style="margin:14px 0 6px">What was on the page when it was signed</h3><div class="doc" style="white-space:pre-wrap;max-height:50vh;overflow:auto;font-size:13px">${esc(d.rendered||"(no text copy stored)")}</div><div style="text-align:right"><button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(e){fail(e)}},
  unsign:async()=>{try{setBundle(await api("unsign",{id:P.opp.id}));renderOpp();toast("Signature cleared")}catch(e){fail(e)}},
  docsign:async el=>{try{await saveEstimate(true);const jd=jobDocs().find(x=>x.id===el.dataset.doc),d=await api("portal_preview",{id:P.opp.id});
@@ -1662,14 +1717,18 @@ async function seedSettings(){
     if(ch){await api("setting_save",{key:"seed",value:seed});await reboot(true);if(location.hash.slice(1)==="settings"||ST.oppId)route()}}catch(_){}
 }
 async function enter(){
-  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
-    if(MODE==="rest"){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
+  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
+    const busy=/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
+    if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   shell();route();seedSettings();
 }
 (async function start(){
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
-  if(tok&&/^[0-9a-f-]{36}$/i.test(tok))return portalPage(tok);
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&/[?&]old=1/.test(location.search))return portalPage(tok); /* ?old=1 opens the previous page */
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)){ /* customer estimate page, drawn by portal.js (phone layout); data is fetched right away */
+    window.__estPortal=tok;window.__estGet=restCall("crm_portal",{token:tok,action:"get",p:{}},false);window.__estType=restCall("crm_portal_type",{token:tok},false).catch(()=>({}));
+    if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
   let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
@@ -1685,38 +1744,44 @@ async function enter(){
 })();
 
 </script>
-<script src="sales.js?v=14"></script>
+<!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
+<script src="portal.js?v=8" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=17"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=14"></script>
+<script src="smset.js?v=15"></script>
 <script src="calendars.js?v=2"></script>
 <script src="service.js?v=8"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=1"></script>
 <script src="storage.js?v=4"></script>
-<script src="insights.js?v=6"></script>
+<script src="insights.js?v=7"></script>
 <script src="crewapp.js?v=1"></script>
 <script src="extras.js?v=7"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=4"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=6"></script>
+<script src="estimate.js?v=8"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=2"></script>
+<script src="smx.js?v=3"></script>
 <script src="invoice.js?v=1"></script>
 <script src="profit.js?v=1"></script>
-<script src="smdoc.js?v=3"></script>
+<script src="pnljob.js?v=1"></script>
+<script src="smdoc.js?v=4"></script>
 <script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=4"></script>
+<script src="dispatch.js?v=5"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=2"></script>
+<script src="salestab.js?v=4"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
-<script src="jobtabs.js?v=1"></script>
+<script src="jobtabs.js?v=2"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=1"></script>
+<script src="leads.js?v=2"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
+<script src="tpltest.js?v=1"></script>
 <script src="home.js?v=1"></script>
+<script src="marketing.js?v=1"></script>
+<script src="docpanel.js?v=1"></script>
 </body>
 </html>

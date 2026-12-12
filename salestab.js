@@ -36,6 +36,22 @@ const css=document.createElement("style");css.textContent=`
 .st-menu{position:absolute;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:170px;padding:4px 0;right:0;top:calc(100% + 4px)}
 .st-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 14px;cursor:pointer;color:var(--text);font-size:14px}.st-menu button:hover{background:var(--panel2)}
 .st-menu button.bad{color:var(--bad)}
+.sh-band{background:var(--panel);border-bottom:1px solid var(--line);margin:-4px 0 14px;border-radius:8px 8px 0 0}
+.sh-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:14px 18px 8px;flex-wrap:wrap}
+.sh-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-name>a{font-size:30px;line-height:1.15;color:#306eba;text-decoration:none;font-weight:400}
+.sh-ed{background:none;border:0;cursor:pointer;color:#306eba;padding:2px}.sh-ed svg,.sh-ed .ic{width:15px;height:15px}
+.sh-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text)}.sh-dot{width:9px;height:9px;border-radius:50%;background:#21b573;display:inline-block}.sh-dot.bad{background:#e5484d}.sh-dot.gray{background:#9aa1ab}
+.sh-ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13.5px}.sh-ct b{font-weight:700}
+.sh-ppl{background:none;border:0;cursor:pointer;color:#306eba;padding:0;display:inline-flex}.sh-ppl svg,.sh-ppl .ic{width:16px;height:16px}
+.sh-lnk{color:#306eba;text-decoration:none}.sh-lnk:hover{text-decoration:underline}
+.st-menu a.st-mi{display:block;padding:8px 14px;color:var(--text);text-decoration:none;font-size:14px}.st-menu a.st-mi:hover{background:var(--panel2)}
+.st-menu .ic,.st-menu svg{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
+.sh-nf{display:flex;gap:12px;align-items:flex-start;min-width:200px}.sh-nfi{color:#306eba;margin-top:12px}.sh-nfi svg,.sh-nfi .ic{width:20px;height:20px}
+.sh-nfl{font-size:12px;color:var(--muted)}.sh-nfw{color:#306eba;text-decoration:none;font-size:14px}.sh-nfw b{font-weight:700}.sh-nfp{font-size:13.5px;margin-top:2px}
+.sh-tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);overflow-x:auto}
+.sh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 9px 7px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
+.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
+@media(max-width:700px){.sh-name>a{font-size:24px}.sh-top{padding:10px 12px 6px}.sh-nf{min-width:0}}
 .btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
 .st-tabs{display:flex;border-bottom:1px solid var(--line)}.st-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 8px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center}
@@ -98,8 +114,8 @@ const css=document.createElement("style");css.textContent=`
 /* ---------- data ---------- */
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
-  try{const [sm,tb,xd]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null),sapi2("opp_extra",{id}).catch(()=>null)]);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||{};if(ST.otab==="sales"&&$("#st-root"))draw()}}
+  try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
@@ -147,6 +163,7 @@ function evHtml(it){
       extra=(a.bnc?`<div class="st-bad">Bounced at ${D(a.bnc)}</div>`:a.opn?`<div class="st-ok">Opened at ${D(a.opn)}</div>`:a.dlv?`<div class="st-ok">Delivered at ${D(a.dlv)}</div>`:"")+(a.sub?`<div class="st-subj">${esc2(a.sub)}</div>`:"");
       body=a.body||(a.html?a.html.replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim():"");
       if(a.files)extra+=`<div class="st-sub">${a.files.map(esc2).join(", ")}</div>`;menu=[pinOpt,["reply","Reply"]];
+      if(a.info){title='Email <span class="chip gray" style="font-size:11px;padding:1px 7px;margin-left:6px" title="This email came straight to info@elitefurnituremoving.com and is not in Smart Moving">Sent straight to info@ · not in SM</span>';sub=`${esc2(a.fn||a.f||cust)} (${esc2(a.f||"")}) emailed info@elitefurnituremoving.com`}
     }else if(it.k==="note"){av="note";title="Note";sub=`${esc2(a.by||uname(a.byid)||"System User")} updated a note.`;body=a.body;menu=[pinOpt];}
     else{title=esc2(words(it.k));body=a.body}
   }else if(it.src==="crm"){const c=it.c;av={note:"note",call:"call",text:"text",email:"email"}[it.k];
@@ -235,7 +252,7 @@ function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
 function detailsCard(){const c=CALC||{},o=P.opp;
   return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
-function mailCard(){const xd=S.xd,o=P.opp,m=xd&&xd.mailchimp;
+function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
@@ -244,7 +261,7 @@ function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
 
 /* ---------- the tab ---------- */
 function draw(){
-  const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
+  headRefresh();const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
   const all=items(),fus=followups();
   const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text"));
   let tl="";
@@ -276,6 +293,44 @@ window.smSalesTab=tab;
 window.tabSales=tab;
 const _render=window.renderOpp;
 window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="sales")tab()};
+
+/* ---------- job header like Smart Moving (name, status, phone, email, next follow-up, tabs) ---------- */
+const HTABS=[["sales","Sales"],["estimate","Estimate"],["storage","Storage"],["files","Files & Photos"],["accounting","Accounting"],["profit","Profitability"],["claims","Claims"]];
+const HSTAT={lead:["Lead","ok"],opportunity:["Opportunity","ok"],booked:["Scheduled","ok"],completed:["Completed","ok"],closed:["Closed","gray"],lost:["Lost","bad"],cancelled:["Cancelled","bad"],bad_lead:["Bad Lead","bad"]};
+const DT=t=>{if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleDateString("en-US",{timeZone:TZ,month:"2-digit",day:"2-digit",year:"numeric"})+" at "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
+function nextFollow(){
+  const o=P.opp;
+  if(S.id===o.id&&(S.sm||S.tab)){const f=followups().find(x=>!x.done);if(f)return {type:f.type,due:f.due,hasTime:f.hasTime,who:f.who};if(S.tab&&S.tab.tasks)return null}
+  const t=(P.activities||[]).filter(a=>a.kind==="task"&&!a.done&&!a.deleted).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)))[0];
+  if(t)return {type:words(t.task_type||"Call"),due:t.due_at,hasTime:/T\d/.test(String(t.due_at||"")),who:t.assigned_to||o.sales_rep};
+  return o.follow_up_at?{type:"Call",due:o.follow_up_at,hasTime:true,who:o.sales_rep}:null;
+}
+function nfHtml(){const n=nextFollow();if(!n)return `<div id="st-nf" class="sh-nf"></div>`;
+  const icn={Call:"phone",Email:"mail",Text:"sms"}[n.type]||"clock";
+  const when=n.hasTime?DT(n.due):(sdate?sdate(n.due):String(n.due).slice(0,10));
+  return `<div id="st-nf" class="sh-nf"><span class="sh-nfi">${ic(icn)}</span><div><div class="sh-nfl">Next Follow-up</div><a href="#" class="sh-nfw" data-act="otab" data-t="sales"><b>${esc2(n.type)}</b> ${esc2(when)}</a><div class="sh-nfp">${esc2(n.who||"")}</div></div></div>`}
+function phoneMenu(o){const open=S.menu==="hphone",r=(()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}})();
+  return `<span class="st-dd"><a href="#" class="sh-lnk" data-act="stmenu" data-id="hphone">${esc2(ph(o.phone))}</a>${open?`<div class="st-menu" style="left:0;right:auto;min-width:250px">
+   <button data-act="sxcall">${ic("phone")} Call ${esc2(ph(o.phone))}</button>
+   <button data-act="sxcallpick">${ic("gear")} ${r?"Rings first: "+esc2(r.label):"Choose which of my phones rings"}</button>
+   <a class="st-mi" href="tel:${esc2(String(o.phone).replace(/[^\d+]/g,""))}">${ic("phone")} Dial on this device</a>
+   <button data-act="sttext">${ic("sms")} Text from the Sales tab</button></div>`:""}</span>`}
+window.oppHead=function(){
+  const o=P.opp,ex=o.extra||{},stt=HSTAT[o.status]||[words(o.status),"ok"];
+  if(ST.otab!=="profile"&&!HTABS.some(t=>t[0]===ST.otab))ST.otab="sales";
+  const ph2=ex.phone2||ex.alt_phone;
+  const lockAcc=!["booked","completed","closed"].includes(o.status);
+  return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
+    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(stt[0])}</span></div>
+    <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
+     ${o.phone?`<b>Phone</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Phone</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
+     ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
+   </div>${nfHtml()}</div>
+   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+};
+ACT.sttext=()=>{S.menu=null;ST.otab="sales";S.comp="text";renderOpp()};
+ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};
+function headRefresh(){if(!P||!P.opp)return;const n=$("#st-nf");if(n)n.outerHTML=nfHtml();const c=$("#sh-ct"),o=P.opp;if(c){const m=c.querySelector(".st-dd");if(m&&o.phone)m.outerHTML=phoneMenu(o)}}
 
 /* ---------- follow-up drawer ---------- */
 function drawer(f){

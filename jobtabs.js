@@ -257,11 +257,13 @@ const REC_M=["ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["ByCWT","By
 const setOf=k=>(J.d&&J.d.settings&&J.d.settings[k])||[];
 function whDefaults(){const w=setOf("warehouses");return (Array.isArray(w)&&(w.find(x=>x.isDefault)||w[0]))||{}}
 function volWeight(){const c=typeof CALC!=="undefined"&&CALC||{},o=P.opp,lbpc=(SET&&SET.tariff&&SET.tariff.lb_per_cuft)||7;
-  const vol=Math.round(n_(c.vol)||n_(o.volume)),wt=Math.round(n_(c.weight)||vol*lbpc);return {vol,wt}}
+  const ms=(setOf("move_sizes")||[]).find(m=>String(m.name||"").trim().toLowerCase()===String(o.move_size||"").trim().toLowerCase());
+  const vol=Math.round(n_(c.vol)||n_(o.volume)||(ms?n_(ms.volume):0)),wt=Math.round(n_(c.weight)||vol*lbpc);return {vol,wt}}
 function storeState(){
   const ex=extra(),sv0=ex.storage_estimate,sm=J.d&&J.d.storage,vw=volWeight();
   if(sv0)return {...sv0};
-  const s=sm||{};const wl=setOf("warehouse_list");
+  const smSaved=sm&&!sm.unsaved?sm:null,s=smSaved||{};const wl=setOf("warehouse_list");
+  if(sm&&sm.unsaved&&n_(sm.volume)>0){vw.vol=Math.round(n_(sm.volume));vw.wt=Math.round(n_(sm.weight)||vw.vol*7)}
   return {warehouseId:s.warehouseId||(wl[0]&&wl[0].id)||"",moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
     storageType:s.storageType||"SIT",volume:s.volume??vw.vol,weight:s.weight??vw.wt,
     storageRecurringMethod:s.storageRecurringMethod||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??0,recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??0,
@@ -269,7 +271,7 @@ function storeState(){
     warehouseHandlingMethod:s.warehouseHandlingMethod||"ByCWT",warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??0,warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
     warehouseHandlingHourlyRate:s.warehouseHandlingHourlyRate??"",warehouseHandlingNumberOfCrew:s.warehouseHandlingNumberOfCrew??"",warehouseHandlingMinutes:s.warehouseHandlingMinutes??"",warehouseHandlingCubicFootRate:s.warehouseHandlingCubicFootRate??"",
     storageValuationMethod:s.storageValuationMethod||"ByFlatRate",valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
-    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!sm}}
+    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved}}
 let SS=null,SSopp=null,saveT=null;
 function stTotals(s){const cwt=n_(s.weight)/100,vol=n_(s.volume);let rec=0,wh=0,val=0;
   switch(s.storageRecurringMethod){
@@ -378,11 +380,12 @@ async function loadClaims(force){const o=P.opp;if(!force&&J.claims&&J.claims.opp
   try{const r=await restCall("crm_claims_api",{action:"list",p:{}},true);J.users=r.users||[];
     J.claims={opp:o.id,rows:(r.rows||[]).filter(c=>c.opp_id===o.id||String(c.job_no||"")===String(o.quote_number))}}catch(e){console.warn(e);J.claims={opp:o.id,rows:[],err:String(e.message||e)}}
   if(ST.otab==="claims"&&P.opp.id===o.id)draw()}
+function dOpen(rec,closed,fb){if(!rec)return fb;const t=(closed?new Date(closed):new Date())-new Date(rec);return isNaN(t)?fb:Math.max(0,Math.floor(t/864e5))}
 function claimRows(){const crm=(J.claims&&J.claims.rows)||[],sm=(J.d&&J.d.claims)||[],out=[],seen=new Set();
   crm.forEach(c=>{const m=sm.find(x=>x.claimNumber===c.claim_no);seen.add(c.claim_no);const r=m&&m.row||{};
     out.push({id:c.id,src:"crm",no:c.claim_no,life:c.lifecycle||"New",status:c.status==="New"&&m?m.statusName:c.status,assigned:c.assigned_to||(m&&m.assignedToDisplayName)||"",received:c.opened_at||(m&&m.claimReceivedDate),
-      days:c.days_open??(m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??r.claimAmount,settle:c.amount_paid??c.amount_offered??r.settlementAmount})});
-  sm.forEach(m=>{if(seen.has(m.claimNumber))return;const r=m.row||{};out.push({id:m.id,src:"sm",no:m.claimNumber,life:m.lifeCycle||"New",status:m.statusName,assigned:m.assignedToDisplayName||"",received:m.claimReceivedDate,days:m.daysOpen,ack:!!m.acknowledgedAtUtc,amount:r.claimAmount,settle:r.settlementAmount})});
+      days:c.days_open??dOpen(c.opened_at||(m&&m.claimReceivedDate),c.closed_at||(m&&m.closedAtUtc),m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??r.claimAmount,settle:c.amount_paid??c.amount_offered??r.settlementAmount})});
+  sm.forEach(m=>{if(seen.has(m.claimNumber))return;const r=m.row||{};out.push({id:m.id,src:"sm",no:m.claimNumber,life:m.lifeCycle||"New",status:m.statusName,assigned:m.assignedToDisplayName||"",received:m.claimReceivedDate,days:dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen),ack:!!m.acknowledgedAtUtc,amount:r.claimAmount,settle:r.settlementAmount})});
   return out}
 function drawClaims(b){
   const o=P.opp;loadClaims();const all=claimRows(),loading=!J.claims||J.claims.opp!==o.id;
@@ -408,7 +411,7 @@ H.clopen=el=>{if(el.dataset.src==="crm"){ACT.clopen&&ACT.clopen({dataset:{id:el.
 function smClaimView(id){const m=((J.d&&J.d.claims)||[]).find(x=>x.id===id);if(!m)return;const r=m.row||{};
   const f=(l,v)=>`<div class="jt-f"><span>${l}</span><div class="ro">${e_(v==null||v===""?"–":v)}</div></div>`;
   side("Claim "+m.claimNumber,f("Complaint Type",m.complaintTypeName)+f("Status",m.statusName)+f("Lifecycle",m.lifeCycle)+f("Claim Received Date",mdy(m.claimReceivedDate))+f("Agency",m.agency)+f("Assigned To",m.assignedToDisplayName)
-    +f("Acknowledged",m.acknowledgedAtUtc?mdy(m.acknowledgedAtUtc):"No")+f("Days Open",m.daysOpen)+f("Claim Amount",r.claimAmount!=null?m2(r.claimAmount):"")+f("Settlement Amount",r.settlementAmount!=null?m2(r.settlementAmount):"")+f("Valuation",m.valuationType)+f("Deductible",m.deductible!=null?m2(m.deductible):"")
+    +f("Acknowledged",m.acknowledgedAtUtc?mdy(m.acknowledgedAtUtc):"No")+f("Days Open",dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen))+f("Claim Amount",r.claimAmount!=null?m2(r.claimAmount):"")+f("Settlement Amount",r.settlementAmount!=null?m2(r.settlementAmount):"")+f("Valuation",m.valuationType)+f("Deductible",m.deductible!=null?m2(m.deductible):"")
     +'<p class="jt-note">Copied from Smart Moving (read only).</p>',`<button class="jt-btn o" data-jt="sideclose">Close</button>`)}
 H.clmenu=el=>{const id=el.dataset.id;if(el.dataset.src!=="crm"){openMenu(el,[{label:"View details",icon:"doc",go:()=>smClaimView(id)}]);return}
   const r=claimRows().find(x=>x.id===id);const items=[{label:"Open claim",icon:"ext",go:()=>ACT.clopen&&ACT.clopen({dataset:{id}})}];

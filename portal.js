@@ -1,0 +1,357 @@
+/* Customer estimate page (?e=<portal token>), phone first.
+   Smart Moving's Online Estimate layout: price and key terms first, then what's included, charges, valuation,
+   inventory, the full terms, and signing. The header/footer notes come from Settings > Customer Portal >
+   Online Estimates (RPC crm_portal_type: CRM edits first, else the Smart Moving copy).
+   Signing, deposit and document links work exactly like the old page (same RPC crm_portal, same payload).
+   The office "What the customer sees" / sign-in-person pop-ups keep the old renderer (opt.inPerson). */
+(function(){
+"use strict";
+const OLD=renderPortal;
+const CSS=`
+.cp{--g:#15803d;--g2:#0f5f2e;--gs:#e8f5ed;--ink:#15201a;--mut:#5d6a63;--ln:#e2e8e4;--bg:#f3f6f4;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
+.cp *{box-sizing:border-box}
+.cp-bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:10px;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top))}
+.cp-bar img{height:38px;width:auto;display:block}
+.cp-bar .cp-co{font-weight:700;font-size:14px;line-height:1.2;flex:1;min-width:0}
+.cp-bar .cp-co small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.cp-call{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--g);color:var(--g);border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;background:#fff}
+.cp-wrap{max-width:760px;margin:0 auto;padding:12px 12px 120px}
+.cp-card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px;margin:0 0 12px;box-shadow:0 1px 2px rgba(16,40,24,.04)}
+.cp-card h2{font-size:17px;margin:0 0 10px;line-height:1.3}
+.cp-card h3{font-size:15px;margin:14px 0 6px}
+.cp-hero{background:linear-gradient(160deg,#16823f 0%,#0f5f2e 100%);color:#fff;border:0;padding:18px 16px 16px}
+.cp-hi{font-size:14px;opacity:.9}
+.cp-lbl{font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.85;margin-top:8px}
+.cp-price{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-.01em;margin:2px 0 2px}
+.cp-sub{font-size:13px;opacity:.9}
+.cp-pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:rgba(255,255,255,.18);color:#fff;vertical-align:middle;margin-left:6px}
+.cp-pill.ok{background:#fff;color:var(--g2)}
+.cp-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px;background:rgba(255,255,255,.1);border-radius:12px;padding:12px}
+.cp-facts div small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.cp-facts div b{font-size:15px;font-weight:700}
+.cp-route{grid-column:1/-1;display:grid;grid-template-columns:14px 1fr;gap:2px 8px;font-size:14px}
+.cp-route i{width:10px;height:10px;border-radius:50%;border:2px solid #fff;margin-top:5px}
+.cp-route i.e{background:#fff}
+.cp-route span{opacity:.95}
+.cp-dep{margin-top:10px;font-size:13px;opacity:.95}
+.cp-act{display:flex;gap:8px;margin-top:14px}
+.cp-btn{appearance:none;border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;min-height:48px}
+.cp-btn.pri{background:var(--g);color:#fff}
+.cp-btn.pri:disabled{opacity:.6}
+.cp-hero .cp-btn.pri{background:#fff;color:var(--g2);flex:1}
+.cp-btn.ghost{background:transparent;color:var(--g);border:1px solid var(--ln)}
+.cp-hero .cp-btn.ghost{color:#fff;border-color:rgba(255,255,255,.5)}
+.cp-btn.full{width:100%}
+.cp-steps{display:flex;gap:6px;margin:0 0 12px;font-size:12px;color:var(--mut)}
+.cp-steps span{flex:1;text-align:center;padding:7px 4px;border-radius:10px;background:#fff;border:1px solid var(--ln);font-weight:600}
+.cp-steps span.on{background:var(--gs);border-color:#b9dfc8;color:var(--g2)}
+.cp-steps span.done{background:var(--g);border-color:var(--g);color:#fff}
+.cp-notes{font-size:14px;color:#26332b}
+.cp-notes ul{padding-left:20px;margin:6px 0}.cp-notes li{margin:3px 0}
+.cp-notes p{margin:6px 0}
+.cp-notes h1,.cp-notes h2,.cp-notes h3,.cp-notes h4{font-size:15px;margin:12px 0 6px}
+.cp-notes>:is(h1,h2,h3,h4):first-child{font-size:17px;margin-top:0}
+.cp-notes img{max-width:100%;height:auto}
+.cp-clamp{position:relative;max-height:300px;overflow:hidden}
+.cp-clamp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+.cp-more{background:none;border:0;color:var(--g);font-weight:700;font-size:14px;padding:8px 0 0;cursor:pointer;font-family:inherit}
+.cp-ch{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}
+.cp-ch:first-child{border-top:0;padding-top:0}
+.cp-ch div{min-width:0}.cp-ch small{display:block;color:var(--mut);font-size:13px}
+.cp-ch b{white-space:nowrap}
+.cp-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-size:17px;font-weight:800}
+.cp-sm{font-size:13px;color:var(--mut)}
+.cp details.cp-sec{background:#fff;border:1px solid var(--ln);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.cp details.cp-sec>summary{list-style:none;cursor:pointer;padding:15px 16px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.cp details.cp-sec>summary::-webkit-details-marker{display:none}
+.cp details.cp-sec>summary:after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:auto;flex:0 0 auto;transition:transform .15s}
+.cp details.cp-sec[open]>summary:after{transform:rotate(-135deg)}
+.cp details.cp-sec>summary small{font-weight:500;color:var(--mut);font-size:13px}
+.cp details.cp-sec>.cp-in{padding:0 16px 16px}
+.cp-need{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fff4e0;color:#8a5300;white-space:nowrap}
+.cp-need.ok{background:var(--gs);color:var(--g2)}
+.cp-inv-room{font-weight:700;margin:12px 0 4px;font-size:14px}
+.cp-inv-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:14px}
+.cp .doc{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.cp .doc h2,.cp-docbody h2{font-size:15px;margin:16px 0 6px}
+.cp-docbody p{margin:6px 0;font-size:14px}
+.cp-docbody ul{padding-left:20px;font-size:14px}
+.cp label.chk.need{flex-direction:row;color:var(--ink);font-weight:400}
+.cp .chk.need span{flex:1}
+.cp .chk.need{display:flex;gap:10px;align-items:flex-start;background:#fff8e8;border:1px solid #f1d9a8;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;cursor:pointer}
+.cp .chk.need.opt{background:#f6f8f7;border-color:var(--ln)}
+.cp .chk.need input[type=checkbox],.cp .chk.need input[type=radio]{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--g)}
+.cp .chk.need input.initbox{width:90px!important;flex:0 0 90px;font-size:16px;padding:8px;border:1px solid #c9d3cd;border-radius:8px;text-transform:uppercase}
+.cp .chk.need.cp-miss{border-color:#d33;box-shadow:0 0 0 3px rgba(221,51,51,.15)}
+.cp label.cp-lab{display:block;color:var(--ink);font-weight:600;font-size:14px;margin:14px 0 6px}
+.cp input.cp-inp{width:100%;font-size:17px;padding:12px;border:1px solid #c9d3cd;border-radius:10px;font-family:inherit;background:#fff;color:var(--ink)}
+.cp-pad{position:relative;border:2px dashed #b9c6bf;border-radius:12px;background:#fff;overflow:hidden}
+.cp-pad canvas{display:block;width:100%;height:170px;touch-action:none;cursor:crosshair}
+.cp-pad .cp-x{position:absolute;left:14px;right:14px;bottom:38px;border-bottom:1px solid #c9d3cd;pointer-events:none}
+.cp-pad .cp-hint{position:absolute;left:0;right:0;top:44%;text-align:center;color:#9aa8a0;font-size:15px;pointer-events:none}
+.cp-pad.inked .cp-hint{display:none}
+.cp-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.cp-link{background:none;border:0;color:var(--g);font-weight:600;font-size:14px;cursor:pointer;padding:6px 0;font-family:inherit}
+.cp-err{background:#fdecec;border:1px solid #f3c1c1;color:#8c1d1d;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.cp-hub{padding-bottom:6px}.cp-hub h2{margin:4px 0 2px}.cp-hub .cp-cd{font-size:13px;color:var(--mut);margin:0 0 6px}
+.cp-row2{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--ln);color:inherit;text-decoration:none;min-height:48px}
+.cp-row2:first-of-type{border-top:0}.cp-row2 .ic{width:34px;height:34px;border-radius:10px;background:var(--gs);color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.cp-row2 .tx{flex:1;min-width:0}.cp-row2 .tx b{display:block;font-size:15px}.cp-row2 .tx small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.cp-row2 .go{color:var(--mut);font-size:20px;flex:none}.cp-row2 .st{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#f1f4f2;color:#46544b;flex:none}.cp-row2 .st.ok{background:var(--gs);color:var(--g)}.cp-row2 .st.due{background:#fff3df;color:#8a5a00}
+.cp-ok{background:var(--gs);border:1px solid #b9dfc8;color:#0f4a25;border-radius:12px;padding:14px;margin:0 0 12px}
+.cp-prog{font-size:13px;color:var(--mut);margin:0 0 8px}
+.cp label.cp-agree{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer;color:var(--ink);font-weight:400}
+.cp label.cp-agree span{flex:1}
+.cp-agree input{width:22px;height:22px;flex:0 0 22px;margin:1px 0 0;accent-color:var(--g)}
+.cp-rep{display:flex;align-items:center;gap:12px}
+.cp-av{width:44px;height:44px;border-radius:50%;background:var(--gs);color:var(--g2);display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 44px}
+.cp-rep .cp-btn{padding:10px 14px;min-height:40px;font-size:14px}
+.cp-foot{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 0;line-height:1.7}
+.cp-foot a{color:var(--g)}
+.cp-sticky{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -4px 16px rgba(0,0,0,.06);padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;transition:transform .2s}
+.cp-sticky.hide{transform:translateY(120%)}
+.cp-sticky div{flex:1;min-width:0;line-height:1.2}.cp-sticky small{display:block;color:var(--mut);font-size:12px}.cp-sticky b{font-size:20px}
+.cp-sticky .cp-btn{padding:12px 20px}
+.cp-skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#e8eeea,#f5f8f6,#e8eeea);background-size:200% 100%;animation:cpsk 1.2s infinite;margin:10px 0}
+html.cp-txt .noprint{display:none!important}
+@keyframes cpsk{to{background-position:-200% 0}}
+@media(min-width:700px){.cp-wrap{padding-top:20px}.cp-price{font-size:46px}.cp-facts{grid-template-columns:repeat(4,1fr)}.cp-sticky{display:none}}
+@media print{.cp-bar,.cp-sticky,.cp-act,.cp-more,.cp-steps,.noprint{display:none!important}.cp-clamp{max-height:none}.cp-clamp:after{display:none}.cp-hero{background:#fff!important;color:#000!important;border:1px solid #999}.cp-facts{background:#fff}.cp-route i{border-color:#000}.cp-card,.cp details.cp-sec{break-inside:auto;box-shadow:none}.cp-wrap{padding:0}}
+`;
+function css(){if(document.getElementById("cp-css"))return;const s=document.createElement("style");s.id="cp-css";s.textContent=CSS;document.head.appendChild(s);document.documentElement.classList.add("cp-on");
+ let m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");
+ let t=document.querySelector('meta[name=theme-color]');if(!t){t=document.createElement("meta");t.name="theme-color";document.head.appendChild(t)}t.content="#ffffff";
+ document.documentElement.setAttribute("data-ui","light")}
+
+/* Settings notes are rich text from Smart Moving's editor: keep structure, drop styles and anything active */
+const OKT=new Set(["P","DIV","BR","UL","OL","LI","STRONG","B","EM","I","U","H1","H2","H3","H4","A","IMG","TABLE","TBODY","THEAD","TR","TD","TH","HR","SPAN","FONT","SMALL"]);
+function clean(html){
+ if(!html||!String(html).trim())return "";
+ let doc;try{doc=new DOMParser().parseFromString("<div>"+html+"</div>","text/html")}catch(_){return esc(String(html).replace(/<[^>]+>/g," "))}
+ const walk=n=>{[...n.childNodes].forEach(c=>{
+  if(c.nodeType===3)return; if(c.nodeType!==1){c.remove();return}
+  if(!OKT.has(c.tagName)){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|FORM|INPUT|BUTTON|SELECT|TEXTAREA|SVG|MATH|LINK|META)$/.test(c.tagName)){c.remove();return}walk(c);c.replaceWith(...c.childNodes);return}
+  const href=c.getAttribute("href"),src=c.getAttribute("src");[...c.attributes].forEach(a=>c.removeAttribute(a.name));
+  if(c.tagName==="A"){if(href&&/^(https:|tel:|mailto:)/i.test(href)){c.setAttribute("href",href);c.setAttribute("target","_blank");c.setAttribute("rel","noopener")}}
+  if(c.tagName==="IMG"){if(src&&/^https:/i.test(src)){c.setAttribute("src",src);c.setAttribute("alt","");c.setAttribute("loading","lazy")}else{c.remove();return}}
+  if(c.tagName==="SPAN"||c.tagName==="FONT"){walk(c);c.replaceWith(...c.childNodes);return}
+  walk(c)})};
+ const root=doc.body.firstElementChild;walk(root);
+ /* drop empty paragraphs left by the editor */
+ [...root.querySelectorAll("p,div")].forEach(p=>{if(!p.textContent.replace(/ /g," ").trim()&&!p.querySelector("img"))p.remove()});
+ return root.innerHTML}
+
+const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
+const telOf=p=>String(p||"").replace(/[^0-9+]/g,"");
+const shortAddr=(d,p)=>{const a=d[p+"_address"]||"",c=d[p+"_city"]||"",z=d[p+"_zip"]||"";return [a,c&&a.indexOf(c)<0?c:"",z&&a.indexOf(z)<0?z:""].filter(Boolean).join(", ")||"To be confirmed"};
+
+function clampify(box){$$(".cp-clampme",box).forEach(el=>{if(el.scrollHeight<=380)return;el.classList.add("cp-clamp");const b=document.createElement("button");b.type="button";b.className="cp-more noprint";b.textContent="Read more";
+ b.onclick=()=>{const on=el.classList.toggle("cp-clamp");b.textContent=on?"Read more":"Show less";if(on)el.scrollIntoView({block:"nearest"})};el.after(b)})}
+
+function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.name,items:(r.items||[]).filter(i=>num(i.q)>0)})).filter(r=>r.items.length);
+ if(!rooms.length)return {n:0,html:""};let n=0;
+ const html=rooms.map(r=>`<div class="cp-inv-room">${esc(r.name)}</div>${r.items.map(i=>{n+=num(i.q);return `<div class="cp-inv-row"><span>${esc(i.n)}${i.up?' <span class="cp-sm">(stairs)</span>':""}</span><b>${esc(i.q)}</b></div>`}).join("")}`).join("");
+ return {n,html}}
+
+function render(box,d,opt,T){
+ opt=opt||{};T=T||{};
+ const S=applySettings({company:d.company,portal:d.portal,tariff:d.tariff,docs:d.docs,services:d.services,valuation:d.valuation},JSON.parse(JSON.stringify(DEF)));
+ const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=docContext(o,S,""), signed=jd?!!sg:!!d.signed_at;
+ const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
+ const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
+ const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
+ const htmlDoc=jd&&/^\s*<(h\d|p|div)\b/i.test(jd.body||"");
+ const parts=docs.map((x,i)=>htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+ const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
+ const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
+ const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
+ const booked=d.status==="booked", hideDates=T.hide_dates&&!booked&&!signed;
+ const dep=num(c.deposit)||num(d.deposit), total=d.total, fn=first(d.customer_name);
+ const reserved=!jd&&signed&&d.paid, canReserve=!jd&&signed&&d.can_reserve&&!d.paid&&((opt.reserveEmbed&&d.stripe_pk)||opt.reserve);
+ const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
+ const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
+ const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
+ const priceLabel=hourly?"Estimated total (non-binding)":"Your guaranteed price";
+
+ const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
+
+ const facts=`<div class="cp-facts">
+   ${hideDates?"":`<div><small>Move date</small><b>${esc(ctx.JobDate)}</b></div><div><small>Arrival</small><b>${esc(ctx.ArrivalWindow)}</b></div>`}
+   ${T.show_crew===false||jd?"":`<div><small>Crew</small><b>${esc(ctx.NumberOfCrew||"—")} movers · ${esc(ctx.NumberOfTrucks||"—")} truck${num(ctx.NumberOfTrucks)===1?"":"s"}</b></div>`}
+   ${jd?"":`<div><small>Volume</small><b>${esc(ctx.Volume)}</b></div>`}
+   <div class="cp-route"><i></i><span>${esc(shortAddr(d,"origin"))}</span><i class="e"></i><span>${esc(shortAddr(d,"dest"))}</span></div></div>`;
+
+ const hero=jd?`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+",":"Hello,"} please review and sign</div><div class="cp-price" style="font-size:26px;margin-top:6px">${esc(jd.title)} ${status}</div><div class="cp-sub">Estimate #${esc(d.quote_number)}</div>${facts}</div>`
+  :`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+", your":"Your"} moving estimate is ready ${status}</div>
+   <div class="cp-lbl">${priceLabel}</div><div class="cp-price">${money(total)}</div>
+   <div class="cp-sub">Estimate #${esc(d.quote_number)} · ${esc(ctx.EstimateCreatedDate)}${hourly?"":" · Binding"}</div>
+   ${facts}
+   ${!signed&&dep?`<div class="cp-dep">Reserve your date with a ${money(dep)} deposit after you sign. It goes toward your total.</div>`:""}</div>`;
+ const heroAct=signed?"":`<div class="cp-act noprint" style="margin:-4px 0 12px"><button class="cp-btn pri full" type="button" data-cp="go">Review and sign</button></div>`;
+
+ const steps=jd?"":`<div class="cp-steps noprint"><span class="${signed?"done":"on"}">1. Review</span><span class="${signed?"done":""}">2. Sign</span><span class="${reserved?"done":signed?"on":""}">3. Reserve</span></div>`;
+
+ const footN=clean(T.footer), headN=clean(T.header);
+ const terms=jd||!footN?"":`<div class="cp-card">${/^\s*<h[1-4]/i.test(footN)?"":"<h2>Important terms</h2>"}<div class="cp-notes cp-clampme">${footN}</div></div>`;
+ const incl=jd||!headN?"":`<div class="cp-card"><div class="cp-notes cp-clampme">${headN}</div></div>`;
+ const charges=jd?"":`<div class="cp-card"><h2>Charges</h2>${(c.lines||[]).map(l=>`<div class="cp-ch"><div>${esc(l.label)}${l.detail?`<small>${esc(l.detail)}</small>`:""}</div><b>${money(l.amount)}</b></div>`).join("")}
+   ${num(c.discount)?`<div class="cp-ch"><div>Discount</div><b>-${money(c.discount)}</b></div>`:""}
+   <div class="cp-tot"><span>${hourly?"Estimated total":"Total"}</span><span>${money(total)}</span></div>
+   ${dep&&!jd?`<div class="cp-sm" style="margin-top:6px">Deposit to reserve: ${money(dep)} (goes toward your total)</div>`:""}</div>`;
+ const valH=topParts.map(t=>`<div class="cp-card cp-docbody">${t.html}</div>`).join("");
+ const invC=jd||T.show_inventory===false?"":`<details class="cp-sec"><summary>Inventory <small>${inv.n?inv.n+" items · ":""}${esc(ctx.Volume)}</small></summary><div class="cp-in">${inv.html||`<p class="cp-sm">Volume included: ${esc(c.vol??"")} cubic feet.</p>`}</div></details>`;
+ const noteC=note?`<div class="cp-card"><h2>Notes from your moving consultant</h2><p style="white-space:pre-wrap;margin:0">${esc(note)}</p></div>`:"";
+
+ const docsH=docs.map((x,i)=>{const p=parts[i],n=p.boxes+p.groups+(p.inits||0);const open=jd||(!signed&&n>0&&false);
+   return `<details class="cp-sec" data-doc="${i}" ${jd?"open":""}><summary>${esc(x.title)} ${n&&!signed?`<span class="cp-need" data-need="${i}">Needs you</span>`:""}<small style="margin-left:auto"></small></summary><div class="cp-in cp-docbody">${p.html}</div></details>`}).join("")
+   ||(jd?"":"");
+
+ const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
+ const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
+  :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
+   ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
+   <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
+   ${consent}
+   <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}">
+   <label class="cp-lab">Signature</label><div class="cp-pad" id="cp-pad"><canvas id="sig"></canvas><div class="cp-x"></div><div class="cp-hint">Sign here with your finger</div></div>
+   <div class="cp-row"><button class="cp-link" id="g_clear" type="button">Clear</button><span class="cp-sm">${esc(new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}</span></div>
+   <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${jd?"Sign document":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
+   <p class="cp-sm" style="margin:10px 0 0">${dep&&!jd?`Next: reserve your date with a ${money(dep)} deposit.`:""} Questions? Call ${esc(phone)}.</p></div>`;
+
+ const okC=signed&&!jd?(reserved?`<div class="cp-ok"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Your moving consultant will contact you about booking details and packing.</div>`
+   :canReserve?`<div class="cp-card" id="cp-res" style="border:2px solid var(--g)"><div style="font-size:12px;font-weight:800;letter-spacing:.07em;color:var(--g);text-transform:uppercase">Reserve your spot</div><h2 style="margin-top:4px">Thank you${fn?", "+esc(fn):""}! Your estimate is signed.</h2><p style="margin:0 0 12px">Place your ${money(dep)} deposit to lock in your date. It goes toward your total, and there is no card fee on the deposit.</p><div id="g_checkout"></div><div id="g_rerr"></div></div>`
+   :`<div class="cp-ok"><b>Signed. ${esc(PT.thanks||"")}</b></div>`):(jd&&signed?`<div class="cp-ok"><b>Signed by ${esc(who.signed_name||"")}</b> on ${new Date(who.signed_at).toLocaleString("en-US")}.</div>`:"");
+
+ const rep=jd||T.hide_rep||!d.sales_rep?"":`<div class="cp-card noprint"><div class="cp-rep"><div class="cp-av">${esc(String(d.sales_rep).split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(d.sales_rep)}</b><div class="cp-sm">Your moving consultant</div></div>${tel?`<a class="cp-btn ghost" href="tel:${esc(tel)}">Call</a><a class="cp-btn ghost" href="sms:${esc(tel)}">Text</a>`:""}</div></div>`;
+ const fin=jd?"":`<p class="noprint" style="margin:6px 0 0">Prefer to pay over time? <a href="${esc((C&&C.financing_link)||(SET.company&&SET.company.financing_link)||"https://wisetack.us/#/5yzromv/prequalify")}" target="_blank" rel="noopener">See monthly payment options</a> (financing by Wisetack; checking won't affect your credit score)</p>`;
+ const foot=`<div class="cp-foot">${esc(C.name)} · ${esc(C.address||"")}<br>${esc(phone)}${C.license?" · License "+esc(C.license):""}${fin}<p class="noprint" style="margin:8px 0 0"><button class="cp-link" type="button" data-cp="print">Download or print a copy</button></p></div>`;
+ /* after signing, the same link works as the customer's portal: what's next, move-day documents, inventory, deposit */
+ const tokE=window.__estPortal||"", base=location.pathname+"?e="+encodeURIComponent(tokE);
+ const daysTo=(()=>{if(!d.service_date)return null;const t=new Date(String(d.service_date).slice(0,10)+"T12:00:00"),n=new Date();n.setHours(12,0,0,0);return Math.round((t-n)/864e5)})();
+ const sigOf=id=>(d.signatures||[]).find(g=>g.doc_id===id);
+ const row=(ic,title,sub,href,st,stc)=>`<a class="cp-row2" ${href?`href="${esc(href)}"`:""}><span class="ic">${ic}</span><span class="tx"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${st?`<span class="st ${stc||""}">${esc(st)}</span>`:""}${href?'<span class="go">›</span>':""}</a>`;
+ const hubRows=[];
+ if(!jd&&signed){
+   if(canReserve)hubRows.push(row("$","Deposit","Place "+money(dep)+" to lock in your date","#cp-res","Due","due"));
+   else if(reserved)hubRows.push(row("$","Deposit","Received, it goes toward your total","", "Paid","ok"));
+   hubRows.push(row("✓","Your signed estimate",money(total)+(d.signed_at?" · signed "+new Date(d.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""),"#cp-est","Signed","ok"));
+   (d.job_docs||[]).forEach(x=>{const g=sigOf(x.id);hubRows.push(row("✎",g?(g.doc_title||x.title):x.title,g?"Signed "+new Date(g.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"Your foreman goes over this with you on move day",tokE?base+"&d="+encodeURIComponent(x.id)+"&v=1":"",g?"Signed":"Move day",g?"ok":""))});
+   if(T.show_inventory!==false&&tokE)hubRows.push(row("▦","Your inventory",(inv.n?inv.n+" items · ":"")+"add or change items before move day","?i="+encodeURIComponent(tokE),"",""));
+ }
+ const hub=hubRows.length?`<div class="cp-card cp-hub noprint"><h2>${booked?"Your move is booked":reserved?"Your date is reserved":"Your estimate is signed"}</h2>
+   <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
+ const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
+
+ box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
+   ${okC}
+   <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+valH+invC+noteC}</div>
+   <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
+   ${signC}${rep}${foot}</div>${sticky}</div>`;
+ /* the hero button sits right under the hero on phones */
+ if(!signed&&!opt.viewOnly){const h=$(".cp-hero",box);if(h)h.insertAdjacentHTML("afterend",heroAct)}
+ window.scrollTo(0,0);clampify(box);
+ const go=()=>{const s=$("#cp-sign",box);if(s)s.scrollIntoView({behavior:"smooth",block:"start"})};
+ $$('[data-cp="go"]',box).forEach(b=>b.onclick=go);
+ const pr=$('[data-cp="print"]',box);if(pr)pr.onclick=()=>window.print();
+ /* sticky sign bar hides while the sign card is on screen */
+ const st=$("#cp-sticky",box),sc=$("#cp-sign",box);if(st&&sc&&"IntersectionObserver" in window){new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle("hide",e.isIntersecting))).observe(sc)}
+
+ if(canReserve)reserveUI(box,d,opt,dep);
+ if(signed)return;
+ if(opt.viewOnly)return;
+
+ /* initials prefilled, progress on boxes that must be ticked */
+ const ini=String(d.customer_name||"").trim().split(/\s+/).map(w=>w[0]||"").join("").toUpperCase().slice(0,5);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+ const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni;
+   if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
+   $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
+ box.addEventListener("change",prog);box.addEventListener("input",prog);prog();
+
+ /* signature pad, sharp on phones */
+ const pad=$("#cp-pad",box),cv=$("#sig",box);let cx,on=false,ink=false,W=0,H=170;
+ const size=()=>{if(ink)return;const dpr=Math.min(window.devicePixelRatio||1,2.5);W=cv.clientWidth||320;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx=cv.getContext("2d");cx.setTransform(dpr,0,0,dpr,0,0);cx.lineWidth=2.6;cx.lineCap="round";cx.lineJoin="round";cx.strokeStyle="#111"};
+ size();window.addEventListener("resize",size);
+ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ let last=null;
+ cv.addEventListener("pointerdown",e=>{e.preventDefault();on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=pos(e);cx.beginPath();cx.arc(last[0],last[1],1.2,0,7);cx.fillStyle="#111";cx.fill()});
+ cv.addEventListener("pointermove",e=>{if(!on)return;e.preventDefault();const p=pos(e);cx.beginPath();cx.moveTo(last[0],last[1]);const mx=(last[0]+p[0])/2,my=(last[1]+p[1])/2;cx.quadraticCurveTo(last[0],last[1],mx,my);cx.lineTo(p[0],p[1]);cx.stroke();last=p;if(!ink){ink=true;pad.classList.add("inked")}});
+ const up=()=>{on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
+ $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height)};
+
+ const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
+ $("#g_sign",box).onclick=async()=>{
+  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+  const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
+  const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
+  if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
+  if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
+  const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked)};
+  if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
+  if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
+  if(!ink){pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
+  /* signature on white, 760 px wide like before */
+  const out=document.createElement("canvas");out.width=760;out.height=Math.round(760*cv.height/cv.width);const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0,out.width,out.height);
+  /* the text copy kept with the signature: everything on the page, folded sections included */
+  const ds=$$("details",box),was=ds.map(x=>x.open);ds.forEach(x=>x.open=true);$$(".cp-clamp",box).forEach(x=>x.classList.add("cp-wasclamp"));$$(".cp-clamp",box).forEach(x=>x.classList.remove("cp-clamp"));
+  let rendered="";document.documentElement.classList.add("cp-txt");try{rendered=(docText($("#pdocs",box))+"\n"+docText($("#pterms",box))).slice(0,290000)}finally{document.documentElement.classList.remove("cp-txt");ds.forEach((x,i)=>x.open=was[i]);$$(".cp-wasclamp",box).forEach(x=>{x.classList.add("cp-clamp");x.classList.remove("cp-wasclamp")})}
+  const btn=$("#g_sign",box);btn.disabled=true;btn.textContent="Signing…";
+  try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:out.toDataURL("image/png"),rendered,ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
+  catch(e){err(friendly(e));btn.disabled=false;btn.textContent=jd?"Sign document":`Sign and accept ${money(total)}`}
+ };
+}
+
+function reserveUI(box,d,opt,dep){
+ const card=$("#cp-res",box),slot=$("#g_checkout",box),rerr=m=>{$("#g_rerr",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+ /* like Smart Moving: the customer accepts the Payment Authorization and Card-on-File Terms before the card form opens;
+    the server files the accepted terms on the job (crm_pay_auth) when the payment form is requested */
+ const pt=d.pay_terms;
+ if((d.signatures||[]).some(g=>g.doc_id==="payment-authorization"))window.__cpAuth=true;
+ if(pt&&pt.body&&!window.__cpAuth){
+  const safe=String(pt.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,"");
+  slot.innerHTML=`<details class="cp-sec" style="margin:0 0 10px"><summary>${esc(pt.title)}<small style="margin-left:auto">Tap to read</small></summary><div class="cp-in cp-docbody" style="font-size:13px">${safe}</div></details>
+   <label class="cp-agree"><input type="checkbox" id="g_payauth"><span>I have read and accept the ${esc(pt.title)}, and I authorize ${esc((d.company||{}).name||"the company")} to charge my card for the ${money(dep)} deposit.</span></label>
+   <button class="cp-btn pri full" id="g_paygo" type="button" style="margin-top:12px" disabled>Continue to payment</button>`;
+  const cb=$("#g_payauth",box),gb=$("#g_paygo",box);cb.onchange=()=>{gb.disabled=!cb.checked};
+  gb.onclick=()=>{if(!cb.checked)return;window.__cpAuth=true;reserveUI(box,d,opt,dep)};return}
+ if(!(opt.reserveEmbed&&d.stripe_pk)){slot.innerHTML=`<button class="cp-btn pri full" id="g_reserve" type="button">Pay the ${money(dep)} deposit</button><p class="cp-sm" style="margin:8px 0 0">Secure card payment by Stripe.</p>`;
+  const rb=$("#g_reserve",box);rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
+   try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
+ slot.innerHTML='<div class="cp-skel"></div><div class="cp-skel" style="width:70%"></div>';
+ (async()=>{try{if(!window.Stripe)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The payment form could not load. Please try again."));document.head.appendChild(sc)});
+  slot.innerHTML="";
+  const co=await window.Stripe(d.stripe_pk).initEmbeddedCheckout({fetchClientSecret:opt.reserveEmbed,onComplete:()=>{try{co.destroy()}catch(_){}card.outerHTML='<div class="cp-ok"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Your moving consultant will contact you shortly about booking details and packing. A copy of your signed agreement is on its way to your email.</div>'}});
+  co.mount("#g_checkout")}catch(e){slot.innerHTML="";rerr(friendly(e))}})();
+}
+
+/* office pop-ups keep the old renderer; the customer page gets the phone layout */
+renderPortal=function(box,d,opt){if((opt&&opt.inPerson)||!window.__estPortal)return OLD(box,d,opt);css();return render(box,d,opt,window.__cpType||{})};
+
+function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="${LOGO}" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
+
+async function start(token){
+ if(window.__cpStarted)return;window.__cpStarted=true;skeleton();
+ const call=async(action,p)=>{const go=()=>restCall("crm_portal",{token,action,p:p||{}},false);
+  /* a busy moment on the server can cancel the request (3 s limit for visitors); a cancelled sign rolled back, so try once more */
+  const busy=e=>/statement timeout|Failed to fetch|NetworkError|timed? ?out|schema cache/i.test(String(e&&e.message||e));
+  for(let i=0;;i++){try{return await go()}catch(e){
+   if(i>0&&/sign/.test(action)&&/already signed/i.test(String(e&&e.message||e)))return await restCall("crm_portal",{token,action:"get",p:{}},false);
+   if(i>=3||!busy(e))throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
+ const tp=(window.__estType||restCall("crm_portal_type",{token},false)).catch(()=>({}));
+ try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
+ try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
+ const draw=()=>{
+  if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
+   if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
+   document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:vo,sign:async payload=>{d=await call("doc_sign",payload);draw()}});return}
+  document.title="Estimate #"+d.quote_number+" · "+((d.company||{}).name||"");
+  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true",auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.client_secret},reserve:async()=>{const x=await call("reserve",{auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
+ draw();
+ /* print the whole thing: open folded sections first */
+ window.addEventListener("beforeprint",()=>$$(".cp details").forEach(x=>{x.dataset.wasOpen=x.open?"1":"";x.open=true}));
+ window.addEventListener("afterprint",()=>$$(".cp details").forEach(x=>{x.open=x.dataset.wasOpen==="1"}));
+}
+window.crmPortalStart=start;
+if(window.__estPortal)start(window.__estPortal);
+})();
