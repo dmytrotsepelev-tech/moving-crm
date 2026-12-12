@@ -94,6 +94,11 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
 .cp-link{background:none;border:0;color:var(--g);font-weight:600;font-size:14px;cursor:pointer;padding:6px 0;font-family:inherit}
 .cp-err{background:#fdecec;border:1px solid #f3c1c1;color:#8c1d1d;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.cp-hub{padding:6px 0 4px}.cp-hub h2{margin:4px 0 2px}.cp-hub .cp-cd{font-size:13px;color:var(--mut);margin:0 0 6px}
+.cp-row2{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--ln);color:inherit;text-decoration:none;min-height:48px}
+.cp-row2:first-of-type{border-top:0}.cp-row2 .ic{width:34px;height:34px;border-radius:10px;background:var(--gs);color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.cp-row2 .tx{flex:1;min-width:0}.cp-row2 .tx b{display:block;font-size:15px}.cp-row2 .tx small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.cp-row2 .go{color:var(--mut);font-size:20px;flex:none}.cp-row2 .st{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#f1f4f2;color:#46544b;flex:none}.cp-row2 .st.ok{background:var(--gs);color:var(--g)}.cp-row2 .st.due{background:#fff3df;color:#8a5a00}
 .cp-ok{background:var(--gs);border:1px solid #b9dfc8;color:#0f4a25;border-radius:12px;padding:14px;margin:0 0 12px}
 .cp-prog{font-size:13px;color:var(--mut);margin:0 0 8px}
 .cp label.cp-agree{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer;color:var(--ink);font-weight:400}
@@ -220,11 +225,26 @@ function render(box,d,opt,T){
  const rep=jd||T.hide_rep||!d.sales_rep?"":`<div class="cp-card noprint"><div class="cp-rep"><div class="cp-av">${esc(String(d.sales_rep).split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(d.sales_rep)}</b><div class="cp-sm">Your moving consultant</div></div>${tel?`<a class="cp-btn ghost" href="tel:${esc(tel)}">Call</a><a class="cp-btn ghost" href="sms:${esc(tel)}">Text</a>`:""}</div></div>`;
  const fin=jd?"":`<p class="noprint" style="margin:6px 0 0">Prefer to pay over time? <a href="${esc((C&&C.financing_link)||(SET.company&&SET.company.financing_link)||"https://wisetack.us/#/5yzromv/prequalify")}" target="_blank" rel="noopener">See monthly payment options</a> (financing by Wisetack; checking won't affect your credit score)</p>`;
  const foot=`<div class="cp-foot">${esc(C.name)} · ${esc(C.address||"")}<br>${esc(phone)}${C.license?" · License "+esc(C.license):""}${fin}<p class="noprint" style="margin:8px 0 0"><button class="cp-link" type="button" data-cp="print">Download or print a copy</button></p></div>`;
+ /* after signing, the same link works as the customer's portal: what's next, move-day documents, inventory, deposit */
+ const tokE=window.__estPortal||"", base=location.pathname+"?e="+encodeURIComponent(tokE);
+ const daysTo=(()=>{if(!d.service_date)return null;const t=new Date(String(d.service_date).slice(0,10)+"T12:00:00"),n=new Date();n.setHours(12,0,0,0);return Math.round((t-n)/864e5)})();
+ const sigOf=id=>(d.signatures||[]).find(g=>g.doc_id===id);
+ const row=(ic,title,sub,href,st,stc)=>`<a class="cp-row2" ${href?`href="${esc(href)}"`:""}><span class="ic">${ic}</span><span class="tx"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${st?`<span class="st ${stc||""}">${esc(st)}</span>`:""}${href?'<span class="go">›</span>':""}</a>`;
+ const hubRows=[];
+ if(!jd&&signed){
+   if(canReserve)hubRows.push(row("$","Deposit","Place "+money(dep)+" to lock in your date","#cp-res","Due","due"));
+   else if(reserved)hubRows.push(row("$","Deposit","Received, it goes toward your total","", "Paid","ok"));
+   hubRows.push(row("✓","Your signed estimate",money(total)+(d.signed_at?" · signed "+new Date(d.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""),"#cp-est","Signed","ok"));
+   (d.job_docs||[]).forEach(x=>{const g=sigOf(x.id);hubRows.push(row("✎",g?(g.doc_title||x.title):x.title,g?"Signed "+new Date(g.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"Your foreman goes over this with you on move day",tokE?base+"&d="+encodeURIComponent(x.id)+"&v=1":"",g?"Signed":"Move day",g?"ok":""))});
+   if(T.show_inventory!==false&&tokE)hubRows.push(row("▦","Your inventory",(inv.n?inv.n+" items · ":"")+"add or change items before move day","?i="+encodeURIComponent(tokE),"",""));
+ }
+ const hub=hubRows.length?`<div class="cp-card cp-hub noprint"><h2>${booked?"Your move is booked":reserved?"Your date is reserved":"Your estimate is signed"}</h2>
+   <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
 
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
-   <div id="pdocs">${hero}${steps}${jd?"":terms+incl+charges+valH+invC+noteC}</div>
+   <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
  /* the hero button sits right under the hero on phones */
