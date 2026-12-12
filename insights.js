@@ -170,7 +170,7 @@ const AREAS=["Sales","Operations","Marketing","Accounting"];
 /* ---------- periods (same choices as Smart Moving's date button) ---------- */
 const PERIODS=[["today","Today"],["yesterday","Yesterday"],["tomorrow","Tomorrow"],["thisWeek","This Week"],["lastWeek","Last Week"],["thisMonth","This Month"],["lastMonth","Last Month"],["nextMonth","Next Month"],["last30","Last 30 Days"],["last90","Last 90 Days"],["thisYear","This Year"],["lastYear","Last Year"],["all","All Time"],["custom","Custom range"]];
 function range(per,c){
-  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=t.getDay();
+  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=(t.getDay()+6)%7;// SM weeks run Monday to Sunday
   const d=(y,m,x)=>iso(new Date(y,m,x));
   switch(per){
     case"today":return[iso(t),iso(t)];case"yesterday":return[d(Y,M,D-1),d(Y,M,D-1)];case"tomorrow":return[d(Y,M,D+1),d(Y,M,D+1)];
