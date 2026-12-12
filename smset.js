@@ -694,7 +694,7 @@ function tperPanel(id,i){const P=tperiods(id,"periods");const p=i>=0?P[i]:{name:
 const TDAYS=[["monday","MON"],["tuesday","TUES"],["wednesday","WED"],["thursday","THURS"],["friday","FRI"],["saturday","SAT"],["sunday","SUN"]];
 const tcap=s=>s[0].toUpperCase()+s.slice(1);
 function hgrid(k,v,flat,trucks,title){const arr="defaultRates";const R=(v[arr]||[]).map((r,i)=>[r,i]);const crew=R.filter(([r])=>r.numberOfCrew>=1),addC=R.filter(([r])=>r.numberOfCrew===-1&&r.numberOfTrucks!==-1),addT=R.filter(([r])=>r.numberOfCrew===-1&&r.numberOfTrucks===-1);
- const sub=`<tr><td></td>${TDAYS.map(()=>`<td class="sx-hr">${flat?"Flat Rt<br>Hr Rt":"Hr Rt"}</td>`).join("")}</tr>`;
+ const sub=`<tr><td></td>${TDAYS.map(()=>`<td class="sx-hrt">${flat?"Flat Rt<br>Hr Rt":"Hr Rt"}</td>`).join("")}</tr>`;
  const cells=i=>TDAYS.map(([d])=>`<td>${flat?tin(k,`${arr}.${i}.${d}FlatRate`,v[arr][i][d+"FlatRate"],{t:"n",pre:"$"}):""}${tin(k,`${arr}.${i}.${d}HourlyRate`,v[arr][i][d+"HourlyRate"],{t:"n",pre:"$"})}</td>`).join("");
  const head=`<tr><th></th>${TDAYS.map(([,l])=>`<th>${l}</th>`).join("")}</tr>`;
  return `<div class="sx-card sx-hg"><div class="sx-hgh">${tin(k,"isEnabled",v.isEnabled,{t:"b"})}<b>${esc(title)}</b></div><table class="sx-hgt">${head}
@@ -760,7 +760,7 @@ function trowPanel(id,sub,k,i){const d=TV(id,sub);const L=tget(d,k.split("\u0001
 const NEWB={"periods":"+ New Period","distance-rates":"+ New Distance Rate","materials":"+ New Material","bulky-items":"+ New Bulky Item","valuation":"+ New Valuation","not-to-exceed-defaults":"+ New Not-to-Exceed Default","pricing-method-defaults":"+ New Pricing Method Default","auto-pricing-rules":"+ New Auto-Pricing Rule",
  "trip-and-travel-fees":"+ New Trip and Travel Fee","fuel-surcharges":"+ New Fuel Surcharge","shuttle-fees":"+ New Shuttle Fee","additional-services":"+ New Additional Service","storage-in-transit-fees":"+ New Storage In Transit Fee"};
 function tpage(id){const sub=ST.sxts||"common";let b;
- if(sub==="common")b=tCommon(id);else if(sub==="periods")b=tPeriods(id);else if(sub==="hourly-moving-rates"||sub==="packing")b=tHourly(id,sub);else if(FEEC[sub])b=tFees(id,sub);else if(sub==="distance-rates")b=tDist(id);
+ if(sub==="common")b=tCommon(id);else if(sub==="periods")b=tPeriods(id);else if(sub==="hourly-moving-rates"||sub==="packing")b=tHourly(id,sub);else if(FEEC[sub])b=tFees(id,sub);else if(sub==="distance-rates")b=tDist(id);else if(sub==="auto-pricing-rules")b=tRules(id);
  else{const d=TV(id,sub);const ks=Object.keys(d).filter(k=>!/^\/select-lists\//.test(k)&&!/\/periods$/.test(k));b=ks.length?`<div data-tauto="${sub}">${ks.map(k=>tgen(id,sub,k,d[k])).join("")}</div>`:tEmpty(id,sub)}
  const right=NEWB[sub]&&!(sub==="distance-rates"&&ST.sxtdr!=null)?`<button class="btn pri" data-act="sxtnew" data-s="${sub}">${NEWB[sub]}</button>`:"";
  return (sub==="distance-rates"&&ST.sxtdr!=null?"":thead(id,sub,right))+b}
@@ -814,7 +814,10 @@ Object.assign(ACT,{
 Object.assign(CHG,{sxtlib:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const L=JSON.parse(JSON.stringify(tlist()));L[+el.dataset.i].isEnabled=el.checked;try{await tlistSave(L)}catch(e){fail(e)}}});
 document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||!el.dataset.k||el.closest("[data-chg]")||!el.closest("[data-tauto]")||!ST.sxt)return;if(!isAdm())return toast("Only an admin can change settings.",true);
  const sub=el.closest("[data-tauto]").dataset.tauto,id=ST.sxt;const d=TV(id,sub);const segs=el.dataset.k.split("\u0001").concat(el.dataset.p.split("."));let v=el.dataset.t==="b"?el.checked:el.value;if(el.dataset.t==="n")v=v===""?null:Number(v);
- tset(d,segs,v);try{await tsave(id,sub,d,true);if(sub==="common"){const k=Object.keys(d).find(k=>/\/common$/.test(k)&&!/select-lists/.test(k));await tsyncLib(id,d[k])}toast("Saved");if(el.dataset.t==="b"&&/isEnabled$|usePerAdditionalRates|useVaried/.test(el.dataset.p))route()}catch(err){fail(err)}});
+ if(el.dataset.t==="m")v=[...el.selectedOptions].map(o=>o.value);
+ if(el.dataset.t==="fee"){if(!v)return;const a=tget(d,segs)||[];a.push(v);v=a}
+ if(el.dataset.t==="prop"){const lk=LISTP[v];v=lk?{[lk]:[],propertyToCheck:v}:{value1:0,value2:0,operator:"GreaterThan",propertyToCheck:v}}
+ tset(d,segs,v);try{await tsave(id,sub,d,true);if(/^(fee|prop)$/.test(el.dataset.t)||/\.operator$/.test(el.dataset.p)){toast("Saved");return route()}if(sub==="common"){const k=Object.keys(d).find(k=>/\/common$/.test(k)&&!/select-lists/.test(k));await tsyncLib(id,d[k])}toast("Saved");if(el.dataset.t==="b"&&/isEnabled$|usePerAdditionalRates|useVaried/.test(el.dataset.p))route()}catch(err){fail(err)}});
 async function tsyncLib(id,c){const L=JSON.parse(JSON.stringify(tlist()));const t=L.find(x=>x.id===id);if(!t||!c)return;const br=Object.fromEntries(tbranches().map(b=>[b.id,b.name]));
  Object.assign(t,{name:c.name,appliesToAllBranches:!!c.appliesToAllBranches,appliesToBranches:(c.appliesToBranchIds||[]).map(b=>({branchId:b,branchName:br[b]||""})),appliesToAllOpportunityTypes:!!c.appliesToAllOpportunityTypes,appliesToOpportunityTypes:c.appliesToOpportunityTypes||[],lastModifiedAtUtc:new Date().toISOString(),lastModifiedByDisplayName:BOOT.me.name||""});
  await api("setting_save",{key:ckey("tariffs"),value:L});SET[ckey("tariffs")]=L}
@@ -825,6 +828,32 @@ async function tcopyTo(from,name,templateId){if(!isAdm())return toast("Only an a
    await tsave(nid,"periods",{["/settings/tariffs/"+nid+"/periods"]:[{id:"crm-p-"+nid,name:"Default",isDefault:true,isEnabled:true,sortOrder:0,periodDates:[{startDate:Number(new Date().getFullYear()+"0101"),endDate:Number(new Date().getFullYear()+"1231"),areTheSameDate:false}]}]},true)}
   L.push(t);await tlistSave(L);toast("Tariff added (turned off until you switch it on)")}catch(e){fail(e)}}
 
+
+/* Auto-Pricing Rules: cards like Smart Moving (toggle + name, conditions, fees to add) */
+const LISTP={Branch:"branchIds",ServiceType:"serviceTypes",JobStateByDestination:"jobStates",JobStateByOrigin:"jobStates",OpportunityType:"opportunityTypes",BindingType:"bindingTypes",JobCharges:"jobChargeNames",JobChargeCategories:"chargeCategories"};
+function tfeeNames(id){const out=[];Object.keys(FEEC).forEach(sub=>{const d=TV(id,sub);Object.keys(d).filter(k=>/category=/.test(k)).forEach(k=>(d[k]||[]).forEach(f=>{if(f.name&&!out.includes(f.name))out.push(f.name)}))});return out}
+function tlistFor(id,prop){const L=re=>tsel(id,"auto-pricing-rules",re)||tsel(id,"common",re)||[];
+ return ({Branch:()=>tbranches(),ServiceType:()=>L(/service-types/),JobStateByDestination:()=>L(/states/),JobStateByOrigin:()=>L(/states/),OpportunityType:()=>L(/opportunity-types/).length?L(/opportunity-types/):["Local","Intrastate","Interstate"].map(x=>({id:x,name:x})),BindingType:()=>L(/binding-types/),JobCharges:()=>tfeeNames(id).map(x=>({id:x,name:x})),JobChargeCategories:()=>L(/charge-categories/)}[prop]||(()=>[]))()}
+function tRules(id){const sub="auto-pricing-rules";const d=TV(id,sub);const k=Object.keys(d).find(k=>!/^\/select-lists\//.test(k)&&Array.isArray(d[k]));const R=k?d[k]:[];
+ const ops=tsel(id,sub,/condition-operators/)||[{id:"Always",name:"Rule ALWAYS applies"},{id:"Any",name:"If ANY of the following conditions are met"},{id:"All",name:"If ALL of the following conditions are met"}];
+ const props=tsel(id,sub,/condition-properties/)||[];const nops=tsel(id,sub,/two-numbers-operators/)||[];const fees=tfeeNames(id);ST.sxtopen=ST.sxtopen||{};
+ return `<div data-tauto="${sub}" style="max-width:760px"><div class="sx-fl"><a class="sx-lnk" data-act="sxtfx2" data-v="0">Collapse All</a><a class="sx-lnk" data-act="sxtfx2" data-v="1">Expand All</a></div>
+ ${R.map((r,i)=>{const on=ST.sxtopen[r.id];const cs=r.ruleConditionSet||{operator:"Always",conditions:[]};const P=`${i}.ruleConditionSet`;
+  return `<div class="sx-card sx-fee"><div class="sx-feeh">${tin(k,i+".isEnabled",r.isEnabled,{t:"b"})}<input data-k="${esc(k)}" data-p="${i}.name" data-t="s" value="${esc(r.name)}"><span class="sp"></span><button class="sx-kb" data-act="sxtfo" data-id="${esc(r.id)}">${on?"⌄":"‹"}</button><button class="sx-trash" data-act="sxtrowdel" data-k="${esc(k)}" data-s="${sub}" data-i="${i}" title="Delete">🗑</button></div>
+  ${on?`<div class="sx-feeb"><div style="max-width:340px">${tin(k,P+".operator",cs.operator,{sel:ops})}</div>
+  ${cs.operator==="Always"?"":`${(cs.conditions||[]).map((c,j)=>{const ak=Object.keys(c).find(x=>Array.isArray(c[x]));const cp=`${P}.conditions.${j}`;
+   return `<div class="sx-cond"><select data-k="${esc(k)}" data-p="${cp}" data-t="prop">${props.map(x=>`<option value="${esc(x.id)}" ${x.id===c.propertyToCheck?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+   ${ak?`<span>is</span><select multiple size="3" data-k="${esc(k)}" data-p="${cp}.${ak}" data-t="m">${tlistFor(id,c.propertyToCheck).map(x=>`<option value="${esc(x.id)}" ${c[ak].includes(x.id)?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`
+   :`<span>is</span>${tin(k,cp+".operator",c.operator,{sel:nops})}${tin(k,cp+".value1",c.value1,{t:"n"})}${c.operator==="Between"?`<span>and</span>${tin(k,cp+".value2",c.value2,{t:"n"})}`:""}`}
+   <button class="sx-trash" data-act="sxtcdel" data-k="${esc(k)}" data-i="${i}" data-j="${j}" title="Remove">🗑</button></div>`}).join("")}
+  <a class="sx-lnk" data-act="sxtcadd" data-k="${esc(k)}" data-i="${i}">+ Add new condition</a>`}
+  <div style="font-size:13px">Then add the following fee(s):</div><div class="sx-rfees">${(r.feeNames||[]).map((f,j)=>`<span class="sx-rfee">▤ ${esc(f)} <a class="sx-x" data-act="sxtrfdel" data-k="${esc(k)}" data-i="${i}" data-j="${j}">✕</a></span>`).join("")}
+  <select data-k="${esc(k)}" data-p="${i}.feeNames" data-t="fee"><option value="">+ Add fee</option>${fees.filter(f=>!(r.feeNames||[]).includes(f)).map(f=>`<option>${esc(f)}</option>`).join("")}</select></div></div>`:""}</div>`}).join("")||`<div class="sx-card mut" style="text-align:center;padding:22px">No rules yet.</div>`}</div>`}
+Object.assign(ACT,{
+ sxtfx2:el=>{const d=TV(ST.sxt,"auto-pricing-rules");const k=Object.keys(d).find(k=>!/^\/select-lists\//.test(k)&&Array.isArray(d[k]));ST.sxtopen={};if(el.dataset.v==="1")(d[k]||[]).forEach(f=>ST.sxtopen[f.id]=1);route()},
+ sxtcadd:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const sub=ST.sxts,id=ST.sxt;const d=TV(id,sub);const r=d[el.dataset.k][+el.dataset.i];r.ruleConditionSet=r.ruleConditionSet||{operator:"All",conditions:[]};r.ruleConditionSet.conditions.push({value1:0,value2:0,operator:"GreaterThan",propertyToCheck:"Cuft"});try{await tsave(id,sub,d)}catch(e){fail(e)}},
+ sxtcdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const sub=ST.sxts,id=ST.sxt;const d=TV(id,sub);d[el.dataset.k][+el.dataset.i].ruleConditionSet.conditions.splice(+el.dataset.j,1);try{await tsave(id,sub,d)}catch(e){fail(e)}},
+ sxtrfdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const sub=ST.sxts,id=ST.sxt;const d=TV(id,sub);d[el.dataset.k][+el.dataset.i].feeNames.splice(+el.dataset.j,1);try{await tsave(id,sub,d)}catch(e){fail(e)}}});
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -908,10 +937,13 @@ const css=document.createElement("style");css.textContent=`
 .sx-chips{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0}.sx-chip{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;font-size:13px;color:var(--text)}.sx-chip input{width:auto!important;margin:0}
 .sx-hg{padding:0;overflow:auto}.sx-hgh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}.sx-hgh b{font-weight:500}
 .sx-hgt{border-collapse:collapse;margin:8px 12px 12px}.sx-hgt th{font-size:11px;font-weight:700;color:var(--muted);padding:6px 4px;text-align:center}.sx-hgt td{padding:3px 4px;text-align:center;vertical-align:top}.sx-hgt input{width:78px!important}.sx-hgt .sx-pre input{width:64px!important}
-.sx-hgt .sx-pre{display:flex;margin-bottom:3px}.sx-rl{text-align:left!important;white-space:nowrap;font-size:13px;padding-right:10px!important}.sx-hr{font-size:10.5px;color:var(--muted)}.sx-hga{text-align:left!important;padding:6px 4px!important}.sx-hga a{margin-right:18px}.sx-x{color:var(--muted);cursor:pointer;font-size:11px}
+.sx-hgt .sx-pre{display:flex;width:100px;margin:0 auto 3px}.sx-hgt .sx-pre input{flex:1;min-width:0}.sx-hgt td>input{width:100px!important}.sx-rl{text-align:left!important;white-space:nowrap;font-size:13px;padding-right:10px!important}.sx-hrt{font-size:10.5px;color:var(--muted)}.sx-hga{text-align:left!important;padding:6px 4px!important}.sx-hga a{margin-right:18px}.sx-x{color:var(--muted);cursor:pointer;font-size:11px}
 .sx-fl{display:flex;gap:16px;justify-content:flex-end;margin:-4px 0 10px}.sx-fee{padding:0;margin-bottom:10px}.sx-feeh{display:flex;align-items:center;gap:12px;padding:10px 14px}.sx-feeh input{max-width:320px;font-weight:500}.sx-feeh>span:nth-child(2){color:var(--muted);font-size:12.5px}
 .sx-feeb{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:10px}.sx-feeb>b{font-weight:600;font-size:13px}.sx-tf{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}.sx-feeset{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .sx-drt{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}.sx-drm{border-collapse:collapse}.sx-drm th{font-size:10.5px;font-weight:700;color:var(--muted);padding:6px;white-space:nowrap;text-align:left}.sx-drm td{padding:3px 4px}.sx-drm .sx-pre input{width:70px!important}
 .sx-inner{padding:4px 0}.sx-tsm td{padding:4px 6px}.sx-tsm input{max-width:120px}
+.sx-cond{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:16px}.sx-cond select,.sx-cond input{width:auto!important;max-width:240px}.sx-cond select[multiple]{min-width:220px}.sx-cond>span{font-size:13px;color:var(--muted)}
+.sx-rfees{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-left:16px}.sx-rfee{color:var(--link);font-size:13px}.sx-rfees select{width:auto!important;max-width:260px}
+.sx-feeb .sx-grid2 .sx-tf{justify-content:flex-start;gap:12px}
 @media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
