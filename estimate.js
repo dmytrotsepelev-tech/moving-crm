@@ -174,6 +174,7 @@ css.textContent=`
  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right center}
 .smx .ct{font-size:16px;font-weight:500}.smx .ct svg{width:15px;height:15px;color:rgba(0,0,0,.6)}
 .smx .ot .l{font-size:14px;padding:11px 0}.smx .ot .rng{background:#e1efff;font-size:16px;padding:14px 16px}
+.smx .infolinks{display:flex;gap:18px;align-items:center;border-top:1px solid #eef1f4;margin-top:12px;padding-top:12px}.smx .infolinks a{color:#306eba;font-size:13px;display:inline-flex;gap:5px;align-items:center;cursor:pointer}.smx .infolinks svg{width:14px;height:14px}
 .smx .cardwarn{background:#fff0e8;color:#e37f46;border-radius:4px;padding:8px 10px;text-align:center;font-size:13px;box-shadow:0 2px 2px rgba(0,0,0,.12)}
 /* documents card: compact, links instead of a wall of buttons */
 .smx .smdocs .line{padding:8px 0;font-size:13px}.smx .smdocs .line b{font-weight:500}
@@ -299,7 +300,7 @@ function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has
     <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div>`:""}</div>`}
 
 /* Documents: one compact line until opened (Smart Moving keeps them behind a Docs button) */
-function docsCompact(){if(typeof docsCard!=="function")return "";const h=docsCard();
+function docsCompact(){if(typeof window.smxDocsCard==="function")return window.smxDocsCard();if(typeof docsCard!=="function")return "";const h=docsCard();
   const tot=(h.match(/class="pill /g)||[]).length,sg=(h.match(/class="pill g"/g)||[]).length,n=(h.match(/data-act="sxdoc"/g)||[]).length;
   if(DOCSOPEN)return h.replace('<span class="sp"></span>','<span class="sp"></span><a href="#" class="lnk" data-act="smxdocs" style="margin-right:8px">Hide</a>');
   return `<div class="card"><div class="doccol" data-act="smxdocs"><h3 class="ct" style="margin:0">${ic("doc")} Documents</h3><span class="lnk">Show ▾</span></div>
@@ -402,7 +403,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o);
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    ${o.signed_at?`<span>Signed at</span><span>${fts(o.signed_at)}</span>`:""}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
-   ${o.imported?'<p class="mut sml" style="margin:10px 0 0">Copied from Smart Moving</p>':""}</div>`}
+   <div class="infolinks"><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a>${o.imported?'<span class="mut sml" style="margin-left:auto">Copied from Smart Moving</span>':""}</div></div>`}
 
 function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
   if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
