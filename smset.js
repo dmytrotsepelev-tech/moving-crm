@@ -204,7 +204,7 @@ Object.assign(ACT,{
   m.innerHTML=`<button data-act="sxrow" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}">Edit</button>${el.dataset.r==="lead-statuses"?`<button data-act="sxdefault" data-i="${el.dataset.i}">Make Default</button>`:""}<button data-act="sxdel" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},
  sxclose:()=>document.getElementById("sx_panel")?.remove(),
  sxrowsave:async el=>{const r=el.dataset.r,i=+el.dataset.i;const list=getList(r);const root=document.querySelector("#sx_panel .xp-b");const base=i>=0?list[i]:{};const o=readFields(root,base);
-  if(i>=0)list[i]=o;else{o.id="crm-"+Math.random().toString(36).slice(2,10);list.push(o)}try{await putList(r,list);if(r==="lead-statuses")await syncStatuses(list)}catch(e){fail(e)}},
+  if(i>=0)list[i]=o;else{o.id="crm-"+Math.random().toString(36).slice(2,10);list.push(o)}try{await putList(r,list);document.getElementById("sx_panel")?.remove();if(r==="lead-statuses")await syncStatuses(list)}catch(e){fail(e)}},
  sxdel:async el=>{const r=el.dataset.r,i=+el.dataset.i;const list=getList(r);const nm=nameOf(list[i]);if(!confirm("Remove “"+nm+"” from the CRM's list? Smart Moving is not changed."))return;list.splice(i,1);try{await putList(r,list);if(r==="lead-statuses")await syncStatuses(list)}catch(e){fail(e)}},
  sxdefault:async el=>{const list=JSON.parse(JSON.stringify(cur("lead-statuses")||[]));list.forEach((s,j)=>s.isDefault=j===+el.dataset.i);try{await store("lead-statuses",list)}catch(e){fail(e)}},
  sxsave:async el=>{const r=el.dataset.r;
@@ -512,6 +512,88 @@ OWN["dispatch-common"]=async r=>{const v=cur(r)||{};const jc=v.jobCardDisplaySet
 HEAD["dispatch-common"]=()=>" ";
 Object.assign(CHG,{sxdirty:el=>{const b=el.closest(".sx-hf")?.querySelector(".sx-hff button");if(b)b.disabled=false},
  sxauto:async(el,e)=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);const box=el.closest("[data-r]");const r=box.dataset.r;const v=readFields(box,cur(r));const tp=e&&e.target&&e.target.dataset.p;if(tp&&/Color$/.test(tp)){const c=getPath(v,tp);if(c&&!/^#[0-9a-f]{3,8}$/i.test(c))return toast("Use a color like #7ae7bf",true)}try{await store(r,v)}catch(e){fail(e)}}});
+/* ---------- Estimates lists ---------- */
+const GCOL=["#DC2127","#FF887C","#FFB878","#FBD75B","#7AE7BF","#51B749","#46D6DB","#5484ED","#A4BDFC","#DBADFF","#E1E1E1"];
+const isAdm=()=>BOOT.me&&BOOT.me.role==="admin";
+/* Custom Information Fields: three labels, each with Enabled */
+OWN["custom-information-fields"]=async r=>{const v=cur(r)||{};
+ return `<div class="sx-card" style="max-width:440px" data-chg="sxauto" data-r="${r}"><div class="sx-grey"><b>Customize field labels</b><p>Add customizable fields to all opportunities</p>
+ <table class="sx-cif"><thead><tr><th>LABEL</th><th>ENABLED</th></tr></thead><tbody>${[1,2,3].map(n=>{const on=!!v["customField"+n+"Enabled"];return `<tr><td><small>Custom Field ${n}</small><input data-p="customField${n}Label" data-t="s" value="${esc(v["customField"+n+"Label"]||"")}" placeholder="Enter field label" ${on?"":"disabled"}></td><td><input type="checkbox" data-p="customField${n}Enabled" data-t="b" ${on?"checked":""}></td></tr>`}).join("")}</tbody></table></div></div>`};
+HEAD["custom-information-fields"]=()=>" ";
+/* working copies for pages saved with a Save Changes button (Price Ranges, Hourly Ranges) */
+const DR={};const draft=r=>DR[r]||(DR[r]=JSON.parse(JSON.stringify(cur(r)||{})));
+const pullDraft=r=>{const host=document.querySelector("#view .sx-host");if(host&&DR[r])DR[r]=readFields(host,DR[r]);return DR[r]};
+const money2=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+OWN["range-tables"]=async r=>{const d=draft(r);const e=d.entries||(d.entries=[]);
+ return `<div class="sx-card sx-pr" style="max-width:440px;padding:0"><table class="sx-t"><thead><tr><th>COST RANGE</th><th style="text-align:right">DISPLAY AS</th></tr></thead><tbody>
+ ${e.map((x,i)=>`<tr><td>${money2(i?e[i-1].value:0)} - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.value" data-t="n" value="${esc(x.value)}"></span></td><td style="text-align:right"><span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.lowValue" data-t="n" value="${esc(x.lowValue)}"></span> - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.highValue" data-t="n" value="${esc(x.highValue)}"></span> <button class="sx-trash" data-act="sxdr" data-r="${r}" data-op="del" data-i="${i}" title="Delete">🗑</button></td></tr>`).join("")||`<tr><td colspan="2" class="mut" style="text-align:center;padding:16px">No ranges yet.</td></tr>`}
+ </tbody></table><div class="sx-prf"><a class="sx-lnk" data-act="sxdr" data-r="${r}" data-op="add">⊕ Add Range</a><span class="sp"></span><button class="btn" data-act="sxdr" data-r="${r}" data-op="clear" style="color:var(--bad)">Clear</button><button class="btn pri" data-act="sxdr" data-r="${r}" data-op="sample">Apply Sample Price Range Table</button></div></div>`};
+const RSAMPLE={"range-tables":()=>{const m=mainData(pageOf("range-tables"));return JSON.parse(JSON.stringify((m&&m.v&&m.v.entries)||[]))},
+ "hourly-ranges":()=>[{volume:0,low:0,lowDirection:"above",high:1,highDirection:"above"},{volume:500,low:0,lowDirection:"above",high:1.5,highDirection:"above"},{volume:1000,low:0.5,lowDirection:"below",high:2,highDirection:"above"},{volume:2000,low:1,lowDirection:"below",high:3,highDirection:"above"}]};
+const hrDesc=x=>{const f=(h,dir)=>(dir==="below"?"-":"+")+(+h||0)+"h";return f(x.low,x.lowDirection)+" to "+f(x.high,x.highDirection)};
+OWN["hourly-ranges"]=async r=>{const d=draft(r);const e=d.entries||(d.entries=[]);const basis=d.sizeBasis||"Volume";const unit=basis==="Weight"?"lbs":"cu ft";
+ const ex=1000,est=7;const row=[...e].sort((a,b)=>b.volume-a.volume).find(x=>+x.volume<=ex);const lo=row?(row.lowDirection==="below"?est-row.low:est+ +row.low):est,hi=row?(row.highDirection==="below"?est-row.high:est+ +row.high):est+2;
+ return `<div class="sx-card" style="max-width:440px"><div class="sx-grey sx-flex"><div><b>Apply Hourly Ranges to New Charges</b><p>For labor charges added by hand. Charges from a tariff follow its <a class="sx-lnk" data-act="sxgo" data-r="tariff-opportunity-type-settings">Pricing Method Defaults</a>.</p></div>${tog(d.applyToNewChargesAutomatically,'data-p="applyToNewChargesAutomatically" data-t="b"')}</div>
+ <label class="sx-f" style="max-width:170px;margin-top:12px">Ranges Are Based On<select data-p="sizeBasis" data-t="s" data-chg="sxdrre" data-r="${r}"><option ${basis==="Volume"?"selected":""}>Volume</option><option ${basis==="Weight"?"selected":""}>Weight</option></select></label>
+ <table class="sx-t" style="margin-top:10px"><thead><tr><th>${basis.toUpperCase()} (${unit.toUpperCase()})</th><th style="text-align:right">RANGE AROUND ESTIMATED TIME <span class="sx-i" title="How far below or above the estimated time each end of the customer's range lands">ⓘ</span></th><th style="width:30px"></th></tr></thead><tbody>
+ ${e.map((x,i)=>`<tr><td><a class="sx-name" data-act="sxhr" data-r="${r}" data-i="${i}">${Number(x.volume||0).toLocaleString()}+ ${unit}</a></td><td style="text-align:right">${esc(hrDesc(x))}</td><td><button class="sx-trash" data-act="sxdr" data-r="${r}" data-op="del" data-i="${i}">🗑</button></td></tr>`).join("")}
+ <tr><td colspan="3"><a class="sx-lnk" data-act="sxhr" data-r="${r}" data-i="-1">+ Add Range</a></td></tr></tbody></table>
+ <div style="display:flex;justify-content:flex-end;gap:8px;margin:12px 0"><button class="btn" data-act="sxdr" data-r="${r}" data-op="clear" style="color:var(--bad);border-color:var(--bad)">Clear</button><button class="btn pri" data-act="sxdr" data-r="${r}" data-op="sample">Apply Sample</button></div>
+ <div class="sx-info">ⓘ With these settings, a <b>${est}h</b> estimate at <b>${ex.toLocaleString()} ${unit}</b> is shown to the customer as <b>${lo}h to ${hi}h</b>. ${row?`The ${Number(row.volume).toLocaleString()}+ ${unit} row applies.`:"No row covers that size, so the default range applies."}</div></div>`};
+["range-tables","hourly-ranges"].forEach(r=>HEAD[r]=()=>`<button class="btn sx-save" data-act="sxdrsave" data-r="${r}">Save Changes</button>`);
+function hrPanel(r,i){const d=pullDraft(r);const e=d.entries||[];const x=i>=0?e[i]:{volume:"",low:"",lowDirection:"above",high:"",highDirection:"above"};const unit=(d.sizeBasis==="Weight")?"lbs":"cu ft";
+ const dir=(k,v)=>`<label class="sx-f">Direction<select id="sx_hr_${k}"><option ${v!=="below"?"selected":""}>above</option><option ${v==="below"?"selected":""}>below</option></select></label>`;
+ sidePanel(`${i>=0?"Edit":"Add"} Hourly Range`,`<label class="sx-f">${d.sizeBasis==="Weight"?"Weight":"Volume"} (${unit}) *<input id="sx_hr_v" type="number" value="${esc(x.volume)}" placeholder="${d.sizeBasis==="Weight"?"Weight":"Volume"} (${unit})"></label>
+  <div class="sx-grid2"><label class="sx-f">Low End Of The Range *<span class="sx-suf"><input id="sx_hr_l" type="number" step="0.25" value="${esc(x.low)}" placeholder="Low End Of The Range"><i>hrs</i></span></label>${dir("ld",x.lowDirection)}
+  <label class="sx-f">High End Of The Range *<span class="sx-suf"><input id="sx_hr_h" type="number" step="0.25" value="${esc(x.high)}" placeholder="High End Of The Range"><i>hrs</i></span></label>${dir("hd",x.highDirection)}</div>`,
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxhrok" data-r="${r}" data-i="${i}">${i>=0?"Save":"Add"}</button>`)}
+/* a Smart Moving style side panel (title bar, body, footer buttons) */
+function sidePanel(title,bodyHtml,footHtml){document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
+ d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp sx-xp"><div class="xp-h"><b>${esc(title)}</b><button data-act="sxclose">✕</button></div><div class="xp-b">${bodyHtml}</div><div class="xp-f"><span class="sp" style="flex:1"></span>${footHtml}</div></div>`;document.body.appendChild(d);setTimeout(()=>d.querySelector(".xp-b input")?.focus(),30)}
+/* Service Types: enabled, name, scaling factor, color, activities */
+const SYS_ST=new Set(["Moving","Packing","MovingAndPacking"]);
+OWN["service-types"]=async r=>{const v=cur(r)||[];
+ return `<div class="sx-card sx-st" style="max-width:440px" data-chg="sxauto" data-r="${r}"><table><thead><tr><th>Enabled</th><th>Service Type</th><th>Scaling Factor</th><th>Color</th><th></th></tr></thead><tbody>${v.map((s,i)=>`<tr><td><span class="sx-g">☰</span>${SYS_ST.has(s.jobType)?"":`<input type="checkbox" data-p="${i}.isActive" data-t="b" ${s.isActive?"checked":""}>`}</td>
+ <td><input data-p="${i}.name" data-t="s" value="${esc(s.name)}" ${s.canEdit?"":"readonly"} class="${s.canEdit?"":"sx-ro"}"></td><td><span class="sx-suf"><input type="number" data-p="${i}.serviceTypeScalingFactorPercentAsWholeNumber" data-t="n" value="${esc(s.serviceTypeScalingFactorPercentAsWholeNumber??100)}"><i>%</i></span></td>
+ <td><button class="sx-dot" style="background:${esc(s.color||"#5484ED")}" data-act="sxcolor" data-r="${r}" data-i="${i}" title="Color"></button></td><td>${s.canEdit?`<a class="sx-lnk" data-act="sxact" data-r="${r}" data-i="${i}">Set Activities</a>`:""}</td></tr>`).join("")}</tbody></table></div>`};
+HEAD["service-types"]=()=>" ";
+/* Truck and Crew Tags: two tables; Smart Moving's built-in tags stay hidden */
+const TAGP={truck:"/settings/truck-attributes",crew:"/settings/crew-attributes"};
+const tagsOf=()=>{const e=edited("tags");if(e)return JSON.parse(JSON.stringify(e));const pg=pageOf("tags");const d=(pg&&pg.data)||{};return {truck:JSON.parse(JSON.stringify(d[TAGP.truck]||[])),crew:JSON.parse(JSON.stringify(d[TAGP.crew]||[]))}};
+OWN["tags"]=async r=>{const t=tagsOf();const card=(k,h)=>`<div class="sx-card" style="max-width:420px;margin-bottom:12px"><div class="sx-ch" style="border-bottom:1px solid #e3e6ea;padding-bottom:12px;margin-bottom:12px"><b style="font-weight:500;font-size:14px">${h}</b><span class="sp"></span><a class="sx-lnk" data-act="sxtag" data-k="${k}" data-i="-1">⊕Add Row</a></div>
+ <table class="sx-t sx-tagt"><thead><tr><th>NAME</th><th>DESCRIPTION</th><th style="width:30px"></th></tr></thead><tbody>${t[k].map((x,i)=>x.isStatic?"":`<tr><td>${esc(x.name)}</td><td>${esc(x.description||"--")}</td><td><button class="sx-kb" data-act="sxtagkb" data-k="${k}" data-i="${i}">⋮</button></td></tr>`).join("")}</tbody></table></div>`;
+ return card("truck","Truck Tag Settings")+card("crew","Crew Tag Settings")};
+HEAD["tags"]=()=>" ";
+function tagPanel(k,i){const t=tagsOf();const x=i>=0?t[k][i]:{name:"",description:""};const one=k==="truck"?"Truck Tag":"Crew Tag";
+ sidePanel(`${i>=0?"Edit":"Add"} ${one}`,`<label class="sx-f">Name *<input id="sx_tg_n" value="${esc(x.name)}" placeholder="Name"></label><label class="sx-f">Description<input id="sx_tg_d" value="${esc(x.description||"")}" placeholder="Description"></label>`,
+  i>=0?`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtagok" data-k="${k}" data-i="${i}">Save</button>`:`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtagok" data-k="${k}" data-i="-1">Create</button><button class="btn pri" data-act="sxtagok" data-k="${k}" data-i="-1" data-more="1">Create and Add Another</button>`)}
+const kbMenu=(el,items)=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-130}px`;m.innerHTML=items;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)};
+Object.assign(ACT,{
+ sxdr:el=>{const r=el.dataset.r,op=el.dataset.op;const d=pullDraft(r)||draft(r);d.entries=d.entries||[];
+  if(op==="add"){const last=d.entries[d.entries.length-1];const v=last?(+last.value||0)+25:100;d.entries.push(r==="range-tables"?{value:v,lowValue:v,highValue:v+50}:{volume:0,low:0,lowDirection:"above",high:1,highDirection:"above"})}
+  if(op==="del")d.entries.splice(+el.dataset.i,1);
+  if(op==="clear"){if(!confirm("Clear every row? Nothing is saved until you press Save Changes."))return;d.entries=[]}
+  if(op==="sample")d.entries=RSAMPLE[r]();
+  route()},
+ sxdrsave:async el=>{const r=el.dataset.r;if(!isAdm())return toast("Only an admin can change settings.",true);const d=pullDraft(r)||draft(r);
+  if(r==="range-tables"){d.entries=(d.entries||[]).filter(x=>x.value!=null).sort((a,b)=>a.value-b.value);if(d.entries.some(x=>x.lowValue>x.highValue))return toast("A Display As range has its low end above its high end.",true)}
+  if(r==="hourly-ranges")d.entries=(d.entries||[]).sort((a,b)=>a.volume-b.volume);
+  try{delete DR[r];await store(r,d)}catch(e){fail(e)}},
+ sxhr:el=>hrPanel(el.dataset.r,+el.dataset.i),
+ sxhrok:el=>{const r=el.dataset.r,i=+el.dataset.i;const g=id=>document.getElementById(id);const x={volume:Number(g("sx_hr_v").value),low:Number(g("sx_hr_l").value),lowDirection:g("sx_hr_ld").value,high:Number(g("sx_hr_h").value),highDirection:g("sx_hr_hd").value};
+  if(g("sx_hr_v").value===""||g("sx_hr_l").value===""||g("sx_hr_h").value==="")return toast("Fill in the size and both ends of the range.",true);const d=draft(r);d.entries=d.entries||[];if(i>=0)d.entries[i]=x;else d.entries.push(x);document.getElementById("sx_panel")?.remove();route();toast("Added. Press Save Changes to keep it.")},
+ sxcolor:el=>{const r=el.dataset.r,i=+el.dataset.i;kbMenu(el,`<div class="sx-pal">${GCOL.map(c=>`<button style="background:${c}" data-act="sxcolorset" data-r="${r}" data-i="${i}" data-c="${c}"></button>`).join("")}</div>`);const m=document.getElementById("sx_kbm");if(m){m.style.left=(el.getBoundingClientRect().left-8)+"px"}},
+ sxcolorset:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const r=el.dataset.r;const v=JSON.parse(JSON.stringify(cur(r)||[]));v[+el.dataset.i].color=el.dataset.c;try{await store(r,v)}catch(e){fail(e)}},
+ sxact:el=>{const r=el.dataset.r,i=+el.dataset.i;const s=(cur(r)||[])[i]||{};const A=[["hasActivityLoading","Loading"],["hasActivityFinishedLoading","Finished Loading"],["hasActivityUnloading","Unloading"]];
+  kbMenu(el,A.map(([k,l])=>`<label class="sx-chk" style="padding:6px 10px" onclick="event.stopPropagation()"><input type="checkbox" data-chg="sxactset" data-r="${r}" data-i="${i}" data-k="${k}" ${s[k]?"checked":""}> ${l}</label>`).join(""))},
+ sxtag:el=>tagPanel(el.dataset.k,+el.dataset.i),
+ sxtagkb:el=>kbMenu(el,`<button data-act="sxtag" data-k="${el.dataset.k}" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxtagdel" data-k="${el.dataset.k}" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxtagok:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const n=document.getElementById("sx_tg_n").value.trim(),ds=document.getElementById("sx_tg_d").value.trim();if(!n)return toast("Name is required.",true);
+  const t=tagsOf();if(i>=0)Object.assign(t[k][i],{name:n,description:ds||null});else t[k].push({id:"crm-"+Math.random().toString(36).slice(2,10),name:n,description:ds||null,isStatic:null});
+  try{await store("tags",t);if(el.dataset.more)tagPanel(k,-1);else document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
+ sxtagdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const t=tagsOf();if(!confirm("Delete the tag “"+t[k][i].name+"” in the CRM? Smart Moving is not changed."))return;t[k].splice(i,1);try{await store("tags",t)}catch(e){fail(e)}}});
+Object.assign(CHG,{sxdrre:el=>{pullDraft(el.dataset.r);route()},
+ sxactset:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const r=el.dataset.r;const v=JSON.parse(JSON.stringify(cur(r)||[]));v[+el.dataset.i][el.dataset.k]=el.checked;try{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;toast("Saved")}catch(e){fail(e)}}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
@@ -578,5 +660,15 @@ const css=document.createElement("style");css.textContent=`
 .sx-bare{border:0!important;background:transparent!important;font-size:12.5px;color:#2d63c8;width:auto!important}.sx-roles{border-top:1px solid #e3e6ea;padding-top:10px}.sx-roles>b{font-size:12px}.sx-roles p{font-size:12px;color:var(--mut);margin:3px 0 8px}
 .sx-roles table{width:100%;border-collapse:collapse;font-size:12.5px}.sx-roles th{font-size:10.5px;color:var(--mut);text-align:left;font-weight:600;padding:4px 0}.sx-roles td{padding:5px 0;vertical-align:bottom}.sx-roles td small{display:block;font-size:11.5px;margin-bottom:3px}.sx-roles td input:not([type]){max-width:160px;padding:6px 8px}.sx-roles td:last-child,.sx-roles th:last-child{text-align:center;width:70px}
 .sx-colr{display:inline-flex;align-items:center;gap:6px}.sx-colr i{width:14px;height:14px;border-radius:50%;display:inline-block}.sx-colr input{width:80px!important;border:0!important;background:transparent!important;font-style:italic;color:var(--mut);padding:2px!important}.sx-jc td:not(:first-child),.sx-jc th:not(:first-child){text-align:center}
+.sx-grey{background:#f6f7f9;border-radius:6px;padding:14px}.sx-grey>b,.sx-grey b{font-size:12.5px;font-weight:600}.sx-grey p{font-size:12px;color:var(--mut);margin:3px 0 0}.sx-flex{display:flex;align-items:center;gap:14px}.sx-flex>div{flex:1}
+.sx-cif{width:100%;margin-top:12px;border-collapse:collapse;font-size:12.5px}.sx-cif th{font-size:10.5px;color:var(--mut);text-align:left;font-weight:600;padding:4px 0}.sx-cif th:last-child,.sx-cif td:last-child{text-align:center;width:70px}.sx-cif td{padding:5px 0;vertical-align:bottom}.sx-cif small{display:block;font-size:11.5px;margin-bottom:3px}.sx-cif input:not([type]){width:100%;max-width:230px;padding:7px 9px}.sx-cif input:disabled{background:#eceef1}
+.sx-pr .sx-t td{padding:9px 12px;font-size:12.5px}.sx-inl{color:#2d63c8}.sx-inl input{width:72px!important;border:0!important;border-bottom:1px dashed #9db5e6!important;background:transparent!important;color:#2d63c8;padding:1px 2px!important;font-size:12.5px;border-radius:0!important}
+.sx-trash{border:0;background:none;color:#e0662b;cursor:pointer;font-size:12px;padding:0 0 0 4px}.sx-prf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #eef0f3}
+.sx-info{background:#e3f4f7;border-radius:4px;padding:10px 12px;font-size:12.5px;color:#245a66}.sx-suf{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}.sx-suf input{border:0!important;width:100%;min-width:0}.sx-suf i{font-style:normal;padding:0 8px;color:var(--mut);background:#f0f1f3;align-self:stretch;display:flex;align-items:center;font-size:12px}
+.sx-xp .xp-b{display:block}.sx-xp .sx-f{margin-bottom:12px}
+.sx-st table{width:100%;border-collapse:collapse;font-size:12.5px}.sx-st th{text-align:left;font-weight:500;padding:6px 4px;font-size:12px}.sx-st td{padding:5px 4px;border-top:1px solid #f0f1f3}.sx-st td:first-child{white-space:nowrap;width:56px}.sx-st td:first-child input{margin-left:8px;vertical-align:middle}.sx-st .sx-g{color:#888}
+.sx-st td input:not([type]){width:100%;padding:6px 8px}.sx-st .sx-ro{background:#eceef1}.sx-st .sx-suf{width:62px}.sx-dot{width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;display:inline-block;vertical-align:middle}
+.sx-pal{display:grid;grid-template-columns:repeat(5,18px);gap:7px;padding:8px}.sx-pal button{width:18px!important;height:18px;border-radius:50%;border:0!important;padding:0!important;cursor:pointer}
+.sx-tagt td{font-size:12.5px;padding:9px 6px}
 @media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
