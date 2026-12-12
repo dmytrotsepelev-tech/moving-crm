@@ -45,7 +45,7 @@ const IC={
 /* ---------- CSS ---------- */
 const css=document.createElement("style");
 css.textContent=`
-.dx{--dxb:#2f6db5;--dxl:#e1e7ef;font-size:13px}
+.dx,.dx-top,.ph{--dxb:#2f6db5;--dxl:#e1e7ef}.dx{font-size:13px}
 .dx .dx-i{width:14px;height:14px;vertical-align:-2px;flex:none}
 .dx-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 6px}
 .dx-top .sp{flex:1}
@@ -126,7 +126,7 @@ async function rcal(){
   const tk=key8(today),days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
   const cells=days.map((x,i)=>{const k=key8(isoOf(x)),s=sum[k]||{},c=cap[k],fut=k>=tk,dn=x.getDate();
     const mon=dn===1?`<span class="m">${x.toLocaleDateString("en-US",{month:"short"}).toUpperCase()}</span>`:"";
-    const wd=(i<7||dn===1)?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
+    const wd=i<7?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
     const num=k===tk?`<span class="t">${dn}</span>`:dn;
     const un=n0(s.totalUnscheduledJobs),bk=n0(s.totalBookedJobs),pct=Math.round(n0(s.percentBooked)*100);
     let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events">${n0(s.totalBookedCrewEvents)}${IC.ev}</div>`;
