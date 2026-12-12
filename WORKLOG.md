@@ -36,3 +36,8 @@ Before sending anything, check tpl_on[id] === true; otherwise do nothing.
 - Crew Cancellation Notice, id 51c8a251-f010-4e50-8d62-992512315359, email, event "job.cancelled" → crew on that job.
 - Crew En Route Notification, id a3f8c7e2-9b4d-4e1a-8f6c-2d5b1a9e7c3f, SMS, event "crew en route" → customer.
 - Customer Confirmation Request / Job Confirmed / Job Rescheduled / Job Cancelled: sent from the Confirm, Reschedule, Cancel buttons.
+
+### Smart Insights (Dec 12, 07:50 UTC)
+- Live in the database: SM "Sent" rule (quote counts as sent at its first "Quote sent to customer" SM activity), SM-style filters (p.f, Is Any Of / Not Any Of), Lost report All/Lead/Opportunity (p.lt), CRM test quotes 900000+ left out, report email + scheduled email actions (crm_insights 'email', 'sched_get', 'sched_set'; cron job insights-scheduled-emails runs ins_sched_tick every 15 min; recipients limited to CRM users and company addresses).
+- PROBLEM: since the Sent rule went in, ins_opp looks up the 425k-row activity table per row, and opportunity reports now pass the 8 s limit for signed-in users (they show "statement timeout"). The fix (small ins_sent table refreshed by cron, file supabase/migrations/20261212050000_insights_sent_cache.sql on branch claude/insights-ui-1797061092) is NOT applied: the migration tool asked an approval question nobody answered, and auto mode blocked running it another way. Skipped until it can be applied.
+- New report page (SM header, date picker, Filters and Export drawers, pager) is on branch claude/insights-ui-1797061092, not on main yet. It waits on the speed fix so it can be tested.
