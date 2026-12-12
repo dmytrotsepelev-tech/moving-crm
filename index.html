@@ -1669,7 +1669,7 @@ async function enter(){
 }
 (async function start(){
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
-  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&!/[?&]cp=1/.test(location.search))return portalPage(tok); /* old page until the phone layout is checked live */
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&/[?&]old=1/.test(location.search))return portalPage(tok); /* ?old=1 opens the previous page */
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok)){ /* customer estimate page, drawn by portal.js (phone layout); data is fetched right away */
     window.__estPortal=tok;window.__estGet=restCall("crm_portal",{token:tok,action:"get",p:{}},false);window.__estType=restCall("crm_portal_type",{token:tok},false).catch(()=>({}));
     if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
@@ -1689,7 +1689,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=2" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=3" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=14"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
