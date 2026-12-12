@@ -190,7 +190,11 @@ const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.s
 const getPath=(o,p)=>p.split(".").reduce((a,k)=>a&&a[k],o);
 const getList=rr=>{const [r,p]=splitR(rr);const v=cur(r);return JSON.parse(JSON.stringify((p?getPath(v,p):v)||[]))};
 const putList=async(rr,list)=>{const [r,p]=splitR(rr);if(!p)return store(r,list);const o=JSON.parse(JSON.stringify(cur(r)||{}));setPath(o,p,list);return store(r,o)};
-function panel(r,i){CUR_R=r;const list=getList(r);const o=i>=0?list[i]:(()=>{const t=list[0]||{name:""};const n={};Object.keys(t).forEach(k=>{if(!isHiddenKey(k))n[k]=typeof t[k]==="boolean"?false:typeof t[k]==="number"?0:typeof t[k]==="string"?"":t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?{}:Array.isArray(t[k])?[]:null});return n})();
+function panel(r,i){if(typeof SIMPLE!=="undefined"&&SIMPLE[r]){const c=SIMPLE[r];const list=getList(r);const o=i>=0?list[i]:{};const has=k=>!list.length||k in list[0];
+ const ks=c.f.map(([k,l,q])=>{const kk=has(k)?k:(k==="name"&&list.length&&"description" in list[0]?"description":k);return [kk,l,q]});
+ sidePanel(c.one,ks.map(([k,l,q])=>`<label class="sx-f">${esc(l)}${q?" *":""}<input data-p="${k}" data-t="s" value="${esc(o[k]||"")}" placeholder="${esc(l)}"></label>`).join(""),
+  `${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad);margin-right:auto">Delete</button>`:""}<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">${i>=0?"Save":"Add"}</button>`);return}
+ CUR_R=r;const list=getList(r);const o=i>=0?list[i]:(()=>{const t=list[0]||{name:""};const n={};Object.keys(t).forEach(k=>{if(!isHiddenKey(k))n[k]=typeof t[k]==="boolean"?false:typeof t[k]==="number"?0:typeof t[k]==="string"?"":t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?{}:Array.isArray(t[k])?[]:null});return n})();
  document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
  d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp"><div class="xp-h"><b>${i>=0?"Edit":"Add"} ${esc(single(splitR(r)[1]?hum(splitR(r)[1]):labelOf(r)))}</b><button data-act="sxclose">✕</button></div><div class="xp-b sx-grid1">${Object.keys(o).filter(k=>!isHiddenKey(k)).map(k=>field(k,o[k],k)).join("")}</div>
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
@@ -594,6 +598,17 @@ Object.assign(ACT,{
  sxtagdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const t=tagsOf();if(!confirm("Delete the tag “"+t[k][i].name+"” in the CRM? Smart Moving is not changed."))return;t[k].splice(i,1);try{await store("tags",t)}catch(e){fail(e)}}});
 Object.assign(CHG,{sxdrre:el=>{pullDraft(el.dataset.r);route()},
  sxactset:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const r=el.dataset.r;const v=JSON.parse(JSON.stringify(cur(r)||[]));v[+el.dataset.i][el.dataset.k]=el.checked;try{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;toast("Saved")}catch(e){fail(e)}}});
+/* ---------- simple lists laid out like Smart Moving (card title, Add Row, one column of names, side panel) ---------- */
+const SIMPLE={"job-cancellation":{card:"Reasons",th:["CANCELLATION REASONS"],one:"Job Cancellation Reason",f:[["name","Name",1]]},
+ "parking-options":{card:"Parking Options Settings",th:["DESCRIPTIONS"],one:"Parking Option",f:[["description","Description",1]]},
+ "regions":{card:"",top:"Add Region",th:["NAME","DESCRIPTION"],one:"Region",f:[["name","Name",1],["description","Description"]],empty:"No regions added yet."},
+ "bad-lead-reasons":{card:"Reasons",th:["BAD LEAD REASONS"],one:"Bad Lead Reason",f:[["name","Name",1]]},
+ "lead-lost-reasons":{card:"Lead Lost Reasons Settings",th:["NAME"],one:"Lead Lost Reason",f:[["name","Name",1]]}};
+function simpleList(r){const c=SIMPLE[r];let v=cur(r);if(!Array.isArray(v))v=[];const k0=c.f[0][0];const key=v.length&&!(k0 in v[0])?("name" in v[0]?"name":"description"):k0;
+ const rows=v.map((o,i)=>`<tr><td class="sx-g">☰</td><td><a class="sx-name" data-act="sxrow" data-r="${esc(r)}" data-i="${i}">${esc(o[key]||"(no name)")}</a></td>${c.f.slice(1).map(([k])=>`<td>${esc(o[k]||"--")}</td>`).join("")}<td><button class="sx-kb" data-act="sxkb" data-r="${esc(r)}" data-i="${i}">⋮</button></td></tr>`).join("");
+ return `<div class="sx-card sx-sl" style="max-width:${c.f.length>1?520:440}px">${c.card||!c.top?`<div class="sx-ch"><b style="font-weight:500;font-size:14px">${esc(c.card)}</b><span class="sp"></span><a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ Add Row</a></div>`:""}
+ <table class="sx-t"><thead><tr><th style="width:26px"></th>${c.th.map(t=>`<th>${esc(t)}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>${rows||`<tr><td colspan="${c.th.length+2}" class="mut" style="text-align:center;padding:16px">${esc(c.empty||"Nothing added yet.")}</td></tr>`}</tbody></table></div>`}
+Object.keys(SIMPLE).forEach(r=>{OWN[r]=async rr=>simpleList(rr);HEAD[r]=()=>SIMPLE[r].top?`<button class="btn pri" data-act="sxrow" data-r="${r}" data-i="-1">${esc(SIMPLE[r].top)}</button>`:" "});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
