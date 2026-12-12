@@ -7,6 +7,7 @@
 const TZ="America/Los_Angeles";
 const S={id:null,sm:null,tab:null,load:false,f:"all",comp:"note",cc:false,toEmail:null,dial:false,logcall:false,follow:false,menu:null};
 const st=(fn,p)=>restCall(fn,{p},true);
+const sapi2=(action,p)=>restCall("crm_sales",{action,p},true);
 const esc2=s=>esc(s==null?"":String(s));
 const D=t=>{if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleDateString("en-US",{timeZone:TZ,month:"2-digit",day:"2-digit",year:"numeric"})+" @ "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
 const monthOf=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("en-US",{timeZone:TZ,month:"long"})+", "+d.toLocaleDateString("en-US",{timeZone:TZ,year:"numeric"})};
@@ -43,7 +44,7 @@ const css=document.createElement("style");css.textContent=`
 .st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.st-sp{flex:1}
 .st-to{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 0 8px;margin-bottom:8px}
 .st-to>span:first-child{color:var(--muted);font-weight:600;min-width:28px}
-.st-pill{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;display:inline-flex;gap:4px;align-items:center;font-size:13px}
+.st-pill{color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;display:inline-flex;gap:4px;align-items:center;font-size:13px}
 .st-pill button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;display:flex}
 .st-to input{border:0;flex:1;min-width:140px;padding:4px}
 .st-dd{position:relative;display:inline-block}
@@ -97,8 +98,8 @@ const css=document.createElement("style");css.textContent=`
 /* ---------- data ---------- */
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
-  try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};if(ST.otab==="sales"&&$("#st-root"))draw()}}
+  try{const [sm,tb,xd]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null),sapi2("opp_extra",{id}).catch(()=>null)]);
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||{};if(ST.otab==="sales"&&$("#st-root"))draw()}}
   finally{S.load=false}
 }
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
@@ -202,12 +203,12 @@ function composer(){
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
-function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,days=o.service_date?Math.round((pd(o.service_date)-pd(BOOT.today))/864e5):null;
+function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,today=new Date().toLocaleDateString("en-CA",{timeZone:TZ}),days=o.service_date?Math.round((pd(o.service_date)-pd(today))/864e5):null;
   return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
 
 /* ---------- right column ---------- */
 function pop(key,label,list,cur,saver){const open=S.menu==="pop:"+key;
-  return `<span class="st-dd"><button class="st-lnk" data-act="stmenu" data-id="pop:${key}">${esc2(cur||label)} ${sv("caret")}</button>${open?`<div class="st-pop" data-pop="${key}"><input placeholder="Search ${esc2(label.toLowerCase())}" data-inp="stpopq" autocomplete="off"><div class="st-opts">${list.map(v=>`<button class="${v===cur?"on":""}" data-act="stpick" data-s="${saver}" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")||'<div class="mut sml" style="padding:8px 12px">Nothing to choose</div>'}</div></div>`:""}</span>`}
+  return `<span class="st-dd"><button class="st-lnk" data-act="stmenu" data-id="pop:${key}">${esc2(cur||label)} ${sv("caret")}</button>${open?`<div class="st-pop" data-pop="${key}"><input placeholder="${label==="--"?"Search people":"Search "+esc2(label.toLowerCase())}" data-inp="stpopq" autocomplete="off"><div class="st-opts">${list.map(v=>`<button class="${v===cur?"on":""}" data-act="stpick" data-s="${saver}" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")||'<div class="mut sml" style="padding:8px 12px">Nothing to choose</div>'}</div></div>`:""}</span>`}
 function infoCard2(){
   const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
   const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
@@ -220,8 +221,8 @@ function infoCard2(){
    <span>Opportunity Type</span><span>${typ}</span>
    <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
-   <span>Estimator</span><span>${pop("est","Estimator",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
-   <span>Move Coordinator</span><span>${pop("coord","Move Coordinator",repNames(),ex.coordinator||I.coordinator||"",'x:coordinator')}</span>
+   <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
+   <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||I.coordinator||"",'x:coordinator')}</span>
    <span>Lead Status</span><span>${pop("ls","Lead Status",lines(SET.lead_statuses),o.lead_status||I.leadStatus,"lead_status")}</span>
    <span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
 }
@@ -234,9 +235,10 @@ function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
 function detailsCard(){const c=CALC||{},o=P.opp;
   return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
-function mailCard(){const xd=typeof XD==="function"?XD():null,o=P.opp,m=xd&&xd.mailchimp;
+function mailCard(){const xd=S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
+function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
 function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
   return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn" data-act="straw">View Inbound Lead Raw Body</button></div>`}
 
@@ -259,7 +261,7 @@ function draw(){
    <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${typeof origRelated==="function"?origRelated():""}</div></div>`;
+  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${relCard()}</div></div>`;
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   seg();
   const pq=$(".st-pop input");if(pq)pq.focus();
@@ -267,8 +269,8 @@ function draw(){
 function seg(){const b=$("#st_body"),s=$("#st_seg");if(!b||!s)return;const t=b.value,uni=/[^\x00-\x7F]/.test(t),n=t.length?Math.ceil(t.length/(uni?(t.length>70?67:70):(t.length>160?153:160))):0;s.textContent="Number of SMS segments: "+n}
 function tab(){
   const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
-  if(S.id!==o.id){S.sm=null;S.tab=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
-  draw();load(S.id!==o.id||!S.sm);
+  if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
+  draw();if(S.id!==o.id||!S.sm)load();
 }
 window.smSalesTab=tab;
 window.tabSales=tab;
@@ -346,14 +348,14 @@ Object.assign(ACT,{
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
  stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
  stfudone:async el=>{S.menu=null;const on=el.dataset.on==="1";try{if(el.dataset.src==="crm")await tabCall({action:on?"fu_undone":"fu_done",id:el.dataset.id});else await tabCall({action:on?"unmark":"mark",act:el.dataset.id,kind:"fudone"});BOOT_AT=0;draw();toast(on?"Marked incomplete":"Follow-up complete")}catch(e){fail(e)}},
- stomit:async()=>{const v=!(P.opp.extra||{}).omit_review;try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"omit_review",value:v}));draw();toast(v?"Review request omitted":"Review request back on")}catch(e){fail(e)}},
+ stomit:async()=>{const v=!(P.opp.extra||{}).omit_review;try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:"omit_review",value:v}));draw();toast(v?"Review request omitted":"Review request back on")}catch(e){fail(e)}},
  stlost:()=>{S.menu=null;draw();modal(`<h2>Mark Lost</h2><p>Mark quote #${P.opp.quote_number} as lost?</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
  stlostyes:()=>{closeModal();patchOpp({status:"lost"},"Marked lost")},
  stdelq:()=>{S.menu=null;draw();modal(`<h2>Delete quote #${P.opp.quote_number}</h2><p>Quotes aren't deleted from the CRM, so its history, payments and signed documents stay safe. To take it off the lists, mark it lost or as a bad lead.</p>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="stbadyes">Mark Bad Lead</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
  stbadyes:()=>{closeModal();patchOpp({status:"bad_lead"},"Marked bad lead")},
  stpick:async el=>{const s=el.dataset.s,v=el.dataset.v;S.menu=null;
-   if(s.startsWith("x:")){try{setBundle(await sapi("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
+   if(s.startsWith("x:")){try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
    else patchOpp({[s]:v||null},"Saved")},
  straw:()=>{const r=S.sm&&S.sm.raw;let t=r;try{t=JSON.stringify(JSON.parse(r),null,2)}catch(_){}
    modal(`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">Inbound Lead Raw Body</h2><button class="btn link" data-act="closemodal" aria-label="Close">${sv("x")}</button></div><pre class="st-pre" style="margin-top:12px">${esc2(t)}</pre>`,true)}
