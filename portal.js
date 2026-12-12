@@ -51,6 +51,7 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp-notes ul{padding-left:20px;margin:6px 0}.cp-notes li{margin:3px 0}
 .cp-notes p{margin:6px 0}
 .cp-notes h1,.cp-notes h2,.cp-notes h3,.cp-notes h4{font-size:15px;margin:12px 0 6px}
+.cp-notes>:is(h1,h2,h3,h4):first-child{font-size:17px;margin-top:0}
 .cp-notes img{max-width:100%;height:auto}
 .cp-clamp{position:relative;max-height:300px;overflow:hidden}
 .cp-clamp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(255,255,255,0),#fff)}
@@ -76,12 +77,14 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp .doc h2,.cp-docbody h2{font-size:15px;margin:16px 0 6px}
 .cp-docbody p{margin:6px 0;font-size:14px}
 .cp-docbody ul{padding-left:20px;font-size:14px}
+.cp label.chk.need{flex-direction:row;color:var(--ink);font-weight:400}
+.cp .chk.need span{flex:1}
 .cp .chk.need{display:flex;gap:10px;align-items:flex-start;background:#fff8e8;border:1px solid #f1d9a8;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;cursor:pointer}
 .cp .chk.need.opt{background:#f6f8f7;border-color:var(--ln)}
 .cp .chk.need input[type=checkbox],.cp .chk.need input[type=radio]{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--g)}
 .cp .chk.need input.initbox{width:90px!important;flex:0 0 90px;font-size:16px;padding:8px;border:1px solid #c9d3cd;border-radius:8px;text-transform:uppercase}
 .cp .chk.need.cp-miss{border-color:#d33;box-shadow:0 0 0 3px rgba(221,51,51,.15)}
-.cp label.cp-lab{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.cp label.cp-lab{display:block;color:var(--ink);font-weight:600;font-size:14px;margin:14px 0 6px}
 .cp input.cp-inp{width:100%;font-size:17px;padding:12px;border:1px solid #c9d3cd;border-radius:10px;font-family:inherit;background:#fff;color:var(--ink)}
 .cp-pad{position:relative;border:2px dashed #b9c6bf;border-radius:12px;background:#fff;overflow:hidden}
 .cp-pad canvas{display:block;width:100%;height:170px;touch-action:none;cursor:crosshair}
@@ -93,7 +96,8 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp-err{background:#fdecec;border:1px solid #f3c1c1;color:#8c1d1d;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
 .cp-ok{background:var(--gs);border:1px solid #b9dfc8;color:#0f4a25;border-radius:12px;padding:14px;margin:0 0 12px}
 .cp-prog{font-size:13px;color:var(--mut);margin:0 0 8px}
-.cp-agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer}
+.cp label.cp-agree{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer;color:var(--ink);font-weight:400}
+.cp label.cp-agree span{flex:1}
 .cp-agree input{width:22px;height:22px;flex:0 0 22px;margin:1px 0 0;accent-color:var(--g)}
 .cp-rep{display:flex;align-items:center;gap:12px}
 .cp-av{width:44px;height:44px;border-radius:50%;background:var(--gs);color:var(--g2);display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 44px}
@@ -180,10 +184,10 @@ function render(box,d,opt,T){
    ${!signed&&dep?`<div class="cp-dep">Reserve your date with a ${money(dep)} deposit after you sign. It goes toward your total.</div>`:""}</div>`;
  const heroAct=signed?"":`<div class="cp-act noprint" style="margin:-4px 0 12px"><button class="cp-btn pri full" type="button" data-cp="go">Review and sign</button></div>`;
 
- const steps=jd?"":`<div class="cp-steps noprint"><span class="${signed?"done":"on"}">1. Review</span><span class="${signed?"done":"on"}">2. Sign</span><span class="${reserved?"done":signed?"on":""}">3. Reserve</span></div>`;
+ const steps=jd?"":`<div class="cp-steps noprint"><span class="${signed?"done":"on"}">1. Review</span><span class="${signed?"done":""}">2. Sign</span><span class="${reserved?"done":signed?"on":""}">3. Reserve</span></div>`;
 
  const footN=clean(T.footer), headN=clean(T.header);
- const terms=jd||!footN?"":`<div class="cp-card"><h2>Important terms</h2><div class="cp-notes cp-clampme">${footN}</div></div>`;
+ const terms=jd||!footN?"":`<div class="cp-card">${/^\s*<h[1-4]/i.test(footN)?"":"<h2>Important terms</h2>"}<div class="cp-notes cp-clampme">${footN}</div></div>`;
  const incl=jd||!headN?"":`<div class="cp-card"><div class="cp-notes cp-clampme">${headN}</div></div>`;
  const charges=jd?"":`<div class="cp-card"><h2>Charges</h2>${(c.lines||[]).map(l=>`<div class="cp-ch"><div>${esc(l.label)}${l.detail?`<small>${esc(l.detail)}</small>`:""}</div><b>${money(l.amount)}</b></div>`).join("")}
    ${num(c.discount)?`<div class="cp-ch"><div>Discount</div><b>-${money(c.discount)}</b></div>`:""}
