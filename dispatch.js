@@ -97,7 +97,7 @@ css.textContent=`
 .dx-pg{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:8px 0}
 .dx-sec{display:flex;align-items:center;margin:16px 0 8px}.dx-sec h2{margin:0;font-size:16px}.dx-sec .sp{flex:1}
 .dx-split{display:inline-flex}.dx-split .btn:first-child{border-radius:6px 0 0 6px}.dx-split .btn:last-child{border-radius:0 6px 6px 0;border-left:1px solid rgba(255,255,255,.4);padding:7px 8px}
-.dx-board .dx-sch{height:calc(100vh - 182px);min-height:520px;align-items:stretch}
+.dx-board .dx-sch{height:calc(100vh - 212px);min-height:500px;align-items:stretch}
 .dx-board .dx-sch>.dx-box,.dx-rt{display:flex;flex-direction:column;min-height:0}
 .dx-board .dx-rl{flex:1;max-height:none;min-height:0}
 .dx-board .dx-tl{overflow:auto}
@@ -115,6 +115,9 @@ css.textContent=`
 .dx-dbox{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 4px 0 8px;height:32px}
 .dx-dbox input{border:0!important;background:none!important;padding:0!important;width:118px;font:inherit;font-size:13px;box-shadow:none!important}
 .dx-dbox button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 5px;line-height:1}
+.dx-rc{border:0!important;background:#f4f5f7;border-radius:3px}.dx-avw{position:relative;display:inline-flex}.dx-ok{position:absolute;top:-2px;right:-3px;width:6px;height:6px;border-radius:50%;background:#3cc27a;border:1px solid #fff}
+.dx-grp{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px}.dx-colb{width:18px;height:18px;border:0;background:#e9ebee;border-radius:2px;cursor:pointer;font-size:13px;line-height:1;color:var(--text)}
+.dx-menu button small.dx-md{display:block;font-size:11.5px;color:var(--muted);white-space:normal;margin-top:2px;max-width:260px}.dx-menu button{position:relative}.dx-mck{position:absolute;right:12px;top:8px;color:var(--dxb)}
 .dx-drop.over{outline:2px dashed var(--dxb);outline-offset:-2px;background:rgba(47,109,181,.06)}
 .dx-rc[draggable=true]{cursor:grab}.dx-rc.off{opacity:.55}.dx-rr{display:flex;gap:4px;align-items:center}
 .dx-kb{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
@@ -311,7 +314,7 @@ const tplBody=(re,def)=>{const t=(Array.isArray(SET.templates)?SET.templates:[])
 async function bload(day){
   const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day)]);
   const S=(sm&&sm.static)||{},smDay=sm&&sm.days&&sm.days[key8(day)];
-  B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};B.outbox=g.outbox||[];
+  B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};if(B.meta.smsync&&B.meta.smsync.on&&isAdmin())smBridge();B.outbox=g.outbox||[];
   B.res=(g.resources||[]).filter(r=>r.active!==false&&(!r.end_date||r.end_date>=day));B.R={};(g.resources||[]).forEach(r=>B.R[r.id]=r);
   const byQ=byQuote((crm||[]).filter(o=>["booked","completed","closed"].includes(o.status)));
   const jobs={},smJobs=(smDay&&smDay.jobs)||[];
@@ -387,17 +390,17 @@ function fpass(r){const f=ST.dxf||{};if(f.q&&!r.name.toLowerCase().includes(f.q.
 function rcard(r){
   const k=slotsWith(r.id).length,off=!!B.row.off[r.id],ed=canEdit();
   const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):initials(r.name).toUpperCase();
-  const sub=r.kind==="truck"?((r.attrs||{}).att||[]).join(", "):({Driver:"Driver",Foreman:"Crew Foreman",Member:"Crew Member"}[r.crew_type]||"");
-  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}>${badge(bd,r.name)}<b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE"):+resHours(r.id).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small><span class="a">${esc(sub)}</span></div>`;
+  const sub=r.kind==="truck"?((r.attrs||{}).att||[]).join(", "):"";
+  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE"):+resHours(r.id).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small>${sub?`<span class="a">${esc(sub)}</span>`:""}</div>`;
 }
 function bleft(){
   const tab=ST.dres==="crew"?"crew":"trucks",trucks=B.res.filter(r=>r.kind==="truck"),crew=B.res.filter(r=>r.kind==="crew");
-  const free=l=>l.filter(r=>!B.row.off[r.id]&&!slotsWith(r.id).length).length,srt=(a,b)=>(!!B.row.off[a.id]-!!B.row.off[b.id])||(!!slotsWith(a.id).length-!!slotsWith(b.id).length)||a.name.localeCompare(b.name);
+  const free=l=>l.filter(r=>!B.row.off[r.id]&&!slotsWith(r.id).length).length,srt=(a,b)=>(!!B.row.off[a.id]-!!B.row.off[b.id])||a.name.localeCompare(b.name);
   let body;
   if(tab==="trucks")body=trucks.filter(fpass).sort(srt).map(rcard).join("")+"";
   else{const G=[["Foreman","Crew Foreman"],["Member","Crew Member"],["Driver","Driver"]],cl=ST.dxcol||{};
     body=G.map(([t,l])=>{const L=crew.filter(r=>r.crew_type===t&&fpass(r)).sort(srt);if(!L.length)return "";
-      return `<div class="dx-grp"><a href="#" data-act="dxcol" data-g="${t}">${cl[t]?"▸":"▾"} ${l}</a></div>${cl[t]?"":L.map(rcard).join("")}`}).join("")}
+      return `<div class="dx-grp"><span>${l}</span><button class="dx-colb" data-act="dxcol" data-g="${t}" aria-label="${cl[t]?"Show":"Hide"} ${l}">${cl[t]?"+":"−"}</button></div>${cl[t]?"":L.map(rcard).join("")}`}).join("")}
   const nf=ST.dxf&&(ST.dxf.q||ST.dxf.av&&ST.dxf.av!=="avail"||(ST.dxf.ty||[]).length||(ST.dxf.tags||[]).length);
   return `<div class="dx-box dx-drop" data-dxdrop="pool"><div class="dx-bh">Resources<span class="sp"></span><a href="#" class="l dx-tag" data-act="dxfilt" title="Tags" aria-label="Filter by tag">${IC.tag}</a><a href="#" class="l" data-act="dxfilt">Filters${nf?" •":""}</a></div><div class="dx-tabs"><span class="${tab==="trucks"?"on":""}" data-act="dres" data-v="trucks" tabindex="0">Trucks (${free(trucks)})</span><span class="${tab==="crew"?"on":""}" data-act="dres" data-v="crew" tabindex="0">Crew (${free(crew)})</span></div><div class="dx-rl">${body||'<div class="mut sml" style="padding:10px">Nothing matches the filters.</div>'}</div>${canEdit()?`<div class="dx-foot"><button class="dx-fb" data-act="dxaddres" data-k="${tab==="trucks"?"truck":"crew"}">+ ${tab==="trucks"?"Add Rental Truck":"Add Temp Crew"}</button></div>`:""}</div>`;
 }
@@ -486,7 +489,7 @@ function bdrop(d,z,ev){
 function closeMenu(){const m=document.getElementById("dxmenu");if(m)m.remove()}
 document.addEventListener("click",e=>{const m=document.getElementById("dxmenu");if(m&&!m.contains(e.target)&&!e.target.closest('[data-act="dxmenu"]'))m.remove()},true);
 function openMenu(el,items){closeMenu();const r=el.getBoundingClientRect(),m=document.createElement("div");m.id="dxmenu";m.className="dx-menu";m.setAttribute("role","menu");
-  m.innerHTML=items.map(i=>`<button role="menuitem" data-act="${i[1]}" ${Object.entries(i[2]||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(" ")}>${esc(i[0])}</button>`).join("");
+  m.innerHTML=items.map(i=>`<button role="menuitem" data-act="${i[1]}" ${Object.entries(i[2]||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(" ")}>${esc(i[0])}${i[3]?`<small class="dx-md">${esc(i[3])}</small>`:""}${i[4]?'<span class="dx-mck">✓</span>':""}</button>`).join("");
   document.body.appendChild(m);const w=m.offsetWidth;m.style.top=(r.bottom+window.scrollY+4)+"px";m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w+window.scrollX))+"px";const f=m.querySelector("button");if(f)f.focus()}
 function drawer(title,html){closeDrawer();const w=document.createElement("div");w.id="dxdw";w.innerHTML=`<div class="dx-dwb" data-act="dxclosedw"></div><div class="dx-dw" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dx-dwh"><h2>${esc(title)}</h2><button class="dx-x" data-act="dxclosedw" aria-label="Close">×</button></div><div class="dx-dwc">${html}</div></div>`;document.body.appendChild(w);const f=w.querySelector(".dx-dwc input,.dx-dwc textarea,.dx-dwc select");if(f)f.focus()}
 function closeDrawer(){const w=document.getElementById("dxdw");if(w)w.remove()}
@@ -544,6 +547,21 @@ function tplModal(){
   else body=`${fld("Template Effective Start Date *","dxtpl_start",sc.start||"","date")}<div class="dx-dow">${DOW.map((d,i)=>`<label>${d}<select class="dxtpl_sc" data-i="${i}">${opt((sc.days||{})[i]||"")}</select></label>`).join("")}</div><p class="mut sml">This will override any already existing scheduled template. Days that already have a saved board keep it.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxtplsc" ${canEdit()?"":"disabled"}>Apply Changes</button></div>`;
   modal(`<h2>Templates</h2>${tabs}${body}`,true);
 }
+/* ---------- Hourly Smart Moving copy (off by default; Smart Moving may be dropped soon) ----------
+   When on, every CRM admin tab listens for the copy sent by tools/sm-dispatch-sync.js running in a Smart Moving
+   tab that was opened from the CRM. The script only reads Smart Moving; nothing is sent to customers or crews. */
+const isAdmin=()=>((BOOT&&BOOT.me&&BOOT.me.role)||"")==="admin";
+let BRIDGE=false;
+function smBridge(){if(BRIDGE)return;BRIDGE=true;
+  window.addEventListener("message",async e=>{if(e.origin!=="https://app.smartmoving.com"||!e.data||e.data.t!=="smd")return;const {kind,key,data}=e.data;
+    try{if(!/^smd_/.test(kind||""))throw new Error("bad kind");await restCall("crm_sm_dispatch_save",{kind,key,data},true);Object.keys(CACHE).forEach(k=>delete CACHE[k]);e.source&&e.source.postMessage({t:"smd_ack",key,ok:true},e.origin)}
+    catch(x){e.source&&e.source.postMessage({t:"smd_ack",key,ok:false,err:String(x&&x.message||x)},e.origin)}})}
+function syncModal(){const c=B.meta.smsync||{},on=!!c.on,at=B.sm&&B.sm.synced_at;
+  modal(`<h2>Hourly Smart Moving copy</h2><p>Copies Smart Moving's dispatch board (jobs, slots, trucks, crew) into the CRM every hour, so the "Copy Smart Moving's board" link and the Resource Calendar stay current. It only reads Smart Moving.</p>
+   <div class="dx-kv"><span>Status</span><b style="color:${on?"#2e8b57":"#e2711d"}">${on?"On":"Off"}</b></div>
+   <div class="dx-kv"><span>Last copy</span>${at?esc(new Date(at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})):"Never"}</div>
+   <p class="mut sml">To run, a Smart Moving tab opened from this CRM tab has to stay open with the copy script started in it (tools/sm-dispatch-sync.js, hourly mode). Leave this off once Smart Moving is no longer used.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button><button class="btn" data-act="dxsyncopen">Open Smart Moving tab</button><button class="btn pri" data-act="dxsyncon" data-v="${on?"0":"1"}">${on?"Turn off":"Turn on"}</button></div>`)}
 async function metaSave(key,data,msg){try{await restCall("crm_dispatch_meta_save",{p:{key,data}},true);B.meta[key]=data;if(msg)toast(msg)}catch(e){fail(e)}}
 function applyTpl(t){
   const old=B.row.slots,byName={};old.forEach(s=>byName[s.n]=s.id);
@@ -586,13 +604,16 @@ function reportModal(){
 }
 
 /* ---------- Smart Dispatch: place waiting jobs on slots that have crew ---------- */
+const STRATS=[["Balanced","The default mix. No single factor dominates."],["Minimize drive time","Keeps crews on tight, nearby routes. Leans on geographic proximity."],["Right crew for the job","Puts your best-rated crews on the high-value moves. Leans on crew rating."],["Even out the day","Spreads work across crews instead of loading a few. Leans on workload balance."],["Cover the hard jobs first","Prioritizes the staffing-heavy jobs that otherwise fall through. Leans on resource feasibility."]];
 function smartDispatch(){
   const opt=B.meta.strategy||{},slots=B.row.slots.filter(s=>s.dr.length+s.fm.length+s.mb.length);let n=0;
   const busy=s=>slotJobs(s.id).map(J=>[n0(B.row.jobs[J.key].st),n0(B.row.jobs[J.key].st)+jf(J).h]);
-  const list=unsched().sort((a,b)=>opt.longest?jf(b).h-jf(a).h:jWin(a)[0]-jWin(b)[0]);
+  const sn=opt.name||"Balanced",zp=J=>+String(jf(J).zip||"").slice(0,5)||0,crewN=s=>s.dr.length+s.fm.length+s.mb.length;
+  const list=unsched().sort((a,b)=>opt.longest?jf(b).h-jf(a).h:sn==="Cover the hard jobs first"?(n0(jf(b).nc)-n0(jf(a).nc))||jWin(a)[0]-jWin(b)[0]:jWin(a)[0]-jWin(b)[0]);
   for(const J of list){const h=jf(J).h,w=jWin(J);let best=null;
     for(const s of slots){const b=busy(s);let st=w[0];for(let k=0;k<40;k++){const clash=b.find(x=>st<x[1]-.01&&st+h>x[0]+.01);if(!clash)break;st=clash[1]}
-      if(st>w[1]+.01&&b.length)continue;const load=b.reduce((a,x)=>a+x[1]-x[0],0),score=(B.meta.strategy&&/compact|fill/i.test(B.meta.strategy.name||""))?-load:load;
+      if(st>w[1]+.01&&b.length)continue;const load=b.reduce((a,x)=>a+x[1]-x[0],0),near=slotJobs(s.id).reduce((m,K)=>Math.min(m,Math.abs(zp(K)-zp(J))),1e6);
+      const score=sn==="Minimize drive time"?(b.length?near:500)+load/100:sn==="Right crew for the job"?-crewN(s)*10+load:sn==="Even out the day"?load*2:load;
       if(!best||score<best.score||(score===best.score&&st<best.st))best={s,st,score}}
     if(best){Object.assign(B.row.jobs[J.key],{slot:best.s.id,st:best.st});n++}}
   return n;
@@ -616,6 +637,9 @@ Object.assign(ACT,{
     modal(`<h2>Delete slot ${esc(s.n)}?</h2><p>${js.length?`${js.length} job${js.length===1?"":"s"} on it go back to Unscheduled. `:""}Its trucks and crew go back to Resources.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxdelslotok" data-s="${esc(s.id)}">Delete slot</button></div>`)},
   dxdelslotok:el=>{closeModal();ST.dxren=null;B.row.slots=B.row.slots.filter(x=>x.id!==el.dataset.s);Object.values(B.row.jobs).forEach(r=>{if(r.slot===el.dataset.s)r.slot=null});bsave("Slot deleted")},
   dxaddslot:()=>{const no=B.row.slots.reduce((a,s)=>Math.max(a,n0(s.no)),0)+1,id=uid();B.row.slots.push({id,n:"Crew Name "+no,no,tr:[],dr:[],fm:[],mb:[]});ST.dxren=id;bsave("Slot added")},
+  dxsync:()=>{closeMenu();syncModal()},
+  dxsyncon:async el=>{const on=el.dataset.v==="1";await metaSave("smsync",{...(B.meta.smsync||{}),on,by:BOOT.me.name,at:new Date().toISOString()},"Hourly Smart Moving copy turned "+(on?"on":"off"));if(on)smBridge();syncModal()},
+  dxsyncopen:()=>{smBridge();const w=window.open("https://app.smartmoving.com/dispatch","smdcopy");if(!w)return toast("Allow pop-ups to open Smart Moving",true);toast("Smart Moving tab opened. Start the copy script in it.")},
   dxsdc:()=>{ST.dxsdc=!ST.dxsdc;bdraw()},
   dxcol:el=>{ST.dxcol=ST.dxcol||{};ST.dxcol[el.dataset.g]=!ST.dxcol[el.dataset.g];bdraw()},
   dxjt:el=>{ST.dxjt=el.dataset.v;bdraw()},
@@ -635,8 +659,8 @@ Object.assign(ACT,{
     try{await restCall("crm_dispatch_resource_save",{p},true);closeDrawer();toast(n+" added");await bload(B.day);ST.dres=k==="truck"?"trucks":"crew";bdraw()}catch(e){fail(e)}},
   dxmenu:(el,e)=>{e&&e.stopPropagation();const m=el.dataset.m;
     if(m==="pub")openMenu(el,[["Publish this day","dxpub"],["Publish Multi-day Schedule","dxpubmulti"]].concat(B.pub&&B.pub.at?[["Mark not published","dxunpub"]]:[]));
-    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]]);
-    else if(m==="strat")openMenu(el,((B.S.strategies||[]).length?B.S.strategies:[{name:"Balanced"}]).map(s=>[s.name,"dxstrat",{v:s.name}]));
+    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]].concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off"]]:[]));
+    else if(m==="strat"){const cur=(B.meta.strategy&&B.meta.strategy.name)||"Balanced";openMenu(el,STRATS.map(s=>[s[0],"dxstrat",{v:s[0]},s[1],s[0]===cur]))}
     else if(m==="res"){const r=B.R[el.dataset.id];if(!r)return;const off=!!B.row.off[r.id],tk=r.kind==="truck";
       openMenu(el,[[off?(tk?"Mark truck back in service":"Mark crew member available"):(tk?"Mark truck out of service":"Mark crew member unavailable"),"dxoff",{id:r.id}]].concat(r.temp?[[tk?"Remove rental truck":"Remove temp crew member","dxresoff",{id:r.id}]]:[]))}},
   dxoff:el=>{closeMenu();const id=el.dataset.id,on=!B.row.off[id];if(on){B.row.off[id]=true;B.row.slots.forEach(s=>["tr","dr","fm","mb"].forEach(k=>s[k]=(s[k]||[]).filter(x=>x!==id)))}else delete B.row.off[id];bsave(rName(id)+(on?" marked unavailable for "+fdate(B.day):" available again"))},
