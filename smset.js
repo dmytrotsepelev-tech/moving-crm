@@ -2518,6 +2518,51 @@ document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.c
  ord.forEach((ix,p)=>L[ix].sortOrder=g==="svc"?p:p+1);try{await store(Y5G[g][0],d)}catch(err){fail(err)}},true);
 window.crmLegacySettings=()=>{const o={};Y5R.forEach(r=>o[r]=y5d(r));return o};
 
+/* ---------- Settings v14: Roles and Permissions (like SM) ----------
+   Same data the CRM's permission checks use (admin.js window.can): crm_settings "roles_edit" (office roles), falling back to
+   "roles_sm" (copied from Smart Moving). Crew roles live under Crew App > Crew App Permissions. Admins can do everything. */
+delete WORKING["roles-permissions"];KEY2R.roles="roles-permissions";HEAD["roles-permissions"]=()=>false;
+const Y6HIDE=new Set(["Accounts","CanAccessSmartScout","DeleteAccountsProjectsAndJobs","ViewFranchisees","ReportSharedInsights"]);
+const Y6BADGE={CanRegenerateDocuments:["NEW","y6-new"],ManageSalesGoals:["BETA","y6-beta"]};
+const y6perms=()=>{const pg=pageOf("roles-permissions");const L=(pg&&pg.data&&pg.data["/settings/roles-permissions/permissions"])||[];
+ if(L.length)return L.filter(p=>!p.comingSoon&&!Y6HIDE.has(p.permission)).map(p=>({p:p.permission,cat:p.category,name:p.displayName,help:p.helpText,co:p.categoryOrder||0}));
+ return ((SET.roles_sm||{}).perms||[]).filter(p=>!Y6HIDE.has(p.p)).map(p=>({...p,co:{Modules:0,Actions:1,Reports:2}[p.cat]??3}))};
+const y6stored=()=>{const ed=SET.roles_edit;return JSON.parse(JSON.stringify((Array.isArray(ed)?ed:((SET.roles_sm||{}).roles||[])).filter(r=>r&&!r.crew)))};
+const y6roles=()=>ST.y6d||y6stored();
+const y6save=async roles=>{const v=roles.map(r=>({name:r.name,crew:false,perms:[...new Set(r.perms||[])]}));await api("setting_save",{key:"roles_edit",value:v});SET.roles_edit=v;BOOT_AT=0};
+OWN["roles-permissions"]=async r=>{const roles=y6roles(),P=y6perms(),adm=isAdm();const cats=[...new Set(P.slice().sort((a,b)=>a.co-b.co).map(p=>p.cat))];
+ const tbl=c=>`<table class="sx-t y6-t"><thead><tr><th>${esc(String(c).toUpperCase())}</th>${roles.map(x=>`<th class="c">${esc(String(x.name).toUpperCase())}</th>`).join("")}</tr></thead><tbody>
+  ${P.filter(p=>p.cat===c).map(p=>`<tr><td>${esc(p.name)}${Y6BADGE[p.p]?` <span class="${Y6BADGE[p.p][1]}">${Y6BADGE[p.p][0]}</span>`:""}${p.help?TIP(p.help):""}</td>${roles.map((x,i)=>`<td class="c"><input type="checkbox" class="y6-ck" data-chg="y6ck" data-i="${i}" data-p="${esc(p.p)}" ${(x.perms||[]).includes(p.p)?"checked":""} ${adm?"":"disabled"}></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+ return `<h2 class="sx-h" style="margin:0 0 12px">Roles and Permissions</h2><div class="sx-card y6-card"><div class="y5-ch"><span class="mut sml">Admins can do everything. Crew roles are in <a class="sx-lnk" data-act="sxgo" data-r="crew-app-permissions">Crew App Permissions</a>.</span><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="y6mr">⚙ Manage Roles</a>`:""}</div>
+ ${roles.length?cats.map(tbl).join(""):`<p class="mut">No roles yet.${adm?" Use Manage Roles to add one.":""}</p>`}</div>
+ ${ST.y6d&&adm?`<div class="y6-bar"><span>You have unsaved changes.</span><span class="sp"></span><button class="btn" data-act="y6rev">Revert</button><button class="btn pri" data-act="y6sv">Save Changes</button></div>`:""}`};
+const y6users=async()=>{try{return (await api("users"))||[]}catch(_){return []}};
+const y6code={sales:"Sales Person",dispatch:"Dispatch"};
+const y6uses=(us,name)=>us.filter(u=>u.role===name||y6code[u.role]===name);
+function y6panel(edit){const roles=y6stored();
+ sidePanel("Manage Roles",`<div class="y6-mr">${roles.map((x,i)=>edit===i?`<div class="y6-row"><input id="y6_in" value="${esc(x.name)}" data-i="${i}"><button class="btn pri" data-act="y6rn" data-i="${i}">Save</button><button class="btn link" data-act="y6mr">Cancel</button></div>`:`<div class="y6-row"><a class="sx-lnk" data-act="y6ed" data-i="${i}" title="Rename">${esc(x.name)}</a><span class="sp"></span><a class="y6-del" data-act="y6dl" data-i="${i}" title="Delete role">🗑</a></div>`).join("")}
+ ${edit===-1?`<div class="y6-row"><input id="y6_in" placeholder="Role name" data-i="-1"><button class="btn pri" data-act="y6rn" data-i="-1">Add</button><button class="btn link" data-act="y6mr">Cancel</button></div>`:`<a class="sx-lnk y6-add" data-act="y6ed" data-i="-1">⊕ Add Role</a>`}</div>`,`<button class="btn" data-act="sxclose">Close</button>`);
+ const inp=document.getElementById("y6_in");if(inp){inp.focus();inp.select();inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ACT.y6rn({dataset:{i:inp.dataset.i}})}else if(e.key==="Escape"){e.stopPropagation();y6panel()}})}}
+Object.assign(CHG,{y6ck:el=>{if(!s5gate()){route();return}const d=ST.y6d||(ST.y6d=y6stored());const x=d[+el.dataset.i];if(!x)return;const s=new Set(x.perms||[]);el.checked?s.add(el.dataset.p):s.delete(el.dataset.p);x.perms=[...s];
+ if(!document.querySelector(".y6-bar"))route()}});
+Object.assign(ACT,{
+ y6sv:async()=>{if(!s5gate()||!ST.y6d)return;try{await y6save(ST.y6d);ST.y6d=null;toast("Saved");route()}catch(e){fail(e)}},
+ y6rev:()=>{ST.y6d=null;route()},
+ y6mr:()=>{if(!s5gate())return;if(ST.y6d){if(!confirm("Drop your unsaved permission changes?"))return;ST.y6d=null;route()}y6panel()},
+ y6ed:el=>{if(!s5gate())return;y6panel(+el.dataset.i)},
+ y6rn:async el=>{if(!s5gate())return;const i=+el.dataset.i;const roles=y6stored();const nm=String((document.getElementById("y6_in")||{}).value||"").trim();
+  if(!nm)return toast("Enter a role name.",true);if(/^admin$/i.test(nm))return toast("Admin is built in. Pick another name.",true);
+  if(roles.some((x,j)=>j!==i&&String(x.name).trim().toLowerCase()===nm.toLowerCase()))return toast("A role with that name already exists.",true);
+  try{if(i<0){roles.push({name:nm,crew:false,perms:[]});await y6save(roles)}
+   else{const old=roles[i].name;if(old===nm){y6panel();return}const us=y6uses(await y6users(),old);
+    if(us.length&&!confirm(`Rename "${old}" to "${nm}"? ${us.length} CRM user${us.length>1?"s":""} with this role will move to the new name.`))return;
+    roles[i].name=nm;await y6save(roles);for(const u of us)await api("user_save",{name:u.name,email:u.email,role:nm,password:"",active:u.active!==false});if(typeof UCACHE!=="undefined")UCACHE=null}
+   toast("Saved");route();setTimeout(()=>y6panel(),300)}catch(e){fail(e)}},
+ y6dl:async el=>{if(!s5gate())return;const i=+el.dataset.i;const roles=y6stored();const x=roles[i];if(!x)return;const us=y6uses(await y6users(),x.name);
+  if(us.length)return toast(`${us.length} CRM user${us.length>1?"s have":" has"} this role. Give ${us.length>1?"them":"that user"} another role in User Management first.`,true);
+  if(!confirm(`Delete the role "${x.name}"? Smart Moving is not changed.`))return;roles.splice(i,1);try{await y6save(roles);toast("Deleted");route();setTimeout(()=>y6panel(),300)}catch(e){fail(e)}}});
+{const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y6d&&!confirm("Leave without saving your permission changes?"))return;ST.y6d=null;return g(el)}}
+
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -2720,5 +2765,9 @@ const css=document.createElement("style");css.textContent=`
 .y5-rt{max-width:520px}.y5-del{cursor:pointer;margin-left:6px;opacity:.7}.y5-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;vertical-align:middle}.y5-dot.on{background:#2fb344}.y5-u{text-decoration:underline}.y5-bl{border-top:1px solid var(--line);padding-top:10px}
 .y5-rte{border:1px solid var(--line);border-radius:4px;margin-top:6px}.y5-rtb{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12.5px}.y5-rtb button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:3px;width:26px;height:24px;cursor:pointer}.y5-rtx{min-height:140px;padding:8px 10px;font-size:12.5px;outline:0}.y5-crm{margin-top:4px}
 @media (max-width:900px){.y5-two{grid-template-columns:1fr}.y5-g4{grid-template-columns:1fr 1fr}.y5-fr{grid-template-columns:1fr}}
+.y6-card{padding:14px 16px;overflow-x:auto;max-width:980px}.y6-t{width:100%;font-size:12.5px;margin-bottom:16px}.y6-t th{font-size:10.5px;letter-spacing:.04em;white-space:nowrap;background:var(--panel2)}.y6-t th:first-child{text-align:left;font-weight:700;color:var(--text)}.y6-t .c{text-align:center;width:110px}.y6-t td:first-child{color:#1a5fb4}.y6-ck{width:16px!important;height:16px;margin:0;accent-color:#2a6fdb;display:inline-block}
+.y6-new,.y6-beta{font-size:9.5px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:middle}.y6-new{background:#2fb344;color:#fff}.y6-beta{background:#e8eefc;color:#2a6fdb}
+.y6-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:10px;box-shadow:0 -4px 14px rgba(0,0,0,.08);max-width:980px;box-sizing:border-box}
+.y6-mr{display:flex;flex-direction:column}.y6-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line)}.y6-row input{flex:1;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}.y6-del{cursor:pointer;color:#e0592a}.y6-add{margin-top:14px}
 @media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx7-grid,.sx7-ew{grid-template-columns:1fr}.sx7-wl{position:static}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
