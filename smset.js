@@ -1778,6 +1778,36 @@ OWN[Y1P]=async r=>{const roles=y1roles(),cats=y1cats();const dis=isAdm()?"":"dis
 HEAD[Y1P]=()=>" ";
 CHG.y1perm=async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const roles=y1roles();const x=roles.find(z=>z.id===el.dataset.role);if(!x)return;const s=new Set(x.permissionsList||[]);el.checked?s.add(el.dataset.p):s.delete(el.dataset.p);const e=Object.assign({},edited(Y1P)||{});e[x.id]=[...s];try{await s6quiet(Y1P,e)}catch(err){fail(err);el.checked=!el.checked}};
 window.crmCrewAppSettings=()=>({general:y1g(),permissions:Object.fromEntries(y1roles().map(x=>[x.name,x.permissionsList||[]]))});
+/* Descriptive Inventory (autosave toggles) */
+OWN["descriptive-inventory"]=async r=>{const v=cur(r)||{};const dis=isAdm()?"":"disabled";const tg=k=>tog(v[k],`data-p="${k}" data-t="b" ${dis}`);
+ return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">
+ ${hsec("Workflow Settings",hbox("Require Photos for Damaged Items","Crew must add a photo when recording damage. Items with damage can’t be saved without at least one photo.",tg("requirePhotosForDamagedItems"))+hbox("Prompt the crew to update their material &amp; packing charges","Prompt the crew to update their material and packing charges based on the quantities entered during the descriptive inventory when finalizing the job.",tg("automaticallyUpdateChargesBasedOnMaterials"))+hbox('Enable "Rooms" functionality for Descriptive Inventory',`When enabled, your crew will be able to add rooms to an inventory to categorize their items. Items will be presented by room on the inventory sheet for the customer to view. Room defaults can be managed in your <a class="sx-lnk" data-act="sxgo" data-r="inventory">Inventory settings</a>.`,tg("enableRooms")))}
+ <div class="sx-card sx-sec"><div class="sx-sech">Inventory Signatures <em class="sx-new">NEW</em></div>${hbox("Capture signatures once, stamp on every page.","When enabled, the customer and crew each capture their signature once on the Sign &amp; Approve sheet, then tap each page's signature field in the inventory to place it. Faster than drawing on every page, and the final PDF still carries a signature per page. Crew and shipper can still sign every page by hand from the Crew App and may be required or recommended for certain jobs.",tg("enableSignOnceMode"))}</div>
+ ${hsec("QR / Barcode Scanning",hbox("Enable QR / Barcode Scanning","When enabled, crew members can scan QR codes or barcodes to identify items during initial inventory and to confirm receipt during inventory checks. Code stickers can be generated on the Estimate tab of an opportunity.",tg("enableQRAndBarcodeScanning")))}</div>`};
+HEAD["descriptive-inventory"]=()=>" ";
+/* Time Deduction Reasons: list like SM (lock on Clock-out, kebab Edit/Delete, drag order, Add Row) */
+const Y1T="time-deduction-reasons";
+const y1tl=()=>JSON.parse(JSON.stringify(cur(Y1T)||[])).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+const y1lock=x=>/^clock-?out$/i.test((x.name||"").trim());
+OWN[Y1T]=async r=>{const L=y1tl().filter(x=>!x.crmDeleted);const adm=isAdm();
+ return `<div class="sx-card" style="max-width:420px"><div class="sx-ch" style="padding-bottom:10px"><b>Reasons</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="y1ted" data-id="">⊕ Add Row</a>`:""}</div>
+ <table class="sx-t"><thead><tr><th>NAME</th><th style="width:30px"></th></tr></thead><tbody>
+ ${L.map(x=>`<tr draggable="${adm}" data-id="${esc(x.id)}" data-r="${Y1T}" class="y1-trow"><td><span class="sx-g">☰</span> ${y1lock(x)||!adm?`<span class="sx-name">${esc(x.name)}</span>`:`<a class="sx-name" data-act="y1ted" data-id="${esc(x.id)}">${esc(x.name)}</a>`}</td><td>${y1lock(x)?'<span title="Used by the crew app, can’t be changed">🔒</span>':adm?`<button class="sx-kb" data-act="y1tkb" data-id="${esc(x.id)}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="2" class="mut">None yet</td></tr>'}</tbody></table></div>`};
+HEAD[Y1T]=()=>" ";DESC[Y1T]="Manage common deduction reasons for the SmartMoving Crew app.";
+const y1tsave=async L=>{L.forEach((x,i)=>x.sortOrder=i+1);await store(Y1T,L)};
+Object.assign(ACT,{
+ y1ted:el=>{if(!s5gate())return;const id=el.dataset.id;const x=id?y1tl().find(z=>z.id===id):{name:""};if(!x)return;
+  sidePanel(`${id?"Edit":"Add"} Time Deduction Reason`,`<label class="sx-f">Name *<input id="y1_tn" maxlength="100" value="${esc(x.name||"")}" placeholder="Name" onkeydown="if(event.key==='Enter')document.getElementById('y1_tok').click()"></label>`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" id="y1_tok" data-act="y1tok" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)},
+ y1tkb:el=>kbMenu(el,`<button data-act="y1ted" data-id="${esc(el.dataset.id)}">Edit</button><button data-act="y1tdel" data-id="${esc(el.dataset.id)}" style="color:var(--bad)">Delete</button>`),
+ y1tok:async el=>{const id=el.dataset.id;const n=document.getElementById("y1_tn").value.trim();if(!n)return toast("Enter a name.",true);const L=y1tl();
+  if(L.some(z=>!z.crmDeleted&&z.id!==id&&z.name.trim().toLowerCase()===n.toLowerCase()))return toast("That name is already in the list.",true);
+  if(id){const x=L.find(z=>z.id===id);if(x)x.name=n}else L.push({id:s5id(),name:n,createdAtUtc:new Date().toISOString()});try{document.getElementById("sx_panel")?.remove();await y1tsave(L)}catch(e){fail(e)}},
+ y1tdel:async el=>{if(!s5gate())return;const L=y1tl();const x=L.find(z=>z.id===el.dataset.id);if(!x||y1lock(x))return;if(!confirm(`Delete "${x.name}"? Time entries that already use it keep it.`))return;x.crmDeleted=true;try{await y1tsave(L)}catch(e){fail(e)}}});
+document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.y1-trow");if(!tr)return;e.dataTransfer.setData("text/y1",tr.dataset.id);e.dataTransfer.effectAllowed="move"},true);
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("tr.y1-trow"))e.preventDefault()},true);
+document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.closest("tr.y1-trow");if(!tr)return;const from=e.dataTransfer.getData("text/y1");if(!from||from===tr.dataset.id)return;e.preventDefault();if(!s5gate())return;
+ const L=y1tl();const a=L.findIndex(z=>z.id===from),b=L.findIndex(z=>z.id===tr.dataset.id);if(a<0||b<0)return;const [m]=L.splice(a,1);L.splice(b,0,m);try{await y1tsave(L)}catch(err){fail(err)}},true);
+window.crmTimeDeductionReasons=()=>y1tl().filter(x=>!x.crmDeleted).map(x=>x.name);
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
