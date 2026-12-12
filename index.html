@@ -1672,6 +1672,8 @@ async function enter(){
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok))return portalPage(tok);
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
+  let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
+  if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
     MODE="mcp"; try{mcp=await window.claude.use("mcp")}catch(_){mcp=null}
     if(!mcp){$("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner warn" style="margin-top:12px">This view cannot reach your database. Open this page in Claude on your computer, with the Supabase connector connected, and choose Allow if it asks.</div><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
@@ -1704,6 +1706,7 @@ async function enter(){
 <script src="invoice.js?v=1"></script>
 <script src="profit.js?v=1"></script>
 <script src="smdoc.js?v=2"></script>
+<script src="inventory.js?v=1"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=2"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
