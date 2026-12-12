@@ -368,11 +368,11 @@ function rcard(r){
 }
 function bleft(){
   const tab=ST.dres==="crew"?"crew":"trucks",trucks=B.res.filter(r=>r.kind==="truck"),crew=B.res.filter(r=>r.kind==="crew");
-  const free=l=>l.filter(r=>!B.row.off[r.id]&&!slotsWith(r.id).length).length;
+  const free=l=>l.filter(r=>!B.row.off[r.id]&&!slotsWith(r.id).length).length,srt=(a,b)=>(!!B.row.off[a.id]-!!B.row.off[b.id])||a.name.localeCompare(b.name);
   let body;
-  if(tab==="trucks")body=trucks.filter(fpass).sort((a,b)=>a.name.localeCompare(b.name)).map(rcard).join("")+(canEdit()?'<a href="#" class="dx-addt" data-act="dxaddres" data-k="truck">+ Add Rental Truck</a>':"");
+  if(tab==="trucks")body=trucks.filter(fpass).sort(srt).map(rcard).join("")+(canEdit()?'<a href="#" class="dx-addt" data-act="dxaddres" data-k="truck">+ Add Rental Truck</a>':"");
   else{const G=[["Foreman","Crew Foreman"],["Member","Crew Member"],["Driver","Driver"]],cl=ST.dxcol||{};
-    body=G.map(([t,l])=>{const L=crew.filter(r=>r.crew_type===t&&fpass(r)).sort((a,b)=>a.name.localeCompare(b.name));if(!L.length)return "";
+    body=G.map(([t,l])=>{const L=crew.filter(r=>r.crew_type===t&&fpass(r)).sort(srt);if(!L.length)return "";
       return `<div class="dx-grp"><a href="#" data-act="dxcol" data-g="${t}">${cl[t]?"▸":"▾"} ${l}</a></div>${cl[t]?"":L.map(rcard).join("")}`}).join("")+(canEdit()?'<a href="#" class="dx-addt" data-act="dxaddres" data-k="crew">+ Add Temp Crew</a>':"")}
   const nf=ST.dxf&&(ST.dxf.q||ST.dxf.av&&ST.dxf.av!=="all"||(ST.dxf.ty||[]).length||(ST.dxf.tags||[]).length);
   return `<div class="dx-box dx-drop" data-dxdrop="pool"><div class="dx-bh">Resources<span class="sp"></span><a href="#" class="l" data-act="dxfilt">Filters${nf?" •":""}</a></div><div class="dx-tabs"><span class="${tab==="trucks"?"on":""}" data-act="dres" data-v="trucks" tabindex="0">Trucks (${free(trucks)})</span><span class="${tab==="crew"?"on":""}" data-act="dres" data-v="crew" tabindex="0">Crew (${free(crew)})</span></div><div class="dx-rl">${body||'<div class="mut sml" style="padding:10px">Nothing matches the filters.</div>'}</div></div>`;
@@ -408,7 +408,7 @@ function bright(){
   const crewSlots=B.row.slots.filter(s=>s.dr.length+s.fm.length+s.mb.length);
   const strat=(B.meta.strategy&&B.meta.strategy.name)||((B.S.strategies||[])[0]||{}).name||"Balanced";
   const opt=B.meta.strategy||{};
-  const capH=crewSlots.length*8,bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+jf(J).h,0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
+  const capH=B.row.slots.length*10,bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+jf(J).h,0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
   const jt=ST.dxjt==="canc"?"canc":"uns",jfl=ST.dxjf||"";
   const list=(jt==="uns"?uns.filter(J=>!jfl||jf(J).type===jfl):[]);
   const ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${f.dn?IC.note:""}<span class="sp"></span><b>${hlong(w[0])} - ${hlong(w[1])}</b></div><div>${IC.user} ${esc(f.name)}</div><div>${IC.home} ${esc(f.ms||f.type)}</div><div>${IC.cal} ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div><div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div><div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.clock} ${+f.h.toFixed(2)}hrs</div></div>`};
@@ -417,7 +417,7 @@ function bright(){
   return `<div><div class="dx-box"><div class="dx-bh">Smart Dispatch<span class="dx-beta">BETA</span></div><div class="dx-sd"><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+(crewSlots.length?"":" No slot on this board has crew yet."):"No unscheduled jobs to place"}</div>${placed?`<div>📌 ${placed} job${placed===1?"":"s"} already placed. Smart Dispatch plans around ${placed===1?"it":"them"}.</div>`:""}
    <div style="margin-top:6px">Strategy: <a href="#" data-act="dxmenu" data-m="strat">${esc(strat)} ▾</a></div><div><a href="#" data-act="dxsdopt" data-o="nolimit">${opt.nolimit?"🔓 Crew member 40 hour weekly limit is off":"🔒 Crew member 40 hour weekly limit is on"}</a></div><div><a href="#" data-act="dxsdopt" data-o="longest">${opt.longest?"🔒 Longest jobs first is on":"🔒 Longest jobs first is off"}</a></div>
    <button class="bt" data-act="dxsd" ${ed&&uns.length&&crewSlots.length?"":"disabled"}>Run Smart Dispatch</button></div></div>
-   <div class="dx-box dx-drop" data-dxdrop="unsched" style="margin-top:14px"><div class="dx-bh">Jobs<span class="sp"></span><span class="l" style="margin-right:12px" title="Booked hours out of 8 hours for each slot with crew">${pct}% Booked</span><a href="#" class="l" data-act="dxjfilt">Filters${jfl?" •":""}</a></div><div class="dx-tabs"><span class="${jt==="uns"?"on":""}" data-act="dxjt" data-v="uns" tabindex="0">Unscheduled (${uns.length})</span><span class="${jt==="canc"?"on":""}" data-act="dxjt" data-v="canc" tabindex="0">Cancelled (${B.cancelled.length})</span></div>
+   <div class="dx-box dx-drop" data-dxdrop="unsched" style="margin-top:14px"><div class="dx-bh">Jobs<span class="sp"></span><span class="l" style="margin-right:12px" title="Booked job hours out of 10 hours for each slot">${pct}% Booked</span><a href="#" class="l" data-act="dxjfilt">Filters${jfl?" •":""}</a></div><div class="dx-tabs"><span class="${jt==="uns"?"on":""}" data-act="dxjt" data-v="uns" tabindex="0">Unscheduled (${uns.length})</span><span class="${jt==="canc"?"on":""}" data-act="dxjt" data-v="canc" tabindex="0">Cancelled (${B.cancelled.length})</span></div>
    <div style="min-height:120px">${jt==="uns"?list.map(ujob).join(""):B.cancelled.map(cj).join("")}</div><a href="#" class="dx-notes" data-act="dxnotes">Today's Notes${nn?` (${nn})`:""}</a></div></div>`;
 }
 function bdraw(){
