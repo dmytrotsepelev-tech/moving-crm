@@ -302,10 +302,12 @@ async function start(token){
  if(window.__cpStarted)return;window.__cpStarted=true;skeleton();
  const call=async(action,p)=>{const go=()=>restCall("crm_portal",{token,action,p:p||{}},false);
   /* a busy moment on the server can cancel the request (3 s limit for visitors); a cancelled sign rolled back, so try once more */
-  try{return await go()}catch(e){if(!/statement timeout|Failed to fetch|NetworkError|timed? ?out/i.test(String(e&&e.message||e)))throw e;await new Promise(r=>setTimeout(r,800));
-   try{return await go()}catch(e2){if(/sign/.test(action)&&/already signed/i.test(String(e2&&e2.message||e2)))return await restCall("crm_portal",{token,action:"get",p:{}},false);throw e2}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
+  const busy=e=>/statement timeout|Failed to fetch|NetworkError|timed? ?out|schema cache/i.test(String(e&&e.message||e));
+  for(let i=0;;i++){try{return await go()}catch(e){
+   if(i>0&&/sign/.test(action)&&/already signed/i.test(String(e&&e.message||e)))return await restCall("crm_portal",{token,action:"get",p:{}},false);
+   if(i>=3||!busy(e))throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
  const tp=(window.__estType||restCall("crm_portal_type",{token},false)).catch(()=>({}));
- try{d=await (window.__estGet||call("get"))}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
+ try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
  try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
  const draw=()=>{
   if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
