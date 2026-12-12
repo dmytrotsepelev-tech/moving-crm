@@ -117,7 +117,7 @@ css.textContent=`#smdocv{position:fixed;inset:0;z-index:9000;background:#525659;
 #smdocv .bar button{font:600 13px Arial,sans-serif;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;background:#1a73e8;color:#fff}#smdocv .bar button.x{background:transparent;border:1px solid #777;color:#eee;font-weight:400}
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
 #smdocv .page{background:#fff;width:8.5in;max-width:calc(100vw - 24px);min-height:11in;margin:0 auto;padding:.35in .4in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5);color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
-#smdocv .page .smpb{display:block;height:22px!important;margin:24px -.4in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}#smdocv .page table{border-collapse:collapse}#smdocv .page img{max-width:100%}#smdocv .page p{margin:0 0 6px}`;
+#smdocv .page .smpb{display:block;height:22px!important;margin:24px -.4in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}#smdocv .page table{border-collapse:collapse}#smdocv .page th,#smdocv .page td{text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}#smdocv .page h1,#smdocv .page h2,#smdocv .page h3{text-transform:none;letter-spacing:normal}#smdocv .page img{max-width:100%}#smdocv .page p{margin:0 0 6px}`;
 document.head.appendChild(css);
 let CUR=null;
 async function openDoc(key,title){
