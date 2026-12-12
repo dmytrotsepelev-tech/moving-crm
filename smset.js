@@ -28,22 +28,35 @@ const fmtVal=v=>v===true?'<span class="sx-ck">✓</span>':v===false||v==null?"":
 function mainData(pg){if(!pg||!pg.data)return null;const ks=Object.keys(pg.data).filter(k=>!/^\/select-lists\//.test(k));if(!ks.length)return null;ks.sort((a,b)=>JSON.stringify(pg.data[b]).length-JSON.stringify(pg.data[a]).length);return {path:ks[0],v:pg.data[ks[0]]}}
 const single=t=>String(t||"").replace(/(ch|sh|x|ss)es$/i,"$1").replace(/ies$/,"y").replace(/s$/,"");
 const nameOf=o=>o&&(o.name||o.description||o.displayName||o.title||o.label||"");
+/* Smart Moving's own words on each page (copied labels, headers, buttons) */
+const UI=r=>(SMS&&SMS["ui:"+splitR0(r)])||null;
+const splitR0=rr=>String(rr).split("|")[0];
+const STOP=new Set(["is","the","a","an","of","to","for","on","in","and","by","default","enabled","list","comma","delimited","settings","setting","id","url"]);
+const words=t=>String(t).replace(/([a-z0-9])([A-Z])/g,"$1 $2").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w&&!STOP.has(w)).map(w=>w.replace(/s$/,""));
+function smWord(r,k,pool){const u=UI(r);const list=(pool==="th"?(u&&u.th):(u&&[...(u.labels||[]),...(u.toggles||[])]))||[];const kw=words(k);if(!kw.length||!list.length)return null;
+ let best=null,bs=0;list.forEach(l=>{const lw=words(l);if(!lw.length)return;const hit=kw.filter(w=>lw.includes(w)).length;const sc=hit/Math.max(kw.length,lw.length*0.6);if(hit&&sc>bs){bs=sc;best=l}});return bs>=0.5?best.replace(/\s*(info|help_outline|ⓘ)\s*$/i,""):null}
+const LBL=(r,k)=>smWord(r,k)||hum(k);
 function cols(arr){const c=[];const first=arr.find(x=>x&&typeof x==="object")||{};
  ["name","description","displayName","title","label"].forEach(k=>{if(k in first&&!c.length)c.push(k)});
  Object.keys(first).forEach(k=>{if(c.length<5&&!c.includes(k)&&!isHiddenKey(k)){const v=first[k];if(v==null||typeof v!=="object"||Array.isArray(v))if(String(v??"").length<60)c.push(k)}});return c}
 /* ---------- generic Smart Moving page from its copied data ---------- */
-function listCard(r,arr,opts={}){const cs=opts.cols||cols(arr);const add=opts.add||("Add "+(opts.item||"New"));
+function thCols(r,arr){const u=UI(r);if(r.includes("|")||!u||!(u.th||[]).length)return null;const first=arr.find(x=>x&&typeof x==="object");if(!first)return null;
+ const keys=Object.keys(first).filter(k=>!isHiddenKey(k)||/^is[A-Z]/.test(k));const out=[],heads={};
+ u.th.filter(t=>t&&t.length<40).forEach(t=>{const tw=words(t);let best=null,bs=0;keys.forEach(k=>{if(out.includes(k))return;const kw=words(k);const hit=tw.filter(w=>kw.includes(w)).length;const sc=hit/Math.max(tw.length,kw.length);if(hit&&sc>bs){bs=sc;best=k}});if(best&&bs>=0.34){out.push(best);heads[best]=t}});
+ return out.length>=Math.min(2,u.th.length)?{cols:out,heads}:null}
+function listCard(r,arr,opts={}){const tc=!opts.cols&&thCols(r,arr);if(tc){opts=Object.assign({},opts,{cols:tc.cols,heads:Object.assign({},tc.heads,opts.heads||{})})}const cs=opts.cols||cols(arr);const u=UI(r);const smAdd=!r.includes("|")&&u&&[...(u.links||[]),...(u.buttons||[])].find(x=>/^(\+|⊕|add_circle|add)?\s*(Add|New|Create)\b/i.test(x));const add=opts.add||(smAdd&&smAdd.replace(/^(\+|⊕|add_circle_outline|add_circle|add)\s*/i,""))||("Add "+(opts.item||"New"));
  return `<div class="sx-card"><div class="sx-ch"><span class="mut sml">${arr.length} item${arr.length===1?"":"s"}</span><span class="sp"></span>${opts.noadd?"":`<a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ ${esc(add)}</a>`}</div>
-  <table class="sx-t"><thead><tr><th style="width:26px"></th>${cs.map(c=>`<th>${esc(opts.heads&&opts.heads[c]||hum(c).toUpperCase())}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>
+  <table class="sx-t"><thead><tr><th style="width:26px"></th>${cs.map(c=>`<th>${esc((opts.heads&&opts.heads[c]||smWord(r,c,"th")||hum(c)).toUpperCase())}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>
   ${arr.map((o,i)=>`<tr><td class="sx-g">☰</td>${cs.map((c,ci)=>`<td>${ci===0?`<a class="sx-name" data-act="sxrow" data-r="${esc(r)}" data-i="${i}">${fmtVal(o[c])||"(no name)"}</a>`:fmtVal(o[c])}</td>`).join("")}<td><button class="sx-kb" data-act="sxkb" data-r="${esc(r)}" data-i="${i}">⋮</button></td></tr>`).join("")||`<tr><td colspan="${cs.length+2}" class="mut" style="text-align:center;padding:18px">No items yet</td></tr>`}</tbody></table></div>`}
-function field(k,v,path){const id=`data-p="${esc(path)}"`;
+let CUR_R="";
+function field(k,v,path){const id=`data-p="${esc(path)}"`;const hum=kk=>LBL(CUR_R,kk);
  if(typeof v==="boolean")return `<div class="sx-fr"><span>${esc(hum(k))}</span>${tog(v,id+' data-t="b"')}</div>`;
  if(typeof v==="number")return `<label class="sx-f">${esc(hum(k))}<input type="number" step="any" value="${esc(v)}" ${id} data-t="n"></label>`;
  if(v==null||typeof v==="string"){const long=v&&String(v).length>90;return long||/body|html|text|message|template|content/i.test(k)&&v&&String(v).length>40?`<label class="sx-f sx-w">${esc(hum(k))}<textarea ${id} data-t="s" style="min-height:${String(v).length>500?260:90}px">${esc(v||"")}</textarea></label>`:`<label class="sx-f">${esc(hum(k))}<input value="${esc(v||"")}" ${id} data-t="s"></label>`}
  if(Array.isArray(v)){if(v.every(x=>x==null||typeof x!=="object"))return `<label class="sx-f sx-w">${esc(hum(k))}<input value="${esc(v.join(", "))}" ${id} data-t="a"></label>`;if(!path.includes("."))return "";return `<div class="sx-sub"><div class="sx-subh">${esc(hum(k))}</div><div class="mut sml">${v.length} item${v.length===1?"":"s"}: ${esc(v.map(nameOf).filter(Boolean).slice(0,12).join(", "))}</div></div>`}
  if(typeof v==="object"){return `<div class="sx-sub"><div class="sx-subh">${esc(hum(k))}</div><div class="sx-grid">${Object.keys(v).filter(x=>!isHiddenKey(x)).map(x=>field(x,v[x],path+"."+x)).join("")}</div></div>`}
  return ""}
-function formCard(r,obj){return `<div class="sx-card"><div class="sx-grid">${Object.keys(obj).filter(k=>!isHiddenKey(k)).map(k=>field(k,obj[k],k)).join("")}</div></div>`}
+function formCard(r,obj){CUR_R=r;return `<div class="sx-card sx-form"><div class="sx-grid1">${Object.keys(obj).filter(k=>!isHiddenKey(k)).map(k=>field(k,obj[k],k)).join("")}</div></div>`}
 const setPath=(o,p,v)=>{const ks=p.split(".");let c=o;ks.slice(0,-1).forEach(k=>{if(c[k]==null||typeof c[k]!=="object")c[k]={};c=c[k]});c[ks[ks.length-1]]=v};
 const readFields=(root,base)=>{const o=JSON.parse(JSON.stringify(base||{}));root.querySelectorAll("[data-p]").forEach(el=>{const t=el.dataset.t;let v=t==="b"?el.checked:t==="n"?(el.value===""?null:Number(el.value)):t==="a"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.value;setPath(o,el.dataset.p,v)});return o};
 /* current value of a page: CRM edit if any, else the Smart Moving copy */
@@ -143,7 +156,7 @@ let RENDER=0;
 VIEWS.settings=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  let r=ST.sxr||"company";const work=WORKING[r];
- const pg=pageOf(r);const title=(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";
+ const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
  const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
@@ -155,7 +168,8 @@ VIEWS.settings=async function(){const my=++RENDER;
   if(r==="company"&&h2&&pageOf("company"))h2.insertAdjacentHTML("beforeend",companyExtra());
   return}
  ST.set="sx:"+r;const b=await body(r);if(my!==RENDER||(ST.sxr||"company")!==r)return;
- const right=OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(Array.isArray(cur(r))||OWN[r]==null&&cur(r)==null?"":saveTop(r));
+ const cv=cur(r);const hasForm=cv&&typeof cv==="object"&&!Array.isArray(cv)&&Object.keys(cv).some(k=>!isHiddenKey(k)&&!(Array.isArray(cv[k])&&cv[k].some(x=>x&&typeof x==="object")));
+ const right=OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(hasForm?saveTop(r):"");
  $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${ST.tplid&&r==="email-and-sms-templates"?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
 /* old ST.set keys -> routes, so links elsewhere keep working */
 const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
@@ -165,7 +179,7 @@ const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.s
 const getPath=(o,p)=>p.split(".").reduce((a,k)=>a&&a[k],o);
 const getList=rr=>{const [r,p]=splitR(rr);const v=cur(r);return JSON.parse(JSON.stringify((p?getPath(v,p):v)||[]))};
 const putList=async(rr,list)=>{const [r,p]=splitR(rr);if(!p)return store(r,list);const o=JSON.parse(JSON.stringify(cur(r)||{}));setPath(o,p,list);return store(r,o)};
-function panel(r,i){const list=getList(r);const o=i>=0?list[i]:(()=>{const t=list[0]||{name:""};const n={};Object.keys(t).forEach(k=>{if(!isHiddenKey(k))n[k]=typeof t[k]==="boolean"?false:typeof t[k]==="number"?0:typeof t[k]==="string"?"":t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?{}:Array.isArray(t[k])?[]:null});return n})();
+function panel(r,i){CUR_R=r;const list=getList(r);const o=i>=0?list[i]:(()=>{const t=list[0]||{name:""};const n={};Object.keys(t).forEach(k=>{if(!isHiddenKey(k))n[k]=typeof t[k]==="boolean"?false:typeof t[k]==="number"?0:typeof t[k]==="string"?"":t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?{}:Array.isArray(t[k])?[]:null});return n})();
  document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
  d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp"><div class="xp-h"><b>${i>=0?"Edit":"Add"} ${esc(single(splitR(r)[1]?hum(splitR(r)[1]):labelOf(r)))}</b><button data-act="sxclose">✕</button></div><div class="xp-b sx-grid1">${Object.keys(o).filter(k=>!isHiddenKey(k)).map(k=>field(k,o[k],k)).join("")}</div>
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
@@ -225,6 +239,7 @@ const css=document.createElement("style");css.textContent=`
 #sx_kbm{z-index:95;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:130px;padding:4px 0;display:flex;flex-direction:column}#sx_kbm button{border:0;background:none;text-align:left;padding:7px 12px;cursor:pointer;color:var(--text);font-size:13px}#sx_kbm button:hover{background:var(--panel2)}
 .sx-tog{position:relative;display:inline-block;width:36px;height:20px;flex:none}.sx-tog input{opacity:0;width:0;height:0;position:absolute}.sx-tog i{position:absolute;inset:0;background:#d6d9de;border-radius:20px;transition:.15s;cursor:pointer}
 .sx-tog i:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}.sx-tog input:checked+i{background:#4cbb6c}.sx-tog input:checked+i:before{transform:translateX(16px)}.sx-tog input:disabled+i{opacity:.5;cursor:default}
+.sx-form{max-width:520px}.sx-form .sx-f{margin-bottom:4px}.sx-form .sx-fr{border-bottom:0}
 .sx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 16px}.sx-grid1{display:flex;flex-direction:column;gap:10px}
 .sx-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.sx-f input,.sx-f textarea{font-size:13px;color:var(--text)}.sx-w{grid-column:1/-1}
 .sx-fr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
