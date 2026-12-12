@@ -1,0 +1,35 @@
+/* Smart Moving -> CRM leads list + customer list copy (read only in Smart Moving: GET requests only).
+   How to run: set window.__leadsKey to the current CRM_INGEST_KEY_LEADS (sm_private_settings, valid 6 hours),
+   then paste this file into a signed-in Smart Moving tab. The Smart Moving token stays inside the page.
+   Writes through crm_ingest_leads into sm_opp_list, sm_cust_list and sm_reference kind 'sml'.
+   Batches of 100 (bigger batches hit the database time limit). Result in window.__leadsResult. window.__leadsOnly = 'opp' | 'cust' | 'flags' limits the run. */
+(async()=>{
+const SB='https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/',PK='sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji',K=window.__leadsKey,only=window.__leadsOnly||'';
+const Q=String.fromCharCode(63);
+const sm=async p=>{const U=JSON.parse(localStorage.getItem('SmartMoving.CurrentUser'));const r=await fetch('https://smartmoving-prod-api2.azurewebsites.net/api/'+p,{headers:{Authorization:'Bearer '+U.token}});if(!r.ok)throw new Error(p.split(Q)[0]+' '+r.status);const x=await r.text();return x?JSON.parse(x):null};
+const rpc=async(body)=>{for(let a=0;a<3;a++){const r=await fetch(SB+'crm_ingest_leads',{method:'POST',headers:{apikey:PK,'Content-Type':'application/json'},body:JSON.stringify(body)});const x=await r.text();if(r.ok)return x?JSON.parse(x):null;if(a===2)throw new Error('ingest '+r.status+' '+x.slice(0,120));await new Promise(z=>setTimeout(z,2000))}};
+const crit=(a)=>a.map((c,i)=>`criteria[${i}].parameter=${c[0]}&criteria[${i}].comparisonType=${encodeURIComponent(c[1])}&criteria[${i}].value=${encodeURIComponent(c[2])}`).join('&');
+const pages=async(base,cr,size)=>{let out=[],pg=1,last=false;while(!last&&pg<200){const d=await sm(base+Q+(cr.length?crit(cr)+'&':'')+'page='+pg+'&pageSize='+size);out=out.concat(d.pageResults||[]);last=d.lastPage||!(d.pageResults||[]).length;pg++}return out};
+let log=[];
+// reference lists
+const ref={};
+for(const [k,p] of [['lead_statuses','settings/lead-statuses'],['branches','select-lists/branches'],['sources','select-lists/referral-sources'],['users','select-lists/office-users'],['opp_statuses','select-lists/opportunity-statuses'],['move_sizes','settings/move-sizes'],['service_types','settings/service-types']]){
+  try{const d=await sm(p);ref[k]=(Array.isArray(d)?d:[]).map(x=>({id:x.id,name:x.name||x.description||x.displayName||x.value}))}catch(e){log.push(k+' '+e.message)}}
+await rpc({k:K,kind:'none',rows:[],ref});
+if(!only||only==='opp'){
+  const all=await pages('opportunities/summaries',[],200);
+  for(let i=0;i<all.length;i+=100)await rpc({k:K,kind:'opp',rows:all.slice(i,i+100)});
+  log.push('opp '+all.length);
+}
+if(!only||only==='opp'||only==='flags'){
+  for(const [f,p] of [['inv','InventorySubmitted'],['acc','AcceptedNotBooked'],['tbd','MoveDateTBD'],['unread','UnreadCommunication']]){
+    const rows=await pages('opportunities/summaries',[[p,'=','true']],200);
+    await rpc({k:K,kind:'flags',rows:{flag:f,ids:rows.map(r=>r.id)}});log.push(f+' '+rows.length)}
+}
+if(!only||only==='cust'){
+  const all=await pages('customers/search-list',[],200);
+  for(let i=0;i<all.length;i+=100)await rpc({k:K,kind:'cust',rows:all.slice(i,i+100)});
+  log.push('cust '+all.length);
+}
+window.__leadsResult='ok '+log.join(', ');
+})().catch(e=>{window.__leadsResult='FAILED '+e.message});

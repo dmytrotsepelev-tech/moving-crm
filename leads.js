@@ -1,0 +1,280 @@
+/* Moving CRM — Leads lists, Customer Profiles list and global search, laid out like Smart Moving.
+   Owned by the "Leads list/search" thread (branch claude/project-thread-yodpak). Loaded last.
+   Sales > New Leads (All / Hot) and Sales > My Leads (Active, Inventory Submitted, Accepted, Booked, Messages,
+   Closed, Move Date TBD, Unassigned), Customers > Customer Profiles (Opportunities, Active Storage, All), and the
+   search overlay behind the magnifier in the top bar (Moving / Storage, Search type menu, 3 result groups).
+   Data: RPC crm_leads (CRM leads joined to a read-only copy of Smart Moving's lists, sm_opp_list / sm_cust_list).
+   Bulk Assign / Change Status write through crm_sales 'bulk' (CRM only). Nothing here texts or emails anyone. */
+(function(){
+"use strict";
+if(typeof VIEWS==="undefined"||typeof ACT==="undefined"){console.warn("leads.js: main CRM script not found");return}
+
+/* ---------- helpers ---------- */
+async function lrpc(action,p){setBusy(1);try{return await restCall("crm_leads",{action,p:p||{}},true)}finally{setBusy(-1)}}
+async function srpc(action,p){setBusy(1);try{return await restCall("crm_sales",{action,p:p||{}},true)}finally{setBusy(-1)}}
+const E=s=>esc(s==null?"":String(s));
+const STL={NewLead:"New Lead",LeadInProgress:"Lead In Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
+const STC={NewLead:"#2d6cc0",LeadInProgress:"#f0932b",Opportunity:"#3fba6c",Booked:"#3fba6c",Completed:"#2d6cc0",Closed:"#333a42",Cancelled:"#333a42",Lost:"#333a42",BadLead:"#333a42",Storage:"#2d6cc0",NotBooked:"#f0932b"};
+const badge=(code,label)=>`<span class="ll-b" style="background:${STC[code]||"#6a7684"}">${E(label||STL[code]||code||"")}</span>`;
+const fmtD=d=>{if(!d)return"";const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[2]}/${+m[3]}/${m[1]}`:""};
+const fmtD2=t=>{if(!t)return"";const d=new Date(t);if(isNaN(d))return"";return `${d.getMonth()+1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`};
+const fmtD3=d=>{if(!d)return"";const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[2]}/${m[3]}/${m[1]}`:""};
+const money2=n=>{const v=Number(n||0);return (v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+const ago=t=>{if(!t)return"";const s=(Date.now()-new Date(t).getTime())/1000;if(!(s>=0))return"";
+  const u=(n,w)=>`${n} ${w}${n===1?"":"s"}`;if(s<3600)return u(Math.max(1,Math.round(s/60)),"minute");if(s<86400)return u(Math.round(s/3600),"hour");
+  const d=Math.round(s/86400);if(d<30)return u(d,"day");if(d<365)return u(Math.round(d/30),"month");return u(Math.round(d/365),"year")};
+const fphone=p=>{const d=String(p||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:E(p)};
+const addr=r=>{const a=[r.o_city,r.o_zip].filter(Boolean).join(" "),b=[r.d_city,r.d_zip].filter(Boolean).join(" ");return E(a)+(b?" → "+E(b):"")};
+const IC={ext:'<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  txt:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>',
+  srch:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>'};
+
+/* ---------- styles ---------- */
+const css=document.createElement("style");
+css.textContent=`
+.ll-wrap{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:420px}
+.ll-side{border-right:1px solid var(--line);padding:10px 0}
+.ll-side button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 18px;font-size:13.5px;color:var(--text);cursor:pointer;border-left:3px solid transparent}
+.ll-side button:hover{background:var(--panel2)} .ll-side button.on{color:#2d6cc0;font-weight:600;border-left-color:#2d6cc0;background:rgba(45,108,192,.07)}
+.ll-main{min-width:0;padding:14px 0 0}
+.ll-h{display:flex;align-items:baseline;gap:10px;padding:0 18px 8px} .ll-h h2{margin:0;font-size:20px;font-weight:600}
+.ll-tot{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.ll-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;padding:2px 18px 10px}
+.ll-dd{border:0;background:none;color:#2d6cc0;font-size:13px;cursor:pointer;padding:4px 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ll-dd:hover{text-decoration:underline} .ll-dd i{font-style:normal;font-size:9px}
+.ll-sb{margin-left:auto;position:relative} .ll-sb input{width:230px;padding:6px 30px 6px 10px;border:1px solid var(--line);border-radius:3px;font-size:13px}
+.ll-sb span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex}
+.ll-menu{position:absolute;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.18);min-width:190px;max-height:330px;overflow:auto;padding:4px 0}
+.ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 14px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap}
+.ll-menu button:hover{background:var(--panel2)} .ll-menu button.on{font-weight:600;color:#2d6cc0}
+.ll-tw{overflow-x:auto;border-top:1px solid var(--line)}
+table.ll-t{width:100%;border-collapse:collapse;font-size:13px}
+.ll-t th{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 8px;white-space:nowrap;border-bottom:1px solid var(--line);background:var(--panel)}
+.ll-t th.s{cursor:pointer} .ll-t th.s i{font-style:normal;opacity:.45;margin-left:3px;font-size:10px} .ll-t th.on{background:rgba(45,108,192,.1)} .ll-t th.on i{opacity:1}
+.ll-t td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.ll-t tr:hover td{background:var(--panel2)} .ll-t td.w{white-space:normal;min-width:180px}
+.ll-t .ck{width:30px;text-align:center} .ll-t input[type=checkbox]{width:15px;height:15px;margin:0;cursor:pointer}
+.ll-t a{color:#2d6cc0;cursor:pointer} .ll-t a.q{display:inline-flex;align-items:center;gap:3px}
+.ll-b{display:inline-block;color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.ll-up{color:#3fba6c} .ll-dn{color:#e8622c} .ll-un{color:#2d6cc0} .ll-mu{color:var(--muted)}
+.ll-bulk th{background:#2d6cc0!important;color:#fff!important;padding:7px 8px}
+.ll-bulk .bb{display:flex;align-items:center;gap:0} .ll-bulk .bb b{font-size:11px;letter-spacing:.05em;padding-right:14px}
+.ll-bulk .bb button{border:0;border-left:1px solid rgba(255,255,255,.35);background:none;color:#fff;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 14px;cursor:pointer;text-transform:uppercase}
+.ll-bulk .bb button:hover{text-decoration:underline}
+.ll-empty{padding:28px 18px;color:var(--muted);font-size:13.5px}
+.ll-pg{display:flex;justify-content:center;gap:2px;padding:14px 0}
+.ll-pg button{border:1px solid var(--line);background:var(--panel);color:#2d6cc0;font-size:13px;padding:5px 11px;cursor:pointer;margin-left:-1px}
+.ll-pg button.on{background:#2d6cc0;color:#fff;border-color:#2d6cc0} .ll-pg button:disabled{color:var(--muted);cursor:default}
+.ll-dlg h2{font-size:19px;font-weight:600;margin:0 0 10px} .ll-dlg p{margin:0 0 12px;font-size:13.5px}
+.ll-dlg select{width:100%;padding:7px;border:1px solid var(--line);border-radius:3px;font-size:13.5px}
+.ll-dlg .ft{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:18px}
+.ll-dlg .ft a{color:#2d6cc0;cursor:pointer;font-size:13.5px} .ll-dlg .ft button{background:#2d6cc0;color:#fff;border:0;border-radius:3px;padding:8px 16px;font-size:13.5px;cursor:pointer}
+.ll-dlg .ft button:disabled{opacity:.5;cursor:default}
+.ll-sync{font-size:11.5px;color:var(--muted);padding:0 18px 12px}
+/* search overlay */
+.gs-bg{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:95}
+.gs{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(860px,96vw);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--panel);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:96}
+.gs-top{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line);position:relative}
+.gs-tabs{display:flex} .gs-tabs button{border:0;background:none;padding:14px 16px;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.gs-tabs button.on{color:#2d6cc0;border-bottom-color:#2d6cc0;font-weight:600}
+.gs-type{border:0;border-left:1px solid var(--line);background:none;color:var(--text);font-size:13.5px;padding:14px 14px;cursor:pointer;white-space:nowrap}
+.gs-in{flex:1;border:0!important;box-shadow:none!important;outline:0;font-size:15px;padding:14px 10px;background:none}
+.gs-x{border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer;padding:8px 16px}
+.gs-body{overflow:auto;padding:4px 0 10px}
+.gs-sec{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 18px 6px}
+.gs-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(0,1fr) 130px minmax(0,1fr);gap:10px;align-items:center;padding:9px 18px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.gs-row:hover{background:var(--panel2)} .gs-row a{color:#2d6cc0;display:inline-flex;align-items:center;gap:4px}
+.gs-row.j{grid-template-columns:minmax(150px,1.2fr) 110px 80px minmax(0,1fr) 130px 70px 90px}
+.gs-mu{color:var(--muted);font-size:13px;padding:10px 18px}
+.gs .ll-menu{top:48px}
+@media(max-width:800px){.ll-wrap{grid-template-columns:1fr}.ll-side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}.ll-side button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}.ll-side button.on{border-bottom-color:#2d6cc0}.gs-row,.gs-row.j{grid-template-columns:1fr 1fr}.ll-sb{margin-left:0}}
+`;
+document.head.appendChild(css);
+
+/* ---------- state ---------- */
+const LS={new:{view:"all",src:"",q:"",sort:"age",dir:"desc",page:1},
+          my:{view:"active",user:null,opp:"",lead:"",src:"",br:"",q:"",sort:"service_date",dir:"asc",page:1},
+          sel:new Set(),refs:null,rows:[],total:0};
+const CS={view:"opportunities",status:"",user:"",q:"",sort:"",dir:"asc",page:1,sel:new Set(),rows:[],total:0};
+async function refs(){if(!LS.refs){LS.refs=await lrpc("refs");if(!Array.isArray(LS.refs.users))LS.refs.users=[]}return LS.refs}
+
+/* ---------- dropdown menus (link style, like Smart Moving) ---------- */
+let MENU=null;
+function closeMenu(){if(MENU){MENU.remove();MENU=null}}
+function openMenu(btn,items,cur,onpick){closeMenu();const r=btn.getBoundingClientRect();const m=document.createElement("div");m.className="ll-menu";
+  m.innerHTML=items.map((it,i)=>`<button data-i="${i}" class="${String(it[0])===String(cur)?"on":""}">${E(it[1])}</button>`).join("");
+  const host=btn.closest(".gs")||document.body;host.appendChild(m);
+  if(host===document.body){m.style.left=(r.left+window.scrollX)+"px";m.style.top=(r.bottom+window.scrollY+2)+"px"}
+  else{const h=host.getBoundingClientRect();m.style.left=(r.left-h.left)+"px";m.style.top=(r.bottom-h.top+2)+"px"}
+  m.addEventListener("mousedown",e=>{e.preventDefault();const b=e.target.closest("[data-i]");if(!b)return;const it=items[+b.dataset.i];closeMenu();onpick(it[0])});MENU=m}
+document.addEventListener("mousedown",e=>{if(MENU&&!MENU.contains(e.target)&&!e.target.closest(".ll-dd,.gs-type"))closeMenu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();closeSearch()}});
+const dd=(id,label)=>`<button class="ll-dd" data-act="lldd" data-k="${id}">${E(label)} <i>▼</i></button>`;
+
+/* ---------- Sales: New Leads + My Leads ---------- */
+const SALES_TABS=[["dashboard","Dashboard"],["new","New Leads"],["my","My Leads"],["followups","Follow-ups"],["goals","Sales Goals"]];
+const MY_VIEWS=[["active","Active"],["inv","Inventory Submitted"],["acc","Accepted"],["booked","Booked"],["msgs","Messages"],["closed","Closed"],["tbd","Move Date TBD"],["unassigned","Unassigned"]];
+const NEW_VIEWS=[["all","All"],["hot","Hot"]];
+const OPP_BY_VIEW={active:["NewLead","LeadInProgress","Opportunity"],booked:["Booked"],closed:["Completed","Closed","Cancelled","Lost","BadLead"],unassigned:["NewLead","LeadInProgress","Opportunity","Booked","Completed"]};
+const ALL_ST=["NewLead","LeadInProgress","Opportunity","Booked","Completed","Closed","Cancelled","Lost","BadLead"];
+const MY_COLS=[["quote","#"],["opp_status","Opp Status"],["lead_status","Lead Status"],["name","Name"],["type","Type"],["move_size","Move Size"],["service_date","Service Date"],["est_rev","Est. Revenue"],["est_profit","Est. Profit"],[null,"Address"],[null,"Messages"],["created","Create Date"],["last_contact","Last Contact"],["source","Source"],["branch","Branch"],["opp_type","Opportunity Type"],["assigned","Assigned To"]];
+const NEW_COLS=[["opp_status","Opp Status"],["type","Type"],["service_date","Service Date"],["name","Name"],["branch","Branch"],["opp_type","Opportunity Type"],[null,"Address"],["move_size","Move Size"],["source","Source"],["age","Age"]];
+
+const origSales=VIEWS.sales;
+VIEWS.sales=async()=>{
+  if(MODE!=="rest")return origSales();
+  const tab=ST.sales.tab;
+  if(tab!=="new"&&tab!=="my")return origSales();
+  await reboot();
+  const R=await refs();
+  const s=LS[tab];
+  if(tab==="my"&&s.user===null)s.user=(R.users||[]).includes(R.me)?R.me:"";
+  const p=tab==="my"?{view:s.view,user:s.user,opp_status:s.opp,lead_status:s.lead,source:s.src,branch:s.br,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50}
+                    :{view:s.view==="hot"?"hot":"new",source:s.src,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50};
+  const d=await lrpc("list",p);
+  LS.rows=d.rows||[];LS.total=d.total||0;LS.tab=tab;
+  const ids=new Set(LS.rows.map(r=>r.id));[...LS.sel].forEach(x=>{if(!ids.has(x))LS.sel.delete(x)});
+  drawLeads();
+};
+function drawLeads(){
+  const tab=LS.tab,s=LS[tab],R=LS.refs||{};
+  const head=ph("Sales",tab==="my"?"My Leads":"New Leads")+subtabs("stab",tab,SALES_TABS);
+  const views=tab==="my"?MY_VIEWS:NEW_VIEWS;
+  const side=`<div class="ll-side">${views.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="llview" data-v="${v[0]}">${v[1]}</button>`).join("")}</div>`;
+  let bar="";
+  if(tab==="my"){
+    const oppList=OPP_BY_VIEW[s.view]||ALL_ST;
+    bar+=(s.view==="unassigned"?"":dd("user",s.user||"Any User"))+dd("opp",s.opp&&oppList.includes(s.opp)?STL[s.opp]:"Any Opp Status")+dd("lead",s.lead||"Any Lead Status")+dd("src",s.src||"Any Source")+dd("br",s.br||"Any Branch");
+  } else bar+=dd("src",s.src||"Any Source");
+  bar+=`<div class="ll-sb"><input type="search" placeholder="Search leads..." value="${E(s.q)}" data-enter="llq" aria-label="Search leads"><span>${IC.srch}</span></div>`;
+  const cols=tab==="my"?MY_COLS:NEW_COLS;
+  const allOn=LS.rows.length&&LS.rows.every(r=>LS.sel.has(r.id));
+  const ck=`<th class="ck"><input type="checkbox" data-chg="llall" ${allOn?"checked":""} aria-label="Select all"></th>`;
+  const thead=LS.sel.size?`<tr class="ll-bulk">${ck}<th colspan="${cols.length}"><div class="bb"><b>${LS.sel.size} SELECTED</b><button data-act="llbulk" data-k="assign">Assign to User</button><button data-act="llbulk" data-k="status">Change Status</button><button data-act="llbulk" data-k="nem">Send to NationalExpress Move</button></div></th></tr>`
+    :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?"▲":"▼"):"↕"}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
+  const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
+    const st=`<td>${badge(r.st)}</td>`,nm=`<td><a data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
+    if(tab==="new")return `<tr>${c}${st}<td>${E(r.typ)}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td class="w">${addr(r)}</td><td>${E(r.move_size)}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
+    const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${Number(r.est_profit).toFixed(2)}%</span>`;
+    const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
+    return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(r.typ)}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td class="w">${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
+  const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
+  $("#view").innerHTML=head+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-h"><h2>${tab==="my"?"My Leads":"New Leads"}</h2><span class="ll-tot">${LS.total.toLocaleString()} TOTAL</span></div>
+    <div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}
+    ${R.synced?`<div class="ll-sync">Branch, profit, messages and last contact from the Smart Moving copy of ${new Date(R.synced).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Status, salesperson, lead status and source are live CRM values.</div>`:""}</div></div>`;
+}
+function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"";let a=Math.max(1,cur-4),b=Math.min(n,a+9);a=Math.max(1,b-9);
+  let h=`<div class="ll-pg"><button data-act="${act}" data-p="${cur-1}" ${cur<=1?"disabled":""}>« Previous</button>`;
+  for(let i=a;i<=b;i++)h+=`<button data-act="${act}" data-p="${i}" class="${i===cur?"on":""}">${i}</button>`;
+  return h+`<button data-act="${act}" data-p="${cur+1}" ${cur>=n?"disabled":""}>Next »</button></div>`}
+
+Object.assign(ACT,{
+  llview:el=>{const s=LS[LS.tab];s.view=el.dataset.v;s.page=1;const ol=OPP_BY_VIEW[s.view]||ALL_ST;if(s.opp&&!ol.includes(s.opp))s.opp="";LS.sel.clear();route()},
+  llsort:el=>{const s=LS[LS.tab],k=el.dataset.k;if(s.sort===k)s.dir=s.dir==="asc"?"desc":"asc";else{s.sort=k;s.dir="asc"}s.page=1;route()},
+  llpage:el=>{const s=LS[LS.tab];s.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
+  llq:el=>{const s=LS[LS.tab];s.q=el.value.trim();s.page=1;route()},
+  llopen:el=>openOpp(el.dataset.id),
+  lldd:el=>{const s=LS[LS.tab],R=LS.refs||{},k=el.dataset.k;let items,cur,set;
+    if(k==="user"){items=[["","Any User"],...(R.users||[]).map(u=>[u,u])];cur=s.user;set=v=>s.user=v}
+    else if(k==="opp"){items=[["","Any Opp Status"],...(OPP_BY_VIEW[s.view]||ALL_ST).map(c=>[c,STL[c]])];cur=s.opp;set=v=>s.opp=v}
+    else if(k==="lead"){items=[["","Any Lead Status"],...(R.lead_statuses||[]).map(x=>[x,x])];cur=s.lead;set=v=>s.lead=v}
+    else if(k==="src"){items=[["","Any Source"],...(R.sources||[]).map(x=>[x,x])];cur=s.src;set=v=>s.src=v}
+    else if(k==="br"){items=[["","Any Branch"],...(R.branches||[]).map(x=>[x,x])];cur=s.br;set=v=>s.br=v}
+    else return;
+    openMenu(el,items,cur,v=>{set(v);s.page=1;route()})},
+  llbulk:el=>bulkDlg(el.dataset.k),
+  llbulkgo:el=>bulkGo(el.dataset.k)
+});
+Object.assign(CHG,{
+  llone:el=>{if(el.checked)LS.sel.add(el.dataset.id);else LS.sel.delete(el.dataset.id);drawLeads()},
+  llall:el=>{LS.rows.forEach(r=>el.checked?LS.sel.add(r.id):LS.sel.delete(r.id));drawLeads()}
+});
+function bulkDlg(k){const n=LS.sel.size,R=LS.refs||{},w=n===1?"1 lead":n+" leads";
+  if(k==="assign")modal(`<div class="ll-dlg"><h2>Reassign these leads?</h2><p>Who would you like to reassign ${w} to?</p><select id="ll_to" aria-label="Salesperson"><option value="">Please select one...</option>${(R.users||[]).map(u=>`<option>${E(u)}</option>`).join("")}</select>
+    <div class="ft"><a data-act="closemodal">Not Now</a><button data-act="llbulkgo" data-k="assign">Yes, Proceed</button></div></div>`);
+  else if(k==="status")modal(`<div class="ll-dlg"><h2>Change lead status?</h2><p>What would you like to change the status to for ${w}?</p><label style="font-size:12px">Status<select id="ll_to"><option value="">Please select one...</option><option value="lost">Lost</option><option value="bad_lead">Bad Lead</option></select></label>
+    <div class="ft"><a data-act="closemodal">Not Now</a><button data-act="llbulkgo" data-k="status">Yes, Proceed</button></div></div>`);
+  else modal(`<div class="ll-dlg"><h2>Send to NationalExpress Move?</h2><p>Sending leads to NationalExpress Move is turned off while Smart Moving is still in use, so nothing was sent. You can send ${w} from Smart Moving for now.</p><div class="ft"><button data-act="closemodal">OK</button></div></div>`);
+}
+async function bulkGo(k){const v=($("#ll_to")||{}).value;if(!v)return toast(k==="assign"?"Pick a salesperson first":"Pick a status first",true);
+  const ids=[...LS.sel];try{const r=await srpc("bulk",k==="assign"?{ids,sales_rep:v}:{ids,status:v});closeModal();LS.sel.clear();
+    toast(k==="assign"?`Reassigned ${r.changed} to ${v}`:`${r.changed} marked ${v==="lost"?"Lost":"Bad Lead"}`);route()}catch(e){fail(e)}}
+
+/* ---------- Customers: Customer Profiles ---------- */
+const C_VIEWS=[["opportunities","Opportunities"],["storage","Active Storage"],["all","All Customer Profiles"]];
+const C_ST=["Opportunity","Booked","Completed","Closed","Cancelled","Lost"];
+const origCust=VIEWS.customers;
+VIEWS.customers=async()=>{
+  if(MODE!=="rest")return origCust();
+  await reboot();const R=await refs();const s=CS;
+  const d=await lrpc("customers",{view:s.view,opp_status:s.status,user:s.view==="all"?s.user:"",q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:30});
+  s.rows=d.rows||[];s.total=d.total||0;drawCust()};
+function drawCust(){const s=CS,R=LS.refs||{};
+  const side=`<div class="ll-side">${C_VIEWS.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="lcview" data-v="${v[0]}">${v[1]}</button>`).join("")}</div>`;
+  const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
+  const th=(k,l)=>`<th class="s ${s.sort===k?"on":""}" data-act="lcsort" data-k="${k}">${l}<i>${s.sort===k?(s.dir==="asc"?"▲":"▼"):"↕"}</i></th>`;
+  const allOn=s.rows.length&&s.rows.every(r=>s.sel.has(r.id));
+  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b></div></th></tr>`
+    :`<tr><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""} aria-label="Select all"></th><th>Status</th>${th("name","Name")}<th>Open Opportunity</th><th>Balance</th>${th("source","Source")}<th>Latest Assigned To</th></tr>`;
+  const body=s.rows.length?s.rows.map(r=>{const st=r.st||(r.has_storage?"Storage":"");
+    const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(r.cur_type):'<span class="ll-mu">--</span>';
+    return `<tr><td class="ck"><input type="checkbox" data-chg="lcone" data-id="${E(r.id)}" ${s.sel.has(r.id)?"checked":""}></td><td>${st?badge(st,st==="Storage"?"Storage Only":null):""}</td>
+    <td><a data-act="lcopen" data-id="${E(r.opp_id||"")}" data-q="${E(r.quote||"")}">${E(r.name||"(no name)")}</a></td><td>${open}</td><td>${money2(r.balance)}</td><td>${E(r.source)}</td><td>${E(r.rep)}</td></tr>`}).join("")
+    :`<tr><td colspan="7" class="ll-empty">No customer profiles match your filters. Try choosing a different filter or changing your search.</td></tr>`;
+  $("#view").innerHTML=ph("Customers","Customer Profiles")+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-h"><h2>Customer Profiles</h2><span class="ll-tot">${s.total.toLocaleString()} TOTAL</span></div>
+    <div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,s.total,30,"lcpage")}</div></div>`}
+Object.assign(ACT,{
+  lcview:el=>{CS.view=el.dataset.v;CS.page=1;CS.sel.clear();route()},
+  lcsort:el=>{const k=el.dataset.k;if(CS.sort===k)CS.dir=CS.dir==="asc"?"desc":"asc";else{CS.sort=k;CS.dir="asc"}CS.page=1;route()},
+  lcpage:el=>{CS.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
+  lcq:el=>{CS.q=el.value.trim();CS.page=1;route()},
+  lcopen:el=>{if(el.dataset.id)return openOpp(el.dataset.id);toast("This customer has no move in the CRM yet. Open it in Smart Moving for now.",true)}
+});
+ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...C_ST.map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
+  if(k==="cuser")return openMenu(el,[["","Any User"],...((LS.refs||{}).users||[]).map(u=>[u,u])],CS.user,v=>{CS.user=v;CS.page=1;route()});return orig(el)})(ACT.lldd);
+Object.assign(CHG,{
+  lcone:el=>{if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
+  lcall:el=>{CS.rows.forEach(r=>el.checked?CS.sel.add(r.id):CS.sel.delete(r.id));drawCust()}
+});
+
+/* ---------- Global search overlay ---------- */
+const GS={tab:"moving",type:"search",q:"",d:null,seq:0};
+const TYPES=[["search","Search"],["lot","Lot #"],["qb","QuickBooks Invoice"],["asm","Items to take apart / assemble"],["glass","Glass / marble items to wrap"]];
+const JOBST={lead:["NotBooked","Not Booked"],opportunity:["NotBooked","Not Booked"],booked:["Booked","Booked"],completed:["Completed","Completed"],closed:["Closed","Closed"],cancelled:["Cancelled","Cancelled"],lost:["Lost","Lost"],bad_lead:["BadLead","Bad Lead"]};
+function closeSearch(){const a=document.getElementById("gs_bg"),b=document.getElementById("gs");if(a)a.remove();if(b)b.remove()}
+function openSearch(q){closeSearch();const bg=document.createElement("div");bg.className="gs-bg";bg.id="gs_bg";bg.addEventListener("mousedown",closeSearch);
+  const w=document.createElement("div");w.className="gs";w.id="gs";w.setAttribute("role","dialog");w.setAttribute("aria-label","Search");
+  document.body.appendChild(bg);document.body.appendChild(w);if(q!=null)GS.q=q;drawSearch(true);if(GS.q)runSearch()}
+function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
+  const tl=(TYPES.find(t=>t[0]===GS.type)||TYPES[0])[1];
+  const top=`<div class="gs-top"><div class="gs-tabs"><button class="${GS.tab==="moving"?"on":""}" data-act="gstab" data-v="moving">Moving</button><button class="${GS.tab==="storage"?"on":""}" data-act="gstab" data-v="storage">Storage</button></div>
+    <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Search by name, phone, email, or job #":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
+  if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  const b=document.getElementById("gs_body");if(!b)return;b.innerHTML=results()}
+function results(){const q=GS.q.trim();if(q.length<2)return `<div class="gs-mu">Type at least 2 letters or numbers.</div>`;
+  if(GS.tab==="storage")return `<div class="gs-sec">STORAGE ACCOUNTS</div><div class="gs-mu">No storage accounts match “${E(q)}”.</div>`;
+  if(GS.type==="lot")return `<div class="gs-sec">LOTS</div><div class="gs-mu">No storage lots match “${E(q)}”.</div>`;
+  if(GS.type==="asm"||GS.type==="glass")return `<div class="gs-sec">JOBS</div><div class="gs-mu">No jobs found.</div>`;
+  const d=GS.d;if(!d)return `<div class="gs-mu">Searching…</div>`;
+  let h="";
+  if(GS.type==="search"&&d.customers.length)h+=`<div class="gs-sec">CUSTOMER PROFILES</div>`+d.customers.map(c=>`<div class="gs-row" data-act="gsopen" data-id="${E(c.opp_id||"")}" data-name="${E(c.name||"")}"><span><a>${E(c.name||"(no name)")} ${IC.user}</a></span><span>${E(c.email)}</span><span>${fphone(c.phone)}</span><span class="ll-mu">${c.active?c.active+" active opportunit"+(c.active===1?"y":"ies"):"No active opportunities"}</span></div>`).join("");
+  if(d.jobs.length)h+=`<div class="gs-sec">JOBS</div>`+d.jobs.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row j" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}-1</span><span>${E(j.email)}</span><span>${fphone(j.phone)}</span><span>${E(j.typ)}</span><span>${fmtD3(j.service_date)}</span></div>`}).join("");
+  if(GS.type==="search"&&d.leads.length)h+=`<div class="gs-sec">LEADS</div>`+d.leads.map(l=>`<div class="gs-row" data-act="gsopen" data-id="${E(l.id)}"><span><a>${E(l.name||"(no name)")}</a></span><span>${E(l.email)}</span><span>${fphone(l.phone)}</span><span class="ll-mu">Origin: ${E([l.o_city,l.o_zip].filter(Boolean).join(" "))}<br>Destination: ${E([l.d_city,l.d_zip].filter(Boolean).join(" "))}</span></div>`).join("");
+  return h||`<div class="gs-mu">No results for “${E(q)}”.</div>`}
+async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch();if(q.length<2||GS.tab!=="moving"||!["search","qb"].includes(GS.type))return;
+  try{const d=await lrpc("search",{q});if(my!==GS.seq)return;if(GS.type==="qb"){d.customers=[];d.leads=[];d.jobs=d.jobs.filter(j=>String(j.quote)===q.replace(/-\d+$/,""))}GS.d=d;drawSearch()}catch(e){if(my===GS.seq){GS.d={customers:[],jobs:[],leads:[]};drawSearch()}fail(e)}}
+let gst=null;
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="gs_q"){GS.q=e.target.value;clearTimeout(gst);gst=setTimeout(runSearch,300)}});
+Object.assign(ACT,{
+  gstab:el=>{GS.tab=el.dataset.v;drawSearch(true);runSearch()},
+  gstype:el=>openMenu(el,TYPES,GS.type,v=>{GS.type=v;drawSearch(true);runSearch()}),
+  gsclose:()=>closeSearch(),
+  gsopen:el=>{const id=el.dataset.id;closeSearch();if(id)return openOpp(id);CS.view="all";CS.q=el.dataset.name||"";CS.page=1;go("customers")}
+});
+if(MODE==="rest"){
+  ACT.xlookup=()=>openSearch("");
+  ACT.gsearch=el=>{openSearch((el&&el.value||"").trim())};
+}
+})();
