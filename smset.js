@@ -13,7 +13,7 @@ const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;tr
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
 const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
- "inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
+ "inventory":"inventory","document-library":"docs","customer-portal-common":"portal","crm-tariff":"tariff",
  "trucks":"fleet","crew-members":"crew","quote-form":"embedform","javascript-form":"jsform","integrations":"integrations","text-message-usage":"smsusage",
  "sales-scripts":"scripts","additional-services":"services","deposits":"deposits","valuation":"valuation",
  "arrival-windows":"windows","sales-templates":"templates","referral-source":"sources","crm-email":"email"};
@@ -169,7 +169,7 @@ VIEWS.settings=async function(){const my=++RENDER;
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
- const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
+ const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
   if(my!==RENDER||(ST.sxr||"company")!==r)return;
   const host=document.querySelector("#view .setm > .card:last-child");const html=host?host.innerHTML:"";
@@ -183,7 +183,7 @@ VIEWS.settings=async function(){const my=++RENDER;
  const hd=HEAD[r]?HEAD[r]():null;const right=hd===false?"":hd?hd:OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(hasForm?saveTop(r):"");const nohead=hd===false||(ST.tplid&&r==="email-and-sms-templates");
  $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${nohead?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
 /* old ST.set keys -> routes, so links elsewhere keep working */
-const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{company:"company",users:"user-management",statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
+const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{company:"company",users:"user-management",statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"crm-tariff"});
 const _go=ACT.setgo;
 /* ---------- side panel (row editor) ---------- */
 const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.slice(j+1)]};
@@ -635,6 +635,196 @@ Object.assign(ACT,{
  sxmrsmv:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i,j=i+(+el.dataset.d);const t=mrsOf();if(j<0||j>=t[k].length)return;[t[k][i],t[k][j]]=[t[k][j],t[k][i]];t[k].forEach((x,n)=>x.sortOrder=n+1);try{await store("move-room-size",t)}catch(e){fail(e)}},
  sxmrsdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const t=mrsOf();if(!confirm("Delete “"+t[k][i].name+"” in the CRM? Smart Moving is not changed."))return;t[k].splice(i,1);try{await store("move-room-size",t)}catch(e){fail(e)}}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
+/* ---------- Tariffs like Smart Moving: Tariff Library cards, then each tariff's own menu with 17 pages ---------- */
+const TSUB=[["Core/Global Setup",[["common","Common"],["periods","Periods"]]],["Core Labor Rates",[["hourly-moving-rates","Hourly Moving Rates"],["materials","Materials"],["packing","Packing Rates"]]],
+ ["Transportation Rates",[["distance-rates","Distance Rates"],["trip-and-travel-fees","Trip and Travel Fees"],["fuel-surcharges","Fuel Surcharges"],["shuttle-fees","Shuttle Fees"]]],
+ ["Add-ons/Extra Services",[["additional-services","Additional Services"],["bulky-items","Bulky Items"],["storage-in-transit-fees","Storage In Transit"]]],["Protection",[["valuation","Valuation"]]],
+ ["Defaults/Automations",[["not-to-exceed-defaults","Not-to-Exceed Defaults"],["pricing-method-defaults","Pricing Method Defaults"],["auto-pricing-rules","Auto-Pricing Rules"],["auto-pricing-engine","Auto-Pricing Engine"]]]];
+const TSUBL=Object.fromEntries(TSUB.flatMap(g=>g[1]));
+const tkey=(id,sub)=>"smx:t:"+id+":"+sub;
+const tcopy=(id,sub)=>{const x=SMS&&SMS["tariff:"+id+":"+sub];return x&&x.data?x.data:{}};
+const TV=(id,sub)=>JSON.parse(JSON.stringify(SET[tkey(id,sub)]||tcopy(id,sub)));
+const tlist=()=>{const v=cur("tariffs");return Array.isArray(v)?v:[]};
+const tsel=(id,sub,re)=>{const d=TV(id,sub);const k=Object.keys(d).find(k=>/^\/select-lists\//.test(k)&&re.test(k));return k?d[k]:null};
+const tsave=async(id,sub,d,quiet)=>{if(!isAdm())return toast("Only an admin can change settings.",true);await api("setting_save",{key:tkey(id,sub),value:d});SET[tkey(id,sub)]=d;if(!quiet){toast("Saved");route()}};
+const tset=(o,segs,v)=>{let c=o;segs.slice(0,-1).forEach((k,i)=>{if(c[k]==null||typeof c[k]!=="object")c[k]=/^\d+$/.test(segs[i+1])?[]:{};c=c[k]});c[segs[segs.length-1]]=v};
+const tget=(o,segs)=>segs.reduce((a,k)=>a==null?a:a[k],o);
+const tperiods=(id,sub)=>{const d=TV(id,sub);const k=Object.keys(d).find(k=>/\/periods$/.test(k));return k?d[k]:[]};
+const tbranches=()=>{for(const t of tlist()){const l=tsel(t.id,"common",/branches/);if(l)return l}return [{id:"",name:"San Diego"}]};
+/* an input bound to one value in a tariff page: data-k = api path, data-p = dot path inside it */
+const tin=(k,p,v,o={})=>{const a=`data-k="${esc(k)}" data-p="${esc(p)}"`;
+ if(o.t==="b")return `<label class="sx-tog"><input type="checkbox" ${a} data-t="b" ${v?"checked":""}><i></i></label>`;
+ if(o.t==="cb")return `<input type="checkbox" ${a} data-t="b" ${v?"checked":""}>`;
+ if(o.sel)return `<select ${a} data-t="${o.num?"n":"s"}">${o.blank?`<option value="">${esc(o.blank)}</option>`:""}${o.sel.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(v??"")?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`;
+ if(o.t==="n")return o.pre?`<span class="sx-pre"><i>${o.pre}</i><input type="number" step="any" ${a} data-t="n" value="${esc(v??"")}" placeholder="${esc(o.ph||"")}"></span>`:`<input type="number" step="any" ${a} data-t="n" value="${esc(v??"")}" placeholder="${esc(o.ph||"")}">`;
+ if(o.t==="ta")return `<textarea ${a} data-t="s" style="min-height:90px">${esc(v??"")}</textarea>`;
+ return `<input ${a} data-t="s" value="${esc(v??"")}" placeholder="${esc(o.ph||"")}">`};
+const tfield=(label,html,req)=>`<label class="sx-f">${esc(label)}${req?" *":""}${html}</label>`;
+/* menu shown in place of the settings menu while a tariff is open */
+function tmenuHtml(){const id=ST.sxt,sub=ST.sxts||"common";const open=ST.sxtg||TSUB.find(g=>g[1].some(x=>x[0]===sub))[0];
+ return `<div class="sx-menu"><button class="sx-tback" data-act="sxtback">‹&nbsp; BACK</button>${TSUB.map(([g,items])=>{const on=open===g;return `<button class="sx-g1 ${on?"open":""}" data-act="sxtgrp" data-g="${esc(g)}"><span>${esc(g)}</span><i>${on?"⌄":"›"}</i></button>${on?`<div class="sx-g2">${items.map(([s,l])=>`<button class="${s===sub?"on":""}" data-act="sxtsub" data-s="${s}">${esc(l)}</button>`).join("")}</div>`:""}`}).join("")}</div>`}
+/* Tariff Library */
+function tlib(){const L=tlist();const br=Object.fromEntries(tbranches().map(b=>[b.id,b.name]));
+ return `<div class="sx-card sx-tlib"><div class="sx-ch"><b style="font-weight:500;font-size:16px">Tariff Library</b><span class="sp"></span><button class="btn pri" data-act="sxtadd">Add Tariff (${L.length}/50)</button></div>
+ <div class="sx-tcards">${L.map((t,i)=>{const b=t.appliesToAllBranches?"All":(t.appliesToBranches||[]).map(x=>x.branchName||br[x.branchId]||"").filter(Boolean).join(", ")||"None";const o=t.appliesToAllOpportunityTypes?"All":(t.appliesToOpportunityTypes||[]).join(", ")||"None";
+  const mod=t.lastModifiedAtUtc?`Last modified ${new Date(t.lastModifiedAtUtc).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}${t.lastModifiedByDisplayName?" by "+t.lastModifiedByDisplayName:""}`:"";
+  return `<div class="sx-tcard"><a class="sx-name" data-act="sxtopen" data-id="${esc(t.id)}">${esc(t.name)}</a><div>Branches: ${esc(b)}</div><div>Opportunity Types: ${esc(o)}</div>
+  <div class="sx-tcf"><span title="${esc(mod)}">🕓</span><span class="sp"></span><button class="sx-kb" data-act="sxtkb" data-i="${i}">⋮</button><label class="sx-tog"><input type="checkbox" data-chg="sxtlib" data-i="${i}" ${t.isEnabled?"checked":""}><i></i></label></div></div>`}).join("")}</div>
+ <p class="mut sml" style="margin:10px 2px 0">The CRM's own estimate pricing is under <a class="sx-lnk" data-act="sxgo" data-r="crm-tariff">CRM estimate pricing</a>.</p></div>`}
+/* page header inside a tariff */
+const thead=(id,sub,right)=>{const t=tlist().find(x=>x.id===id)||{};return `<div class="sx-th"><div><small>${esc((t.name||"").toUpperCase())}</small><h2 class="sx-h">${esc(TSUBL[sub]||sub)} <span class="sx-q" title="Smart Moving help">ⓘ</span></h2></div><span class="sp"></span>${right||""}</div>`};
+/* Common */
+function tCommon(id){const d=TV(id,"common");const k=Object.keys(d).find(k=>/\/common$/.test(k)&&!/select-lists/.test(k));if(!k)return tEmpty(id,"common");const v=d[k];
+ const dens=tsel(id,"common",/density-factor/)||[5,6,7,8].map(n=>({id:n,name:n.toFixed(2)}));const bind=tsel(id,"common",/binding-types/)||[{id:"Binding",name:"Binding"},{id:"NonBinding",name:"Non-Binding"}];
+ const brs=tbranches(),ots=tsel(id,"common",/opportunity-types/)||[{id:"Local",name:"Local"},{id:"Intrastate",name:"Intrastate"},{id:"Interstate",name:"Interstate"}];
+ const chips=(f,all,list)=>`<div class="sx-chips" data-k="${esc(k)}" data-f="${f}">${list.map(x=>`<label class="sx-chip"><input type="checkbox" data-act="sxtchip" data-id="${esc(x.id)}" ${(v[f]||[]).includes(x.id)||v[all]?"checked":""}> ${esc(x.name)}</label>`).join("")}</div>`;
+ return `<div class="sx-card" style="max-width:680px" data-tauto="common"><div class="sx-grid2">${tfield("Tariff Name",tin(k,"name",v.name),1)}${tfield("Volume to Weight Ratio",tin(k,"volumeToWeightRatio",v.volumeToWeightRatio,{sel:dens,num:1}),1)}
+ <div class="sx-f">Applies To Branches${chips("appliesToBranchIds","appliesToAllBranches",brs)}</div><div class="sx-f">Applies To Opportunity Types${chips("appliesToOpportunityTypes","appliesToAllOpportunityTypes",ots)}</div>
+ ${tfield("Minimum Booking Amount",tin(k,"minimumBookingAmount",v.minimumBookingAmount,{t:"n"}),1)}${tfield("Default Binding Type",tin(k,"defaultBindingType",v.defaultBindingType,{sel:bind}))}</div></div>`}
+/* Periods */
+function tPeriods(id){const P=tperiods(id,"periods");const k=Object.keys(TV(id,"periods")).find(k=>/\/periods$/.test(k))||"/settings/tariffs/"+id+"/periods";
+ const ds=p=>(p.periodDates||[]).map(x=>`${d8s(x.startDate)}${x.areTheSameDate?"":" - "+d8s(x.endDate)}`).join(", ");
+ return `<div class="sx-card" style="max-width:720px" data-tauto="periods"><table class="sx-t"><thead><tr><th>NAME</th><th>DATES</th><th>DEFAULT</th><th>ENABLED</th><th style="width:34px"></th></tr></thead><tbody>${P.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(ds(p)||"--")}</td><td>${p.isDefault?'<span class="sx-ck">✓</span>':""}</td><td>${tin(k,i+".isEnabled",p.isEnabled,{t:"b"})}</td><td><button class="sx-kb" data-act="sxtperkb" data-i="${i}">⋮</button></td></tr>`).join("")}</tbody></table></div>`}
+const d8s=n=>{n=String(n||"");return n.length===8?`${n.slice(4,6)}/${n.slice(6)}/${n.slice(0,4)}`:n};
+const d8=s=>s?Number(s.replace(/-/g,"")):null;const d8i=n=>{n=String(n||"");return n.length===8?`${n.slice(0,4)}-${n.slice(4,6)}-${n.slice(6)}`:""};
+function tperPanel(id,i){const P=tperiods(id,"periods");const p=i>=0?P[i]:{name:"",periodDates:[{startDate:null,endDate:null}]};const x=(p.periodDates||[])[0]||{};
+ sidePanel(i>=0?"Edit Period":"New Period",`<label class="sx-f">Name *<input id="sx_tp_n" value="${esc(p.name)}" placeholder="Name"></label><div class="sx-grid2"><label class="sx-f">Start Date *<input id="sx_tp_s" type="date" value="${d8i(x.startDate)}"></label><label class="sx-f">End Date *<input id="sx_tp_e" type="date" value="${d8i(x.endDate)}"></label></div>`,
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtperok" data-i="${i}">${i>=0?"Save":"Create"}</button>`)}
+/* hourly grids (Hourly Moving Rates and Packing hourly) */
+const TDAYS=[["monday","MON"],["tuesday","TUES"],["wednesday","WED"],["thursday","THURS"],["friday","FRI"],["saturday","SAT"],["sunday","SUN"]];
+const tcap=s=>s[0].toUpperCase()+s.slice(1);
+function hgrid(k,v,flat,trucks,title){const arr="defaultRates";const R=(v[arr]||[]).map((r,i)=>[r,i]);const crew=R.filter(([r])=>r.numberOfCrew>=1),addC=R.filter(([r])=>r.numberOfCrew===-1&&r.numberOfTrucks!==-1),addT=R.filter(([r])=>r.numberOfCrew===-1&&r.numberOfTrucks===-1);
+ const sub=`<tr><td></td>${TDAYS.map(()=>`<td class="sx-hr">${flat?"Flat Rt<br>Hr Rt":"Hr Rt"}</td>`).join("")}</tr>`;
+ const cells=i=>TDAYS.map(([d])=>`<td>${flat?tin(k,`${arr}.${i}.${d}FlatRate`,v[arr][i][d+"FlatRate"],{t:"n",pre:"$"}):""}${tin(k,`${arr}.${i}.${d}HourlyRate`,v[arr][i][d+"HourlyRate"],{t:"n",pre:"$"})}</td>`).join("");
+ const head=`<tr><th></th>${TDAYS.map(([,l])=>`<th>${l}</th>`).join("")}</tr>`;
+ return `<div class="sx-card sx-hg"><div class="sx-hgh">${tin(k,"isEnabled",v.isEnabled,{t:"b"})}<b>${esc(title)}</b></div><table class="sx-hgt">${head}
+ <tr><td class="sx-rl">Min Hours</td>${TDAYS.map(([d])=>`<td>${tin(k,"minimumHours"+tcap(d),v["minimumHours"+tcap(d)],{t:"n"})}</td>`).join("")}</tr>${sub}
+ ${crew.map(([r,i])=>`<tr><td class="sx-rl">${r.numberOfCrew} Crew${crew.length>1&&r===crew[crew.length-1][0]?` <a class="sx-x" data-act="sxtcrewdel" data-k="${esc(k)}" data-i="${i}" title="Remove">✕</a>`:""}</td>${cells(i)}</tr>`).join("")}
+ <tr><td colspan="8" class="sx-hga"><a class="sx-lnk" data-act="sxtcrew" data-k="${esc(k)}">⊕ Add Crew</a><a class="sx-lnk" data-act="sxtcopy" data-k="${esc(k)}">⧉ Copy to all days</a></td></tr></table>
+ <div class="sx-hgh">${tin(k,"usePerAdditionalRates",v.usePerAdditionalRates,{t:"b"})}<b>Automatically Add Resources Based on Auto-Pricing Settings</b> <span class="mut" style="font-style:italic">ⓘ (Additional crew may be assigned based on your settings.)</span></div>
+ <table class="sx-hgt">${head}${sub}${addC.map(([r,i])=>`<tr><td class="sx-rl">Per Add'l Crew</td>${cells(i)}</tr>`).join("")}${trucks?addT.map(([r,i])=>`<tr><td class="sx-rl">Per Add'l Truck</td>${cells(i)}</tr>`).join(""):""}</table></div>`}
+function tHourly(id,sub){const d=TV(id,sub);const ks=Object.keys(d);const ck=ks.find(k=>/hourly-moving\/common-settings$/.test(k));const c=ck?d[ck]:{};
+ const hk=ks.find(k=>/period-rates\/.+\/hourly$/.test(k)),fk=ks.find(k=>/period-rates\/.+\/flat-plus-hourly$/.test(k));
+ let h=sub==="hourly-moving-rates"&&ck?`<div class="sx-card"><div class="sx-hgh" style="border:0"><b style="font-weight:500">Common</b> <span class="mut" style="font-style:italic">(Applies to all periods)</span></div><div class="sx-hgh">Do your hourly rates vary by the number of trucks? ${tin(ck,"useVariedHourlyRatesByNumberOfTrucks",c.useVariedHourlyRatesByNumberOfTrucks,{t:"b"})}</div></div>`:"";
+ if(hk)h+=hgrid(hk,d[hk],false,c.useVariedHourlyRatesByNumberOfTrucks,sub==="packing"?"Hourly Packing Rates":"Hourly Rates");
+ if(fk)h+=hgrid(fk,d[fk],true,c.useVariedHourlyRatesByNumberOfTrucks,sub==="packing"?"Flat Rate Plus Hourly Packing Rates":"Flat Rate Plus Hourly Rates");
+ const rest=ks.filter(k=>k!==ck&&k!==hk&&k!==fk&&!/\/periods$/.test(k)&&!/^\/select-lists\//.test(k));
+ return `<div data-tauto="${sub}">${h}${rest.map(k=>tgen(id,sub,k,d[k])).join("")}</div>`}
+/* fee pages: Smart Moving shows each fee as a card that opens */
+const FEEC={"trip-and-travel-fees":"Trip and Travel Fee","fuel-surcharges":"Fuel Surcharge","shuttle-fees":"Shuttle Fee","additional-services":"Additional Service","storage-in-transit-fees":"Storage In Transit Fee"};
+function tFees(id,sub){const d=TV(id,sub);const k=Object.keys(d).find(k=>/category=/.test(k));if(!k)return tEmpty(id,sub);const L=d[k]||[];const types=tsel(id,"auto-pricing-rules",/job-charge-types/)||[];const tn=Object.fromEntries(types.map(x=>[x.id,x.name.replace(/\b\w/g,c=>c.toUpperCase())]));
+ ST.sxtopen=ST.sxtopen||{};
+ return `<div data-tauto="${sub}"><div class="sx-fl"><a class="sx-lnk" data-act="sxtfx" data-v="0">Collapse All</a><a class="sx-lnk" data-act="sxtfx" data-v="1">Expand All</a></div>${L.length?L.map((f,i)=>{const on=ST.sxtopen[f.id];const st=f.settings||{};return `<div class="sx-card sx-fee"><div class="sx-feeh"><input data-k="${esc(k)}" data-p="${i}.name" data-t="s" value="${esc(f.name)}"><span>${esc(tn[f.pricingType]||hum(f.pricingType||""))}</span><span class="sp"></span>
+  <button class="sx-kb" data-act="sxtfo" data-id="${esc(f.id)}">${on?"⌃":"‹"}</button><button class="sx-trash" data-act="sxtfdel" data-k="${esc(k)}" data-i="${i}" title="Delete">🗑</button></div>
+  ${on?`<div class="sx-feeb"><b>Commissions</b><div class="sx-grid2"><div class="sx-tf">Pay to sales people ${tin(k,i+".paySalesCommission",f.paySalesCommission,{t:"b"})}</div><div class="sx-tf">Pay to crew ${tin(k,i+".payCrewCommission",f.payCrewCommission,{t:"b"})}</div></div>
+  <b>Options</b><div class="sx-tf" style="max-width:300px">Name/description editable ${tin(k,i+".areChargeNameAndDescriptionEditable",f.areChargeNameAndDescriptionEditable,{t:"cb"})}</div>
+  ${"chargePerNumberOfTrucks" in f?`<div class="sx-tf" style="max-width:300px">Charge per number of trucks ${tin(k,i+".chargePerNumberOfTrucks",f.chargePerNumberOfTrucks,{t:"cb"})}</div>`:""}
+  <b>Profitability</b><label class="sx-f" style="max-width:300px">Cost of Goods ⓘ${tin(k,i+".cost",f.cost,{t:"n",pre:"$",ph:"Cost of Goods"})}</label>
+  <div class="sx-feeset">${Object.entries(st).filter(([,x])=>x==null||typeof x!=="object").map(([sk,x])=>`<label class="sx-f">${esc(hum(sk))}${typeof x==="boolean"?tin(k,`${i}.settings.${sk}`,x,{t:"cb"}):tin(k,`${i}.settings.${sk}`,x,{t:"n",pre:/amount|rate|price|cost|fee/i.test(sk)?"$":""})}</label>`).join("")}</div></div>`:""}</div>`}).join(""):`<div class="sx-card mut" style="text-align:center;padding:22px">No ${esc(TSUBL[sub].toLowerCase())} added yet.</div>`}</div>`}
+function tfeePanel(id,sub){const types=tsel(id,"auto-pricing-rules",/job-charge-types/)||[{id:"FlatFee",name:"Flat fee"}];
+ sidePanel("New "+FEEC[sub],`<label class="sx-f">Name *<input id="sx_tf_n" placeholder="Name"></label><label class="sx-f">Pricing Type *<select id="sx_tf_t">${types.map(x=>`<option value="${esc(x.id)}" ${x.id==="FlatFee"?"selected":""}>${esc(x.name.replace(/\b\w/g,c=>c.toUpperCase()))}</option>`).join("")}</select></label><label class="sx-f">Amount<span class="sx-pre"><i>$</i><input id="sx_tf_a" type="number" step="any"></span></label>`,
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtfok" data-s="${sub}">Create</button>`)}
+/* Distance Rates */
+function tDist(id){const d=TV(id,"distance-rates");const k=Object.keys(d).find(k=>/\/distance-rates$/.test(k)&&!/select-lists/.test(k));const L=k?d[k]:[];
+ if(ST.sxtdr!=null){const r=L.find(x=>x.id===ST.sxtdr);return tDistRates(id,r)}
+ return `<div class="sx-card" style="max-width:660px" data-tauto="distance-rates"><table class="sx-t"><thead><tr><th>NAME</th><th>TYPE</th><th style="width:34px"></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(hum(x.type||"").replace(/^By/,"By ").replace(/ +/g," "))}</td><td><button class="sx-kb" data-act="sxtdrkb" data-i="${i}">⋮</button></td></tr>`).join("")||`<tr><td colspan="3" class="mut" style="text-align:center;padding:16px">No distance rates yet.</td></tr>`}</tbody></table></div>`}
+function tDistRates(id,r){if(!r)return "";const sk="dr:"+r.id;const d=TV(id,sk);const k=Object.keys(d).find(k=>/\/distance-rates\/[^/]+\/periods\//.test(k));
+ const back=`<div class="sx-th"><div><small>${esc(((tlist().find(x=>x.id===id)||{}).name||"").toUpperCase())}</small><h2 class="sx-h"><a class="sx-lnk" data-act="sxtdrback" style="color:inherit;text-decoration:none">‹</a>&nbsp; Distance Rate: ${esc(r.name)}</h2></div></div>`;
+ if(!k)return back+`<div class="sx-card mut" style="padding:18px">This distance rate's mileage table has not been copied from Smart Moving yet.</div>`;
+ const v=d[k];const D=v.distanceRangeStartsOrdered||[],M=v.measurementRangeStartsOrdered||[];const u=v.isByWeight?"LBS":"CUFT";const OV=v.orderedValues||[];
+ const rl=(a,i,suf)=>i<a.length-1?`${a[i]}-${a[i+1]-1}${suf?" "+suf:""}`:`${a[i]}${suf?" "+suf:""} ${suf?"AND UP":"and up"}`;
+ const per=P=>tperiods(id,"periods").map(p=>`<option ${k.endsWith(p.id)?"selected":""}>${esc(p.name)}</option>`).join("");
+ return back+`<div class="sx-card" data-tauto="${sk}"><div class="sx-drt"><label class="sx-f" style="max-width:240px">Period<select disabled>${per()||"<option>Default</option>"}</select></label><span class="sp"></span>
+ ${["Copy Rates","Auto Scale Rates","Upload Distance Rates","Edit Mileage Ranges","Edit Volume Ranges","Download Distance Rates"].map(x=>`<a class="sx-lnk" data-act="sxtdrtool" data-x="${x}">${x}</a>`).join("")}</div>
+ <div style="overflow:auto"><table class="sx-drm"><thead><tr><th>MILES</th>${M.map((m,j)=>`<th>${esc(rl(M,j,u))}</th>`).join("")}</tr></thead><tbody>${D.map((dd,i)=>`<tr><td class="sx-rl">${esc(rl(D,i))}</td>${M.map(m=>{const x=OV.findIndex(o=>o.distance===dd&&o.measurement===m);return `<td>${x>=0?tin(k,"orderedValues."+x+".value",OV[x].value,{t:"n",pre:"$"}):""}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></div>`}
+/* generic SM-looking renderer for any other copied value */
+const NAMEK=["name","description","title","label"];const TYPEK=["type","pricingType","feeCategory","category","pricingMethodDefaultType","costPer","pricing"];
+function tgen(id,sub,k,v){if(Array.isArray(v)){const objs=v.length&&v.every(x=>x&&typeof x==="object"&&!Array.isArray(x));
+  if(!v.length)return `<div class="sx-card mut" style="text-align:center;padding:22px">Nothing added yet.</div>`;
+  if(!objs)return `<div class="sx-card">${v.map((x,i)=>tfield("#"+(i+1),tin(k,String(i),x,{t:typeof x==="number"?"n":"s"}))).join("")}</div>`;
+  const keys=Object.keys(v[0]);const nk=NAMEK.find(x=>keys.includes(x));const tk=TYPEK.find(x=>keys.includes(x)&&x!==nk);const scal=keys.filter(x=>x!==nk&&x!==tk&&x!=="id"&&!/Id$|sortOrder/.test(x)&&v.every(o=>o[x]==null||typeof o[x]!=="object"));
+  const cols=[nk,tk].filter(Boolean).concat(scal.filter(x=>x!=="isEnabled").slice(0,nk?2:5));const hasEn=keys.includes("isEnabled");
+  return `<div class="sx-card"><table class="sx-t"><thead><tr>${cols.map(c=>`<th>${esc(hum(c).toUpperCase())}</th>`).join("")}${keys.includes("ruleConditionSet")?"<th>CONDITIONS</th>":""}${hasEn?"<th>ENABLED</th>":""}<th style="width:34px"></th></tr></thead><tbody>${v.map((o,i)=>`<tr>${cols.map((c,j)=>`<td>${j===0&&c===nk?`<a class="sx-name" data-act="sxtrow" data-k="${esc(k)}" data-s="${esc(sub)}" data-i="${i}">${esc(o[c]||"(no name)")}</a>`:typeof o[c]==="boolean"?(o[c]?'<span class="sx-ck">✓</span>':""):esc(o[c]==null||o[c]===""?"--":typeof o[c]==="string"?hum(o[c]).replace(/<[^>]*>/g,"").slice(0,80):o[c])}</td>`).join("")}
+   ${keys.includes("ruleConditionSet")?`<td>${esc(condTxt(o.ruleConditionSet))}</td>`:""}${hasEn?`<td>${tin(k,i+".isEnabled",o.isEnabled,{t:"b"})}</td>`:""}<td><button class="sx-kb" data-act="sxtrowkb" data-k="${esc(k)}" data-s="${esc(sub)}" data-i="${i}">⋮</button></td></tr>`).join("")}</tbody></table></div>`}
+ if(v&&typeof v==="object"){const e=Object.entries(v).filter(([x])=>x!=="id"&&!/Id$/.test(x));const sc=e.filter(([,x])=>x==null||typeof x!=="object"),ob=e.filter(([,x])=>x&&typeof x==="object");
+  return `<div class="sx-card">${sc.length?`<div class="sx-grid2">${sc.map(([x,y])=>typeof y==="boolean"?`<div class="sx-tf">${esc(hum(x))} ${tin(k,x,y,{t:"b"})}</div>`:tfield(hum(x),tin(k,x,y,{t:typeof y==="number"?"n":"s"}))).join("")}</div>`:""}
+  ${ob.map(([x,y])=>Array.isArray(y)&&y.length&&y.every(o=>o&&typeof o==="object"&&Object.values(o).every(z=>z==null||typeof z!=="object"))?`<div class="sx-sub"><div class="sx-subh">${esc(hum(x))}</div><table class="sx-t sx-tsm"><thead><tr>${Object.keys(y[0]).filter(c=>c!=="id").map(c=>`<th>${esc(hum(c).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${y.map((o,i)=>`<tr>${Object.keys(y[0]).filter(c=>c!=="id").map(c=>`<td>${tin(k,`${x}.${i}.${c}`,o[c],{t:typeof o[c]==="number"?"n":typeof o[c]==="boolean"?"cb":"s"})}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="sx-sub"><div class="sx-subh">${esc(hum(x))}</div>${tgen(id,sub,k+"\u0001"+x,y).replace(/class="sx-card"/,'class="sx-inner"')}</div>`).join("")}</div>`}
+ return `<div class="sx-card">${esc(String(v??""))}</div>`}
+const condTxt=c=>{if(!c)return "--";if(c.operator==="Always")return "Always";return (c.operator==="All"?"All of: ":"Any of: ")+(c.conditions||[]).map(x=>`${hum(x.propertyToCheck||"")} ${hum(x.operator||"").toLowerCase()} ${x.value1??""}${x.operator==="Between"?" and "+x.value2:""}`).join("; ")};
+const tEmpty=(id,sub)=>`<div class="sx-card mut" style="text-align:center;padding:22px">Nothing has been set up on this page yet.</div>`;
+/* a row editor for generic tables */
+function trowPanel(id,sub,k,i){const d=TV(id,sub);const L=tget(d,k.split("\u0001"))||[];const o=i>=0?L[i]:Object.fromEntries(Object.entries(L[0]||{name:""}).map(([x,y])=>[x,typeof y==="number"?0:typeof y==="boolean"?false:y&&typeof y==="object"?(Array.isArray(y)?[]:y):""]));
+ const f=Object.entries(o).filter(([x,y])=>x!=="id"&&!/Id$|sortOrder/.test(x)&&(y==null||typeof y!=="object"));
+ sidePanel(i>=0?"Edit":"New",f.map(([x,y])=>typeof y==="boolean"?`<label class="sx-chk"><input type="checkbox" data-p="${esc(x)}" data-t="b" ${y?"checked":""}> ${esc(hum(x))}</label>`:/description/i.test(x)&&String(y||"").length>60?`<label class="sx-f">${esc(hum(x))}<textarea data-p="${esc(x)}" data-t="s" style="min-height:160px">${esc(y||"")}</textarea></label>`:`<label class="sx-f">${esc(hum(x))}<input data-p="${esc(x)}" data-t="${typeof y==="number"?"n":"s"}" ${typeof y==="number"?'type="number" step="any"':""} value="${esc(y??"")}"></label>`).join(""),
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtrowok" data-k="${esc(k)}" data-s="${esc(sub)}" data-i="${i}">${i>=0?"Save":"Create"}</button>`)}
+const NEWB={"periods":"+ New Period","distance-rates":"+ New Distance Rate","materials":"+ New Material","bulky-items":"+ New Bulky Item","valuation":"+ New Valuation","not-to-exceed-defaults":"+ New Not-to-Exceed Default","pricing-method-defaults":"+ New Pricing Method Default","auto-pricing-rules":"+ New Auto-Pricing Rule",
+ "trip-and-travel-fees":"+ New Trip and Travel Fee","fuel-surcharges":"+ New Fuel Surcharge","shuttle-fees":"+ New Shuttle Fee","additional-services":"+ New Additional Service","storage-in-transit-fees":"+ New Storage In Transit Fee"};
+function tpage(id){const sub=ST.sxts||"common";let b;
+ if(sub==="common")b=tCommon(id);else if(sub==="periods")b=tPeriods(id);else if(sub==="hourly-moving-rates"||sub==="packing")b=tHourly(id,sub);else if(FEEC[sub])b=tFees(id,sub);else if(sub==="distance-rates")b=tDist(id);
+ else{const d=TV(id,sub);const ks=Object.keys(d).filter(k=>!/^\/select-lists\//.test(k)&&!/\/periods$/.test(k));b=ks.length?`<div data-tauto="${sub}">${ks.map(k=>tgen(id,sub,k,d[k])).join("")}</div>`:tEmpty(id,sub)}
+ const right=NEWB[sub]&&!(sub==="distance-rates"&&ST.sxtdr!=null)?`<button class="btn pri" data-act="sxtnew" data-s="${sub}">${NEWB[sub]}</button>`:"";
+ return (sub==="distance-rates"&&ST.sxtdr!=null?"":thead(id,sub,right))+b}
+OWN["tariffs"]=async r=>ST.sxt?tpage(ST.sxt):tlib();
+HEAD["tariffs"]=()=>ST.sxt?false:" ";
+DESC.tariffs=DESC.tariffs||"";
+/* clicks */
+const tlistSave=async L=>store("tariffs",L);
+Object.assign(ACT,{
+ sxtopen:el=>{ST.sxt=el.dataset.id;ST.sxts="common";ST.sxtg="";ST.sxtdr=null;route()},
+ sxtback:()=>{ST.sxt=null;ST.sxtdr=null;route()},
+ sxtgrp:el=>{ST.sxtg=ST.sxtg===el.dataset.g?"-":el.dataset.g;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=tmenuHtml()},
+ sxtsub:el=>{ST.sxts=el.dataset.s;ST.sxtdr=null;route()},
+ sxtadd:el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const T=(pageOf("tariffs")&&pageOf("tariffs").data["/select-lists/tariffs/templates"])||[{id:"1",name:"Empty"}];
+  sidePanel("Add Tariff",`<label class="sx-f">Name *<input id="sx_ta_n" placeholder="Name"></label><label class="sx-f">Template *<select id="sx_ta_t">${T.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}<option value="copy">Copy of an existing tariff…</option></select></label><label class="sx-f" id="sx_ta_cw">Copy From<select id="sx_ta_c">${tlist().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>`,
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxtaddok">Add</button>`)},
+ sxtaddok:async()=>{const n=document.getElementById("sx_ta_n").value.trim();if(!n)return toast("Name is required.",true);const t=document.getElementById("sx_ta_t").value;const from=t==="copy"?document.getElementById("sx_ta_c").value:null;await tcopyTo(from,n,t);document.getElementById("sx_panel")?.remove()},
+ sxtkb:el=>kbMenu(el,`<button data-act="sxtcp" data-i="${el.dataset.i}">⧉ Copy</button><button data-act="sxtdel" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxtcp:async el=>{const t=tlist()[+el.dataset.i];await tcopyTo(t.id,"Copy of "+t.name,String(t.templateId||1))},
+ sxtdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const L=JSON.parse(JSON.stringify(tlist()));const t=L[+el.dataset.i];if(!confirm("Delete the tariff “"+t.name+"” in the CRM? Smart Moving is not changed."))return;L.splice(+el.dataset.i,1);try{await tlistSave(L)}catch(e){fail(e)}},
+ sxtchip:async el=>{const box=el.closest(".sx-chips");const id=ST.sxt;const d=TV(id,"common");const k=box.dataset.k,f=box.dataset.f;const ids=[...box.querySelectorAll("input:checked")].map(x=>x.dataset.id);d[k][f]=ids;d[k][f==="appliesToBranchIds"?"appliesToAllBranches":"appliesToAllOpportunityTypes"]=false;try{await tsave(id,"common",d,true);await tsyncLib(id,d[k]);toast("Saved")}catch(e){fail(e)}},
+ sxtperkb:el=>kbMenu(el,`<button data-act="sxtper" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxtperdel" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxtper:el=>tperPanel(ST.sxt,+el.dataset.i),
+ sxtperok:async el=>{const id=ST.sxt,i=+el.dataset.i;const g=x=>document.getElementById(x).value;const n=g("sx_tp_n").trim();if(!n||!g("sx_tp_s")||!g("sx_tp_e"))return toast("Name, start and end dates are required.",true);
+  const d=TV(id,"periods");const k=Object.keys(d).find(k=>/\/periods$/.test(k))||"/settings/tariffs/"+id+"/periods";d[k]=d[k]||[];const pd=[{startDate:d8(g("sx_tp_s")),endDate:d8(g("sx_tp_e")),areTheSameDate:g("sx_tp_s")===g("sx_tp_e")}];
+  if(i>=0)Object.assign(d[k][i],{name:n,periodDates:pd});else d[k].push({id:"crm-"+Math.random().toString(36).slice(2,10),name:n,isDefault:false,isEnabled:true,sortOrder:d[k].length,periodDates:pd});try{await tsave(id,"periods",d);document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
+ sxtperdel:async el=>{const id=ST.sxt,i=+el.dataset.i;const d=TV(id,"periods");const k=Object.keys(d).find(k=>/\/periods$/.test(k));if(d[k][i].isDefault)return toast("The default period can't be deleted.",true);if(!confirm("Delete the period “"+d[k][i].name+"” in the CRM?"))return;d[k].splice(i,1);try{await tsave(id,"periods",d)}catch(e){fail(e)}},
+ sxtcrew:async el=>{const id=ST.sxt,sub=ST.sxts,k=el.dataset.k;const d=TV(id,sub);const v=d[k];const crew=v.defaultRates.filter(r=>r.numberOfCrew>=1);const last=crew[crew.length-1]||{numberOfCrew:0};const nr=Object.fromEntries(Object.keys(last).map(x=>[x,/Rate$/.test(x)?0:last[x]]));nr.numberOfCrew=(last.numberOfCrew||0)+1;nr.numberOfTrucks=last.numberOfTrucks||0;
+  const at=v.defaultRates.indexOf(last)+1;v.defaultRates.splice(at,0,nr);if(Array.isArray(v.cashRates))v.cashRates.splice(at,0,JSON.parse(JSON.stringify(nr)));try{await tsave(id,sub,d)}catch(e){fail(e)}},
+ sxtcrewdel:async el=>{const id=ST.sxt,sub=ST.sxts,k=el.dataset.k,i=+el.dataset.i;const d=TV(id,sub);d[k].defaultRates.splice(i,1);if(Array.isArray(d[k].cashRates)&&d[k].cashRates[i])d[k].cashRates.splice(i,1);try{await tsave(id,sub,d)}catch(e){fail(e)}},
+ sxtcopy:async el=>{const id=ST.sxt,sub=ST.sxts,k=el.dataset.k;const d=TV(id,sub);const v=d[k];TDAYS.slice(1).forEach(([dy])=>{v["minimumHours"+tcap(dy)]=v.minimumHoursMonday;v.defaultRates.forEach(r=>{r[dy+"HourlyRate"]=r.mondayHourlyRate;r[dy+"FlatRate"]=r.mondayFlatRate})});try{await tsave(id,sub,d);toast("Monday copied to every day")}catch(e){fail(e)}},
+ sxtfo:el=>{ST.sxtopen=ST.sxtopen||{};ST.sxtopen[el.dataset.id]=!ST.sxtopen[el.dataset.id];route()},
+ sxtfx:el=>{const d=TV(ST.sxt,ST.sxts);const k=Object.keys(d).find(k=>/category=/.test(k));ST.sxtopen={};if(el.dataset.v==="1")(d[k]||[]).forEach(f=>ST.sxtopen[f.id]=1);route()},
+ sxtfdel:async el=>{const id=ST.sxt,sub=ST.sxts,k=el.dataset.k,i=+el.dataset.i;const d=TV(id,sub);if(!confirm("Delete “"+d[k][i].name+"” from this tariff in the CRM? Smart Moving is not changed."))return;d[k].splice(i,1);try{await tsave(id,sub,d)}catch(e){fail(e)}},
+ sxtfok:async el=>{const id=ST.sxt,sub=el.dataset.s;const n=document.getElementById("sx_tf_n").value.trim();if(!n)return toast("Name is required.",true);const d=TV(id,sub);let k=Object.keys(d).find(k=>/category=/.test(k));
+  if(!k){const p=(tperiods(id,"periods")[0]||{}).id||"default";k=`/settings/tariffs/${id}/fees/period-fees/${p}?category=${({"trip-and-travel-fees":"TripAndTravelFees","fuel-surcharges":"FuelSurcharges","shuttle-fees":"ShuttleFees","additional-services":"AdditionalServices","storage-in-transit-fees":"StorageInTransitFees"})[sub]}`;d[k]=[]}
+  const a=document.getElementById("sx_tf_a").value;const f={id:"crm-"+Math.random().toString(36).slice(2,10),cost:null,name:n,settings:{amount:a===""?0:+a},sortOrder:d[k].length,feeCategory:k.split("category=")[1],pricingType:document.getElementById("sx_tf_t").value,payCrewCommission:false,paySalesCommission:false,chargePerNumberOfTrucks:false,areChargeNameAndDescriptionEditable:false};
+  d[k].push(f);ST.sxtopen=ST.sxtopen||{};ST.sxtopen[f.id]=1;try{await tsave(id,sub,d);document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
+ sxtnew:el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const sub=el.dataset.s,id=ST.sxt;if(sub==="periods")return tperPanel(id,-1);if(FEEC[sub])return tfeePanel(id,sub);
+  const d=TV(id,sub);let k=Object.keys(d).find(k=>!/^\/select-lists\//.test(k)&&!/\/periods$/.test(k)&&Array.isArray(d[k]));if(!k){k="/settings/tariffs/"+id+"/"+sub;d[k]=[];SET[tkey(id,sub)]=d}trowPanel(id,sub,k,-1)},
+ sxtdrkb:el=>kbMenu(el,`<button data-act="sxtrow" data-k="${esc(Object.keys(TV(ST.sxt,"distance-rates")).find(k=>/\/distance-rates$/.test(k)&&!/select-lists/.test(k))||"")}" data-s="distance-rates" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxtdrrates" data-i="${el.dataset.i}">✎ Edit Period Rates</button><button data-act="sxtrowdel" data-k="${esc(Object.keys(TV(ST.sxt,"distance-rates")).find(k=>/\/distance-rates$/.test(k)&&!/select-lists/.test(k))||"")}" data-s="distance-rates" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxtdrrates:el=>{const d=TV(ST.sxt,"distance-rates");const k=Object.keys(d).find(k=>/\/distance-rates$/.test(k)&&!/select-lists/.test(k));ST.sxtdr=d[k][+el.dataset.i].id;route()},
+ sxtdrback:()=>{ST.sxtdr=null;route()},
+ sxtdrtool:el=>toast(el.dataset.x+": edit the numbers right in the table. Bulk tools come later."),
+ sxtrow:el=>{if(!isAdm())return toast("Only an admin can change settings.",true);trowPanel(ST.sxt,el.dataset.s,el.dataset.k,+el.dataset.i)},
+ sxtrowkb:el=>kbMenu(el,`<button data-act="sxtrow" data-k="${esc(el.dataset.k)}" data-s="${esc(el.dataset.s)}" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxtrowdel" data-k="${esc(el.dataset.k)}" data-s="${esc(el.dataset.s)}" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
+ sxtrowok:async el=>{const id=ST.sxt,sub=el.dataset.s,segs=el.dataset.k.split("\u0001"),i=+el.dataset.i;const d=TV(id,sub);const L=tget(d,segs)||[];const base=i>=0?L[i]:{};const o=readFields(document.querySelector("#sx_panel .xp-b"),JSON.parse(JSON.stringify(base)));
+  const nk=NAMEK.find(x=>x in o);if(nk&&!String(o[nk]||"").trim())return toast("Name is required.",true);if(i>=0)L[i]=o;else{o.id="crm-"+Math.random().toString(36).slice(2,10);L.push(o)}tset(d,segs,L);try{await tsave(id,sub,d);document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
+ sxtrowdel:async el=>{const id=ST.sxt,sub=el.dataset.s,segs=el.dataset.k.split("\u0001"),i=+el.dataset.i;const d=TV(id,sub);const L=tget(d,segs)||[];const nm=L[i]&&(L[i].name||L[i].description)||"this row";if(!confirm("Delete “"+nm+"” in the CRM? Smart Moving is not changed."))return;L.splice(i,1);tset(d,segs,L);try{await tsave(id,sub,d)}catch(e){fail(e)}}});
+/* every input inside a tariff page saves itself */
+Object.assign(CHG,{sxtlib:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const L=JSON.parse(JSON.stringify(tlist()));L[+el.dataset.i].isEnabled=el.checked;try{await tlistSave(L)}catch(e){fail(e)}}});
+document.addEventListener("change",async e=>{const el=e.target;if(!el.dataset||!el.dataset.k||el.closest("[data-chg]")||!el.closest("[data-tauto]")||!ST.sxt)return;if(!isAdm())return toast("Only an admin can change settings.",true);
+ const sub=el.closest("[data-tauto]").dataset.tauto,id=ST.sxt;const d=TV(id,sub);const segs=el.dataset.k.split("\u0001").concat(el.dataset.p.split("."));let v=el.dataset.t==="b"?el.checked:el.value;if(el.dataset.t==="n")v=v===""?null:Number(v);
+ tset(d,segs,v);try{await tsave(id,sub,d,true);if(sub==="common"){const k=Object.keys(d).find(k=>/\/common$/.test(k)&&!/select-lists/.test(k));await tsyncLib(id,d[k])}toast("Saved");if(el.dataset.t==="b"&&/isEnabled$|usePerAdditionalRates|useVaried/.test(el.dataset.p))route()}catch(err){fail(err)}});
+async function tsyncLib(id,c){const L=JSON.parse(JSON.stringify(tlist()));const t=L.find(x=>x.id===id);if(!t||!c)return;const br=Object.fromEntries(tbranches().map(b=>[b.id,b.name]));
+ Object.assign(t,{name:c.name,appliesToAllBranches:!!c.appliesToAllBranches,appliesToBranches:(c.appliesToBranchIds||[]).map(b=>({branchId:b,branchName:br[b]||""})),appliesToAllOpportunityTypes:!!c.appliesToAllOpportunityTypes,appliesToOpportunityTypes:c.appliesToOpportunityTypes||[],lastModifiedAtUtc:new Date().toISOString(),lastModifiedByDisplayName:BOOT.me.name||""});
+ await api("setting_save",{key:ckey("tariffs"),value:L});SET[ckey("tariffs")]=L}
+async function tcopyTo(from,name,templateId){if(!isAdm())return toast("Only an admin can change settings.",true);const nid="crm-"+Math.random().toString(36).slice(2,10);const L=JSON.parse(JSON.stringify(tlist()));
+ const src=from?L.find(x=>x.id===from):null;const t=Object.assign(src?JSON.parse(JSON.stringify(src)):{appliesToBranches:[],appliesToAllBranches:true,appliesToOpportunityTypes:[],appliesToAllOpportunityTypes:true,tariffRatingEngine:"SmartMoving"},{id:nid,name,isEnabled:false,templateId:+templateId||1,lastModifiedAtUtc:new Date().toISOString(),lastModifiedByDisplayName:BOOT.me.name||""});
+ try{if(src){for(const [s] of Object.entries(TSUBL)){const raw=JSON.stringify(TV(from,s));if(raw==="{}")continue;const d=JSON.parse(raw.split(from).join(nid));if(s==="common"){const k=Object.keys(d).find(k=>/\/common$/.test(k)&&!/select-lists/.test(k));if(k)d[k].name=name}await tsave(nid,s,d,true)}}
+  else{await tsave(nid,"common",{["/settings/tariffs/"+nid+"/common"]:{id:nid,name,templateId:+templateId||1,minimumWeight:0,appliesToBranchIds:[],defaultBindingType:"Binding",volumeToWeightRatio:7,appliesToAllBranches:true,minimumBookingAmount:0,appliesToOpportunityTypes:[],appliesToAllOpportunityTypes:true}},true);
+   await tsave(nid,"periods",{["/settings/tariffs/"+nid+"/periods"]:[{id:"crm-p-"+nid,name:"Default",isDefault:true,isEnabled:true,sortOrder:0,periodDates:[{startDate:Number(new Date().getFullYear()+"0101"),endDate:Number(new Date().getFullYear()+"1231"),areTheSameDate:false}]}]},true)}
+  L.push(t);await tlistSave(L);toast("Tariff added (turned off until you switch it on)")}catch(e){fail(e)}}
+
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -711,5 +901,17 @@ const css=document.createElement("style");css.textContent=`
 .sx-st td input:not([type]){width:100%;padding:6px 8px}.sx-st .sx-ro{background:#eceef1!important}.sx-st .sx-suf{width:74px}.sx-st .sx-suf input{width:44px!important;padding:5px 4px!important;text-align:right}.sx-st th{text-transform:none!important;letter-spacing:0!important}.sx-st td:nth-child(2){width:210px}.sx-st td:last-child{white-space:nowrap}.sx-dot{width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;display:inline-block;vertical-align:middle}
 .sx-pal{display:grid;grid-template-columns:repeat(5,18px);gap:7px;padding:8px}.sx-pal button{width:18px!important;height:18px;border-radius:50%;border:0!important;padding:0!important;cursor:pointer}
 .sx-tagt td{font-size:12.5px;padding:9px 6px}
+.sx-tback{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--link);font-weight:600;font-size:12px;letter-spacing:.04em;padding:12px 14px;cursor:pointer}
+.sx-tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.sx-tcard{border:1px solid var(--line);border-radius:4px;padding:14px 14px 10px;font-size:13px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
+.sx-tcard .sx-name{font-size:15px;font-weight:500;margin-bottom:4px}.sx-tcf{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px;margin-top:6px;color:var(--muted)}
+.sx-th{display:flex;align-items:flex-end;gap:10px;margin:0 0 14px}.sx-th small{font-size:10.5px;letter-spacing:.06em;color:var(--muted);font-weight:600}.sx-th .sx-h{margin:2px 0 0}.sx-q{font-size:13px;color:var(--muted);cursor:help}
+.sx-chips{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0}.sx-chip{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;font-size:13px;color:var(--text)}.sx-chip input{width:auto!important;margin:0}
+.sx-hg{padding:0;overflow:auto}.sx-hgh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}.sx-hgh b{font-weight:500}
+.sx-hgt{border-collapse:collapse;margin:8px 12px 12px}.sx-hgt th{font-size:11px;font-weight:700;color:var(--muted);padding:6px 4px;text-align:center}.sx-hgt td{padding:3px 4px;text-align:center;vertical-align:top}.sx-hgt input{width:78px!important}.sx-hgt .sx-pre input{width:64px!important}
+.sx-hgt .sx-pre{display:flex;margin-bottom:3px}.sx-rl{text-align:left!important;white-space:nowrap;font-size:13px;padding-right:10px!important}.sx-hr{font-size:10.5px;color:var(--muted)}.sx-hga{text-align:left!important;padding:6px 4px!important}.sx-hga a{margin-right:18px}.sx-x{color:var(--muted);cursor:pointer;font-size:11px}
+.sx-fl{display:flex;gap:16px;justify-content:flex-end;margin:-4px 0 10px}.sx-fee{padding:0;margin-bottom:10px}.sx-feeh{display:flex;align-items:center;gap:12px;padding:10px 14px}.sx-feeh input{max-width:320px;font-weight:500}.sx-feeh>span:nth-child(2){color:var(--muted);font-size:12.5px}
+.sx-feeb{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:10px}.sx-feeb>b{font-weight:600;font-size:13px}.sx-tf{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}.sx-feeset{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sx-drt{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}.sx-drm{border-collapse:collapse}.sx-drm th{font-size:10.5px;font-weight:700;color:var(--muted);padding:6px;white-space:nowrap;text-align:left}.sx-drm td{padding:3px 4px}.sx-drm .sx-pre input{width:70px!important}
+.sx-inner{padding:4px 0}.sx-tsm td{padding:4px 6px}.sx-tsm input{max-width:120px}
 @media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
