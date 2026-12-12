@@ -151,6 +151,13 @@ css.textContent=`
 .smx .job .meta{color:rgba(0,0,0,.87);font-size:13px;gap:18px;margin:10px 0 10px}.smx .job .meta span{cursor:pointer}
 .smx .job .meta svg{color:rgba(0,0,0,.6)}
 .smx .job .jedit{margin-top:12px;background:#f6f8fa;border-radius:4px;padding:12px}
+.smx .trip2{padding:18px 16px}.smx .trip2 .hd h3{font-weight:600}
+.smx .trip2 .sph{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;font-size:13px;color:rgba(0,0,0,.87)}
+.smx .trip2 .sprow{display:grid;grid-template-columns:90px repeat(4,1fr);gap:8px 14px;align-items:end;padding:8px 0;border-top:1px solid #f0f2f5}
+.smx .trip2 .spk{font-size:13px;font-weight:500;align-self:center}.smx .trip2 small{display:block;font-size:10.5px;font-weight:500;color:rgba(0,0,0,.5);margin-bottom:2px}
+.smx .trip2 .spd,.smx .trip2 .spsel{border:0;background:transparent;color:#306eba;font-size:13px;padding:2px 0;max-width:100%;cursor:pointer;font-family:inherit}
+.smx .trip2 .spdw{position:relative;display:inline-block}.smx .trip2 .spdw.ns::before{content:"Not Set";position:absolute;left:0;top:3px;color:#306eba;font-size:13px;pointer-events:none}.smx .trip2 .spdw.ns .spd::-webkit-datetime-edit{color:transparent}
+@media(max-width:800px){.smx .trip2 .sprow{grid-template-columns:1fr 1fr}.smx .trip2 .spk{grid-column:1/-1}}
 .smx .stops2{background:#f6f8fa;padding:16px}
 .smx .stops2 .sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}.smx .stops2 .sh h3{margin:0;font-size:16px;font-weight:400}
 .smx .stops2 .leg{font-size:12px;color:rgba(0,0,0,.87);white-space:nowrap}.smx .stops2 .leg b{font-weight:600;margin-right:4px}
@@ -307,10 +314,16 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
    <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
-function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.values(sp).some(Boolean),open=TRIPOPEN||has;
-  return `<div class="card" style="padding:18px 16px"><div class="hd"><h3 class="ct" style="font-weight:600">Trip Info</h3><span class="sp"></span>${open?`<span class="sml mut">${ld?esc(o.move_type)+" · ":""}pick-up and delivery spread</span>`:`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
-   ${open?`<div class="grid" style="margin-top:10px"><label>Pick-up from<input type="date" data-chg="smxsp" data-f="pu_from" value="${esc(sp.pu_from||o.service_date||"")}"></label><label>Pick-up to<input type="date" data-chg="smxsp" data-f="pu_to" value="${esc(sp.pu_to||"")}"></label>
-    <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div>`:""}</div>`}
+/* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
+   (extra.spread {pu_from,pu_to,pu_time,pu_win,de_from,de_to,de_time,de_win,on}) */
+const SP_TIMES=(()=>{const a=[];for(let m=6*60;m<=20*60;m+=30){const h=Math.floor(m/60),mm=m%60;a.push([`${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")}`,`${h%12||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`])}return a})();
+const SP_WINS=[[60,"1 hour"],[120,"2 hours"],[180,"3 hours"],[240,"4 hours"],[300,"5 hours"],[360,"6 hours"]];
+function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.keys(sp).some(k=>k!=="on"&&sp[k]),open=TRIPOPEN||has||sp.on;
+  const sel=(f,list,v)=>`<select class="spsel ${v?"":"ns"}" data-chg="smxsp" data-f="${f}"><option value="">Not Set</option>${list.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${n}</option>`).join("")}</select>`;
+  const day=(f,v)=>`<span class="spdw ${v?"":"ns"}"><input type="date" class="spd" data-chg="smxsp" data-f="${f}" value="${esc(v||"")}" aria-label="${v?"":"Not Set"}"></span>`;
+  const row=(t,k)=>`<div class="sprow"><div class="spk">${t}</div><div><small>First Available</small>${day(k+"_from",sp[k+"_from"])}</div><div><small>Last Available</small>${day(k+"_to",sp[k+"_to"])}</div><div><small>Preferred Time</small>${sel(k+"_time",SP_TIMES,sp[k+"_time"])}</div><div><small>Window</small>${sel(k+"_win",SP_WINS,sp[k+"_win"])}</div></div>`;
+  return `<div class="card trip2"><div class="hd"><h3 class="ct">Trip Info</h3><span class="sp"></span>${open?(ld?`<span class="sml mut">${esc(o.move_type)}</span>`:""):`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
+   ${open?`<div class="sph"><span>Pick-up / Delivery Spread</span><button class="kb" data-act="smxspdel" title="Remove the spread" aria-label="Remove the spread"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#c5221f" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>${row("Pick-up","pu")}${row("Delivery","de")}`:""}</div>`}
 
 /* Documents: one compact line until opened (Smart Moving keeps them behind a Docs button) */
 function docsCompact(){if(typeof window.smxDocsCard==="function")return window.smxDocsCard();if(typeof docsCard!=="function")return "";const h=docsCard();
@@ -503,13 +516,13 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove</div></div>`:""}</td></tr>`).join("");
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
    ${!manual&&isLD(P.opp)?ldStart():""}
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
-    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">No charges yet. Use Add Charge.</td></tr>`}${extraDisc}
+    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
    ${(c.warnings||[]).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
@@ -629,6 +642,10 @@ Object.assign(ACT,{
  smxacc:()=>{ACCOPEN=!ACCOPEN;refreshEst()},
  smxdocs:()=>{DOCSOPEN=!DOCSOPEN;refreshEst()},
  smxtrip:()=>{TRIPOPEN=!TRIPOPEN;refreshEst()},
+ smxspdel:()=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));const had=ex.spread&&Object.keys(ex.spread).some(k=>k!=="on"&&ex.spread[k]);TRIPOPEN=false;
+   const go=()=>{delete ex.spread;patchOpp({extra:ex},"Spread removed")};if(!had){if(ex.spread){go()}else refreshEst();return}
+   modal(`<h2>Remove the spread?</h2><p style="margin:0">The pick-up and delivery dates, preferred times and windows will be cleared.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxspdelgo">Remove</button></div>`)},
+ smxspdelgo:()=>{closeModal();const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));delete ex.spread;TRIPOPEN=false;patchOpp({extra:ex},"Spread removed")},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
  smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
@@ -649,7 +666,7 @@ Object.assign(ACT,{
 Object.assign(CHG,{
  smxjobf:el=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB);if(!cur||cur.main)return;cur[el.dataset.f]=el.value;EST.jobs=J.filter(j=>!j.main);save()},
  smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
- smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Saved")}
+ smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
 
