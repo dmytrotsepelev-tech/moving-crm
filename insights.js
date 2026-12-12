@@ -520,6 +520,7 @@ function drawerHtml(r,s){
       <div class="df"><button class="btn" data-act="insfback">Back</button><button class="btn primary" data-act="insfapply">Apply</button></div></div>`;
   }
   const types=fTypes(r),saved=(IS.saved||[]).filter(x=>x.k===r.k);
+  if(!IS.meta&&SERVER_F.has(r.k))return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="db"><p class="mut">Loading filters…</p></div></div>`;
   const summ=t=>{const f=(s.f||{})[t];if(!f||!f.v||!f.v.length)return"";return `<span class="fs">${f.m==="not"?"Not ":""}${f.v.length===1?esc(f.v[0]):f.v.length+" selected"}</span>`};
   const smName=r.exp||r.sm,meta=IS.meta||{},smSlug=smName?smName.toLowerCase().replace(/[^a-z0-9]/g,""):"",hasSm=smSlug&&meta.exports&&meta.exports[smSlug];
   let vb="";
@@ -595,7 +596,7 @@ async function openReport(k){
 }
 async function refresh(){
   const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
-  try{ if(!IS.meta)IS.meta=await iapi("meta"); IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
+  try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
   if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights")reportView(r);
 }
 function render(){ if(IS.cur&&BYK[IS.cur])reportView(BYK[IS.cur]); else listView(); }
@@ -649,6 +650,7 @@ CHG.inscalj=el=>{const[y,m]=el.value.split("-").map(Number);IS.cal.y=y;IS.cal.m=
 ACT.insday=el=>{const c=IS.cal,v=el.dataset.d;if(!c.a||(c.a&&c.b&&c.a!==c.b)||c.pick!==1){c.a=v;c.b=v;c.pick=1}else{c.b=v;c.pick=0}render()};
 ACT.insapply=()=>{const r=BYK[IS.cur],c=IS.cal;if(!r||!c||!c.a)return;const s=stFor(r);const lo=c.a<c.b?c.a:c.b,hi=c.a<c.b?c.b:c.a;s.per="custom";s.from=lo;s.to=hi;IS.pop=null;saveSt(r);refresh()};
 ACT.insdrawer=el=>{IS.drawer=el.dataset.d;IS.fcat=null;IS.vmode=null;IS.pop=null;if(IS.drawer==="filters"&&!IS.saved)loadSaved().then(()=>render());
+  if(IS.drawer==="filters"&&!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(e=>{IS.meta={};fail(e)});
   if(IS.drawer==="export"&&!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];render()}).catch(()=>{IS.sched=[]});render()};
 ACT.insdclose=()=>{IS.drawer=null;IS.fcat=null;IS.vmode=null;IS.pop=null;render()};
 ACT.inscat=el=>{IS.fcat=el.dataset.t;IS.pop=null;render()};
