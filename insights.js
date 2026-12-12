@@ -264,23 +264,23 @@ const css=`
 .ins-drawer .i-vf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:10px;margin-bottom:12px}
 .ins-drawer .i-vf input[type=text],.ins-drawer .i-vf input:not([type]){flex:1;min-width:140px}
 .ins-drawer .i-vf.i-cols{flex-direction:column;align-items:flex-start}
-.ins-drawer .i-vf.i-cols label{display:flex;gap:6px;align-items:center;font-size:13px}
+.ins-drawer .i-vf.i-cols label{display:flex;flex-direction:row;gap:6px;align-items:center;font-size:13px;font-weight:400;color:var(--text)}
 .ins-drawer .i-vf input[type=checkbox]{width:auto}
 .ins-drawer .i-cats{border-top:1px solid var(--line)}
 .ins-drawer .i-cat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 4px;cursor:pointer;font:inherit;color:var(--text);text-align:left}
 .ins-drawer .i-cat:hover{background:var(--accent-soft)}
-.ins-drawer .i-cat.i-in{cursor:default;font-weight:400}
+.ins-drawer .i-cat.i-in{cursor:default;font-weight:400;flex-direction:row;justify-content:space-between;align-items:center;color:var(--text);font-size:14px}
 .ins-drawer .i-cat.i-in:hover{background:none}
 .ins-drawer .i-cat .i-fs{display:block;font-size:12px;color:var(--link);font-weight:600;margin-top:2px}
 .ins-drawer .i-cat .i-cv{color:var(--muted);font-size:18px}
 .ins-drawer .ins-mode{width:auto;font-weight:700;font-size:12px;letter-spacing:.04em;margin-bottom:10px}
 .ins-drawer #ins_fq{margin-bottom:8px}
-.ins-drawer .i-ck label{display:flex;gap:8px;align-items:center;padding:7px 2px;font-size:14px;cursor:pointer}
+.ins-drawer .i-ck label{display:flex;flex-direction:row;justify-content:flex-start;text-align:left;gap:8px;align-items:center;padding:7px 2px;margin:0;font-size:14px;font-weight:400;color:var(--text);cursor:pointer}
 .ins-drawer .i-ck label.i-all{font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px}
-.ins-drawer .i-ck input{width:auto}
+.ins-drawer .i-ck input{width:auto;margin:0;flex:0 0 auto}
 .ins-drawer .i-fl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
 .ins-drawer .i-rad{display:flex;gap:18px;margin:4px 0 12px}
-.ins-drawer .i-rad label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ins-drawer .i-rad label{display:flex;flex-direction:row;gap:6px;align-items:center;cursor:pointer;font-size:14px;font-weight:400;color:var(--text)}
 .ins-drawer .i-rad input{width:auto}
 .ins-drawer .i-sch .i-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .ins-drawer .btn.i-link{background:none;border:0;color:var(--link);padding-left:0}
