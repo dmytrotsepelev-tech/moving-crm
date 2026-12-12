@@ -56,6 +56,10 @@ css.textContent=`
 #smxdoc .st.ok{background:#4caf50;color:#fff}#smxdoc .st.req{background:#fff0e8;color:#b4501e}
 #smxdoc .note{font-size:12px;color:rgba(0,0,0,.55);margin:10px 4px}
 #smxdoc .crm{border-top:1px solid #e3e7ec;margin-top:16px;padding-top:6px}
+#smxdoc .sub{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(0,0,0,.45);margin:12px 4px 2px}
+#smxdoc .dk{position:relative;flex:none}#smxdoc .dk .kb{background:none;border:0;cursor:pointer;color:rgba(0,0,0,.5);font-size:17px;line-height:1;padding:2px 6px;border-radius:3px}#smxdoc .dk .kb:hover{background:#eef1f4}
+#smxdoc .dkm{position:absolute;right:0;top:100%;z-index:5;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);border-radius:4px;min-width:170px;padding:4px 0}
+#smxdoc .dkm div{padding:8px 14px;font-size:13px;cursor:pointer;white-space:nowrap}#smxdoc .dkm div:hover{background:#f6f8fa}
 #smxdoc .st{display:table}
 #smxdoc .crm .card{box-shadow:none;padding:0;border:0}
 #smxdoc .smdocs .line{padding:8px 0;font-size:13px}
@@ -114,8 +118,31 @@ function docsDrawer(){const D=SMX().docs;let h="";
     (D.jobs||[]).forEach(j=>{if((j.docs||[]).length)h+=`<div class="sec">Job ${esc(j.number||"")}</div>${j.docs.map(docRow).join("")}`});
     h+=`<p class="note">Copied from Smart Moving${SMX().synced_at?" "+esc(fts(SMX().synced_at)):""}. Signed documents open as the PDF signed in Smart Moving. To send or re-send a signature request, use Smart Moving.</p>`}
   else h+=`<p class="note">No Smart Moving documents copied for this job yet.</p>`;
-  const crm=typeof docsCard==="function"?docsCard():"";
-  return `<div id="smxdoc"><div class="bg" data-act="smxdocclose"></div><div class="pn"><div class="ph">Documents<a data-act="smxdocclose" aria-label="Close">×</a></div><div class="bd">${h}${crm?`<div class="crm"><div class="sec">CRM documents</div>${crm}</div>`:""}</div></div></div>`}
+  const crm=crmDocsHtml();
+  return `<div id="smxdoc"><div class="bg" data-act="smxdocclose"></div><div class="pn"><div class="ph">Documents<a data-act="smxdocclose" aria-label="Close">×</a></div><div class="bd">${h}${crm?`<div class="crm">${crm}</div>`:""}</div></div></div>`}
+/* CRM documents in Smart Moving's drawer style: icon, title, status badge, ⋮ menu */
+let DKM=null;
+function crmDocsHtml(){
+  if(typeof window.crmDocsData!=="function")return typeof docsCard==="function"?`<div class="sec">CRM documents</div>${docsCard()}`:"";
+  const D=window.crmDocsData(),q=P.opp.quote_number;
+  const word=r=>r.state==="g"?(r.job?"Completed":"Accepted"):r.state==="y"?"Needs new signature":(r.job?"Not Started":"Pending Acceptance");
+  const menu=(k,items)=>`<div class="dk"><button class="kb" data-act="smxdkm" data-k="${esc(k)}" aria-label="Document options">⋮</button>${DKM===k?`<div class="dkm">${items.filter(Boolean).join("")}</div>`:""}</div>`;
+  const row=r=>`<div class="dr">${docIco}<div style="flex:1;min-width:0"><a class="t" data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">${esc(r.title)}</a>${r.by?`<small>Signed by ${esc(r.by)}</small>`:""}<span class="st ${r.state==="g"?"ok":r.state==="y"?"req":""}">${esc(word(r))}</span></div>
+    ${menu(r.id,[`<div data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">View document</div>`,
+      r.job&&r.state!=="g"?`<div data-act="smxdkgo" data-a="docsign" data-doc="${esc(r.id)}">Sign in person</div>`:"",
+      r.job&&r.state!=="g"&&D.link?`<div data-act="smxdkgo" data-a="doclink" data-doc="${esc(r.id)}">Copy customer link</div>`:"",
+      r.sig?`<div data-act="smxdkgo" data-a="docview" data-sig="${esc(r.sig)}">View signed copy</div>`:r.signedOpp?`<div data-act="smxdkgo" data-a="signedview">View signed copy</div>`:"",
+      r.sig&&D.adm?`<div data-act="smxdkgo" data-a="docunsign" data-sig="${esc(r.sig)}" style="color:#c5221f">Clear signature</div>`:""])}</div>`;
+  const opp=D.rows.filter(r=>!r.job),job=D.rows.filter(r=>r.job);
+  const other=D.extra.map(d=>`<div class="dr">${docIco}<div style="flex:1;min-width:0"><a class="t" data-act="smxdkgo" data-a="sxdoc" data-k="${esc(d[0])}">${esc(d[1])}</a><span class="st">Auto-generated</span></div>${menu("x:"+d[0],[`<div data-act="smxdkgo" data-a="sxdoc" data-k="${esc(d[0])}">View document</div>`])}</div>`).join("");
+  return `<div class="sec" style="display:flex;align-items:baseline;gap:8px">CRM documents<span class="sml" style="font-weight:400;color:rgba(0,0,0,.5)" title="Only the documents set to apply to this kind of job are listed (Settings → Document Library → Applies To).">${esc(D.typ)} job</span></div>
+   ${opp.length?`<div class="sub">Opportunity</div>${opp.map(row).join("")}`:""}${job.length?`<div class="sub">Job ${esc(q)}-1</div>${job.map(row).join("")}`:""}
+   ${!D.rows.length?`<p class="note">No document is set to apply to this kind of job (Settings → Document Library → Applies To).</p>`:""}
+   ${other?`<div class="sub">Other documents</div>${other}`:""}`}
+ACT.smxdkm=el=>{const k=el.dataset.k;DKM=DKM===k?null:k;ACT.smxdocopen()};
+document.addEventListener("click",e=>{if(DKM!=null&&document.getElementById("smxdoc")&&!e.target.closest("#smxdoc .dk")&&!e.target.closest("[data-act=smxdkgo]")){DKM=null;ACT.smxdocopen()}});
+/* run the document action, then close the menu (the drawer stays open unless the action opens a pop-up) */
+ACT.smxdkgo=(el,e)=>{const a=el.dataset.a,f=ACT[a];DKM=null;if(a!=="sxdoc"&&a!=="doclink")ACT.smxdocclose();else ACT.smxdocopen();if(typeof f==="function")f(el,e)};
 ACT.smxdocopen=()=>{const old=document.getElementById("smxdoc");if(old)old.remove();document.body.insertAdjacentHTML("beforeend",docsDrawer())};
 ACT.smxdocclose=(el,e)=>{const d=document.getElementById("smxdoc");if(d)d.remove()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const d=document.getElementById("smxdoc");if(d)d.remove()}});

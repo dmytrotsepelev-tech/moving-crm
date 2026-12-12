@@ -23,14 +23,15 @@ async function iapi(action,p={}){
 
 /* ---------- column types ---------- */
 const $m=v=>v==null||v===""?"--":money(v);
-const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(m<0)return"--";if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
+const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(!isFinite(m))return"--";if(m<0)return"-"+fmtMins(-m);if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
 const fmtHrs=v=>{if(v==null||v==="")return"--";const neg=v<0;let m=Math.round(Math.abs(Number(v))*60);const h=Math.floor(m/60);m-=h*60;return(neg?"-":"")+(h?h+"h ":"")+(m?m+"m":"")||"0h"};
 const fdt=v=>{if(!v)return"--";const d=new Date(String(v).replace(" ","T"));if(isNaN(d))return esc(v);return d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})};
 const fd=v=>{if(!v)return"--";const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return esc(v);const[y,m,d]=s.split("-").map(Number);return m+"/"+d+"/"+y};
 const fnum=(v,dp=0)=>v==null||v===""?"--":Number(v).toLocaleString("en-US",{maximumFractionDigits:dp});
 const FMT={
   txt:v=>v==null||v===""?"--":esc(v), money:$m, int:v=>fnum(v), num:v=>fnum(v,2), pct:v=>v==null?"--":fnum(v,2)+"%",
-  date:fd, dt:fdt, mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No"
+  date:fd, dt:fdt, mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No",
+  phone:v=>{if(v==null||v==="")return"--";let d=String(v).replace(/\D/g,"");if(d.length===11&&d[0]==="1")d=d.slice(1);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:esc(v)}
 };
 /* a column: [label, type, extra]; "of" = also show the share of another column, like Smart Moving's "8 (4%)" */
 const C=(l,t="txt",x={})=>({l,t,...x});
@@ -51,13 +52,13 @@ const R=[
   drill:"sp_act_det"},
  {k:"sp_act_det",n:"Sales Person Activity Details",a:"Sales",d:"Detailed timeline of a sales person for a day.",per:"yesterday",person:true,
   cols:[C("Activity Time","dt"),C("Details")]},
- {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,
+ {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,by:[["","By Opportunity"],["job","By Job"]],
   cols:[C("Date"),C("# Not Booked","int"),C("Unbooked Revenue","money"),C("# Booked","int"),C("Booked Revenue","money"),C("# Completed","int"),C("Completed Revenue","money"),C("Committed Revenue","money"),C("Total Taxes","money"),C("Total Tips","money")]},
  {k:"opp_move",n:"Opportunities by Move Date",a:"Sales",d:"Opportunities by the date of the move.",per:"thisMonth",
-  cols:[C("Customer"),C("Email"),C("Phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
+  cols:[C("Customer"),C("Email"),C("Phone","phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
   cards:[["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"],["Estimated Amount","sumavg","Total Estimated Cost","money"]]},
  {k:"new_leads",n:"New Leads",a:"Sales",d:"Leads received by referral source.",per:"yesterday",
-  cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
+  cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone","phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
  {k:"moves_sold",n:"Moves Sold",a:"Sales",d:"Moves grouped by origin or destination zip code.",per:"thisMonth",by:[["origin","By Origin"],["destination","By Destination"]],df:[["service","Service Date"],["booked","Booked Date"]],
   cols:[C("Zip Code"),C("# of Opportunities","int"),C("Total Amount","money"),C("Average Amount","money")]},
  {k:"lost_det",n:"Lost Leads & Opportunities Details",a:"Sales",d:"Details of leads / opportunities lost by date range.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
@@ -69,13 +70,13 @@ const R=[
   cards:[["Time to Contact (Avg)","avg","Time to Contact","mins"],["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"]]},
  {k:"canc_sum",n:"Cancellation Summary",a:"Sales",d:"Overview of cancelled jobs.",per:"thisMonth",cols:[C("Reason"),C("Count","int"),C("Percentage","pct")]},
  {k:"canc_det",n:"Cancellation Details",a:"Sales",d:"Detailed listing of cancelled jobs.",per:"thisMonth",
-  cols:[C("Quote #","txt",{link:1}),C("Name"),C("Amount","money"),C("Reason"),C("Cancelled Date","date"),C("Service Type"),C("Move Date","date"),C("Phone"),C("Email")]},
+  cols:[C("Quote #","txt",{link:1}),C("Name"),C("Amount","money"),C("Reason"),C("Cancelled Date","date"),C("Service Type"),C("Move Date","date"),C("Phone","phone"),C("Email")]},
  {k:"survey_pct",n:"Booking Percent by Survey Type",a:"Sales",d:"Booking percentages by the type of survey performed.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Type"),C("Total Opportunities","int"),C("Total Booked","int"),C("Total Booked (%)","pct"),C("Total Booked ($)","money"),C("Avg. Job Value","money"),C("Avg. Volume","num"),C("Avg. Weight","num")]},
  {k:"booked_svc",n:"Booked Opportunities by Service Date",a:"Sales",d:"This report shows all booked opportunities by service date.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
  {k:"booked_bk",n:"Booked Opportunities by Date Booked",a:"Sales",d:"This report shows all booked opportunities by date booked.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
  {k:"bad_leads",n:"Bad Leads",a:"Sales",d:"This report shows bad leads by date lead received.",per:"thisMonth",
-  cols:[C("Provider"),C("Customer Name","txt",{link:1}),C("Customer Email"),C("Customer Phone"),C("Move Date","date"),C("Date Lead Received","date"),C("Lead Bad Reason")]},
+  cols:[C("Provider"),C("Customer Name","txt",{link:1}),C("Customer Email"),C("Customer Phone","phone"),C("Move Date","date"),C("Date Lead Received","date"),C("Lead Bad Reason")]},
 
  {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"]],
   cols:[C("Task Name"),C("Status"),C("Created Date","date"),C("Due Date","date"),C("Completed Date","date"),C("Assigned"),C("Priority"),C("Customer Name","txt",{link:1}),C("Quote Number"),C("Claim Number"),C("Type")],sm:"Task Report",smd:"Due Date"},
@@ -83,7 +84,7 @@ const R=[
   cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Accounts"),C("Zone"),C("Location"),C("Status")],
   cards:[["Total Containers","count"]],empty:"No containers yet. Add containers on a storage account in the Storage tab and they show up here."},
  {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["","All Accounts"],["active","Active"],["closed","Closed"]],go:["storage","Open Storage"],
-  cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number"),C("Status"),C("Warehouse"),C("Type"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
+  cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number","phone"),C("Status"),C("Warehouse"),C("Type"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
   cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Recurring Storage","sum","$ Recurring Storage","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
  {k:"profit_det",n:"Profitability Details",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
   cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To"),C("Weight (lbs)","int"),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
@@ -97,13 +98,13 @@ const R=[
   cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int"),C("Volume (cuft)","int"),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Crew Members")],
   cards:[["Billed Variance","sumavg","Total Billed Variance","money"],["Hours Variance","sumavg","Total Hours Variance","hrs"],["Total Estimated","sumavg","Total Estimated","money"],["Total Billed","sumavg","Total Billed","money"],["Estimated Hours","sumavg","Estimated Hours","hrs"],["Actual Hours","sumavg","Actual Hours","hrs"]]},
  {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
-  cols:[C("Name"),C("Title"),C("Email"),C("Phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
+  cols:[C("Name"),C("Title"),C("Email"),C("Phone","phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
  {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",go:["service","Open Customer Service"],
   cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","dt"),C("Priority"),C("Assigned"),C("Last Activity","dt"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
  {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"thisYear",go:["service","Open Customer Service"],
   cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],cards:[["Ratings","count"],["Average Rating","avg","Rating","num"]]},
  {k:"completed",n:"Completed Moves",a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
-  cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
+  cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
   cards:[["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]]},
  {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"thisYear",go:["service","Open Customer Service"],
   cols:[C("Claim Number","txt",{link:1}),C("Life Cycle"),C("Status"),C("Customer"),C("Complaint Type"),C("Agency"),C("Assigned To"),C("Claim Received Date","date"),C("Acknowledge Date","date"),C("Closed Date","date"),C("Days Open","int"),C("Items"),C("Weight (lbs)","int"),C("Claim Amount","money"),C("Settlement Amount","money"),C("Branch")],
@@ -117,7 +118,7 @@ const R=[
  {k:"mover_check",n:"Mover Checklist",a:"Operations",d:"Crew members per dispatch slot.",per:"tomorrow",
   cols:[C("Job Date","date"),C("Job Number","txt",{link:1}),C("Customer Name"),C("Status"),C("Job Type"),C("Crew Members"),C("Trucks"),C("# Crew","int"),C("# Trucks","int"),C("Origin")]},
  {k:"storage_jobs",n:"Storage Jobs",a:"Operations",d:"Your booked inbound and outbound storage jobs.",per:"thisMonth",
-  cols:[C("Job Number","txt",{link:1}),C("Type"),C("Job Date","date"),C("Opportunity Status"),C("Customer Name"),C("Email"),C("Phone"),C("Volume","int"),C("Weight","int"),C("Account"),C("Account Status"),C("# Containers","int")]},
+  cols:[C("Job Number","txt",{link:1}),C("Type"),C("Job Date","date"),C("Opportunity Status"),C("Customer Name"),C("Email"),C("Phone","phone"),C("Volume","int"),C("Weight","int"),C("Account"),C("Account Status"),C("# Containers","int")]},
 
  {k:"mkt_roi",n:"Marketing ROI",a:"Marketing",d:"ROI-related statistics across your referral sources.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Source"),C("Potential Opportunities","int"),C("Booked","int",{of:"Potential Opportunities"}),C("Completed","int",{of:"Potential Opportunities"}),C("Lost","int",{of:"Potential Opportunities"}),C("Cancelled","int",{of:"Potential Opportunities"}),C("Bad","int",{of:"Potential Opportunities"}),
@@ -160,7 +161,7 @@ const R=[
  {k:"job_rev",n:"Accounting Job Revenue",a:"Accounting",d:"Revenue breakdown for jobs by move date or close date.",per:"thisMonth",df:[["service","Job Date"],["closed","Close Date"],["completed","Completed Date"]],nosort:true,
   cols:[C("Category"),C("Amount","money")]}
 ];
-const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
+const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
 const BOOKED_CARDS=[["Weight","sumavg","Weight","lbs"],["Volume","sumavg","Volume","cuft"],["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]];
 R.forEach(r=>{if(r.cols==="BOOKED")r.cols=BOOKED_COLS;if(r.cards==="BOOKED")r.cards=BOOKED_CARDS});
 const BYK=Object.fromEntries(R.map(r=>[r.k,r]));
@@ -169,7 +170,7 @@ const AREAS=["Sales","Operations","Marketing","Accounting"];
 /* ---------- periods (same choices as Smart Moving's date button) ---------- */
 const PERIODS=[["today","Today"],["yesterday","Yesterday"],["tomorrow","Tomorrow"],["thisWeek","This Week"],["lastWeek","Last Week"],["thisMonth","This Month"],["lastMonth","Last Month"],["nextMonth","Next Month"],["last30","Last 30 Days"],["last90","Last 90 Days"],["thisYear","This Year"],["lastYear","Last Year"],["all","All Time"],["custom","Custom range"]];
 function range(per,c){
-  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=t.getDay();
+  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=(t.getDay()+6)%7;// SM weeks run Monday to Sunday
   const d=(y,m,x)=>iso(new Date(y,m,x));
   switch(per){
     case"today":return[iso(t),iso(t)];case"yesterday":return[d(Y,M,D-1),d(Y,M,D-1)];case"tomorrow":return[d(Y,M,D+1),d(Y,M,D+1)];

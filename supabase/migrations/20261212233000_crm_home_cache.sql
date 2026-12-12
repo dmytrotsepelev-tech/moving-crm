@@ -88,6 +88,6 @@ begin
 end $fn$;
 revoke all on function public.crm_home_refresh(boolean) from public, anon, authenticated;
 
--- NOT APPLIED (needs Daniel's yes, auto mode blocked scheduling a background job):
--- select cron.schedule('crm-home-refresh', '*/10 * * * *', $$select public.crm_home_refresh(false)$$);
--- select cron.schedule('crm-home-refresh-full', '10 11 * * *', $$set statement_timeout='30min'; select public.crm_home_refresh(true)$$);
+-- Applied Dec 12 after Daniel's yes: every 10 minutes, and a full rebuild nightly at 3:10 AM Pacific (11:10 UTC)
+select cron.schedule('crm-home-refresh', '*/10 * * * *', $$select public.crm_home_refresh(false)$$);
+select cron.schedule('crm-home-refresh-full', '10 11 * * *', $$set statement_timeout='30min'; select public.crm_home_refresh(true)$$);

@@ -837,6 +837,16 @@ document.addEventListener("change",async e=>{
 });
 new MutationObserver(()=>{const box=document.getElementById("docbox"); if(!box||!box.querySelector("[data-doc]:not(:has(.sx-ap))")) return;
   apLoad().then(()=>box.querySelectorAll("[data-doc]").forEach(apRow))}).observe(document.body,{childList:true,subtree:true});
+/* the CRM documents as data, for the Smart Moving-style Documents drawer (smx.js) */
+window.crmDocsData=function(){
+  if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
+  const typ=oppType(P.opp),all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],o=P.opp;
+  const rows=all.map(x=>{const job=x.stage==="job",s=job?sigs.filter(g=>g.doc_id===x.id):[];
+    const cur=job?!!(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
+    const state=cur?"g":(job?s[0]:o.signed_at)?"y":"n";
+    const by=job?(s[0]?s[0].signed_name+" · "+fts(s[0].signed_at):""):(o.signed_at?(o.signed_name||"")+" · "+fts(o.signed_at):"");
+    return {id:x.id,title:x.title,job,state,by,sig:s[0]?s[0].id:null,signedOpp:!job&&!!o.signed_at}});
+  return {typ,rows,extra:EXTRA_DOCS.filter(d=>d[0]!=="estimate"),link:!!portalLink(),adm:BOOT.me.role==="admin"}};
 window.docsCard=function(){
   if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
   const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;

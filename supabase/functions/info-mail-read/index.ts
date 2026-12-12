@@ -58,6 +58,14 @@ Deno.serve(async (req: Request) => {
     }
     const folder = b.folder || "INBOX";
     const mb = await client.mailboxOpen(folder, { readOnly: true });
+    // Hourly mode: new INBOX mail since the last copied one, with bodies, then match to jobs.
+    if (b.sync) {
+      const { data: last } = await db.from("info_mail").select("uid").like("id", `${folder}|${String(mb.uidValidity)}|%`)
+        .order("uid", { ascending: false }).limit(1).maybeSingle();
+      b.fromUid = last?.uid || 0;
+      b.since = b.since || new Date(Date.now() - 3 * 864e5).toISOString();
+      b.headersOnly = false; b.max = b.max || 120;
+    }
     const since = b.since ? new Date(b.since) : new Date(Date.now() - 365 * 864e5);
     let uids = (await client.search({ since }, { uid: true })) || [];
     uids = uids.filter((u: number) => u > Number(b.fromUid || 0)).sort((x: number, y: number) => x - y);
@@ -87,7 +95,9 @@ Deno.serve(async (req: Request) => {
       if (error) { await client.logout(); return J({ ok: false, error: error.message }); }
     }
     await client.logout();
-    return J({ ok: true, folder, total: uids.length, saved: recs.length, lastUid: take.length ? take[take.length - 1] : null, done: uids.length <= max });
+    let match: unknown = null;
+    if (b.sync) { const r = await db.rpc("crm_info_mail_match"); match = r.error ? { error: r.error.message } : r.data; }
+    return J({ ok: true, folder, match, total: uids.length, saved: recs.length, lastUid: take.length ? take[take.length - 1] : null, done: uids.length <= max });
   } catch (e) {
     try { await client.logout(); } catch (_) {}
     return J({ ok: false, error: String((e as Error)?.message || e).slice(0, 300) });

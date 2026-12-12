@@ -30,6 +30,8 @@ const startH=j=>{if(j.st){const m=String(j.st).match(/T(\d\d):(\d\d)/);if(m)retu
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
 
 const IC={
+ pin:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M15 3l6 6-2 1-3 3 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 3-3z" fill="currentColor"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" class="dx-i"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
  tag:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M3 12V4h8l10 10-8 8z" fill="currentColor"/><circle cx="7.5" cy="8" r="1.6" fill="#fff"/></svg>',
  info:'<svg viewBox="0 0 24 24" class="dx-i"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  pen:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -65,7 +67,7 @@ css.textContent=`
 .dx-dn .t{background:var(--dxb);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 .dx-r{align-self:flex-end;display:flex;gap:4px;align-items:center;font-weight:600;line-height:1.55;color:var(--text)}.dx-r .o{color:#e2711d}.dx-r .dx-i{width:11px;height:11px;color:var(--muted)}
 .dx-pb{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:6px;font-size:10.5px}.dx-pb div{flex:1;height:5px;background:#eef1f5;border-radius:3px;overflow:hidden}.dx-pb i{display:block;height:100%;background:var(--dxb)}
-.dx-sch{display:grid;grid-template-columns:205px minmax(0,1fr) 215px;gap:14px;align-items:start}
+.dx-sch{display:grid;grid-template-columns:clamp(205px,13.5vw,270px) minmax(0,1fr) clamp(240px,14vw,290px);gap:14px;align-items:start}
 .dx-box{background:var(--panel);border:1px solid var(--dxl);border-radius:4px;box-shadow:var(--shadow);min-width:0}
 .dx-bh{display:flex;align-items:center;padding:12px 12px 8px;font-size:15px;font-weight:600}.dx-bh .sp{flex:1}.dx-bh a,.dx-bh span.l{font-size:12.5px;font-weight:500;color:var(--dxb)}
 .dx-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--dxl)}.dx-tabs span{padding:8px 0;text-align:center;font-size:12.5px;color:var(--muted)}.dx-tabs span.on{color:var(--text);border-bottom:2px solid var(--dxb);font-weight:500}
@@ -97,7 +99,7 @@ css.textContent=`
 .dx-pg{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:8px 0}
 .dx-sec{display:flex;align-items:center;margin:16px 0 8px}.dx-sec h2{margin:0;font-size:16px}.dx-sec .sp{flex:1}
 .dx-split{display:inline-flex}.dx-split .btn:first-child{border-radius:6px 0 0 6px}.dx-split .btn:last-child{border-radius:0 6px 6px 0;border-left:1px solid rgba(255,255,255,.4);padding:7px 8px}
-.dx-board .dx-sch{height:calc(100vh - 212px);min-height:500px;align-items:stretch}
+.dx-board .dx-sch{height:calc(100vh - 186px);min-height:500px;align-items:stretch}
 .dx-board .dx-sch>.dx-box,.dx-rt{display:flex;flex-direction:column;min-height:0}
 .dx-board .dx-rl{flex:1;max-height:none;min-height:0}
 .dx-board .dx-tl{overflow:auto}
@@ -111,6 +113,12 @@ css.textContent=`
 .dx-ln .ch button{display:none}.dx-ln .ch:hover button,.dx-ln .ch:focus-within button{display:inline}
 .dx-sn .dx-ln{margin:3px 0}.dx-sn{padding:10px 8px 8px 12px}
 .dx-j{padding:4px 8px;font-size:11px;line-height:1.38}
+.dx-rt .dx-bh{white-space:nowrap}.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
+.dx-pubd .btn{opacity:.55}.dx-more{padding:7px 10px}
+.dx-board .dx-lane>i{border-right:0}
+.dx-tlin{position:relative}.dx-now{position:absolute;top:22px;bottom:0;width:2px;margin-left:-1px;background:#e8453c;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e8453c}
+.dx-mon .dx-tl{min-height:calc(100vh - 186px)}.dx-rowm .dx-sn{padding:8px 8px 6px 12px}.dx-mres{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11px;color:var(--muted)}.dx-mres span{display:inline-flex;gap:3px;align-items:center}
+.dx-jmo{padding:3px 7px!important;font-size:11px}.dx-jmo>div{margin:0!important;line-height:1.28}.dx-ck{margin-left:auto;color:#5f6b7a}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
 .dx-dbox{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 4px 0 8px;height:32px}
 .dx-dbox input{border:0!important;background:none!important;padding:0!important;width:118px;font:inherit;font-size:13px;box-shadow:none!important}
@@ -162,7 +170,9 @@ function header(title,right,tab,d){
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
   return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
 }
-const dayNav=day=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span><span class="dx-dbox"><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
+const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
+const dayNav=day=>brNav()+dateBox(day);
+const dateBox=day=>`<span class="dx-dbox"><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
 
 /* ---------- Resource Calendar ---------- */
 async function rcal(){
@@ -311,8 +321,20 @@ const DEF_TPL="Please arrive at the office located at @BranchDispatchLocation by
 const DEF_CANCEL="Job Cancellation Notice: The scheduled job @EstimateNumber (@JobType) on @ServiceDate has been cancelled. Call the office at @CompanyPhone if you have questions.";
 const tplBody=(re,def)=>{const t=(Array.isArray(SET.templates)?SET.templates:[]).find(x=>re.test(x.name||""));return (t&&t.body)||def};
 
-async function bload(day){
-  const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day)]);
+/* Speed: the last copy of each day is kept in the browser's cache, so the board draws at once and then refreshes quietly */
+const DXC="crm-dispatch-v1",ckey=k=>"/__dx/"+encodeURIComponent(k);
+async function cget(k){try{if(!window.caches)return null;const r=await (await caches.open(DXC)).match(ckey(k));return r?await r.json():null}catch(_){return null}}
+function cput(k,v){try{if(window.caches)caches.open(DXC).then(c=>c.put(ckey(k),new Response(JSON.stringify(v),{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(_){}}
+async function fetchDay(day){const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day)]);const f={g,sm,crm};cput("day:"+day,f);return f}
+const LIVE={};
+async function bload(day,fast){
+  if(fast){const c=LIVE[day]||await cget("day:"+day);
+    if(c){applyDay(day,c);const v=B.ver=(B.ver||0)+1;
+      fetchDay(day).then(f=>{LIVE[day]=f;if(B.day!==day||B.ver!==v||DXD)return;applyDay(day,f);B.ver=v;const tab=ST.disp;if(location.hash.startsWith("#dispatch")&&(tab==="sched"||tab==="monitor")&&ST.dxsrc!=="sm"&&!document.getElementById("dxren_in"))drawSched(tab==="monitor")}).catch(()=>{});
+      return}}
+  const f=await fetchDay(day);LIVE[day]=f;applyDay(day,f);B.ver=(B.ver||0)+1;
+}
+function applyDay(day,{g,sm,crm}){
   const S=(sm&&sm.static)||{},smDay=sm&&sm.days&&sm.days[key8(day)];
   B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};if(B.meta.smsync&&B.meta.smsync.on&&isAdmin())smBridge();B.outbox=g.outbox||[];
   B.res=(g.resources||[]).filter(r=>r.active!==false&&(!r.end_date||r.end_date>=day));B.R={};(g.resources||[]).forEach(r=>B.R[r.id]=r);
@@ -368,6 +390,9 @@ const resHours=id=>{const sd=B.smDay,r=B.R[id]||{},sid=r.sm_id||id;if(!sd)return
   const row=[...(sd.crew||[]),...(sd.trucks||[])].find(x=>x[0]===sid),wk=row?n0(row[2])/60:0;
   const smSl=(sd.slots||[]).filter(x=>(x.cm||[]).includes(sid)||(x.tr||[]).includes(sid)).map(x=>x.id);
   const smDay=(sd.jobs||[]).filter(j=>onBoard(j)&&smSl.includes(j.slot)).reduce((a,j)=>a+n0(j.h),0);
+  /* same jobs as on Smart Moving's board for this person or truck: show Smart Moving's own number */
+  const crmJ=slotsWith(id).flatMap(s=>slotJobs(s.id).map(J=>J.key)).sort().join(),smJ=(sd.jobs||[]).filter(j=>onBoard(j)&&smSl.includes(j.slot)).map(j=>j.n).sort().join();
+  if(crmJ===smJ)return wk;
   return Math.max(0,wk-smDay)+dayHours(id)};
 const rName=id=>{const r=B.R[id];if(r)return r.name;const p=(B.S.people||{})[id]||(B.S.trucks||{})[id];return p?String(p.n).trim():"(removed)"};
 
@@ -377,7 +402,8 @@ let SAVEQ=Promise.resolve();
 function bsave(msg){
   if(!canEdit()){toast("Your role cannot change the Dispatch board",true);bdraw();return Promise.resolve()}
   const body={p:JSON.parse(JSON.stringify({day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}))};
-  B.saved=true;B.pub.upd=new Date().toISOString();bdraw();
+  B.saved=true;B.pub.upd=new Date().toISOString();B.ver=(B.ver||0)+1;delete LIVE[B.day];bdraw();
+  {const dd=B.day,pb=body.p;cget("day:"+dd).then(c=>{if(!c||!c.g)return;c.g.days=c.g.days||{};c.g.days[dd]=Object.assign({},c.g.days[dd]||{},{slots:pb.slots,jobs:pb.jobs,off:pb.off,notes:pb.notes,seeded_from:pb.seeded_from,updated_at:new Date().toISOString()});cput("day:"+dd,c)})}
   SAVEQ=SAVEQ.then(()=>restCall("crm_dispatch_save",body,true)).then(()=>{if(msg)toast(msg)},async e=>{fail(e);try{await bload(B.day);bdraw()}catch(_){}});
   return SAVEQ;
 }
@@ -385,10 +411,11 @@ function bsave(msg){
 /* ---------- drawing ---------- */
 function bheader(tab="sched",title="Schedule"){
   const pubd=B.pub&&B.pub.at,changed=pubd&&B.pub.upd&&B.pub.upd>B.pub.at;
-  const right=tab==="monitor"?dayNav(B.day):`<span class="dx-split"><button class="btn pri sm" data-act="dxpub" ${canEdit()?"":"disabled"}>${pubd&&!changed?"Published":"Publish"}</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn sm" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dayNav(B.day);
-  const st=pubd?`<span class="dx-sync">Published by ${esc(B.pub.by||"")} · ${esc(new Date(B.pub.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}${changed?' · <b style="color:#e2711d">Changed since then, publish again</b>':""}</span>`:`<span class="dx-sync">${B.saved?"Not published yet":"Copied from "+esc(B.row.seeded_from||"Smart Moving")+" · your first change saves it to the CRM"}</span>`;
+  /* Smart Moving shows Branch, Publish, a blue ⋮ and the date box in one row, with no status line under the tabs; the publish status is the button's tooltip */
+  const st=pubd?`Published by ${B.pub.by||""} · ${new Date(B.pub.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${changed?" · changed since then, publish again":""}`:(B.saved?"Not published yet":"Copied from "+(B.row.seeded_from||"Smart Moving")+" · your first change saves it to the CRM");
+  const right=tab==="monitor"?brNav():brNav()+`<span class="dx-split ${pubd&&!changed?"dx-pubd":""}"><button class="btn pri sm" data-act="dxpub" title="${esc(st)}" ${canEdit()?"":"disabled"}>Publish</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn pri sm dx-more" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dateBox(B.day);
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
-  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${st}<span class="sp"></span>${B.smDay?`<a href="#" class="dx-flt" data-act="dxrecopy">Copy Smart Moving's board for this day</a>`:""}<a href="#" class="dx-flt" data-act="dxsrc" data-v="sm">Smart Moving copy (read-only)</a></div>`;
+  return ph("Dispatch",title,right)+tabs;
 }
 function fpass(r){const f=ST.dxf||{};if(f.q&&!r.name.toLowerCase().includes(f.q.toLowerCase()))return false;const off=!!B.row.off[r.id],av=f.av||"avail";if(av==="avail"&&off)return false;if(av==="unavail"&&!off)return false;
   if(r.kind==="crew"&&f.ty&&f.ty.length&&!f.ty.includes(r.crew_type))return false;
@@ -412,6 +439,10 @@ function bleft(){
 }
 function bjob(J,ctx,ro){
   const r=B.row.jobs[J.key],f=jf(J),st=Math.max(ctx.H0,n0(r.st)),lane=ctx.lanes[J.key]||0;
+  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*50}px" title="${esc(J.key)} · ${esc(f.name)}">
+    <div class="h">${IC.ring}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span>${(J.sm&&J.sm.pub)||(B.pub&&B.pub.at)?'<span class="dx-ck" title="Published">✓</span>':""}</div>
+    ${J.sm&&J.sm.act?`<div><span class="act">${esc(J.sm.act)}</span></div>`:`<div>${IC.home} ${esc(f.ms||f.type)}</div>`}
+    <div class="ic"><span>${IC.truck} ${f.nt}</span><span>${IC.crew} ${f.nc}</span></div></div>`;
   return `<div class="dx-j ${ro?"":"mv"}" ${ro?"":`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`} data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${6+lane*64}px" title="${esc(J.key)} · ${esc(f.name)}">
     <div class="h">${IC.ring}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span><span class="z">${esc(f.zip)}</span></div>
     ${ro&&J.sm&&J.sm.act?`<div><span class="act">${esc(J.sm.act)}</span></div>`:""}
@@ -425,16 +456,21 @@ function brow(sl,ctx,ro){
   const chip=(id,role)=>`<span class="ch" ${ro?"":`draggable="true" data-dxdrag="${role==="tr"?"truck":"crew"}" data-id="${esc(id)}" data-from="${esc(sl.id)}" data-role="${role}"`}>${esc(role==="tr"?rName(id):shortName(rName(id)))}${ro?"":`<button data-act="dxrm" data-s="${esc(sl.id)}" data-r="${role}" data-id="${esc(id)}" aria-label="Remove ${esc(rName(id))}">×</button>`}</span>`;
   const ln=(role,ic,label)=>`<div class="dx-ln dx-drop" data-dxdrop="line" data-slot="${esc(sl.id)}" data-role="${role}">${ic}${(sl[role]||[]).map(id=>chip(id,role)).join("")||`<i>No ${label}${role==="tr"?"s":""}</i>`}</div>`;
   const L=ctx.L,name=ST.dxren===sl.id&&!ro?`<span class="dx-ren"><input value="${esc(sl.n)}" data-enter="dxrenok" data-s="${esc(sl.id)}" aria-label="Slot name" id="dxren_in"><button data-act="dxrenok" data-s="${esc(sl.id)}" aria-label="Save name">✓</button><button data-act="dxdelslot" data-s="${esc(sl.id)}" aria-label="Delete slot" title="Delete slot">🗑</button></span>`:`<b ${ro?"":`data-act="dxren" data-s="${esc(sl.id)}" tabindex="0" style="cursor:pointer"`}>${esc(sl.n)}</b>`;
+  if(ctx.mon){const ids=[...(sl.tr||[]).map(id=>[IC.truck,rName(id)]),...["dr","fm","mb"].flatMap(k=>(sl[k]||[]).map(id=>[k==="dr"?IC.wheel:k==="fm"?IC.hat:IC.user,shortName(rName(id))]))];
+    return `<div class="dx-row dx-rowm"><div class="dx-sn"><b>${esc(sl.n)}</b>${ids.length?`<div class="dx-mres">${ids.map(([ic,n])=>`<span>${ic}${esc(n)}</span>`).join("")}</div>`:""}</div>
+     <div class="dx-lane" style="min-height:${Math.max(40,8+ends.length*50)}px">${js.map(J=>bjob(J,ctx,true)).join("")}</div></div>`}
   return `<div class="dx-row"><div class="dx-sn">${name}${ln("tr",IC.truck,"Truck")}${ln("dr",IC.wheel,L.driverLabel||"Driver")}${ln("fm",IC.hat,L.foremanLabel||"Crew Foreman")}${ln("mb",IC.user,L.crewLabel||"Crew Member")}</div>
    <div class="dx-lane dx-drop" data-dxdrop="lane" data-slot="${esc(sl.id)}" style="min-height:${Math.max(92,12+ends.length*64)}px">${"<i></i>".repeat(ctx.HN)}${js.map(J=>bjob(J,ctx,ro)).join("")}</div></div>`;
 }
-function btimeline(ro){
+/* Smart Moving's Monitoring shows a red line at the current time */
+function nowLine(ctx){if(B.day!==BOOT.today)return "";const d=new Date(),h=d.getHours()+d.getMinutes()/60;if(h<ctx.H0||h>ctx.H0+ctx.HN)return "";return `<div class="dx-now" style="left:calc(var(--dxn,170px) + (100% - var(--dxn,170px)) * ${((h-ctx.H0)/ctx.HN).toFixed(4)})" title="Now"></div>`}
+function btimeline(ro,mon){
   let maxEnd=16;Object.values(B.jobs).forEach(J=>{const r=B.row.jobs[J.key];if(r&&r.slot)maxEnd=Math.max(maxEnd,Math.ceil(n0(r.st)+jf(J).h))});
-  const ctx={H0:8,HN:Math.min(16,maxEnd-8+1),L:((B.S.common||{}).labels)||B.S.common||{}};
+  const ctx={H0:8,HN:Math.min(16,maxEnd-8+1),L:((B.S.common||{}).labels)||B.S.common||{},mon:!!mon};
   const hrs=[...Array(ctx.HN)].map((_,i)=>`<span>${hlong(8+i)}</span>`).join("");
   const slots=B.row.slots.slice().sort((a,b)=>n0(a.no)-n0(b.no));
   B.ctx=ctx;
-  return `<div class="dx-box dx-tl"><div class="dx-tlin" style="--hrs:${ctx.HN}"><div class="dx-th"><div class="n">${ro?"":`<a href="#" data-act="dxtpl">Templates</a>`}</div><div class="h">${hrs}</div></div>${slots.map(s=>brow(s,ctx,ro)).join("")||'<div class="mut" style="padding:16px">No slots on this day.</div>'}${ro||!canEdit()?"":`<a href="#" class="dx-adds" data-act="dxaddslot">+ Add Slot</a>`}</div></div>`;
+  return `<div class="dx-box dx-tl"><div class="dx-tlin" style="--hrs:${ctx.HN}">${mon?nowLine(ctx):""}<div class="dx-th"><div class="n">${ro?"":`<a href="#" data-act="dxtpl">Templates</a>`}</div><div class="h">${hrs}</div></div>${slots.map(s=>brow(s,ctx,ro)).join("")||'<div class="mut" style="padding:16px">No slots on this day.</div>'}${ro||!canEdit()?"":`<a href="#" class="dx-adds" data-act="dxaddslot">+ Add Slot</a>`}</div></div>`;
 }
 function bright(){
   const uns=unsched(),placed=Object.values(B.jobs).length-uns.length,ed=canEdit();
@@ -448,8 +484,8 @@ function bright(){
   const cj=j=>`<div class="dx-uj" style="background:#f3f3f3;border-left-color:#999"><div class="h">${IC.ring}<b>${esc(j.n)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div></div>`;
   const nn=(B.row.notes||[]).length;
   const sdc=!!ST.dxsdc;
-  return `<div class="dx-rt"><div class="dx-box"><div class="dx-bh">Smart Dispatch <span class="dx-ii" title="Smart Dispatch places waiting jobs on slots that have crew, using the strategy below">${IC.info}</span><span class="dx-beta">BETA</span><span class="sp"></span><a href="#" class="dx-ic" data-act="dxsdc" aria-label="${sdc?"Show":"Hide"} Smart Dispatch" title="${sdc?"Show":"Hide"}">${sdc?"⌄":"⌃"}</a></div><div class="dx-sd" ${sdc?"hidden":""}><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+(crewSlots.length?"":" No slot on this board has crew yet."):"No unscheduled jobs to place"}</div>${placed?`<div>📌 ${placed} job${placed===1?"":"s"} already placed. Smart Dispatch plans around ${placed===1?"it":"them"}.</div>`:""}
-   <div style="margin-top:6px">Strategy: <a href="#" data-act="dxmenu" data-m="strat">${esc(strat)} ▾</a><a href="#" class="dx-ic" style="float:right" data-act="dxmenu" data-m="strat" aria-label="Change strategy">${IC.pen}</a></div><div><a href="#" data-act="dxsdopt" data-o="nolimit">${opt.nolimit?"🔓 Crew member 40 hour weekly limit is off":"🔒 Crew member 40 hour weekly limit is on"}</a></div><div><a href="#" data-act="dxsdopt" data-o="longest">${opt.longest?"🔒 Longest jobs first is on":"🔒 Longest jobs first is off"}</a></div>
+  return `<div class="dx-rt"><div class="dx-box" ${ST.dxsdx?"hidden":""}><div class="dx-bh">Smart Dispatch <span class="dx-ii" title="Smart Dispatch places waiting jobs on slots that have crew, using the strategy below">${IC.info}</span><span class="dx-beta">BETA</span><span class="sp"></span><a href="#" class="dx-ic" data-act="dxsdc" aria-label="${sdc?"Show":"Hide"} Smart Dispatch" title="${sdc?"Expand":"Collapse"}">${sdc?"⌄":"⌃"}</a><a href="#" class="dx-ic" data-act="dxsdx" aria-label="Close Smart Dispatch" title="Close">×</a></div><div class="dx-sd" ${sdc?"hidden":""}><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+(crewSlots.length?"":" No slot on this board has crew yet."):"No unscheduled jobs to place"}</div>${placed?`<div class="dx-sdl">${IC.pin}<span>${placed} job${placed===1?"":"s"} already placed. Smart Dispatch plans around ${placed===1?"it":"them"}.</span></div>`:""}
+   <div style="margin-top:6px">Strategy: <a href="#" data-act="dxmenu" data-m="strat">${esc(strat)} ▾</a><a href="#" class="dx-ic" style="float:right" data-act="dxmenu" data-m="strat" aria-label="Change strategy">${IC.pen}</a></div><a href="#" class="dx-sdl" data-act="dxsdopt" data-o="nolimit" title="Click to turn ${opt.nolimit?"on":"off"}">${IC.lock}<span>Crew member 40 hour weekly limit is ${opt.nolimit?"off":"on"}</span></a><a href="#" class="dx-sdl" data-act="dxsdopt" data-o="longest" title="Click to turn ${opt.longest?"off":"on"}">${IC.lock}<span>Longest jobs first is ${opt.longest?"on":"off"}</span></a>
    <button class="bt" data-act="dxsd" ${ed&&uns.length&&crewSlots.length?"":"disabled"}>Run Smart Dispatch</button></div></div>
    <div class="dx-box dx-drop dx-jb" data-dxdrop="unsched"><div class="dx-bh">Jobs<span class="sp"></span><span class="l" style="margin-right:12px" title="Booked job hours out of 10 hours for each slot">${pct}% Booked <span class="dx-ii">${IC.info}</span></span><a href="#" class="l" data-act="dxjfilt">Filters${jfl?" •":""}</a></div><div class="dx-tabs"><span class="${jt==="uns"?"on":""}" data-act="dxjt" data-v="uns" tabindex="0">Unscheduled (${uns.length})</span><span class="${jt==="canc"?"on":""}" data-act="dxjt" data-v="canc" tabindex="0">Cancelled (${B.cancelled.length})</span></div>
    <div class="dx-jl">${jt==="uns"?list.map(ujob).join(""):B.cancelled.map(cj).join("")}</div><div class="dx-foot"><button class="dx-fb" data-act="dxnotes">${IC.note} Today's Notes${nn?` (${nn})`:""}</button></div></div></div>`;
@@ -626,13 +662,13 @@ function smartDispatch(){
 }
 
 async function sched(mon){
-  const day=ST.day||BOOT.today;ST.day=day;
+  const day=mon?BOOT.today:(ST.day||BOOT.today);if(!mon)ST.day=day;
   if(ST.dxsrc==="sm")return smSched(mon);
-  await bload(day);
-  setTimeout(()=>[-1,1].forEach(d=>{const x=addDays(day,d);load(x,x).catch(()=>{})}),400);
-  if(mon){$("#view").innerHTML=bheader("monitor","Monitor")+`<div class="dx">${btimeline(true)}</div>`;return true}
-  bdraw();return true;
+  await bload(day,true);
+  setTimeout(()=>[-1,1].forEach(d=>{const x=addDays(day,d);if(!LIVE[x])fetchDay(x).then(f=>LIVE[x]=f).catch(()=>{})}),400);
+  drawSched(mon);return true;
 }
+function drawSched(mon){if(mon){$("#view").innerHTML=bheader("monitor","Monitor")+`<div class="dx dx-mon">${btimeline(true,true)}</div>`;clearTimeout(B.nowT);B.nowT=setTimeout(()=>{if(ST.disp==="monitor"&&location.hash.startsWith("#dispatch"))drawSched(true)},60000);return}bdraw()}
 
 Object.assign(ACT,{
   dxjob:(el,e)=>{if(e&&e.target.closest("a[data-act=open]"))return;jobModal(el.dataset.key)},
@@ -647,6 +683,7 @@ Object.assign(ACT,{
   dxsyncon:async el=>{const on=el.dataset.v==="1";await metaSave("smsync",{...(B.meta.smsync||{}),on,by:BOOT.me.name,at:new Date().toISOString()},"Hourly Smart Moving copy turned "+(on?"on":"off"));if(on)smBridge();syncModal()},
   dxsyncopen:()=>{smBridge();const w=window.open("https://app.smartmoving.com/dispatch","smdcopy");if(!w)return toast("Allow pop-ups to open Smart Moving",true);toast("Smart Moving tab opened. Start the copy script in it.")},
   dxsdc:()=>{ST.dxsdc=!ST.dxsdc;bdraw()},
+  dxsdx:()=>{closeMenu();ST.dxsdx=!ST.dxsdx;bdraw()},
   dxcol:el=>{ST.dxcol=ST.dxcol||{};ST.dxcol[el.dataset.g]=!ST.dxcol[el.dataset.g];bdraw()},
   dxjt:el=>{ST.dxjt=el.dataset.v;bdraw()},
   dxfilt:()=>filtModal(),
@@ -665,7 +702,7 @@ Object.assign(ACT,{
     try{await restCall("crm_dispatch_resource_save",{p},true);closeDrawer();toast(n+" added");await bload(B.day);ST.dres=k==="truck"?"trucks":"crew";bdraw()}catch(e){fail(e)}},
   dxmenu:(el,e)=>{e&&e.stopPropagation();const m=el.dataset.m;
     if(m==="pub")openMenu(el,[["Publish this day","dxpub"],["Publish Multi-day Schedule","dxpubmulti"]].concat(B.pub&&B.pub.at?[["Mark not published","dxunpub"]]:[]));
-    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]].concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off"]]:[]));
+    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]].concat(ST.dxsdx?[["Show Smart Dispatch","dxsdx"]]:[],B.smDay&&canEdit()?[["Copy Smart Moving's board for this day","dxrecopy"]]:[],[["Smart Moving copy (read-only)","dxsrc",{v:"sm"}]]).concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off"]]:[]));
     else if(m==="strat"){const cur=(B.meta.strategy&&B.meta.strategy.name)||"Balanced";openMenu(el,STRATS.map(s=>[s[0],"dxstrat",{v:s[0]},s[1],s[0]===cur]))}
     else if(m==="res"){const r=B.R[el.dataset.id];if(!r)return;const off=!!B.row.off[r.id],tk=r.kind==="truck";
       openMenu(el,[[off?(tk?"Mark truck back in service":"Mark crew member available"):(tk?"Mark truck out of service":"Mark crew member unavailable"),"dxoff",{id:r.id}]].concat(r.temp?[[tk?"Remove rental truck":"Remove temp crew member","dxresoff",{id:r.id}]]:[]))}},

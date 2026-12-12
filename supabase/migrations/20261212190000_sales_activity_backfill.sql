@@ -93,3 +93,18 @@ end $$;
 revoke all on function public.crm_ingest_sm_activity_core(jsonb) from public, anon, authenticated;
 grant execute on function public.crm_ingest_sales_missing(text) to anon, authenticated;
 grant execute on function public.crm_ingest_sm_activity(text, jsonb) to anon, authenticated;
+
+-- Later the same day: the live "missing" scan timed out for the anon role, so the list is staged once
+-- (from SQL, as admin) in sales_backfill_todo and the keyed function reads it. Staged list also includes
+-- 2,738 jobs that only had an old-style activity copy (no sm_act rows from the API).
+create table if not exists public.sales_backfill_todo(o text primary key, q int, act boolean, fu boolean);
+alter table public.sales_backfill_todo enable row level security;
+create or replace function public.crm_ingest_sales_missing(k text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not crm_sales_key_ok(k) then raise exception 'not allowed'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('o', o, 'q', q, 'act', act, 'fu', fu) order by q desc nulls last)
+    from sales_backfill_todo t
+    where (t.act and not exists (select 1 from cust_sm_activity_done d where d.opportunity_id = t.o and d.done_at > now() - interval '30 minutes'))
+       or (t.fu and not exists (select 1 from sm_sales_extra e where e.opportunity_id = t.o))), '[]'::jsonb);
+end $$;
