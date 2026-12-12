@@ -1312,6 +1312,7 @@ Object.assign(ACT,{
  preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
    renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
+   <h3 style="margin:14px 0 6px">Electronic signature record</h3><div class="doc" style="font-size:13px;line-height:1.7">Signer: <b>${esc(d.signed_name||"")}</b><br>Date and time: ${fts(d.signed_at)}<br>How: ${esc(d.via||"online")}, drawn signature, typed name and agreement box${String(d.consent)==="true"?", agreed to electronic records and signatures":""}<br>IP address: ${esc(d.ip||"not recorded (signed before Dec 12, 2026)")}<br>Device: ${esc(d.ua||"not recorded")}<br>Document fingerprint (SHA-256): <span style="word-break:break-all">${esc(d.sha256||"not recorded (signed before Dec 12, 2026)")}</span></div>
    <h3 style="margin:14px 0 6px">What was on the page when it was signed</h3><div class="doc" style="white-space:pre-wrap;max-height:50vh;overflow:auto;font-size:13px">${esc(d.rendered||"(no text copy stored)")}</div><div style="text-align:right"><button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(e){fail(e)}},
  unsign:async()=>{try{setBundle(await api("unsign",{id:P.opp.id}));renderOpp();toast("Signature cleared")}catch(e){fail(e)}},
  docsign:async el=>{try{await saveEstimate(true);const jd=jobDocs().find(x=>x.id===el.dataset.doc),d=await api("portal_preview",{id:P.opp.id});
@@ -1714,7 +1715,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=6" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=7" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=17"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
