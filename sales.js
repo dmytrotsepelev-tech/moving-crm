@@ -253,7 +253,7 @@ window.oppHead=function(){
     <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <button class="btn pri sm" style="padding:2px 10px" data-act="sxcall">${ic("phone")}Call</button> <a href="#" class="sml mut" data-act="sxcallpick" title="Choose which of your phones rings first">${esc(ringLabel())}</a>`:'<span class="mut">no phone</span>'} &nbsp; ${ic("mail")} ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}
      ${xd&&xd.lead_price?` &nbsp; <span class="chip gray">Lead price $${esc(xd.lead_price)}</span>`:""}</div></div><span class="sp"></span>
     <div style="text-align:right"><div class="sml mut">Quote #</div><div style="font-size:20px;font-weight:700">${o.quote_number}</div></div>
-    <div class="sml" style="min-width:150px;padding-left:14px;border-left:1px solid var(--line)"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(cap(nt.task_type||"Follow up"))} ${sdate(nt.due_at)}</b>`:'<span class="mut">none scheduled</span>'}
+    <div class="sml" style="min-width:150px;padding-left:14px;border-left:1px solid var(--line)"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(cap(nt.task_type||"Follow up"))} ${sdate(nt.due_at)}</b>`:(smNextFollow()||'<span class="mut">none scheduled</span>')}
      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn soft sm" data-act="followmodal">${ic("clock")}Create follow-up</button><button class="btn sm" data-act="sxreview">★ Review request</button></div></div></div>
   ${progress(o)}
   ${subtabs("otab",ST.otab,OTABS)}`;
@@ -887,6 +887,9 @@ addForgot();
 })(0);
 
 /* shared with estimate.js (Smart Moving-style estimate tab) */
+function smNextFollow(){const I=((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{}),n=I.next;if(!n||!n.due)return "";const d=new Date(n.due);if(isNaN(d))return "";
+  const tz="America/Los_Angeles",dt=d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:tz})+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz});
+  return `<b style="color:var(--link)" title="${esc(n.title||"")} · from Smart Moving${d<new Date()?" · overdue":""}">${esc(n.type||"Follow-up")} ${esc(dt)}</b><div>${esc(n.who||"")}</div>`}
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 /* make sure an open lead re-renders with the new tabs once this file loads */
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
