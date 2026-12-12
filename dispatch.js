@@ -118,7 +118,7 @@ css.textContent=`
 .dx-board .dx-lane>i{border-right:0}
 .dx-tlin{position:relative}.dx-now{position:absolute;top:22px;bottom:0;width:2px;margin-left:-1px;background:#e8453c;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e8453c}
 .dx-mon .dx-tl{min-height:calc(100vh - 186px)}.dx-rowm .dx-sn{padding:8px 8px 6px 12px}.dx-mres{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11px;color:var(--muted)}.dx-mres span{display:inline-flex;gap:3px;align-items:center}
-.dx-jmo{height:42px;padding:3px 7px!important;font-size:11px}.dx-jmo>div{margin:0!important;line-height:1.3}.dx-ck{margin-left:auto;color:#5f6b7a}
+.dx-jmo{padding:3px 7px!important;font-size:11px}.dx-jmo>div{margin:0!important;line-height:1.28}.dx-ck{margin-left:auto;color:#5f6b7a}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
 .dx-dbox{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 4px 0 8px;height:32px}
 .dx-dbox input{border:0!important;background:none!important;padding:0!important;width:118px;font:inherit;font-size:13px;box-shadow:none!important}
@@ -436,7 +436,7 @@ function bleft(){
 }
 function bjob(J,ctx,ro){
   const r=B.row.jobs[J.key],f=jf(J),st=Math.max(ctx.H0,n0(r.st)),lane=ctx.lanes[J.key]||0;
-  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*46}px" title="${esc(J.key)} · ${esc(f.name)}">
+  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*50}px" title="${esc(J.key)} · ${esc(f.name)}">
     <div class="h">${IC.ring}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span>${(J.sm&&J.sm.pub)||(B.pub&&B.pub.at)?'<span class="dx-ck" title="Published">✓</span>':""}</div>
     ${J.sm&&J.sm.act?`<div><span class="act">${esc(J.sm.act)}</span></div>`:`<div>${IC.home} ${esc(f.ms||f.type)}</div>`}
     <div class="ic"><span>${IC.truck} ${f.nt}</span><span>${IC.crew} ${f.nc}</span></div></div>`;
@@ -455,7 +455,7 @@ function brow(sl,ctx,ro){
   const L=ctx.L,name=ST.dxren===sl.id&&!ro?`<span class="dx-ren"><input value="${esc(sl.n)}" data-enter="dxrenok" data-s="${esc(sl.id)}" aria-label="Slot name" id="dxren_in"><button data-act="dxrenok" data-s="${esc(sl.id)}" aria-label="Save name">✓</button><button data-act="dxdelslot" data-s="${esc(sl.id)}" aria-label="Delete slot" title="Delete slot">🗑</button></span>`:`<b ${ro?"":`data-act="dxren" data-s="${esc(sl.id)}" tabindex="0" style="cursor:pointer"`}>${esc(sl.n)}</b>`;
   if(ctx.mon){const ids=[...(sl.tr||[]).map(id=>[IC.truck,rName(id)]),...["dr","fm","mb"].flatMap(k=>(sl[k]||[]).map(id=>[k==="dr"?IC.wheel:k==="fm"?IC.hat:IC.user,shortName(rName(id))]))];
     return `<div class="dx-row dx-rowm"><div class="dx-sn"><b>${esc(sl.n)}</b>${ids.length?`<div class="dx-mres">${ids.map(([ic,n])=>`<span>${ic}${esc(n)}</span>`).join("")}</div>`:""}</div>
-     <div class="dx-lane" style="min-height:${Math.max(40,8+ends.length*46)}px">${js.map(J=>bjob(J,ctx,true)).join("")}</div></div>`}
+     <div class="dx-lane" style="min-height:${Math.max(40,8+ends.length*50)}px">${js.map(J=>bjob(J,ctx,true)).join("")}</div></div>`}
   return `<div class="dx-row"><div class="dx-sn">${name}${ln("tr",IC.truck,"Truck")}${ln("dr",IC.wheel,L.driverLabel||"Driver")}${ln("fm",IC.hat,L.foremanLabel||"Crew Foreman")}${ln("mb",IC.user,L.crewLabel||"Crew Member")}</div>
    <div class="dx-lane dx-drop" data-dxdrop="lane" data-slot="${esc(sl.id)}" style="min-height:${Math.max(92,12+ends.length*64)}px">${"<i></i>".repeat(ctx.HN)}${js.map(J=>bjob(J,ctx,ro)).join("")}</div></div>`;
 }
