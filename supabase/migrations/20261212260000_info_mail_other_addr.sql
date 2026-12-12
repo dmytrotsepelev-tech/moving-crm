@@ -54,6 +54,11 @@ begin
     from info_mail m
     where m.folder = 'INBOX' and m.from_addr not like '%@elitefurnituremoving.com'
       and m.from_addr not in (select e from _em)
+      -- people only: no system/notification senders (RingCentral, Smart Moving, no-reply) or bulk domains
+      and m.from_addr !~* '^(no-?reply|do-?not-?reply|notifications?|notify|mailer|alerts?|service|support|billing|info|team|hello|news)'
+      and split_part(m.from_addr,'@',2) not in ('ringcentral.com','smartmoving.com','google.com','facebookmail.com','yelp.com','thumbtack.com','angi.com')
+      and (split_part(m.from_addr,'@',2) in ('gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','aol.com','me.com','live.com','msn.com','comcast.net','att.net','sbcglobal.net','cox.net','ymail.com','protonmail.com')
+           or (select count(*) from info_mail z where split_part(z.from_addr,'@',2) = split_part(m.from_addr,'@',2)) <= 20)
       and not exists (select 1 from info_mail_link k where k.mail_id = m.id)
       and m.id not in (select mail_id from _cand);
   create temp table _sig on commit drop as
