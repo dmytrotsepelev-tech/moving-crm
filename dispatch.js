@@ -30,6 +30,8 @@ const startH=j=>{if(j.st){const m=String(j.st).match(/T(\d\d):(\d\d)/);if(m)retu
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
 
 const IC={
+ pin:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M15 3l6 6-2 1-3 3 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 3-3z" fill="currentColor"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" class="dx-i"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
  tag:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M3 12V4h8l10 10-8 8z" fill="currentColor"/><circle cx="7.5" cy="8" r="1.6" fill="#fff"/></svg>',
  info:'<svg viewBox="0 0 24 24" class="dx-i"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  pen:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -97,7 +99,7 @@ css.textContent=`
 .dx-pg{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:8px 0}
 .dx-sec{display:flex;align-items:center;margin:16px 0 8px}.dx-sec h2{margin:0;font-size:16px}.dx-sec .sp{flex:1}
 .dx-split{display:inline-flex}.dx-split .btn:first-child{border-radius:6px 0 0 6px}.dx-split .btn:last-child{border-radius:0 6px 6px 0;border-left:1px solid rgba(255,255,255,.4);padding:7px 8px}
-.dx-board .dx-sch{height:calc(100vh - 212px);min-height:500px;align-items:stretch}
+.dx-board .dx-sch{height:calc(100vh - 186px);min-height:500px;align-items:stretch}
 .dx-board .dx-sch>.dx-box,.dx-rt{display:flex;flex-direction:column;min-height:0}
 .dx-board .dx-rl{flex:1;max-height:none;min-height:0}
 .dx-board .dx-tl{overflow:auto}
@@ -111,6 +113,9 @@ css.textContent=`
 .dx-ln .ch button{display:none}.dx-ln .ch:hover button,.dx-ln .ch:focus-within button{display:inline}
 .dx-sn .dx-ln{margin:3px 0}.dx-sn{padding:10px 8px 8px 12px}
 .dx-j{padding:4px 8px;font-size:11px;line-height:1.38}
+.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
+.dx-pubd .btn{opacity:.55}.dx-more{padding:7px 10px}
+.dx-board .dx-lane>i{border-right:0}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
 .dx-dbox{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 4px 0 8px;height:32px}
 .dx-dbox input{border:0!important;background:none!important;padding:0!important;width:118px;font:inherit;font-size:13px;box-shadow:none!important}
@@ -162,7 +167,9 @@ function header(title,right,tab,d){
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
   return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
 }
-const dayNav=day=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span><span class="dx-dbox"><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
+const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
+const dayNav=day=>brNav()+dateBox(day);
+const dateBox=day=>`<span class="dx-dbox"><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
 
 /* ---------- Resource Calendar ---------- */
 async function rcal(){
@@ -385,10 +392,11 @@ function bsave(msg){
 /* ---------- drawing ---------- */
 function bheader(tab="sched",title="Schedule"){
   const pubd=B.pub&&B.pub.at,changed=pubd&&B.pub.upd&&B.pub.upd>B.pub.at;
-  const right=tab==="monitor"?dayNav(B.day):`<span class="dx-split"><button class="btn pri sm" data-act="dxpub" ${canEdit()?"":"disabled"}>${pubd&&!changed?"Published":"Publish"}</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn sm" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dayNav(B.day);
-  const st=pubd?`<span class="dx-sync">Published by ${esc(B.pub.by||"")} · ${esc(new Date(B.pub.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}${changed?' · <b style="color:#e2711d">Changed since then, publish again</b>':""}</span>`:`<span class="dx-sync">${B.saved?"Not published yet":"Copied from "+esc(B.row.seeded_from||"Smart Moving")+" · your first change saves it to the CRM"}</span>`;
+  /* Smart Moving shows Branch, Publish, a blue ⋮ and the date box in one row, with no status line under the tabs; the publish status is the button's tooltip */
+  const st=pubd?`Published by ${B.pub.by||""} · ${new Date(B.pub.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${changed?" · changed since then, publish again":""}`:(B.saved?"Not published yet":"Copied from "+(B.row.seeded_from||"Smart Moving")+" · your first change saves it to the CRM");
+  const right=tab==="monitor"?dayNav(B.day):brNav()+`<span class="dx-split ${pubd&&!changed?"dx-pubd":""}"><button class="btn pri sm" data-act="dxpub" title="${esc(st)}" ${canEdit()?"":"disabled"}>Publish</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn pri sm dx-more" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dateBox(B.day);
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
-  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${st}<span class="sp"></span>${B.smDay?`<a href="#" class="dx-flt" data-act="dxrecopy">Copy Smart Moving's board for this day</a>`:""}<a href="#" class="dx-flt" data-act="dxsrc" data-v="sm">Smart Moving copy (read-only)</a></div>`;
+  return ph("Dispatch",title,right)+tabs;
 }
 function fpass(r){const f=ST.dxf||{};if(f.q&&!r.name.toLowerCase().includes(f.q.toLowerCase()))return false;const off=!!B.row.off[r.id],av=f.av||"avail";if(av==="avail"&&off)return false;if(av==="unavail"&&!off)return false;
   if(r.kind==="crew"&&f.ty&&f.ty.length&&!f.ty.includes(r.crew_type))return false;
@@ -448,8 +456,8 @@ function bright(){
   const cj=j=>`<div class="dx-uj" style="background:#f3f3f3;border-left-color:#999"><div class="h">${IC.ring}<b>${esc(j.n)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div></div>`;
   const nn=(B.row.notes||[]).length;
   const sdc=!!ST.dxsdc;
-  return `<div class="dx-rt"><div class="dx-box"><div class="dx-bh">Smart Dispatch <span class="dx-ii" title="Smart Dispatch places waiting jobs on slots that have crew, using the strategy below">${IC.info}</span><span class="dx-beta">BETA</span><span class="sp"></span><a href="#" class="dx-ic" data-act="dxsdc" aria-label="${sdc?"Show":"Hide"} Smart Dispatch" title="${sdc?"Show":"Hide"}">${sdc?"⌄":"⌃"}</a></div><div class="dx-sd" ${sdc?"hidden":""}><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+(crewSlots.length?"":" No slot on this board has crew yet."):"No unscheduled jobs to place"}</div>${placed?`<div>📌 ${placed} job${placed===1?"":"s"} already placed. Smart Dispatch plans around ${placed===1?"it":"them"}.</div>`:""}
-   <div style="margin-top:6px">Strategy: <a href="#" data-act="dxmenu" data-m="strat">${esc(strat)} ▾</a><a href="#" class="dx-ic" style="float:right" data-act="dxmenu" data-m="strat" aria-label="Change strategy">${IC.pen}</a></div><div><a href="#" data-act="dxsdopt" data-o="nolimit">${opt.nolimit?"🔓 Crew member 40 hour weekly limit is off":"🔒 Crew member 40 hour weekly limit is on"}</a></div><div><a href="#" data-act="dxsdopt" data-o="longest">${opt.longest?"🔒 Longest jobs first is on":"🔒 Longest jobs first is off"}</a></div>
+  return `<div class="dx-rt"><div class="dx-box" ${ST.dxsdx?"hidden":""}><div class="dx-bh">Smart Dispatch <span class="dx-ii" title="Smart Dispatch places waiting jobs on slots that have crew, using the strategy below">${IC.info}</span><span class="dx-beta">BETA</span><span class="sp"></span><a href="#" class="dx-ic" data-act="dxsdc" aria-label="${sdc?"Show":"Hide"} Smart Dispatch" title="${sdc?"Expand":"Collapse"}">${sdc?"⌄":"⌃"}</a><a href="#" class="dx-ic" data-act="dxsdx" aria-label="Close Smart Dispatch" title="Close">×</a></div><div class="dx-sd" ${sdc?"hidden":""}><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+(crewSlots.length?"":" No slot on this board has crew yet."):"No unscheduled jobs to place"}</div>${placed?`<div class="dx-sdl">${IC.pin}<span>${placed} job${placed===1?"":"s"} already placed. Smart Dispatch plans around ${placed===1?"it":"them"}.</span></div>`:""}
+   <div style="margin-top:6px">Strategy: <a href="#" data-act="dxmenu" data-m="strat">${esc(strat)} ▾</a><a href="#" class="dx-ic" style="float:right" data-act="dxmenu" data-m="strat" aria-label="Change strategy">${IC.pen}</a></div><a href="#" class="dx-sdl" data-act="dxsdopt" data-o="nolimit" title="Click to turn ${opt.nolimit?"on":"off"}">${IC.lock}<span>Crew member 40 hour weekly limit is ${opt.nolimit?"off":"on"}</span></a><a href="#" class="dx-sdl" data-act="dxsdopt" data-o="longest" title="Click to turn ${opt.longest?"off":"on"}">${IC.lock}<span>Longest jobs first is ${opt.longest?"on":"off"}</span></a>
    <button class="bt" data-act="dxsd" ${ed&&uns.length&&crewSlots.length?"":"disabled"}>Run Smart Dispatch</button></div></div>
    <div class="dx-box dx-drop dx-jb" data-dxdrop="unsched"><div class="dx-bh">Jobs<span class="sp"></span><span class="l" style="margin-right:12px" title="Booked job hours out of 10 hours for each slot">${pct}% Booked <span class="dx-ii">${IC.info}</span></span><a href="#" class="l" data-act="dxjfilt">Filters${jfl?" •":""}</a></div><div class="dx-tabs"><span class="${jt==="uns"?"on":""}" data-act="dxjt" data-v="uns" tabindex="0">Unscheduled (${uns.length})</span><span class="${jt==="canc"?"on":""}" data-act="dxjt" data-v="canc" tabindex="0">Cancelled (${B.cancelled.length})</span></div>
    <div class="dx-jl">${jt==="uns"?list.map(ujob).join(""):B.cancelled.map(cj).join("")}</div><div class="dx-foot"><button class="dx-fb" data-act="dxnotes">${IC.note} Today's Notes${nn?` (${nn})`:""}</button></div></div></div>`;
@@ -647,6 +655,7 @@ Object.assign(ACT,{
   dxsyncon:async el=>{const on=el.dataset.v==="1";await metaSave("smsync",{...(B.meta.smsync||{}),on,by:BOOT.me.name,at:new Date().toISOString()},"Hourly Smart Moving copy turned "+(on?"on":"off"));if(on)smBridge();syncModal()},
   dxsyncopen:()=>{smBridge();const w=window.open("https://app.smartmoving.com/dispatch","smdcopy");if(!w)return toast("Allow pop-ups to open Smart Moving",true);toast("Smart Moving tab opened. Start the copy script in it.")},
   dxsdc:()=>{ST.dxsdc=!ST.dxsdc;bdraw()},
+  dxsdx:()=>{closeMenu();ST.dxsdx=!ST.dxsdx;bdraw()},
   dxcol:el=>{ST.dxcol=ST.dxcol||{};ST.dxcol[el.dataset.g]=!ST.dxcol[el.dataset.g];bdraw()},
   dxjt:el=>{ST.dxjt=el.dataset.v;bdraw()},
   dxfilt:()=>filtModal(),
@@ -665,7 +674,7 @@ Object.assign(ACT,{
     try{await restCall("crm_dispatch_resource_save",{p},true);closeDrawer();toast(n+" added");await bload(B.day);ST.dres=k==="truck"?"trucks":"crew";bdraw()}catch(e){fail(e)}},
   dxmenu:(el,e)=>{e&&e.stopPropagation();const m=el.dataset.m;
     if(m==="pub")openMenu(el,[["Publish this day","dxpub"],["Publish Multi-day Schedule","dxpubmulti"]].concat(B.pub&&B.pub.at?[["Mark not published","dxunpub"]]:[]));
-    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]].concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off"]]:[]));
+    else if(m==="more")openMenu(el,[["Print","dxprint"],["Report","dxreport"]].concat(ST.dxsdx?[["Show Smart Dispatch","dxsdx"]]:[],B.smDay&&canEdit()?[["Copy Smart Moving's board for this day","dxrecopy"]]:[],[["Smart Moving copy (read-only)","dxsrc",{v:"sm"}]]).concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off"]]:[]));
     else if(m==="strat"){const cur=(B.meta.strategy&&B.meta.strategy.name)||"Balanced";openMenu(el,STRATS.map(s=>[s[0],"dxstrat",{v:s[0]},s[1],s[0]===cur]))}
     else if(m==="res"){const r=B.R[el.dataset.id];if(!r)return;const off=!!B.row.off[r.id],tk=r.kind==="truck";
       openMenu(el,[[off?(tk?"Mark truck back in service":"Mark crew member available"):(tk?"Mark truck out of service":"Mark crew member unavailable"),"dxoff",{id:r.id}]].concat(r.temp?[[tk?"Remove rental truck":"Remove temp crew member","dxresoff",{id:r.id}]]:[]))}},
