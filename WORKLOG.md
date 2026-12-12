@@ -11,6 +11,8 @@ recent branches, and add a line here so the other session can pick something els
 | 2026-12-12 06:30 | claude/project-thread-fe82ga ("sm" channel thread) | Dispatch board (dispatch.js: all six tabs from Smart Moving's copy in sm_reference smd_*) | live 2026-12-12 |
 | 2026-12-12 07:00 | claude/project-thread-fe82ga | Smart Insights reports (insights.js, crm_insights) | active |
 | 2026-12-12 07:30 | claude/project-thread-o4s2ed ("sm" channel thread) | Job Sales tab (new salestab.js: activity, follow-ups, composer, pop-ups and menus like Smart Moving; RPCs crm_sm_sales, crm_sales_tab; follow-up copy via tools/sm-sales-sync.js into sm_sales_extra) | live 2026-12-12 |
+| 2026-12-12 07:20 | claude/project-thread-9vqh4z ("sm" channel, Settings thread) | Settings (smset.js: Smart Moving's menu and every page from sm_reference kind 'sms'; Email/SMS templates with CRM on/off), then roles and permissions (taking admin.js from estimate-v3 to main) | active |
+| 2026-12-12 08:30 | claude/project-thread-y7c41s ("sm" channel thread) | Job Files & Photos, Storage (job storage estimate) and Claims tabs (new jobtabs.js; RPC crm_jobtabs; Smart Moving copy in sm_reference smj_files/smj_claims/smj_settings) | live 2026-12-12 |
 
 Rule: don't edit a module another session listed as active without noting it here first.
 
@@ -18,3 +20,18 @@ Dispatch copy: tools/sm-dispatch-sync.js runs in a Smart Moving tab opened from 
 (read-only GETs/POST-queries), posting each day to the CRM tab, which saves it with RPC crm_sm_dispatch_save.
 
 Dispatch handoff (2026-12-12 07:00 UTC): dispatch.js?v=1 is live and read-only, built from the Smart Moving copy synced 2026-12-11 10:35 PM PT (Nov 29 2026 to Feb 28 2027). Crew mobiles appear after the next run of tools/sm-dispatch-sync.js; no auto refresh yet. The "CRM board" link inside it opens the old editable view. The new Dispatch/calendar session owns it from here.
+
+Settings copy: tools/sm-settings-sync.js (same bridge as the Dispatch copy; RPC crm_sm_settings_save, read with crm_sm_settings).
+Secrets are blanked by a database trigger (crm_sms_scrub). CRM edits of a page are saved in crm_settings as "smx:<page>".
+
+Email/SMS templates for the Dispatch session (2026-12-12): all 47 Smart Moving templates are copied (sm_reference kind 'sms',
+key 'triggers': list + detail with subject, emailBody, smsBody). CRM sending is OFF for every template while Smart Moving runs:
+crm_settings "tpl_on" = {templateId: true/false} (missing = off), CRM edits in crm_settings "tpl_edit" = {templateId: {subject, body, sms}}.
+Before sending anything, check tpl_on[id] === true; otherwise do nothing.
+- Crew Job Notification, id bdf57bc7-5514-40ba-8c31-27864314da64, SMS only, event "dispatch.published": text each crew member and
+  helper on the day's jobs, from the company SMS number. Tokens: @BranchDispatchLocation @CalculatedArrivalTime @ServiceDate
+  @JobCountForDay @JobType @FullName @OriginAddress @DispatchNotes @CompanyPhone. (This is the "helper dragged onto a job" text;
+  in Smart Moving it goes out when the day's schedule is published.)
+- Crew Cancellation Notice, id 51c8a251-f010-4e50-8d62-992512315359, email, event "job.cancelled" → crew on that job.
+- Crew En Route Notification, id a3f8c7e2-9b4d-4e1a-8f6c-2d5b1a9e7c3f, SMS, event "crew en route" → customer.
+- Customer Confirmation Request / Job Confirmed / Job Rescheduled / Job Cancelled: sent from the Confirm, Reschedule, Cancel buttons.
