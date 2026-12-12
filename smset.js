@@ -35,7 +35,14 @@ const STOP=new Set(["is","the","a","an","of","to","for","on","in","and","by","de
 const words=t=>String(t).replace(/([a-z0-9])([A-Z])/g,"$1 $2").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w&&!STOP.has(w)).map(w=>w.replace(/s$/,""));
 function smWord(r,k,pool){const u=UI(r);const list=(pool==="th"?(u&&u.th):(u&&[...(u.labels||[]),...(u.toggles||[])]))||[];const kw=words(k);if(!kw.length||!list.length)return null;
  let best=null,bs=0;list.forEach(l=>{const lw=words(l);if(!lw.length)return;const hit=kw.filter(w=>lw.includes(w)).length;const sc=hit/Math.max(kw.length,lw.length*0.6);if(hit&&sc>bs){bs=sc;best=l}});return bs>=0.5?best.replace(/\s*(info|help_outline|ⓘ)\s*$/i,""):null}
-const LBL=(r,k)=>smWord(r,k)||hum(k);
+let USED=null;/* labels already given out on this form, so two fields never share one */
+function smWordU(r,k){const u=UI(r);const list=(u&&[...(u.labels||[]),...(u.toggles||[])])||[];const kw=words(k);if(!kw.length||!list.length)return null;
+ let best=null,bs=0;list.forEach(l=>{if(USED&&USED.has(l))return;const lw=words(l);if(!lw.length)return;const hit=kw.filter(w=>lw.includes(w)).length;const sc=hit/Math.max(kw.length,lw.length*0.6);if(hit&&sc>bs){bs=sc;best=l}});if(bs>=0.5){USED&&USED.add(best);return best.replace(/\s*(info|help_outline|ⓘ)\s*$/i,"")}return null}
+const LBL=(r,k)=>smWordU(r,k)||hum(k);
+/* order a form's fields the way Smart Moving's page lists them */
+function smOrder(r,keys){const u=UI(r);const list=(u&&u.labels)||[];if(!list.length)return keys;const save=USED;USED=new Set();const pos={};
+ keys.forEach(k=>{const w=smWordU(r,k);pos[k]=w?list.findIndex(l=>l.replace(/\s*(info|help_outline|ⓘ)\s*$/i,"")===w):-1});USED=save;
+ return keys.map((k,i)=>[k,i]).sort((a,b)=>{const pa=pos[a[0]]<0?999+a[1]:pos[a[0]],pb=pos[b[0]]<0?999+b[1]:pos[b[0]];return pa-pb}).map(x=>x[0])}
 function cols(arr){const c=[];const first=arr.find(x=>x&&typeof x==="object")||{};
  ["name","description","displayName","title","label"].forEach(k=>{if(k in first&&!c.length)c.push(k)});
  Object.keys(first).forEach(k=>{if(c.length<5&&!c.includes(k)&&!isHiddenKey(k)){const v=first[k];if(v==null||typeof v!=="object"||Array.isArray(v))if(String(v??"").length<60)c.push(k)}});return c}
@@ -44,7 +51,7 @@ function thCols(r,arr){const u=UI(r);if(r.includes("|")||!u||!(u.th||[]).length)
  const keys=Object.keys(first).filter(k=>!isHiddenKey(k)||/^is[A-Z]/.test(k));const out=[],heads={};
  u.th.filter(t=>t&&t.length<40).forEach(t=>{const tw=words(t);let best=null,bs=0;keys.forEach(k=>{if(out.includes(k))return;const kw=words(k);const hit=tw.filter(w=>kw.includes(w)).length;const sc=hit/Math.max(tw.length,kw.length);if(hit&&sc>bs){bs=sc;best=k}});if(best&&bs>=0.34){out.push(best);heads[best]=t}});
  return out.length>=Math.min(2,u.th.length)?{cols:out,heads}:null}
-function listCard(r,arr,opts={}){const tc=!opts.cols&&thCols(r,arr);if(tc){opts=Object.assign({},opts,{cols:tc.cols,heads:Object.assign({},tc.heads,opts.heads||{})})}const cs=opts.cols||cols(arr);const u=UI(r);const smAdd=!r.includes("|")&&u&&[...(u.links||[]),...(u.buttons||[])].find(x=>/^(\+|⊕|add_circle|add)?\s*(Add|New|Create)\b/i.test(x));const add=opts.add||(smAdd&&smAdd.replace(/^(\+|⊕|add_circle_outline|add_circle|add)\s*/i,""))||("Add "+(opts.item||"New"));
+function listCard(r,arr,opts={}){const tc=!opts.cols&&thCols(r,arr);if(tc){opts=Object.assign({},opts,{cols:tc.cols,heads:Object.assign({},tc.heads,opts.heads||{})})}const cs=opts.cols||cols(arr);const u=UI(r);const pool=u?[...(u.links||[]),...(u.buttons||[])]:[];const smAdd=!r.includes("|")&&u&&pool.find(x=>pool.filter(y=>y===x).length===1&&!/override/i.test(x)&&/^(\+|⊕|add_circle|add)?\s*(Add|New|Create)\b/i.test(x));const add=opts.add||(smAdd&&smAdd.replace(/^(\+|⊕|add_circle_outline|add_circle|add)\s*/i,""))||("Add "+(opts.item||"New"));
  return `<div class="sx-card"><div class="sx-ch"><span class="mut sml">${arr.length} item${arr.length===1?"":"s"}</span><span class="sp"></span>${opts.noadd?"":`<a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ ${esc(add)}</a>`}</div>
   <table class="sx-t"><thead><tr><th style="width:26px"></th>${cs.map(c=>`<th>${esc((opts.heads&&opts.heads[c]||smWord(r,c,"th")||hum(c)).toUpperCase())}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>
   ${arr.map((o,i)=>`<tr><td class="sx-g">☰</td>${cs.map((c,ci)=>`<td>${ci===0?`<a class="sx-name" data-act="sxrow" data-r="${esc(r)}" data-i="${i}">${fmtVal(o[c])||"(no name)"}</a>`:fmtVal(o[c])}</td>`).join("")}<td><button class="sx-kb" data-act="sxkb" data-r="${esc(r)}" data-i="${i}">⋮</button></td></tr>`).join("")||`<tr><td colspan="${cs.length+2}" class="mut" style="text-align:center;padding:18px">No items yet</td></tr>`}</tbody></table></div>`}
@@ -56,7 +63,7 @@ function field(k,v,path){const id=`data-p="${esc(path)}"`;const hum=kk=>LBL(CUR_
  if(Array.isArray(v)){if(v.every(x=>x==null||typeof x!=="object"))return `<label class="sx-f sx-w">${esc(hum(k))}<input value="${esc(v.join(", "))}" ${id} data-t="a"></label>`;if(!path.includes("."))return "";return `<div class="sx-sub"><div class="sx-subh">${esc(hum(k))}</div><div class="mut sml">${v.length} item${v.length===1?"":"s"}: ${esc(v.map(nameOf).filter(Boolean).slice(0,12).join(", "))}</div></div>`}
  if(typeof v==="object"){return `<div class="sx-sub"><div class="sx-subh">${esc(hum(k))}</div><div class="sx-grid">${Object.keys(v).filter(x=>!isHiddenKey(x)).map(x=>field(x,v[x],path+"."+x)).join("")}</div></div>`}
  return ""}
-function formCard(r,obj){CUR_R=r;return `<div class="sx-card sx-form"><div class="sx-grid1">${Object.keys(obj).filter(k=>!isHiddenKey(k)).map(k=>field(k,obj[k],k)).join("")}</div></div>`}
+function formCard(r,obj){CUR_R=r;const ks=smOrder(r,Object.keys(obj).filter(k=>!isHiddenKey(k)));USED=new Set();const h=`<div class="sx-card sx-form"><div class="sx-grid1">${ks.map(k=>field(k,obj[k],k)).join("")}</div></div>`;USED=null;return h}
 const setPath=(o,p,v)=>{const ks=p.split(".");let c=o;ks.slice(0,-1).forEach(k=>{if(c[k]==null||typeof c[k]!=="object")c[k]={};c=c[k]});c[ks[ks.length-1]]=v};
 const readFields=(root,base)=>{const o=JSON.parse(JSON.stringify(base||{}));root.querySelectorAll("[data-p]").forEach(el=>{const t=el.dataset.t;let v=t==="b"?el.checked:t==="n"?(el.value===""?null:Number(el.value)):t==="a"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.value;setPath(o,el.dataset.p,v)});return o};
 /* current value of a page: CRM edit if any, else the Smart Moving copy */
