@@ -362,7 +362,13 @@ const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);
 const slotJobs=sid=>Object.values(B.jobs).filter(J=>(B.row.jobs[J.key]||{}).slot===sid).sort((a,b)=>n0(B.row.jobs[a.key].st)-n0(B.row.jobs[b.key].st));
 const unsched=()=>Object.values(B.jobs).filter(J=>!(B.row.jobs[J.key]||{}).slot||!B.row.slots.some(s=>s.id===B.row.jobs[J.key].slot));
 const slotsWith=id=>B.row.slots.filter(s=>["tr","dr","fm","mb"].some(k=>(s[k]||[]).includes(id)));
-const resHours=id=>slotsWith(id).reduce((a,s)=>a+slotJobs(s.id).reduce((b,J)=>b+jf(J).h,0),0);
+const dayHours=id=>slotsWith(id).reduce((a,s)=>a+slotJobs(s.id).reduce((b,J)=>b+jf(J).h,0),0);
+/* Smart Moving shows each person's and truck's hours for the week; keep its number and swap in this day's CRM board */
+const resHours=id=>{const sd=B.smDay,r=B.R[id]||{},sid=r.sm_id||id;if(!sd)return dayHours(id);
+  const row=[...(sd.crew||[]),...(sd.trucks||[])].find(x=>x[0]===sid),wk=row?n0(row[2])/60:0;
+  const smSl=(sd.slots||[]).filter(x=>(x.cm||[]).includes(sid)||(x.tr||[]).includes(sid)).map(x=>x.id);
+  const smDay=(sd.jobs||[]).filter(j=>onBoard(j)&&smSl.includes(j.slot)).reduce((a,j)=>a+n0(j.h),0);
+  return Math.max(0,wk-smDay)+dayHours(id)};
 const rName=id=>{const r=B.R[id];if(r)return r.name;const p=(B.S.people||{})[id]||(B.S.trucks||{})[id];return p?String(p.n).trim():"(removed)"};
 
 const rowJobs=()=>{const o={};Object.keys(B.jobs).forEach(k=>{if(B.row.jobs[k])o[k]=B.row.jobs[k]});return o};
