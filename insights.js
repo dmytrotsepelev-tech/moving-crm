@@ -223,73 +223,73 @@ const css=`
 .ins-help{font-size:14px;color:var(--muted);cursor:help;font-weight:400;vertical-align:2px}
 .ins-dd{position:relative;display:inline-block}
 .ins-ddb{display:inline-flex;align-items:center;gap:6px}
-.ins-ddb.on,.ins-head .btn.on{border-color:var(--accent);color:var(--link)}
+.ins-ddb.i-on,.ins-head .btn.i-on{border-color:var(--accent);color:var(--link)}
 .ins-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;line-height:18px;text-align:center}
 .ins-ico{padding-left:9px;padding-right:9px;display:inline-flex;align-items:center}
 .ins-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(16,24,40,.18)}
 .ins-menu{min-width:190px;padding:6px}
-.ins-menu.right{right:0}
+.ins-menu.i-right{right:0}
 .ins-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--text);font:inherit;white-space:nowrap}
 .ins-menu button:hover{background:var(--accent-soft)}
-.ins-menu button.sel{color:var(--link);font-weight:700}
-.ins-menu button.sel:after{content:" ✓"}
+.ins-menu button.i-sel{color:var(--link);font-weight:700}
+.ins-menu button.i-sel:after{content:" ✓"}
 .ins-date{display:flex;width:520px;max-width:92vw}
-.ins-date .qp{width:170px;border-right:1px solid var(--line);padding:8px}
-.ins-date .gh{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px}
-.ins-date .gh button,.ins-date .mh button{background:none;border:0;cursor:pointer;font-size:18px;color:var(--muted);padding:0 8px}
-.ins-date .q{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--text);font:inherit}
-.ins-date .q:hover{background:var(--accent-soft)}
-.ins-date .q.sel{background:var(--accent);color:var(--accent-ink);font-weight:600}
-.ins-date .cal{flex:1;padding:10px 12px}
-.ins-date .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.ins-date .mh select{width:auto;border:0;font-weight:700;background:none;color:var(--text);cursor:pointer}
-.ins-date .wk,.ins-date .days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
-.ins-date .wk span{font-size:11px;color:var(--muted);font-weight:700;padding:4px 0}
-.ins-date .d{background:none;border:0;height:32px;cursor:pointer;color:var(--text);font:inherit;border-radius:0}
-.ins-date .d:hover{background:var(--accent-soft)}
-.ins-date .d.in{background:var(--accent-soft)}
-.ins-date .d.end{background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:700}
-.ins-date .d.tdy:not(.end){box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:50%}
-.ins-date .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+.ins-date .i-qp{width:170px;border-right:1px solid var(--line);padding:8px}
+.ins-date .i-gh{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px}
+.ins-date .i-gh button,.ins-date .i-mh button{background:none;border:0;cursor:pointer;font-size:18px;color:var(--muted);padding:0 8px}
+.ins-date .i-q{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--text);font:inherit}
+.ins-date .i-q:hover{background:var(--accent-soft)}
+.ins-date .i-q.i-sel{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.ins-date .i-cal{flex:1;padding:10px 12px}
+.ins-date .i-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ins-date .i-mh select{width:auto;border:0;font-weight:700;background:none;color:var(--text);cursor:pointer}
+.ins-date .i-wk,.ins-date .i-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.ins-date .i-wk span{font-size:11px;color:var(--muted);font-weight:700;padding:4px 0}
+.ins-date .i-d{background:none;border:0;height:32px;cursor:pointer;color:var(--text);font:inherit;border-radius:0}
+.ins-date .i-d:hover{background:var(--accent-soft)}
+.ins-date .i-d.i-in{background:var(--accent-soft)}
+.ins-date .i-d.i-end{background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:700}
+.ins-date .i-d.i-tdy:not(.i-end){box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:50%}
+.ins-date .i-ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
 .ins-back-drop{position:fixed;inset:0;background:rgba(16,24,40,.28);z-index:70}
 .ins-drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;background:var(--panel);z-index:71;display:flex;flex-direction:column;box-shadow:-8px 0 28px rgba(16,24,40,.18)}
-.ins-drawer .dh{display:flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-size:16px}
-.ins-drawer .dh b{flex:1}
-.ins-drawer .ib{background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}
-.ins-drawer .db{flex:1;overflow:auto;padding:14px 16px}
-.ins-drawer .df{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
-.ins-drawer .df .sp{flex:1}
-.ins-drawer .vw{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-.ins-drawer .vw select{flex:1}
-.ins-drawer .vf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:10px;margin-bottom:12px}
-.ins-drawer .vf input[type=text],.ins-drawer .vf input:not([type]){flex:1;min-width:140px}
-.ins-drawer .vf.cols{flex-direction:column;align-items:flex-start}
-.ins-drawer .vf.cols label{display:flex;gap:6px;align-items:center;font-size:13px}
-.ins-drawer .vf input[type=checkbox]{width:auto}
-.ins-drawer .cats{border-top:1px solid var(--line)}
-.ins-drawer .cat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 4px;cursor:pointer;font:inherit;color:var(--text);text-align:left}
-.ins-drawer .cat:hover{background:var(--accent-soft)}
-.ins-drawer .cat.in{cursor:default;font-weight:400}
-.ins-drawer .cat.in:hover{background:none}
-.ins-drawer .cat .fs{display:block;font-size:12px;color:var(--link);font-weight:600;margin-top:2px}
-.ins-drawer .cat .cv{color:var(--muted);font-size:18px}
+.ins-drawer .i-dh{display:flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-size:16px}
+.ins-drawer .i-dh b{flex:1}
+.ins-drawer .i-ib{background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}
+.ins-drawer .i-db{flex:1;overflow:auto;padding:14px 16px}
+.ins-drawer .i-df{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ins-drawer .i-df .i-sp{flex:1}
+.ins-drawer .i-vw{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.ins-drawer .i-vw select{flex:1}
+.ins-drawer .i-vf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:10px;margin-bottom:12px}
+.ins-drawer .i-vf input[type=text],.ins-drawer .i-vf input:not([type]){flex:1;min-width:140px}
+.ins-drawer .i-vf.i-cols{flex-direction:column;align-items:flex-start}
+.ins-drawer .i-vf.i-cols label{display:flex;gap:6px;align-items:center;font-size:13px}
+.ins-drawer .i-vf input[type=checkbox]{width:auto}
+.ins-drawer .i-cats{border-top:1px solid var(--line)}
+.ins-drawer .i-cat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 4px;cursor:pointer;font:inherit;color:var(--text);text-align:left}
+.ins-drawer .i-cat:hover{background:var(--accent-soft)}
+.ins-drawer .i-cat.i-in{cursor:default;font-weight:400}
+.ins-drawer .i-cat.i-in:hover{background:none}
+.ins-drawer .i-cat .i-fs{display:block;font-size:12px;color:var(--link);font-weight:600;margin-top:2px}
+.ins-drawer .i-cat .i-cv{color:var(--muted);font-size:18px}
 .ins-drawer .ins-mode{width:auto;font-weight:700;font-size:12px;letter-spacing:.04em;margin-bottom:10px}
 .ins-drawer #ins_fq{margin-bottom:8px}
-.ins-drawer .ck label{display:flex;gap:8px;align-items:center;padding:7px 2px;font-size:14px;cursor:pointer}
-.ins-drawer .ck label.all{font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px}
-.ins-drawer .ck input{width:auto}
-.ins-drawer .fl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
-.ins-drawer .rad{display:flex;gap:18px;margin:4px 0 12px}
-.ins-drawer .rad label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.ins-drawer .rad input{width:auto}
-.ins-drawer .sch .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
-.ins-drawer .btn.link{background:none;border:0;color:var(--link);padding-left:0}
+.ins-drawer .i-ck label{display:flex;gap:8px;align-items:center;padding:7px 2px;font-size:14px;cursor:pointer}
+.ins-drawer .i-ck label.i-all{font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ins-drawer .i-ck input{width:auto}
+.ins-drawer .i-fl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.ins-drawer .i-rad{display:flex;gap:18px;margin:4px 0 12px}
+.ins-drawer .i-rad label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ins-drawer .i-rad input{width:auto}
+.ins-drawer .i-sch .i-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ins-drawer .btn.i-link{background:none;border:0;color:var(--link);padding-left:0}
 .ins-pager{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
 .ins-pager button{background:none;border:1px solid transparent;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--link);font:inherit}
-.ins-pager button.on{border-color:var(--line);background:var(--panel);color:var(--text);font-weight:700}
+.ins-pager button.i-on{border-color:var(--line);background:var(--panel);color:var(--text);font-weight:700}
 .ins-pager button:disabled{color:var(--muted);cursor:default}
-.ins-pager .gap{padding:0 4px;color:var(--muted)}
-@media(max-width:720px){.ins-date{flex-direction:column;width:94vw}.ins-date .qp{width:auto;border-right:0;border-bottom:1px solid var(--line)}.ins-pop{position:fixed;left:3vw;right:3vw;top:120px}}
+.ins-pager .i-gap{padding:0 4px;color:var(--muted)}
+@media(max-width:720px){.ins-date{flex-direction:column;width:94vw}.ins-date .i-qp{width:auto;border-right:0;border-bottom:1px solid var(--line)}.ins-pop{position:fixed;left:3vw;right:3vw;top:120px}}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
 .ins-area{font-size:11.5px;font-weight:600;border-radius:10px;padding:2px 9px;background:var(--accent-soft);color:var(--link)}
 `;
@@ -487,76 +487,76 @@ function viewRows(r){
 /* ---------- header pieces ---------- */
 const chev=`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 function ddBtn(id,label,items,cur,act,attr){
-  return `<span class="ins-dd"><button class="btn ins-ddb ${IS.pop===id?"on":""}" data-act="inspop" data-p="${id}" aria-haspopup="true" aria-expanded="${IS.pop===id}">${esc(label)} ${chev}</button>`+
-   (IS.pop===id?`<div class="ins-pop ins-menu" role="menu">${items.map(([v,l])=>`<button role="menuitemradio" aria-checked="${v===cur}" class="${v===cur?"sel":""}" data-act="${act}" data-v="${esc(v)}" ${attr||""}>${esc(l)}</button>`).join("")}</div>`:"")+`</span>`;
+  return `<span class="ins-dd"><button class="btn ins-ddb ${IS.pop===id?"i-on":""}" data-act="inspop" data-p="${id}" aria-haspopup="true" aria-expanded="${IS.pop===id}">${esc(label)} ${chev}</button>`+
+   (IS.pop===id?`<div class="ins-pop ins-menu" role="menu">${items.map(([v,l])=>`<button role="menuitemradio" aria-checked="${v===cur}" class="${v===cur?"i-sel":""}" data-act="${act}" data-v="${esc(v)}" ${attr||""}>${esc(l)}</button>`).join("")}</div>`:"")+`</span>`;
 }
 function datePop(r,s){
   const c=IS.cal, g=PGROUPS[IS.dgroup], first=new Date(c.y,c.m,1), start=first.getDay(), dim=new Date(c.y,c.m+1,0).getDate(), today=BOOT&&BOOT.today?BOOT.today:iso(new Date());
   const lo=c.a&&c.b?(c.a<c.b?c.a:c.b):c.a, hi=c.a&&c.b?(c.a<c.b?c.b:c.a):c.a;
   let cells="";for(let i=0;i<start;i++)cells+=`<span></span>`;
   for(let dd=1;dd<=dim;dd++){const v=iso(new Date(c.y,c.m,dd)),inr=lo&&hi&&v>=lo&&v<=hi,end=v===lo||v===hi;
-    cells+=`<button class="d ${inr?"in":""} ${end?"end":""} ${v===today?"tdy":""}" data-act="insday" data-d="${v}" aria-label="${sd(v)}">${dd}</button>`}
+    cells+=`<button class="i-d ${inr?"i-in":""} ${end?"i-end":""} ${v===today?"i-tdy":""}" data-act="insday" data-d="${v}" aria-label="${sd(v)}">${dd}</button>`}
   return `<div class="ins-pop ins-date" role="dialog" aria-label="Pick dates">
-    <div class="qp"><div class="gh"><button data-act="insdg" data-d="-1" aria-label="Previous group">‹</button><b>${g[0]}</b><button data-act="insdg" data-d="1" aria-label="Next group">›</button></div>
-      ${g[1].map(([k,l])=>`<button class="q ${s.per===k?"sel":""}" data-act="insper" data-p="${k}">${l}</button>`).join("")}</div>
-    <div class="cal"><div class="mh"><button data-act="inscalm" data-d="-1" aria-label="Previous month">‹</button>
+    <div class="i-qp"><div class="i-gh"><button data-act="insdg" data-d="-1" aria-label="Previous group">‹</button><b>${g[0]}</b><button data-act="insdg" data-d="1" aria-label="Next group">›</button></div>
+      ${g[1].map(([k,l])=>`<button class="i-q ${s.per===k?"i-sel":""}" data-act="insper" data-p="${k}">${l}</button>`).join("")}</div>
+    <div class="i-cal"><div class="i-mh"><button data-act="inscalm" data-d="-1" aria-label="Previous month">‹</button>
       <select data-chg="inscalj" aria-label="Month">${Array.from({length:37},(_,i)=>{const dt=new Date(c.y,c.m-18+i,1);return `<option value="${dt.getFullYear()}-${dt.getMonth()}" ${i===18?"selected":""}>${MON[dt.getMonth()].toUpperCase()} ${dt.getFullYear()}</option>`}).join("")}</select>
       <button data-act="inscalm" data-d="1" aria-label="Next month">›</button></div>
-      <div class="wk">${["S","M","T","W","T","F","S"].map(x=>`<span>${x}</span>`).join("")}</div><div class="days">${cells}</div>
-      <div class="ft"><span class="mut sml">${lo?sd(lo)+(hi&&hi!==lo?" - "+sd(hi):""):"Pick a start and end day"}</span><button class="btn primary sm" data-act="insapply" ${lo?"":"disabled"}>Apply</button></div></div></div>`;
+      <div class="i-wk">${["S","M","T","W","T","F","S"].map(x=>`<span>${x}</span>`).join("")}</div><div class="i-days">${cells}</div>
+      <div class="i-ft"><span class="mut sml">${lo?sd(lo)+(hi&&hi!==lo?" - "+sd(hi):""):"Pick a start and end day"}</span><button class="btn primary sm" data-act="insapply" ${lo?"":"disabled"}>Apply</button></div></div></div>`;
 }
 function drawerHtml(r,s){
   if(IS.drawer==="export")return exportDrawer(r,s);
   if(IS.drawer!=="filters")return"";
-  const head=(t,back)=>`<div class="dh">${back?`<button class="ib" data-act="insfback" aria-label="Back">‹</button>`:""}<b>${esc(t)}</b><button class="ib" data-act="insdclose" aria-label="Close">✕</button></div>`;
+  const head=(t,back)=>`<div class="i-dh">${back?`<button class="i-ib" data-act="insfback" aria-label="Back">‹</button>`:""}<b>${esc(t)}</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`;
   if(IS.fcat){
     const t=IS.fcat,opts=IS.fcat==="_person"?(IS.meta&&IS.meta.reps)||[]:fOpts(r,t),cur=(s.f||{})[t]||{m:"any",v:[]},on=new Set(cur.v||[]);
     const single=t==="_person", lab=t==="_person"?"Sales Person":FT[t][0];
-    return `<div class="ins-drawer" role="dialog" aria-label="${esc(lab)}">${head(lab,true)}<div class="db">
+    return `<div class="ins-drawer" role="dialog" aria-label="${esc(lab)}">${head(lab,true)}<div class="i-db">
       ${single?"":`<select id="ins_fm" class="ins-mode" aria-label="Match"><option value="any" ${cur.m!=="not"?"selected":""}>IS ANY OF</option><option value="not" ${cur.m==="not"?"selected":""}>NOT ANY OF</option></select>`}
       ${opts.length>8?`<input type="search" id="ins_fq" placeholder="Search" aria-label="Search choices">`:""}
-      <div class="ck">${single?`<label><input type="radio" name="insps" value="" ${s.person?"":"checked"}> Everyone</label>`:(opts.length>1?`<label class="all"><input type="checkbox" id="ins_fall"> Select All</label>`:"")}
+      <div class="i-ck">${single?`<label><input type="radio" name="insps" value="" ${s.person?"":"checked"}> Everyone</label>`:(opts.length>1?`<label class="i-all"><input type="checkbox" id="ins_fall"> Select All</label>`:"")}
       ${opts.length?opts.map(o=>`<label data-v="${esc(String(o).toLowerCase())}"><input type="${single?"radio":"checkbox"}" ${single?`name="insps" ${s.person===o?"checked":""}`:on.has(o)?"checked":""} value="${esc(o)}"> ${esc(o)}</label>`).join(""):`<p class="mut sml">No choices in this report's data.</p>`}</div></div>
-      <div class="df"><button class="btn" data-act="insfback">Back</button><button class="btn primary" data-act="insfapply">Apply</button></div></div>`;
+      <div class="i-df"><button class="btn" data-act="insfback">Back</button><button class="btn primary" data-act="insfapply">Apply</button></div></div>`;
   }
   const types=fTypes(r),saved=(IS.saved||[]).filter(x=>x.k===r.k);
-  if(!IS.meta&&SERVER_F.has(r.k))return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="db"><p class="mut">Loading filters…</p></div></div>`;
-  const summ=t=>{const f=(s.f||{})[t];if(!f||!f.v||!f.v.length)return"";return `<span class="fs">${f.m==="not"?"Not ":""}${f.v.length===1?esc(f.v[0]):f.v.length+" selected"}</span>`};
+  if(!IS.meta&&SERVER_F.has(r.k))return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="i-db"><p class="mut">Loading filters…</p></div></div>`;
+  const summ=t=>{const f=(s.f||{})[t];if(!f||!f.v||!f.v.length)return"";return `<span class="i-fs">${f.m==="not"?"Not ":""}${f.v.length===1?esc(f.v[0]):f.v.length+" selected"}</span>`};
   const smName=r.exp||r.sm,meta=IS.meta||{},smSlug=smName?smName.toLowerCase().replace(/[^a-z0-9]/g,""):"",hasSm=smSlug&&meta.exports&&meta.exports[smSlug];
   let vb="";
-  if(IS.vmode==="new"||IS.vmode==="rename")vb=`<div class="vf"><input id="ins_savename" placeholder="View name" value="${esc(IS.vmode==="rename"&&IS.mine?IS.mine.name:"")}" aria-label="View name"><button class="btn primary sm" data-act="${IS.vmode==="new"?"inssave":"insrename"}">${IS.vmode==="new"?"Save":"Rename"}</button><button class="btn sm" data-act="insvcancel">Cancel</button></div>`;
-  else if(IS.vmode==="cols")vb=`<div class="vf cols"><div class="mut sml" style="font-weight:700">Columns to show</div>${(IS.data?IS.data.cols:r.cols||[]).map(c=>`<label><input type="checkbox" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}> ${esc(c.l)}</label>`).join("")}<button class="btn sm" data-act="insvcancel">Done</button></div>`;
-  return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="db">
-    <div class="vw"><select data-chg="insview" aria-label="Saved view"><option value="">Default View</option>${saved.map(x=>`<option value="${esc(x.id)}" ${IS.mine&&IS.mine.id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
-      <span class="ins-dd"><button class="btn ins-gear" data-act="inspop" data-p="gear" aria-label="View options">⚙</button>${IS.pop==="gear"?`<div class="ins-pop ins-menu right"><button data-act="insvm" data-m="new">Save as New View</button>${IS.mine&&IS.mine.k===r.k?`<button data-act="insvm" data-m="update">Save Changes to "${esc(IS.mine.name)}"</button><button data-act="insvm" data-m="rename">Rename</button><button data-act="insvm" data-m="delete">Delete</button>`:""}<button data-act="insvm" data-m="cols">Manage Views</button></div>`:""}</span></div>
+  if(IS.vmode==="new"||IS.vmode==="rename")vb=`<div class="i-vf"><input id="ins_savename" placeholder="View name" value="${esc(IS.vmode==="rename"&&IS.mine?IS.mine.name:"")}" aria-label="View name"><button class="btn primary sm" data-act="${IS.vmode==="new"?"inssave":"insrename"}">${IS.vmode==="new"?"Save":"Rename"}</button><button class="btn sm" data-act="insvcancel">Cancel</button></div>`;
+  else if(IS.vmode==="cols")vb=`<div class="i-vf i-cols"><div class="mut sml" style="font-weight:700">Columns to show</div>${(IS.data?IS.data.cols:r.cols||[]).map(c=>`<label><input type="checkbox" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}> ${esc(c.l)}</label>`).join("")}<button class="btn sm" data-act="insvcancel">Done</button></div>`;
+  return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="i-db">
+    <div class="i-vw"><select data-chg="insview" aria-label="Saved view"><option value="">Default View</option>${saved.map(x=>`<option value="${esc(x.id)}" ${IS.mine&&IS.mine.id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+      <span class="ins-dd"><button class="btn ins-gear" data-act="inspop" data-p="gear" aria-label="View options">⚙</button>${IS.pop==="gear"?`<div class="ins-pop ins-menu i-right"><button data-act="insvm" data-m="new">Save as New View</button>${IS.mine&&IS.mine.k===r.k?`<button data-act="insvm" data-m="update">Save Changes to "${esc(IS.mine.name)}"</button><button data-act="insvm" data-m="rename">Rename</button><button data-act="insvm" data-m="delete">Delete</button>`:""}<button data-act="insvm" data-m="cols">Manage Views</button></div>`:""}</span></div>
     ${vb}
-    <div class="cats">${types.map(t=>`<button class="cat" data-act="inscat" data-t="${t}"><span>${esc(FT[t][0])}${summ(t)}</span><span class="cv">›</span></button>`).join("")}
-    ${r.person?`<button class="cat" data-act="inscat" data-t="_person"><span>Sales Person${s.person?`<span class="fs">${esc(s.person)}</span>`:""}</span><span class="cv">›</span></button>`:""}
-    ${r.rate?`<label class="cat in">Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
-    ${r.sm&&!r.exp?`<label class="cat in">Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
+    <div class="i-cats">${types.map(t=>`<button class="i-cat" data-act="inscat" data-t="${t}"><span>${esc(FT[t][0])}${summ(t)}</span><span class="i-cv">›</span></button>`).join("")}
+    ${r.person?`<button class="i-cat" data-act="inscat" data-t="_person"><span>Sales Person${s.person?`<span class="i-fs">${esc(s.person)}</span>`:""}</span><span class="i-cv">›</span></button>`:""}
+    ${r.rate?`<label class="i-cat i-in">Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
+    ${r.sm&&!r.exp?`<label class="i-cat i-in">Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
     ${!types.length&&!r.person&&!r.rate&&!(r.sm&&!r.exp)?`<p class="mut sml">This report has no filters in Smart Moving either.</p>`:""}</div></div>
-    <div class="df"><button class="btn" data-act="insfclear" ${fCount(s)||s.person?"":"disabled"}>Clear All</button><button class="btn primary" data-act="insdclose">Done</button></div></div>`;
+    <div class="i-df"><button class="btn" data-act="insfclear" ${fCount(s)||s.person?"":"disabled"}>Clear All</button><button class="btn primary" data-act="insdclose">Done</button></div></div>`;
 }
 function exportDrawer(r,s){
   const sch=(IS.sched||[]).filter(x=>x.k===r.k),canSch=!(r.exp||s.sm);
-  return `<div class="ins-drawer" role="dialog" aria-label="Export">${`<div class="dh"><b>Export</b><button class="ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="db">
-    <label class="fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(IS.exto||"")}"></label>
+  return `<div class="ins-drawer" role="dialog" aria-label="Export">${`<div class="i-dh"><b>Export</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="i-db">
+    <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(IS.exto||"")}"></label>
     <p class="mut sml" style="margin:2px 0 12px">Leave it empty to download the spreadsheet now. Reports only go to people on the CRM user list.</p>
-    <div class="rad"><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
+    <div class="i-rad"><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
       <label class="${canSch?"":"mut"}"><input type="radio" name="insexm" value="sched" data-chg="insexm" ${IS.exm==="sched"?"checked":""} ${canSch?"":"disabled"}> Scheduled</label></div>
     ${canSch?"":`<p class="mut sml">Scheduled emails work on reports built from CRM data. This one shows the Smart Moving copy.</p>`}
     <div id="ins_schf" style="display:${IS.exm==="sched"?"block":"none"}">
-      <label class="fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option>${x}</option>`).join("")}</select></label>
-      <label class="fl">Starting On<input id="ins_exs" type="date" value="${esc(BOOT&&BOOT.today?BOOT.today:iso(new Date()))}"></label>
-      <label class="fl">Time<input id="ins_ext" type="time" value="07:00"></label>
+      <label class="i-fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+      <label class="i-fl">Starting On<input id="ins_exs" type="date" value="${esc(BOOT&&BOOT.today?BOOT.today:iso(new Date()))}"></label>
+      <label class="i-fl">Time<input id="ins_ext" type="time" value="07:00"></label>
       <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the filters and columns you have now.</p></div>
-    ${sch.length?`<div class="sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
-    </div><div class="df"><button class="btn link" data-act="insprint">Print</button><span class="sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">Export</button></div></div>`;
+    ${sch.length?`<div class="i-sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="i-row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
+    </div><div class="i-df"><button class="btn i-link" data-act="insprint">Print</button><span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">Export</button></div></div>`;
 }
 function pager(total){
   const pages=Math.ceil(total/PAGE),cur=Math.floor(IS.off/PAGE)+1;if(pages<=1)return"";
   const n=new Set([1,pages,cur-1,cur,cur+1].filter(x=>x>=1&&x<=pages));let last=0,h="";
-  [...n].sort((a,b)=>a-b).forEach(p=>{if(p-last>1)h+=`<span class="gap">…</span>`;h+=`<button class="${p===cur?"on":""}" data-act="inspgn" data-n="${p}" aria-label="Page ${p}">${p}</button>`;last=p});
+  [...n].sort((a,b)=>a-b).forEach(p=>{if(p-last>1)h+=`<span class="i-gap">…</span>`;h+=`<button class="${p===cur?"i-on":""}" data-act="inspgn" data-n="${p}" aria-label="Page ${p}">${p}</button>`;last=p});
   return `<div class="ins-pager"><button data-act="inspgn" data-n="${cur-1}" ${cur>1?"":"disabled"}>« Previous</button>${h}<button data-act="inspgn" data-n="${cur+1}" ${cur<pages?"":"disabled"}>Next »</button></div>`;
 }
 function reportView(r){
@@ -576,16 +576,16 @@ function reportView(r){
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
     r.df&&r.df.length>1?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
-    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog"><span aria-hidden="true">📅</span> ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
-    `<button class="btn ${nf?"on":""}" data-act="insdrawer" data-d="filters">Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog"><span aria-hidden="true">📅</span> ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    `<button class="btn ${nf?"i-on":""}" data-act="insdrawer" data-d="filters">Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
   ].join("");
   $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(r.n)} <span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">ⓘ</span></h1></div>
-    <button class="ins-star ${favs().includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="sp"></span>${hdr}</div>
+    <button class="ins-star ${favs().includes(r.k)?"i-on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="i-sp"></span>${hdr}</div>
     <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${r.nodate?"":from?` · ${fd(from)} – ${fd(to)}`:" · All time"}${IS.mine&&IS.mine.k===r.k?` · View: ${esc(IS.mine.name)}`:""}</p>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
-  const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
-  const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
+  const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
+  const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
     all.addEventListener("change",()=>boxes().forEach(b=>{if(b.closest("label").style.display!=="none")b.checked=all.checked}))}
 }
 async function openReport(k){
@@ -657,7 +657,7 @@ ACT.inscat=el=>{IS.fcat=el.dataset.t;IS.pop=null;render()};
 ACT.insfback=()=>{IS.fcat=null;render()};
 ACT.insfapply=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),t=IS.fcat;
   if(t==="_person"){const ch=$('.ins-drawer input[name="insps"]:checked');s.person=ch?ch.value:""}
-  else{const v=$$('.ins-drawer .ck label[data-v] input:checked').map(b=>b.value),m=($("#ins_fm")||{}).value||"any";s.f=Object.assign({},s.f);if(v.length)s.f[t]={m,v};else delete s.f[t]}
+  else{const v=$$('.ins-drawer .i-ck label[data-v] input:checked').map(b=>b.value),m=($("#ins_fm")||{}).value||"any";s.f=Object.assign({},s.f);if(v.length)s.f[t]={m,v};else delete s.f[t]}
   IS.fcat=null;saveSt(r);refresh()};
 ACT.insfclear=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s.f={};s.person="";saveSt(r);refresh()};
 ACT.insvm=async el=>{const m=el.dataset.m,r=BYK[IS.cur];IS.pop=null;
