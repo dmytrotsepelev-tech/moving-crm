@@ -464,7 +464,7 @@ Object.assign(ACT,{
  smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
  smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
  smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
-  modal(`<div class="smx" style="min-width:min(860px,92vw)"><h2 style="font-size:18px;font-weight:600;margin:0 0 12px">Estimated Profitability</h2>
+  modal(`<div class="smx" style="display:block;min-width:min(860px,92vw)"><h2 style="font-size:18px;font-weight:600;margin:0 0 12px">Estimated Profitability</h2>
    <div style="font-weight:600;margin-top:6px">Employee Compensation</div>
    ${T(["Role","Job","Estimated Total"],p.comp.map(x=>`<tr><td>${esc(x.role||"")}</td><td>${esc(x.job||"")}</td><td class="r">${money(x.total)}</td></tr>`),"")}
    <div style="font-weight:600">Other Expenses</div>
