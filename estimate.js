@@ -283,7 +283,16 @@ if(typeof EST!=="undefined"&&EST&&typeof P!=="undefined"&&P)CALC=calcEstimate(ES
    ===================================================================== */
 const SX=()=>window.SX||{};
 let MENU=null;
-function kpis(){const c=CALC,o=P.opp,inv=c.inv||{};
+/* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
+   A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
+function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
+  if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
+  const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
+  const comp=[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
+  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.truck_mile)*T),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.fuel_mile)*T),auto:true}];
+  const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
+  return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
+function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
   return `<div class="kpis">
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
@@ -291,7 +300,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{};
     <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot"><div class="in"><div class="lbl">Estimated total</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl">Est. profit</div><div class="v ${c.profitPct<30?"bad":""}">${fx(c.profitPct,2)}% (${money(c.profit)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
+   <div class="card kpi pr"><div class="in"><div class="lbl">Est. profit</div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.values(sp).some(Boolean),open=TRIPOPEN||has;
@@ -454,9 +463,19 @@ Object.assign(ACT,{
  smxrerate:()=>{if(Array.isArray(EST.charges)){save();toast("Charges re-rated from the current volume, miles and access")}else{save();toast("Re-rated")}},
  smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
  smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
- smxbreak:()=>{const c=CALC;modal(`<h2>Summary breakdown</h2><div class="tw" style="box-shadow:none"><table><tbody>
-   <tr><td>Estimated total</td><td class="r">${money(c.total)}</td></tr><tr><td>Crew: ${c.men} movers × ${Math.max(c.hours,num((SET.tariff||{}).min_hours))} paid hrs × $${num((SET.tariff||{}).wage)}/hr</td><td class="r">-${money(c.labor)}</td></tr>
-   <tr><td>Payroll burden ${num((SET.tariff||{}).burden_pct)}% and fuel</td><td class="r">-${money(r2(c.cost-c.labor))}</td></tr><tr><td><b>Estimated profit</b></td><td class="r"><b>${money(c.profit)} (${fx(c.profitPct,1)}%)</b></td></tr></tbody></table></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)}
+ smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
+  modal(`<div class="smx" style="min-width:min(860px,92vw)"><h2 style="font-size:18px;font-weight:600;margin:0 0 12px">Estimated Profitability</h2>
+   <div style="font-weight:600;margin-top:6px">Employee Compensation</div>
+   ${T(["Role","Job","Estimated Total"],p.comp.map(x=>`<tr><td>${esc(x.role||"")}</td><td>${esc(x.job||"")}</td><td class="r">${money(x.total)}</td></tr>`),"")}
+   <div style="font-weight:600">Other Expenses</div>
+   ${T(["Expense Name","Description","Job","Auto-Generated","Estimated Total"],p.other.map(x=>`<tr><td>${esc(x.name||"")}</td><td>${esc(x.desc||"")}</td><td>${esc(x.job||"")}</td><td style="color:#2e9d48">${x.auto?"✓":""}</td><td class="r">${money(x.total)}</td></tr>`),"No other expenses")}
+   <div style="font-weight:600">Discounts</div>
+   ${T(["Discount Type","Description","Discount %","Estimated Total"],p.disc.map(x=>`<tr><td>${esc(x.type||"")}</td><td>${esc(x.desc||"")}</td><td>${x.pct!=null?fx(x.pct,2)+"%":""}</td><td class="r">${money(x.total)}</td></tr>`),"No discounts added")}
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid #e3e7ec;padding-top:14px">
+    <div><div class="lbl">Total Revenue</div><div style="font-size:16px">${money(p.revenue)}</div></div><div><div class="lbl">Total Cost</div><div style="font-size:16px">${money(p.cost)}</div></div>
+    <div><div class="lbl">Net Profit</div><div style="font-size:16px">${money(p.net)}</div></div><div><div class="lbl">Profit %</div><div style="font-size:16px;color:${p.pct<30?"var(--bad)":"#2e9d48"}">${fx(p.pct,2)}%</div></div></div>
+   <p class="sml mut" style="margin:12px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate.":`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>
+   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div></div>`,true)}
 });
 Object.assign(ACT,{
  smxjobedit:()=>{JOBEDIT=!JOBEDIT;refreshEst()},
