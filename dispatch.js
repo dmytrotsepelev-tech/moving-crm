@@ -390,6 +390,9 @@ const resHours=id=>{const sd=B.smDay,r=B.R[id]||{},sid=r.sm_id||id;if(!sd)return
   const row=[...(sd.crew||[]),...(sd.trucks||[])].find(x=>x[0]===sid),wk=row?n0(row[2])/60:0;
   const smSl=(sd.slots||[]).filter(x=>(x.cm||[]).includes(sid)||(x.tr||[]).includes(sid)).map(x=>x.id);
   const smDay=(sd.jobs||[]).filter(j=>onBoard(j)&&smSl.includes(j.slot)).reduce((a,j)=>a+n0(j.h),0);
+  /* same jobs as on Smart Moving's board for this person or truck: show Smart Moving's own number */
+  const crmJ=slotsWith(id).flatMap(s=>slotJobs(s.id).map(J=>J.key)).sort().join(),smJ=(sd.jobs||[]).filter(j=>onBoard(j)&&smSl.includes(j.slot)).map(j=>j.n).sort().join();
+  if(crmJ===smJ)return wk;
   return Math.max(0,wk-smDay)+dayHours(id)};
 const rName=id=>{const r=B.R[id];if(r)return r.name;const p=(B.S.people||{})[id]||(B.S.trucks||{})[id];return p?String(p.n).trim():"(removed)"};
 
