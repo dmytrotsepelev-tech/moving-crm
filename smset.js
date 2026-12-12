@@ -92,7 +92,7 @@ OWN["email-and-sms-templates"]=async r=>{const T=TRIG();const list=T.list&&T.lis
 const fd=s=>{try{return new Date(s).toLocaleDateString("en-US",{month:"short",day:"numeric"})}catch(_){return ""}};
 const SAMPLE={"@FirstName":"Alex","@LastName":"Smith","@FullName":"Alex Smith","@CompanyName":"Elite Furniture Moving","@CompanyPhone":"(619) 731-0745","@ServiceDate":"12/20/2026","@JobDate":"12/20/2026","@JobType":"Moving","@ReferralSource":"Website","@LeadPhone":"(619) 555-0100","@OriginAddress":"National City, CA","@DestinationAddress":"San Diego, CA","@SalesPersonName":"Eugene","@ArrivalWindow":"8am-10am arrival","@QuoteNumber":"17277","@EstimateLink":"https://booking.elitefurnituremoving.com/...","@BranchDispatchLocation":"1720 Cleveland Avenue, National City","@CalculatedArrivalTime":"7:30 AM","@JobCountForDay":"2","@DispatchNotes":"","@RecipientFirstName":"Alex","@CrewArrivalDuration":"20"};
 const fillSample=s=>String(s||"").replace(/@[A-Za-z]+/g,m=>SAMPLE[m]!==undefined?SAMPLE[m]:m);
-function tplDetail(t){const d=(TRIG().detail||[]).find(x=>x&&(x.triggerId||x.id)===t.id)||{};const e=tplEdit(t.id)||{};
+function tplDetail(t){const d=(TRIG().detail||[]).find(x=>x&&(x.triggerId||x.id)===t.id)||{};const e=Object.assign({},tplEdit(t.id)||{},ST.tpldraft&&ST.tpldraft.id===t.id?ST.tpldraft:{});
  const pick=(...ks)=>{for(const k of ks){const v=k.split(".").reduce((o,x)=>o&&o[x],d);if(v!=null&&v!=="")return v}return ""};
  return {subject:e.subject??pick("emailSubject","subject","emailTemplate.subject","template.subject"),body:e.body??pick("emailBody","body","emailTemplate.body","template.body","htmlBody"),sms:e.sms??pick("smsBody","smsMessage","smsTemplate.body","sms","textMessage"),raw:d}}
 function tplEditor(t){const x=tplDetail(t);const tab=ST.tpltab||"email";
@@ -189,8 +189,8 @@ Object.assign(ACT,{
   document.querySelectorAll("#view .sx-co [data-p]").forEach(el=>{const p=el.dataset.p;if(p.endsWith(".isOpen")){setPath(o,p.replace(/\.isOpen$/,".isClosed"),!el.checked)}else setPath(o,p,el.value)});
   o.businessHours=o.businessHours||{};o.businessHours.holidaySettings=Object.assign({},o.businessHours.holidaySettings,{country:"US",americaHolidays:[...document.querySelectorAll("#view .sx-co [data-hol]")].filter(x=>x.checked).map(x=>x.dataset.hol)});
   try{await store("company",o)}catch(e){fail(e)}},
- sxtpl:el=>{ST.tplid=el.dataset.id||"";ST.tpltab="email";route()},
- sxtpltab:el=>{/* keep what was typed when switching tabs */const id=ST.tplid;const m={...(SET.__tpldraft||{})};ST.tpltab=el.dataset.k;route()}
+ sxtpl:el=>{ST.tpldraft=null;ST.tplid=el.dataset.id||"";ST.tpltab="email";route()},
+ sxtpltab:el=>{/* keep what was typed when switching tabs */const d=ST.tpldraft&&ST.tpldraft.id===ST.tplid?ST.tpldraft:{id:ST.tplid};if($("#sx_tsub"))d.subject=$("#sx_tsub").value;if($("#sx_tbody"))d.body=$("#sx_tbody").value;if($("#sx_tsms"))d.sms=$("#sx_tsms").value;ST.tpldraft=d;ST.tpltab=el.dataset.k;route()}
 });
 Object.assign(CHG,{
  sxq:el=>{SMQ=el.value;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
