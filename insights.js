@@ -30,7 +30,8 @@ const fd=v=>{if(!v)return"--";const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d
 const fnum=(v,dp=0)=>v==null||v===""?"--":Number(v).toLocaleString("en-US",{maximumFractionDigits:dp});
 const FMT={
   txt:v=>v==null||v===""?"--":esc(v), money:$m, int:v=>fnum(v), num:v=>fnum(v,2), pct:v=>v==null?"--":fnum(v,2)+"%",
-  date:fd, dt:fdt, mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No",
+  date:fd, dt:fdt, ago:v=>{if(!v)return"--";const t=new Date(v).getTime();if(isNaN(t))return esc(v);const s=Math.max(0,(Date.now()-t)/1000),m=s/60,h=m/60,d=h/24;return s<45?"a few seconds ago":s<90?"a minute ago":m<45?Math.round(m)+" minutes ago":m<90?"an hour ago":h<22?Math.round(h)+" hours ago":h<36?"a day ago":d<26?Math.round(d)+" days ago":d<45?"a month ago":d<320?Math.round(d/30.44)+" months ago":d<548?"a year ago":Math.round(d/365.25)+" years ago"},// SM shows Last Activity as time ago
+  mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No",
   phone:v=>{if(v==null||v==="")return"--";let d=String(v).replace(/\D/g,"");if(d.length===11&&d[0]==="1")d=d.slice(1);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:esc(v)}
 };
 /* a column: [label, type, extra]; "of" = also show the share of another column, like Smart Moving's "8 (4%)" */
@@ -78,7 +79,7 @@ const R=[
  {k:"bad_leads",n:"Bad Leads",a:"Sales",d:"This report shows bad leads by date lead received.",per:"thisMonth",
   cols:[C("Provider"),C("Customer Name","txt",{link:1}),C("Customer Email"),C("Customer Phone","phone"),C("Move Date","date"),C("Date Lead Received","date"),C("Lead Bad Reason")]},
 
- {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"]],
+ {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"],["completed","Completed Date"]],
   cols:[C("Task Name"),C("Status"),C("Created Date","date"),C("Due Date","date"),C("Completed Date","date"),C("Assigned"),C("Priority"),C("Customer Name","txt",{link:1}),C("Quote Number"),C("Claim Number"),C("Type")],sm:"Task Report",smd:"Due Date"},
  {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",nodate:true,by:[["","All"],["used","In Use"],["empty","Empty"]],go:["storage","Open Storage"],
   cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Accounts"),C("Zone"),C("Location"),C("Status")],
@@ -100,7 +101,7 @@ const R=[
  {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
   cols:[C("Name"),C("Title"),C("Email"),C("Phone","phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
  {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",go:["service","Open Customer Service"],
-  cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","dt"),C("Priority"),C("Assigned"),C("Last Activity","dt"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
+  cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","date"),C("Priority"),C("Assigned"),C("Last Activity","ago"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
  {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"thisYear",go:["service","Open Customer Service"],
   cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],cards:[["Ratings","count"],["Average Rating","avg","Rating","num"]]},
  {k:"completed",n:"Completed Moves",a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
