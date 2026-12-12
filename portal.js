@@ -161,7 +161,8 @@ function render(box,d,opt,T){
  const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
  const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
- const parts=docs.map((x,i)=>renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+ const htmlDoc=jd&&/^\s*<(h\d|p|div)\b/i.test(jd.body||"");
+ const parts=docs.map((x,i)=>htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
  const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
  const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
@@ -207,7 +208,7 @@ function render(box,d,opt,T){
    ||(jd?"":"");
 
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
- const signC=signed?`<div class="cp-card" id="cp-sign"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%"><p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
+ const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
   :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
    ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
@@ -303,6 +304,17 @@ function render(box,d,opt,T){
 
 function reserveUI(box,d,opt,dep){
  const card=$("#cp-res",box),slot=$("#g_checkout",box),rerr=m=>{$("#g_rerr",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+ /* like Smart Moving: the customer accepts the Payment Authorization and Card-on-File Terms before the card form opens;
+    the server files the accepted terms on the job (crm_pay_auth) when the payment form is requested */
+ const pt=d.pay_terms;
+ if((d.signatures||[]).some(g=>g.doc_id==="payment-authorization"))window.__cpAuth=true;
+ if(pt&&pt.body&&!window.__cpAuth){
+  const safe=String(pt.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,"");
+  slot.innerHTML=`<details class="cp-sec" style="margin:0 0 10px"><summary>${esc(pt.title)}<small style="margin-left:auto">Tap to read</small></summary><div class="cp-in cp-docbody" style="font-size:13px">${safe}</div></details>
+   <label class="cp-agree"><input type="checkbox" id="g_payauth"><span>I have read and accept the ${esc(pt.title)}, and I authorize ${esc((d.company||{}).name||"the company")} to charge my card for the ${money(dep)} deposit.</span></label>
+   <button class="cp-btn pri full" id="g_paygo" type="button" style="margin-top:12px" disabled>Continue to payment</button>`;
+  const cb=$("#g_payauth",box),gb=$("#g_paygo",box);cb.onchange=()=>{gb.disabled=!cb.checked};
+  gb.onclick=()=>{if(!cb.checked)return;window.__cpAuth=true;reserveUI(box,d,opt,dep)};return}
  if(!(opt.reserveEmbed&&d.stripe_pk)){slot.innerHTML=`<button class="cp-btn pri full" id="g_reserve" type="button">Pay the ${money(dep)} deposit</button><p class="cp-sm" style="margin:8px 0 0">Secure card payment by Stripe.</p>`;
   const rb=$("#g_reserve",box);rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
    try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
@@ -334,7 +346,7 @@ async function start(token){
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
    document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:vo,sign:async payload=>{d=await call("doc_sign",payload);draw()}});return}
   document.title="Estimate #"+d.quote_number+" · "+((d.company||{}).name||"");
-  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true"});return x.client_secret},reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
+  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true",auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.client_secret},reserve:async()=>{const x=await call("reserve",{auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
  draw();
  /* print the whole thing: open folded sections first */
  window.addEventListener("beforeprint",()=>$$(".cp details").forEach(x=>{x.dataset.wasOpen=x.open?"1":"";x.open=true}));
