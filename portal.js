@@ -303,6 +303,17 @@ function render(box,d,opt,T){
 
 function reserveUI(box,d,opt,dep){
  const card=$("#cp-res",box),slot=$("#g_checkout",box),rerr=m=>{$("#g_rerr",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+ /* like Smart Moving: the customer accepts the Payment Authorization and Card-on-File Terms before the card form opens;
+    the server files the accepted terms on the job (crm_pay_auth) when the payment form is requested */
+ const pt=d.pay_terms;
+ if((d.signatures||[]).some(g=>g.doc_id==="payment-authorization"))window.__cpAuth=true;
+ if(pt&&pt.body&&!window.__cpAuth){
+  const safe=String(pt.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,"");
+  slot.innerHTML=`<details class="cp-sec" style="margin:0 0 10px"><summary>${esc(pt.title)}<small style="margin-left:auto">Tap to read</small></summary><div class="cp-in cp-docbody" style="font-size:13px">${safe}</div></details>
+   <label class="cp-agree"><input type="checkbox" id="g_payauth"><span>I have read and accept the ${esc(pt.title)}, and I authorize ${esc((d.company||{}).name||"the company")} to charge my card for the ${money(dep)} deposit.</span></label>
+   <button class="cp-btn pri full" id="g_paygo" type="button" style="margin-top:12px" disabled>Continue to payment</button>`;
+  const cb=$("#g_payauth",box),gb=$("#g_paygo",box);cb.onchange=()=>{gb.disabled=!cb.checked};
+  gb.onclick=()=>{if(!cb.checked)return;window.__cpAuth=true;reserveUI(box,d,opt,dep)};return}
  if(!(opt.reserveEmbed&&d.stripe_pk)){slot.innerHTML=`<button class="cp-btn pri full" id="g_reserve" type="button">Pay the ${money(dep)} deposit</button><p class="cp-sm" style="margin:8px 0 0">Secure card payment by Stripe.</p>`;
   const rb=$("#g_reserve",box);rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
    try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
@@ -334,7 +345,7 @@ async function start(token){
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
    document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:vo,sign:async payload=>{d=await call("doc_sign",payload);draw()}});return}
   document.title="Estimate #"+d.quote_number+" · "+((d.company||{}).name||"");
-  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true"});return x.client_secret},reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
+  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true",auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.client_secret},reserve:async()=>{const x=await call("reserve",{auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
  draw();
  /* print the whole thing: open folded sections first */
  window.addEventListener("beforeprint",()=>$$(".cp details").forEach(x=>{x.dataset.wasOpen=x.open?"1":"";x.open=true}));
