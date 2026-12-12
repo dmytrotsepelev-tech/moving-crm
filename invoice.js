@@ -75,6 +75,7 @@ function finish(D){
 function invHtml(D){
   const C=(typeof SET!=="undefined"&&SET&&SET.company)||{};
   const name=C.name||"Elite Furniture Moving",phone=C.phone||"(619) 731-0745",addr=addrSM(C.address||"1720 Cleveland Avenue, National City, California 91950");
+  const lic=[C.license||"CAL T-0192378",(C.usdot?"USDOT "+C.usdot:"USDOT 3092364")].filter(Boolean).join(" | ");
   const rows=D.jobs.map(j=>`<tr class="grp"><td colspan="5">${esc(j.title)}</td></tr>`+j.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${esc(l.rate)}</td><td class="r">${M(l.sub)}</td><td class="r">${l.disc?M(l.disc):"--"}</td><td class="r">${M(l.total)}</td></tr>`).join("")).join("");
   const tr=(lbl,val,cls)=>`<tr class="tot ${cls||""}"><td colspan="4" class="r">${lbl}</td><td class="r">${val}</td></tr>`;
   const tots=[tr("Subtotal",M(D.sub),"st"),...D.discs.map(d=>tr(esc(d.name),"("+M(d.amount)+")")),N(D.tax)?tr("Sales Tax",M(D.tax)):"",N(D.fees)?tr("Credit Card Fees",M(D.fees)):"",
@@ -116,7 +117,7 @@ hr{border:0;border-top:1px solid #c6c6c6;margin:22px 0 14px}
 <div class="bar"><span>Invoice ${esc(D.quote)}</span><button onclick="print()">Print / Save as PDF</button><span class="src">Numbers from ${esc(D.src)}${D.pays.length?" · payments from Smart Moving and the CRM":""}</span></div>
 <div class="page">
 <header class="h1"><table><tbody><tr>
- <td><img class="logo" src="${LOGO_B}" alt="${esc(name)}">${esc(name)}&nbsp; - ${esc(phone)}<br>${esc(addr)}</td>
+ <td><img class="logo" src="${LOGO_B}" alt="${esc(name)}">${esc(name)}&nbsp; - ${esc(phone)}<br>${esc(addr)}<br>${esc(lic)}</td>
  <td style="text-align:right"><span class="inv">INVOICE ${esc(D.quote)}</span></td>
 </tr></tbody></table></header>
 <header class="h2"><table><tbody><tr>
