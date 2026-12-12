@@ -1260,6 +1260,199 @@ Object.assign(CHG,{
  sx6rson:async el=>{if(!s5gate()){el.checked=!el.checked;return}const e=JSON.parse(JSON.stringify(edited(RS)||{rules:{}}));e.on=el.checked;try{await store(RS,e)}catch(err){fail(err)}},
  sx6rsr:async el=>{if(!s5gate())return;const e=JSON.parse(JSON.stringify(edited(RS)||{on:true,rules:{}}));e.rules=e.rules||{};e.rules[el.dataset.s]=el.value.trim();try{await s6quiet(RS,e)}catch(err){fail(err)}}});
 
+/* ===== Forms & Documents like Smart Moving (v7): Document Library + editor, Embedded Form, JavaScript Form ===== */
+delete WORKING["document-library"];delete WORKING["quote-form"];delete WORKING["javascript-form"];
+const D7L="document-library",D7K="/settings/documents";
+const D7_TYPE={Contract:"Contract",Estimate:"Estimate",Addendum:"Addendum",Invoice:"Invoice",TripPlanning:"Trip Planning",WorkOrder:"Work Order",DescriptiveInventory:"Descriptive Inventory",WarehouseRelease:"Warehouse Release"};
+const D7_ENT={Job:"Job",Opportunity:"Opportunity",StorageInvoice:"Storage"};
+const D7_TG=["Company Tags","Customer Tags","Stop Tags","Trip Information Tags","Trip Planning Tags","Military Information Tags","Job Information Tags","Estimated Storage Tags","Charge Tags"];
+const d7Pg=()=>((pageOf(D7L)||{}).data)||{};
+const d7SM=()=>d7Pg()[D7K]||[];
+const d7Tpl=()=>d7Pg()[D7K+"/templates"]||[];
+const d7Idx=()=>JSON.parse(JSON.stringify(SET["smx:"+D7L]||{added:[],deleted:[]}));
+const d7Get=id=>{const o=SET["smx:doc:"+id];if(o&&typeof o==="object")return JSON.parse(JSON.stringify(o));const s=d7SM().find(d=>d.id===id);return s?JSON.parse(JSON.stringify(s)):null};
+const d7All=()=>{const ix=d7Idx();const del=new Set(ix.deleted||[]);const ids=[...d7SM().map(d=>d.id),...(ix.added||[])].filter((x,i,a)=>a.indexOf(x)===i&&!del.has(x));return ids.map(d7Get).filter(Boolean).sort((a,b)=>String(a.title).localeCompare(String(b.title)))};
+const d7Badge=d=>(d.appliesToEntityType==="StorageInvoice"&&d.type==="Invoice")?"Storage Invoice":(D7_ENT[d.appliesToEntityType]||d.appliesToEntityType||"")+" "+(D7_TYPE[d.type]||d.type||"");
+const d7Changed=d=>!d.lastPublishedUtc||(d.lastModifiedAtUtc&&new Date(d.lastModifiedAtUtc)>new Date(d.lastPublishedUtc));
+const d7Will=d=>{if(d.appliesToEntityType==="StorageInvoice")return false;const e=k=>!(d[k]||[]).length;return e("appliesToJobTypes")||e("appliesToBranchIds")||e("appliesToTariffIds")||e("appliesToPricingTypes")||e("appliesToOpportunityTypes")};
+const d7Full=s=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})};
+/* keep the doc's own markup (inline styles, tokens, widgets); only drop scripts and handlers */
+const d7c=h=>String(h||"").replace(/<(script|iframe|object|embed|style)[\s\S]*?<\/\1>/gi,"").replace(/<(script|iframe|object|embed|link|meta)[^>]*>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"").replace(/javascript:/gi,"");
+const d7Put=async(d,{quiet,isNew}={})=>{d.lastModifiedAtUtc=new Date().toISOString();d.lastModifiedByDisplayName=s5me().displayName;d.willNotApplyToAnything=d7Will(d);
+ await api("setting_save",{key:"smx:doc:"+d.id,value:d});SET["smx:doc:"+d.id]=d;
+ if(isNew){const ix=d7Idx();ix.added=[...(ix.added||[]).filter(x=>x!==d.id),d.id];ix.deleted=(ix.deleted||[]).filter(x=>x!==d.id);await api("setting_save",{key:"smx:"+D7L,value:ix});SET["smx:"+D7L]=ix}
+ BOOT_AT=0;toast("Saved");if(!quiet)route()};
+const d7Names=()=>{const pg=k=>((pageOf(k)||{}).data)||{};
+ const st={};(pg("service-types")["/settings/service-types"]||[]).forEach(s=>{if(s.jobType)st[s.jobType]=s.name});
+ const br={};(pg("branches")["/settings/branches"]||[]).forEach(b=>br[b.id]=b.name);(pg("quote-form")["/select-lists/branches"]||[]).forEach(b=>br[b.id]=br[b.id]||b.name);
+ const tf={"53d61cf8-f298-489b-9b60-afee00318623":"Interstate"};(pg("tariffs")["/settings/tariffs"]||[]).forEach(t=>tf[t.id]=t.name);
+ return {st,br,tf}};
+const D7_JT=["Moving","Packing","MovingAndPacking","LoadOnly","UnloadOnly","Commercial","StorageInBound","StorageOutBound","InnerHouse","JunkRemoval","LaborOnly"];
+const d7JtName=(st,k)=>st[k]||({MovingAndPacking:"Moving and Packing",LoadOnly:"Load Only",UnloadOnly:"Unload Only",StorageInBound:"Storage In",StorageOutBound:"Storage Out",InnerHouse:"Inner House",JunkRemoval:"Junk Removal",LaborOnly:"Labor Only"}[k])||String(k).replace(/^Custom0?(\d+)$/,"Custom $1");
+const d7Sum=(arr,nm)=>!arr.length?"None":nm(arr[0])+(arr.length>1?` plus ${arr.length-1} more`:"");
+
+/* --- list --- */
+OWN[D7L]=async r=>{if(ST.dlid){const d=ST.dlnew||d7Get(ST.dlid);if(d)return d7Editor(d)}ST.dlid=null;ST.dlnew=null;D7D=null;
+ const L=d7All();const adm=isAdm();
+ return `<div class="sx-ph"><div><h2 class="sx-h">Documents <small class="sx7-tot">· ${L.length} TOTAL</small></h2></div><span class="sp"></span>${adm?`<button class="btn sx7-pub" data-act="sx7pub">Publish to Existing Jobs</button><button class="btn pri" data-act="sx7new">+ New Document</button>`:""}</div>
+ <div class="sx7-grid">${L.map(d=>`<div class="sx7-card"><div class="sx7-ct"><a class="sx-lnk sx7-t" data-act="sx7ed" data-id="${esc(d.id)}">${esc(d.title)}</a>${d.willNotApplyToAnything?`<span class="sx7-no" title="Document will not apply to any jobs.">⛔</span>`:""}<span class="sp"></span>${adm?`<button class="sx-kb" data-act="sx7kb" data-id="${esc(d.id)}">⋮</button>`:""}</div>
+  <span class="sx7-badge">${esc(d7Badge(d))}</span>
+  <div class="sx7-m">Modified: ${s5s(d.lastModifiedAtUtc)} - ${esc(d.lastModifiedByDisplayName||"--")} <i class="sx7-i ${d7Changed(d)&&d.lastPublishedUtc?"on":""}" title="${d7Changed(d)&&d.lastPublishedUtc?"Document has changed since it was last published.":esc(d7Full(d.lastModifiedAtUtc))}">ⓘ</i></div>
+  <div class="sx7-m">Published: ${d.lastPublishedUtc?`${s5s(d.lastPublishedUtc)} - ${esc(d.lastPublishedByDisplayName||"--")} <i class="sx7-i" title="${esc(d7Full(d.lastPublishedUtc))}">ⓘ</i>`:"Never"}</div></div>`).join("")}</div>`};
+HEAD[D7L]=()=>false;
+
+/* --- editor --- */
+let D7D=null;/* the doc being edited (unsaved draft) */
+const D7_W=[["header","Header"],["overview","Move Overview"],["col2","2 Column Layout"],["col3","3 Column Layout"],["pb","Page Break"],["tbl","Table w/ Border"],["inv","Inventory Table"],["tl","Job Timeline"],["sig","Signature Box",1],["ini","Initials Box",1],["tb","Textbox",1],["ta","Textarea",1],["cb","Checkbox",1]];
+const d7Tok=t=>`<span class="email-trigger-special-token fr-deletable" contenteditable="false">${esc(t)}</span>`;
+const d7Wid=()=>"id"+Date.now()+String(Math.floor(Math.random()*1e5)).padStart(5,"0");
+const d7Widget=(w,req)=>{const id=d7Wid(),rq=req?"true":"false";const td=n=>`<td style="width:${(100/n).toFixed(4)}%;"><br></td>`;
+ return {header:`<header class="clearfix"><table class="table"><tbody><tr><td>${d7Tok("@CompanyLogo")}</td><td style="text-align: right;">${d7Tok("@CompanyName")} | ${d7Tok("@CompanyPhone")}<br>${d7Tok("@CompanyAddress")}</td></tr></tbody></table></header><p><br></p>`,
+  overview:`<table class="table"><tbody><tr><td><strong>Customer</strong><br>${d7Tok("@CustomerName")}<br>${d7Tok("@CustomerPhoneNumber")}<br>${d7Tok("@CustomerEmail")}</td><td><strong>Job</strong><br>#${d7Tok("@JobNumber")} ${d7Tok("@JobType")}<br>${d7Tok("@JobDate")} ${d7Tok("@ArrivalWindow")}<br>${d7Tok("@MoveSizeName")}</td></tr><tr><td><strong>Origin</strong><br>${d7Tok("@OriginFormatted")}</td><td><strong>Destination</strong><br>${d7Tok("@DestinationFormatted")}</td></tr></tbody></table><p><br></p>`,
+  col2:`<table class="table" style="width: 100%;"><tbody><tr>${td(2)+td(2)}</tr></tbody></table><p><br></p>`,
+  col3:`<table class="table" style="width: 100%;"><tbody><tr>${td(3)+td(3)+td(3)}</tr></tbody></table><p><br></p>`,
+  pb:`<div class="layout-helper page-break-after fr-deletable" contenteditable="false">Page Break</div><p><br></p>`,
+  tbl:`<table class="table table-bordered" style="width: 100%;"><tbody><tr>${td(2)+td(2)}</tr><tr>${td(2)+td(2)}</tr></tbody></table><p><br></p>`,
+  inv:`<div class="layout-helper inventory-table fr-deletable" contenteditable="false">Inventory Table</div><p><br></p>`,
+  tl:`<div class="layout-helper job-timeline fr-deletable" contenteditable="false">Job Timeline</div><p><br></p>`,
+  sig:`<div class="signature-wrapper"><div class="signature fr-deletable" contenteditable="false" data-id="${id}" data-required="${rq}"><div class="layout-helper">Signature (${req?"required":"optional"})</div></div><div class="signature-label">Customer Signature</div></div><p><br></p>`,
+  ini:`<div class="initials-wrapper"><div class="initials fr-deletable" contenteditable="false" data-id="${id}" data-required="${rq}"><div class="layout-helper">Initial (${req?"req.":"opt."})</div></div><div class="initial-label">Customer Initials</div></div>`,
+  tb:`<input data-id="${id}" type="text" class="textbox" data-required="${rq}">`,
+  ta:`<textarea data-id="${id}" class="textbox" data-required="${rq}"></textarea>`,
+  cb:`<input data-id="${id}" type="checkbox" class="checkbox" data-required="${rq}">`}[w]||""};
+const D7_TB=[["bold","<b>B</b>","Bold"],["italic","<i>I</i>","Italic"],["underline","<u>U</u>","Underline"],["strikeThrough","<s>S</s>","Strikethrough"],["|"],["fs","T↕","Font Size"],["fc","A▾","Text Color"],["bc","▇▾","Background Color"],["pf","¶▾","Paragraph Format"],["al","≡▾","Align"],["|"],["insertOrderedList","1≡","Ordered List"],["insertUnorderedList","•≡","Unordered List"],["indent","→≡","Indent"],["outdent","←≡","Outdent"],["|"],["lnk","🔗","Insert Link"],["img","🖼","Insert Image"],["tbl","▦","Insert Table"],["insertHorizontalRule","―","Insert Horizontal Line"],["removeFormat","Tx","Clear Formatting"],["|"],["undo","↶","Undo"],["redo","↷","Redo"],["full","⛶","Fullscreen"],["code","&lt;/&gt;","Code View"]];
+function d7Editor(d){if(!D7D||D7D.id!==d.id)D7D=JSON.parse(JSON.stringify(d));const x=D7D;const adm=isAdm();const g=(SMS&&SMS["tags:doc"])||{};
+ const body=((x.sections||[])[0]||{}).body||"";
+ return `<div class="sx7-eh"><a class="sx-lnk sx7-back" data-act="sx7back">‹ BACK</a><span class="sp"></span><button class="btn" data-act="sx7pdf">Preview PDF</button>${adm?`<button class="btn pri" id="sx7_save" data-act="sx7save" ${ST.dlnew||ST.dldirty?"":"disabled"}>Save Changes</button>`:""}</div>
+ <div class="sx7-ew"><div class="sx-card sx7-wl"><b class="sx7-wh">Widgets <i class="sx7-i" title="Click a widget to add it where the cursor is in the document.">ⓘ</i></b>${D7_W.map(([k,l,two])=>two?`<div class="sx7-w2"><span>${l}</span><button data-act="sx7w" data-w="${k}" data-req="1">Required</button><button data-act="sx7w" data-w="${k}">Optional</button></div>`:`<button class="sx7-w" data-act="sx7w" data-w="${k}">${l}</button>`).join("")}</div>
+ <div class="sx-card sx7-em" id="sx7_em"><div class="sx7-tr"><span class="sx7-badge">${esc(D7_TYPE[x.type]||x.type)}</span></div>
+  <label class="sx-f">Document Title *<input id="sx7_title" value="${esc(x.title||"")}" oninput="ACT.sx7mark()"></label>
+  <div class="sx7-tb">${D7_TB.map(([c,l,t])=>c==="|"?`<i class="sx7-sep"></i>`:`<button type="button" title="${t}" data-act="sx7tb" data-c="${c}" onmousedown="event.preventDefault()">${l}</button>`).join("")}</div>
+  <div class="sx6-tags sx7-tags">${D7_TG.filter(n=>g[n]).map(n=>`<button type="button" class="sx6-tb" data-act="sx7tags" data-g="${esc(n)}" onmousedown="event.preventDefault()">${esc(n.replace(/ Tags$/,""))} ⌄</button>`).join("")}</div>
+  <div class="sx-rtx sx7-doc sx7-m-${esc(String(x.margins||"None").toLowerCase())}" id="sx7_body" contenteditable="${adm?"true":"false"}" oninput="ACT.sx7mark()">${d7c(body)}</div>
+  <textarea id="sx7_code" class="sx7-code" hidden oninput="ACT.sx7mark()"></textarea>
+  <div class="sx7-ft"><a class="sx-lnk" data-act="sx7lay">Layout Settings</a><a class="sx-lnk" data-act="sx7app">Applies To</a><span class="sp"></span><span class="mut sml">${esc(x.pageSize||"Letter")} · ${esc(x.margins||"None")} margins · ${esc(d7Badge(x))}</span></div></div></div>`}
+const d7BodyEl=()=>document.getElementById("sx7_body");
+const d7Pull=()=>{if(!D7D)return null;const ed=d7BodyEl(),code=document.getElementById("sx7_code"),t=document.getElementById("sx7_title");
+ const html=code&&!code.hidden?code.value:ed?ed.innerHTML:null;if(html!=null){D7D.sections=D7D.sections&&D7D.sections.length?D7D.sections:[{id:s5id(),body:""}];D7D.sections[0].body=d7c(html)}if(t)D7D.title=t.value;return D7D};
+const d7Ins=html=>{const ed=d7BodyEl();if(!ed||ed.getAttribute("contenteditable")!=="true")return;ed.focus();const s=getSelection();if(S6R&&S6R.id==="sx7_body"){s.removeAllRanges();s.addRange(S6R.range)}else{const rg=document.createRange();rg.selectNodeContents(ed);rg.collapse(false);s.removeAllRanges();s.addRange(rg)}document.execCommand("insertHTML",false,html);ACT.sx7mark()};
+const d7Prev=d=>{const m={None:"0.2in",Thin:"0.4in",Normal:"0.75in"}[d.margins]||"0.2in";const w=open("","_blank");if(!w)return toast("Allow pop-ups to see the preview.",true);
+ w.document.write(`<!doctype html><html><head><title>${esc(d.title)}</title><style>@page{size:${d.pageSize==="Legal"?"8.5in 14in":"8.5in 11in"};margin:${m}}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0}.bar{position:sticky;top:0;background:#f3f4f6;border-bottom:1px solid #ddd;padding:8px 12px;font:13px Arial;display:flex;gap:10px;align-items:center}.bar button{padding:5px 12px}.pg{max-width:${d.pageSize==="Legal"?"8.5in":"8.5in"};margin:12px auto;background:#fff;padding:${m};box-shadow:0 0 6px rgba(0,0,0,.2)}@media print{.bar{display:none}.pg{box-shadow:none;margin:0;padding:0;max-width:none}}
+ .table{width:100%;border-collapse:collapse}.table td,.table th{padding:4px 6px;vertical-align:top}.table-bordered td,.table-bordered th{border:1px solid #000}.email-trigger-special-token{background:#eef2ff;border-radius:3px;padding:0 2px}.signature{border-bottom:1px solid #000;height:44px;width:260px;position:relative}.initials{border-bottom:1px solid #000;height:30px;width:90px}.layout-helper{color:#9ca3af;font-size:10px}.page-break-after{page-break-after:always;border-top:1px dashed #bbb;margin:10px 0;text-align:center}input.textbox{border:0;border-bottom:1px solid #000;min-width:120px}textarea.textbox{width:100%;min-height:50px}img{max-width:100%}${String(d.additionalStyles||"").replace(/<\/style/gi,"")}</style></head><body><div class="bar"><b>${esc(d.title)}</b><span style="flex:1"></span><span>${esc(d.pageSize||"Letter")} · ${esc(d.margins||"None")} margins · tags show as names until the document is made for a job</span><button onclick="print()">Print / Save as PDF</button></div><div class="pg">${d7c(((d.sections||[])[0]||{}).body||"")}</div></body></html>`);w.document.close()};
+const d7Set=(fs,cmd,val)=>{const ed=d7BodyEl();if(!ed)return;ed.focus();const s=getSelection();if(S6R&&S6R.id==="sx7_body"){s.removeAllRanges();s.addRange(S6R.range)}document.execCommand("styleWithCSS",false,true);document.execCommand(cmd,false,val);ACT.sx7mark()};
+const _sxgo7=ACT.sxgo;ACT.sxgo=el=>{if(ST.dlid&&ST.dldirty&&!confirm("Leave without saving your changes?"))return;ST.dlid=null;ST.dlnew=null;ST.dldirty=false;D7D=null;return _sxgo7(el)};
+Object.assign(ACT,{
+ sx7mark:()=>{ST.dldirty=true;const b=document.getElementById("sx7_save");if(b)b.disabled=false},
+ sx7ed:el=>{ST.dlid=el.dataset.id;ST.dlnew=null;ST.dldirty=false;D7D=null;route()},
+ sx7back:()=>{if(ST.dldirty&&!confirm("Leave without saving your changes?"))return;ST.dlid=null;ST.dlnew=null;ST.dldirty=false;D7D=null;route()},
+ sx7save:async el=>{if(!s5gate())return;const d=d7Pull();if(!d)return;if(!String(d.title||"").trim())return toast("Document Title is required.",true);el.disabled=true;
+  try{await d7Put(d,{quiet:true,isNew:!!ST.dlnew});ST.dlnew=null;ST.dldirty=false;D7D=null;route()}catch(e){el.disabled=false;fail(e)}},
+ sx7pdf:()=>{const d=d7Pull()||d7Get(ST.dlid);if(d)d7Prev(d)},
+ sx7w:el=>d7Ins(d7Widget(el.dataset.w,!!el.dataset.req)),
+ sx7tags:el=>{const g=((SMS&&SMS["tags:doc"])||{})[el.dataset.g]||[];
+  s6menu(el,`<input class="sx6-tq" placeholder="Search tags" onclick="event.stopPropagation()" oninput="var q=this.value.toLowerCase();this.parentNode.querySelectorAll('button').forEach(function(b){b.hidden=q&&b.textContent.toLowerCase().indexOf(q)<0})">${g.map(([l,t])=>`<button data-act="sx7tagins" data-t="${esc(String(t).trim())}" onmousedown="event.preventDefault()">${esc(l)}</button>`).join("")}`,"sx6-tagm")},
+ sx7tagins:el=>d7Ins(d7Tok(el.dataset.t)+"&nbsp;"),
+ sx7tb:el=>{const c=el.dataset.c;const ed=d7BodyEl();
+  if(c==="full"){document.getElementById("sx7_em")?.classList.toggle("sx7-fs");return}
+  if(c==="code"){const ta=document.getElementById("sx7_code");if(!ta||!ed)return;if(ta.hidden){ta.value=ed.innerHTML;ta.hidden=false;ed.hidden=true}else{ed.innerHTML=d7c(ta.value);ta.hidden=true;ed.hidden=false}return}
+  if(c==="fs")return s6menu(el,["8","10","12","14","16","18","24","30","36"].map(v=>`<button data-act="sx7fs" data-v="${v}" onmousedown="event.preventDefault()">${v}px</button>`).join(""));
+  if(c==="fc"||c==="bc")return s6menu(el,`<div class="sx7-sw" onclick="event.stopPropagation()">${["#000000","#444444","#888888","#cccccc","#ffffff","#c0392b","#e67e22","#f1c40f","#27ae60","#2c82c9","#8e44ad","#16a085"].map(v=>`<button style="background:${v}" title="${v}" data-act="sx7col" data-k="${c}" data-v="${v}" onmousedown="event.preventDefault()"></button>`).join("")}</div><button data-act="sx7col" data-k="${c}" data-v="${c==="bc"?"transparent":"#000000"}" onmousedown="event.preventDefault()">Remove color</button>`);
+  if(c==="pf")return s6menu(el,[["P","Normal"],["H1","Heading 1"],["H2","Heading 2"],["H3","Heading 3"],["H4","Heading 4"],["PRE","Code"]].map(([v,l])=>`<button data-act="sx7pf" data-v="${v}" onmousedown="event.preventDefault()">${l}</button>`).join(""));
+  if(c==="al")return s6menu(el,[["justifyLeft","Align Left"],["justifyCenter","Align Center"],["justifyRight","Align Right"],["justifyFull","Align Justify"]].map(([v,l])=>`<button data-act="sx7al" data-v="${v}" onmousedown="event.preventDefault()">${l}</button>`).join(""));
+  if(c==="lnk")return s6menu(el,`<div class="sx7-pop" onclick="event.stopPropagation()"><label class="sx-f">URL<input id="sx7_lu" placeholder="https://"></label><label class="sx-f">Text<input id="sx7_lt" placeholder="Text"></label><label class="sx7-ck"><input type="checkbox" id="sx7_lb" checked> Open in new tab</label><button class="btn pri" data-act="sx7lnk">Insert</button></div>`);
+  if(c==="img")return s6menu(el,`<div class="sx7-pop" onclick="event.stopPropagation()"><label class="sx-f">Image URL<input id="sx7_iu" placeholder="https://"></label><label class="sx-f">or upload<input type="file" id="sx7_if" accept="image/*"></label><button class="btn pri" data-act="sx7img">Insert</button></div>`);
+  if(c==="tbl")return s6menu(el,`<div class="sx7-pop" onclick="event.stopPropagation()"><div class="sx-grid2"><label class="sx-f">Rows<input id="sx7_tr" type="number" min="1" max="30" value="2"></label><label class="sx-f">Columns<input id="sx7_tc" type="number" min="1" max="10" value="2"></label></div><button class="btn pri" data-act="sx7tbl">Insert</button></div>`);
+  d7Set(0,c)},
+ sx7fs:el=>{d7Set(0,"fontSize","7");const ed=d7BodyEl();ed&&ed.querySelectorAll('font[size="7"]').forEach(f=>{const s=document.createElement("span");s.style.fontSize=el.dataset.v+"px";s.innerHTML=f.innerHTML;f.replaceWith(s)});ed&&ed.querySelectorAll('span[style*="xxx-large"]').forEach(s=>s.style.fontSize=el.dataset.v+"px")},
+ sx7col:el=>d7Set(0,el.dataset.k==="fc"?"foreColor":"hiliteColor",el.dataset.v),
+ sx7pf:el=>d7Set(0,"formatBlock",el.dataset.v),
+ sx7al:el=>d7Set(0,el.dataset.v),
+ sx7lnk:()=>{const u=(document.getElementById("sx7_lu").value||"").trim();if(!/^(https?:|mailto:|tel:)/i.test(u))return toast("Enter a link that starts with https://",true);const t=document.getElementById("sx7_lt").value||u;document.getElementById("sx_kbm")?.remove();
+  d7Ins(`<a href="${esc(u)}"${document.getElementById("sx7_lb")?.checked?' target="_blank" rel="noopener"':""}>${esc(t)}</a>`)},
+ sx7img:async()=>{const f=document.getElementById("sx7_if")?.files?.[0];let u=(document.getElementById("sx7_iu")?.value||"").trim();document.getElementById("sx_kbm")?.remove();
+  if(f){if(!s5gate())return;if(!/^image\//.test(f.type))return toast("Pick an image file.",true);try{u=await s6upload(f)}catch(e){return fail(e)}}
+  if(!/^https?:/i.test(u))return toast("Pick an image or enter a link that starts with https://",true);d7Ins(`<img src="${esc(u)}" class="fr-fic fr-dib" style="max-width:100%;">`)},
+ sx7tbl:()=>{const r=Math.max(1,Math.min(30,+document.getElementById("sx7_tr").value||2)),c=Math.max(1,Math.min(10,+document.getElementById("sx7_tc").value||2));document.getElementById("sx_kbm")?.remove();
+  d7Ins(`<table class="table" style="width: 100%;"><tbody>${Array.from({length:r},()=>`<tr>${Array.from({length:c},()=>`<td style="width:${(100/c).toFixed(4)}%;"><br></td>`).join("")}</tr>`).join("")}</tbody></table><p><br></p>`)},
+ sx7lay:()=>{const d=d7Pull();if(!d)return;const rad=(n,v,opts)=>opts.map(o=>`<label class="sx7-rb"><input type="radio" name="${n}" value="${o}" ${v===o?"checked":""}> ${o}</label>`).join("");
+  sidePanel("Document Layout",`<div class="sx-f">Margins<div class="sx7-rbs">${rad("sx7_m",d.margins||"None",["None","Thin","Normal"])}</div></div><div class="sx-f">Page Size<div class="sx7-rbs">${rad("sx7_ps",d.pageSize||"Letter",["Legal","Letter"])}</div></div>
+  <label class="sx-f">Additional Styles (CSS)<small class="sx-cap">Styles used when the document is made into a PDF.</small><textarea id="sx7_css" class="sx7-css" placeholder="Enter custom CSS rules here...">${esc(d.additionalStyles||"")}</textarea></label>`,
+  `<button class="btn" data-act="sxclose">Cancel</button>${isAdm()?`<button class="btn pri" data-act="sx7layok">Apply</button>`:""}`)},
+ sx7layok:()=>{const d=D7D;if(!d)return;const v=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value;d.margins=v("sx7_m")||d.margins;d.pageSize=v("sx7_ps")||d.pageSize;d.additionalStyles=document.getElementById("sx7_css").value||null;
+  document.getElementById("sx_panel")?.remove();const ed=d7BodyEl();if(ed){ed.className=ed.className.replace(/sx7-m-\w+/,"sx7-m-"+String(d.margins).toLowerCase())}const ft=document.querySelector(".sx7-ft .mut");if(ft)ft.textContent=`${d.pageSize} · ${d.margins} margins · ${d7Badge(d)}`;ACT.sx7mark()},
+ sx7app:()=>{const d=d7Pull();if(!d)return;const N=d7Names();const adm=isAdm();
+  if(d.appliesToEntityType==="StorageInvoice"){sidePanel("Document Applies To",`<p class="mut">This document is used for storage invoices.</p>`,`<button class="btn" data-act="sxclose">Close</button>`);return}
+  const jt=[...D7_JT,...(d.appliesToJobTypes||[]).filter(k=>!D7_JT.includes(k))];
+  const ms=(id,label,opts,sel,nm)=>`<div class="sx-f">${label}<details class="sx7-ms" id="${id}"><summary>${esc(d7Sum(sel,nm))}</summary><div>${opts.map(o=>`<label class="sx7-ck"><input type="checkbox" value="${esc(o)}" ${sel.includes(o)?"checked":""} ${adm?"":"disabled"} onchange="ACT.sx7msum('${id}')"> ${esc(nm(o))}</label>`).join("")}</div></details></div>`;
+  const brIds=[...new Set([...Object.keys(N.br),...(d.appliesToBranchIds||[])])],tfIds=[...new Set([...Object.keys(N.tf),...(d.appliesToTariffIds||[])])];
+  const PT={Hourly:"Hourly",MileageRated:"Distance-Rated"},OT={Local:"Local",Intrastate:"Intrastate",Interstate:"Interstate"};
+  sidePanel("Document Applies To",ms("sx7_jt","Job Types",jt,d.appliesToJobTypes||[],k=>d7JtName(N.st,k))+ms("sx7_br","Branches",brIds,d.appliesToBranchIds||[],k=>N.br[k]||"Unknown branch")+ms("sx7_tf","Tariffs",tfIds,d.appliesToTariffIds||[],k=>N.tf[k]||"Unknown tariff")
+   +`<label class="sx7-ck sx-f"><input type="checkbox" id="sx7_v1" ${d.appliesToV1?"checked":""} ${adm?"":"disabled"}> Applies To V1 <i class="sx7-i" title="Also use this document on jobs that still use the 1.0 (legacy) estimate.">ⓘ</i></label>`
+   +ms("sx7_pt","Pricing Types",Object.keys(PT),d.appliesToPricingTypes||[],k=>PT[k]||k)+ms("sx7_ot","Opportunity Types",Object.keys(OT),d.appliesToOpportunityTypes||[],k=>OT[k]||k)
+   +`<label class="sx-f">Applies to Binding Jobs<select id="sx7_bj" ${adm?"":"disabled"}><option value="" ${d.appliesToBindingJobs==null?"selected":""}>Both</option><option value="true" ${d.appliesToBindingJobs===true?"selected":""}>Binding Only</option><option value="false" ${d.appliesToBindingJobs===false?"selected":""}>Non-Binding Only</option></select></label>`,
+   `<button class="btn" data-act="sxclose">Cancel</button>${adm?`<button class="btn pri" data-act="sx7appok">Apply</button>`:""}`);
+  ACT.sx7msum._nm={sx7_jt:k=>d7JtName(N.st,k),sx7_br:k=>N.br[k]||"Unknown branch",sx7_tf:k=>N.tf[k]||"Unknown tariff",sx7_pt:k=>PT[k]||k,sx7_ot:k=>OT[k]||k}},
+ sx7msum:id=>{const box=document.getElementById(id);if(!box)return;const v=[...box.querySelectorAll("input:checked")].map(i=>i.value);const nm=(ACT.sx7msum._nm||{})[id]||(k=>k);box.querySelector("summary").textContent=d7Sum(v,nm)},
+ sx7appok:()=>{const d=D7D;if(!d)return;const g=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value);
+  d.appliesToJobTypes=g("sx7_jt");d.appliesToBranchIds=g("sx7_br");d.appliesToTariffIds=g("sx7_tf");d.appliesToPricingTypes=g("sx7_pt");d.appliesToOpportunityTypes=g("sx7_ot");d.appliesToV1=!!document.getElementById("sx7_v1")?.checked;
+  const bj=document.getElementById("sx7_bj").value;d.appliesToBindingJobs=bj===""?null:bj==="true";d.willNotApplyToAnything=d7Will(d);document.getElementById("sx_panel")?.remove();ACT.sx7mark();
+  if(d.willNotApplyToAnything)toast("Heads up: with these choices the document will not apply to any jobs.")},
+ sx7kb:el=>{const d=d7Get(el.dataset.id);if(!d)return;const conv=d.appliesToEntityType==="Job"?"Convert to Opportunity Document":d.appliesToEntityType==="Opportunity"?"Convert to Job Document":"";
+  kbMenu(el,`<button data-act="sx7ed" data-id="${esc(d.id)}">✎ Edit</button><button data-act="sx7cp" data-id="${esc(d.id)}">⧉ Copy</button><button data-act="sx7del" data-id="${esc(d.id)}" style="color:var(--bad)">🗑 Delete</button>${conv?`<button data-act="sx7cv" data-id="${esc(d.id)}">⇄ ${conv}</button>`:""}`)},
+ sx7cp:async el=>{if(!s5gate())return;const d=d7Get(el.dataset.id);if(!d)return;const n=Object.assign(d,{id:s5id(),title:"Copy of "+d.title,masterDocumentId:null,lastPublishedUtc:null,lastPublishedByDisplayName:null});
+  (n.sections||[]).forEach(s=>s.id=s5id());try{await d7Put(n,{isNew:true})}catch(e){fail(e)}},
+ sx7del:async el=>{if(!s5gate())return;const d=d7Get(el.dataset.id);if(!d||!confirm("Delete the document “"+d.title+"” in the CRM? Documents already on jobs and signed documents are not changed. Smart Moving is not changed."))return;
+  const ix=d7Idx();if((ix.added||[]).includes(d.id))ix.added=ix.added.filter(x=>x!==d.id);else ix.deleted=[...new Set([...(ix.deleted||[]),d.id])];
+  try{await api("setting_save",{key:"smx:"+D7L,value:ix});SET["smx:"+D7L]=ix;BOOT_AT=0;toast("Deleted");route()}catch(e){fail(e)}},
+ sx7cv:async el=>{if(!s5gate())return;const d=d7Get(el.dataset.id);if(!d)return;const to=d.appliesToEntityType==="Job"?"Opportunity":"Job";
+  if(!confirm("Convert “"+d.title+"” to "+(to==="Job"?"a Job":"an Opportunity")+" document in the CRM? Smart Moving is not changed."))return;d.appliesToEntityType=to;try{await d7Put(d)}catch(e){fail(e)}},
+ sx7new:()=>{if(!s5gate())return;modal(`<div class="sx7-new"><h2>Create Document</h2>
+  <label class="sx-f">Document Applies To <i class="sx7-i" title="Job documents are made for each job. Opportunity documents are made once for the whole opportunity. Storage Invoice documents are used for storage billing.">ⓘ</i><select id="sx7_ne" onchange="ACT.sx7ntpl()"><option value="">Select</option><option value="Job">Job</option><option value="Opportunity">Opportunity</option><option value="StorageInvoice">Storage Invoice</option></select></label>
+  <label class="sx-f">Document Title *<input id="sx7_nt" placeholder="Document Title"></label>
+  <label class="sx-f">Starting Template<select id="sx7_np" disabled><option>Please specify what the document applies to</option></select></label>
+  <p class="mut sml" id="sx7_nn"></p>
+  <div class="sx7-mf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sx7newok">Create Document</button></div></div>`)},
+ sx7ntpl:()=>{const e=document.getElementById("sx7_ne").value,s=document.getElementById("sx7_np");if(!e){s.disabled=true;s.innerHTML="<option>Please specify what the document applies to</option>";return}
+  const T=d7Tpl().filter(t=>(t.canBeAppliedTo||[]).includes(e)),M=d7All().filter(d=>d.appliesToEntityType===e);s.disabled=false;
+  s.innerHTML=`<optgroup label="Smart Moving templates">${T.map(t=>`<option value="t:${esc(t.id)}">${esc(t.name)}</option>`).join("")}</optgroup>${M.length?`<optgroup label="Copy one of your documents">${M.map(d=>`<option value="d:${esc(d.id)}">${esc(d.title)}</option>`).join("")}</optgroup>`:""}`;
+  s.onchange=()=>{const v=s.value;const t=v.startsWith("t:")&&T.find(x=>"t:"+x.id===v);document.getElementById("sx7_nn").textContent=t&&!/^Blank /.test(t.name)?"Smart Moving's sample wording for this template isn't copied, so the document starts blank with this type.":""};s.onchange()},
+ sx7newok:async()=>{if(!s5gate())return;const e=document.getElementById("sx7_ne").value,t=document.getElementById("sx7_nt").value.trim(),p=document.getElementById("sx7_np").value;
+  if(!e)return toast("Pick what the document applies to.",true);if(!t)return toast("Document Title is required.",true);
+  let type="Addendum",body="",src=null;if(p.startsWith("t:")){const x=d7Tpl().find(y=>y.id===p.slice(2));if(x)type=x.type;body=x&&/^Blank /.test(x.name)?`<p>This is a blank ${esc((D7_TYPE[type]||type).toLowerCase())}.  Place whatever content you want here.</p>`:"<p><br></p>"}else if(p.startsWith("d:")){src=d7Get(p.slice(2));if(src){type=src.type;body=((src.sections||[])[0]||{}).body||""}}
+  const d={id:s5id(),type,title:t,margins:src?src.margins:"None",pageSize:src?src.pageSize:"Letter",sections:[{id:s5id(),body}],appliesToV1:false,additionalStyles:src?src.additionalStyles:null,lastPublishedUtc:null,masterDocumentId:null,appliesToJobTypes:[],appliesToBranchIds:[],appliesToTariffIds:[],automaticallyApply:false,appliesToEntityType:e,appliesToBindingJobs:null,appliesToPricingTypes:[],appliesToOpportunityTypes:[],lastPublishedByDisplayName:null};
+  d.willNotApplyToAnything=d7Will(d);closeModal();ST.dlid=d.id;ST.dlnew=d;ST.dldirty=true;D7D=null;route()},
+ sx7pub:()=>{if(!s5gate())return;const ch=d7All().filter(d7Changed);modal(`<div class="sx7-new"><h2>Publish to Existing Jobs</h2>
+  <p>${ch.length?`${ch.length} document${ch.length===1?" has":"s have"} changed since ${ch.length===1?"it was":"they were"} last published:`:"No document has changed since it was last published."}</p>${ch.length?`<ul class="sx7-pl">${ch.map(d=>`<li>${esc(d.title)}</li>`).join("")}</ul>`:""}
+  <p class="mut sml">Publishing marks these as the current version in the CRM, so jobs made from now on use them. Documents already signed by a customer are never changed. Smart Moving is not changed.</p>
+  <div class="sx7-mf"><button class="btn" data-act="closemodal">Cancel</button>${ch.length?`<button class="btn pri" data-act="sx7pubok">Publish</button>`:""}</div></div>`)},
+ sx7pubok:async el=>{if(!s5gate())return;el.disabled=true;const now=new Date().toISOString(),me=s5me().displayName;let n=0;
+  try{for(const d of d7All().filter(d7Changed)){d.lastPublishedUtc=now;d.lastPublishedByDisplayName=me;await api("setting_save",{key:"smx:doc:"+d.id,value:d});SET["smx:doc:"+d.id]=d;n++}closeModal();BOOT_AT=0;toast(n+" document"+(n===1?"":"s")+" published in the CRM");route()}catch(e){el.disabled=false;fail(e)}}});
+
+/* --- Embedded Form --- */
+const Q7F="quote-form",Q7K="/settings/embedded-quote-form";
+const q7All=()=>{const pd=((pageOf(Q7F)||{}).data)||{};const e=edited(Q7F)||{};const s=pd[Q7K]||{};return {base:s.baseUrl||"https://portal.smartmoving.com",cid:s.companyId||"",br:pd["/select-lists/branches"]||[],css:e.customCss!==undefined?e.customCss:(s.customCss||""),succ:e.successPageCustomCode!==undefined?e.successPageCustomCode:(s.successPageCustomCode||"")}};
+const q7Code=(q,b,mode)=>`<iframe frameBorder="0"\n        src="${q.base}/embedded/?companyId=${q.cid}&branchId=${b}&mode=${mode}"\n        style="width: 100%; height: 100%; min-height: ${mode==="full"?880:530}px; min-width: 400px; max-width: 100%; margin:0; border-width: 0;">\n</iframe>`;
+const s7warn=`<div class="sx7-warn"><b>⚠ Important: 10DLC Compliance</b><p>If your embedded form collects mobile phone numbers, you must include links to your Terms of Service and Privacy Policy on the same page as the form to comply with 10DLC regulations. Failure to do so may result in your SMS messages being blocked by carriers.</p></div>`;
+const s7code=(id,txt)=>`<div class="sx7-codebox"><button class="sx7-copy" title="Copy" data-act="sx7copy" data-id="${id}">⧉</button><pre id="${id}">${esc(txt)}</pre></div>`;
+OWN[Q7F]=async r=>{const q=q7All();const b0=(q.br.find(b=>b.isPrimary)||q.br[0]||{}).id||"";const adm=isAdm();
+ const card=(mode,h,p)=>`<div class="sx-card sx7-fc"><div class="sx7-fh"><b>${h}</b><span class="sp"></span><select class="sx7-brs" data-chg="sx7qfbr" data-mode="${mode}">${q.br.map(b=>`<option value="${esc(b.id)}" ${b.id===b0?"selected":""}>${esc(b.name)}</option>`).join("")}</select></div><p>${p}</p>${s7code("sx7_qf_"+mode,q7Code(q,b0,mode))}</div>`;
+ return `${s7warn}${card("short","Short Form","Embed this form in your website to capture basic information only.")}${card("full","Full Form","Embed this form in your website if you wish to capture additional fields, including number of stairs and referral source.")}
+ <div class="sx-card sx7-fc"><div class="sx7-fh"><b>Success Page Custom Markup</b></div><label class="sx-f">Custom Markup<small class="sx-cap">Add any custom markup you wish to inject into the success page, such as tracking and/or conversion code</small><textarea id="sx7_succ" class="sx7-css" placeholder="Enter HTML, JavaScript, or other markup here..." ${adm?"":"readonly"}>${esc(q.succ)}</textarea></label></div>
+ <div class="sx-card sx7-fc"><div class="sx7-fh"><b>Custom CSS</b></div><label class="sx-f">CSS Styles<small class="sx-cap">Add custom CSS styles to customize the appearance of your embedded quote form</small><textarea id="sx7_qcss" class="sx7-css" placeholder="Enter custom CSS rules here..." ${adm?"":"readonly"}>${esc(q.css)}</textarea></label></div>
+ ${adm?`<div class="sx7-act"><button class="btn pri" data-act="sx7qfsave">Save Changes</button><button class="btn" data-act="sx7qfrev">Revert</button></div>`:""}
+ <div class="sx-card sx7-fc"><div class="sx7-fh"><b>CRM lead intake</b></div><p>A quote form on your website can also send leads straight into the CRM at this address. Fields it accepts: name, phone, email, move_date, move_size, origin, origin_zip, destination, dest_zip, notes, source. It needs the private intake key, which is given to whoever sets up the form.</p>${s7code("sx7_qf_crm","https://bkymlwbzrfsqdgpiyeed.supabase.co/functions/v1/crm-lead-intake")}<p class="mut sml">The Smart Moving form codes above still send leads to Smart Moving. Custom markup and CSS saved here are kept in the CRM for when the CRM form replaces it.</p></div>`};
+HEAD[Q7F]=()=>" ";
+/* --- JavaScript Form --- */
+const J7F="javascript-form";
+OWN[J7F]=async r=>{const pd=((pageOf(J7F)||{}).data||{})["/settings/javascript-form"]||{};const sm=(SMS&&SMS["jsform:sample"]&&SMS["jsform:sample"].script)||"";
+ const txt=`<script src="${pd.configUrl||""}"></`+`script>\n`+sm;
+ return `${s7warn}<div class="sx-card sx7-fc"><div class="sx7-fh"><b>JavaScript Plugin</b></div><p>Use this script to load the JavaScript Lead Submission plugin. The markup should be placed in the footer of your website, before the closing <i>body</i> tag. <a class="sx-lnk" href="https://help.smartmoving.com" target="_blank" rel="noopener">Learn more</a></p>${s7code("sx7_jf",txt)}${pd.isLeadProviderEnabled===false?'<p class="mut sml">The JavaScript lead provider is turned off in Smart Moving.</p>':""}</div>`};
+HEAD[J7F]=()=>" ";
+Object.assign(ACT,{
+ sx7copy:async el=>{const p=document.getElementById(el.dataset.id);if(!p)return;try{await navigator.clipboard.writeText(p.textContent);toast("Copied")}catch(_){const rg=document.createRange();rg.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(rg);toast("Press Ctrl+C to copy")}},
+ sx7qfsave:async()=>{if(!s5gate())return;try{await store(Q7F,{customCss:document.getElementById("sx7_qcss").value||null,successPageCustomCode:document.getElementById("sx7_succ").value||null})}catch(e){fail(e)}},
+ sx7qfrev:()=>{const q=q7All();document.getElementById("sx7_qcss").value=q.css||"";document.getElementById("sx7_succ").value=q.succ||"";toast("Reverted to the saved version")}});
+Object.assign(CHG,{sx7qfbr:el=>{const q=q7All();const p=document.getElementById("sx7_qf_"+el.dataset.mode);if(p)p.textContent=q7Code(q,el.value,el.dataset.mode)}});
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -1376,5 +1569,29 @@ const css=document.createElement("style");css.textContent=`
 .sx6-stars{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sx6-star{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:4px 12px;cursor:pointer}.sx6-star.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
 .sx6-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sx6-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;background:var(--panel)}.sx6-chip a{cursor:pointer;color:var(--text)}.sx6-chip button{border:0;background:none;cursor:pointer;color:var(--mut,#6b7280);padding:0 4px}.sx6-fixed{padding-right:10px;color:var(--mut,#6b7280)}
 .sx6-starck{display:flex;flex-direction:column;color:#f59e0b}.sx6-how h2{margin:0 0 10px}.sx6-how ol{padding-left:20px}.sx6-how li{margin-bottom:10px}.sx6-flow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.sx6-flow>div{border:1px solid var(--line);border-radius:6px;padding:10px}.sx6-flow p{margin:4px 0;font-size:13px}.sx6-flow em{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:10px}.sx6-flow em.no{background:#fee2e2;color:#991b1b}.sx6-flow em.yes{background:#dcfce7;color:#166534}
-@media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
+.sx7-tot{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;margin-left:4px}.sx7-pub{background:#f0883e!important;border-color:#f0883e!important;color:#fff!important;margin-right:8px}
+.sx7-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.sx7-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sx7-ct{display:flex;align-items:flex-start;gap:6px}.sx7-t{font-weight:500;font-size:14px;line-height:1.3;cursor:pointer;word-break:break-word}.sx7-no{color:#d64545;font-size:12px;cursor:help}
+.sx7-badge{align-self:flex-start;background:#eef1f5;color:#4b5563;border-radius:3px;font-size:11px;font-weight:600;padding:2px 7px}.sx7-m{font-size:12px;color:var(--muted)}.sx7-i{font-style:normal;cursor:help;color:var(--muted)}.sx7-i.on{color:#f0883e}
+.sx7-eh{display:flex;align-items:center;gap:8px;margin-bottom:12px}.sx7-back{font-size:11px;font-weight:600;cursor:pointer}
+.sx7-ew{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}.sx7-wl{display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.sx7-wh{font-weight:500;margin-bottom:4px}
+.sx7-w{text-align:left;background:#f7f8fa;border:1px solid var(--line);border-radius:3px;padding:7px 9px;font-size:13px;cursor:pointer;color:var(--text)}.sx7-w:hover{background:#eef3fb}
+.sx7-w2{display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:#f7f8fa;border:1px solid var(--line);border-radius:3px;padding:6px 9px;font-size:13px}.sx7-w2 span{flex:1 1 100%}.sx7-w2 button{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:3px;padding:2px 7px;cursor:pointer;color:var(--text)}.sx7-w2 button:hover{background:#eef3fb}
+.sx7-tr{margin-bottom:6px}.sx7-tb{display:flex;flex-wrap:wrap;gap:2px;border:1px solid var(--line);border-bottom:0;border-radius:3px 3px 0 0;padding:4px;background:#fafbfc}.sx7-tb button{min-width:28px;height:28px;border:0;background:none;border-radius:3px;cursor:pointer;font-size:13px;color:var(--text)}.sx7-tb button:hover{background:#e9edf3}.sx7-sep{width:1px;background:var(--line);margin:3px 4px}
+.sx7-tags{border:1px solid var(--line);border-bottom:0;padding:4px;margin:0;background:#fafbfc}
+.sx7-doc{border:1px solid var(--line);min-height:420px;max-height:70vh;overflow:auto;padding:16px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px}.sx7-doc.sx7-m-thin{padding:24px}.sx7-doc.sx7-m-normal{padding:44px}
+.sx7-doc .table{width:100%;border-collapse:collapse}.sx7-doc .table td,.sx7-doc .table th{padding:4px 6px;vertical-align:top;border:1px dashed #d8dde5}.sx7-doc .table-bordered td,.sx7-doc .table-bordered th{border:1px solid #333}
+.sx7-doc .email-trigger-special-token{background:#e8eefc;color:#2a4a8a;border-radius:3px;padding:0 3px;font-size:.95em}.sx7-doc .signature,.sx7-doc .initials{border:1px dashed #8aa0c0;background:#f4f7fc;min-height:38px;max-width:280px;display:flex;align-items:flex-end;padding:3px 6px}.sx7-doc .initials{max-width:110px;min-height:30px}
+.sx7-doc .layout-helper{color:#6b7c93;font-size:10px}.sx7-doc .page-break-after,.sx7-doc .inventory-table,.sx7-doc .job-timeline{border:1px dashed #9aa;text-align:center;padding:4px;margin:8px 0;background:#fafafa}.sx7-doc input.textbox{border:0;border-bottom:1px solid #333;min-width:120px;background:#fffbe6}.sx7-doc textarea.textbox{width:100%;min-height:50px;background:#fffbe6}.sx7-doc img{max-width:100%}
+.sx7-code{width:100%;min-height:420px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);padding:10px;box-sizing:border-box}
+.sx7-ft{display:flex;gap:16px;align-items:center;margin-top:8px}.sx7-fs{position:fixed;inset:8px;z-index:900;overflow:auto;margin:0}.sx7-fs .sx7-doc{max-height:none;min-height:calc(100vh - 260px)}
+.sx7-sw{display:grid;grid-template-columns:repeat(6,22px);gap:4px;padding:6px}.sx7-sw button{width:22px;height:22px;border:1px solid #ccc;border-radius:3px;padding:0;cursor:pointer}.sx7-pop{padding:8px;width:260px;box-sizing:border-box}.sx7-pop .btn{margin-top:6px}
+.sx7-ck{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 0}.sx7-rbs{display:flex;gap:14px;margin-top:4px}.sx7-rb{display:flex;align-items:center;gap:4px;font-size:13px}.sx7-css{min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.sx7-ms{border:1px solid var(--line);border-radius:3px;margin-top:4px}.sx7-ms summary{padding:7px 9px;cursor:pointer;font-size:13px}.sx7-ms>div{max-height:220px;overflow:auto;padding:4px 10px;border-top:1px solid var(--line)}
+.sx7-new{min-width:380px}.sx7-new h2{margin:0 0 12px;font-size:18px}.sx7-mf{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.sx7-pl{margin:6px 0 10px 18px;padding:0;font-size:13px}
+.sx7-warn{background:#fdecea;border:1px solid #f5c6c0;border-radius:4px;padding:10px 14px;margin:0 0 14px;color:#8a2c1f}.sx7-warn p{margin:4px 0 0;font-size:13px}
+.sx7-fc p{font-size:13px;margin:8px 0}.sx7-fh{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin:-2px -14px 8px;padding:0 14px 10px}.sx7-fh b{font-weight:500}.sx7-brs{font-size:13px;border:0;color:var(--accent,#2563eb);background:none}
+.sx7-codebox{position:relative;background:#f3f4f6;border-radius:3px}.sx7-codebox pre{margin:0;padding:10px 40px 10px 10px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;max-height:420px}.sx7-copy{position:absolute;top:6px;right:8px;border:0;background:none;cursor:pointer;font-size:15px}.sx7-act{display:flex;gap:8px;margin:0 0 14px}
+@media (max-width:1200px){.sx7-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx7-grid,.sx7-ew{grid-template-columns:1fr}.sx7-wl{position:static}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
