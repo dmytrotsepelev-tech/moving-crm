@@ -18,7 +18,7 @@ const full=i=>i.d?`${i.n} (${i.d})`:i.n;
 const split=n=>{const m=String(n||"").match(/^(.*?)\s*\((.*)\)$/);return m?{n:m[1],d:m[2]}:{n:String(n||""),d:""}};
 const ICON=[[/\bbed|mattress|crib|headboard|futon|bunk/i,"🛏️"],[/sofa|couch|loveseat|sectional|ottoman|recliner/i,"🛋️"],[/\bchair|stool|bench/i,"🪑"],[/\btv\b|television|monitor|stereo|speaker/i,"📺"],[/lamp|light|chandelier/i,"💡"],[/box|tote|bin|bag|basket|container|suitcase/i,"📦"],
   [/mirror/i,"🪞"],[/piano|organ|keyboard/i,"🎹"],[/plant|tree|planter|pot/i,"🪴"],[/bike|bicycle|scooter|treadmill|elliptical|exercise|weight|gym/i,"🚲"],[/refrigerator|fridge|freezer/i,"🧊"],[/washer|dryer|laundry/i,"🧺"],
-  [/grill|bbq|smoker/i,"🍖"],[/rug|carpet/i,"🧶"],[/toy|doll|play|kid/i,"🧸"],[/dresser|chest|armoire|wardrobe|cabinet|hutch|buffet|credenza|nightstand|file/i,"🗄️"],[/book|shelf|shelves|bookcase/i,"📚"],
+  [/grill|bbq|smoker/i,"🍖"],[/rug|carpet/i,"🧶"],[/\btoys?\b|doll|playpen|play ?set|kids?\b/i,"🧸"],[/dresser|chest|armoire|wardrobe|cabinet|hutch|buffet|credenza|nightstand|file/i,"🗄️"],[/book|shelf|shelves|bookcase/i,"📚"],
   [/computer|printer|desk/i,"🖥️"],[/table/i,"🍽️"],[/umbrella|patio|outdoor|lawn|mower|garden/i,"⛱️"],[/picture|painting|frame|art/i,"🖼️"],[/microwave|oven|stove|dishwasher|appliance/i,"🍳"],[/safe|tool/i,"🧰"]];
 const icon=s=>{for(const [re,e] of ICON)if(re.test(s))return e;return "📦"};
 const wt=it=>N(it.lb)>0?N(it.lb):N(it.c)*LBPC();
@@ -75,7 +75,9 @@ function packView(kind){const L=[];(EST.rooms||[]).forEach(r=>(r.items||[]).filt
    ${L.length?`<table class="pk"><tr><th>Room</th><th>Item</th><th>Going</th><th>${lab}</th></tr>${L.map(([r,i])=>`<tr><td>${esc(r.name)}</td><td>${esc(i.n)}</td><td>${N(i.q)}</td><td><button class="st m" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="-1">−</button> <b style="display:inline-block;min-width:22px;text-align:center">${N(i[kind])}</b> <button class="st p" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="1">+</button></td></tr>`).join("")}</table>`:'<div class="ivempty">Add items first.</div>'}`}
 function custBanner(){const ci=((P.opp.extra||{}).customer_inventory);if(!ci||!ci.saved_at)return "";const applied=ci.applied_at&&ci.applied_at>=ci.saved_at;
   return `<div class="ivban ${applied?"info":""}">${applied?"Customer inventory applied":"<b>The customer sent their inventory</b>"} · ${N(ci.items)} items, ${R1(ci.cuft)} cuft · ${esc(new Date(ci.saved_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))}${ci.note?` · “${esc(ci.note)}”`:""}<span class="sp" style="flex:1"></span>${applied?"":`<button class="btn sm pri" data-act="ivapply">Use the customer's list</button>`}<button class="btn sm" data-act="ivcompare">Compare</button></div>`}
-VIEWS.inventory=async()=>{
+const OLD_INV=VIEWS.inventory;
+VIEWS.inventory=async()=>{try{return await newInv()}catch(e){console.warn("inventory.js",e);if(typeof OLD_INV==="function")return OLD_INV();throw e}};
+async function newInv(){
   if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);await cat();
   EST.rooms=EST.rooms||[];const cur=EST.rooms.find(r=>r.name===IV.room);if(!cur)IV.room="";const S=stats();
   const types=CAT.rooms.map(r=>r.name).concat(roomList().filter(x=>!CAT.rooms.some(r=>r.name===x)));
@@ -93,7 +95,7 @@ VIEWS.inventory=async()=>{
     <input type="search" placeholder="Search..." value="${esc(IV.q)}" data-chg="ivsearch" aria-label="Search items"><button class="lnk" data-act="ivsort">⇅ Sort: ${IV.sort==="name"?"Name":IV.sort==="vol"?"Volume":"Last Updated"}</button>
     <span class="sp"></span>${IV.codes?`<input id="iv_code" placeholder="Short code" style="width:90px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><input id="iv_codeq" type="number" value="1" min="1" style="width:56px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><button class="btn sm" data-act="ivcodeadd">Add</button>`:""}<button class="lnk" data-act="ivcodes">ⓘ Short Codes</button><button class="btn sm" data-act="ivlink" title="Copy a link the customer can use to fill in their inventory">Customer inventory link</button></div>
    <div class="ivbody"><div class="ivnav"><a class="${IV.nav==="inv"?"on":""}" data-act="ivnav" data-n="inv">Inventory</a><a class="${IV.nav==="cp"?"on":""}" data-act="ivnav" data-n="cp">Carrier Pack</a><a class="${IV.nav==="pbo"?"on":""}" data-act="ivnav" data-n="pbo">Pack by Owner</a></div><div>${main}</div></div></div>`;
-};
+}
 function rm(name,create){let r=EST.rooms.find(x=>x.name===name);if(!r&&create){r={name,items:[]};EST.rooms.push(r)}return r}
 function changed(){queueSave();const S=stats();const e=$("#inv_stats");if(e)e.querySelectorAll("b").forEach((b,i)=>{b.textContent=[S.rooms,S.items,S.cp,S.pbo,S.vol+" cuft",S.w.toLocaleString()+" lbs"][i]})}
 Object.assign(CHG,{
