@@ -429,12 +429,14 @@ function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)
    <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
    <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsave">Save</button></div></div>`);
   setTimeout(()=>{const q=$("#stm_q");if(q&&!s)q.focus()},50)}
-CHG.stq=async el=>{const q=el.value.trim();if(!STF)return;STF.q=q;STF.verified=null;const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
+CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;STF.q=q;STF.verified=null;
+  const run=async()=>{const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
   if(h){h.className="sml mut";h.textContent="Checking the address…"}
   let p=null;try{p=await geoParts(q)}catch(_){}
   if(!STF||STF.q!==q)return;
   if(p&&(p.zip||p.city)){STF.verified=p;if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc(fullAddr(p))}`}}
   else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">We couldn't verify this address. Please enter it with Custom Address.</span>`}stCustom(true);$("#stm_st").value=q.split(",")[0].trim()}};
+  STF.pend=run().finally(()=>{if(STF&&STF.q===q)STF.pend=null});return STF.pend};
 Object.assign(ACT,{
  stmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
  stadd:()=>{STMENU=null;openStop(null)},
@@ -443,7 +445,7 @@ Object.assign(ACT,{
  sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
  stsave:async el=>{if(!STF)return;let A;
    if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!A.address||!(A.city||A.zip))return toast("Enter the street and the city or postal code",true)}
-   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF||STF.custom||!STF.verified)return}A=STF.verified}
+   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF||STF.custom||!STF.verified)return}A=STF.verified}
    const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
    const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
    if(prev)S[STF.i]=s;
