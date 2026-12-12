@@ -20,7 +20,8 @@ const X={id:null,data:null,loading:false};           // extra data for the open 
 const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";
 const fire=`<span title="Hot lead" style="color:var(--orange)">●</span>`;
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
-const addrOf=(o,p)=>o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ");
+/* street + city + ZIP: a street alone can be found in another state (wrong miles) */
+const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city"],z=o[p+"_zip"];if(c&&!a.toLowerCase().includes(String(c).toLowerCase()))a+=(a?", ":"")+c;if(z&&!a.includes(String(z)))a+=(a?" ":"")+z;return a};
 const zlink=a=>a?`<a href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open this address on Zillow">${esc(a)}</a>`:'<span class="mut">not entered</span>';
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 const DEFAULT_GOALS={revenue:60000,bookings:40,hot_days:14,review_url:"https://g.page/r/CfHBZLkNrD3OEBM/review",rates:{"Quote Runner":5,"Facebook":20,"Postcards":50,"Your Website":25,"Web site number":25,"_other":20}};
@@ -608,17 +609,19 @@ window.stopsCard=function(){
 };
 ACT.sxcopystops=async()=>{const o=P.opp,t=["Dispatch: "+OFFICE(),"Pick-up: "+addrOf(o,"origin"),"Drop-off: "+addrOf(o,"dest")].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}};
 async function calcLegs(silent){
-  const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest"),SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],mids=SL.filter(x=>x.k==="mid").map(x=>window.crmStopAddress(x)).filter(Boolean),mk=SL.map(x=>window.crmStopAddress(x)).join(" | ");
   if(!a1||!a2){if(!silent)toast("Enter the pick-up and delivery addresses first (Add / edit stops)",true);return}
   try{
-    const pts=[]; for(const a of [OFFICE(),a1,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
-    const seq=[pts[0],pts[1],pts[2],pts[0]];
+    const pts=[]; for(const a of [OFFICE(),a1,...mids,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
+    const seq=[...pts,pts[0]];
     const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.join(",")).join(";")+"?overview=false");
     const j=await r.json(); if(j.code!=="Ok") throw new Error("The route service didn't answer. Try again in a minute.");
-    const legs=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
+    const raw=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
+    /* office → origin, origin → (extra stops) → destination, destination → office */
+    const midL=raw.slice(1,-1),legs=[raw[0],{mi:r2(midL.reduce((s,l)=>s+l.mi,0)),min:midL.reduce((s,l)=>s+l.min,0)},raw[raw.length-1]];
     const rt=Math.round(legs.reduce((s,l)=>s+l.mi,0)), od=Math.round(legs[1].mi);
     if(P.opp.id!==o.id) return;
-    setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2}}));
+    setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2,m:mk}}));
     if(!num(EST.rt_miles)||!silent){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
     if(!silent)toast(`Round trip ${rt} miles saved`); if((location.hash||"").slice(1)==="opp")renderOpp();
   }catch(e){if(!silent)fail(e);else console.warn(e)}
@@ -626,7 +629,12 @@ async function calcLegs(silent){
 ACT.sxlegs=async el=>{el.disabled=true;el.textContent="Calculating…";await calcLegs(false);if(el.isConnected){el.disabled=false;el.textContent="Calculate miles"}};
 const triedLegs=new Set();
 function autoLegs(){const o=P&&P.opp;if(!o||ST.otab!=="estimate")return;const L=(o.extra||{}).legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
-  if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return; if(L&&L.a1===a1&&L.a2===a2)return; const k=o.id+a1+a2; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+  if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return;
+  /* Smart Moving's own miles (copied with the estimate) and miles typed in Change Distance are kept */
+  if(L&&(L.src==="sm"||L.src==="manual"))return;
+  const mk=typeof window.crmStopList==="function"?window.crmStopList(o).map(x=>window.crmStopAddress(x)).join(" | "):"";
+  if(L&&L.a1===a1&&L.a2===a2&&(L.m==null||L.m===mk))return; const k=o.id+a1+a2+mk; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+window.crmCalcLegs=calcLegs;
 
 /* ---- Survey and Box delivery: small widgets with "+ Schedule", like Smart Moving ---- */
 surveyCard=function(){const s=((P.opp.extra||{}).survey)||{};

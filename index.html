@@ -674,11 +674,18 @@ window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const 
 async function restCall(fn,body,auth,again){
   if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
   const h={apikey:CFG.key,"Content-Type":"application/json"}; if(auth&&SESS) h.Authorization="Bearer "+SESS.access_token;
-  const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>null);
-  if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
-  if(!r.ok) throw new Error((j&&(j.message||j.error))||("Request failed ("+r.status+")"));
-  return j;
+  /* a statement the database cancelled for taking too long changed nothing (it is rolled back), so it is tried once more before the error shows */
+  const TO=/statement timeout|canceling statement|57014/i;
+  for(let tries=0;;tries++){
+    const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>null);
+    if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
+    if(r.ok) return j;
+    const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
+    const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
+    if(slow&&tries<1){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
+    throw new Error(slow?"The database is busy and took too long to answer. Please try again in a moment.":msg);
+  }
 }
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
 let busy=0;
@@ -697,7 +704,14 @@ function closeModal(){const m=$("#modal");if(m){m.classList.remove("open");m.inn
 const fld=(label,id,v,type="text",cls="",extra="")=>`<label class="${cls}">${label}<input id="${id}" type="${type}"${type==="number"?' step="any"':""} value="${esc(v??"")}" ${extra}></label>`;
 const opts=(list,v,blank=true)=>(blank?'<option value=""></option>':"")+[...new Set([...(list||[]),v].filter(x=>x!=null&&x!==""))].map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
 const sel=(label,id,v,list,cls="",extra="")=>`<label class="${cls}">${label}<select id="${id}" ${extra}>${opts(list,v)}</select></label>`;
-async function reboot(force){if(!force&&BOOT&&Date.now()-BOOT_AT<8000)return;BOOT=await api("boot");BOOT_AT=Date.now();applySettings(BOOT.settings)}
+/* boot data (settings, users, counts) is reused while it is fresh; between 8 s and 5 min old the page shows at once and boot refreshes in the background. reboot(true) or BOOT_AT=0 still waits for a fresh copy. */
+let BOOT_P=null;
+function bootFetch(){const p=api("boot").then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
+async function reboot(force){const age=Date.now()-BOOT_AT;
+  if(!force&&BOOT&&BOOT_AT&&age<8000)return;
+  if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
+  if(!force&&BOOT_P){await BOOT_P;return}
+  await bootFetch()}
 const repNames=()=>[...new Set([...(BOOT.users||[]).filter(u=>u.active).map(u=>u.name),...(BOOT.reps||[])])];
 
 /* ============ inventory catalog (item = cubic feet; * marks a common item). Copied from the Smart Moving item list. ============ */
@@ -741,7 +755,8 @@ function calcEstimate(est,opp,S){
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
   const tot=invTotals(est), vol=tot.vol, weight=Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
   const method=est.method||"guaranteed"; let bill=vol, rate=0;
-  const flights=num(so.flights)+num(sd.flights), elev=(so.elevator?1:0)+(sd.elevator?1:0), walks=num(so.walk)+num(sd.walk);
+  const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
+  const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
   if(method==="guaranteed"){
     const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0;
     if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||srcRate||T.rate_small;
@@ -1671,8 +1686,8 @@ async function seedSettings(){
     if(ch){await api("setting_save",{key:"seed",value:seed});await reboot(true);if(location.hash.slice(1)==="settings"||ST.oppId)route()}}catch(_){}
 }
 async function enter(){
-  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
-    const busy=/timeout|fetch|network|statement|50[0-9]|busy/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
+  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
+    const busy=/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
     if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   shell();route();seedSettings();
@@ -1699,8 +1714,8 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=5" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=15"></script>
+<script src="portal.js?v=6" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=16"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=15"></script>
@@ -1715,24 +1730,25 @@ async function enter(){
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=4"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=6"></script>
+<script src="estimate.js?v=7"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=2"></script>
 <script src="invoice.js?v=1"></script>
 <script src="profit.js?v=1"></script>
-<script src="smdoc.js?v=3"></script>
+<script src="smdoc.js?v=4"></script>
 <script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=5"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=3"></script>
+<script src="salestab.js?v=4"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
-<script src="jobtabs.js?v=1"></script>
+<script src="jobtabs.js?v=2"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
 <script src="leads.js?v=2"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tpltest.js?v=1"></script>
 <script src="home.js?v=1"></script>
+<script src="marketing.js?v=1"></script>
 </body>
 </html>
