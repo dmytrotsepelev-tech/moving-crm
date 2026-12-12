@@ -3,8 +3,11 @@
    restCall('crm_sm_dispatch_save',{kind,key,data},true) for messages from https://app.smartmoving.com
    with t:'smd', then open a Smart Moving tab from the CRM tab (window.open, needs a click) and paste this
    file into that Smart Moving tab. It only reads Smart Moving (GET + the POST "read" endpoints the
-   dispatch screens use) and posts the results to the CRM tab. The token stays inside the page. */
-(async()=>{
+   dispatch screens use) and posts the results to the CRM tab. The token stays inside the page.
+   Hourly mode: set window.__smdEvery=60 (minutes) before pasting; the copy then repeats while this tab and the
+   CRM tab that opened it stay open. The CRM's Dispatch ⋮ menu has the on/off switch (off by default); with it on,
+   the CRM tab answers these messages by itself. Stop with window.__smdStop=true. */
+const __smdRun=()=>(async()=>{
 const BR='c09ef318-e19e-4612-bff4-ae240124da90',B={branchIds:[BR]},CRM='https://booking.elitefurnituremoving.com';
 const sm=async(m,p,b)=>{const U=JSON.parse(localStorage.getItem('SmartMoving.CurrentUser'));const r=await fetch('https://smartmoving-prod-api2.azurewebsites.net/api'+p,{method:m,headers:{'Authorization':'Bearer '+U.token,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status+' '+p.split('?')[0]);const x=await r.text();return x?JSON.parse(x):null};
 const acks={};window.addEventListener('message',e=>{if(e.origin===CRM&&e.data&&e.data.t==='smd_ack')acks[e.data.key]=e.data});
@@ -38,3 +41,4 @@ const [trips,tripOpps]=await Promise.all([g('/dispatch/trips?branchId='+BR),g('/
 await post('smd_trips','all',{trips,opps:tripOpps});
 window.__smdResult=log.filter(x=>/ERR/.test(x)).join('; ')||('ok '+log.length+' days');
 })().catch(e=>{window.__smdResult='FAILED '+e.message});
+(async()=>{do{await __smdRun();window.__smdLast=new Date().toISOString();if(!window.__smdEvery||window.__smdStop)break;await new Promise(r=>setTimeout(r,window.__smdEvery*60000))}while(!window.__smdStop&&window.opener)})();

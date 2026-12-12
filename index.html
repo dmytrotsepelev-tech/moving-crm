@@ -1669,9 +1669,14 @@ async function enter(){
 }
 (async function start(){
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
-  if(tok&&/^[0-9a-f-]{36}$/i.test(tok))return portalPage(tok);
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&!/[?&]cp=1/.test(location.search))return portalPage(tok); /* old page until the phone layout is checked live */
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)){ /* customer estimate page, drawn by portal.js (phone layout); data is fetched right away */
+    window.__estPortal=tok;window.__estGet=restCall("crm_portal",{token:tok,action:"get",p:{}},false);window.__estType=restCall("crm_portal_type",{token:tok},false).catch(()=>({}));
+    if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
+  let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
+  if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
     MODE="mcp"; try{mcp=await window.claude.use("mcp")}catch(_){mcp=null}
     if(!mcp){$("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner warn" style="margin-top:12px">This view cannot reach your database. Open this page in Claude on your computer, with the Supabase connector connected, and choose Allow if it asks.</div><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
@@ -1683,16 +1688,18 @@ async function enter(){
 })();
 
 </script>
+<!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
+<script src="portal.js?v=2" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=14"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=1"></script>
+<script src="smset.js?v=14"></script>
 <script src="calendars.js?v=2"></script>
 <script src="service.js?v=8"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=1"></script>
 <script src="storage.js?v=4"></script>
-<script src="insights.js?v=5"></script>
+<script src="insights.js?v=6"></script>
 <script src="crewapp.js?v=1"></script>
 <script src="extras.js?v=7"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
@@ -1703,14 +1710,19 @@ async function enter(){
 <script src="smx.js?v=2"></script>
 <script src="invoice.js?v=1"></script>
 <script src="profit.js?v=1"></script>
-<script src="smdoc.js?v=2"></script>
+<script src="smdoc.js?v=3"></script>
+<script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=1"></script>
+<script src="dispatch.js?v=5"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="salestab.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="jobtabs.js?v=1"></script>
+<!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
+<script src="leads.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
+<script src="tpltest.js?v=1"></script>
+<script src="home.js?v=1"></script>
 </body>
 </html>
