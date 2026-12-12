@@ -56,6 +56,11 @@ css.textContent=`
 #smxdoc .st.ok{background:#4caf50;color:#fff}#smxdoc .st.req{background:#fff0e8;color:#b4501e}
 #smxdoc .note{font-size:12px;color:rgba(0,0,0,.55);margin:10px 4px}
 #smxdoc .crm{border-top:1px solid #e3e7ec;margin-top:16px;padding-top:6px}
+#smxdoc .st{display:table}
+#smxdoc .crm .card{box-shadow:none;padding:0;border:0}
+#smxdoc .smdocs .line{padding:8px 0;font-size:13px}
+#smxdoc .smdocs .dbtn .btn,#smxdoc .smdocs .line>.btn{background:none;border:0;box-shadow:none;color:#306eba;padding:0 4px;font-size:12px;font-weight:500;min-height:0}
+#smxdoc .smdocs .dbtn .btn.pri{font-weight:700}
 `;
 document.head.appendChild(css);
 
