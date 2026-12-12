@@ -67,7 +67,7 @@ css.textContent=`
 .dx-dn .t{background:var(--dxb);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 .dx-r{align-self:flex-end;display:flex;gap:4px;align-items:center;font-weight:600;line-height:1.55;color:var(--text)}.dx-r .o{color:#e2711d}.dx-r .dx-i{width:11px;height:11px;color:var(--muted)}
 .dx-pb{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:6px;font-size:10.5px}.dx-pb div{flex:1;height:5px;background:#eef1f5;border-radius:3px;overflow:hidden}.dx-pb i{display:block;height:100%;background:var(--dxb)}
-.dx-sch{display:grid;grid-template-columns:205px minmax(0,1fr) 215px;gap:14px;align-items:start}
+.dx-sch{display:grid;grid-template-columns:clamp(205px,13.5vw,270px) minmax(0,1fr) clamp(240px,14vw,290px);gap:14px;align-items:start}
 .dx-box{background:var(--panel);border:1px solid var(--dxl);border-radius:4px;box-shadow:var(--shadow);min-width:0}
 .dx-bh{display:flex;align-items:center;padding:12px 12px 8px;font-size:15px;font-weight:600}.dx-bh .sp{flex:1}.dx-bh a,.dx-bh span.l{font-size:12.5px;font-weight:500;color:var(--dxb)}
 .dx-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--dxl)}.dx-tabs span{padding:8px 0;text-align:center;font-size:12.5px;color:var(--muted)}.dx-tabs span.on{color:var(--text);border-bottom:2px solid var(--dxb);font-weight:500}
@@ -113,7 +113,7 @@ css.textContent=`
 .dx-ln .ch button{display:none}.dx-ln .ch:hover button,.dx-ln .ch:focus-within button{display:inline}
 .dx-sn .dx-ln{margin:3px 0}.dx-sn{padding:10px 8px 8px 12px}
 .dx-j{padding:4px 8px;font-size:11px;line-height:1.38}
-.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
+.dx-rt .dx-bh{white-space:nowrap}.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
 .dx-pubd .btn{opacity:.55}.dx-more{padding:7px 10px}
 .dx-board .dx-lane>i{border-right:0}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
