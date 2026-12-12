@@ -2291,6 +2291,233 @@ Object.assign(ACT,{
   try{ST.y4td=null;ST.sxr=Y4TT;await store(Y4TT,L)}catch(e){fail(e)}},
  y4tx:async el=>{if(!s5gate())return;const L=y4tt();const t=L.find(x=>x.id===el.dataset.id);if(!t||!confirm(`Delete "${t.name}"? This only hides it in the CRM.`))return;t.crmDeleted=true;try{await store(Y4TT,L)}catch(e){fail(e)}}});
 window.crmTaskTemplates=()=>y4tt().filter(x=>!x.crmDeleted);
+/* ---------- Settings v13: 1.0 Legacy Settings (9 pages) ----------
+   SM layout from the SM copy (sm_reference 'sms' page:<route>) plus CRM edits in crm_settings smx:<route>.
+   These pages are 1.0-only in Smart Moving; the CRM estimate doesn't read them. The CRM's own
+   Additional Services / Valuation lists (SET.services / SET.valuation, used by estimates) stay at crm-services / crm-valuation. */
+delete WORKING["additional-services"];delete WORKING["valuation"];
+WORKING["crm-services"]="services";WORKING["crm-valuation"]="valuation";
+PRET["crm-services"]="CRM Additional Services (used by CRM estimates)";PRET["crm-valuation"]="CRM Valuation Options (used by CRM estimates)";
+KEY2R.services="crm-services";KEY2R.valuation="crm-valuation";
+const Y5R=["additional-services","crew-base-rates","crew-capacity","crew-truck-estimation","estimate-common-legacy","materials","tariff-groups","truck-trip-fees","valuation"];
+const y5ban=()=>`<div class="y5-ban">These settings only apply to version 1.0 opportunities. To customize your settings for 2.0, please go to your <a data-act="sxgo" data-r="tariffs">Tariff Settings</a>.</div>`;
+const y5head=(t,d,right,tip)=>`<div class="sx-ph"><div><h2 class="sx-h">${esc(t)}${tip?" "+TIP(tip):""}</h2>${d?`<p class="sx-d">${esc(d)}</p>`:""}</div><span class="sp"></span>${isAdm()&&right?right:""}</div>`;
+const y5d=r=>pdata(r);
+const y5get=(r,p)=>y5d(r)[p];
+const y5m=n=>"$"+Number(n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const y5dis=()=>isAdm()?"":"disabled";
+const y5crm=(r,l)=>`<div class="y3-info y5-crm">ⓘ <span>CRM estimates don't use this 1.0 page. They use the CRM's own list: <a data-act="sxgo" data-r="${r}">${esc(l)} ›</a></span></div>`;
+const y5br=()=>((pageOf("tariff-groups")||{}).data||{})["/select-lists/branches"]||[];
+const y5in=(r,k,v,o={})=>`<span class="sx-inl y5-in">${o.pre||""}<input type="number" min="0" step="any" value="${esc(v??0)}" data-chg="y5n" data-r="${r}" data-k="${esc(k)}" ${o.x?`data-x="${o.x}"`:""} ${o.re?'data-re="1"':""} ${y5dis()}></span>`;
+const y5read=(sel,a,base)=>{const o=base||{};document.querySelectorAll(`${sel} [data-${a}]`).forEach(f=>{const k=f.getAttribute("data-"+a);const t=f.dataset.t;setPath(o,k,t==="b"?f.checked:t==="n"?(f.value===""?null:Number(f.value)):f.value)});return o};
+const y5clean=h=>{const t=document.createElement("template");t.innerHTML=String(h||"");const ok=new Set(["B","STRONG","I","EM","U","P","BR","UL","OL","LI","DIV","SPAN","H1","H2","H3","H4"]);
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===1){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META)$/.test(c.tagName)){c.remove();return}walk(c);if(!ok.has(c.tagName)){c.replaceWith(...c.childNodes);return}[...c.attributes].forEach(a=>c.removeAttribute(a.name))}else if(c.nodeType!==3)c.remove()})};walk(t.content);return t.innerHTML.trim()};
+function y5modal(title,body,foot){document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="y5-mod"><h3>${esc(title)}</h3>${body}<div class="y5-mf">${foot}</div></div>`;document.body.appendChild(d)}
+Y5R.forEach(r=>{HEAD[r]=()=>false});
+
+/* Crew Base Rates */
+const Y5DAYS=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+const Y5CREW=[["oneMan","1 man crew"],["twoMan","2 man crew"],["threeMan","3 man crew"],["fourMan","4 man crew"],["additionalMan","Additional Crew"]];
+OWN["crew-base-rates"]=async r=>{const P="/settings/crew-base-rates";const v=y5get(r,P)||{};
+ return y5head("Crew Base Rates","Define the base rates for different crew sizes for each day of the week.")+y5ban()+`<div class="sx-card y5-card"><div class="y5-ct">Crew Base Rates</div><table class="sx-t y5-t"><thead><tr><th>CREW SIZE</th>${Y5DAYS.map(d=>`<th>${d.toUpperCase()}</th>`).join("")}</tr></thead><tbody>
+ ${Y5CREW.map(([k,l])=>`<tr><td>${esc(l)}</td>${Y5DAYS.map(d=>`<td>${y5in(r,`${P}.${k}.${d}`,(v[k]||{})[d],{pre:"$"})}</td>`).join("")}</tr>`).join("")}
+ <tr class="y5-cp"><td></td>${Y5DAYS.map(d=>`<td>${isAdm()?`<a class="sx-lnk" data-act="y5copy" data-d="${d}" title="Copy this day's rates to every other day">Copy</a>`:""}</td>`).join("")}</tr></tbody></table></div>`};
+
+/* Crew Capacity/Output */
+const Y5HC=[["stairs","Stairs","Apply a penalty based on the number of flights of stairs per stop"],["elevator","Elevators","Apply a penalty for each stop that has an elevator"],["longCarry","Long Walks(per 100ft)","Apply a penalty for each 100ft increment past 100, per stop"]];
+OWN["crew-capacity"]=async r=>{const C="/settings/crew-capabilities",H="/settings/time-handicaps";const c=y5get(r,C)||{},h=y5get(r,H)||{};const vol=c.estimateBy!=="Weight";const key=vol?"capabilitiesByVolume":"capabilitiesByWeight";const L=c[key]||[];const dis=y5dis();
+ return y5head("Weight / CuFT per Hour","Define how much weight and volume crews can move per hour")+y5ban()+`<div class="y5-two"><div class="sx-card y5-card"><div class="y5-ch"><span class="y5-ct">Crew Ability</span><span class="sp"></span><select class="y5-sel" data-chg="y5n" data-t="s" data-re="1" data-r="${r}" data-k="${C}.estimateBy" ${dis}><option value="Volume" ${vol?"selected":""}>CuFt per hour</option><option value="Weight" ${vol?"":"selected"}>Lbs per hour</option></select></div>
+ <table class="sx-t y5-t"><thead><tr><th>CREW SIZE</th><th>${vol?"VOLUME (CUFT)":"WEIGHT (LBS)"}</th></tr></thead><tbody>${L.map((x,i)=>`<tr><td>${esc(x.crewSize)}</td><td>${y5in(r,`${C}.${key}.${i}.value`,x.value)}</td></tr>`).join("")}</tbody></table></div>
+ <div class="sx-card y5-card"><div class="y5-ct">Time Handicaps</div><table class="sx-t y5-t"><thead><tr><th>NAME</th><th>DESCRIPTION</th><th>TIME HANDICAPS</th></tr></thead><tbody>${Y5HC.map(([k,n,dd])=>{const x=h[k]||{value:0,method:"Percent"};const pct=x.method!=="Minutes";
+  return `<tr><td>${esc(n)}</td><td class="mut">${esc(dd)}</td><td style="white-space:nowrap">${y5in(r,`${H}.${k}.value`,pct?Math.round((x.value||0)*10000)/100:x.value,{x:pct?0.01:0})} <select class="y5-sel" data-chg="y5hm" data-r="${r}" data-k="${H}.${k}" ${dis}><option value="Percent" ${pct?"selected":""}>Percent</option><option value="Minutes" ${pct?"":"selected"}>Minutes</option></select></td></tr>`}).join("")}</tbody></table></div></div>`};
+
+/* Crew & Truck Estimation */
+OWN["crew-truck-estimation"]=async r=>{const C="/settings/crew-recommendations",T="/settings/truck-recommendations";const c=y5get(r,C)||{},t=y5get(r,T)||{};const dis=y5dis();
+ const by=(o,P)=>`<select class="y5-lsel" data-chg="y5n" data-t="s" data-re="1" data-r="${r}" data-k="${P}.estimateBy" ${dis}><option value="Volume" ${o.estimateBy!=="Weight"?"selected":""}>By volume (CuFt)</option><option value="Weight" ${o.estimateBy==="Weight"?"selected":""}>By weight (lb)</option></select>`;
+ const tbl=(o,P,lab,fmt,min)=>{const vol=o.estimateBy!=="Weight";const key=vol?"volumeRecommendations":"weightRecommendations";const L=(o[key]||[]).map((x,i)=>[x,i]).filter(([x])=>Number(x.value)>min);
+  return `<table class="sx-t y5-t"><thead><tr><th>${lab}</th><th>WHEN ${vol?"CUFT":"LBS"} &gt; THAN</th></tr></thead><tbody>${L.map(([x,i])=>`<tr><td>${esc(fmt(x.value))}</td><td>${y5in(r,`${P}.${key}.${i}.highValue`,x.highValue)}</td></tr>`).join("")}</tbody></table>`};
+ const mc=Number(c.minCrewSize||1);
+ return y5head("Crew & Truck Estimation","Define how many crew members and trucks are required for jobs based on weight or cubic feet.")+y5ban()+`<div class="y5-two"><div class="sx-card y5-card"><div class="y5-ch"><span class="y5-ct">Crew required</span><span class="sp"></span><select class="y5-lsel" data-chg="y5n" data-re="1" data-r="${r}" data-k="${C}.minCrewSize" ${dis}>${[1,2,3,4].map(n=>`<option value="${n}" ${mc===n?"selected":""}>Minimum ${n} man crew</option>`).join("")}</select>${by(c,C)}</div>${tbl(c,C,"CREW SIZE",n=>n,mc)}</div>
+ <div class="sx-card y5-card"><div class="y5-ch"><span class="y5-ct">Trucks required</span><span class="sp"></span>${by(t,T)}</div>${tbl(t,T,"# OF TRUCKS",n=>n+" TRUCKS",1)}</div></div>`};
+
+/* Estimate Settings (1.0) */
+OWN["estimate-common-legacy"]=async r=>{const P="/settings/common-estimate";const v=y5get(r,P)||{};const dens=((pageOf(r)||{}).data||{})["/select-lists/common/estimate-settings/density-factor?includeZero=true"]||[{id:7,name:"7.00"}];const dis=y5dis();
+ const n=(k)=>`<input type="number" min="0" step="any" data-y5e="${k}" data-t="n" value="${esc(v[k]??"")}" ${dis}>`;
+ return y5head("Estimate Settings","",`<button class="btn pri" id="y5_ecs" data-act="y5ecsave" disabled>Save Changes</button>`)+y5ban()+`<div class="sx-card y5-card y5-ec" style="max-width:640px"><div class="y5-ct">Common</div>
+ <div class="y5-fr"><span>Volume-to-weight multiplier</span><select data-y5e="volumeToWeightMultiplier" data-t="n" ${dis}>${dens.map(o=>`<option value="${esc(o.id)}" ${Number(v.volumeToWeightMultiplier)===Number(o.id)?"selected":""}>${esc(o.name)}</option>`).join("")}</select></div>
+ <div class="y5-fr"><span>Default not-to-exceed amount</span>${n("defaultNotToExceedAmount")}</div>
+ <div class="y5-fr"><span>Minimum price to book</span>${n("minimumPriceToBook")}</div>
+ <div class="y5-fr"><span>Minimum job hours</span><span class="y5-mh"><label>Weekdays *${n("minimumWeekdayJobHours")}</label><label>Weekends *${n("minimumWeekendJobHours")}</label></span></div>
+ <div class="y5-fr"><span>Auto-recalculate new estimates</span>${tog(v.enableAutoRecalculateForNewEstimates,`data-y5e="enableAutoRecalculateForNewEstimates" data-t="b" ${dis}`)}</div></div>`};
+const y5ecOn=e=>{if(e.target.closest&&e.target.closest(".y5-ec")){const b=document.getElementById("y5_ecs");if(b)b.disabled=false}};
+document.addEventListener("input",y5ecOn,true);document.addEventListener("change",y5ecOn,true);
+
+/* Materials */
+const y5lst=(r,P)=>{const d=y5d(r);if(!Array.isArray(d[P]))d[P]=[];return {d,L:d[P]}};
+const Y5G={mat:["materials","/settings/materials","Material"],svc:["additional-services","/settings/additional-services","Service"],val:["valuation","/settings/valuation-options","Valuation Option"],tg:["tariff-groups","/settings/tariff-groups","Tariff Group"]};
+const y5L=g=>y5lst(Y5G[g][0],Y5G[g][1]);
+OWN["materials"]=async r=>{const {L}=y5L("mat");const f=ST.y5mf||"all",q=(ST.y5mq||"").toLowerCase();const adm=isAdm();
+ const rows=L.map((x,i)=>[x,i]).filter(([x])=>!x.crmDeleted&&(f==="all"||(f==="box")===!!x.isContainer)&&(!q||(x.name+" "+(x.description||"")).toLowerCase().includes(q))).sort((a,b)=>(a[0].sortOrder||0)-(b[0].sortOrder||0));
+ const yn=b=>b?"Yes":"No",mn=v=>v==null||v===""?"--":y5m(v),tm=v=>v==null||v===""?"-- min":esc(v)+" min";
+ return y5head("Materials","Manage the materials on offer")+y5ban()+`<div class="sx-card y5-card"><div class="y5-ch"><select class="y5-lsel" data-chg="y5mf"><option value="all" ${f==="all"?"selected":""}>All Types</option><option value="box" ${f==="box"?"selected":""}>Boxes</option><option value="other" ${f==="other"?"selected":""}>Others</option></select><span class="sp"></span><input class="y5-q" placeholder="Search..." value="${esc(ST.y5mq||"")}" data-chg="y5mq">${adm?`<a class="sx-lnk" data-act="y5med" data-i="-1">⊕ Add New Material</a>`:""}</div>
+ <table class="sx-t y5-t"><thead><tr><th>NAME</th><th>DESCRIPTION</th><th>EDIT?</th><th>BOX?</th><th>COST</th><th>PACK</th><th>UNPACK</th><th>PACKING TIME</th><th>UNPACKING TIME</th><th style="width:30px"></th></tr></thead><tbody>
+ ${rows.map(([x,i])=>`<tr ${adm?`draggable="true" class="y5-dr" data-g="mat" data-i="${i}"`:""}><td><span class="sx-g">☰</span> ${adm?`<a class="sx-name" data-act="y5med" data-i="${i}">${esc(String(x.name||"").trim())}</a>`:esc(x.name)}</td><td>${esc(String(x.description||"").trim()||"--")}</td><td>${yn(x.editable)}</td><td>${yn(x.isContainer)}</td><td>${y5m(x.unitCost)}</td><td>${mn(x.packCost)}</td><td>${mn(x.unpackCost)}</td><td>${tm(x.packingLaborTime)}</td><td>${tm(x.unpackingLaborTime)}</td><td>${adm?`<button class="sx-kb" data-act="y5kb" data-g="mat" data-i="${i}">⋮</button>`:""}</td></tr>`).join("")||`<tr><td colspan="10" class="mut" style="text-align:center">No materials found.</td></tr>`}</tbody></table></div>`};
+function y5mpanel(i){const {L}=y5L("mat");const x=i>=0?L[i]:{editable:false,isContainer:false};if(!x)return;
+ const f=(k,l,o={})=>`<label class="sx-f">${esc(l)}${o.req?" *":""}<input data-y5m="${k}" ${o.num?'type="number" min="0" step="any" data-t="n"':""} placeholder="${esc(l.replace(/ \(mins\)$/,""))}" value="${esc(typeof x[k]==="string"?x[k].trim():x[k]??"")}"></label>`;
+ sidePanel("Materials Settings",`<div class="y5-p"><div class="y5-sh"><b>Material Info</b><span class="sp"></span><label class="y5-tl">${tog(x.isContainer,'data-y5m="isContainer" data-t="b"')} Is Box</label></div>${f("name","Name",{req:1})}${f("description","Description")}
+ <div class="y5-g"><div class="y5-h">${f("unitCost","Unit Cost",{num:1,req:1})}</div><label class="y5-tl y5-h">${tog(x.editable,'data-y5m="editable" data-t="b"')} Can be edited</label></div>
+ <div class="y5-sh"><b>Customer Charges</b></div><div class="y5-g"><div class="y5-h">${f("packCost","Pack Cost",{num:1})}</div><div class="y5-h">${f("unpackCost","Unpack Cost",{num:1})}</div></div>
+ <div class="y5-sh"><b>Pack Estimation</b></div><div class="y5-g"><div class="y5-h">${f("packingLaborTime","Packing Labor Time (mins)",{num:1})}</div><div class="y5-h">${f("unpackingLaborTime","Unpacking Labor Time (mins)",{num:1})}</div></div></div>`,
+ `<button class="btn link" data-act="sxclose">Cancel</button>${i>=0?`<button class="btn pri" data-act="y5mok" data-i="${i}">Update</button>`:`<button class="btn pri" data-act="y5mok" data-i="-1">Create</button><button class="btn pri" data-act="y5mok" data-i="-1" data-more="1">Create and Add Another</button>`}`)}
+
+/* Tariff Groups */
+const Y5TT=[["ByWeight","By Weight"],["ByVolume","By Volume"],["FlatByWeight","Flat by Weight"],["FlatByVolume","Flat by Volume"]];
+OWN["tariff-groups"]=async r=>{const {L}=y5L("tg");const adm=isAdm();const br=y5br();const rows=L.filter(x=>!x.crmDeleted);
+ return y5head("Tariff Groups","")+`<div class="sx-card y5-card" style="max-width:440px">${y5ban()}<div class="y5-ch"><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="y5ted" data-id="">⊕ Add Tariff Group</a>`:""}</div>
+ <table class="sx-t y5-t"><thead><tr><th>NAME</th><th>TYPE</th><th>BRANCH</th><th>PRIMARY</th><th>AUTOMATIC? ${TIP("An automatic tariff group is put on new 1.0 opportunities in its branch on its own.")}</th><th style="width:30px"></th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td>${adm?`<a class="sx-name" data-act="y5ted" data-id="${esc(x.id)}">${esc(x.name||"(no name)")}</a>`:esc(x.name||"")}</td><td>${esc((Y5TT.find(t=>t[0]===x.type)||[0,x.type||""])[1])}</td><td>${esc((br.find(b=>b.id===x.branchId)||{}).name||"")}</td><td>${x.isPrimary?'<span class="sx-ck">✓</span>':""}</td><td>${x.autoApply?'<span class="sx-ck">✓</span>':""}</td><td>${adm?`<button class="sx-kb" data-act="y5kb" data-g="tg" data-id="${esc(x.id)}">⋮</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6">No tariff groups configured.</td></tr>`}</tbody></table></div>`};
+const y5bpRow=(b,i)=>`<tr><td><input type="number" min="0" step="any" class="y5-bpf" value="${esc(b.from??0)}"></td><td><input type="number" min="0" step="any" class="y5-bpr" value="${esc(b.rate??0)}"></td><td><a class="y5-del" data-act="y5bpdel" title="Delete">🗑</a></td></tr>`;
+function y5tpanel(id){const {L}=y5L("tg");const x=id?L.find(z=>z.id===id):{type:"ByWeight",costPer:100,minimumDistance:0,minimumMeasurement:0,useBreakpoints:false,autoApply:false,breakpoints:[]};if(!x)return;const w=!/Volume/.test(x.type);
+ const num=(k,v)=>`<input type="number" min="0" step="any" data-y5t="${k}" data-t="n" value="${esc(v??0)}">`;
+ y5modal(id?"Edit Tariff Group":"Create Tariff Group",`<div class="y5-tg"><div class="y5-g"><label class="sx-f y5-h">Tariff Group Name<input data-y5t="name" value="${esc(x.name||"")}"></label><label class="sx-f y5-h">Branch *<select data-y5t="branchId"><option value="">Branch *</option>${y5br().map(b=>`<option value="${esc(b.id)}" ${x.branchId===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}</select></label>
+ <label class="sx-f y5-h">Type *<select data-y5t="type" data-chg="y5tty">${Y5TT.map(t=>`<option value="${t[0]}" ${x.type===t[0]?"selected":""}>${t[1]}</option>`).join("")}</select></label><label class="sx-f y5-h">Costs per * ${TIP("The amount of weight or volume one rate is charged for, for example every 100 lbs.")}<span class="y5-unit">${num("costPer",x.costPer??100)}<em id="y5_tu">${w?"lb(s)":"cuft"}</em></span></label>
+ <label class="sx-f y5-h">Minimum Distance<small>(mi / km)</small>${num("minimumDistance",x.minimumDistance)}</label><label class="sx-f y5-h">Minimum Measurement<small>(weight / volume)</small>${num("minimumMeasurement",x.minimumMeasurement)}</label></div>
+ <div class="y5-fr2"><span>Use breakpoints:</span>${tog(x.useBreakpoints,'data-y5t="useBreakpoints" data-t="b" data-chg="y5tbp"')}</div>
+ <div id="y5_bp" ${x.useBreakpoints?"":'style="display:none"'}><table class="sx-t y5-t"><thead><tr><th>OVER (<span class="y5-bu">${w?"LBS":"CUFT"}</span>)</th><th>RATE ($)</th><th></th></tr></thead><tbody>${(x.breakpoints||[]).map(y5bpRow).join("")}</tbody></table><a class="sx-lnk" data-act="y5bpadd">+ Add Breakpoint</a></div>
+ <div class="y5-fr2"><span>Automatically apply ${TIP("Put this tariff group on new 1.0 opportunities in its branch on its own.")}:</span>${tog(x.autoApply,'data-y5t="autoApply" data-t="b"')}</div></div>`,
+ `<button class="btn link" data-act="sxclose">Cancel</button><button class="btn pri" data-act="y5tok" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)}
+
+/* Trip / Truck Fees (one form, Save Changes) */
+const Y5TF="/settings/trip-fees",Y5DT="/settings/drive-time",Y5TV="/settings/travel-time",Y5TK="/settings/truck-fees",Y5FS="/settings/fuel-surcharges";
+OWN["truck-trip-fees"]=async r=>{if(!ST.y5tf||!ST.y5tfd)ST.y5tf=y5d(r);const d=ST.y5tf;const dis=y5dis(),adm=isAdm();
+ const dt=d[Y5DT]||{},tv=d[Y5TV]||{},tf=d[Y5TF]||{},tk=d[Y5TK]||{},fs=d[Y5FS]||{};
+ const I=(p,v,o={})=>o.txt?`<input data-t="s" data-y5x="${p}" value="${esc(v??"")}" ${dis}>`:`<input type="number" min="0" step="any" data-t="n" data-y5x="${p}" value="${esc(v??"")}" ${o.x?`data-x="${o.x}"`:""} ${dis}>`;
+ const F=(l,p,v,o)=>`<label class="sx-f">${esc(l)}${I(p,v,o)}</label>`;
+ const R=(p,val,cur,l,o={})=>`<label class="y5-rd${o.off?" y5-off":""}"><input type="radio" name="y5${esc(p)}" data-y5x="${p}" data-t="s" data-re="1" value="${val}" ${cur===val?"checked":""} ${o.off?"disabled":dis}> ${o.off?`<s>${esc(l)}</s>`:esc(l)}${o.tip?" "+TIP(o.tip):""}</label>`;
+ const T=(p,on,t)=>tog(on,`data-y5x="${p}" data-t="${t||"b"}" data-re="1" ${dis}`);
+ const seg=(p,on,lab)=>`<label class="y5-seg ${on?"on":""}"><input type="checkbox" data-y5x="${p}" data-t="b" data-re="1" ${on?"checked":""} ${dis}>${lab?`<small>${lab}</small>`:""}</label>`;
+ const mil=(P,ms)=>{ms=ms||{};const m=ms.method||"DriveDistance";return `<div class="y5-mh2"><b>Mileage Calculation Method</b><span class="sp"></span>${R(P+".method","DriveDistance",m,"By Portion")}${R(P+".method","Radius",m,"By Radius")}</div>${m==="Radius"?`<p class="y5-ds">By radius uses the straight-line distance from your office.</p>`:`<div class="y5-line"><span class="y5-st">Office</span>${seg(P+".includeOfficeToOrigin",ms.includeOfficeToOrigin)}<span class="y5-st">Origin</span>${seg(P+".includeOriginToDestination",ms.includeOriginToDestination,"Extra Stops<br>Included")}<span class="y5-st">Destination</span>${seg(P+".includeDestinationToOffice",ms.includeDestinationToOffice)}<span class="y5-st">Office</span></div>`}`};
+ const perMile=(P,o,desc)=>{const pm=o.perMile||{};return `<p class="y5-ds">${desc}</p><div class="y5-g4">${F("Label Name",P+".label",o.label,{txt:1})}${F("Per Mile Rate ($)",P+".perMile.pricePerMile",pm.pricePerMile)}${F("Fee Minimum($)",P+".perMile.minimumFee",pm.minimumFee)}${F("Included Miles",P+".perMile.includedMiles",pm.includedMiles)}</div>${mil(P+".perMile.mileageSettings",pm.mileageSettings)}`};
+ const rtab=(P,list,unit,valLab,pre)=>`<table class="sx-t y5-t y5-rt"><thead><tr><th>RANGE</th><th style="text-align:right">${valLab}</th></tr></thead><tbody>${(list||[]).map((e,i)=>`<tr><td><span class="sx-inl y5-in">${I(`${P}.${i}.lowValue`,e.lowValue)}</span> - <span class="sx-inl y5-in">${I(`${P}.${i}.highValue`,e.highValue)}</span> miles</td><td style="text-align:right"><span class="sx-inl y5-in">${pre}${I(`${P}.${i}.value`,e.value)}</span>${unit} ${adm?`<a class="y5-del" data-act="y5rdel" data-p="${P}" data-i="${i}" title="Delete">🗑</a>`:""}</td></tr>`).join("")}<tr><td colspan="2">${adm?`<a class="sx-lnk" data-act="y5radd" data-p="${P}">+ Add Range</a>`:""}</td></tr></tbody></table>`;
+ const ch=tv.charged||"No",tvm=tv.method||"Table";
+ const travel=ch!=="Fee"?"":`<div class="y5-g4">${F("Label Name",Y5TV+".label",tv.label,{txt:1})}${F("Minimum Minutes",Y5TV+".minimumMinutes",tv.minimumMinutes)}</div><div class="y5-mh2"><b>Charge by</b><span class="sp"></span>${R(Y5TV+".method","Table",tvm,"By Rate Table")}${R(Y5TV+".method","Fixed",tvm,"Fixed Time")}</div>${tvm==="Fixed"?`<label class="sx-f" style="max-width:200px">Fixed Time (hours)${I(Y5TV+".fixedTimeHours",tv.fixedTimeHours)}</label>`:rtab(Y5TV+".timeTableEntries",tv.timeTableEntries," hrs","TIME (HOURS)","")}${mil(Y5TV+".mileageSettings",tv.mileageSettings)}`;
+ const tfm=tf.method||"Table";
+ const trip=tfm==="PerMile"?perMile(Y5TF,tf,"<b>By the mile</b> calculates the fee by multiplying the distance by the price per mile"):`<p class="y5-ds"><b>By rate table</b> sets the trip fee base on mileage changes</p><label class="sx-f" style="max-width:200px">Label Name${I(Y5TF+".label",tf.label,{txt:1})}</label>${rtab(Y5TF+".feeTableEntries",tf.feeTableEntries,"","COST ($)","$")}${mil(Y5TF+".perMile.mileageSettings",(tf.perMile||{}).mileageSettings)}`;
+ const tkm=tk.method||"PerMile";
+ const truck=tkm==="Flat"?`<p class="y5-ds"><b>Flat rate</b> charges one set amount per job</p><div class="y5-g4">${F("Label Name",Y5TK+".label",tk.label,{txt:1})}${F("Flat Fee ($)",Y5TK+".flatFee",tk.flatFee)}</div>`:tkm==="Hourly"?`<p class="y5-ds"><b>Hourly rate</b> charges for each hour of the job</p><div class="y5-g4">${F("Label Name",Y5TK+".label",tk.label,{txt:1})}${F("Hourly Rate ($)",Y5TK+".hourlyRate",tk.hourlyRate)}</div>`:perMile(Y5TK,tk,"<b>Price per mile</b> calculates the fee by multiplying the distance by the price per mile");
+ const fsm=fs.method||"PerMile";
+ const fuel=fsm==="Percentage"?`<p class="y5-ds"><b>Percentage</b> adds a percent of the job total</p><div class="y5-g4">${F("Label Name",Y5FS+".label",fs.label,{txt:1})}<label class="sx-f">Percentage (%)${I(Y5FS+".percent",Math.round((fs.percent||0)*10000)/100,{x:0.01})}</label></div>`:perMile(Y5FS,fs,"<b>By the mile</b> calculates the fee by multiplying the final mileage by the per mile rate");
+ return `<div class="y5-tfw">`+y5head("Trip / Truck Fees","Manage the trip fee charging method and rates",`<button class="btn pri" data-act="y5tfsave" ${ST.y5tfd?"":"disabled"}>Save Changes</button>`)+y5ban()+`
+ <div class="sx-card y5-card"><div class="y5-ch">${T(Y5DT+".method",dt.method==="DoubleDriveTime","dd")}<b class="y5-big">Do you use double drive time?</b></div><p class="y5-ds">When <b>double drive time</b> is enabled, it will double the system calculated distance &amp; time between the origin and destination. This impacts the "Drive Time" estimation, which is part of the overall estimation of the time it will take a job to complete.</p></div>
+ <div class="sx-card y5-card"><div class="y5-ch"><b class="y5-big">Do you charge travel time?</b><span class="sp"></span>${R(Y5TV+".charged","No",ch,"No")}${R(Y5TV+".charged","IncludedInEstimate",ch,"Included in Estimate",{off:1,tip:"Not offered for 1.0 opportunities."})}${R(Y5TV+".charged","Fee",ch,"Fee")}</div><p class="y5-ds"><b>Travel Time</b> is the time to the origin of the job, plus the time back from the destination.</p>${travel}</div>
+ <div class="sx-card y5-card"><div class="y5-ch">${T(Y5TF+".enabled",tf.enabled)}<b class="y5-big">Trip Fee</b><span class="sp"></span>${R(Y5TF+".method","PerMile",tfm,"By the Mile")}${R(Y5TF+".method","Table",tfm,"By Rate Table")}</div>${trip}</div>
+ <div class="sx-card y5-card"><div class="y5-ch">${T(Y5TK+".enabled",tk.enabled)}<b class="y5-big">Truck Fee</b><span class="sp"></span>${R(Y5TK+".method","Flat",tkm,"Flat Rate")}${R(Y5TK+".method","Hourly",tkm,"Hourly Rate")}${R(Y5TK+".method","PerMile",tkm,"By the Mile")}</div>${truck}</div>
+ <div class="sx-card y5-card"><div class="y5-ch">${T(Y5FS+".enabled",fs.enabled)}<b class="y5-big">Fuel Surcharge</b><span class="sp"></span>${R(Y5FS+".method","PerMile",fsm,"By the Mile")}${R(Y5FS+".method","Percentage",fsm,"Percentage")}</div>${fuel}</div></div>`};
+document.addEventListener("change",e=>{const el=e.target;if(!el||!el.dataset||el.dataset.y5x==null||!ST.y5tf||ST.sxr!=="truck-trip-fees")return;if(!isAdm())return;const t=el.dataset.t;
+ let v=t==="b"?el.checked:t==="dd"?(el.checked?"DoubleDriveTime":"Standard"):t==="n"?(el.value===""?null:Number(el.value)):el.value;
+ if(typeof v==="number"){if(isNaN(v)||v<0){toast("Use 0 or more.",true);el.value="";return}if(el.dataset.x)v=Math.round(v*Number(el.dataset.x)*1e6)/1e6}
+ setPath(ST.y5tf,el.dataset.y5x,v);ST.y5tfd=true;if(el.dataset.re)route();else{const b=document.querySelector('[data-act="y5tfsave"]');if(b)b.disabled=false}},true);
+{const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y5tfd&&!confirm("Leave without saving your changes?"))return;ST.y5tf=null;ST.y5tfd=false;return g(el)}}
+
+/* Additional Services */
+OWN["additional-services"]=async r=>{const {L}=y5L("svc");const q=(ST.y5sq||"").toLowerCase();const adm=isAdm();
+ const fac=f=>{f=f||{};return `<span class="y5-dot ${f.enabled?"on":""}"></span> ${f.enabled?esc(f.label||"")+" "+y5m(f.value):esc(String(f.value??0))} ${f.canBeEdited?"Editable":"Non-editable"}`};
+ const ck=b=>b?'<span class="sx-ck">✓</span>':"";
+ const rows=L.map((x,i)=>[x,i]).filter(([x])=>!x.crmDeleted&&(!q||(x.name+" "+(x.description||"")).toLowerCase().includes(q))).sort((a,b)=>(a[0].sortOrder||0)-(b[0].sortOrder||0));
+ return y5head("Additional Services","Manage additional services that can be added to an estimate")+y5ban()+`<div class="sx-card y5-card"><div class="y5-ch"><span class="sp"></span><input class="y5-q" placeholder="Search..." value="${esc(ST.y5sq||"")}" data-chg="y5sq">${adm?`<a class="sx-lnk" data-act="y5sed" data-i="-1">⊕ Add New Service</a>`:""}</div>
+ <table class="sx-t y5-t" style="max-width:800px"><thead><tr><th>NAME</th><th>DESCRIPTION</th><th>EDITABLE</th><th>PAY SALES COMMISSION</th><th>PAY CREW COMMISSION</th><th>FACTOR 1</th><th>FACTOR 2</th><th style="width:30px"></th></tr></thead><tbody>
+ ${rows.map(([x,i])=>`<tr ${adm?`draggable="true" class="y5-dr" data-g="svc" data-i="${i}"`:""}><td><span class="sx-g">☰</span> ${esc(String(x.name||"").trim())}</td><td>${esc(String(x.description||"").trim()||"--")}</td><td>${ck(x.canBeEdited)}</td><td>${ck(x.includedInSalesCommissions)}</td><td>${ck(x.includedInCrewCommissions)}</td><td style="white-space:nowrap">${fac(x.factorOne)}</td><td style="white-space:nowrap">${fac(x.factorTwo)}</td><td>${adm?`<button class="sx-kb" data-act="y5kb" data-g="svc" data-i="${i}">⋮</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8" class="mut" style="text-align:center">No services found.</td></tr>`}</tbody></table></div>`+y5crm("crm-services","CRM Additional Services")};
+function y5spanel(i){const {L}=y5L("svc");const x=i>=0?L[i]:{canBeEdited:false,includedInSalesCommissions:true,includedInCrewCommissions:true,factorOne:{label:"Cost",value:0,enabled:true,canBeEdited:false},factorTwo:{label:"",value:0,enabled:false,canBeEdited:false}};if(!x)return;const f1=x.factorOne||{},f2=x.factorTwo||{};
+ const cb=(k,l,v)=>`<label class="y5-cb"><input type="checkbox" data-y5s="${k}" data-t="b" ${v?"checked":""}> ${esc(l)}</label>`;
+ const fac=(p,f)=>`<div class="y5-g"><label class="sx-f y5-h">Label<input data-y5s="${p}.label" value="${esc(f.label||"")}"></label><label class="sx-f y5-h">Default Value<span class="y5-unit y5-ul"><em>$</em><input type="number" min="0" step="any" data-y5s="${p}.value" data-t="n" value="${esc(f.value??0)}"></span></label></div>${cb(p+".canBeEdited","Allow user to edit value",f.canBeEdited)}`;
+ sidePanel("Additional Services Settings",`<div class="y5-p"><label class="sx-f">Name *<input data-y5s="name" placeholder="Name" value="${esc(String(x.name||"").trim())}"></label><label class="sx-f">Description<input data-y5s="description" placeholder="Description" value="${esc(String(x.description||"").trim())}"></label>
+ ${cb("canBeEdited","Allow user to edit name and description",x.canBeEdited)}${cb("includedInSalesCommissions","Pay commissions on service to sales people",x.includedInSalesCommissions)}${cb("includedInCrewCommissions","Pay commissions on service to crew",x.includedInCrewCommissions)}
+ <div class="y5-sh"><b>Factor 1</b></div>${fac("factorOne",f1)}<div class="y5-sh"><label class="y5-tl">${tog(f2.enabled,'data-y5s="factorTwo.enabled" data-t="b" data-chg="y5f2"')} <b>Factor 2</b></label></div><div id="y5_f2" ${f2.enabled?"":'style="display:none"'}>${fac("factorTwo",f2)}</div></div>`,
+ `<button class="btn link" data-act="sxclose">Cancel</button><button class="btn pri" data-act="y5sok" data-i="${i}">${i>=0?"Update Service":"Add Service"}</button>`)}
+
+/* Valuation (1.0) */
+OWN["valuation"]=async r=>{const {L}=y5L("val");const adm=isAdm();const rows=L.map((x,i)=>[x,i]).filter(([x])=>!x.crmDeleted);
+ return y5head("Valuation Pricing","","","Valuation options offered on 1.0 opportunities, with the wording printed on their contracts.")+`<div class="sx-card y5-card">${y5ban()}<div class="y5-ch y5-bl"><b class="y5-big">Options</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="y5ved" data-i="-1">⊕ Add Row</a>`:""}</div>
+ <table class="sx-t y5-t" style="max-width:440px"><thead><tr><th>NAME</th><th>DEDUCTIBLE</th><th>MIN. COST</th><th>VALUE PER LB</th><th>VALUE PER LB LABEL</th><th>COST PER $100</th><th>MAX. VALUE</th><th style="width:30px"></th></tr></thead><tbody>
+ ${rows.map(([x,i])=>`<tr><td>${adm?`<a class="sx-name y5-u" data-act="y5ved" data-i="${i}">${esc(x.name||"")}</a>`:esc(x.name||"")}</td><td>${y5m(x.deductible)}</td><td>${y5m(x.minCost)}</td><td>${y5m(x.valuePerUnit)}</td><td>${esc(x.valuePerUnitLabel||"")}</td><td>${x.costPerHundred?y5m(x.costPerHundred):"--"}</td><td>${y5m(x.maxValue)}</td><td>${adm?`<button class="sx-kb" data-act="y5kb" data-g="val" data-i="${i}">⋮</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8">No valuation options yet.</td></tr>`}</tbody></table></div>`+y5crm("crm-valuation","CRM Valuation Options")};
+function y5vpanel(i){const {L}=y5L("val");const x=i>=0?L[i]:{name:"",deductible:0,minCost:0,valuePerUnit:0,valuePerUnitLabel:"",costPerHundred:0,maxValue:0,contractDescription:""};if(!x)return;
+ const f=(k,l,num)=>`<label class="sx-f">${esc(l)} *<input data-y5v="${k}" ${num?'type="number" min="0" step="any" data-t="n"':""} value="${esc(x[k]??"")}"></label>`;
+ sidePanel("Valuation Settings",`<div class="y5-p">${f("name","Name")}${f("deductible","Deductible ($)",1)}${f("minCost","Min. Cost ($)",1)}${f("valuePerUnit","Value per lb ($)",1)}${f("valuePerUnitLabel","Value per lb Label")}${f("costPerHundred","Cost per $100",1)}${f("maxValue","Max. Declared Value ($)",1)}
+ <div class="y5-rte"><div class="y5-rtb"><b>Contract Description</b><span class="sp"></span><button type="button" data-act="y5fmt" data-c="bold" title="Bold"><b>B</b></button><button type="button" data-act="y5fmt" data-c="italic" title="Italic"><i>I</i></button><button type="button" data-act="y5fmt" data-c="underline" title="Underline"><u>U</u></button><button type="button" data-act="y5fmt" data-c="insertUnorderedList" title="List">≡</button></div><div class="y5-rtx" contenteditable="true" id="y5_cd">${y5clean(x.contractDescription)}</div></div></div>`,
+ `<button class="btn link" data-act="sxclose">Cancel</button><button class="btn pri" data-act="y5vok" data-i="${i}">${i>=0?"Update":"Create"}</button>`)}
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest(".y5-rtb button"))e.preventDefault()},true);
+
+const y5dup=(L,x,name)=>L.some(z=>z!==x&&!z.crmDeleted&&String(z.name||"").trim().toLowerCase()===String(name||"").trim().toLowerCase());
+Object.assign(CHG,{
+ y5n:async el=>{if(!s5gate()){route();return}const r=el.dataset.r;const d=y5d(r);let v=el.dataset.t==="s"?el.value:(el.value===""?null:Number(el.value));
+  if(typeof v==="number"||v===null){if(v===null||isNaN(v)||v<0){toast("Use 0 or more.",true);route();return}if(el.dataset.x&&Number(el.dataset.x))v=Math.round(v*Number(el.dataset.x)*1e6)/1e6}
+  setPath(d,el.dataset.k,v);try{await (el.dataset.re?store:s6quiet)(r,d)}catch(e){fail(e)}},
+ y5hm:async el=>{if(!s5gate()){route();return}const r=el.dataset.r;const d=y5d(r);const x=getPath(d,el.dataset.k)||{value:0,method:"Percent"};const m=el.value;if(m===x.method)return;
+  x.value=m==="Percent"?Math.round((x.value||0)/100*1e6)/1e6:Math.round((x.value||0)*10000)/100;x.method=m;setPath(d,el.dataset.k,x);try{await store(r,d)}catch(e){fail(e)}},
+ y5mf:el=>{ST.y5mf=el.value;route()},y5mq:el=>{ST.y5mq=el.value.trim();route()},y5sq:el=>{ST.y5sq=el.value.trim();route()},
+ y5tty:el=>{const w=!/Volume/.test(el.value);const u=document.getElementById("y5_tu");if(u)u.textContent=w?"lb(s)":"cuft";document.querySelectorAll(".y5-bu").forEach(b=>b.textContent=w?"LBS":"CUFT")},
+ y5tbp:el=>{const b=document.getElementById("y5_bp");if(b)b.style.display=el.checked?"":"none"},
+ y5f2:el=>{const b=document.getElementById("y5_f2");if(b)b.style.display=el.checked?"":"none"}});
+Object.assign(ACT,{
+ y5copy:async el=>{if(!s5gate())return;const r="crew-base-rates",P="/settings/crew-base-rates";const d=y5d(r);const v=d[P]||(d[P]={});const day=el.dataset.d;const D=day[0].toUpperCase()+day.slice(1);
+  if(!confirm(`Copy the ${D} rates to every other day?`))return;Y5CREW.forEach(([k])=>{v[k]=v[k]||{};const val=v[k][day]??0;Y5DAYS.forEach(x=>v[k][x]=val)});try{await store(r,d)}catch(e){fail(e)}},
+ y5ecsave:async()=>{if(!s5gate())return;const r="estimate-common-legacy",P="/settings/common-estimate";const d=y5d(r);const v=Object.assign({},d[P]||{});const n=y5read(".y5-ec","y5e");
+  for(const k of ["defaultNotToExceedAmount","minimumPriceToBook","minimumWeekdayJobHours","minimumWeekendJobHours"])if(n[k]!=null&&(isNaN(n[k])||n[k]<0))return toast("Use 0 or more.",true);
+  if(n.minimumWeekdayJobHours==null||n.minimumWeekendJobHours==null)return toast("Minimum job hours are required.",true);
+  Object.assign(v,n);d[P]=v;try{await store(r,d)}catch(e){fail(e)}},
+ y5kb:el=>{const g=el.dataset.g;const a=(act,l,st)=>`<button data-act="${act}" data-g="${g}" data-i="${esc(el.dataset.i||"")}" data-id="${esc(el.dataset.id||"")}"${st?` style="${st}"`:""}>${l}</button>`;
+  const ed={mat:"y5med",svc:"y5sed",val:"y5ved",tg:"y5ted"}[g];let extra="";if(g==="tg"){const x=y5L("tg").L.find(z=>z.id===el.dataset.id);if(x&&!x.isPrimary)extra=a("y5tprim","✓ Make Primary")}
+  kbMenu(el,a(ed,"✎ Edit")+extra+a("y5del","🗑 Delete","color:var(--bad)"))},
+ y5del:async el=>{if(!s5gate())return;const g=el.dataset.g;const {d,L}=y5L(g);const x=g==="tg"?L.find(z=>z.id===el.dataset.id):L[+el.dataset.i];if(!x)return;
+  if(!confirm(`Delete "${String(x.name||Y5G[g][2]).trim()}"? This only hides it in the CRM.`))return;x.crmDeleted=true;
+  if(g==="tg"&&x.isPrimary){x.isPrimary=false;const nx=L.find(z=>!z.crmDeleted&&z.branchId===x.branchId);if(nx)nx.isPrimary=true}
+  try{await store(Y5G[g][0],d)}catch(e){fail(e)}},
+ y5med:el=>{if(!s5gate())return;y5mpanel(+el.dataset.i)},
+ y5mok:async el=>{if(!s5gate())return;const {d,L}=y5L("mat");const i=+el.dataset.i;const x=i>=0?L[i]:{id:s5id(),cost:null,sortOrder:Math.max(0,...L.map(z=>z.sortOrder||0))+1};if(!x)return;const v=y5read(".y5-p","y5m");
+  v.name=String(v.name||"").trim();if(!v.name)return toast("Name is required.",true);if(v.unitCost==null)return toast("Unit Cost is required.",true);
+  for(const k of ["unitCost","packCost","unpackCost","packingLaborTime","unpackingLaborTime"])if(v[k]!=null&&(isNaN(v[k])||v[k]<0))return toast("Use 0 or more.",true);
+  if(y5dup(L,x,v.name))return toast("That name is already in the list.",true);Object.assign(x,v);if(i<0)L.push(x);
+  try{document.getElementById("sx_panel")?.remove();await store("materials",d);if(el.dataset.more)y5mpanel(-1)}catch(e){fail(e)}},
+ y5ted:el=>{if(!s5gate())return;y5tpanel(el.dataset.id||"")},
+ y5bpadd:()=>{const tb=document.querySelector("#y5_bp tbody");if(tb)tb.insertAdjacentHTML("beforeend",y5bpRow({},0))},
+ y5bpdel:el=>el.closest("tr")?.remove(),
+ y5tok:async el=>{if(!s5gate())return;const {d,L}=y5L("tg");const id=el.dataset.id;const x=id?L.find(z=>z.id===id):{id:s5id()};if(!x)return;const v=y5read(".y5-tg","y5t");
+  if(!v.branchId)return toast("Branch is required.",true);if(!(v.costPer>0))return toast("Costs per must be more than 0.",true);
+  for(const k of ["minimumDistance","minimumMeasurement"])if(v[k]!=null&&(isNaN(v[k])||v[k]<0))return toast("Use 0 or more.",true);
+  v.name=String(v.name||"").trim();v.breakpoints=[...document.querySelectorAll("#y5_bp tbody tr")].map(tr=>({from:Number(tr.querySelector(".y5-bpf").value||0),rate:Number(tr.querySelector(".y5-bpr").value||0)})).sort((a,b)=>a.from-b.from);
+  if(v.useBreakpoints&&!v.breakpoints.length)return toast("Add at least one breakpoint, or turn breakpoints off.",true);
+  if(v.breakpoints.some(b=>b.from<0||b.rate<0||isNaN(b.from)||isNaN(b.rate)))return toast("Use 0 or more.",true);
+  const moved=id&&x.branchId!==v.branchId;Object.assign(x,v);
+  if(!id||moved){x.isPrimary=!L.some(z=>z!==x&&!z.crmDeleted&&z.branchId===x.branchId&&z.isPrimary)}if(!id)L.push(x);
+  try{document.getElementById("sx_panel")?.remove();await store("tariff-groups",d)}catch(e){fail(e)}},
+ y5tprim:async el=>{if(!s5gate())return;const {d,L}=y5L("tg");const x=L.find(z=>z.id===el.dataset.id);if(!x)return;L.forEach(z=>{if(z.branchId===x.branchId)z.isPrimary=z===x});try{await store("tariff-groups",d)}catch(e){fail(e)}},
+ y5radd:el=>{if(!s5gate()||!ST.y5tf)return;const p=el.dataset.p;let L=getPath(ST.y5tf,p);if(!Array.isArray(L)){L=[];setPath(ST.y5tf,p,L)}const last=L[L.length-1];const lo=last?Number(last.highValue||0)+1:0;L.push({lowValue:lo,highValue:lo+20,value:0});ST.y5tfd=true;route()},
+ y5rdel:el=>{if(!s5gate()||!ST.y5tf)return;const L=getPath(ST.y5tf,el.dataset.p);if(!Array.isArray(L))return;L.splice(+el.dataset.i,1);ST.y5tfd=true;route()},
+ y5tfsave:async()=>{if(!s5gate()||!ST.y5tf)return;const d=ST.y5tf;
+  for(const p of [Y5TF+".feeTableEntries",Y5TV+".timeTableEntries"]){const L=getPath(d,p)||[];if(L.some(e=>e.lowValue==null||e.highValue==null||e.value==null))return toast("Fill in every range and amount.",true);if(L.some(e=>Number(e.lowValue)>Number(e.highValue)))return toast("Each range has to start below where it ends.",true);
+   const s=[...L].sort((a,b)=>a.lowValue-b.lowValue);for(let i=1;i<s.length;i++)if(Number(s[i].lowValue)<=Number(s[i-1].highValue))return toast("Two mileage ranges overlap.",true)}
+  ST.y5tf=null;ST.y5tfd=false;try{await store("truck-trip-fees",d)}catch(e){ST.y5tf=d;ST.y5tfd=true;fail(e)}},
+ y5sed:el=>{if(!s5gate())return;y5spanel(+el.dataset.i)},
+ y5sok:async el=>{if(!s5gate())return;const {d,L}=y5L("svc");const i=+el.dataset.i;const x=i>=0?L[i]:{id:s5id(),sortOrder:Math.max(-1,...L.map(z=>z.sortOrder??0))+1};if(!x)return;
+  const v=y5read(".y5-p","y5s",JSON.parse(JSON.stringify({factorOne:x.factorOne||{},factorTwo:x.factorTwo||{}})));v.name=String(v.name||"").trim();if(!v.name)return toast("Name is required.",true);
+  if(y5dup(L,x,v.name))return toast("That name is already in the list.",true);
+  for(const f of [v.factorOne,v.factorTwo])if(f.value!=null&&(isNaN(f.value)||f.value<0))return toast("Use 0 or more.",true);
+  v.factorOne.enabled=true;if(v.factorOne.value==null)v.factorOne.value=0;if(v.factorTwo.value==null)v.factorTwo.value=0;Object.assign(x,v);if(i<0)L.push(x);
+  try{document.getElementById("sx_panel")?.remove();await store("additional-services",d)}catch(e){fail(e)}},
+ y5ved:el=>{if(!s5gate())return;y5vpanel(+el.dataset.i)},
+ y5fmt:el=>{document.getElementById("y5_cd")?.focus();try{document.execCommand(el.dataset.c,false,null)}catch(_){}},
+ y5vok:async el=>{if(!s5gate())return;const {d,L}=y5L("val");const i=+el.dataset.i;const x=i>=0?L[i]:(()=>{const id=s5id();return {id,key:id.replace(/-/g,"")}})();if(!x)return;const v=y5read(".y5-p","y5v");
+  v.name=String(v.name||"").trim();v.valuePerUnitLabel=String(v.valuePerUnitLabel||"").trim();if(!v.name)return toast("Name is required.",true);if(!v.valuePerUnitLabel)return toast("Value per lb Label is required.",true);
+  for(const k of ["deductible","minCost","valuePerUnit","costPerHundred","maxValue"])if(v[k]==null||isNaN(v[k])||v[k]<0)return toast("Fill in every amount with 0 or more.",true);
+  if(y5dup(L,x,v.name))return toast("That name is already in the list.",true);v.contractDescription=y5clean((document.getElementById("y5_cd")||{}).innerHTML||"");Object.assign(x,v);if(i<0)L.push(x);
+  try{document.getElementById("sx_panel")?.remove();await store("valuation",d)}catch(e){fail(e)}}});
+document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.y5-dr");if(!tr)return;e.dataTransfer.setData("text/y5",tr.dataset.g+":"+tr.dataset.i);e.dataTransfer.effectAllowed="move"},true);
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("tr.y5-dr"))e.preventDefault()},true);
+document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.closest("tr.y5-dr");if(!tr)return;const s=e.dataTransfer.getData("text/y5");if(!s)return;const [g,fi]=s.split(":");if(g!==tr.dataset.g||fi===tr.dataset.i)return;e.preventDefault();if(!s5gate())return;
+ const {d,L}=y5L(g);const ord=L.map((x,i)=>i).filter(i=>!L[i].crmDeleted).sort((a,b)=>(L[a].sortOrder||0)-(L[b].sortOrder||0));const a=ord.indexOf(+fi),b=ord.indexOf(+tr.dataset.i);if(a<0||b<0)return;const [m]=ord.splice(a,1);ord.splice(b,0,m);
+ ord.forEach((ix,p)=>L[ix].sortOrder=g==="svc"?p:p+1);try{await store(Y5G[g][0],d)}catch(err){fail(err)}},true);
+window.crmLegacySettings=()=>{const o={};Y5R.forEach(r=>o[r]=y5d(r));return o};
+
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -2478,5 +2705,20 @@ const css=document.createElement("style");css.textContent=`
 .y4-foot{display:flex;justify-content:flex-end;gap:8px;margin:4px 0 20px}
 .y4-tk{display:grid;grid-template-columns:1.4fr 1fr 120px 28px;gap:8px;align-items:end;border-top:1px solid var(--line);padding:10px 0}.y4-tk .y4-w{grid-column:1/4}
 @media (max-width:900px){.y4-two,.y4-g3,.y4-cr,.y4-tk{grid-template-columns:1fr}}
+.y5-ban{background:#fdebd3;border:1px solid #f5c98f;color:#7a4a10;border-radius:4px;padding:9px 12px;font-size:12.5px;margin:0 0 12px}.y5-ban a{color:#1a5fb4;cursor:pointer;text-decoration:underline}
+.y5-card{padding:14px 16px;margin-bottom:14px;overflow-x:auto}.y5-ct{font-weight:600;font-size:14px;margin-bottom:8px}.y5-ch{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.y5-ch .y5-ct{margin:0}.y5-big{font-size:14px;font-weight:600}
+.y5-t{width:100%;font-size:12.5px}.y5-t th{font-size:10.5px;letter-spacing:.04em;color:var(--mut);text-align:left;white-space:nowrap}.y5-t td{vertical-align:middle}.y5-in{width:auto;display:inline-flex;align-items:center;gap:2px}.y5-in input{width:64px;border:0;background:transparent;font:inherit;color:inherit;outline:0}
+.y5-cp td{border-top:0}.y5-two{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;align-items:start}.y5-sel,.y5-lsel{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}.y5-lsel{border:0;color:#1a5fb4;background:transparent;cursor:pointer;font-weight:600}
+.y5-q{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;min-width:200px;background:var(--panel);color:var(--text)}
+.y5-fr{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}.y5-fr input,.y5-fr select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;max-width:180px;background:var(--panel);color:var(--text)}.y5-mh{display:flex;gap:14px}.y5-mh label{display:flex;flex-direction:column;font-size:11px;color:var(--mut)}.y5-mh input{max-width:110px}
+.y5-p{display:flex;flex-direction:column;gap:8px}.y5-sh{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.y5-g{display:flex;gap:10px;flex-wrap:wrap}.y5-h{flex:1 1 45%;min-width:150px}.y5-tl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}.y5-cb{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.y5-unit{display:flex;align-items:center;gap:6px}.y5-unit input{flex:1}.y5-unit em{font-style:normal;color:var(--mut);font-size:12px}.y5-ul em{order:-1}
+.y5-mod{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:91;background:var(--panel);color:var(--text);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.25);width:min(620px,94vw);max-height:90vh;overflow:auto;padding:18px 20px}.y5-mod h3{margin:0 0 12px;font-size:16px}.y5-mf{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.y5-tg small{color:var(--mut);font-weight:400;margin-left:4px}.y5-fr2{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12.5px}#y5_bp input{width:100px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}
+.y5-ds{font-size:12.5px;color:var(--mut);margin:4px 0 10px}.y5-ds b{color:var(--text)}.y5-rd{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-left:10px;cursor:pointer}.y5-off{opacity:.55;cursor:default}
+.y5-g4{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px;margin-bottom:10px}.y5-g4 input,.y5-tfw .sx-f input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;width:100%;box-sizing:border-box;background:var(--panel);color:var(--text)}
+.y5-mh2{display:flex;align-items:center;gap:6px;margin:10px 0 6px;font-size:12.5px;flex-wrap:wrap}.y5-line{display:flex;align-items:center;gap:6px;padding:8px 4px;font-size:12px;overflow-x:auto}.y5-st{font-weight:600;white-space:nowrap}.y5-seg{flex:1;min-width:70px;display:flex;flex-direction:column;align-items:center;gap:2px;border-top:2px solid var(--line);padding-top:4px;cursor:pointer}.y5-seg.on{border-top-color:#2a7de1}.y5-seg small{color:var(--mut);font-size:10.5px;text-align:center}
+.y5-rt{max-width:520px}.y5-del{cursor:pointer;margin-left:6px;opacity:.7}.y5-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;vertical-align:middle}.y5-dot.on{background:#2fb344}.y5-u{text-decoration:underline}.y5-bl{border-top:1px solid var(--line);padding-top:10px}
+.y5-rte{border:1px solid var(--line);border-radius:4px;margin-top:6px}.y5-rtb{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12.5px}.y5-rtb button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:3px;width:26px;height:24px;cursor:pointer}.y5-rtx{min-height:140px;padding:8px 10px;font-size:12.5px;outline:0}.y5-crm{margin-top:4px}
+@media (max-width:900px){.y5-two{grid-template-columns:1fr}.y5-g4{grid-template-columns:1fr 1fr}.y5-fr{grid-template-columns:1fr}}
 @media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx7-grid,.sx7-ew{grid-template-columns:1fr}.sx7-wl{position:static}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
