@@ -662,12 +662,21 @@ async function authFetch(grant,body){
   const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");
   SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email}; saveSess();
 }
-async function restCall(fn,body,auth){
-  if(auth&&SESS&&SESS.expires_at-Date.now()<60000){ try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){ signOut(); throw new Error("Please sign in again.") } }
+/* Several CRM tabs share one sign-in (localStorage crm_sess). A refresh token may be used only once: Supabase revokes the
+   whole sign-in when an old one is used again, and that signed everyone out. So each tab takes the newest sign-in another
+   tab saved, and refreshes inside a lock shared by all tabs. */
+function storedSess(){try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(_){return null}}
+function adoptStored(){const s=storedSess();if(s&&s.access_token&&(!SESS||s.refresh_token!==SESS.refresh_token)&&s.expires_at-Date.now()>60000){SESS=s;return true}return false}
+async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.now()>=60000||adoptStored())return;
+    try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){if(adoptStored())return;signOut();throw new Error("Please sign in again.")}};
+  return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
+window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
+async function restCall(fn,body,auth,again){
+  if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
   const h={apikey:CFG.key,"Content-Type":"application/json"}; if(auth&&SESS) h.Authorization="Bearer "+SESS.access_token;
   const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
   const j=await r.json().catch(()=>null);
-  if(r.status===401&&auth){signOut();throw new Error("Please sign in again.")}
+  if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
   if(!r.ok) throw new Error((j&&(j.message||j.error))||("Request failed ("+r.status+")"));
   return j;
 }
@@ -1663,13 +1672,14 @@ async function seedSettings(){
 }
 async function enter(){
   try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
-    if(MODE==="rest"){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
+    const busy=/timeout|fetch|network|statement|50[0-9]|busy/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
+    if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   shell();route();seedSettings();
 }
 (async function start(){
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
-  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&!/[?&]cp=1/.test(location.search))return portalPage(tok); /* old page until the phone layout is checked live */
+  if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&/[?&]old=1/.test(location.search))return portalPage(tok); /* ?old=1 opens the previous page */
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok)){ /* customer estimate page, drawn by portal.js (phone layout); data is fetched right away */
     window.__estPortal=tok;window.__estGet=restCall("crm_portal",{token:tok,action:"get",p:{}},false);window.__estType=restCall("crm_portal_type",{token:tok},false).catch(()=>({}));
     if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
@@ -1689,11 +1699,11 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=2" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=5" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=15"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=14"></script>
+<script src="smset.js?v=15"></script>
 <script src="calendars.js?v=2"></script>
 <script src="service.js?v=8"></script>
 <script src="documents.js?v=1"></script>
@@ -1719,7 +1729,7 @@ async function enter(){
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="jobtabs.js?v=1"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=1"></script>
+<script src="leads.js?v=2"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tpltest.js?v=1"></script>

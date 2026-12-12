@@ -10,7 +10,19 @@
 if(typeof VIEWS==="undefined"||typeof ACT==="undefined"){console.warn("leads.js: main CRM script not found");return}
 
 /* ---------- helpers ---------- */
-async function lrpc(action,p){setBusy(1);try{return await restCall("crm_leads",{action,p:p||{}},true)}finally{setBusy(-1)}}
+// Retries a busy database twice, then remembers each answer for this browser tab so a screen opens at once
+// from the last answer and updates when the new one arrives.
+const SLOW=/timeout|canceling statement|Failed to fetch|NetworkError|\(50[234]\)/i;
+async function lrpc(action,p){setBusy(1);try{for(let a=0;;a++){try{return await restCall("crm_leads",{action,p:p||{}},true)}
+  catch(e){if(a<2&&SLOW.test(String(e&&e.message)))await new Promise(z=>setTimeout(z,700*(a+1)));else throw e}}}finally{setBusy(-1)}}
+const LC=new Map(),lcKey=(a,p)=>a+"|"+JSON.stringify(p||{});
+try{JSON.parse(sessionStorage.getItem("ll_cache")||"[]").forEach(([k,v])=>LC.set(k,v))}catch(_){}
+function lcSave(){try{sessionStorage.setItem("ll_cache",JSON.stringify([...LC].slice(-40)))}catch(_){}}
+function lcClear(){LC.clear();try{sessionStorage.removeItem("ll_cache")}catch(_){}}
+async function cached(action,p,onFresh){const k=lcKey(action,p),hit=LC.get(k);
+  const fresh=lrpc(action,p).then(d=>{LC.delete(k);LC.set(k,d);lcSave();return d});
+  if(hit){fresh.then(d=>{if(JSON.stringify(d)!==JSON.stringify(hit))onFresh(d)}).catch(e=>console.warn("leads.js: refresh failed",e));return hit}
+  return fresh}
 async function srpc(action,p){setBusy(1);try{return await restCall("crm_sales",{action,p:p||{}},true)}finally{setBusy(-1)}}
 const E=s=>esc(s==null?"":String(s));
 const STL={NewLead:"New Lead",LeadInProgress:"Lead In Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
@@ -98,7 +110,7 @@ const LS={new:{view:"all",src:"",q:"",sort:"age",dir:"desc",page:1},
           my:{view:"active",user:null,opp:"",lead:"",src:"",br:"",q:"",sort:"service_date",dir:"asc",page:1},
           sel:new Set(),refs:null,rows:[],total:0};
 const CS={view:"opportunities",status:"",user:"",q:"",sort:"",dir:"asc",page:1,sel:new Set(),rows:[],total:0};
-async function refs(){if(!LS.refs){LS.refs=await lrpc("refs");if(!Array.isArray(LS.refs.users))LS.refs.users=[]}return LS.refs}
+async function refs(){if(!LS.refs){LS.refs=await cached("refs",{},d=>{LS.refs=d;if(!Array.isArray(d.users))d.users=[]});if(!Array.isArray(LS.refs.users))LS.refs.users=[]}return LS.refs}
 
 /* ---------- dropdown menus (link style, like Smart Moving) ---------- */
 let MENU=null;
@@ -133,10 +145,10 @@ VIEWS.sales=async()=>{
   if(tab==="my"&&s.user===null)s.user=(R.users||[]).includes(R.me)?R.me:"";
   const p=tab==="my"?{view:s.view,user:s.user,opp_status:s.opp,lead_status:s.lead,source:s.src,branch:s.br,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50}
                     :{view:s.view==="hot"?"hot":"new",source:s.src,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50};
-  const d=await lrpc("list",p);
-  LS.rows=d.rows||[];LS.total=d.total||0;LS.tab=tab;
-  const ids=new Set(LS.rows.map(r=>r.id));[...LS.sel].forEach(x=>{if(!ids.has(x))LS.sel.delete(x)});
-  drawLeads();
+  const key=lcKey("list",p);LS.cur=key;
+  const use=d=>{LS.rows=d.rows||[];LS.total=d.total||0;LS.tab=tab;
+    const ids=new Set(LS.rows.map(r=>r.id));[...LS.sel].forEach(x=>{if(!ids.has(x))LS.sel.delete(x)});drawLeads()};
+  use(await cached("list",p,d=>{if(LS.cur===key&&/^#?sales/.test(location.hash||""))use(d)}));
 };
 function drawLeads(){
   const tab=LS.tab,s=LS[tab],R=LS.refs||{};
@@ -163,7 +175,7 @@ function drawLeads(){
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
   $("#view").innerHTML=head+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-h"><h2>${tab==="my"?"My Leads":"New Leads"}</h2><span class="ll-tot">${LS.total.toLocaleString()} TOTAL</span></div>
     <div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}
-    ${R.synced?`<div class="ll-sync">Branch, profit, messages and last contact from the Smart Moving copy of ${new Date(R.synced).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Status, salesperson, lead status and source are live CRM values.</div>`:""}</div></div>`;
+    ${R.synced?`<div class="ll-sync">Branch, profit, messages and last contact from the Smart Moving copy of ${new Date(R.synced).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Changes made in the CRM show here within a few minutes.</div>`:""}</div></div>`;
 }
 function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"";let a=Math.max(1,cur-4),b=Math.min(n,a+9);a=Math.max(1,b-9);
   let h=`<div class="ll-pg"><button data-act="${act}" data-p="${cur-1}" ${cur<=1?"disabled":""}>« Previous</button>`;
@@ -200,7 +212,8 @@ function bulkDlg(k){const n=LS.sel.size,R=LS.refs||{},w=n===1?"1 lead":n+" leads
 }
 async function bulkGo(k){const v=($("#ll_to")||{}).value;if(!v)return toast(k==="assign"?"Pick a salesperson first":"Pick a status first",true);
   const ids=[...LS.sel];try{const r=await srpc("bulk",k==="assign"?{ids,sales_rep:v}:{ids,status:v});closeModal();LS.sel.clear();
-    toast(k==="assign"?`Reassigned ${r.changed} to ${v}`:`${r.changed} marked ${v==="lost"?"Lost":"Bad Lead"}`);route()}catch(e){fail(e)}}
+    toast(k==="assign"?`Reassigned ${r.changed} to ${v}`:`${r.changed} marked ${v==="lost"?"Lost":"Bad Lead"}`);
+    lcClear();try{await lrpc("refresh")}catch(_){}route()}catch(e){fail(e)}}
 
 /* ---------- Customers: Customer Profiles ---------- */
 const C_VIEWS=[["opportunities","Opportunities"],["storage","Active Storage"],["all","All Customer Profiles"]];
@@ -209,8 +222,9 @@ const origCust=VIEWS.customers;
 VIEWS.customers=async()=>{
   if(MODE!=="rest")return origCust();
   await reboot();const R=await refs();const s=CS;
-  const d=await lrpc("customers",{view:s.view,opp_status:s.status,user:s.view==="all"?s.user:"",q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:30});
-  s.rows=d.rows||[];s.total=d.total||0;drawCust()};
+  const p={view:s.view,opp_status:s.status,user:s.view==="all"?s.user:"",q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:30};
+  const key=lcKey("customers",p);s.cur=key;const use=d=>{s.rows=d.rows||[];s.total=d.total||0;drawCust()};
+  use(await cached("customers",p,d=>{if(s.cur===key&&/^#?customers/.test(location.hash||""))use(d)}))};
 function drawCust(){const s=CS,R=LS.refs||{};
   const side=`<div class="ll-side">${C_VIEWS.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="lcview" data-v="${v[0]}">${v[1]}</button>`).join("")}</div>`;
   const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
