@@ -260,7 +260,7 @@ window.oppHead=function(){
 };
 window.renderOpp=function(){
   $("#view").innerHTML=`<div class="owrap">`+oppHead()+`<div id="obody"></div></div>`;
-  ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:tabProfit,claims:tabClaims})[ST.otab]();
+  ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:window.tabProfit||tabProfit,claims:tabClaims})[ST.otab]();
   if(!XD()) loadX();
   autoLegs();
 };
@@ -891,6 +891,7 @@ function smNextFollow(){const I=((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)|
   const tz="America/Los_Angeles",dt=d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:tz})+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz});
   return `<b style="color:var(--link)" title="${esc(n.title||"")} · from Smart Moving${d<new Date()?" · overdue":""}">${esc(n.type||"Follow-up")} ${esc(dt)}</b><div>${esc(n.who||"")}</div>`}
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
+window.tabProfitBasic=tabProfit;
 /* make sure an open lead re-renders with the new tabs once this file loads */
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
