@@ -12,12 +12,12 @@ let SMS=null,SMS_AT=0,SMQ="";
 const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;try{SMS=await restCall("crm_sm_settings",{keys:null},true)}catch(e){SMS=SMS||{}}SMS_AT=Date.now();return SMS};
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
-const WORKING={"company":"company","user-management":"users","payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
+const WORKING={"company":"company","payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
  "move-room-size":"sizes","inventory":"inventory","document-library":"docs","customer-portal-common":"portal","tariffs":"tariff",
  "trucks":"fleet","crew-members":"crew","quote-form":"embedform","javascript-form":"jsform","integrations":"integrations","text-message-usage":"smsusage",
  "company-audit-activity":"audit","sales-scripts":"scripts","smartmoving-labs":"labs","additional-services":"services","deposits":"deposits","valuation":"valuation",
  "arrival-windows":"windows","property-types":"property","sales-templates":"templates","referral-source":"sources","crm-email":"email","branding":"branding","claims/audit-log":"claimsaudit"};
-const OWN={}; /* route -> async renderer (custom Smart Moving-style pages) */
+const OWN={},HEAD={}; /* route -> async renderer (custom Smart Moving-style pages) */
 const hum=k=>String(k).replace(/Url$/,"").replace(/CommaDelimited$/,"").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase()).replace(/\bSms\b/g,"SMS").replace(/\bId\b/g,"ID");
 const isHiddenKey=k=>/^(id|.*Id|.*Ids|sortOrder|deletedAtUtc|createdAtUtc|lastModified.*|companyId|branchId|concurrencyStamp|rowVersion|isStatic|canEdit|canDelete|usedByCount)$/.test(k);
 const ckey=r=>"smx:"+r;
@@ -176,10 +176,10 @@ VIEWS.settings=async function(){const my=++RENDER;
   return}
  ST.set="sx:"+r;const b=await body(r);if(my!==RENDER||(ST.sxr||"company")!==r)return;
  const cv=cur(r);const hasForm=cv&&typeof cv==="object"&&!Array.isArray(cv)&&Object.keys(cv).some(k=>!isHiddenKey(k)&&!(Array.isArray(cv[k])&&cv[k].some(x=>x&&typeof x==="object")));
- const right=OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(hasForm?saveTop(r):"");
- $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${ST.tplid&&r==="email-and-sms-templates"?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
+ const hd=HEAD[r]?HEAD[r]():null;const right=hd===false?"":hd?hd:OWN[r]&&r==="email-and-sms-templates"&&ST.tplid?"":(hasForm?saveTop(r):"");const nohead=hd===false||(ST.tplid&&r==="email-and-sms-templates");
+ $("#view").innerHTML=shell(`<div class="setm"><div class="card sx-host">${nohead?"":`<div class="sx-ph"><div><h2 class="sx-h">${esc(title)}</h2>${desc?`<p class="sx-d">${esc(desc)}</p>`:""}</div><span class="sp"></span>${adm&&right&&!/lead-statuses|bad-lead|lead-lost|job-cancel|referral/.test(r)?right:""}</div>`}${b}${adm?"":'<p class="mut sml" style="margin-top:10px">Only an admin can change settings.</p>'}</div></div>`)};
 /* old ST.set keys -> routes, so links elsewhere keep working */
-const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
+const KEY2R={};Object.entries(WORKING).forEach(([r,k])=>KEY2R[k]=r);Object.assign(KEY2R,{users:"user-management",statuses:"lead-statuses",sources:"referral-source",templates:"sales-templates",emailtpl:"email-and-sms-templates",windows:"arrival-windows",tariff_edit:"tariffs"});
 const _go=ACT.setgo;
 /* ---------- side panel (row editor) ---------- */
 const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.slice(j+1)]};
@@ -193,7 +193,7 @@ function panel(r,i){CUR_R=r;const list=getList(r);const o=i>=0?list[i]:(()=>{con
 const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;BOOT_AT=0;toast("Saved");route()};
 Object.assign(ACT,{
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
- sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";route()},
+ sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;route()},
  sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
  sxrow:el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);panel(el.dataset.r,+el.dataset.i)},
  sxkb:el=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-130}px`;
@@ -223,6 +223,81 @@ Object.assign(CHG,{
   const m={...(SET.tpl_on||{})};m[el.dataset.id]=el.checked;try{await api("setting_save",{key:"tpl_on",value:m});SET.tpl_on=m;toast(el.checked?"The CRM will send this template":"The CRM will not send this template")}catch(e){fail(e);el.checked=!el.checked}}
 });
 /* lead statuses also feed the CRM's own status list (Sales → lead status picker) */
+/* ---------- User Management: Smart Moving's list and Edit User page; CRM sign-in still saved by user_save ---------- */
+let UCACHE=null,UL=[];
+const UX=()=>{const v=SET["smx:user-management"];return v&&typeof v==="object"&&!Array.isArray(v)?v:{}};
+const smUsers=()=>{const pg=pageOf("user-management");return (pg&&pg.data&&pg.data["/settings/users/office"])||[]};
+const smBranches=()=>{const pg=pageOf("user-management");return ((pg&&pg.data&&pg.data["/select-lists/branches"])||[]).map(b=>b.name)};
+const offRoles=()=>{const ed=SET.roles_edit;const l=(Array.isArray(ed)?ed:((SET.roles_sm||{}).roles||[])).filter(r=>r&&!r.crew).map(r=>r.name);
+ if(!l.length){const pg=pageOf("user-management");((pg&&pg.data&&pg.data["/select-lists/office-roles"])||[]).forEach(r=>l.push(r.name))}return l};
+const RMAP={admin:"Admin",sales:"Sales Person",dispatch:"Dispatch"};
+const fmtPh=p=>{const d=String(p||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
+const ago=t=>{if(!t)return "";const s=(Date.now()-new Date(t))/1000;if(isNaN(s))return "";if(s<3600)return Math.max(1,Math.round(s/60))+" minutes ago";if(s<86400)return Math.round(s/3600)+" hours ago";const d=Math.round(s/86400);return d<45?d+(d===1?" day ago":" days ago"):new Date(t).toLocaleDateString()};
+async function allUsers(){if(!UCACHE){try{UCACHE=await api("users")||[]}catch(_){UCACHE=[]}}
+ const byE={},ux=UX();
+ smUsers().forEach(s=>{const e=String(s.email||"").toLowerCase();if(!e)return;byE[e]={email:e,name:s.displayName||e,smRole:s.roleName||"",title:s.title||"",branch:s.branchName||"",office:s.phoneNumber||"",mobile:s.mobileNumber||s.primaryMobileNumber||"",last:s.lastLoggedInAt||"",active:!s.deactivated,sm:s,crm:null}});
+ UCACHE.forEach(c=>{const e=String(c.email||"").toLowerCase();const o=byE[e]||(byE[e]={email:e,name:c.name||e,smRole:"",title:"",branch:"",office:"",mobile:"",last:"",sm:null});o.crm=c;o.name=c.name||o.name;o.active=c.active!==false});
+ Object.values(byE).forEach(o=>{const x=ux[o.email]||{};if(x.title!=null)o.title=x.title;if(x.branchName!=null)o.branch=x.branchName;if(x.phoneNumber!=null)o.office=x.phoneNumber;if(x.mobileNumber!=null)o.mobile=x.mobileNumber;if(x.displayName&&!o.crm)o.name=x.displayName;
+  o.role=o.crm?(RMAP[o.crm.role]||o.crm.role):(x.roleName||o.smRole||"")});
+ return UL=Object.values(byE).sort((a,b)=>a.name.localeCompare(b.name))}
+OWN["user-management"]=async r=>{const list=await allUsers();if(ST.sxu!=null)return userEdit(ST.sxu);
+ const f=ST.uf||{};const roles=[...new Set(list.map(u=>u.role).filter(Boolean))].sort();const brs=[...new Set([...smBranches(),...list.map(u=>u.branch)].filter(Boolean))].sort();const q=(f.q||"").toLowerCase();
+ const rows=list.filter(u=>(!f.role||u.role===f.role)&&(f.act==="all"||(f.act==="inactive"?!u.active:u.active))&&(!f.br||u.branch===f.br)&&(!q||(u.name+" "+u.email+" "+u.title+" "+u.role).toLowerCase().includes(q)));
+ const sel=(k,all,opts,v)=>`<select class="sx-fsel" data-chg="sxuf" data-k="${k}"><option value="">${all}</option>${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+ return `<div class="sx-card"><div class="sx-uf">${sel("role","All Roles",roles.map(x=>[x,x]),f.role||"")}${sel("act","Active Users",[["inactive","Inactive Users"],["all","All Users"]],f.act||"")}${sel("br","All Branches",brs.map(x=>[x,x]),f.br||"")}<span class="sp"></span><input class="sx-us" placeholder="Search..." value="${esc(f.q||"")}" data-chg="sxuf" data-k="q"></div>
+ <div class="tw"><table class="sx-t sx-ut"><thead><tr>${["NAME","ROLE","TITLE","BRANCH","EMAIL","OFFICE","MOBILE","LAST LOGIN"].map(h=>`<th>${h}</th>`).join("")}<th style="width:28px"></th></tr></thead><tbody>${rows.map(u=>`<tr><td><a class="sx-name" data-act="sxuopen" data-e="${esc(u.email)}">${esc(u.name)}</a>${u.crm&&u.crm.has_login!==false?"":' <span class="sx-pill" title="This person has no CRM password yet">no CRM sign-in</span>'}</td><td>${esc(u.role)}</td><td>${esc(u.title)}</td><td>${esc(u.branch)}</td><td>${esc(u.email)}</td><td>${esc(fmtPh(u.office))}</td><td>${esc(fmtPh(u.mobile))}</td><td>${esc(ago(u.last))}</td><td><button class="sx-kb" data-act="sxukb" data-e="${esc(u.email)}">⋮</button></td></tr>`).join("")||`<tr><td colspan="9" class="mut" style="text-align:center;padding:18px">No users match</td></tr>`}</tbody></table></div></div>`};
+HEAD["user-management"]=()=>ST.sxu!=null?false:`<button class="btn pri" data-act="sxuopen" data-e="">Add User</button>`;
+function userEdit(e){const u=(UL||[]).find(x=>x.email===e)||null;const s=(u&&u.sm)||{};const x=Object.assign({},s,UX()[e]||{});if(u){x.displayName=u.name;x.email=u.email}
+ const v=k=>x[k]==null?"":x[k];const dt=k=>{const t=v(k);return t?String(t).slice(0,10):""};
+ const inp=(k,l,o={})=>`<label class="sx-f ${o.w?"sx-w":""}">${esc(l)}${o.req?" *":""}<input data-u="${k}" type="${o.t||"text"}" value="${esc(o.t==="date"?dt(k):k==="mobileNumber"||k==="phoneNumber"?String(v(k)).replace(/\D/g,"").slice(-10)||v(k):v(k))}" placeholder="${esc(o.ph||l)}"></label>`;
+ const sel=(k,l,opts,o={})=>{const cv=o.val!=null?o.val:v(k);return `<label class="sx-f">${esc(l)}${o.req?" *":""}<select data-u="${k}"><option value="">Not Set</option>${opts.map(op=>{const [val,lab]=Array.isArray(op)?op:[op,op];return `<option value="${esc(val)}" ${String(val)===String(cv)?"selected":""}>${esc(lab)}</option>`}).join("")}</select></label>`};
+ const crmRole=u&&u.crm?(u.crm.role==="admin"?"admin":(RMAP[u.crm.role]||u.crm.role)):(x.roleName||"");
+ const regions=((cur("regions")||[]).map(r=>r&&r.name).filter(Boolean));const tab=ST.utab||"general";const T=(k,l)=>`<a class="sx-tab ${tab===k?"on":""}" data-act="sxutab" data-k="${k}">${l}</a>`;
+ const pane=(k,h)=>`<div class="sx-upane" data-pane="${k}" style="${tab===k?"":"display:none"}">${h}</div>`;
+ const cm=x.commission||{};const crow=(k,l,warn)=>`<div class="sx-crow"><span>${esc(l)}${warn?' <i class="sx-warn" title="Smart Moving shows a warning here">!</i>':""}</span><span>Percentage (%)</span><input data-uc="${k}" value="${esc(cm[k]==null?"":cm[k])}" placeholder="Rate"><span class="mut">Rate</span></div>`;
+ const general=`<div class="sx-card"><div class="sx-ch"><b>Application Access</b><span class="sp"></span></div>
+  <div class="sx-acc"><span><b>CRM sign-in</b><br><span class="mut sml">${u&&u.crm&&u.crm.has_login!==false?"Has a CRM password.":"No CRM password yet."} Type a new one below to set or change it (10+ characters).</span></span><label class="sx-tog"><input type="checkbox" data-u="__active" ${!u||u.active?"checked":""}><i></i></label></div>
+  <div class="sx-grid2" style="margin-top:10px"><label class="sx-f">New CRM password<input data-u="__pw" type="password" autocomplete="new-password" placeholder="Leave blank to keep the current one"></label></div>
+  <div class="sx-acc" style="margin-top:10px"><span><b>Pre-move Survey Application</b></span><label class="sx-tog"><input type="checkbox" data-u="hasAccessToTobe" ${x.hasAccessToTobe?"checked":""}><i></i></label></div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Contact Info</b></div><div class="sx-grid2">${inp("displayName","Name",{req:1})}${inp("title","Title")}${inp("email","Email",{req:1,w:1,t:"email"})}${inp("mobileNumber","Mobile")}${inp("phoneNumber","Office")}${inp("contactStreet","Street",{w:1})}</div><div class="sx-grid3">${inp("contactCity","City")}${inp("contactState","State/Province")}${inp("contactZip","Zip/Postal Code")}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Emergency Contact</b></div><div class="sx-grid2">${inp("emergencyContactName","Name")}${inp("emergencyContactRelationship","Relationship")}${inp("emergencyContactStreet","Street",{w:1})}</div><div class="sx-grid3">${inp("emergencyContactCity","City")}${inp("emergencyContactState","State/Province")}${inp("emergencyContactZip","Zip/Postal Code")}</div><div class="sx-grid2">${inp("emergencyContactPhone","Phone Number",{ph:"Phone Number"})}${sel("emergencyContactPhoneType","Type",["Mobile","Home","Work","Other"],{val:v("emergencyContactPhoneType")||"Mobile"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Integration Access</b></div><div class="sx-acc"><span>RingCentral</span><label class="sx-tog"><input type="checkbox" data-u="ringCentral" ${x.ringCentral?"checked":""}><i></i></label></div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Calendar Options</b></div><label class="sx-chk"><input type="checkbox" data-u="canBeAssignedToCalendarEntries" ${x.canBeAssignedToCalendarEntries?"checked":""}> Can be assigned to surveys and box deliveries</label></div>
+  <div class="sx-card"><div class="sx-ch"><b>Region</b><span class="sp"></span><a class="sx-lnk" data-act="sxgo" data-r="regions">Manage Regions ›</a></div><div class="sx-grid2">${sel("regionName","Region",regions)}</div></div>`;
+ const emp=`<div class="sx-card"><div class="sx-ch"><b>Employment Info</b></div><div class="sx-grid2">${sel("__role","Role",[["admin","Admin (everything in the CRM)"],...offRoles().map(n=>[n,n])],{req:1,val:crmRole})}${inp("employeeNumber","Employee Number")}${sel("branchName","Branch",smBranches())}${sel("employmentType","Employment Type",["Employee","Contractor"])}${sel("employmentSchedule","Employment Schedule",["Full time","Part time","Seasonal"])}<span></span>${inp("hireDate","Hire Date",{t:"date"})}${inp("terminationDate","Termination Date",{t:"date"})}${inp("birthday","Date of Birth",{t:"date"})}</div>
+  <div class="sx-photo"><div class="sx-ph0">👤</div><button class="btn" disabled title="Photos stay in Smart Moving for now">Upload Photo</button></div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Driver License Info</b></div><div class="sx-grid2">${inp("driversLicenseNumber","Drivers License Number",{ph:"License Number"})}${inp("licenseClass","License Class",{ph:"Class"})}${inp("driversLicenseExpires","Driver License Expires",{t:"date"})}${inp("physicalExpirationDate","Physical Expiration Date",{t:"date"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Payroll Detail</b></div><div class="sx-grid2">${sel("payType","Pay Type",["Hourly","Salary","Commission only","Hourly plus commission"])}${inp("reviewDate","Review Date",{t:"date"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Background Check</b></div><div class="sx-grid2">${sel("backgroundCheckStatus","Status",["Pending","Cleared","Flagged","Rejected","Expired"])}${inp("backgroundCheckProvider","Provider")}${inp("lastBackgroundCheckDate","Last Check Date",{t:"date"})}${inp("nextBackgroundCheckDate","Or set the next check date yourself",{t:"date"})}<label class="sx-f sx-w">Notes<textarea data-u="backgroundCheckNotes" rows="3">${esc(v("backgroundCheckNotes"))}</textarea></label></div></div>`;
+ const com=`<div class="sx-card"><div class="sx-ch"><b>Commission</b><span class="sp"></span><label class="sx-chk"><input type="radio" name="sx_cb" data-u="commissionBasis" value="invoice" ${(x.commissionBasis||"invoice")==="invoice"?"checked":""}> Invoice Subtotal</label><label class="sx-chk"><input type="radio" name="sx_cb" data-u="commissionBasis" value="custom" ${x.commissionBasis==="custom"?"checked":""}> Custom</label></div>${crow("local","Local Move")}${crow("intrastate","Intrastate Move")}${crow("interstate","Interstate Move")}${crow("agent","Job Done By Agent",1)}${crow("visual","Visual Estimate",1)}</div>`;
+ const notes=`<div class="sx-card"><div class="sx-ch"><b>Notes</b></div><textarea data-u="notes" rows="8" style="width:100%" placeholder="Notes">${esc(v("notes"))}</textarea></div>`;
+ return `<div class="sx-uedit"><div class="sx-edh"><a class="sx-back" data-act="sxuopen" data-back="1">‹</a><b style="font-size:19px">${u?"Edit "+esc(u.name):"Add User"}</b><span class="sp"></span><button class="btn sx-save" data-act="sxusave" data-e="${esc(e)}">Save</button></div>
+  <div class="sx-tabs">${T("general","General")}${T("employee","Employee Info")}${T("commission","Commission")}${T("notes","Notes")}</div>${pane("general",general)}${pane("employee",emp)}${pane("commission",com)}${pane("notes",notes)}
+  <p class="mut sml">Saving here changes the CRM only. Smart Moving's user is not changed.</p></div>`}
+Object.assign(ACT,{
+ sxuopen:el=>{if(el.dataset.back){ST.sxu=null}else{if(BOOT.me.role!=="admin")return toast("Only an admin can change users.",true);ST.sxu=el.dataset.e||"";ST.utab="general"}route()},
+ sxutab:el=>{ST.utab=el.dataset.k;document.querySelectorAll("#view .sx-upane").forEach(p=>p.style.display=p.dataset.pane===el.dataset.k?"":"none");document.querySelectorAll("#view .sx-tabs .sx-tab").forEach(t=>t.classList.toggle("on",t.dataset.k===el.dataset.k))},
+ sxukb:el=>{document.getElementById("sx_kbm")?.remove();const u=(UL||[]).find(x=>x.email===el.dataset.e);const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-150}px`;
+  m.innerHTML=`<button data-act="sxuopen" data-e="${esc(el.dataset.e)}">Edit</button>${u&&u.crm?`<button data-act="sxuact" data-e="${esc(el.dataset.e)}" style="${u.active?"color:var(--bad)":""}">${u.active?"Deactivate":"Activate"}</button>`:""}`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},
+ sxuact:async el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change users.",true);const u=(UL||[]).find(x=>x.email===el.dataset.e);if(!u||!u.crm)return;
+  if(u.email===String(BOOT.me.email||"").toLowerCase()&&u.active)return toast("You can't turn off your own sign-in.",true);
+  if(!confirm((u.active?"Turn off":"Turn on")+" CRM sign-in for "+u.name+"? Smart Moving is not changed."))return;
+  try{await api("user_save",{name:u.crm.name||u.name,email:u.email,role:u.crm.role,password:"",active:!u.active});UCACHE=null;BOOT_AT=0;toast("Saved");route()}catch(e){fail(e)}},
+ sxusave:async el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change users.",true);const root=document.querySelector("#view .sx-uedit");if(!root)return;
+  const o={};root.querySelectorAll("[data-u]").forEach(i=>{const k=i.dataset.u;if(i.type==="radio"){if(i.checked)o[k]=i.value}else o[k]=i.type==="checkbox"?i.checked:i.value.trim()});
+  const cm={};root.querySelectorAll("[data-uc]").forEach(i=>{if(i.value.trim()!=="")cm[i.dataset.uc]=i.value.trim()});o.commission=cm;
+  const email=String(o.email||"").toLowerCase();if(!o.displayName)return toast("Name is required.",true);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast("Enter a valid email.",true);if(!o.__role)return toast("Pick a role.",true);
+  if(o.__pw&&o.__pw.length<10)return toast("The password needs 10 or more characters.",true);
+  const me=String(BOOT.me.email||"").toLowerCase();const old=(UL||[]).find(x=>x.email===el.dataset.e);
+  if(email===me&&o.__role!=="admin"&&!confirm("You are changing your own role away from Admin. You may lose access to Settings. Continue?"))return;
+  if(email===me&&!o.__active)return toast("You can't turn off your own sign-in.",true);
+  const pw=o.__pw,role=o.__role,active=o.__active;delete o.__pw;delete o.__role;delete o.__active;o.roleName=role==="admin"?"Admin":role;o.at=new Date().toISOString();o.by=BOOT.me.name||"";
+  try{
+   await api("user_save",{name:o.displayName,email,role,password:pw||"",active:!!active});
+   const ux=JSON.parse(JSON.stringify(UX()));if(old&&old.email!==email)delete ux[old.email];ux[email]=o;await api("setting_save",{key:"smx:user-management",value:ux});SET["smx:user-management"]=ux;
+   UCACHE=null;BOOT_AT=0;ST.sxu=null;toast("User saved in the CRM (Smart Moving is not changed)");route()}catch(e){fail(e)}}
+});
+Object.assign(CHG,{sxuf:el=>{ST.uf=Object.assign({},ST.uf||{},{[el.dataset.k]:el.value});route()}});
 async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
@@ -262,5 +337,13 @@ const css=document.createElement("style");css.textContent=`
 .sx-tab{cursor:pointer;color:var(--link);padding:2px 0;font-size:12.5px}.sx-tab.on{color:var(--text);border-bottom:2px solid #2d6cc0;font-weight:600}
 .sx-prev{display:flex;flex-direction:column;gap:12px}.sx-mail{border:1px solid var(--line);border-radius:4px;padding:14px;background:#fff;color:#222;max-height:520px;overflow:auto}.sx-bub{align-self:flex-start;max-width:340px;background:#e9edf3;color:#222;border-radius:14px;padding:9px 12px;white-space:pre-wrap;font-size:13px}
 .sx-bh select{padding:4px 6px;font-size:12.5px;width:auto;min-width:120px}.sx-hol input{width:auto!important;margin:0}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
-@media (max-width:900px){.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
+.sx-uf{display:flex;gap:14px;align-items:center;margin:2px 0 12px}.sx-fsel{border:0!important;background:none!important;color:var(--link)!important;font-size:13px!important;padding:2px 0!important;width:auto!important;cursor:pointer;box-shadow:none!important}.sx-us{width:200px!important;font-size:12.5px}
+.sx-ut td{white-space:nowrap}.sx-pill{font-size:10px;background:#fff3d6;color:#8a5a00;border-radius:3px;padding:1px 5px;margin-left:4px}
+.sx-uedit{max-width:620px}.sx-tabs{display:flex;gap:14px;border-bottom:1px solid var(--line);margin:-6px 0 12px;padding-bottom:4px}
+.sx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:10px}.sx-grid3{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:10px 12px;margin-bottom:10px}
+.sx-grid2 select,.sx-grid3 select{font-size:13px}.sx-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:4px;padding:12px;font-size:13px}
+.sx-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text)}.sx-chk input{width:auto!important;margin:0}
+.sx-crow{display:grid;grid-template-columns:150px 110px 60px 40px;align-items:center;gap:8px;padding:9px 4px;font-size:13px}.sx-crow input{padding:6px;font-size:12.5px}.sx-warn{font-style:normal;display:inline-block;width:13px;height:13px;border-radius:50%;background:#e08a2c;color:#fff;font-size:9px;text-align:center;line-height:13px}
+.sx-photo{display:flex;align-items:center;gap:12px;margin-top:6px}.sx-ph0{width:70px;height:70px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
+@media (max-width:900px){.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
