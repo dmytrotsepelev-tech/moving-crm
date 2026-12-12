@@ -177,8 +177,9 @@ function strip(host){/* drop the old raw copies from working pages */
 let RENDER=0,INFLIGHT=0;
 /* never leave settings.js's old page or old menu on screen: a late, superseded render can write it after the newest one finished */
 const oldOnScreen=()=>location.hash==="#settings"&&!!document.querySelector("#view .xacc, #view > .setm");
-setInterval(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},800);
-VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT&&oldOnScreen())setTimeout(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},0)}};
+let FIXAT=0;const fixOld=()=>{if(INFLIGHT||!oldOnScreen()||Date.now()-FIXAT<2500)return;FIXAT=Date.now();Promise.resolve(VIEWS.settings()).catch(()=>{})};
+setInterval(fixOld,800);
+VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT)setTimeout(fixOld,0)}};
 const render=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  if(!SMS||!Object.keys(SMS).length){$("#view").innerHTML=`<div class="banner bad" style="margin:16px">The Settings pages could not load just now because the database is busy. <button class="btn sm" data-act="sxretry">Try again</button></div>`;return}
