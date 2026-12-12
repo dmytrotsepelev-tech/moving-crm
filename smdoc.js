@@ -16,7 +16,11 @@ const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-co
   "release-of-liability":"18bd5b1f-5800-46e2-a6ed-b51300366e89","ld-estimate":"f8bba386-f3cb-40a9-b24f-b4ad0022e7b0","ld-contract":"a88c1361-d5bc-49ae-9d37-b3e500650754",
   "estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
 const CACHE={};
-async function tpl(id){if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
+async function tpl(id){
+  /* a copy edited in Settings → Document Library (smset.js saves crm_settings "smx:doc:<id>") wins over the Smart Moving copy */
+  const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
+  if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true};
+  if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
 
 /* ---------- formatting ---------- */
 const phone=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
@@ -121,10 +125,11 @@ css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#5
 document.head.appendChild(css);
 let CUR=null;
 async function openDoc(key,title){
-  const id=MAP[key]||key;let t;try{t=await tpl(id)}catch(e){return false}
+  const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
+  let t;try{t=await tpl(id)}catch(e){return false}
   const html=fill(t.body);CUR={title:title||t.title,html};
   let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b><span class="muted">#${esc(P.opp.quote_number)} · ${esc((P.smx&&P.smx.cust)||P.opp.customer_name||"")}</span><span class="sp"></span><span class="muted">Smart Moving template</span><button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr"><div class="page">${html}</div></div>`;
+  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b><span class="muted">#${esc(P.opp.quote_number)} · ${esc((P.smx&&P.smx.cust)||P.opp.customer_name||"")}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span><button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr"><div class="page">${html}</div></div>`;
   document.body.appendChild(v);return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
