@@ -210,10 +210,11 @@ function hourlyFor(crew){const T=SET.tariff||{},b=num(T.hourly_rate)||150;return
 /* the facts a charge can be priced from */
 function ctxOf(est,opp,base){
   const o=opp||{},st=(o.extra&&o.extra.stops)||{},so=st.origin||{},sd=st.dest||{},T=SET.tariff||{};
+  const MID=Array.isArray(st.mid)?st.mid:[];
   const L=(o.extra&&o.extra.legs&&o.extra.legs.legs)||null;
   const vol=num(base&&base.vol), weight=Math.round(vol*num(T.lb_per_cuft||7));
   return {vol,weight,cwt:weight/100,rt:num(est.rt_miles)||(L?r2(L.reduce((a,l)=>a+num(l.mi),0)):0),od:num(est.od_miles)||(L&&L[1]?num(L[1].mi):0),
-   flights:num(so.flights)+num(sd.flights),elev:(so.elevator?1:0)+(sd.elevator?1:0),walks:num(so.walk)+num(sd.walk),
+   flights:num(so.flights)+num(sd.flights)+MID.reduce((a,x)=>a+num(x.flights),0),elev:(so.elevator?1:0)+(sd.elevator?1:0)+MID.filter(x=>x.elevator).length,walks:num(so.walk)+num(sd.walk)+MID.reduce((a,x)=>a+num(x.walk),0),xstops:MID.length,
    up:base&&base.inv?num(base.inv.up):0,men:num(base&&base.men)||2,trucks:num(base&&base.trucks)||1,hours:num(base&&base.hours),
    rate:(est.method||"guaranteed")==="guaranteed"&&num(base&&base.rate)?num(base.rate):(vol>=num(T.large_threshold||750)?num(T.rate_large||1.5):num(T.rate_small||1.25)),min_cuft:num(T.min_cuft)||0,
    upDefault:num(T.stairs_default_cuft)||250}
@@ -226,7 +227,7 @@ function priceCharge(ch,c){
   if(t==="Guaranteed"){const rate=N(q.rate)??c.rate??1.25,min=N(q.min)??c.min_cuft,vol=N(q.vol)??c.vol,bill=Math.max(vol,min);sub=bill*rate;detail=`${r1(bill)} cuft @ $${fx(rate)} / cuft`+(min&&vol<min?` (${min} cuft minimum)`:"")}
   else if(t==="FlatFee"){const p=N(q.price)??num(s.amount),n=N(q.qty)??1;sub=p*n;detail=`${n} @ $${fx(p)}`}
   else if(t==="FlatFeeTwoFactor"){const cf=N(q.cost)??num(s.costFactor),mf=N(q.mult)??(/upstairs/i.test(ch.name)?(c.up||c.upDefault):num(s.multiplierFactor));sub=cf*mf;detail=`${r1(mf)} ${s.multiplierLabel||""} @ $${fx(cf,cf<1?3:2)} ${s.costLabel||""}`.replace(/\s+/g," ").trim()}
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
+  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     const n=N(q.units)??(auto||(ch.manual?1:0)),cost=N(q.cost)??num(s.cost),cwt=N(q.cwt)??c.cwt,mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost*cwt):0;
     detail=`${n} ${unitName(s.unit)}${n===1?"":"s"} @ $${fx(cost)} per cwt and per ${unitName(s.unit)} (${r1(cwt)} cwt${mn?", $"+fx(mn)+" min":""})`}
   else if(t==="PerItem"){const n=N(q.units)??1,cost=N(q.cost)??num(s.cost),mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost):0;detail=`${n} @ $${fx(cost)}${mn?" ($"+fx(mn)+" min)":""}`}
@@ -354,23 +355,143 @@ const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city
 const OFFICE=()=>(SET.company||{}).address||"1720 Cleveland Ave, National City, CA 91950";
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
 const hm=m=>{m=Math.round(num(m));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"};
-const stopDetail=(o,p)=>{const e=(((o.extra||{}).stops)||{})[p]||{};return [o[p+"_type"],e.unit?"Unit "+e.unit:"",e.parking?"Parking: "+e.parking:"",num(e.flights)?"Stairs: "+num(e.flights):"",e.elevator?"Elevator(s): Yes":"",num(e.walk)?"Long walk":""].filter(Boolean).join(" | ")};
+/* ---------- Stops like Smart Moving: Dispatch start/end, every stop (origin, extra stops, destination),
+   Add Stop / Edit Stop pop-up (type, address or Custom Address, property name, unit, property type, parking,
+   stairs, walk distance, elevator, handicaps), Notes, Remove Stop, Clear Stops, drag to reorder, Change Distance.
+   Storage: first stop = origin_* columns + extra.stops.origin, last stop = dest_* + extra.stops.dest,
+   stops in between = extra.stops.mid[] (same fields plus address/city/state/zip/ptype). ---------- */
+const ST_PT=[["House","House"],["Apartment","Apartment"],["Commercial","Commercial"],["Storage","Storage"],["Warehouse","Warehouse"],["AssistedLiving","Assisted Living"],["HighRise","High Rise"],["TownHouse","Town House"],["Other","Other"]];
+const ST_PK=["Private Driveway","Garage","Street","Other","Parking Lot"];
+const ST_FL=["No Stairs","One Flight","Two Flights","Three Flights","Four Flights","Five Flights","Six Flights"];
+const walkLabel=i=>{i=Math.round(num(i));return i<=0?"Less than 100 feet":i>=10?"More than 1000 feet":`${i*100} to ${(i+1)*100-1} feet`};
+const ptName=v=>{const f=ST_PT.find(x=>x[0]===v||x[1]===v);return f?f[1]:(v||"")};
+const hasAddr=(o,p)=>!!(o[p+"_address"]||o[p+"_city"]||o[p+"_zip"]);
+const inStr=(hay,needle)=>new RegExp("(^|[^a-z0-9])"+String(needle).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9]|$)","i").test(hay);
+const fullAddr=s=>{const a=String(s.address||"").trim(),parts=[a];if(s.city&&!inStr(a,s.city))parts.push(s.city);const sz=[s.state&&!inStr(a,s.state)?s.state:"",s.zip&&!inStr(a,s.zip)?s.zip:""].filter(Boolean).join(" ");if(sz)parts.push(sz);return parts.filter(Boolean).join(", ")};
+function stopList(o){const x=((o.extra||{}).stops)||{};
+  const end=(k,p)=>{const e=x[k]||{};return {k,type:e.type||(k==="origin"?"PickUp":"DropOff"),address:o[p+"_address"]||"",city:o[p+"_city"]||"",state:e.state||"",zip:o[p+"_zip"]||"",ptype:o[p+"_type"]||"",unit:e.unit||"",name:e.name||"",parking:e.parking||"",flights:num(e.flights),walk:num(e.walk),elevator:!!e.elevator,notes:e.notes||""}};
+  const L=[];if(hasAddr(o,"origin"))L.push(end("origin","origin"));
+  (Array.isArray(x.mid)?x.mid:[]).forEach(s=>{if(s&&(s.address||s.city||s.zip))L.push({...s,k:"mid",flights:num(s.flights),walk:num(s.walk),elevator:!!s.elevator})});
+  if(hasAddr(o,"dest"))L.push(end("dest","dest"));return L}
+window.crmStopList=stopList;window.crmStopAddress=fullAddr;window.crmWalkLabel=walkLabel;
+const routeKey=o=>stopList(o).map(fullAddr).join(" | ");
+const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"",num(s.flights)?"Stairs: "+num(s.flights):"",s.elevator?"Elevator(s): Yes":"",num(s.walk)?"Walk: "+walkLabel(s.walk):""].filter(Boolean).join(" | ");
+let STMENU=null,STDRAG=null,STF=null,ST_PEND=null;
 function stopsBox(){
-  const o=P.opp,L=((o.extra||{}).legs)||null,g=L&&L.legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
-  const H=hm;
-  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l.min),0),mi:r2(x.reduce((s,l)=>s+num(l.mi),0))});
-  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?H(l.min)+" / "+l.mi+"mi":"—"}</span>`;
-  const det=p=>stopDetail(o,p);
+  const o=P.opp,L=(o.extra||{}).legs||null,g=L&&L.legs,S=stopList(o);
+  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l&&l.min),0),mi:r2(x.reduce((s,l)=>s+num(l&&l.mi),0))});
+  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
-  const row=(cls,k,a,d,right)=>`<div class="stop ${cls}"><span class="hnd">${cls?"=":""}</span>${pin}<div style="flex:1;min-width:0"><div class="k">${k}</div><div class="a">${a?esc(a):'<span class="mut">Not entered · <a href="#" data-act="editstops">add address</a></span>'}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${right||""}</div>`;
-  const z=a=>a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a><button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`:`<button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`;
-  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}</div>
-   <div class="acts"><button class="chipb" data-act="editstops">${ic("plus")}Add Stop</button><a class="chipb" href="${esc(typeof mapsUrl==="function"?mapsUrl():"#")}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button><button class="chipb" data-act="smxacc">${ic("edit")}Stairs / elevator / long walk</button></div>
-   ${ACCOPEN?accessMini():""}
-   ${row("","Dispatch",OFFICE(),"")}
-   ${row("o",'Pick-up · <i>Origin</i>',a1,det("origin"),z(a1))}
-   ${row("o",'Drop-off · <i>Destination</i>',a2,det("dest"),z(a2))}
-   ${row("","Dispatch",OFFICE(),"")}</div>`}
+  const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch · <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
+  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=fullAddr(s),d=stopDetail(s);
+    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
+     ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
+     <div class="stmn" style="position:relative"><button class="kb" data-act="stmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
+  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}${S.length?`<button class="lnk sml" data-act="stdist" style="margin-left:auto">Change Distance</button>`:""}</div>
+   <div class="acts"><button class="chipb" data-act="stadd">${ic("plus")}Add Stop</button>${S.length?`<a class="chipb" href="${esc(window.mapsUrl())}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="stclear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6"/></svg>Clear Stops</button>`:""}${S.length>1?`<button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button>`:""}</div>
+   ${S.length?disp("Start")+S.map(row).join("")+disp("End"):`<div class="stempty">Add stops to this opportunity to calculate costs.</div>`}</div>`}
+window.mapsUrl=function(){const C=(SET.company||{}).address||"",S=stopList(P.opp);return "https://www.google.com/maps/dir/"+[C,...S.map(fullAddr),C].filter(Boolean).map(encodeURIComponent).join("/")};
+function stAsk(title,html,ok,fn){ST_PEND=fn;modal(`<div class="stm"><h2>${esc(title)}</h2><p style="margin:0">${html}</p><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staskgo">${esc(ok)}</button></div></div>`)}
+async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
+  let first=null,last=null,mid=[];
+  if(S.length===1){if(S[0].k==="dest"||(S[0].k!=="origin"&&S[0].type==="DropOff"))last=S[0];else first=S[0]}
+  else if(S.length>1){first=S[0];last=S[S.length-1];mid=S.slice(1,-1)}
+  const det=s=>({type:s.type||"PickUp",unit:s.unit||"",name:s.name||"",state:s.state||"",parking:s.parking||"",flights:num(s.flights)||"",walk:num(s.walk)||"",elevator:!!s.elevator,notes:s.notes||""});
+  const patch={},put=(p,s)=>{patch[p+"_address"]=(s&&s.address)||null;patch[p+"_city"]=(s&&s.city)||null;patch[p+"_zip"]=(s&&s.zip)||null;patch[p+"_type"]=(s&&s.ptype)||null};
+  put("origin",first);put("dest",last);
+  x.origin=first?{...(x.origin||{}),...det(first)}:{};x.dest=last?{...(x.dest||{}),...det(last)}:{};
+  x.mid=mid.map(s=>({address:s.address||"",city:s.city||"",zip:s.zip||"",ptype:s.ptype||"",...det(s)}));if(!x.mid.length)delete x.mid;
+  ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
+  if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
+  patch.extra=ex;STMENU=null;
+  try{setBundle(await api("save_opp",{id:o.id,patch}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+    if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
+async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
+  const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
+  if(!road&&!a.postcode)return null;const street=[a.house_number||hn,road].filter(Boolean).join(" ")||q.split(",")[0].trim();
+  return {address:street,city:a.city||a.town||a.village||a.hamlet||a.suburb||"",state:a.state||(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"")||"",zip:String(a.postcode||"").slice(0,5)}}
+function stCustom(on){STF.custom=on;$("#stm_custom").style.display=on?"":"none";$("#stm_search").style.display=on?"none":"";$("#stm_cl").textContent=on?"Search Address":"Custom Address";
+  if(on&&STF.verified){const v=STF.verified;$("#stm_st").value=v.address||"";$("#stm_city").value=v.city||"";$("#stm_state").value=v.state||"California";$("#stm_zip").value=v.zip||""}}
+function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)return;
+  const d=s||{type:S.some(x=>x.k==="origin")?"DropOff":"PickUp",flights:0,walk:0,elevator:false};
+  STF={i,custom:false,verified:s?{address:s.address,city:s.city,state:s.state,zip:s.zip}:null,q:s?fullAddr(s):""};
+  const op=(arr,v,blank)=>(blank!=null?`<option value="">${blank}</option>`:"")+arr.map(a=>{const [id,nm]=Array.isArray(a)?a:[a,a];return `<option value="${esc(id)}" ${String(v)===String(id)?"selected":""}>${esc(nm)}</option>`}).join("");
+  const pts=ST_PT.slice();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(ST_PT.find(x=>x[1]===d.ptype)||[d.ptype])[0];
+  const pks=ST_PK.slice();if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
+  modal(`<div class="stm"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
+   <div class="stmrow"><label for="stm_q">Address</label><a href="#" class="lnk sml" data-act="stcustom" id="stm_cl">Custom Address</a></div>
+   <div id="stm_search"><input id="stm_q" data-chg="stq" placeholder="Search Address" autocomplete="off" value="${esc(STF.q)}"><div id="stm_hint" class="sml mut">${s?"":"Type the full address, then press Tab."}</div></div>
+   <div id="stm_custom" style="display:none"><div class="stmg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div class="stmg2"><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
+   <div class="stmg"><div><label>Property Name</label><input id="stm_name" value="${esc(d.name||"")}"></div><div><label>Unit Number</label><input id="stm_unit" value="${esc(d.unit||"")}"></div>
+    <div><label>Property Type</label><select id="stm_pt">${op(pts,ptv,"Choose one")}</select></div><div><label>Parking Type</label><select id="stm_pk">${op(pks,d.parking,"Not set")}</select></div></div>
+   <div class="stmg g3"><div><label>Stairs</label><select id="stm_fl">${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div><div><label>Walk Distance</label><select id="stm_wk">${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><label>Elevator(s)</label><select id="stm_el">${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
+   <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
+   <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsave">Save</button></div></div>`);
+  setTimeout(()=>{const q=$("#stm_q");if(q&&!s)q.focus()},50)}
+CHG.stq=async el=>{const q=el.value.trim();if(!STF)return;STF.q=q;STF.verified=null;const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
+  if(h){h.className="sml mut";h.textContent="Checking the address…"}
+  let p=null;try{p=await geoParts(q)}catch(_){}
+  if(!STF||STF.q!==q)return;
+  if(p&&(p.zip||p.city)){STF.verified=p;if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc(fullAddr(p))}`}}
+  else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">We couldn't verify this address. Please enter it with Custom Address.</span>`}stCustom(true);$("#stm_st").value=q.split(",")[0].trim()}};
+Object.assign(ACT,{
+ stmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
+ stadd:()=>{STMENU=null;openStop(null)},
+ stedit:el=>{STMENU=null;openStop(+el.dataset.i)},
+ stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
+ sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
+ stsave:async el=>{if(!STF)return;let A;
+   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!A.address||!(A.city||A.zip))return toast("Enter the street and the city or postal code",true)}
+   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF||STF.custom||!STF.verified)return}A=STF.verified}
+   const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
+   const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
+   if(prev)S[STF.i]=s;
+   else if(!S.length)S.push(s);
+   else if(S.length===1){if(S[0].k==="dest")S.unshift(s);else S.push(s)}
+   else if(s.type==="PickUp"){let at=1;for(let k=0;k<S.length-1;k++)if(S[k].type!=="DropOff")at=k+1;S.splice(at,0,s)}
+   else S.splice(S.length-1,0,s);
+   const isNew=!prev;STF=null;closeModal();await saveStops(S,isNew?"Stop successfully created.":"Stop successfully updated.")},
+ stnotes:el=>{STMENU=null;const i=+el.dataset.i,s=stopList(P.opp)[i];if(!s)return;refreshEst();
+   modal(`<div class="stm"><h2>Stop Notes</h2><textarea id="stn" rows="5" placeholder="Add a comment" style="width:100%">${esc(s.notes||"")}</textarea><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesgo" data-i="${i}">Save</button></div></div>`)},
+ stnotesgo:el=>{const S=stopList(P.opp),i=+el.dataset.i;if(!S[i])return;S[i].notes=$("#stn").value.trim();closeModal();saveStops(S,"Changes saved!")},
+ stdel:el=>{STMENU=null;const i=+el.dataset.i;refreshEst();stAsk("Delete Stop?","Are you sure you want to permanently delete this stop?  You cannot undo this action.","Delete",()=>{const S=stopList(P.opp);if(!S[i])return;S.splice(i,1);saveStops(S,"Stop deleted.")})},
+ stclear:()=>{STMENU=null;stAsk("Clear stops?","Are you sure you wish to remove all stops from this job?","Clear Stops",()=>saveStops([],"Stops cleared."))},
+ staskgo:()=>{const f=ST_PEND;ST_PEND=null;closeModal();if(f)f()},
+ sxcopystops:async()=>{const t=["Dispatch: "+OFFICE(),...stopList(P.opp).map(s=>`${s.type==="DropOff"?"Drop-off":"Pick-up"}: ${fullAddr(s)}`)].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}},
+ stdist:()=>{STMENU=null;const L=(((P.opp.extra||{}).legs)||{}).legs||[],v=k=>L[k]?r2(num(L[k].mi)):"";
+   window.__stdsum=()=>{const a=num($("#sd0").value),b=num($("#sd1").value),c=num($("#sd2").value),el=$("#sdsum");if(el)el.textContent=`Travel ${r2(a+c)} mi · Round-Trip ${r2(a+b+c)} mi`};
+   modal(`<div class="stm"><h2>Change Distance</h2><div class="stmg g3"><div><label>Office to Origin</label><input id="sd0" type="number" min="0" step="0.1" value="${v(0)}" oninput="__stdsum()"></div><div><label>Origin to Destination</label><input id="sd1" type="number" min="0" step="0.1" value="${v(1)}" oninput="__stdsum()"></div><div><label>Destination to Office</label><input id="sd2" type="number" min="0" step="0.1" value="${v(2)}" oninput="__stdsum()"></div></div><div class="sml mut" id="sdsum" style="margin-top:8px"></div><div class="sml mut" style="margin-top:4px">Miles; the drive times stay as calculated.</div>
+    <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stdistgo">Save Changes</button></div></div>`);window.__stdsum()},
+ stdistgo:async()=>{const a=num($("#sd0").value),b=num($("#sd1").value),c=num($("#sd2").value),o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),old=((ex.legs||{}).legs)||[];
+   ex.legs={legs:[{min:num((old[0]||{}).min),mi:r2(a)},{min:num((old[1]||{}).min),mi:r2(b)},{min:num((old[2]||{}).min),mi:r2(c)}],at:new Date().toISOString(),src:"manual",a1:addrOf(o,"origin"),a2:addrOf(o,"dest"),m:routeKey(o)};
+   EST.rt_miles=String(r2(a+b+c));EST.od_miles=String(r2(b));closeModal();
+   try{setBundle(await api("save_opp",{id:o.id,patch:{extra:ex}}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast("The distance has been updated.")}catch(e){fail(e)}},
+ /* the old two-stop editor (Sales tab) now keeps the stop fields it doesn't show (name, state, notes, type) */
+ savestops:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v},o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{}));ex.stops=ex.stops||{};
+   const patch={};[["origin","origin"],["dest","dest"]].forEach(([p,k])=>{["address","city","zip","type"].forEach(f=>patch[p+"_"+f]=g("st_"+p+"_"+f));
+     ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
+   EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
+   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
+});
+document.addEventListener("click",e=>{if(STMENU!=null&&!e.target.closest(".smx .stmn")){STMENU=null;if($("#obody .smx"))refreshEst()}});
+document.addEventListener("dragstart",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(!r||r.getAttribute("draggable")!=="true")return;STDRAG=+r.dataset.si;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(STDRAG))}catch(_){}});
+document.addEventListener("dragover",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(r&&STDRAG!=null){e.preventDefault();document.querySelectorAll(".smx .stop.dov").forEach(x=>x!==r&&x.classList.remove("dov"));r.classList.add("dov")}});
+document.addEventListener("dragend",()=>{STDRAG=null;document.querySelectorAll(".smx .stop.dov").forEach(x=>x.classList.remove("dov"))});
+document.addEventListener("drop",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(!r||STDRAG==null)return;e.preventDefault();const from=STDRAG,to=+r.dataset.si;STDRAG=null;document.querySelectorAll(".smx .stop.dov").forEach(x=>x.classList.remove("dov"));if(from===to)return;
+  stAsk("Reorder Stops?","Are you sure you wish to proceed?","Reorder",()=>{const S=stopList(P.opp);const [m]=S.splice(from,1);S.splice(to,0,m);saveStops(S,"Stops reordered.")})});
+const stcss=document.createElement("style");stcss.textContent=`
+.smx .stops2 .sh .lnk{background:none;border:0;color:#306eba;cursor:pointer;font-size:12px;font-weight:600;padding:0}
+.smx .stop .stmn .menu{min-width:150px}.smx .stop.dov{outline:2px dashed #306eba;outline-offset:-2px}.smx .stop[draggable=true] .hnd{cursor:grab}
+.smx .stempty{background:#fff;border-radius:4px;padding:18px;margin-top:8px;text-align:center;color:rgba(0,0,0,.55);font-size:13px}
+.stm{max-width:35rem}.stm h2{margin:0;font-size:20px;font-weight:500}.stm label{display:block;font-size:12px;color:rgba(0,0,0,.6);margin:0 0 4px}
+.stm input,.stm select,.stm textarea{width:100%;box-sizing:border-box;border:1px solid #d5dbe2;border-radius:4px;padding:8px 10px;font-size:14px;background:#fff;color:inherit}
+.stm .stmh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.stm .stmpop{width:auto;border:0;color:#306eba;font-weight:600;padding:2px 4px;cursor:pointer;background:transparent}
+.stm .stmrow{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}.stm .stmrow label{margin:0 0 4px}.stm .lnk{color:#306eba;font-weight:600;text-decoration:none;cursor:pointer}
+.stm .stmg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:14px}.stm .stmg.g3{grid-template-columns:1fr 1fr 1fr}.stm .stmg .w2{grid-column:1/-1}.stm .stmg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stm #stm_hint{margin-top:5px;min-height:16px}.stm .stmhc{margin-top:16px;border-top:1px solid #eef1f4;padding-top:12px}
+.stm .stmf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media(max-width:600px){.stm .stmg,.stm .stmg.g3{grid-template-columns:1fr}}`;document.head.appendChild(stcss);
 
 function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   const r=(k,t)=>{const e=x[k]||{};return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:70px;font-size:12px">${t}</b><label class="chk">Stairs (flights) <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label class="chk"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label><label class="chk">Long walk <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label></div>`};
@@ -596,7 +717,7 @@ function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;l
   if(t==="Guaranteed")h+=`<div class="g3">${inp("Volume (cu ft)","vol",q.vol,r1(c.vol))}${inp("Rate $ / cu ft","rate",q.rate,fx(c.rate||1.25))}${inp("Minimum cu ft","min",q.min,c.min_cuft)}</div><div class="hint">Blank fields follow the inventory and the tariff rate automatically.</div>`;
   else if(t==="FlatFee")h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,fx(s.amount))}</div>`;
   else if(t==="FlatFeeTwoFactor")h+=`<div class="g2">${inp(esc(s.multiplierLabel||"Quantity"),"mult",q.mult,/upstairs/i.test(ch.name)?(c.up||c.upDefault):s.multiplierFactor)}${inp("$ "+esc(s.costLabel||"each"),"cost",q.cost,s.costFactor)}</div>`;
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
+  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
   else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
   else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
