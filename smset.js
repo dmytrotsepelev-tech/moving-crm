@@ -286,7 +286,7 @@ function userEdit(e){const u=(UL||[]).find(x=>x.email===e)||null;const s=(u&&u.s
   <div class="sx-card"><div class="sx-ch"><b>Region</b><span class="sp"></span><a class="sx-lnk" data-act="sxgo" data-r="regions">Manage Regions ›</a></div><div class="sx-grid2">${sel("regionName","Region",regions)}</div></div>`;
  const emp=`<div class="sx-card"><div class="sx-ch"><b>Employment Info</b></div><div class="sx-grid2">${sel("__role","Role",[["admin","Admin (everything in the CRM)"],...offRoles().map(n=>[n,n])],{req:1,val:crmRole})}${inp("employeeNumber","Employee Number")}${sel("branchName","Branch",smBranches())}${sel("employmentType","Employment Type",["Employee","Contractor"])}${sel("employmentSchedule","Employment Schedule",["Full time","Part time","Seasonal"])}<span></span>${inp("hireDate","Hire Date",{t:"date"})}${inp("terminationDate","Termination Date",{t:"date"})}${inp("birthday","Date of Birth",{t:"date"})}</div>
   <div class="sx-photo"><div class="sx-ph0">👤</div><button class="btn" disabled title="Photos stay in Smart Moving for now">Upload Photo</button></div></div>
-  <div class="sx-card"><div class="sx-ch"><b>Driver License Info</b></div><div class="sx-grid2">${inp("driversLicenseNumber","Drivers License Number",{ph:"License Number"})}${inp("licenseClass","License Class",{ph:"Class"})}${inp("driversLicenseExpires","Driver License Expires",{t:"date"})}${inp("physicalExpirationDate","Physical Expiration Date",{t:"date"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Driver License Info</b></div><div class="sx-grid2"><label class="sx-f">Drivers License Number<input disabled placeholder="Not stored in the CRM"></label>${inp("licenseClass","License Class",{ph:"Class"})}${inp("driversLicenseExpires","Driver License Expires",{t:"date"})}${inp("physicalExpirationDate","Physical Expiration Date",{t:"date"})}</div></div>
   <div class="sx-card"><div class="sx-ch"><b>Payroll Detail</b></div><div class="sx-grid2">${sel("payType","Pay Type",["Hourly","Salary","Commission only","Hourly plus commission"])}${inp("reviewDate","Review Date",{t:"date"})}</div></div>
   <div class="sx-card"><div class="sx-ch"><b>Background Check</b></div><div class="sx-grid2">${sel("backgroundCheckStatus","Status",["Pending","Cleared","Flagged","Rejected","Expired"])}${inp("backgroundCheckProvider","Provider")}${inp("lastBackgroundCheckDate","Last Check Date",{t:"date"})}${inp("nextBackgroundCheckDate","Or set the next check date yourself",{t:"date"})}<label class="sx-f sx-w">Notes<textarea data-u="backgroundCheckNotes" rows="3">${esc(v("backgroundCheckNotes"))}</textarea></label></div></div>`;
  const com=`<div class="sx-card"><div class="sx-ch"><b>Commission</b><span class="sp"></span><label class="sx-chk"><input type="radio" name="sx_cb" data-u="commissionBasis" value="invoice" ${(x.commissionBasis||"invoice")==="invoice"?"checked":""}> Invoice Subtotal</label><label class="sx-chk"><input type="radio" name="sx_cb" data-u="commissionBasis" value="custom" ${x.commissionBasis==="custom"?"checked":""}> Custom</label></div>${crow("local","Local Move")}${crow("intrastate","Intrastate Move")}${crow("interstate","Interstate Move")}${crow("agent","Job Done By Agent",1)}${crow("visual","Visual Estimate",1)}</div>`;
@@ -1454,6 +1454,253 @@ Object.assign(ACT,{
  sx7qfsave:async()=>{if(!s5gate())return;try{await store(Q7F,{customCss:document.getElementById("sx7_qcss").value||null,successPageCustomCode:document.getElementById("sx7_succ").value||null})}catch(e){fail(e)}},
  sx7qfrev:()=>{const q=q7All();document.getElementById("sx7_qcss").value=q.css||"";document.getElementById("sx7_succ").value=q.succ||"";toast("Reverted to the saved version")}});
 Object.assign(CHG,{sx7qfbr:el=>{const q=q7All();const p=document.getElementById("sx7_qf_"+el.dataset.mode);if(p)p.textContent=q7Code(q,el.value,el.dataset.mode)}});
+/* ===== v8: Dispatch settings: Arrival Windows, Fleet, Crew Members (+ edit page), Capacity, Crew Event Templates ===== */
+delete WORKING["arrival-windows"];delete WORKING["trucks"];delete WORKING["crew-members"];
+const X8AW="arrival-windows",X8TR="trucks",X8CM="crew-members",X8CP="capacity",X8CE="crew-event-templates";
+const x8cl=o=>JSON.parse(JSON.stringify(o==null?null:o));
+const x8pd=(r,p)=>{const pg=pageOf(r);return pg&&pg.data?pg.data[p]:undefined};
+const x8br=()=>((x8pd(X8TR,"/select-lists/branches")||x8pd(X8CM,"/select-lists/branches")||[{name:"San Diego"}]).map(b=>b.name));
+const x8h12=h=>{h=+h;const H=Math.floor(h),M=Math.round((h-H)*60);const hh=(H%12)||12;return hh+":"+String(M).padStart(2,"0")+" "+(H%24>=12?"PM":"AM")};
+const x8hrs=(sel,step)=>{const o=[];for(let h=0;h<=24;h+=step||1)o.push(`<option value="${h}" ${+sel===h?"selected":""}>${x8h12(h)}</option>`);return o.join("")};
+const x8d8=v=>{const t=String(v||"");if(/^\d{8}$/.test(t))return t.slice(0,4)+"-"+t.slice(4,6)+"-"+t.slice(6,8);return t?t.slice(0,10):""};
+const x8d8n=s=>s?Number(String(s).replace(/-/g,"")):null;
+const x8md=v=>{const t=x8d8(v);if(!t)return"--";const [y,m,d]=t.split("-");return (+m)+"/"+(+d)+"/"+y};
+const x8ph=v=>{const d=String(v||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(v||"")};
+const x8today=()=>{const n=new Date();return n.getFullYear()*10000+(n.getMonth()+1)*100+n.getDate()};
+const x8sel=(id,opts,v,extra)=>`<select id="${id}" ${extra||""}>${opts.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v??"")?"selected":""}>${esc(lab)}</option>`}).join("")}</select>`;
+const x8fbtn=(act,lab,extra)=>`<a class="sx-fsel x8-fb" data-act="${act}" ${extra||""}>${esc(lab)} ⌄</a>`;
+
+/* ---------- Arrival Windows (draft + Save Changes, like Smart Moving) ---------- */
+const x8awAll=()=>{if(ST.x8awd)return ST.x8awd;const e=edited(X8AW);if(e)return x8cl(e);return {windows:x8cl(x8pd(X8AW,"/settings/arrival-windows")||[]),availability:x8cl(x8pd(X8AW,"/settings/dispatch/availability")||{startHour:8,endHour:18})}};
+const x8awD=()=>ST.x8awd||(ST.x8awd=x8awAll());
+OWN[X8AW]=async r=>{const d=x8awAll();const av=d.availability||{};const adm=isAdm();const W=(d.windows||[]).filter(w=>!w.crmDeleted);
+ return `<div class="sx-card"><div class="sx-ch"><b style="font-weight:500">Dispatch Availability</b></div><div class="sx-grid2" style="max-width:520px">
+  <label class="sx-f">Start Hour<select data-chg="x8awav" data-k="startHour" ${adm?"":"disabled"}>${x8hrs(av.startHour)}</select></label>
+  <label class="sx-f">End Hour<select data-chg="x8awav" data-k="endHour" ${adm?"":"disabled"}>${x8hrs(av.endHour)}</select></label></div></div>
+ <div class="sx-card"><div class="sx-ch" style="border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px"><b style="font-weight:500">Arrival Windows Settings</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="x8awed" data-id="">⊕Add Row</a>`:""}</div>
+  <table class="sx-t"><thead><tr><th>DESCRIPTION</th><th>START HOUR</th><th>END HOUR</th><th>IS DEFAULT <span title="The default window is picked first on new jobs">ⓘ</span></th><th style="width:30px"></th></tr></thead>
+  <tbody>${W.map(w=>`<tr><td>${esc(w.description)}</td><td>${x8h12(w.startTime)}</td><td>${x8h12(w.endTime)}</td><td>${w.isDefault?'<span class="sx-ck">✓</span>':""}</td><td>${adm?`<button class="sx-kb" data-act="x8awkb" data-id="${esc(w.id)}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No arrival windows</td></tr>'}</tbody></table></div>
+ ${ST.x8awd?'<p class="mut sml">You have changes that are not saved yet. Press Save Changes at the top.</p>':""}
+ <p class="mut sml">Saving also updates the arrival window list used on estimates and jobs in the CRM. Smart Moving is not changed.</p>`};
+HEAD[X8AW]=()=>`<button class="btn sx-save" data-act="x8awsave" ${ST.x8awd?"":"disabled"}>Save Changes</button>`;DESC[X8AW]=" ";
+function x8awPanel(id){const d=x8awD();const w=id?(d.windows||[]).find(x=>x.id===id):{startTime:8,endTime:10,description:""};if(!w)return;
+ sidePanel("Arrival Window Settings",`<label class="sx-f">Start Hour<select id="x8_aws">${x8hrs(w.startTime,.5)}</select></label><label class="sx-f">End Hour<select id="x8_awe">${x8hrs(w.endTime,.5)}</select></label><label class="sx-f">Description<input id="x8_awd" value="${esc(w.description||"")}" placeholder="Description"></label>`,
+ `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="x8awok" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)}
+Object.assign(CHG,{x8awav:el=>{if(!s5gate())return;const d=x8awD();d.availability=Object.assign({},d.availability||{},{[el.dataset.k]:+el.value});route()}});
+Object.assign(ACT,{
+ x8awed:el=>{if(!s5gate())return;x8awPanel(el.dataset.id)},
+ x8awkb:el=>{const id=el.dataset.id;const w=(x8awAll().windows||[]).find(x=>x.id===id)||{};kbMenu(el,`${w.isDefault?"":`<button data-act="x8awdef" data-id="${esc(id)}">Make Default</button>`}<button data-act="x8awed" data-id="${esc(id)}">Edit</button><button data-act="x8awdel" data-id="${esc(id)}" style="color:var(--bad)">Delete</button>`)},
+ x8awok:el=>{const id=el.dataset.id;const s=+document.getElementById("x8_aws").value,e=+document.getElementById("x8_awe").value,ds=document.getElementById("x8_awd").value.trim();
+  if(!ds)return toast("Enter a description.",true);if(e<=s)return toast("End Hour has to be after Start Hour.",true);
+  const d=x8awD();if(id){const w=d.windows.find(x=>x.id===id);Object.assign(w,{startTime:s,endTime:e,description:ds})}else d.windows.push({id:s5id(),startTime:s,endTime:e,description:ds,isDefault:!d.windows.filter(x=>!x.crmDeleted).length});
+  document.getElementById("sx_panel")?.remove();route()},
+ x8awdef:el=>{if(!s5gate())return;const d=x8awD();d.windows.forEach(w=>w.isDefault=w.id===el.dataset.id);route()},
+ x8awdel:el=>{if(!s5gate())return;const d=x8awD();const w=d.windows.find(x=>x.id===el.dataset.id);if(!w)return;if(!confirm(`Delete the "${w.description}" arrival window?`))return;w.crmDeleted=true;if(w.isDefault){w.isDefault=false;const n=d.windows.find(x=>!x.crmDeleted);if(n)n.isDefault=true}route()},
+ x8awsave:async()=>{if(!s5gate()||!ST.x8awd)return;const d=ST.x8awd;const av=d.availability||{};if(+av.endHour<=+av.startHour)return toast("End Hour has to be after Start Hour.",true);
+  try{ST.x8awd=null;await api("setting_save",{key:"windows",value:(d.windows||[]).filter(w=>!w.crmDeleted).sort((a,b)=>(b.isDefault?1:0)-(a.isDefault?1:0)).map(w=>w.description).join("\n")});SET.windows=(d.windows||[]).filter(w=>!w.crmDeleted).map(w=>w.description).join("\n");await store(X8AW,d)}catch(e){ST.x8awd=d;fail(e)}}});
+
+/* ---------- Fleet (trucks) ---------- */
+const x8trAll=()=>{const e=edited(X8TR);return e?x8cl(e):x8cl(x8pd(X8TR,"/settings/trucks")||[])};
+const x8trAct=t=>t.isActive!==false&&!(t.endOfServiceDate&&+t.endOfServiceDate<x8today());
+OWN[X8TR]=async r=>{if(ST.x8cal&&ST.x8cal.k==="truck")return x8calendar();
+ const f=ST.x8tf||{act:"active"};const q=(f.q||"").toLowerCase();const adm=isAdm();
+ const rows=x8trAll().filter(t=>!t.crmDeleted).filter(t=>(f.act==="all"||(f.act==="inactive"?!x8trAct(t):x8trAct(t)))&&(!f.br||t.branchName===f.br)&&(!q||String(t.name).toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ return `<div class="sx-card"><div class="sx-ch"><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="x8tred" data-id="">⊕Add Truck</a>`:""}</div>
+  <div class="sx-uf">${x8fbtn("x8trf",{active:"Active",inactive:"Inactive",all:"All"}[f.act||"active"],'data-k="act"')}${x8fbtn("x8trf",f.br||"All Branches",'data-k="br"')}<span class="sp"></span><input class="sx-us" placeholder="Search trucks..." value="${esc(f.q||"")}" data-chg="x8trq"></div>
+  <table class="sx-t"><thead><tr><th>NAME</th><th>STATUS</th><th>BRANCH</th><th>LENGTH</th><th>CAPACITY</th><th>ATTRIBUTES</th><th style="width:30px"></th></tr></thead><tbody>
+  ${rows.map(t=>`<tr><td>${adm?`<a class="sx-name" data-act="x8tred" data-id="${esc(t.id)}">${esc(t.name)}</a>`:esc(t.name)}</td><td><span class="x8-st ${x8trAct(t)?"on":""}">${x8trAct(t)?"Active":"Inactive"}</span></td><td>${esc(t.branchName||"--")}</td><td>${t.length?esc(t.length)+"ft":"--"}</td><td>${t.capacity?esc(t.capacity)+"cuft":"--"}</td><td>${(t.attributes||[]).map(a=>`<span class="x8-chip">${esc(a)}</span>`).join(" ")}</td><td><button class="sx-kb" data-act="x8trkb" data-id="${esc(t.id)}">⋮</button></td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">No trucks match these filters.</td></tr>'}</tbody></table></div>
+  <p class="mut sml">Saving a truck also updates the Dispatch board and the truck list used for estimate capacity. Smart Moving is not changed.</p>`};
+HEAD[X8TR]=()=>ST.x8cal?false:" ";DESC[X8TR]=" ";
+function x8trPanel(id){const t=id?x8trAll().find(x=>x.id===id):{name:"",branchName:x8br()[0],capacity:null,length:null,endOfServiceDate:null,isActive:true,attributes:[]};if(!t)return;const at=new Set(t.attributes||[]);
+ const tags=(tagsOf().truck||[]).map(x=>x.name).filter(Boolean);(t.attributes||[]).forEach(a=>{if(!tags.includes(a))tags.push(a)});
+ sidePanel(id?`${t.name} Settings`:"Add Truck",`<label class="sx-f">Truck Name *<input id="x8_tn" value="${esc(t.name||"")}" placeholder="Truck Name"></label>
+  <label class="sx-f">Branch *${x8sel("x8_tb",x8br(),t.branchName)}</label>
+  <label class="sx-f">Capacity<span class="x8-unit"><input id="x8_tc" type="number" min="0" value="${t.capacity??""}" placeholder="Capacity"><em>cuft</em></span></label>
+  <label class="sx-f">Length<span class="x8-unit"><input id="x8_tl" type="number" min="0" value="${t.length??""}" placeholder="Length"><em>feet</em></span></label>
+  <label class="sx-f">End of Service Date<span class="x8-unit"><input id="x8_te" type="date" value="${x8d8(t.endOfServiceDate)}"><em class="x8-clr" onclick="document.getElementById('x8_te').value=''">✕</em></span></label>
+  <label class="sx-chk" style="margin:-4px 0 14px"><input type="checkbox" id="x8_toos" ${t.isActive===false?"checked":""}> Mark out of service indefinitely</label>
+  <div class="x8-cks">${tags.map(a=>`<label class="sx-chk"><input type="checkbox" class="x8_tat" value="${esc(a)}" ${at.has(a)?"checked":""}> ${esc(a)}</label>`).join("")}</div>`,
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="x8trok" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)}
+const x8trSync=async(list,t)=>{try{await restCall("crm_dispatch_resource_save",{p:{id:t.id,kind:"truck",name:String(t.name).trim(),attrs:{att:t.attributes||[],cap:t.capacity||null,len:t.length||null},end_date:x8d8(t.endOfServiceDate)||"",active:!t.crmDeleted&&x8trAct(t)}},true)}catch(_){}
+ const cu=(SET.tariff&&SET.tariff.truck_cuft)||1500;const lines=list.filter(x=>!x.crmDeleted&&x8trAct(x)).map(x=>`${String(x.name).trim()} | ${x.capacity||cu}`).join("\n");
+ if(lines){try{await api("setting_save",{key:"trucks",value:lines});SET.trucks=lines}catch(_){}}};
+Object.assign(CHG,{x8trq:el=>{ST.x8tf=Object.assign({act:"active"},ST.x8tf||{},{q:el.value});route()}});
+Object.assign(ACT,{
+ x8trf:el=>{const k=el.dataset.k;const items=k==="act"?[["active","Active"],["inactive","Inactive"],["all","All"]]:[["","All Branches"],...x8br().map(b=>[b,b])];s6menu(el,items.map(([v,l])=>`<button data-act="x8trfs" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join(""))},
+ x8trfs:el=>{ST.x8tf=Object.assign({act:"active"},ST.x8tf||{},{[el.dataset.k]:el.dataset.v});route()},
+ x8tred:el=>{if(!s5gate())return;x8trPanel(el.dataset.id)},
+ x8trkb:el=>{const id=el.dataset.id;kbMenu(el,`${isAdm()?`<button data-act="x8tred" data-id="${esc(id)}">Edit</button>`:""}<button data-act="x8cal" data-k="truck" data-id="${esc(id)}">Calendar</button>${isAdm()?`<button data-act="x8trdel" data-id="${esc(id)}" style="color:var(--bad)">Delete</button>`:""}`)},
+ x8trok:async el=>{const id=el.dataset.id;const g=i=>document.getElementById(i);const name=g("x8_tn").value.trim();if(!name)return toast("Enter the truck name.",true);
+  const list=x8trAll();let t=id?list.find(x=>x.id===id):null;if(!t){t={id:s5id(),attributes:[]};list.push(t)}
+  Object.assign(t,{name,branchName:g("x8_tb").value,capacity:g("x8_tc").value===""?null:+g("x8_tc").value,length:g("x8_tl").value===""?null:+g("x8_tl").value,endOfServiceDate:x8d8n(g("x8_te").value),isActive:!g("x8_toos").checked,attributes:[...document.querySelectorAll(".x8_tat:checked")].map(c=>c.value)});
+  try{document.getElementById("sx_panel")?.remove();await x8trSync(list,t);await store(X8TR,list)}catch(e){fail(e)}},
+ x8trdel:async el=>{if(!s5gate())return;const list=x8trAll();const t=list.find(x=>x.id===el.dataset.id);if(!t)return;if(!confirm(`Delete truck "${t.name}"? It is hidden in the CRM and taken off the Dispatch board. Smart Moving is not changed.`))return;t.crmDeleted=true;try{await x8trSync(list,t);await store(X8TR,list)}catch(e){fail(e)}}});
+
+/* ---------- Truck / crew calendar (simple month view) ---------- */
+function x8calendar(){const c=ST.x8cal;const now=new Date();const y=c.y||now.getFullYear(),m=c.m||now.getMonth()+1;
+ let name="",outFrom=null,outAll=false,hire=null;
+ if(c.k==="truck"){const t=x8trAll().find(x=>x.id===c.id)||{};name=t.name||"";outFrom=t.endOfServiceDate?+t.endOfServiceDate:null;outAll=t.isActive===false}
+ else{const u=x8cmList().find(x=>x.id===c.id)||{};name=u.displayName||"";outFrom=u.terminationDate?+u.terminationDate:null;hire=u.hireDate?+u.hireDate:null}
+ const first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),pad=first.getDay();const cells=[];for(let i=0;i<pad;i++)cells.push('<div class="x8-cd x8-off"></div>');
+ for(let d=1;d<=days;d++){const n=y*10000+m*100+d;const out=outAll||(outFrom&&n>=outFrom)||(hire&&n<hire);const tod=n===x8today();cells.push(`<div class="x8-cd ${tod?"x8-tod":""}"><b>${d}</b>${out?`<span class="x8-out">${c.k==="truck"?"Out of service":"Not working"}</span>`:""}</div>`)}
+ const mn=first.toLocaleString("en-US",{month:"long"});
+ return `<div class="sx-edh"><a class="sx-back" data-act="x8calx">‹</a><b style="font-size:19px">${esc(name)} Calendar</b></div>
+ <div class="sx-card"><div class="sx-ch"><button class="btn" data-act="x8calm" data-d="-1">‹</button><b style="margin:0 10px">${mn} ${y}</b><button class="btn" data-act="x8calm" data-d="1">›</button><span class="sp"></span><button class="btn" data-act="x8calm" data-d="0">Today</button></div>
+ <div class="x8-cal">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="x8-cw">${d}</div>`).join("")}${cells.join("")}</div></div>
+ <p class="mut sml">Shows when this ${c.k==="truck"?"truck is out of service":"crew member is not working"}. Jobs and crew events for each day are on the Dispatch board.</p>`}
+Object.assign(ACT,{
+ x8cal:el=>{ST.x8cal={k:el.dataset.k,id:el.dataset.id};route()},
+ x8calx:()=>{ST.x8cal=null;route()},
+ x8calm:el=>{const c=ST.x8cal;const n=new Date();let y=c.y||n.getFullYear(),m=c.m||n.getMonth()+1;const d=+el.dataset.d;if(!d){y=n.getFullYear();m=n.getMonth()+1}else{m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}}ST.x8cal=Object.assign({},c,{y,m});route()}});
+
+/* ---------- Crew Members ---------- */
+const x8cdet=id=>{const cd=SMS&&SMS["crew:details"];if(!cd)return {};const m=cd[id]?cd:(cd.data||{});return m[id]||{}};
+const x8cmEd=()=>x8cl(edited(X8CM)||{p:{},added:[],notes:{}});
+const x8cmList=()=>{const e=edited(X8CM)||{};const P=e.p||{};const base=(x8pd(X8CM,"/settings/users/crew")||[]).map(u=>Object.assign(x8cl(u),P[u.id]||{}));return base.concat((e.added||[]).map(u=>Object.assign(x8cl(u),P[u.id]||{}))).filter(u=>!u.crmDeleted)};
+const x8roles=()=>(x8pd(X8CM,"/select-lists/crew-roles")||[{name:"Crew Foreman"},{name:"Crew Member"},{name:"Driver"}]).map(x=>x.name);
+const x8ctype=role=>/foreman/i.test(role||"")?"Foreman":/driver/i.test(role||"")?"Driver":"Member";
+const x8act=u=>!u.deactivated&&!(u.terminationDate&&+u.terminationDate<=x8today());
+const x8acc=u=>{const a=u.userApplicationAccess||{};return a.crewMobileApplication?"full":a.crewMobileApplicationLite?"lite":"none"};
+OWN[X8CM]=async r=>{if(ST.x8cal&&ST.x8cal.k==="crew")return x8calendar();if(ST.x8cm!=null)return x8cmEdit(ST.x8cm);
+ const f=ST.x8cf||{act:"active"};const q=(f.q||"").toLowerCase();
+ const rows=x8cmList().filter(u=>(!f.role||u.roleName===f.role)&&(!f.acc||x8acc(u)===f.acc)&&(f.act==="all"||(f.act==="inactive"?!x8act(u):x8act(u)))&&(!f.br||u.branchName===f.br)&&(!q||[u.displayName,u.email,u.mobileNumber,u.primaryMobileNumber,u.roleName].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName)));
+ const per=25,pages=Math.max(1,Math.ceil(rows.length/per)),pg=Math.min(ST.x8cp||1,pages),sl=rows.slice((pg-1)*per,pg*per);
+ const AL={"":"Access Type",full:"Crew Application",lite:"Crew Application (Lite)",none:"No Access"};
+ return `<div class="sx-card"><div class="sx-uf">${x8fbtn("x8cmf",f.role||"All Roles",'data-k="role"')}${x8fbtn("x8cmf",AL[f.acc||""],'data-k="acc"')}${x8fbtn("x8cmf",{active:"Active",inactive:"Inactive",all:"All"}[f.act||"active"],'data-k="act"')}${x8fbtn("x8cmf",f.br||"All Branches",'data-k="br"')}<span class="sp"></span><input class="sx-us" placeholder="Search crew members..." value="${esc(f.q||"")}" data-chg="x8cmq"></div>
+ <div class="tw"><table class="sx-t sx-ut"><thead><tr>${["NAME","STATUS","BRANCH","MOBILE","EMAIL","ROLE","CREW APP ACCESS","HIRE DATE","TERMINATION"].map(h=>`<th>${h}</th>`).join("")}<th style="width:28px"></th></tr></thead><tbody>
+ ${sl.map(u=>`<tr><td><a class="sx-name" data-act="x8cmo" data-id="${esc(u.id)}">${esc(u.displayName||"--")}</a></td><td><span class="x8-st ${x8act(u)?"on":""}">${x8act(u)?"Active":"Inactive"}</span></td><td>${esc(u.branchName||"--")}</td><td>${esc(x8ph(u.mobileNumber||u.primaryMobileNumber)||"--")}</td><td>${esc(u.email||"--")}</td><td>${esc(u.roleName||"--")}</td><td>${x8acc(u)!=="none"?'<span class="sx-ck">✓</span>':""}</td><td>${x8md(u.hireDate)}</td><td>${x8md(u.terminationDate)}</td><td><button class="sx-kb" data-act="x8cmkb" data-id="${esc(u.id)}">⋮</button></td></tr>`).join("")||'<tr><td colspan="10" class="mut" style="text-align:center;padding:16px">No crew members match these filters.</td></tr>'}</tbody></table></div>
+ <div class="sx-pg"><a data-act="x8cmpg" data-p="${pg-1}">« Previous</a>${Array.from({length:pages},(_,i)=>`<a class="${i+1===pg?"on":""}" data-act="x8cmpg" data-p="${i+1}">${i+1}</a>`).join("")}<a data-act="x8cmpg" data-p="${pg+1}">Next »</a></div>
+ <p class="mut sml" style="text-align:center;margin:0">${rows.length?(pg-1)*per+1:0} - ${(pg-1)*per+sl.length} of ${rows.length} Results</p></div>
+ <p class="mut sml">Saving a crew member also updates the Dispatch board. Smart Moving is not changed, and nobody is texted or emailed.</p>`};
+HEAD[X8CM]=()=>ST.x8cm!=null||ST.x8cal?false:(isAdm()?`<button class="btn pri" data-act="x8cmo" data-id="">+ Add Crew Member</button>`:" ");DESC[X8CM]=" ";
+const X8PCT=[["movingLabor","Moving Labor"],["packingLabor","Packing Labor"],["transportation","Transportation"],["materials","Materials"],["services","Services"],["valuation","Valuation"],["tripFees","Trip Fees"],["fuelSurchargeFees","Fuel Surcharge Fees"],["prepaidStorage","Prepaid Storage"],["warehouseHandling","Warehouse Handling"],["tripAndTravel","Trip And Travel"],["bulkyItem","Bulky Item"],["shuttleFee","Shuttle Fee"],["storageInTransit","Storage In Transit"],["tips","Tips"],["split","Split"]];
+const X8LEG=[["travelTimeFees","Travel Time Fees"],["truckFees","Truck Fees"],["otherFees","Other Fees"]];
+function x8cmEdit(id){const base=id?x8cmList().find(x=>x.id===id):null;if(id&&!base){ST.x8cm=null;return "<p class='mut'>Crew member not found.</p>"}
+ const det=id?(x8cdet(id).u||{}):{};const e=x8cmEd();const x=Object.assign({},det,base||{roleName:"Crew Member",branchName:x8br()[0],userApplicationAccess:{}},(e.p||{})[id]||{},(ST.x8tmp||{})[id||""]||{});
+ delete x.driversLicenseNumber;delete x.birthday;
+ const v=k=>x[k]==null?"":x[k];const tab=ST.x8ct||"general";const T=(k,l)=>`<a class="sx-tab ${tab===k?"on":""}" data-act="x8ctab" data-k="${k}">${l}</a>`;const pane=(k,h)=>`<div class="sx-upane" data-pane="${k}" style="${tab===k?"":"display:none"}">${h}</div>`;
+ const inp=(k,l,o={})=>`<label class="sx-f ${o.w?"sx-w":""}">${esc(l)}${o.req?" *":""}${o.tip?TIP(o.tip):""}<input data-x8="${k}" ${o.t==="date"?'data-t8="d8"':""} type="${o.t||"text"}" value="${esc(o.t==="date"?x8d8(v(k)):k.match(/Number$/)&&!/employee/i.test(k)?String(v(k)).replace(/^\+1/,""):v(k))}" placeholder="${esc(o.ph||l)}"></label>`;
+ const sel=(k,l,opts,o={})=>`<label class="sx-f">${esc(l)}${o.req?" *":""}<select data-x8="${k}">${o.req?"":'<option value="">Not Set</option>'}${opts.map(op=>{const [val,lab]=Array.isArray(op)?op:[op,op];return `<option value="${esc(val)}" ${String(val)===String(v(k))?"selected":""}>${esc(lab)}</option>`}).join("")}</select></label>`;
+ const off=(l,why)=>`<label class="sx-f">${esc(l)}<input disabled value="" placeholder="${esc(why||"Not stored in the CRM")}"></label>`;
+ const acc=x.userApplicationAccess||{};const tg=(k,on)=>`<label class="sx-tog"><input type="checkbox" data-x8="${k}" data-t8="b" ${on?"checked":""}><i></i></label>`;
+ const phones=x.secondaryPhoneNumbers||[];const ptype=["Mobile","Home","Work","Other"];
+ const general=`<div class="sx-card"><div class="sx-ch"><b>Application Access</b><span class="sp"></span><span class="mut sml" style="margin-right:10px">39 Crew App Lite Licenses Remaining</span><button class="btn" data-act="x8lic">Get more licenses (0/0)</button></div>
+  <div class="sx-acc"><span><b>Crew Application</b></span>${tg("userApplicationAccess.crewMobileApplication",acc.crewMobileApplication)}</div><div class="sx-acc" style="margin-top:8px"><span><b>Crew Application (Lite)</b></span>${tg("userApplicationAccess.crewMobileApplicationLite",acc.crewMobileApplicationLite)}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Contact Info</b></div><div class="sx-grid2">${inp("displayName","Name",{req:1})}${inp("title","Title")}${inp("preferredName","Preferred Name",{tip:"Shown on the Dispatch board and crew app instead of the full name"})}${inp("email","Email",{t:"email"})}</div>
+  <div class="x8-ph"><label class="sx-f">Phone Number<input data-x8="mobileNumber" value="${esc(String(v("mobileNumber")||v("primaryMobileNumber")).replace(/^\+1/,""))}" placeholder="Phone Number"></label><label class="sx-f">Type<select disabled><option>Mobile</option></select></label><span></span></div>
+  ${phones.map((p,i)=>`<div class="x8-ph"><label class="sx-f"><input data-x8="secondaryPhoneNumbers.${i}.number" value="${esc(String(p.number||p.phoneNumber||"").replace(/^\+1/,""))}" placeholder="Phone Number"></label><label class="sx-f">${x8sel("",ptype,p.type||p.phoneType||"Mobile",`data-x8="secondaryPhoneNumbers.${i}.type"`)}</label><button class="sx-kb" data-act="x8phx" data-i="${i}" title="Remove">✕</button></div>`).join("")}
+  <a class="sx-lnk" data-act="x8phadd" style="display:inline-block;margin:0 0 10px">⊕ Add Phone Number</a>
+  <div class="sx-grid2">${inp("contactStreet","Street",{w:1})}</div><div class="sx-grid3">${inp("contactCity","City")}${inp("contactState","State/Province")}${inp("contactZip","Zip/Postal Code")}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Emergency Contact</b></div><div class="sx-grid2">${inp("emergencyContactName","Name")}${inp("emergencyContactRelationship","Relationship")}${inp("emergencyContactStreet","Street",{w:1})}</div><div class="sx-grid3">${inp("emergencyContactCity","City")}${inp("emergencyContactState","State/Province")}${inp("emergencyContactZip","Zip/Postal Code")}</div>
+  <div class="sx-grid2"><label class="sx-f">Phone Number<input data-x8="emergencyContactPhone" value="${esc(String(v("emergencyContactPhone")||((x.emergencyContactPhoneNumbers||[])[0]||{}).number||"").replace(/^\+1/,""))}" placeholder="Phone Number"></label></div></div>`;
+ const bgAuto=!!x.remindMeAutomatically;
+ const emp=`<div class="sx-card"><div class="sx-ch"><b>Employment Info</b></div><div class="sx-grid2">${sel("roleName","Role",x8roles(),{req:1})}${inp("employeeNumber","Employee Number")}${sel("branchName","Branch",x8br(),{req:1})}${sel("employmentType","Employment Type",["Employee","Contractor"])}${sel("employmentSchedule","Employment Schedule",["Full time","Part time","Seasonal"])}<span></span>${inp("hireDate","Hire Date",{t:"date"})}${inp("terminationDate","Termination Date",{t:"date"})}${off("Date of Birth")}</div>
+  <div class="sx-photo"><div class="sx-ph0">👤</div><button class="btn" disabled title="Photos stay in Smart Moving for now">Upload Photo</button></div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Driver License Info</b></div><div class="sx-grid2">${off("Drivers License Number")}${inp("licenseClass","License Class",{ph:"Class"})}${inp("driversLicenseExpires","Driver License Expires",{t:"date"})}${inp("physicalExpirationDate","Physical Expiration Date",{t:"date"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Payroll Detail</b></div><div class="sx-grid2">${sel("payType","Pay Type",["Hourly","Salary","Commission only","Hourly plus commission"])}${inp("reviewDate","Review Date",{t:"date"})}</div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Background Check</b></div><div class="sx-grid2">${sel("backgroundCheckStatus","Status",["Pending","Cleared","Flagged","Rejected","Expired"])}${inp("backgroundCheckProvider","Provider")}${inp("lastBackgroundCheckDate","Last Check Date",{t:"date"})}</div>
+   <div class="sx-acc"><span><b>Remind me automatically</b><br><span class="mut sml">We'll calculate the next check date for you based on how often you want to recheck.</span></span>${tg("remindMeAutomatically",bgAuto)}</div>
+   <div class="sx-grid2" style="margin-top:10px">${bgAuto?`<label class="sx-f">Recheck every<input data-x8="backgroundCheckIntervalCount" type="number" min="1" value="${esc(v("backgroundCheckIntervalCount"))}" placeholder="Count"></label>${sel("backgroundCheckIntervalUnit","Unit",["Months","Years"])}`:inp("nextBackgroundCheckDate","Or set the next check date yourself",{t:"date"})}
+   <label class="sx-f sx-w">Notes<textarea data-x8="crmBackgroundCheckNotes" rows="3" placeholder="Optional notes about this background check">${esc(v("crmBackgroundCheckNotes"))}</textarea></label></div></div>
+  <div class="sx-card"><div class="sx-ch"><b>Custom Attributes</b></div><div class="x8-cks">${(tagsOf().crew||[]).filter(t=>!t.isStatic).map(t=>`<label class="sx-chk"><input type="checkbox" class="x8_cat" value="${esc(t.name)}" ${(x.attributes||[]).includes(t.name)?"checked":""}> ${esc(t.name)}</label>`).join("")||'<span class="mut sml">No crew tags yet. Add them in Tags.</span>'}</div></div>`;
+ const lab=x.laborV2||x.labor||{};const pr=(k,l)=>{const o=x[k]||{};return `<div class="x8-crow"><span>${tg(k+".isPaid",o.isPaid)}</span><b>${esc(l)}</b>${k==="tripFees"?`<select data-x8="tripFees.method"><option value="Percentage" ${o.method!=="Hours"?"selected":""}>Percentage (%)</option><option value="Hours" ${o.method==="Hours"?"selected":""}>Addt'l Hours</option></select><input data-x8="tripFees.${o.method==="Hours"?"hours":"percentage"}" data-t8="n" value="${esc((o.method==="Hours"?o.hours:o.percentage)??"")}" placeholder="${o.method==="Hours"?"Hours":"Rate"}">`:`<span class="mut">Percentage (%)</span><input data-x8="${k}.percentage" data-t8="n" value="${esc(o.percentage??"")}" placeholder="Rate">`}</div>`};
+ const com=`<div class="sx-card"><div class="x8-crow"><span>${tg("laborV2.isPaid",lab.isPaid)}</span><b>Labor</b><select data-x8="laborV2.method"><option value="Hourly">Hourly ($)</option><option value="Percentage" ${lab.method==="Percentage"?"selected":""}>Percentage (%)</option></select><input data-x8="laborV2.hourlyRate" data-t8="n" value="${esc(lab.hourlyRate??"")}" placeholder="Rate"></div>
+  <div class="x8-roles">${[["crewHourlyRate","Crew Member"],["foremanHourlyRate","Crew Foreman"],["driverHourlyRate","Driver"]].map(([k,l])=>`<label class="sx-f">${l}<span class="x8-unit"><em style="left:8px;right:auto">$</em><input data-x8="laborV2.${k}" data-t8="n" value="${esc(lab[k]??"")}" placeholder="Rate" style="padding-left:20px"></span></label>`).join("")}</div>
+  ${X8PCT.map(([k,l])=>pr(k,l)).join("")}</div>
+  <div class="sx-card"><p class="mut sml" style="margin:0 0 6px">These settings only apply to version 1.0 opportunities.</p><div class="sx-ch"><b>Legacy Compensation</b></div>${X8LEG.map(([k,l])=>pr(k,l)).join("")}</div>`;
+ const notes=[...((x8cdet(id).notes)||[]),...(((e.notes||{})[id])||[])];
+ const nt=`<div class="sx-card"><div class="sx-ch"><b>Notes</b></div><label class="sx-f">Add Note<textarea id="x8_note" rows="3" placeholder="Add Note"></textarea></label><button class="btn pri" data-act="x8note" data-id="${esc(id)}" style="margin:8px 0 12px" ${id?"":"disabled title='Save the crew member first'"}>Add Note</button>
+  ${notes.length?notes.slice().reverse().map(n=>`<div class="x8-note"><p>${esc(n.text||n.note||n.body||n.content||"")}</p><small class="mut">${esc(n.by||n.createdBy||n.userName||"")} ${s5s(n.at||n.createdAtUtc||n.createdAt||n.date)}</small></div>`).join(""):'<p class="mut">No notes available.</p>'}</div>`;
+ return `<div class="sx-uedit x8-cm"><div class="sx-edh"><a class="sx-back" data-act="x8cmback">‹</a><b style="font-size:19px">${id?"Edit "+esc(x.displayName||""):"Add Crew Member"}</b><span class="sp"></span><button class="btn sx-save" data-act="x8cmsave" data-id="${esc(id||"")}">Save</button></div>
+  <div class="sx-tabs">${T("general","General")}${T("employee","Employee Info")}${T("comp","Compensation")}${T("notes","Notes")}</div>${pane("general",general)}${pane("employee",emp)}${pane("comp",com)}${pane("notes",nt)}
+  <p class="mut sml">Saving changes the CRM and the Dispatch board only. Smart Moving is not changed. The driver's license number and date of birth are not kept in the CRM.</p></div>`}
+const x8set=(o,p,val)=>{const ks=p.split(".");let a=o;ks.slice(0,-1).forEach((k,i)=>{if(a[k]==null||typeof a[k]!=="object")a[k]=/^\d+$/.test(ks[i+1])?[]:{};a=a[k]});a[ks[ks.length-1]]=val};
+const x8read=(root,base)=>{const o=x8cl(base||{});root.querySelectorAll("[data-x8]").forEach(el=>{const t=el.dataset.t8;let val=t==="b"?el.checked:t==="d8"?x8d8n(el.value):t==="n"?(el.value===""?null:Number(el.value)):el.value.trim();if(val===""&&t!=="b")val=null;x8set(o,el.dataset.x8,val)});return o};
+Object.assign(CHG,{x8cmq:el=>{ST.x8cf=Object.assign({act:"active"},ST.x8cf||{},{q:el.value});ST.x8cp=1;route()}});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest(".x8-cm"))ST.x8dirty=true},true);
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest(".x8-cm"))ST.x8dirty=true},true);
+const x8leave=fn=>{if(!ST.x8dirty)return fn();modal(`<h2>You have unsaved changes</h2><p>If you leave now, your changes will be lost.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="x8_lv">Yes, Proceed</button></div>`);setTimeout(()=>{const b=document.getElementById("x8_lv");if(b)b.onclick=()=>{closeModal();ST.x8dirty=false;fn()}},0)};
+Object.assign(ACT,{
+ x8cmf:el=>{const k=el.dataset.k;const items=k==="role"?[["","All Roles"],...x8roles().map(r=>[r,r])]:k==="acc"?[["","All Access Types"],["full","Crew Application"],["lite","Crew Application (Lite)"],["none","No Access"]]:k==="act"?[["active","Active"],["inactive","Inactive"],["all","All"]]:[["","All Branches"],...x8br().map(b=>[b,b])];
+  s6menu(el,items.map(([v,l])=>`<button data-act="x8cmfs" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join(""))},
+ x8cmfs:el=>{ST.x8cf=Object.assign({act:"active"},ST.x8cf||{},{[el.dataset.k]:el.dataset.v});ST.x8cp=1;route()},
+ x8cmpg:el=>{const p=+el.dataset.p;if(p<1)return;ST.x8cp=p;route()},
+ x8cmo:el=>{if(el.dataset.id===""&&!s5gate())return;ST.x8cm=el.dataset.id||"";ST.x8ct="general";ST.x8dirty=false;ST.x8tmp={};route()},
+ x8cmback:()=>x8leave(()=>{ST.x8cm=null;ST.x8tmp={};route()}),
+ x8ctab:el=>{ST.x8ct=el.dataset.k;document.querySelectorAll("#view .x8-cm .sx-upane").forEach(p=>p.style.display=p.dataset.pane===el.dataset.k?"":"none");document.querySelectorAll("#view .x8-cm .sx-tabs .sx-tab").forEach(t=>t.classList.toggle("on",t.dataset.k===el.dataset.k))},
+ x8cmkb:el=>{const id=el.dataset.id;kbMenu(el,`<button data-act="x8cmo" data-id="${esc(id)}">Edit</button><button data-act="x8cal" data-k="crew" data-id="${esc(id)}">Calendar</button><button data-act="x8pw" data-id="${esc(id)}">Change Password</button>`)},
+ x8pw:el=>{const u=x8cmList().find(x=>x.id===el.dataset.id)||{};sidePanel("Change Password",`<p class="sml">${esc(u.displayName||"")}</p><label class="sx-f">New Password<input type="password" disabled placeholder="New Password"></label><label class="sx-f">Confirm Password<input type="password" disabled placeholder="Confirm Password"></label><p class="mut sml">Crew passwords belong to the crew app, which still runs in Smart Moving. The CRM doesn't keep crew passwords, so nothing is changed here.</p>`,`<button class="btn" data-act="sxclose">Close</button>`)},
+ x8lic:()=>sidePanel("Crew App Lite Licenses",`<p class="sml">Smart Moving shows 39 Crew App Lite licenses remaining. Licenses are bought in Smart Moving's billing, which the CRM never changes.</p>`,`<button class="btn" data-act="sxclose">Close</button>`),
+ x8phadd:()=>{const root=document.querySelector("#view .x8-cm");const d=x8read(root,{});d.attributes=[...root.querySelectorAll(".x8_cat:checked")].map(c=>c.value);d.secondaryPhoneNumbers=(d.secondaryPhoneNumbers||[]).concat([{number:"",type:"Mobile"}]);ST.x8tmp=Object.assign({},ST.x8tmp||{},{[ST.x8cm||""]:d});x8redraw()},
+ x8phx:el=>{const root=document.querySelector("#view .x8-cm");const d=x8read(root,{});d.attributes=[...root.querySelectorAll(".x8_cat:checked")].map(c=>c.value);(d.secondaryPhoneNumbers||[]).splice(+el.dataset.i,1);ST.x8tmp=Object.assign({},ST.x8tmp||{},{[ST.x8cm||""]:d});x8redraw()},
+ x8cmsave:async el=>{if(!s5gate())return;const id=el.dataset.id;const root=document.querySelector("#view .x8-cm");const d=x8read(root,{});d.attributes=[...root.querySelectorAll(".x8_cat:checked")].map(c=>c.value);
+  if(d.secondaryPhoneNumbers)d.secondaryPhoneNumbers=d.secondaryPhoneNumbers.filter(p=>p&&p.number);
+  if(!d.displayName)return toast("Enter the crew member's name.",true);if(!d.roleName)return toast("Pick a role.",true);if(!d.branchName)return toast("Pick a branch.",true);
+  delete d.driversLicenseNumber;delete d.birthday;d.crewType=x8ctype(d.roleName);
+  const e=x8cmEd();e.p=e.p||{};e.added=e.added||[];let rid=id;
+  if(!id){rid=s5id();e.added.push({id:rid,createdAtUtc:new Date().toISOString()})}
+  e.p[rid]=Object.assign({},e.p[rid]||{},d);if(ST.x8tmp)delete ST.x8tmp[id||""];
+  try{await restCall("crm_dispatch_resource_save",{p:{id:rid,kind:"crew",name:d.displayName,crew_type:d.crewType,end_date:x8d8(d.terminationDate)||"",active:x8act(d)}},true)}catch(err){toast("Saved, but the Dispatch board was not updated: "+(err.message||err),true)}
+  ST.x8dirty=false;ST.x8cm=rid;try{await store(X8CM,e)}catch(err){fail(err)}},
+ x8note:async el=>{if(!s5gate())return;const id=el.dataset.id;const t=document.getElementById("x8_note").value.trim();if(!t)return toast("Type a note first.",true);
+  const root=document.querySelector("#view .x8-cm");if(root){const d=x8read(root,{});d.attributes=[...root.querySelectorAll(".x8_cat:checked")].map(c=>c.value);ST.x8tmp=Object.assign({},ST.x8tmp||{},{[id]:d})}
+  const e=x8cmEd();e.notes=e.notes||{};(e.notes[id]=e.notes[id]||[]).push({text:t,by:(BOOT.me&&BOOT.me.name)||"",at:new Date().toISOString()});const dirty=ST.x8dirty;try{await s6quiet(X8CM,e);ST.x8dirty=dirty;x8redraw()}catch(err){fail(err)}}});
+/* redraw the edit page keeping typed values (phone rows added/removed) */
+function x8redraw(){const root=document.querySelector("#view .x8-cm");if(!root)return route();root.outerHTML=x8cmEdit(ST.x8cm||"");ST.x8dirty=true}
+/* ---------- Capacity (autosave, radios) ---------- */
+OWN[X8CP]=async r=>{const v=cur(r)||{};const adm=isAdm();const cc=v.selectedCapacityCalculation||"ByDispatchSlotHours";const cb=v.crmCrewBasis||"All";const fl=v.foremanLabel||"Crew Foreman",dl=v.driverLabel||"Driver";
+ const rad=(name,val,on,title,desc,ex)=>`<label class="x8-rad"><input type="radio" name="x8_${name}" data-chg="x8cap" data-k="${name}" value="${val}" ${on?"checked":""} ${adm?"":"disabled"}><span><b>${title}</b>${desc?`<p>${desc}</p>`:""}${ex?`<p class="mut">${ex}</p>`:""}</span></label>`;
+ const aw=`<a class="sx-lnk" data-act="sxgo" data-r="arrival-windows">configured arrival windows</a>`;
+ return `<div class="sx-card x8-cap"><h3 class="sx6-ct">Capacity Calculations</h3>
+  ${rad("selectedCapacityCalculation","ByCrewMembers",cc==="ByCrewMembers","Crew Member Capacity",`Hours available will be calculated based on the availability of crew members and the ${aw}`)}
+  ${cc==="ByCrewMembers"?`<div class="x8-sub">${rad("crmCrewBasis","All",cb==="All",`By All Crew Members (includes ${esc(fl)} and ${esc(dl)})`,"","Ex: 10 total crew members available X 8 hour work day = 80 available hours daily")}${rad("crmCrewBasis","Foreman",cb==="Foreman","By "+esc(fl),"","Ex: 10 total crew foremans available X 8 hour work day = 80 available hours daily")}${rad("crmCrewBasis","Driver",cb==="Driver","By "+esc(dl),"","Ex: 10 total drivers available X 8 hour work day = 80 available hours daily")}</div>`:""}
+  ${rad("selectedCapacityCalculation","ByTrucks",cc==="ByTrucks","Truck Capacity",`Hours available will be calculated based on the availability of trucks and the ${aw}`,"Ex: 8 trucks available X 8 hour work day = 64 available hours daily")}
+  ${rad("selectedCapacityCalculation","ByDispatchSlotHours",cc==="ByDispatchSlotHours","Dispatch Slot Hours","Booked percentage will be calculated using scheduled hours against the hours available in dispatch slots")}</div>
+ <div class="sx-card x8-cap"><h3 class="sx6-ct">Resource Display</h3><p class="x8-l">Resource Job Types</p>
+  ${rad("selectedResourcesToAccountFor","ScheduledJobsOnly",(v.selectedResourcesToAccountFor||"ScheduledJobsOnly")==="ScheduledJobsOnly","Count resources from scheduled jobs and crew events","Only jobs on the Dispatch board and crew events that take capacity count against resources.")}
+  ${rad("selectedResourcesToAccountFor","AllJobs",v.selectedResourcesToAccountFor==="AllJobs","Count resources from scheduled jobs, booked jobs, held jobs and crew events","Booked and held jobs that are not on the board yet also count against resources.")}
+  <p class="x8-l">Resource Display Mode</p>
+  ${rad("selectedResourceCount","ByAvailableResources",(v.selectedResourceCount||"ByAvailableResources")==="ByAvailableResources","Display a count of resources available","Show the number of resources currently free.","🚚 2 = 2 Trucks Available")}
+  ${rad("selectedResourceCount","ByReservedResources",v.selectedResourceCount==="ByReservedResources","Display a count of resources reserved","Show the number of resources currently being used on a scheduled job and crew events that take capacity.","🚚 2 = 2 Trucks Reserved")}
+  <p class="x8-l">Trip Resources</p><label class="sx-chk"><input type="checkbox" data-chg="x8capb" data-k="excludeTripResources" ${v.excludeTripResources?"checked":""} ${adm?"":"disabled"}> Exclude trip-planning tagged resources from capacity calculations</label></div>
+ <p class="mut sml">Changes save as you pick them. Smart Moving is not changed.</p>`};
+HEAD[X8CP]=()=>" ";DESC[X8CP]=" ";
+Object.assign(CHG,{x8cap:async el=>{if(!s5gate())return;const v=x8cl(cur(X8CP)||{});v[el.dataset.k]=el.value;if(el.dataset.k==="selectedCapacityCalculation")v.calculationByCrew=el.value==="ByCrewMembers";try{await store(X8CP,v)}catch(e){fail(e)}},
+ x8capb:async el=>{if(!s5gate())return;const v=x8cl(cur(X8CP)||{});v[el.dataset.k]=el.checked;try{await store(X8CP,v)}catch(e){fail(e)}}});
+
+/* ---------- Crew Event Templates ---------- */
+const x8ceAll=()=>x8cl(cur(X8CE)||[]);
+const x8hm=m=>{m=+m||0;const h=Math.floor(m/60),mm=m%60;return h+"h"+(mm?" "+mm+"m":"")};
+const x8t12=s=>{if(!s)return"--";const [h,m]=String(s).split(":").map(Number);return x8h12(h+(m||0)/60)};
+OWN[X8CE]=async r=>{const L=x8ceAll().filter(t=>!t.isDeleted);const adm=isAdm();
+ return `<div class="sx-card"><div class="sx-ch" style="border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px"><b style="font-weight:500">Templates</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="x8ceed" data-id="">⊕Add Template</a>`:""}</div>
+ <table class="sx-t"><thead><tr><th>TITLE</th><th>DURATION</th><th>START TIME</th><th>REDUCE CAPACITY</th><th>COLOR</th><th style="width:30px"></th></tr></thead><tbody>
+ ${L.map(t=>`<tr><td>${esc(t.title)}</td><td>${x8hm(t.duration)}</td><td>${x8t12(t.startTime)}</td><td>${t.reduceCapacity?"Yes":"No"}</td><td><i class="x8-dot" style="background:${esc(t.color||"#ccc")}"></i></td><td>${adm?`<button class="sx-kb" data-act="x8cekb" data-id="${esc(t.id)}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut" style="text-align:center;padding:16px">No templates yet.</td></tr>'}</tbody></table></div>
+ <p class="mut sml">Templates are used when adding a crew event on the Dispatch board. Smart Moving is not changed.</p>`};
+HEAD[X8CE]=()=>" ";DESC[X8CE]=" ";
+function x8cePanel(id){const t=id?x8ceAll().find(x=>x.id===id):{title:"",color:"#fbd75b",reduceCapacity:false,startTime:"",duration:0,defaultCustomHourlyRate:0,notes:""};if(!t)return;
+ const tms=['<option value="">+ Add Time</option>'];for(let q=0;q<96;q++){const h=Math.floor(q/4),m=(q%4)*15;const s=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":00";tms.push(`<option value="${s}" ${t.startTime===s?"selected":""}>${x8h12(h+m/60)}</option>`)}
+ const dh=Math.floor((+t.duration||0)/60),dm=(+t.duration||0)%60;
+ sidePanel(id?"Edit Template":"Add Template",`<label class="sx-f">Title *<input id="x8_ct" value="${esc(t.title||"")}" placeholder="Title"></label>
+  <div class="sx-f">Event Color *<div class="x8-sw">${GCOL.map(c=>`<button type="button" class="${String(t.color).toLowerCase()===c.toLowerCase()?"on":""}" style="background:${c}" data-c="${c}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')"></button>`).join("")}</div></div>
+  <div class="sx-acc" style="margin-bottom:12px"><span><b>Reduce Capacity</b><br><span class="mut sml">The event takes the crew member's time out of the day's capacity.</span></span><label class="sx-tog"><input type="checkbox" id="x8_crc" ${t.reduceCapacity?"checked":""}><i></i></label></div>
+  <label class="sx-f">Start Time *<select id="x8_cs">${tms.join("")}</select></label>
+  <div class="sx-f">Duration *<div class="x8-dur"><input id="x8_cdh" type="number" min="0" max="24" value="${dh}"><em>h</em><select id="x8_cdm">${[0,15,30,45].map(m=>`<option value="${m}" ${dm===m?"selected":""}>${m}</option>`).join("")}</select><em>m 🕒</em></div></div>
+  <label class="sx-f">Starting Rate *<span class="x8-unit"><em style="left:8px;right:auto">$</em><input id="x8_cr" type="number" min="0" step="0.01" value="${t.defaultCustomHourlyRate??0}" style="padding-left:20px"></span></label>
+  <label class="sx-f">Notes<textarea id="x8_cn" rows="3" placeholder="Notes">${esc(t.notes||"")}</textarea></label>`,
+  id?`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="x8ceok" data-id="${esc(id)}">Update</button>`:`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="x8ceok" data-id="">Create</button><button class="btn pri" data-act="x8ceok" data-id="" data-more="1">Create and Add Another</button>`)}
+Object.assign(ACT,{
+ x8ceed:el=>{if(!s5gate())return;x8cePanel(el.dataset.id)},
+ x8cekb:el=>{const id=el.dataset.id;kbMenu(el,`<button data-act="x8ceed" data-id="${esc(id)}">Edit</button><button data-act="x8cedel" data-id="${esc(id)}" style="color:var(--bad)">Delete</button>`)},
+ x8ceok:async el=>{const g=i=>document.getElementById(i);const id=el.dataset.id;const title=g("x8_ct").value.trim();const st=g("x8_cs").value;const dur=(+g("x8_cdh").value||0)*60+(+g("x8_cdm").value||0);const rate=g("x8_cr").value;
+  const col=(document.querySelector(".x8-sw button.on")||{}).dataset?.c;
+  if(!title)return toast("Enter a title.",true);if(!col)return toast("Pick an event color.",true);if(!st)return toast("Pick a start time.",true);if(!dur)return toast("Set a duration.",true);if(rate===""||+rate<0)return toast("Enter a starting rate (0 or more).",true);
+  const L=x8ceAll();let t=id?L.find(x=>x.id===id):null;if(!t){t={id:s5id(),isDeleted:false};L.push(t)}
+  Object.assign(t,{title,color:col,reduceCapacity:g("x8_crc").checked,startTime:st,duration:dur,defaultCustomHourlyRate:+rate,notes:g("x8_cn").value});
+  try{document.getElementById("sx_panel")?.remove();await store(X8CE,L);if(el.dataset.more)x8cePanel("")}catch(e){fail(e)}},
+ x8cedel:async el=>{if(!s5gate())return;const L=x8ceAll();const t=L.find(x=>x.id===el.dataset.id);if(!t)return;if(!confirm(`Delete the "${t.title}" template?`))return;t.isDeleted=true;try{await store(X8CE,L)}catch(e){fail(e)}}});
+window.crmCrewEventTemplates=()=>x8ceAll().filter(t=>!t.isDeleted);
+{const g=ACT.sxgo;ACT.sxgo=el=>{ST.x8cm=null;ST.x8cal=null;ST.x8awd=null;ST.x8tmp={};ST.x8dirty=false;return g(el)}}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
@@ -1594,5 +1841,18 @@ const css=document.createElement("style");css.textContent=`
 .sx7-fc p{font-size:13px;margin:8px 0}.sx7-fh{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin:-2px -14px 8px;padding:0 14px 10px}.sx7-fh b{font-weight:500;white-space:nowrap}.sx7-fh .sp{flex:1}.sx7-brs{width:auto!important;flex:0 0 auto;max-width:200px;font-size:13px;border:0;color:var(--accent,#2563eb);background:none}
 .sx7-codebox{position:relative;background:#f3f4f6;border-radius:3px}.sx7-codebox pre{margin:0;padding:10px 40px 10px 10px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;max-height:420px}.sx7-copy{position:absolute;top:6px;right:8px;border:0;background:none;cursor:pointer;font-size:15px}.sx7-act{display:flex;gap:8px;margin:0 0 14px}
 @media (max-width:1200px){.sx7-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.x8-fb{cursor:pointer;text-decoration:none}.x8-st{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#eef0f3;color:var(--muted)}.x8-st.on{background:#e3f6ea;color:#1e8e4e}
+.x8-chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#eef0f3;margin:1px 2px 1px 0}
+.x8-unit{position:relative;display:block}.x8-unit input{width:100%;box-sizing:border-box;padding-right:44px}.x8-unit em{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:12px}.x8-clr{cursor:pointer}
+.x8-cks{display:flex;flex-direction:column;gap:8px}.x8-ph{display:grid;grid-template-columns:1.4fr 1fr 28px;gap:10px;align-items:end;margin-bottom:8px}
+.x8-crow{display:grid;grid-template-columns:44px 170px 130px 90px;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}.x8-crow b{font-weight:500}.x8-crow input,.x8-crow select{padding:5px 6px;font-size:12.5px}
+.x8-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px 2px 12px 52px;border-bottom:1px solid var(--line)}
+.x8-note{border-top:1px solid var(--line);padding:8px 0}.x8-note p{margin:0 0 2px;white-space:pre-wrap}
+.x8-cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}.x8-cw{font-size:11px;font-weight:700;color:var(--muted);padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel2)}
+.x8-cd{min-height:74px;padding:4px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}.x8-cd b{font-weight:500}.x8-off{background:var(--panel2)}.x8-tod b{background:var(--link);color:#fff;border-radius:10px;padding:0 6px}.x8-out{display:block;margin-top:4px;font-size:11px;background:#fdecec;color:#b42318;border-radius:3px;padding:2px 4px}
+.x8-cap .x8-rad{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.x8-rad input{margin-top:3px;width:auto!important}.x8-rad b{font-weight:500;font-size:13.5px}.x8-rad p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}.x8-rad p.mut{font-style:italic}
+.x8-sub{margin-left:26px;border-left:2px solid var(--line);padding-left:12px}.x8-l{font-weight:600;font-size:13px;margin:14px 0 2px}
+.x8-dot{display:inline-block;width:14px;height:14px;border-radius:50%}.x8-sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.x8-sw button{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}.x8-sw button.on{border-color:var(--text);box-shadow:0 0 0 2px #fff inset}
+.x8-dur{display:flex;align-items:center;gap:6px}.x8-dur input{width:70px!important}.x8-dur select{width:70px}.x8-dur em{font-style:normal;color:var(--muted)}
 @media (max-width:900px){.sx6-two,.sx6-flow{grid-template-columns:1fr}.sx7-grid,.sx7-ew{grid-template-columns:1fr}.sx7-wl{position:static}.sx6-sh>span{flex-basis:140px}.sx-grid2,.sx-grid3{grid-template-columns:1fr}.sx-wrap{grid-template-columns:1fr}.sx-menu{position:static;max-height:none}}`;document.head.appendChild(css);
 })();
