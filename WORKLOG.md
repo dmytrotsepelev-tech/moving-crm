@@ -10,6 +10,7 @@ recent branches, and add a line here so the other session can pick something els
 | 2026-12-12 07:40 | estimate-v3 branch | Documents: smdoc.js opens Smart Moving's real templates (sm_doc_templates via crm_doc_templates) with tokens filled — live. Next: customer inventory link in the portal, inventory editor (new items), portal signing pages in the same template look | active |
 | 2026-12-12 06:30 | claude/project-thread-fe82ga ("sm" channel thread) | Dispatch board (dispatch.js: all six tabs from Smart Moving's copy in sm_reference smd_*) | live 2026-12-12 |
 | 2026-12-12 07:00 | claude/project-thread-fe82ga | Smart Insights reports (insights.js, crm_insights) | active |
+| 2026-12-12 07:30 | claude/project-thread-o4s2ed ("sm" channel thread) | Job Sales tab (new salestab.js: activity, follow-ups, composer, pop-ups and menus like Smart Moving; RPCs crm_sm_sales, crm_sales_tab; follow-up copy via tools/sm-sales-sync.js into sm_sales_extra) | live 2026-12-12 |
 
 Rule: don't edit a module another session listed as active without noting it here first.
 

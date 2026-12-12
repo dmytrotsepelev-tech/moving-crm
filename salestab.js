@@ -203,7 +203,7 @@ function composer(){
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
-function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,today=new Date().toLocaleDateString("en-CA",{timeZone:TZ}),days=o.service_date?Math.round((pd(o.service_date)-pd(today))/864e5):null;
+function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.floor((pd(o.service_date)-nowPT)/864e5):null;
   return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
 
 /* ---------- right column ---------- */
@@ -284,10 +284,10 @@ function drawer(f){
   let w=$("#st-dr");if(w)w.remove();w=document.createElement("div");w.id="st-dr";w.className="st-dr";
   w.innerHTML=`<div class="st-drb" role="dialog" aria-modal="true" aria-label="${f?"Edit":"Add"} Follow-up"><div class="st-drh"><h2>${f?"Edit":"Add"} Follow-up</h2><button class="btn link" data-act="stdrclose" aria-label="Close">${sv("x")}</button></div>
    <div class="st-drc">
-    <label>Type <i>*</i><select id="fd_type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select></label>
-    <label>Title <i>*</i><input id="fd_title" value="${esc2(d.title||"")}"></label>
-    <label>Assigned To <i>*</i><select id="fd_who">${opts(repNames(),d.who||me)}</select></label>
-    <label>Due Date <i>*</i><span class="st-date"><input type="date" id="fd_due" value="${esc2(dd||BOOT.today)}"><button data-act="stclrdate" title="Clear">${sv("x")}</button></span></label>
+    <label><span>Type <i>*</i></span><select id="fd_type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select></label>
+    <label><span>Title <i>*</i></span><input id="fd_title" value="${esc2(d.title||"")}"></label>
+    <label><span>Assigned To <i>*</i></span><select id="fd_who">${opts(repNames(),d.who||me)}</select></label>
+    <label><span>Due Date <i>*</i></span><span class="st-date"><input type="date" id="fd_due" value="${esc2(dd||BOOT.today)}"><button data-act="stclrdate" title="Clear">${sv("x")}</button></span></label>
     <div id="fd_tw">${tm?`<label>Due Time<input type="time" id="fd_time" value="${tm}"></label>`:'<button class="st-lnk" data-act="staddtime">+ Add Time</button>'}</div>
     <label>Notes<textarea id="fd_notes" rows="4">${esc2(d.notes||"")}</textarea></label>
    </div><div class="st-drf"><button class="btn" data-act="stdrclose">Cancel</button><button class="btn pri" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save Follow-up":"Create Follow-up"}</button></div></div>`;
