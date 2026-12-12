@@ -80,7 +80,7 @@ begin
     union
     select o.quote_number, (cp.paid_at at time zone 'America/Los_Angeles')::date,
            case when coalesce(cp.kind,'') ilike '%refund%' then -abs(cp.amount) else cp.amount end
-    from crm_payments cp join sm_opportunities o on o.opportunity_id::text = cp.opp_id::text
+    from crm_payments cp join sm_opportunities o on o.opportunity_id = cp.opp_id::text
     where not coalesce(cp.voided,false) and cp.paid_at is not null),
   allp as (
     select qn, d, a from r
@@ -96,7 +96,7 @@ begin
   -- Incoming calls per company line and caller (caller as a short hash). Speed-to-lead dialer call-outs are
   -- counted apart: RingCentral logs them as inbound on the Postcard flyers line (0895) or the Dispatcher line (6372)
   -- from the lead's own phone, 3 minutes before to 15 minutes after the lead was created.
-  with lp as (
+  with lp as materialized (
     select right(regexp_replace(l.phone,'\D','','g'),10) p10, o.created_at_utc c
     from sm_opp_list l join sm_opportunities o on o.quote_number = l.quote_number
     where l.phone is not null and o.created_at_utc >= t1 - interval '1 day' and o.created_at_utc < t2 + interval '1 day'),
@@ -119,3 +119,10 @@ begin
 end $fn$;
 revoke all on function public.crm_marketing(jsonb) from public, anon;
 grant execute on function public.crm_marketing(jsonb) to authenticated;
+
+-- Speed (indexes only).
+create index if not exists sm_opportunities_opportunity_id_idx on public.sm_opportunities (opportunity_id);
+create index if not exists sm_opportunities_synced_at_idx on public.sm_opportunities (synced_at);
+create index if not exists ins_q_booked_at_idx on public.ins_q (booked_at);
+create index if not exists comm_events_inbound_calls_mkt on public.comm_events (started_at) include (company_phone, client_phone)
+  where channel = 'call' and direction = 'Inbound';
