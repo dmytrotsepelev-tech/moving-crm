@@ -12,6 +12,7 @@ recent branches, and add a line here so the other session can pick something els
 | 2026-12-12 07:00 | claude/project-thread-fe82ga | Smart Insights reports (insights.js, crm_insights) | active |
 | 2026-12-12 07:30 | claude/project-thread-o4s2ed ("sm" channel thread) | Job Sales tab (new salestab.js: activity, follow-ups, composer, pop-ups and menus like Smart Moving; RPCs crm_sm_sales, crm_sales_tab; follow-up copy via tools/sm-sales-sync.js into sm_sales_extra) | live 2026-12-12 |
 | 2026-12-12 07:20 | claude/project-thread-9vqh4z ("sm" channel, Settings thread) | Settings (smset.js: Smart Moving's menu and every page from sm_reference kind 'sms'; Email/SMS templates with CRM on/off), then roles and permissions (taking admin.js from estimate-v3 to main) | active |
+| 2026-12-12 08:30 | claude/project-thread-y7c41s ("sm" channel thread) | Job Files & Photos, Storage (job storage estimate) and Claims tabs (new jobtabs.js; RPC crm_jobtabs; Smart Moving copy in sm_reference smj_files/smj_claims/smj_settings) | live 2026-12-12 |
 
 Rule: don't edit a module another session listed as active without noting it here first.
 
