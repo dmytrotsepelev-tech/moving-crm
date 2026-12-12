@@ -20,7 +20,8 @@ const X={id:null,data:null,loading:false};           // extra data for the open 
 const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";
 const fire=`<span title="Hot lead" style="color:var(--orange)">●</span>`;
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
-const addrOf=(o,p)=>o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ");
+/* street + city + ZIP: a street alone can be found in another state (wrong miles) */
+const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city"],z=o[p+"_zip"];if(c&&!a.toLowerCase().includes(String(c).toLowerCase()))a+=(a?", ":"")+c;if(z&&!a.includes(String(z)))a+=(a?" ":"")+z;return a};
 const zlink=a=>a?`<a href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open this address on Zillow">${esc(a)}</a>`:'<span class="mut">not entered</span>';
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 const DEFAULT_GOALS={revenue:60000,bookings:40,hot_days:14,review_url:"https://g.page/r/CfHBZLkNrD3OEBM/review",rates:{"Quote Runner":5,"Facebook":20,"Postcards":50,"Your Website":25,"Web site number":25,"_other":20}};

@@ -367,7 +367,8 @@ const walkLabel=i=>{i=Math.round(num(i));return i<=0?"Less than 100 feet":i>=10?
 const ptName=v=>{const f=ST_PT.find(x=>x[0]===v||x[1]===v);return f?f[1]:(v||"")};
 const hasAddr=(o,p)=>!!(o[p+"_address"]||o[p+"_city"]||o[p+"_zip"]);
 const inStr=(hay,needle)=>new RegExp("(^|[^a-z0-9])"+String(needle).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9]|$)","i").test(hay);
-const fullAddr=s=>{const a=String(s.address||"").trim(),parts=[a];if(s.city&&!inStr(a,s.city))parts.push(s.city);const sz=[s.state&&!inStr(a,s.state)?s.state:"",s.zip&&!inStr(a,s.zip)?s.zip:""].filter(Boolean).join(" ");if(sz)parts.push(sz);return parts.filter(Boolean).join(", ")};
+const caZip=z=>/^9[0-6]\d{3}/.test(String(z||"").trim());
+const fullAddr=s=>{const a=String(s.address||"").trim(),parts=[a],st=s.state||(caZip(s.zip)?"California":"");if(s.city&&!inStr(a,s.city))parts.push(s.city);const sz=[st&&!inStr(a,st)&&!(st==="California"&&inStr(a,"CA"))?st:"",s.zip&&!inStr(a,s.zip)?s.zip:""].filter(Boolean).join(" ");if(sz)parts.push(sz);return parts.filter(Boolean).join(", ")};
 function stopList(o){const x=((o.extra||{}).stops)||{};
   const end=(k,p)=>{const e=x[k]||{};return {k,type:e.type||(k==="origin"?"PickUp":"DropOff"),address:o[p+"_address"]||"",city:o[p+"_city"]||"",state:e.state||"",zip:o[p+"_zip"]||"",ptype:o[p+"_type"]||"",unit:e.unit||"",name:e.name||"",parking:e.parking||"",flights:num(e.flights),walk:num(e.walk),elevator:!!e.elevator,notes:e.notes||""}};
   const L=[];if(hasAddr(o,"origin"))L.push(end("origin","origin"));
