@@ -164,8 +164,12 @@ function strip(host){/* drop the old raw copies from working pages */
  host.querySelectorAll("h3").forEach(h=>{if(/^Inside this page in Smart Moving/.test(h.textContent)){const p=h.nextElementSibling;if(p&&p.tagName==="P")p.remove();h.remove()}});
  const x=host.querySelector("#x_extra");if(x){const box=x.closest("div[style*='dashed']");(box||x.parentElement).remove()}
  host.querySelectorAll("p.mut.sml").forEach(p=>{if(/Copied from Smart Moving|keeps what you had in Smart Moving|Click a row to open its settings/.test(p.textContent))p.remove()});}
-let RENDER=0;
-VIEWS.settings=async function(){const my=++RENDER;
+let RENDER=0,INFLIGHT=0;
+/* never leave settings.js's old page or old menu on screen: a late, superseded render can write it after the newest one finished */
+const oldOnScreen=()=>location.hash==="#settings"&&!!document.querySelector("#view .xacc, #view > .setm");
+setInterval(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},800);
+VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT&&oldOnScreen())setTimeout(()=>{if(!INFLIGHT&&oldOnScreen())VIEWS.settings()},0)}};
+const render=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=String(title0).replace(/\s+help$/,"");
