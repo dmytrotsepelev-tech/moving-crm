@@ -90,7 +90,7 @@ const R=[
  {k:"profit_det",n:"Profitability Details",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
   cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To"),C("Weight (lbs)","int"),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
   cards:[["Overall Average Profitability","pctratio","Profit Amount","pct","Revenue"],["Revenue","sumavg","Revenue","money"],["Profit","sumavg","Profit Amount","money"]]},
- {k:"materials_sold",n:"Materials Sold",a:"Operations",d:"Materials sold on completed jobs.",per:"thisMonth",exp:"Materials Sold"},
+ {k:"materials_sold",n:"Materials Sold",a:"Operations",d:"Materials sold on completed jobs.",per:"thisMonth",exp:"Materials Sold",expd:"Job Date",agg:1},
  {k:"login",n:"Login History",a:"Operations",d:"See a detailed list of users who have recently logged into your SmartMoving instance.",per:"thisMonth",exp:"Login History",expd:"Login Time Stamp"},
  {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials.",per:"thisMonth",exp:"Itemized Profitability",expd:"Service Date"},
  {k:"acc_sum",n:"Estimate Accuracy Summary",a:"Operations",d:"View your accuracy by sales person, foreman, or estimator.",per:"lastWeek",by:[["","By Sales Person"],["foreman","By Foreman"],["estimator","By Estimator"]],
@@ -110,7 +110,7 @@ const R=[
  {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"last90",go:["service","Open Customer Service"],
   cols:[C("Claim Number","txt",{link:1}),C("Life Cycle"),C("Status"),C("Customer"),C("Complaint Type"),C("Agency"),C("Assigned To"),C("Claim Received Date","date"),C("Acknowledge Date","date"),C("Closed Date","date"),C("Days Open","int"),C("Items"),C("Weight (lbs)","int"),C("Claim Amount","money"),C("Settlement Amount","money"),C("Branch")],
   cards:[["Total Claims","count"],["Claim Amount","sum","Claim Amount","money"],["Claims Paid","sum","Settlement Amount","money"]]},
- {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold"},
+ {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold",expd:"Job Date",agg:1},
  {k:"all_jobs",n:"All Jobs",a:"Operations",d:"All of your jobs by job date.",per:"thisMonth",
   cols:[C("Job Number","txt",{link:1}),C("Opportunity Status"),C("Job Date","date"),C("Customer Name"),C("Sales Person"),C("Opportunity Type"),C("Job Type"),C("Referral Source"),C("Volume","int"),C("Weight","int"),C("Round Trip Mileage","num"),C("Hourly Rate Billed","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Estimated Cost","money"),C("Total Actual Cost","money"),C("Tip Amount","money"),C("Wages","money"),C("Crew Member Names"),C("Truck Names"),C("Job Rating","int")],
   cards:[["Jobs","count"],["Total Estimated","sum","Total Estimated Cost","money"],["Total Actual","sum","Total Actual Cost","money"],["Wages","sum","Wages","money"]]},
@@ -128,7 +128,7 @@ const R=[
          ["ROI","roi","Actual Revenue","pct","Marketing Spent"],["Marketing Spend %","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
  {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
-   .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",l==="Quote #"?{link:1}:{}))},
+   .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",Object.assign(l==="Quote #"?{link:1}:{},{h:l.replace(/^UTM /,"Utm ").replace("Received At","Received at")})))},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
  {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
@@ -337,7 +337,8 @@ async function load(r){
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
     const d=await iapi("export",{slug:name,dkey,from:dkey?from:"",to:dkey?to:""});
-    const rows=(d&&d.rows)||[];
+    let rows=(d&&d.rows)||[];
+    if(r.agg)rows=aggSold(rows);
     let cols=(d&&d.columns)||[]; if(!cols.length&&rows.length)cols=Object.keys(rows[0]);
     return {rows,cols:cols.map(l=>C(l,guessType(l,rows))),export:true,has:!!(d&&d.columns)||rows.length>0};
   }
@@ -346,6 +347,16 @@ async function load(r){
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
   return {rows,cols:r.cols};
+}
+/* Materials / Additional Services Sold: Smart Moving's daily rows summed by name, then Subtotal, Line-item discounts, Total */
+function aggSold(rows){
+  if(!rows.some(x=>x["Job Date"]!==undefined))return rows;
+  const g=new Map();let sub=0,disc=0,q=0;
+  rows.forEach(x=>{const t=+x.Total||0,qq=+x.Quantity||0;if(x._s==="disc"){disc+=t;return}
+    const o=g.get(x.Name)||{Name:x.Name,Quantity:0,Total:0,q:false};o.Total+=t;if(x.Quantity!==""&&x.Quantity!=null){o.Quantity+=qq;o.q=true}g.set(x.Name,o);sub+=t;q+=qq});
+  const out=[...g.values()].sort((a,b)=>String(a.Name).localeCompare(String(b.Name))).map(o=>({Name:o.Name,Quantity:o.q?o.Quantity:"",Total:Math.round(o.Total*100)/100}));
+  if(out.length)out.push({Name:"Subtotal",Quantity:"",Total:Math.round(sub*100)/100,_b:1},{Name:"Line-item discounts",Quantity:"",Total:Math.round(disc*100)/100,_b:1},{Name:"Total",Quantity:q,Total:Math.round((sub-disc)*100)/100,_b:1});
+  return out;
 }
 function guessType(l,rows){
   const v=rows.slice(0,30).map(x=>x[l]).filter(x=>x!=null&&x!=="");
@@ -400,7 +411,8 @@ function sorted(rows,cols){
   const out=rows.slice().sort((a,b)=>{let x=a[s.k],y=b[s.k];
     if(numt){x=val(a,s.k);y=val(b,s.k);x=x==null?-Infinity:x;y=y==null?-Infinity:y;return x-y}
     return String(x??"").localeCompare(String(y??""),undefined,{numeric:true})});
-  return s.asc?out:out.reverse();
+  const body=out.filter(x=>!x._b),tot=rows.filter(x=>x._b);
+  return (s.asc?body:body.reverse()).concat(tot);
 }
 const PAGE=100;
 /* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
@@ -568,7 +580,7 @@ function reportView(r){
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
-  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.l)}</th>`).join("")}</tr></thead><tbody>`+
+  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.h||c.l)}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
     `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total.toLocaleString()} Total ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span></div>`;
@@ -635,7 +647,7 @@ CHG.insf=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),f=el.dataset.f;
   saveSt(r); refresh()};
 ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("Nothing to export");return}
   const cols=vis(r,d.cols),q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const lines=[cols.map(c=>q(c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
+  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
