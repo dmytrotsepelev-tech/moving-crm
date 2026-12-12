@@ -37,6 +37,13 @@ Before sending anything, check tpl_on[id] === true; otherwise do nothing.
 - Crew En Route Notification, id a3f8c7e2-9b4d-4e1a-8f6c-2d5b1a9e7c3f, SMS, event "crew en route" → customer.
 - Customer Confirmation Request / Job Confirmed / Job Rescheduled / Job Cancelled: sent from the Confirm, Reschedule, Cancel buttons.
 
+Settings status (2026-12-12 08:30 UTC, smset.js?v=2 live): rebuilt like Smart Moving: User Management (+ Edit User tabs), Company Details,
+Branding, Company Audit Activity (SM's 926 lines in sm_reference sms/'audit' + crm_audit in plain words), Claims Audit Log (CSV), Payment
+Gateways (SM tables above Stripe), Text Message Usage, Social Media, SMS Campaigns, User Application Licenses, SmartMoving Labs,
+Distribution Lists. CRM edits only (smx:<page>); nothing written to Smart Moving. Skipped on purpose: staff-login testing of roles (all 3
+CRM users are admins), logo and photo upload (stay in Smart Moving), SMS campaign EIN (not copied), buying licenses, auto refresh of the
+settings copy (run tools/sm-settings-sync.js again to refresh).
+
 ### Smart Insights (Dec 12, 07:50 UTC)
 - Live in the database: SM "Sent" rule (quote counts as sent at its first "Quote sent to customer" SM activity), SM-style filters (p.f, Is Any Of / Not Any Of), Lost report All/Lead/Opportunity (p.lt), CRM test quotes 900000+ left out, report email + scheduled email actions (crm_insights 'email', 'sched_get', 'sched_set'; cron job insights-scheduled-emails runs ins_sched_tick every 15 min; recipients limited to CRM users and company addresses).
 - PROBLEM: since the Sent rule went in, ins_opp looks up the 425k-row activity table per row, and opportunity reports now pass the 8 s limit for signed-in users (they show "statement timeout"). The fix (small ins_sent table refreshed by cron, file supabase/migrations/20261212050000_insights_sent_cache.sql on branch claude/insights-ui-1797061092) is NOT applied: the migration tool asked an approval question nobody answered, and auto mode blocked running it another way. Skipped until it can be applied.
