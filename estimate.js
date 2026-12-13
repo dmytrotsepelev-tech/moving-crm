@@ -491,6 +491,9 @@ Object.assign(ACT,{
    try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
 });
 document.addEventListener("click",e=>{if(STMENU!=null&&!e.target.closest(".smx .stmn")){STMENU=null;if($("#obody .smx"))refreshEst()}});
+/* While the CRM runs next to Smart Moving, customer emails and texts go out from Smart Moving only (Daniel's rule),
+   so the CRM's "Email it to the customer" button does not send. */
+ACT.emailest=()=>toast("Send the estimate from Smart Moving for now (Sales tab). Copy the link or the message here if you need them.",true);
 document.addEventListener("dragstart",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(!r||r.getAttribute("draggable")!=="true")return;STDRAG=+r.dataset.si;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(STDRAG))}catch(_){}});
 document.addEventListener("dragover",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(r&&STDRAG!=null){e.preventDefault();document.querySelectorAll(".smx .stop.dov").forEach(x=>x!==r&&x.classList.remove("dov"));r.classList.add("dov")}});
 document.addEventListener("dragend",()=>{STDRAG=null;document.querySelectorAll(".smx .stop.dov").forEach(x=>x.classList.remove("dov"))});
