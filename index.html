@@ -907,7 +907,8 @@ function go(r){if((location.hash||"").slice(1)===r)route();else location.hash=r}
 function route(){
   let r=(location.hash||"#home").slice(1); if((r==="opp"||r==="inventory")&&!ST.oppId)r="sales"; if(!VIEWS[r])r="home";
   const nav=(r==="opp"||r==="inventory")?"sales":r; $$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r===nav));
-  const v=$("#view"); if(!v)return; if(!v.dataset.cur||v.dataset.cur!==r)v.innerHTML='<p class="mut">Loading…</p>'; v.dataset.cur=r;
+  const v=$("#view"); if(!v)return; const moved=v.dataset.cur!==r; if(!v.dataset.cur||moved)v.innerHTML='<p class="mut">Loading…</p>'; v.dataset.cur=r;
+  if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();window.scrollTo(0,0)}
   VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
@@ -1748,11 +1749,11 @@ async function enter(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=16" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=27"></script>
+<script src="sales.js?v=28"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=19"></script>
-<script src="calendars.js?v=2"></script>
+<script src="calendars.js?v=3"></script>
 <script src="service.js?v=10"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=5"></script>

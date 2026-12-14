@@ -66,7 +66,7 @@ function folderRail(){
 }
 function markRail(){
   const r=(location.hash||"#home").slice(1);
-  document.querySelectorAll("#rail .fold").forEach(w=>{const on=ROUTE_FOLDER[r]===w.dataset.fold;if(on)w.classList.add("open");w.firstElementChild.classList.toggle("on",on)});
+  document.querySelectorAll("#rail .fold").forEach(w=>{const on=ROUTE_FOLDER[r]===w.dataset.fold;w.classList.toggle("open",on);w.firstElementChild.classList.toggle("on",on)});
 }
 const _shell=shell;
 shell=function(){_shell.apply(this,arguments);folderRail()};
