@@ -14,6 +14,9 @@ const monthOf=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("e
 const ph=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
 const phd=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
 const words=s=>String(s||"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+/* call recording player (like Smart Moving): the audio loads from RingCentral on the first Play and is kept after that */
+function recPlayer(rec,dur){return rec?`<div class="st-recp"><button class="st-recb" data-act="strec" data-rec="${String(rec).replace(/[^0-9]/g,"")}" aria-label="Play call recording" title="Play call recording">&#9654;</button><div class="st-wave"></div><span class="st-rdur">${dur?mmss(dur):""}</span></div>`:""}
+function rcRecFor(it){try{const t=new Date((it.a&&(it.a.at||it.a.date))||it.at||it.t||0).getTime();if(!t)return null;return ((typeof P!=="undefined"&&P.comms)||[]).find(c=>c.channel==="call"&&c.rec&&Math.abs(new Date(c.at).getTime()-t)<4*60000)||null}catch(_){return null}}
 const mmss=s=>{s=Math.round(+s||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const isAdmin=()=>BOOT&&BOOT.me&&BOOT.me.role==="admin";
 const FUT=["CMET","Call","Email","Text","Other"];
@@ -85,6 +88,12 @@ const css=document.createElement("style");css.textContent=`
 .st-ok{color:#27a35a;font-size:13px;margin-top:4px}.st-bad{color:var(--bad);font-size:13px;margin-top:4px}
 .st-subj{color:var(--muted);margin-top:4px;font-weight:600}
 .st-clamp{max-height:7.5em;overflow:hidden}
+.st-recp{display:flex;align-items:center;gap:10px;background:#f3f7fd;border-radius:6px;padding:6px 10px;margin-top:8px}
+.st-recb{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:11px;line-height:26px;padding:0 0 0 2px;cursor:pointer}
+.st-recb:disabled{opacity:.6;cursor:wait}
+.st-wave{flex:1;height:22px;background:repeating-linear-gradient(90deg,#b9d3f5 0 2px,transparent 2px 5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%)}
+.st-rdur{font-size:11px;font-weight:600;color:#33475b;background:#fff;border-radius:4px;padding:1px 6px}
+.st-recp audio{width:100%;height:34px}
 .st-rec{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 10px 3px 6px;font-size:13px;margin-top:8px;cursor:pointer;color:var(--text)}
 .st-over{color:var(--bad);font-weight:700}
 .st-fu .st-circ{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;display:inline-flex;align-items:center;gap:6px;font-size:13px}
@@ -153,7 +162,7 @@ function evHtml(it){
     }else if(it.k==="call"){av="call";title="Call";const by=a.by||uname(a.byid)||"API User";
       sub=a.ct==="Inbound"?`${esc2(by)} received a call from ${esc2(a.cust||cust)} ${esc2(ph(a.fno))}`:`${esc2(by)} made a phone call to ${esc2(a.cust||cust)} ${esc2(ph(a.tno))} via RingCentral`;
       const cn=mark(it.id,"callnote");body=cn?cn.value:a.body;
-      extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(a.rec?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
+      extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(rcRecFor(it)?recPlayer(rcRecFor(it).rec,rcRecFor(it).dur||a.rdur||a.dur):"")+(a.rec&&!rcRecFor(it)?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
       menu=[pinOpt,["callnote","Edit"]];
     }else if(it.k==="text"){av="text";const out=!/^in/i.test(a.dir||"");title=out?"Outgoing SMS":"Incoming SMS";
       sub=out?`${esc2(a.fn||a.by||"You")} sent SMS to ${esc2(a.tn||cust)} (${esc2(phd(a.to))})`:`${esc2(a.fn||cust)} sent SMS to ${esc2(a.tn||"you")} (${esc2(phd(a.to))})`;body=a.body;
@@ -171,7 +180,7 @@ function evHtml(it){
     sub={note:`${esc2(c.created_by||"You")} added a note.`,call:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
     body=c.body;menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:[]),["del","Delete","bad"]];
   }else{const r=it.r,inb=/^in/i.test(r.direction||"");av=it.k;
-    if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"";}
+    if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
     body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
@@ -375,6 +384,12 @@ Object.assign(ACT,{
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  stlog:async el=>{const s=$("#st_subj").value.trim(),b=$("#st_ed").innerText.trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+ strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
+   try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
+    const r=await fetch(CFG.url+"/functions/v1/rc-rec?id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});
+    if(!r.ok){let m="The recording could not be loaded";try{m=(await r.json()).error||m}catch(_){}throw new Error(m)}
+    const u=URL.createObjectURL(await r.blob());box.innerHTML=`<audio controls autoplay src="${u}"></audio>`}
+   catch(e){el.disabled=false;el.innerHTML="&#9654;";fail(e)}},
  stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
    const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
