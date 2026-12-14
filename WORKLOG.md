@@ -276,3 +276,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crm_api 'sales_dash' top_sources: leaves out source Test/TEST (test jobs 900001-900006 showed as a referral source on the Sales dashboard).
 
 - 2026-12-14 (wallpaper chat): Dispatch job popup — fixed giant map pin (icon had no size outside the board); addresses now shown as A/B origin/destination with a small Google route map, Smart Moving style. dispatch.js v=11.
+
+## 2026-12-14 (SM look thread) Shared Eugene & Emmanuel login, sales access
+- crm_users: bishy.opeyemi@ and eugenenash1998@ both name "Eugene & Emmanuel", role sales (Daniel: "Salesperson for both").
+- crm_settings roles_edit created from roles_sm: Sales Person no longer has AccountingJobs / AccountingJobsReadOnly / AccountingPayroll (no Accounting module, no reports; Insights was already off).
+- New RPC crm_job_margin({q}) for any active CRM user: returns only the job's profit % (same math as pnljob.js: SM lines + CRM expenses + P&L share). pnljob.js v2: non-admins see a single "Profit margin" card on the Profitability tab.

@@ -116,7 +116,7 @@ async function load(q,force){
 function tabPnlJob(){
   const ob=$("#obody");if(!ob)return;
   const admin=typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin";
-  if(!admin){if(typeof prev==="function")return prev();ob.innerHTML='<div class="card">Profitability is shown to admins only.</div>';return}
+  if(!admin){salesMargin(ob);return}
   const o=P.opp,q=+o.quote_number;
   if(S.q!==q||!S.d){
     ob.innerHTML=`<div class="pj"><div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2></div><div class="card muted">Loading…</div></div>`;
@@ -124,6 +124,16 @@ function tabPnlJob(){
   }
   if(S.err||!S.d.job){if(typeof prev==="function")return prev();ob.innerHTML=`<div class="card">${esc(S.err||"No Smart Moving profitability for this job yet.")}</div>`;return}
   draw(ob);
+}
+/* sales staff: only this job's profit percentage (crm_job_margin returns the % and nothing else) */
+const SM={};
+function salesMargin(ob){
+  const o=P.opp,q=+o.quote_number;
+  const shell=inner=>`<div class="pj"><div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2></div><div class="kp"><div class="card"><div class="lbl">Profit margin</div>${inner}</div></div></div>`;
+  if(!(q in SM)){ob.innerHTML=shell('<div class="kv">…</div>');
+    restCall("crm_job_margin",{p:{q}},true).then(r=>{SM[q]=r&&r.pct!=null?+r.pct:null}).catch(()=>{SM[q]=null}).then(()=>{if(P&&P.opp&&+P.opp.quote_number===q&&ST.otab==="profit")salesMargin($("#obody"))});return}
+  const v=SM[q];
+  ob.innerHTML=shell(v==null?'<div class="ks">Shown once the job is done and its expenses are in.</div>':`<div class="kv ${v<0?"bad":"good"}">${v.toFixed(1)}%</div><div class="ks">Profit after job costs and this job's share of company costs.</div>`);
 }
 function draw(ob){
   const o=P.opp,d=S.d,j=d.job,T=j.totals||{},B=buildRows(d),rows=sorted(B.rows);
