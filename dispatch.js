@@ -459,7 +459,7 @@ function brow(sl,ctx,ro){
   if(ctx.mon){const ids=[...(sl.tr||[]).map(id=>[IC.truck,rName(id)]),...["dr","fm","mb"].flatMap(k=>(sl[k]||[]).map(id=>[k==="dr"?IC.wheel:k==="fm"?IC.hat:IC.user,shortName(rName(id))]))];
     return `<div class="dx-row dx-rowm"><div class="dx-sn"><b>${esc(sl.n)}</b>${ids.length?`<div class="dx-mres">${ids.map(([ic,n])=>`<span>${ic}${esc(n)}</span>`).join("")}</div>`:""}</div>
      <div class="dx-lane" style="min-height:${Math.max(40,8+ends.length*50)}px">${js.map(J=>bjob(J,ctx,true)).join("")}</div></div>`}
-  return `<div class="dx-row"><div class="dx-sn">${name}${ln("tr",IC.truck,"Truck")}${ln("dr",IC.wheel,L.driverLabel||"Driver")}${ln("fm",IC.hat,L.foremanLabel||"Crew Foreman")}${ln("mb",IC.user,L.crewLabel||"Crew Member")}</div>
+  return `<div class="dx-row"><div class="dx-sn dx-drop" data-dxdrop="box" data-slot="${esc(sl.id)}">${name}${ln("tr",IC.truck,"Truck")}${ln("dr",IC.wheel,L.driverLabel||"Driver")}${ln("fm",IC.hat,L.foremanLabel||"Crew Foreman")}${ln("mb",IC.user,L.crewLabel||"Crew Member")}</div>
    <div class="dx-lane dx-drop" data-dxdrop="lane" data-slot="${esc(sl.id)}" style="min-height:${Math.max(92,12+ends.length*64)}px">${"<i></i>".repeat(ctx.HN)}${js.map(J=>bjob(J,ctx,ro)).join("")}</div></div>`;
 }
 /* Smart Moving's Monitoring shows a red line at the current time */
@@ -502,7 +502,7 @@ let DXD=null;
 function bwire(){
   $$("#view [data-dxdrag]").forEach(e=>e.addEventListener("dragstart",ev=>{ev.stopPropagation();DXD={...e.dataset};ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain",e.dataset.key||e.dataset.id||"")}catch(_){}}));
   $$("#view [data-dxdrop]").forEach(z=>{
-    z.addEventListener("dragover",ev=>{if(!DXD)return;const t=z.dataset.dxdrop,k=DXD.dxdrag;const ok=(t==="lane"&&true)||(t==="line"&&k!=="job"&&((k==="truck")===(z.dataset.role==="tr")))||(t==="unsched"&&k==="job")||(t==="pool"&&k!=="job"&&DXD.from);if(ok){ev.preventDefault();ev.stopPropagation();z.classList.add("over")}});
+    z.addEventListener("dragover",ev=>{if(!DXD)return;const t=z.dataset.dxdrop,k=DXD.dxdrag;const ok=(t==="lane"&&true)||((t==="line"||t==="box")&&k!=="job")||(t==="unsched"&&k==="job")||(t==="pool"&&k!=="job"&&DXD.from);if(ok){ev.preventDefault();ev.stopPropagation();z.classList.add("over")}});
     z.addEventListener("dragleave",()=>z.classList.remove("over"));
     z.addEventListener("drop",ev=>{ev.preventDefault();ev.stopPropagation();z.classList.remove("over");const d=DXD;DXD=null;if(d)bdrop(d,z,ev)})});
   document.addEventListener("dragend",()=>{DXD=null;$$(".dx-drop.over").forEach(x=>x.classList.remove("over"))},{once:true});
@@ -518,7 +518,8 @@ function bdrop(d,z,ev){
       return bsave(d.key+" on "+(B.row.slots.find(s=>s.id===sid)||{}).n+" at "+tm(r.st))}
     return;
   }
-  const id=d.id,role=t==="line"?z.dataset.role:(d.dxdrag==="truck"?"tr":roleOf(id));
+  /* like Smart Moving: drop a truck or a person anywhere on the slot and it lands on its own line; a person dropped on Driver / Crew Foreman / Crew Member takes that role */
+  const id=d.id,role=d.dxdrag==="truck"?"tr":(t==="line"&&z.dataset.role!=="tr"?z.dataset.role:roleOf(id));
   if(t==="pool"){if(d.from){rmFrom(d.from,d.role,id);return bsave(rName(id)+" taken off the slot")}return}
   if(d.from&&d.from===sid&&d.role===role)return;
   if(d.from)rmFrom(d.from,d.role,id);
