@@ -38,6 +38,13 @@ label{font-size:13px;color:var(--mut)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td.r{text-align:right;white-space:nowrap}
+.iv{border-bottom:1px solid var(--line);padding:10px 0}.iv.ok b{color:#7be0a0}.iv.short b{color:#f3cd7a}
+.iv .top{display:flex;align-items:center;gap:8px}.iv .nm{flex:1;min-width:0}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#222c37;color:var(--ink);font:700 20px system-ui}
+.stp .n{min-width:54px;text-align:center;font:700 17px system-ui}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{border:1px solid var(--line);background:#0f141a;color:var(--ink);border-radius:16px;padding:6px 10px;font:600 13px system-ui}
+.chip.on{background:#3a2f17;border-color:#e0a02e;color:#f3cd7a}
+.ivbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px}
 canvas{width:100%;height:170px;background:#fff;border-radius:10px;touch-action:none;display:block}
 .err{background:#3b1d19;border:1px solid #6b2c25;color:#ffb4a8;border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .ok{background:#173d27;border:1px solid #23683e;color:#9df0bb;border-radius:10px;padding:10px 12px;margin-bottom:12px}
@@ -82,7 +89,7 @@ function note(text,ok){$("#msg").innerHTML=text?`<div class="${ok?"ok":"err"}">$
 const fdate=d=>{if(!d)return"";const[y,m,x]=String(d).slice(0,10).split("-").map(Number);const dt=new Date(y,m-1,x);return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
 const ftime=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const mapUrl=a=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a||"");
-const KIND={clock_in:"Clocked in",inventory_done:"Inventory checked",on_the_way:"Driving to pick-up",text_customer:"Texted the customer",arrive:"Arrived at pick-up",load_start:"Started loading",load_finish:"Finished loading",drive_start:"Driving to drop-off",unload_start:"Started unloading",unload_finish:"Finished unloading",yard_arrive:"Back at the yard",clock_out:"Clocked out, job posted",
+const KIND={inv_load:"Items checked at loading",inv_unload:"Items checked at drop-off",clock_in:"Clocked in",inventory_done:"Inventory checked",on_the_way:"Driving to pick-up",text_customer:"Texted the customer",arrive:"Arrived at pick-up",load_start:"Started loading",load_finish:"Finished loading",drive_start:"Driving to drop-off",unload_start:"Started unloading",unload_finish:"Finished unloading",yard_arrive:"Back at the yard",clock_out:"Clocked out, job posted",
   start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected",photo:"Picture",video:"Video",card_link:"Card payment link sent"};
 /* the job day, one step after another */
 const STEPS=[["clock_in","Clock in (start my day)"],["inventory_done","Inventory checked"],["on_the_way","Start driving to the pick-up"],["arrive","Arrived at the pick-up"],["load_start","Start loading"],["load_finish","Finished loading"],["drive_start","Start driving to the drop-off"],["unload_start","Arrived, start unloading"],["unload_finish","Finished unloading"],["yard_arrive","Arrived back at the yard"],["clock_out","Stop the clock and post the job"]];
@@ -115,6 +122,43 @@ function listView(){
 }
 function access(a){if(!a)return"";const p=[];if(a.flights!=null&&Number(a.flights)>0)p.push(a.flights+" flight"+(Number(a.flights)>1?"s":"")+" of stairs");if(a.elevator)p.push("elevator");if(a.long_walk||a.walk)p.push("long walk");if(a.note)p.push(a.note);return p.join(" · ")}
 const thumbs=list=>list.length?`<div class="ph">${list.map(l=>{const u=S.urls[(l.data||{}).path];return u?`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc((l.data||{}).label||"Picture")}"></a>`:`<span class="phx">✓</span>`}).join("")}</div>`:"";
+
+/* ===== Inventory check on the phone: tick every item at loading and at the drop-off, note damage (descriptive inventory) ===== */
+const COND=[["BE","Bent"],["BR","Broken"],["BU","Burned"],["CH","Chipped"],["D","Dented"],["F","Faded"],["G","Gouged"],["L","Loose"],["M","Marred"],["MI","Mildew"],["R","Rubbed"],["RU","Rusted"],["SC","Scratched"],["SO","Soiled"],["T","Torn"],["W","Badly worn"],["Z","Cracked"]];
+const LOC=["Top","Bottom","Front","Rear","Left","Right","Side","Corner","Edge","Arm","Leg","Seat","Door","Drawer","Glass","Inside"];
+const lastInv=(j,stage)=>{const L=(j.log||[]).filter(l=>l.kind==="inv_"+stage);return L.length?L[L.length-1]:null};
+const ivKey=(j,stage)=>"efm_inv_"+j.id+"_"+stage;
+function invOpen(stage){const j=S.job,saved=lastInv(j,stage),load=lastInv(j,"load");let d=null;
+  try{d=JSON.parse(localStorage.getItem(ivKey(j,stage))||"null")}catch(_){}
+  if(!d&&saved)d=JSON.parse(JSON.stringify(saved.data));
+  if(!d){const loadQ=new Map(((load&&load.data.items)||[]).map(x=>[x.room+"|"+x.n,x.q]));
+    const items=[];(j.rooms||[]).forEach(r=>(r.items||[]).forEach(i=>{const n=i.n||i.name||"Item",room=r.name||"Room",q=Number(i.q||i.qty||1);
+      items.push({room,n,exp:stage==="unload"&&loadQ.has(room+"|"+n)?Number(loadQ.get(room+"|"+n)):q,q:0,cond:[],loc:[],note:""})}));
+    if(stage==="unload"&&load)((load.data.extras)||[]).forEach(x=>items.push({room:x.room||"Extra",n:x.n,exp:Number(x.q||1),q:0,cond:[],loc:[],note:""}));
+    d={items,extras:[],note:""}}
+  S.inv={stage,...d,open:-1};invView();window.scrollTo(0,0)}
+function invDraft(){try{localStorage.setItem(ivKey(S.job,S.inv.stage),JSON.stringify({items:S.inv.items,extras:S.inv.extras,note:S.inv.note}))}catch(_){}}
+function invView(){const v=S.inv,exp=v.items.reduce((a,x)=>a+Number(x.exp||0),0),got=v.items.reduce((a,x)=>a+Number(x.q||0),0),dmg=v.items.filter(x=>x.cond.length||x.note).length;
+  let room="";const rows=v.items.map((x,i)=>{const head=x.room!==room?`<div class="mut sml" style="margin-top:12px;font-weight:700;text-transform:uppercase">${esc(room=x.room)}</div>`:"";
+    const st=x.q>=x.exp?"ok":x.q>0?"short":"";const open=v.open===i;
+    return head+`<div class="iv ${st}"><div class="top"><div class="nm"><b>${esc(x.n)}</b><div class="mut sml">${x.q} of ${x.exp}${x.cond.length?` · <span style="color:#f3cd7a">${esc(x.cond.join(", "))}${x.loc.length?" ("+esc(x.loc.join(", "))+")":""}</span>`:""}${x.note?" · "+esc(x.note):""}</div></div>
+      <div class="stp"><button data-ivm="${i}">−</button><span class="n">${x.q}</span><button data-ivp="${i}">+</button></div></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-ivall="${i}">All ${x.exp}</button><button class="btn sm ${x.cond.length||x.note?"warn":""}" data-ivt="${i}">${open?"Close":"Condition / damage"}</button></div>
+      ${open?`<div style="margin-top:8px"><label>Condition (tap all that apply)</label><div class="chips">${COND.map(c=>`<button class="chip ${x.cond.includes(c[0])?"on":""}" data-ivc="${i}|${c[0]}">${c[0]} ${c[1]}</button>`).join("")}</div>
+        <label>Where on the item</label><div class="chips">${LOC.map(c=>`<button class="chip ${x.loc.includes(c)?"on":""}" data-ivl="${i}|${c}">${c}</button>`).join("")}</div>
+        <label>Note</label><input data-ivn="${i}" value="${esc(x.note)}" placeholder="e.g. scratch on left side was already there">
+        ${camBtn("item","Picture of "+x.n,0)}</div>`:""}</div>`}).join("");
+  $("#view").innerHTML=`<button class="back" data-ivback="1">‹ Back to the job</button>
+  <div class="card"><h2>${v.stage==="load"?"Check items at loading":"Check items at the drop-off"}</h2>
+   <div class="mut sml">${v.stage==="load"?"Tap + for each item as it goes on the truck. Write down any damage that is already there, with a picture.":"Tap + for each item as it comes off the truck. Note anything damaged."}</div>
+   <div style="margin-top:8px"><b>${got} of ${exp}</b> checked${dmg?` · <span style="color:#f3cd7a">${dmg} with condition notes</span>`:""}</div>${exp?`<div class="bar"><i style="width:${Math.min(100,Math.round(got/exp*100))}%"></i></div>`:""}
+   ${rows||'<div class="mut">This job has no inventory list. Add the items below.</div>'}
+   <h2 style="margin-top:16px">Items not on the list</h2>
+   ${v.extras.map((x,i)=>`<div class="row" style="align-items:center"><span style="flex:1">${esc(x.n)} × ${x.q}${x.room?` <span class="mut sml">(${esc(x.room)})</span>`:""}</span><button class="btn sm" data-ivxdel="${i}">Remove</button></div>`).join("")}
+   <div class="row"><input id="ivx_n" placeholder="Item name" style="flex:2"><input id="ivx_q" type="number" inputmode="numeric" value="1" style="flex:0 0 70px"></div><button class="btn sm" data-ivxadd="1">+ Add item</button>
+   <label style="display:block;margin-top:12px">Note for the office</label><textarea id="iv_note" rows="2">${esc(v.note||"")}</textarea>
+   <div class="ivbar"><button class="btn" data-ivback="1">Back</button><button class="btn go" data-ivsave="1">Save the check (${got}/${exp})</button></div></div>`}
+
 const camBtn=(cat,label,n,cls)=>`<label class="btn ${cls||""}" style="display:block;text-align:left">${n?"✓ ":""}${esc(label)}${n?` <span class="mut sml">(${n})</span>`:""}<input type="file" accept="image/*" capture="environment" hidden data-photo="${cat}" data-label="${esc(label)}"></label>`;
 
 function lockedView(j){
@@ -147,7 +191,9 @@ function jobView(){
       <div style="height:10px"></div><button class="btn go" style="width:100%" data-clockout="1">${missing?`Add ${missing} more truck picture${missing>1?"s":""} first`:"Stop the clock and post the job"}</button></div>`;
   }else{
     steps=`<button class="btn go" data-log="${st.next}">${esc(lab(st.next))}</button>`;
-    if(st.next==="inventory_done"&&j.inventory)steps=`<a class="btn" target="_blank" rel="noopener" href="${esc(j.inventory)}">Open the inventory page</a>`+steps;
+    if(st.next==="inventory_done"&&(j.rooms||[]).length)steps=`<button class="btn" data-invopen="load">Look at the inventory</button>`+steps;
+    if(st.next==="load_finish"&&!lastInv(j,"load"))steps=`<button class="btn warn" data-invopen="load">Check the items loaded</button>`+steps;
+    if(st.next==="unload_finish"&&!lastInv(j,"unload"))steps=`<button class="btn warn" data-invopen="unload">Check the items unloaded</button>`+steps;
     if(st.next==="arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Navigate to the pick-up (Google Maps)</a>${st.texted?"":`<button class="btn" data-textcust="1">Text the customer: we are on the way</button>`}`+steps;
     if(st.next==="unload_start")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Navigate to the drop-off (Google Maps)</a>`+steps;
     if(st.next==="yard_arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Navigate back to the yard</a>`+steps;
@@ -167,7 +213,8 @@ function jobView(){
   <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
     ${j.notes?`<div style="margin-top:10px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}
     ${j.docs||j.inventory?`<div class="row" style="margin-top:10px">${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Customer documents (estimate, contract, release)</a>`:""}${j.inventory?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.inventory)}">Inventory page</a>`:""}</div>`:""}</div>
-  ${items?`<div class="card"><details><summary>Inventory (${count} items)</summary><table>${items}</table></details></div>`:""}
+  <div class="card"><h2>Inventory check</h2>${["load","unload"].map(sg=>{const l=lastInv(j,sg);return `<button class="btn ${l?"":"go"}" style="width:100%;margin-bottom:6px" data-invopen="${sg}">${sg==="load"?"Check items at loading":"Check items at the drop-off"}${l?` <span class="sml">✓ ${l.data.checked}/${l.data.expected}${l.data.damaged?", "+l.data.damaged+" noted":""}</span>`:""}</button>`}).join("")}
+    ${items?`<details><summary class="mut sml">Full list (${count} items)</summary><table>${items}</table></details>`:""}</div>
   <div class="card"><h2>Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}<div class="mut sml">${esc(l.detail||"")}</div></td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}
     <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance to collect</b></span><span class="money"><b>${money(bal)}</b></span></div>
     <div class="mut sml" style="margin-top:6px">Card payments add the 5% card fee. Cash or Zelle has no fee.</div></div>
@@ -207,7 +254,7 @@ function sigInit(){const c=$("#sig");if(!c){SIG=null;return}const r=c.getBoundin
 
 async function act(fn){if(S.busy)return;S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
 async function load(){const d=await call("jobs");S.me=d.me;S.today=d.today;S.jobs=d.jobs||[];if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}listView()}
-function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;jobView()}
+function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;if(S.inv)return invView();jobView()}
 const keepChk=()=>{const a=$("#c_trash"),b=$("#c_nodmg");if(a)S.chk.trash=a.checked;if(b)S.chk.nodmg=b.checked};
 
 document.addEventListener("change",e=>{
@@ -231,8 +278,8 @@ async function sendVideo(id,f){
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card]");if(!t)return;
-  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};jobView();window.scrollTo(0,0)}return}
-  if(t.dataset.back){listView();window.scrollTo(0,0);return}
+  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};S.inv=null;jobView();window.scrollTo(0,0)}return}
+  if(t.dataset.back){S.inv=null;listView();window.scrollTo(0,0);return}
   if(t.dataset.refresh){act(load);return}
   if(t.dataset.sigclear){sigInit();return}
   const id=S.job&&S.job.id;if(!id)return;
@@ -252,6 +299,28 @@ document.addEventListener("click",e=>{
   if(t.dataset.mat)return act(async()=>{const text=$("#m_text").value.trim();if(!text)throw new Error("Type the materials used");setJob(await call("log",{id,kind:"materials",data:{text}}));note("Materials saved",true)});
   if(t.dataset.note)return act(async()=>{const text=$("#n_text").value.trim();if(!text)throw new Error("Type the note first");setJob(await call("log",{id,kind:t.dataset.note,data:{text}}));note(t.dataset.note==="note"?"Note saved":"Sent to the office",true)});
 });
+
+document.addEventListener("input",e=>{const t=e.target;if(!S.inv)return;if(t.dataset.ivn!=null){S.inv.items[+t.dataset.ivn].note=t.value;invDraft()}else if(t.id==="iv_note"){S.inv.note=t.value;invDraft()}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[data-ivback],[data-ivm],[data-ivp],[data-ivall],[data-ivt],[data-ivc],[data-ivl],[data-ivxadd],[data-ivxdel],[data-ivsave]");if(!t||!S.job)return;
+  const d=t.dataset,v=S.inv;
+  if(d.invopen){invOpen(d.invopen);return}
+  if(!v)return;
+  if(d.ivback){S.inv=null;jobView();window.scrollTo(0,0);return}
+  const it=i=>v.items[+i];
+  if(d.ivm!=null)it(d.ivm).q=Math.max(0,it(d.ivm).q-1);
+  else if(d.ivp!=null)it(d.ivp).q=it(d.ivp).q+1;
+  else if(d.ivall!=null)it(d.ivall).q=it(d.ivall).exp;
+  else if(d.ivt!=null)v.open=v.open===+d.ivt?-1:+d.ivt;
+  else if(d.ivc){const[i,c]=d.ivc.split("|"),x=it(i);x.cond=x.cond.includes(c)?x.cond.filter(y=>y!==c):[...x.cond,c]}
+  else if(d.ivl){const[i,c]=d.ivl.split("|"),x=it(i);x.loc=x.loc.includes(c)?x.loc.filter(y=>y!==c):[...x.loc,c]}
+  else if(d.ivxadd){const n=$("#ivx_n").value.trim(),q=Math.max(1,parseInt($("#ivx_q").value)||1);if(!n){note("Type the item name");return}v.extras.push({n,q,room:"Extra"})}
+  else if(d.ivxdel!=null)v.extras.splice(+d.ivxdel,1);
+  else if(d.ivsave){v.note=($("#iv_note")||{}).value||"";const stage=v.stage,exp=v.items.reduce((a,x)=>a+x.exp,0),got=v.items.reduce((a,x)=>a+x.q,0);
+    return act(async()=>{const j=await call("inv_save",{id:S.job.id,stage,data:{items:v.items.map(x=>({room:x.room,n:x.n,exp:x.exp,q:x.q,cond:x.cond,loc:x.loc,note:x.note})),extras:v.extras,note:v.note}});
+      try{localStorage.removeItem(ivKey(S.job,stage))}catch(_){}S.inv=null;setJob(j);window.scrollTo(0,0);
+      note(got<exp?`Saved. ${exp-got} item(s) not checked off${stage==="unload"?" — the office was told":""}.`:"Inventory check saved",got>=exp)})}
+  else return;
+  invDraft();const y=window.scrollY;invView();window.scrollTo(0,y)});
 
 (async function(){
   if(!TOKEN){$("#view").innerHTML=`<div class="card">Open this page from the link the office sent you. If the link stopped working, ask the office for a new one.</div>`;return}
