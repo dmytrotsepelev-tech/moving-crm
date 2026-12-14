@@ -139,6 +139,12 @@ const R=[
   empty:"No lead in this period came in with UTM tags. The website form does not pass UTM tags to the CRM or Smart Moving yet.",
   cols:[C("Lead Source"),C("UTM Source"),C("UTM Medium"),C("UTM Campaign"),C("UTM Content"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money")],
   cards:[["Leads with UTM tags","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"calls_line",n:"Calls by Tracking Number",a:"Marketing",d:"Incoming RingCentral calls for each company number: unique callers, new callers, answered or not, and how many became leads and booked jobs.",per:"thisMonth",
+  cols:[C("Line"),C("Incoming Calls","int"),C("Incoming Unique Callers","int"),C("New Callers","int",{of:"Incoming Unique Callers"}),C("Answered","int",{of:"Incoming Unique Callers"}),C("Never Answered","int",{of:"Incoming Unique Callers"}),C("Answer Rate","pct"),C("Callers With a Lead","int",{of:"Incoming Unique Callers"}),C("Booked","int",{of:"Incoming Unique Callers"}),C("Booked Amount","money")],
+  cards:[["Incoming Calls","sum","Incoming Calls","int"],["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Never Answered","sum","Never Answered","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"reviews",n:"Google and Yelp Reviews",a:"Marketing",d:"Every Google and Yelp review with its rating, whether it was answered, and the job it belongs to when known.",per:"last90",
+  cols:[C("Date","date"),C("Platform"),C("Location"),C("Rating","int"),C("Reviewer"),C("Review"),C("Replied"),C("Quote #","txt",{link:1})],
+  cards:[["Reviews","count"],["Average Rating","avg","Rating","int"]]},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
  {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
