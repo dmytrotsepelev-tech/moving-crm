@@ -301,5 +301,8 @@ Object.assign(ACT,{
 if(MODE==="rest"){
   ACT.xlookup=()=>openSearch("");
   ACT.gsearch=el=>{openSearch((el&&el.value||"").trim())};
+  /* typing in the top bar box searches right away (no Enter needed): the results window takes over the typing */
+  let tbt=null;document.addEventListener("input",e=>{const t=e.target;if(!t||t.id!=="gsearch")return;clearTimeout(tbt);const v=t.value.trim();if(v.length<2)return;
+    tbt=setTimeout(()=>{const q=t.value.trim();if(q.length<2)return;t.value="";const top=document.getElementById("top");if(top)top.classList.remove("xsearch");openSearch(q)},350)});
 }
 })();
