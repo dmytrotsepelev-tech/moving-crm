@@ -93,7 +93,7 @@ const css=document.createElement("style");css.textContent=`
 .st-recb:disabled{opacity:.6;cursor:wait}
 .st-wave{flex:1;height:22px;background:repeating-linear-gradient(90deg,#b9d3f5 0 2px,transparent 2px 5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%)}
 .st-rdur{font-size:11px;font-weight:600;color:#33475b;background:#fff;border-radius:4px;padding:1px 6px}
-.st-recp audio{width:100%;height:34px}
+.st-recp audio{flex:1;min-width:0;width:100%;height:34px}.st-spd{display:inline-flex;gap:2px;flex:none}.st-spd button{border:1px solid #c9d6e6;background:#fff;color:#1f2a37;border-radius:4px;padding:2px 6px;font:inherit;font-size:11.5px;cursor:pointer}.st-spd button.on{background:#2f6db5;border-color:#2f6db5;color:#fff}
 .st-rec{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 10px 3px 6px;font-size:13px;margin-top:8px;cursor:pointer;color:var(--text)}
 .st-over{color:var(--bad);font-weight:700}
 .st-fu .st-circ{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;display:inline-flex;align-items:center;gap:6px;font-size:13px}
@@ -386,9 +386,15 @@ Object.assign(ACT,{
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
    try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
-    const r=await fetch(CFG.url+"/functions/v1/rc-rec?id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});
+    const r=await fetch(CFG.url+"/functions/v1/rc-rec?mode=url&id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});
     if(!r.ok){let m="The recording could not be loaded";try{m=(await r.json()).error||m}catch(_){}throw new Error(m)}
-    const u=URL.createObjectURL(await r.blob());box.innerHTML=`<audio controls autoplay src="${u}"></audio>`}
+    /* the stored copy streams straight from storage: playback starts at once and you can jump around */
+    const ct=r.headers.get("content-type")||"",u=/json/i.test(ct)?(await r.json()).url:URL.createObjectURL(await r.blob());
+    let sp=1;try{sp=+localStorage.getItem("crm_rec_speed")||1}catch(_){}
+    const SPD=[1,1.25,1.5,1.75,2];
+    box.innerHTML=`<audio controls autoplay preload="auto" src="${u}"></audio><span class="st-spd">${SPD.map(x=>`<button type="button" data-sp="${x}" class="${x===sp?"on":""}" title="Playback speed ${x}x">${x}x</button>`).join("")}</span>`;
+    const au=box.querySelector("audio");au.playbackRate=sp;au.addEventListener("loadedmetadata",()=>{au.playbackRate=sp});
+    box.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();sp=+b.dataset.sp;au.playbackRate=sp;try{localStorage.setItem("crm_rec_speed",sp)}catch(_){}box.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b))}))}
    catch(e){el.disabled=false;el.innerHTML="&#9654;";fail(e)}},
  stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
    const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);

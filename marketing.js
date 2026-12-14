@@ -217,5 +217,5 @@ VIEWS.affmap=async()=>{const v=$("#view");if(!v)return;css();
    <a class="btn pri" href="${AFFMAP_URL}" target="_blank" rel="noopener">${ic("pin")} Open the affiliates map</a>
    <p class="mut sml" style="margin-top:10px">Opens in a new tab. It is Daniel's own map page, so it opens for Daniel's account.</p></div>`};
 window.crmMarketingReport=async ym=>{const keep=[M.ym,M.d];M.ym=ym;try{await load();return compute()}finally{[M.ym,M.d]=keep}};
-if(["marketing","affmap"].includes((location.hash||"").replace("#","").split("/")[0])&&document.getElementById("view")&&window.BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
+if(["marketing","affmap"].includes((location.hash||"").replace("#","").split("/")[0])&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
 })();

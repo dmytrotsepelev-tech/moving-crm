@@ -62,7 +62,7 @@ function folderRail(){
     a.replaceWith(w);
   });
   if(!first){markRail();return}
-  rail.addEventListener("click",e=>{const t=e.target.closest("[data-fold]");if(!t)return;e.preventDefault();const w=t.parentElement,open=!w.classList.contains("open");
+  rail.addEventListener("click",e=>{const t=e.target.closest("a[data-fold]");if(!t)return;e.preventDefault();const w=t.parentElement,open=!w.classList.contains("open");
     w.classList.toggle("open",open);if(open){const cur=(location.hash||"").slice(1);if(ROUTE_FOLDER[cur]!==w.dataset.fold)go(FOLDERS[w.dataset.fold].items[0][0])}});
   markRail();
 }
