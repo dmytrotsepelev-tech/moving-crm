@@ -44,14 +44,14 @@ const css=`
 .st-warn{color:var(--orange)} .st-pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 8px;color:#fff;white-space:nowrap}
 .st-pill.miss{background:var(--orange)} .st-pill.ok{background:var(--teal)} .st-pill.Active{background:var(--accent);color:var(--accent-ink)} .st-pill.Closed{background:#5b6672} .st-pill.Creating{background:var(--info)}
 .st-pill.Paid{background:#2c3a33} .st-pill.Unpaid{background:var(--warn)} .st-pill.Void{background:#7b8794} .st-pill.Overdue{background:var(--bad)}
-.st-acct{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.st-acct{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 .st-left{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .st-left .top{text-align:center;padding:14px 12px 12px;border-bottom:1px solid var(--line)}
-.st-av{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;margin:0 auto 8px}
+.st-avt{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;margin:0 auto 8px}
 .st-icons{display:flex;gap:6px;justify-content:center;margin-top:10px} .st-icons button{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 7px;cursor:pointer;color:var(--link)}
 .st-acc>button{width:100%;display:flex;align-items:center;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px;font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-align:left}
 .st-acc>button .sp{flex:1} .st-acc .bd{padding:0 14px 12px}
-.st-kv{display:flex;flex-direction:column;gap:9px} .st-kv .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.st-left{font-size:13px}.st-left .k{line-height:1.3;margin-bottom:1px}.st-kv{display:flex;flex-direction:column;gap:9px} .st-kv .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .st-sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
 .st-sec .hd{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:600} .st-sec .hd .sp{flex:1}
 .st-sec .bd{padding:10px 14px} .st-sec table th{background:var(--panel2)}
@@ -76,6 +76,7 @@ const css=`
 `;
 if(!document.getElementById("stcss")){const st=document.createElement("style");st.id="stcss";st.textContent=css;document.head.appendChild(st)}
 
+const fph=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const dt=d=>d?sdate(String(d).slice(0,10)):"--";
 const dts=d=>{if(!d)return"--";const x=pd(String(d).slice(0,10));return (x.getMonth()+1)+"/"+x.getDate()+"/"+String(x.getFullYear()).slice(2)};
 const dtt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"})+" "+new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"--";
@@ -105,12 +106,13 @@ ACT.stacct=el=>openAcct(el.dataset.id);
 ACT.stjob=(el,e)=>{e.stopPropagation();openOpp(el.dataset.id)};
 
 /* ---------- tiny charts ---------- */
-function bars(pts,fmt){const max=Math.max(1,...pts.map(p=>num(p.v)));const W=300,H=130,b=18,w=W/pts.length;
-  return `<svg viewBox="0 0 ${W} ${H+b}" width="100%" role="img" aria-label="Revenue by month">${[0,.5,1].map(f=>`<line x1="0" x2="${W}" y1="${H-f*H*0.9}" y2="${H-f*H*0.9}" stroke="var(--line)"/>`).join("")}
-  ${pts.map((p,i)=>{const h=num(p.v)/max*H*0.9;return `<rect x="${i*w+w*0.3}" y="${H-h}" width="${w*0.4}" height="${h}" fill="var(--accent)" rx="2"><title>${fmt(p)}: ${money(p.v)}</title></rect><text x="${i*w+w/2}" y="${H+13}" font-size="10" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`}).join("")}</svg>`}
-function line(pts){const W=300,H=130,b=18,w=W/(pts.length-1||1);const y=v=>H-num(v)/100*H*0.9;
-  return `<svg viewBox="0 0 ${W} ${H+b}" width="100%" role="img" aria-label="Occupancy by month">${[0,50,100].map(v=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)-2}" font-size="9" fill="var(--muted)">${v}%</text>`).join("")}
-  <polyline fill="none" stroke="var(--info)" stroke-width="2" points="${pts.map((p,i)=>`${i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${i*w}" cy="${y(p.v)}" r="2.5" fill="var(--info)"><title>${p.v}%</title></circle><text x="${Math.min(Math.max(i*w,10),W-10)}" y="${H+13}" font-size="10" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
+function niceMax(v){if(v<=0)return 100;const p=Math.pow(10,Math.floor(Math.log10(v)));return [1,2,2.5,5,10].map(m=>m*p).find(x=>x>=v)||10*p}
+function bars(pts,fmt){const max=niceMax(Math.max(0,...pts.map(p=>num(p.v))));const W=360,H=120,L=38,T=8,b=18,w=(W-L)/Math.max(1,pts.length);const y=v=>T+H-v/max*H;
+  return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Revenue by month" style="max-height:190px">${[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W}" y1="${y(f*max)}" y2="${y(f*max)}" stroke="var(--line)"/><text x="${L-5}" y="${y(f*max)+3}" font-size="8" text-anchor="end" fill="var(--muted)">$${Math.round(f*max).toLocaleString()}</text>`).join("")}
+  ${pts.map((p,i)=>{const h=num(p.v)/max*H;return `<rect x="${L+i*w+w/2-3}" y="${y(num(p.v))}" width="6" height="${h}" fill="var(--accent)"><title>${fmt(p)}: ${money(p.v)}</title></rect><text x="${L+i*w+w/2}" y="${T+H+12}" font-size="8" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`}).join("")}</svg>`}
+function line(pts){const W=360,H=120,L=38,T=8,b=18,w=(W-L-8)/(pts.length-1||1);const y=v=>T+H-num(v)/100*H;
+  return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Occupancy by month" style="max-height:190px">${[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+3}" font-size="8" text-anchor="end" fill="var(--muted)">${v}%</text>`).join("")}
+  <polyline fill="none" stroke="var(--info)" stroke-width="1.5" points="${pts.map((p,i)=>`${L+i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${L+i*w}" cy="${y(p.v)}" r="2" fill="var(--info)"><title>${p.v}%</title></circle><text x="${L+i*w}" y="${T+H+12}" font-size="8" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
 function agingChart(a){const parts=[["0-30 days",a.b1,"#bfe3cc"],["31-60 days",a.b2,"#7cc49a"],["61-90 days",a.b3,"#2f8f5b"],["90+ days",a.b4,"#14532d"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
   return `<div style="display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:18px 0 14px">${tot?parts.map(p=>`<div style="width:${num(p[1])/tot*100}%;background:${p[2]}" title="${p[0]}: ${money(p[1])}"></div>`).join(""):""}</div>
   <div class="st-kv" style="gap:6px">${parts.map(p=>`<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span style="width:11px;height:11px;background:${p[2]};border-radius:2px"></span>${p[0]}<span class="sp" style="flex:1"></span>${money(p[1])}</div>`).join("")}</div>`}
@@ -263,8 +265,8 @@ async function renderAcct(){
   const items=[...d.invoices.map(i=>({t:"i",d:i.invoiced,i})),...d.payments.map(p=>({t:"p",d:p.paid_at,p}))].sort((x,y)=>String(y.d).localeCompare(String(x.d)));
   $("#view").innerHTML=`<div class="ph"><div><a href="#" data-act="stback" class="sml">‹ Back</a><div class="kick">Storage</div><h1>${esc(a.customer_name||"")} <span class="mut" style="font-weight:400">· ${esc(a.acct_no)}</span></h1></div><span class="sp"></span>${pill(a.status)}</div>
   <div class="st-acct"><div class="st-left">
-    <div class="top"><div class="st-av">${esc(initials(a.customer_name))}</div><b style="font-size:16px">${esc(a.customer_name||"")}</b> <a href="#" data-act="stedit_contact" title="Edit">${ic("edit")}</a>
-      ${ph1.map(p=>`<div class="sml">${esc(p.number)} (${esc(p.type||"Mobile")})</div>`).join("")||'<div class="mut sml">--</div>'}<div class="sml">${esc(a.email||"--")}</div>
+    <div class="top"><div class="st-avt">${esc(initials(a.customer_name))}</div><b style="font-size:16px">${esc(a.customer_name||"")}</b> <a href="#" data-act="stedit_contact" title="Edit">${ic("edit")}</a>
+      ${ph1.map(p=>`<div class="sml"><a href="tel:${esc(String(p.number||"").replace(/[^0-9+]/g,""))}">${esc(fph(p.number))}</a> (${esc(p.type||"Mobile")})</div>`).join("")||'<div class="mut sml">--</div>'}<div class="sml">${esc(a.email||"--")}</div>
       <div class="mut sml">Account | ${esc(a.acct_no)}</div>
       <div class="st-icons">
         <button data-act="stbillnow" title="Create the next invoice now">${ic("doc")}</button>
@@ -303,8 +305,8 @@ async function renderAcct(){
       </tbody></table>`:`<div style="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:14px">${ic("dollar")}<div><b>There are no unbilled charges.</b><div class="mut sml">If you add extra recurring charges or one time charges, they will appear here before going on the next invoice.</div></div></div>`}</div></div>
     <div class="st-sec"><div class="hd">Invoices, Credits, &amp; Payments<span class="sp"></span><span class="mut sml">Balance <b style="color:${num(d.balance)>0?"var(--warn)":"inherit"}">${money(d.balance)}</b></span><a href="#" data-act="stpaymodal" data-id="${a.id}" data-kind="Credit">Add Credit</a><a href="#" data-act="stpaymodal" data-id="${a.id}">Add Payment</a></div>
       <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Description</th><th>Status</th><th>Date</th><th>Late By</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
-      ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dts(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"&&x.i.due<today()?Math.round((pd(today())-pd(x.i.due))/864e5)+" days":""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
-        :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dts(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}${canRefund(x.p)?` <a href="#" data-act="strefund" data-id="${x.p.id}" class="sml">Refund</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
+      ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dt(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"?`<span style="${x.i.due<today()?"color:var(--bad);font-weight:600":""}">${dt(x.i.due)}</span>`:""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
+        :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dt(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}${canRefund(x.p)?` <a href="#" data-act="strefund" data-id="${x.p.id}" class="sml">Refund</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
       </tbody></table></div></div>
     <div class="st-sec"><div class="hd">Payment Methods<span class="sp"></span><a href="#" data-act="stcardadd">${a.stripe_pm?"Replace card":"Add Payment Method"}</a></div><div class="bd">
       ${a.stripe_pm?`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${ic("dollar")}<b>${esc(a.card_on_file||"Card on file")}</b><span class="mut sml">saved in Stripe</span><span class="sp" style="flex:1"></span>
@@ -748,7 +750,8 @@ body{background:#fff}.spin{max-width:1040px;margin:0 auto;padding:0 14px}
 .spi .bd{flex:1;min-width:0;line-height:1.35}.spi .bd b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spp{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:1px 8px;color:#fff;white-space:nowrap}
 .spbar{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
 @media (max-width:700px){.spbx{grid-template-columns:1fr}.sphd img{height:64px}.sphd h1{font-size:22px}.spbal{text-align:left}.spbal .amt{font-size:26px}}`;document.head.appendChild(st);
-const dt=d=>d?sdate(String(d).slice(0,10)):"—";
+const dt=d=>{if(!d)return "—";const t=String(d);return sdate(t.length>10?iso(new Date(t)):t)};
+const fphp=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const pillc=s=>({"In storage":"var(--accent)","Release requested":"var(--warn)","Released":"#5b6672","Paid":"#2c3a33","Unpaid":"var(--warn)","Overdue":"var(--bad)","New":"var(--warn)","Scheduled":"var(--accent)","Completed":"#2c3a33","Cancelled":"#7b8794"}[s]||"#5b6672");
 const pill=s=>`<span class="spp" style="background:${pillc(s)}">${esc(s)}</span>`;
 const withFee=v=>Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
@@ -770,7 +773,7 @@ function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items
     body=`<div class="sprq"><a href="#" data-act="sptab" data-t="overview">‹</a> <b>Storage Requests</b></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Request #</th><th>Type</th><th>Status</th><th># of items</th><th>Preferred date</th><th>Requested on</th><th>Scheduled</th></tr></thead><tbody>${d.releases.map((r,k)=>`<tr><td>${d.releases.length-k}</td><td>${esc(r.delivery||"Deliver")}</td><td>${pill(r.status)}</td><td>${r.all_items?"All":r.count}</td><td>${r.wanted_date?dt(r.wanted_date):"—"}</td><td>${dt(r.created_at)}</td><td>${r.scheduled_date?dt(r.scheduled_date):"—"}</td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">No storage requests found.</td></tr>'}</tbody></table></div>`;
   }else{
     body=`<div class="spbx"><div><h4>Billing Contact</h4><b>${esc(co.name||"")}</b><div>${esc(co.email||"")}</div><div>${esc(co.phone||"")}</div></div>
-      <div><h4>My Info</h4><b>${esc(a.customer_name||"")}</b><div>${esc(x.email||"")}</div><div>${esc(x.phone||"")}</div></div>
+      <div><h4>My Info</h4><b>${esc(a.customer_name||"")}</b><div>${esc(x.email||"")}</div><div>${esc(fphp(x.phone))}</div></div>
       <div><h4>Storage Details</h4><b>${num(x.volume)} cuft / ${num(x.weight)} lbs</b><div>${num(x.containers)} Containers</div><div class="mut sml">${money(a.monthly_total)} a month${a.next_invoice?" · next invoice "+dt(a.next_invoice):""}</div></div></div>
     <div class="spsec"><h3>Your Payment Method</h3><span style="flex:1"></span>${a.status==="Active"?`<a href="#" data-act="spcard">${a.card_on_file?"Change Payment Method":"Add Payment Method"}</a>`:""}</div>
     <div class="sppm">${a.card_on_file?`<b>${esc(a.card_on_file)}</b>${a.auto_collect?' <span class="mut sml">· charged automatically each month</span>':""}`:"No payment method has been set."}</div>
