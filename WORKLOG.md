@@ -222,3 +222,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crm_pay 'charge_saved' with amount+fee >= 1000 (not a hold) no longer charges off-session: it returns crm_pay('checkout', p) plus status 'needs_link'; payments.js shows the link pop-up. crm_pay_save_card sets allow_redisplay=always on the payment method so Checkout can offer the saved card.
 - Unverified $1,000+ payments are worded "payment pending verification" (activity, text to Daniel, sales.js banner). crm_portal_pay 'get' returns verify_pending; pay.html shows "Payment pending" (one line added to pay.html). The money is still captured.
 - Stripe Identity is NOT active on the Stripe account ("Your account is not set up to use Identity"), so the ID + selfie check is not built.
+
+### Sales chat (Dec 14 ~06:55 UTC): Stripe Identity (ID + selfie)
+- Stripe Identity is active on the account (Daniel applied and verified). New table crm_id_checks; crm_id_check_start(opp, by) creates a Stripe Identity VerificationSession (document + matching selfie) and returns its link; crm_sales 'id_check' exposes it; cron 'crm-id-sync' (every minute) runs crm_id_sync(): verified + ID name matches card name = clears extra.card_mismatch; ID name differs from card name = extra.card_reject, "DO NOT ACCEPT THIS CHARGE" activity, text to Daniel. sales.js banners have an "ID + selfie link" button. The link is copied by staff, not texted by the CRM. Never blocks a payment.
+- Stripe dashboard: brand and accent colour set to #1b8a4b (Settings, Branding). No logo uploaded.
+- One unfinished test verification session exists for job #900001 (expires by itself).
