@@ -209,7 +209,7 @@ function composer(){
      <div class="st-to"><input id="st_subj" placeholder="Subject" style="padding-left:0"></div>
      <div class="st-tool">${[["bold","bold"],["italic","ital"],["underline","und"],["insertUnorderedList","ul"],["insertOrderedList","ol"],["createLink","link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${words(b[0])}">${sv(b[1])}</button>`).join("")}</div>
      <div id="st_ed" class="st-ed" contenteditable="true" data-ph="Type something"></div>
-     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stmail" title="Opens your email program with this email filled in">Open in Email</button></div>`}
+     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stsendmail" title="Sends this email to the customer from info@elitefurnituremoving.com and saves it to the activity list">Send Email</button></div>`}
   if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button><span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">${S.logcall?"Hide call log":"Log a Call"}</button></div>
      ${S.dial?`<div class="st-row"><input id="st_dial" type="tel" placeholder="Phone number" style="max-width:220px"><button class="btn sm" data-act="stdialgo">Call</button></div>`:""}
      ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
@@ -375,6 +375,11 @@ Object.assign(ACT,{
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  stlog:async el=>{const s=$("#st_subj").value.trim(),b=$("#st_ed").innerText.trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+ stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
+   const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
+   el.disabled=true;const was=el.textContent;el.textContent="Sending…";
+   try{setBundle(await api("mail_send",{opp_id:P.opp.id,to,cc,subject:subj,body}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:()=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
    const cc=($("#st_cc")||{}).value||"",u="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent($("#st_subj").value)+(cc?"&cc="+encodeURIComponent(cc):"")+"&body="+encodeURIComponent($("#st_ed").innerText);
    const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();toast("After you send it, press Log as Sent")},
