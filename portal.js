@@ -258,12 +258,12 @@ function render(box,d,opt,T){
  const st=$("#cp-sticky",box),sc=$("#cp-sign",box);if(st&&sc&&"IntersectionObserver" in window){new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle("hide",e.isIntersecting))).observe(sc)}
 
  if(canReserve)reserveUI(box,d,opt,dep);
- if(signed)return;
- if(opt.viewOnly)return;
-
  /* a signed estimate shows the customer's real initials, not a tick */
  {const nm=String(d.signed_name||d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),si=Array.isArray(d.signed_inits)?d.signed_inits:[];
   $$(".initbox",box).forEach((b,i)=>{if(b.disabled&&(b.value==="✓"||!b.value))b.value=si[i]||nm||"✓"})}
+ if(signed)return;
+ if(opt.viewOnly)return;
+
  /* initials prefilled, progress on boxes that must be ticked */
  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
  const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni;
