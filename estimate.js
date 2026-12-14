@@ -699,6 +699,13 @@ function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
   if(cat==="Custom") return [{name:"",type:"Custom",cat}];
   let list=((t&&t.fees)||[]).filter(f=>f.cat===cat).map(f=>({...f,s:f.s||{}}));
   if(cat==="AdditionalServices"&&!list.length) list=plist(SET.services).map(a=>({name:a[0],type:"FlatFee",cat,s:{amount:num(a[1])}}));
+  /* Stairs, Elevator and Long Walk can always be added, like on Smart Moving's Guaranteed Local tariff:
+     if this job's tariff has none, take them from the Guaranteed Local tariff, or from the CRM tariff numbers */
+  if(cat==="AdditionalServices"){const G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{};
+    [[/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
+     [/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
+     [/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
+    .forEach(([re,std])=>{if(list.some(f=>re.test(f.name)))return;const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name));list.push(g?{...g,s:g.s||{}}:std)})}
   /* the per-cu-ft guaranteed price is a distance-rate fee in Smart Moving: price it from the CRM tariff */
   return list.map(f=>/Guaranteed Price \(per cu ft\)/i.test(f.name)?{...f,type:"Guaranteed"}:f.type==="DistanceRate"?{...f,type:"Flat",s:{amount:/shared/i.test(f.name)?1750:/500|5\/mile/i.test(f.name)?2750:0}}:f);
 }
