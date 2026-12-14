@@ -53,7 +53,7 @@ const IC={
 const css=document.createElement("style");
 css.textContent=`
 .dx,.dx-top,.ph{--dxb:#2f6db5;--dxl:#e1e7ef}.dx{font-size:13px}
-.dx .dx-i{width:14px;height:14px;vertical-align:-2px;flex:none}
+.dx-i{width:14px;height:14px;vertical-align:-2px;flex:none}.dx .dx-i{width:14px;height:14px;vertical-align:-2px;flex:none}.dx-stops .dx-i{color:#1f2a37}
 .dx-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 6px}
 .dx-top .sp{flex:1}
 .dx-sync{font-size:11.5px;color:var(--muted)}
@@ -146,7 +146,7 @@ css.textContent=`
 .dx-note{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}.dx-note small{color:var(--muted)}
 .dx-jm{margin:-18px -20px}.dx-jmh{display:flex;gap:8px;align-items:center;background:var(--dxb,#2f6db5);color:#fff;padding:12px 16px;border-radius:10px 10px 0 0}.dx-jmh .sp{flex:1}.dx-jt{font-size:11px;font-weight:700;letter-spacing:.04em}
 .dx-jmb{padding:14px 18px}.dx-kv{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:13px}.dx-kv>span{width:190px;color:var(--muted)}
-.dx-stops{margin:10px 0;font-size:13px}.dx-stops div{display:flex;gap:6px;align-items:center;padding:3px 0}.dx-stops small{color:var(--muted);margin-left:6px}
+.dx-route{display:flex;gap:14px;margin:12px 0;align-items:stretch}.dx-stops{flex:1;min-width:0;font-size:13px}.dx-stops>div{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eef1f4}.dx-stops>div:last-child{border-bottom:0}.dx-stops>div>div{display:flex;flex-direction:column;min-width:0}.dx-stops b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}.dx-stops small{color:var(--muted)}.dx-sl{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}.dx-sl.a{background:#2e8b57}.dx-sl.b{background:#2c6db6}.dx-map{flex:none;width:260px;height:170px;border:1px solid #dde3ea;border-radius:6px}@media(max-width:700px){.dx-route{flex-direction:column}.dx-map{width:100%}}
 .dx-ntabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:12px 0 10px}.dx-ntabs a{padding:6px 0;color:var(--muted);text-decoration:none}.dx-ntabs a.on{color:var(--text);border-bottom:2px solid #2f6db5;font-weight:600}
 .dx-ntx{font-size:13px;white-space:pre-wrap;min-height:40px}
 .dx-tr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.dx-tr .sp{flex:1}
@@ -572,7 +572,7 @@ function jobModal(key){
    <div class="dx-kv"><span>Custom Office Arrival Time</span>${ed?`<select data-chg="dxarr" data-key="${esc(key)}" style="width:auto" aria-label="Custom office arrival time">${times.join("")}</select>`:`<b>${r.arr!=null?tm(r.arr):"Not Set"}</b>`}</div>
    ${ed?`<details ${r.cn?"open":""}><summary style="color:var(--dxb);cursor:pointer;margin:6px 0">Add notes to crew confirmation message</summary><textarea id="dxcn" rows="3" aria-label="Notes for the crew text">${esc(r.cn||"")}</textarea><button class="btn sm" data-act="dxcnsave" data-key="${esc(key)}" style="margin-top:6px">Save note</button></details>`:""}
    <div class="dx-kv"><span>Move Size</span><b>${esc(f.ms||"—")}</b></div><div class="dx-kv"><span>Estimated Hours</span><b>${+f.h.toFixed(2)} hours</b></div><div class="dx-kv"><span>Referral Source</span><b>${esc(f.src||"—")}</b></div><div class="dx-kv"><span>CuFt</span><b>${Math.round(f.v*10)/10}cft / ${Math.round(f.wt*10)/10}lb</b></div>
-   <div class="dx-stops"><div>${IC.pin} ${esc(f.oaddr)}${f.otype?`<small>${esc(f.otype)}</small>`:""}</div><div>${IC.pin} ${esc(f.daddr)}${f.dtype?`<small>${esc(f.dtype)}</small>`:""}</div></div>
+   <div class="dx-route"><div class="dx-stops">${f.oaddr?`<div><span class="dx-sl a">A</span><div><b>Origin</b><span>${esc(f.oaddr)}</span>${f.otype?`<small>${esc(f.otype)}</small>`:""}</div></div>`:""}${f.daddr?`<div><span class="dx-sl b">B</span><div><b>Destination</b><span>${esc(f.daddr)}</span>${f.dtype?`<small>${esc(f.dtype)}</small>`:""}</div></div>`:""}${!f.oaddr&&!f.daddr?`<div class="mut">No addresses yet.</div>`:""}</div>${f.oaddr||f.daddr?`<iframe class="dx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Route map" src="https://maps.google.com/maps?${f.oaddr&&f.daddr?`saddr=${encodeURIComponent(f.oaddr)}&daddr=${encodeURIComponent(f.daddr)}`:`q=${encodeURIComponent(f.oaddr||f.daddr)}`}&output=embed"></iframe>`:""}</div>
    <div class="dx-ntabs">${tabs.map(t=>`<a href="#" class="${t[0]===nt?"on":""}" data-act="dxnt" data-v="${t[0]}" data-key="${esc(key)}">${t[1]}</a>`).join("")}</div>
    ${nt==="disp"&&ed&&o?`<textarea id="dxdn" rows="3" aria-label="Dispatcher notes">${esc(f.dn)}</textarea><button class="btn sm" data-act="dxdnsave" data-key="${esc(key)}" style="margin-top:6px">Save dispatcher notes</button>`:`<div class="dx-ntx">${ntxt?esc(ntxt):`<span class="mut">No ${tabs.find(t=>t[0]===nt)[1].toLowerCase()} notes.</span>`}</div>`}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${ed&&r.slot?`<button class="btn" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</button>`:""}${o?`<button class="btn" data-act="open" data-id="${o.id}" data-tab="estimate">Open job</button>`:""}<button class="btn pri" data-act="closemodal">Close</button></div></div></div>`);
