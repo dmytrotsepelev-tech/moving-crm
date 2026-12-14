@@ -129,6 +129,16 @@ const R=[
  {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
    .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",Object.assign(l==="Quote #"?{link:1}:{},{h:l.replace(/^UTM /,"Utm ").replace("Received At","Received at")})))},
+ {k:"src_funnel",n:"Lead Source Funnel",a:"Marketing",d:"Each lead source from lead to booked: bad leads, estimates sent, booked, lost, booking rate and speed of first contact.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"],["booked","Booked Date"]],
+  cols:[C("Source"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Estimates Sent","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Lost","int",{of:"Leads"}),C("Cancelled","int",{of:"Leads"}),C("Still Open","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money"),C("Average Booked Move","money"),C("Minutes to First Contact","int")],
+  cards:[["Leads","sum","Leads","int"],["Bad Leads","sum","Bad","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"src_trend",n:"Lead Source by Month",a:"Marketing",d:"Leads, bookings and revenue for every lead source, month by month.",per:"thisYear",df:[["received","Received Date"],["service","Service Date"],["booked","Booked Date"]],
+  cols:[C("Month"),C("Source"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money"),C("Completed Revenue","money")],
+  cards:[["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"],["Completed Revenue","sum","Completed Revenue","money"]]},
+ {k:"utm_rep",n:"UTM Report",a:"Marketing",d:"Leads grouped by the UTM tags on the link they came in through (source, medium, campaign, content), with bookings.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"]],
+  empty:"No lead in this period came in with UTM tags. The website form does not pass UTM tags to the CRM or Smart Moving yet.",
+  cols:[C("Lead Source"),C("UTM Source"),C("UTM Medium"),C("UTM Campaign"),C("UTM Content"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money")],
+  cards:[["Leads with UTM tags","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
  {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
@@ -417,7 +427,7 @@ function sorted(rows,cols){
 const PAGE=100;
 /* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
 /* reports the database filters itself (opportunity-based); the rest are filtered here on the rows */
-const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum"]);
+const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum","src_funnel","src_trend","utm_rep"]);
 /* filter type: [label, list in meta, row columns to match when filtering on the page] */
 const FT={
   Branch:["Branch","branches",["Branch","Branch Name"]],SalesPerson:["Sales Person","reps",["Sales Person","Salesperson","Sales Rep"]],
@@ -447,8 +457,8 @@ const SMF={
   acc_sum:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator"],acc_det:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator","ReferralSource"],
   employees:["Branch","Role","EmploymentType","EmploymentSchedule"],tickets:["Branch","SalesPerson","TicketType","TicketStatus","TicketPriority"],
   crew_ratings:["CrewMember","Branch","ReferralSource"],completed:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],
-  claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["SalesPerson","Branch"],
-  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],
+  claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["ReferralSource","SalesPerson","Branch"],
+  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],src_funnel:["ReferralSource","SalesPerson"],src_trend:["ReferralSource","SalesPerson"],utm_rep:["ReferralSource","SalesPerson"],
   comm_sum:["ReferralSource","SalesPerson","Branch","ServiceType"],comm_det:["ReferralSource","SalesPerson","Branch","ServiceType"],
   refunds:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType"],payroll_sum:["Branch"],
   payments:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType","PaymentCategory"],
