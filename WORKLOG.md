@@ -232,3 +232,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Stripe dashboard Branding saved: logo (logo.png), square icon (new icon.png in repo), brand colour #ffffff, accent colour #7edd7e (logo green). Custom domain for Checkout NOT bought ($10/month, Daniel said skip).
 - crm_id_sync: when a Stripe Identity attempt fails (last_error), writes "ID and selfie check did NOT pass" on the job and texts Daniel once per error code (crm_id_checks.fail_alerted).
 - Insights chat (Dec 14 ~05:35 UTC): crm_insights sched_set now admin-only (closes the gap noted above). Profitability Details check: CRM 50 vs SM copy of Dec 8 (45): CRM-only quotes 17089, 17107, 17162, 17203 (completed around/after the copy) and 2937 (2023, completed in both; unexplained). No SM-only rows.
+
+### Sales chat (Dec 14 ~07:45 UTC): Stripe receipts, held while a card is being verified
+- Daniel approved automatic Stripe receipts. Stripe's own account-wide "email receipts" switch is left OFF on purpose; the CRM sends each receipt by setting receipt_email on the PaymentIntent (crm_pay_receipt, called from crm_pay_save_card).
+- Receipt is HELD (extra.receipts_held) while the job has card_reject, or an uncleared card_mismatch / card_unverified. Cron 'crm-id-sync' also runs crm_pay_receipts_release() every minute, so the receipt goes out within a minute of an admin clearing the warning or the ID check matching. Sent ones are tracked in extra.receipts_sent.
+- Do not turn on Stripe's dashboard receipt switch, or held receipts will go out anyway.
