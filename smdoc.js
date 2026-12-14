@@ -126,7 +126,7 @@ css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#5
 #smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
 #smdocv .bar button{font:600 13px Arial,sans-serif;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;background:#1a73e8;color:#fff}#smdocv .bar button.x{background:transparent;border:1px solid #777;color:#eee;font-weight:400}
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
-#smdocv .page{background:#fff;width:8.5in;max-width:calc(100vw - 24px);min-height:11in;margin:0 auto;padding:.35in .4in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5);color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
+#smdocv .page{background:#fff;width:210mm;max-width:calc(100vw - 24px);min-height:297mm;margin:0 auto;padding:.35in .4in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5);color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
 #smdocv .page .smpb{display:block;height:22px!important;margin:24px -.4in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}#smdocv .page table{border-collapse:collapse}#smdocv .page th,#smdocv .page td{text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}#smdocv .page h1,#smdocv .page h2,#smdocv .page h3{text-transform:none;letter-spacing:normal}#smdocv .page img{max-width:100%}#smdocv .page p{margin:0 0 6px}`;
 document.head.appendChild(css);
 let CUR=null;
@@ -140,7 +140,7 @@ async function openDoc(key,title){
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
 ACT.smdocprint=()=>{if(!CUR)return;const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.35in .4in}body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{border-collapse:collapse}p{margin:0 0 6px}img{max-width:100%}</style></head><body>${CUR.html}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:A4;margin:.35in .4in}body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{border-collapse:collapse}p{margin:0 0 6px}img{max-width:100%}</style></head><body>${CUR.html}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("smdocv"))ACT.smdocclose()});
 
 /* open documents through Smart Moving's templates; anything without a template keeps the old way */
