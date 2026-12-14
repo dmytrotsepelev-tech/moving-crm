@@ -851,7 +851,7 @@ function docContext(o,S,link){
   return {CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
    CustomerName:o.customer_name||"",FirstName:first,CustomerPhoneNumber:o.phone||"",CustomerEmail:o.email||"",
    JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
-   PricingType:est.method==="hourly"?"Hourly":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
+   PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:est.method==="hourly"?"Hourly":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:"",MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(c.vol??o.volume??"")+" cuft",Weight:(c.weight??"")+" lbs",NumberOfCrew:c.men??"",NumberOfTrucks:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
@@ -1770,7 +1770,7 @@ async function enter(){
 <script src="invoice.js?v=2"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=1"></script>
-<script src="smdoc.js?v=7"></script>
+<script src="smdoc.js?v=8"></script>
 <script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=10"></script>
