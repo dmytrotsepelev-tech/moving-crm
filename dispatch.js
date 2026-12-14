@@ -629,8 +629,8 @@ function crewMsgs(){
 function pubModal(){
   if(!canEdit())return;const M=crewMsgs();
   modal(`<h2>Publish ${esc(fdate(B.day))}</h2><p>${M.length?`${M.length} crew member${M.length===1?"":"s"} get the <b>Crew Job Notification</b> text with their arrival time.`:"Nobody on this board has a job yet, so no crew texts are made."}</p>
-   <p class="mut sml">Sending is switched off while Smart Moving is still running. The texts are saved as held in the CRM and nothing goes out.</p>
-   ${M.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Crew</th><th>Jobs</th><th>Text</th></tr></thead><tbody>${M.map(m=>`<tr><td class="nw">${esc(m.person_name)}</td><td>${m.jobs}</td><td style="white-space:pre-wrap;font-size:12px">${esc(m.body)}</td></tr>`).join("")}</tbody></table></div>`:""}
+   <p class="mut sml">A crew member whose phone number is saved in the CRM gets this text now, with a link to their jobs. Crew copied from Smart Moving have no phone saved here, so their text is held and Smart Moving keeps texting them.</p>
+   ${M.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Crew</th><th>Jobs</th><th>Text</th></tr></thead><tbody>${M.map(m=>`<tr><td class="nw">${esc(m.person_name)}<br><span class="mut sml">${String(((B.R[m.person_id]||{}).attrs||{}).phone||"").replace(/\D/g,"").length>=10?"will be texted":"held, no phone"}</span></td><td>${m.jobs}</td><td style="white-space:pre-wrap;font-size:12px">${esc(m.body)}</td></tr>`).join("")}</tbody></table></div>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxpubok">Publish</button></div>`,true);
 }
 async function doPublish(){
@@ -713,7 +713,7 @@ Object.assign(ACT,{
   dxsdopt:el=>{if(!canEdit())return;const o=el.dataset.o;metaSave("strategy",{...(B.meta.strategy||{}),[o]:!(B.meta.strategy||{})[o]}).then(bdraw)},
   dxsd:()=>{const n=smartDispatch();if(!n)return toast("No open time on a slot with crew fits the waiting jobs",true);bsave("Smart Dispatch placed "+n+" job"+(n===1?"":"s"))},
   dxpub:()=>{closeMenu();pubModal()},
-  dxpubok:async()=>{try{const r=await doPublish();closeModal();toast("Published. "+r.held+" crew text"+(r.held===1?"":"s")+" saved as held, nothing sent");await bload(B.day);bdraw()}catch(e){fail(e)}},
+  dxpubok:async()=>{try{const r=await doPublish();closeModal();toast("Published. "+(r.sent||0)+" crew text"+(r.sent===1?"":"s")+" sent"+(r.held?", "+r.held+" held (no phone saved in the CRM)":"")+(r.failed?", "+r.failed+" failed":""),!!r.failed);await bload(B.day);bdraw()}catch(e){fail(e)}},
   dxunpub:async()=>{closeMenu();try{await restCall("crm_dispatch_publish",{p:{day:B.day,unpublish:true,msgs:[]}},true);toast("Marked not published");await bload(B.day);bdraw()}catch(e){fail(e)}},
   dxpubmulti:()=>{closeMenu();modal(`<h2>Publish Multi-day Schedule</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">${fld("From","dxpm_a",B.day,"date")}${fld("To","dxpm_b",addDays(B.day,6),"date")}</div><p class="mut sml" style="margin-top:8px">Each day is published as it stands on the board. Crew texts are saved as held; nothing is sent while Smart Moving is running.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxpubmultiok">Publish</button></div>`)},
   dxpubmultiok:async()=>{const a=gv("dxpm_a"),b=gv("dxpm_b");if(!a||!b||b<a)return toast("Pick a start and end day",true);if(addDays(a,31)<b)return toast("Pick 31 days or fewer",true);
