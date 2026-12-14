@@ -11,7 +11,7 @@
 if(typeof NAV==="undefined"||typeof VIEWS==="undefined")return;
 IC.mkt="M3 10v4h3l6 4V6L6 10H3zM16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13";
 if(!NAV.some(n=>n[0]==="marketing")){const i=NAV.findIndex(n=>n[0]==="insights");NAV.splice(i<0?NAV.length-1:i,0,["marketing","Marketing","mkt"]);
-  const r=document.getElementById("rail");if(r&&!r.querySelector('[data-r="marketing"]')){const a=document.createElement("a");a.href="#marketing";a.dataset.r="marketing";a.innerHTML=ic("mkt")+"<span>Marketing</span>";const b=r.querySelector('[data-r="insights"]');r.insertBefore(a,b||null)}}
+  const r=document.getElementById("rail");if(r&&!r.querySelector('[data-r="marketing"]')){const a=document.createElement("a");a.href="#marketing";a.dataset.r="marketing";a.innerHTML=ic("mkt")+"<span>Marketing</span>";const b=r.querySelector('[data-r="insights"]');r.insertBefore(a,b||null);if(typeof window.cxFolderRail==="function")window.cxFolderRail()}}
 
 const ASSIGN_SPECIAL=["Quote Runner + Home Expert","Spread by spend","Split evenly","Exclude"];
 const DEF_SOURCES=["Quote Runner","Facebook / Instagram ads","Home Expert","Website","Business card + Craigslist","Repeat customers and other","Postcards","Google Maps","Billy.com","Network Moving Leads"];
@@ -206,6 +206,16 @@ function ovModal(){const C=conf();const sm=[...new Set([...Object.keys(C.map||{}
    <div class="tw" style="max-height:55vh;overflow:auto"><table class="mk-sp"><thead><tr><th>Quote #</th><th>Count as (SmartMoving source)</th><th></th></tr></thead><tbody>${M.ov.map((o,i)=>`<tr><td><input id="mko-q-${i}" value="${e(o[0])}" style="width:110px"></td><td><select id="mko-s-${i}"><option></option>${sm.map(x=>`<option ${x===o[1]?"selected":""}>${e(x)}</option>`).join("")}</select></td><td><button class="btn sm" data-act="mkodel" data-i="${i}" title="Remove">✕</button></td></tr>`).join("")}</tbody></table></div>
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="mkoadd">Add quote</button><span class="sp" style="flex:1"></span><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-act="mkosave">Save</button></div>`)}
 
+
+/* Marketing > Affiliates map: Daniel's map of referral partners (storages, realtors, senior living, furniture stores, apartments).
+   The map itself is his private page in Claude; this page opens it. */
+const AFFMAP_URL="https://claude.ai/artifact/8pfzyvB84mMFTzCJXMFgfg";
+VIEWS.affmap=async()=>{const v=$("#view");if(!v)return;css();
+  if(!isAdm()&&typeof window.can==="function"&&!window.can("ReportMarketing")){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>No access</h2><p class="mut">Your role does not include Marketing. Ask an admin to add it in Settings → Roles &amp; Permissions.</p></div>`;return}
+  v.innerHTML=ph("Marketing","Affiliates map")+`<div class="card" style="max-width:640px"><h3 style="margin-top:0">Referral partners map</h3>
+   <p class="mut">Storages, realtors, senior living, furniture stores and apartment complexes in San Diego and the Bay Area, with Drive here, Mark visited and notes on each pin.</p>
+   <a class="btn pri" href="${AFFMAP_URL}" target="_blank" rel="noopener">${ic("pin")} Open the affiliates map</a>
+   <p class="mut sml" style="margin-top:10px">Opens in a new tab. It is Daniel's own map page, so it opens for Daniel's account.</p></div>`};
 window.crmMarketingReport=async ym=>{const keep=[M.ym,M.d];M.ym=ym;try{await load();return compute()}finally{[M.ym,M.d]=keep}};
-if((location.hash||"").replace("#","").split("/")[0]==="marketing"&&document.getElementById("view")&&window.BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
+if(["marketing","affmap"].includes((location.hash||"").replace("#","").split("/")[0])&&document.getElementById("view")&&window.BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
 })();

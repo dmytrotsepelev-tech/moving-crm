@@ -281,3 +281,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crm_users: bishy.opeyemi@ and eugenenash1998@ both name "Eugene & Emmanuel", role sales (Daniel: "Salesperson for both").
 - crm_settings roles_edit created from roles_sm: Sales Person no longer has AccountingJobs / AccountingJobsReadOnly / AccountingPayroll (no Accounting module, no reports; Insights was already off).
 - New RPC crm_job_margin({q}) for any active CRM user: returns only the job's profit % (same math as pnljob.js: SM lines + CRM expenses + P&L share). pnljob.js v2: non-admins see a single "Profit margin" card on the Profitability tab.
+- Marketing is now a rail folder (calendars.js FOLDERS): Marketing report, then Affiliates map (#affmap, marketing.js). The map page opens Daniel's own Affiliates Map page in Claude in a new tab (it only opens for his account). folderRail can now run again so late-added rail links (marketing.js) get folded.
