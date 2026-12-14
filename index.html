@@ -908,7 +908,7 @@ function route(){
   let r=(location.hash||"#home").slice(1); if((r==="opp"||r==="inventory")&&!ST.oppId)r="sales"; if(!VIEWS[r])r="home";
   const nav=(r==="opp"||r==="inventory")?"sales":r; $$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r===nav));
   const v=$("#view"); if(!v)return; const moved=v.dataset.cur!==r; if(!v.dataset.cur||moved)v.innerHTML='<p class="mut">Loading…</p>'; v.dataset.cur=r;
-  if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();if(typeof closeDD==="function")closeDD();document.querySelectorAll("#dxmenu,#dxdw,.pjp,.pjbg,.jt-side,.jt-side-bg,.jt-modal-bg,.jt-lb-bg").forEach(x=>x.remove());window.scrollTo(0,0)}
+  if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.querySelectorAll("#dxmenu,#dxdw,.pjp,.pjbg,.jt-side,.jt-side-bg,.jt-modal-bg,.jt-lb-bg").forEach(x=>x.remove());window.scrollTo(0,0)}
   VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
@@ -1000,14 +1000,18 @@ VIEWS.sales=async()=>{
   return salesList(head,tab==="new");
 };
 async function salesDash(head){
-  const d=await api("sales_dash"), m=d.month, a=d.actions||{}, rev=d.revenue_30||[], mx=Math.max(1,...rev.map(x=>num(x.amt)));
+  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})();
+  const [d,hs]=await Promise.all([api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[], mx=Math.max(1,...rev.map(x=>num(x.amt)));
+  /* top tiles: same numbers and pop-up lists as Home (crm_home_sm), like Smart Moving's Sales dashboard */
+  if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0},bk=((hs.act||{}).booked||[0,0,0])[2]||0;Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1,_bk:bk})}
+  const hk=(k,per)=>m._hs?` data-act="hmdd" data-k="${k}"${per?` data-per="${per}"`:""} style="cursor:pointer" title="Show the list"`:"";
   const row=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td class="r">${v[0]}</td><td class="r">${v[1]}</td><td class="r">${v[2]}</td></tr>`};
   const item=(label,n,view,tab)=>`<div class="line" data-act="dashgo" data-v="${view}" data-t="${tab||"my"}" style="cursor:pointer"><span>${label}</span><b style="font-size:17px">${n}</b></div>`;
   $("#view").innerHTML=head+`<div class="cards">
-    <div class="card stat"><span class="l">Moves this month</span><b style="color:var(--teal)">${m.moves_n} / ${money0(m.moves_amt)}</b></div>
-    <div class="card stat"><span class="l">Booked this month</span><b style="color:var(--info)">${m.booked_n} / ${money0(m.booked_amt)}</b></div>
-    <div class="card stat"><span class="l">Moves not booked</span><b style="color:var(--orange)">${m.open_n} / ${money0(m.open_amt)}</b></div>
-    <div class="card stat"><span class="l">Avg. move value, 90 days</span><b>${money0(m.avg_move)}</b></div></div>
+    <div class="card stat"${hk("moves")}><span class="l">Moves this month</span><b style="color:var(--teal)">${m.moves_n} / ${money0(m.moves_amt)}</b></div>
+    <div class="card stat"${hk("booked","month")}><span class="l">Booked this month</span><b style="color:var(--info)">${m._hs?m._bk:`${m.booked_n} / ${money0(m.booked_amt)}`}</b></div>
+    <div class="card stat"${hk("not_booked")}><span class="l">Moves not booked</span><b style="color:var(--orange)">${m.open_n} / ${money0(m.open_amt)}</b></div>
+    <div class="card stat"${hk("avg")}><span class="l">${m._hs?"Avg. move value, this month":"Avg. move value, 90 days"}</span><b>${money0(m.avg_move)}</b></div></div>
   <div class="cols">
    <div class="card"><h3>Actions taken</h3><table><thead><tr><th></th><th class="r">Today</th><th class="r">Week</th><th class="r">Month</th></tr></thead><tbody>${row("Calls","call")}${row("Texts","text")}${row("Emails","email")}${row("Notes","note")}${row("Quotes sent","quote")}</tbody></table>
      <p class="mut sml" style="margin:8px 0 0">Calls and texts include RingCentral activity, which is copied once a day.</p></div>
