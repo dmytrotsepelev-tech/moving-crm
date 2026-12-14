@@ -213,3 +213,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Checkout sessions of $1,000 or more (crm_pay 'checkout', crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed) add payment_method_options[card][request_three_d_secure]=any.
 - crm_pay_save_card also calls crm_pay_bank_check(opp, payment_intent): for a paid amount >= $1,000 it reads the charge's three_d_secure result. authenticated = activity "Bank verified the cardholder". Anything else (including a saved-card charge) = activity "NOT verified by the bank", crm_opportunities.extra.card_unverified, and a text to Daniel (crm_sms_to 6199979549). crm_sales 'card_ok' clears both card warnings. sales.js infoCard shows the red banner.
 - Not built: Stripe Identity (ID + selfie) for name mismatches; a customer "confirm with your bank" page for saved-card charges over $1,000.
+### Movers-portal chat (Dec 14 ~05:20 UTC): per-mover crew clock feeds payroll
+- New RPC crm_crew_clock(opp uuid) (authenticated only): each person's clock_in→clock_out pairs from crm_crew_log, summed hours, mover_id matched to pay_movers by name, still_on flag.
+- crm_acct_gen_wages: a mover's Hourly Wage uses their own crew-clock hours when they clocked in/out on that job; otherwise job labor hours as before.
+- accounting.js?v=6: calcLines (pay-rules path) does the same (min paid hours still applies, description "Hourly Wage (crew clock)"); Finalize shows a "Crew clock (Movers Portal)" box with each person's times and a "Use the longest clock time as labor time" button.

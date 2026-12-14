@@ -263,7 +263,12 @@ function finalModal(nowage){const j=ACCJ.job,F=(ACCJ.acct&&ACCJ.acct.final)||{},
    ${fld("Gross weight (lbs)","fz_gross",v("gross",W.gross??""),"number")}${fld("Tare weight (lbs)","fz_tare",v("tare",W.tare??""),"number")}${fld("Invoiced (net) weight (lbs)","fz_net",v("net",W.net??(j.weight||"")),"number")}</div>
    ${BOOT.me.role==="admin"?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="fz_wages" ${nowage?"":"checked"}> Calculate crew payroll (hours × each mover's rate, travel time and 20% materials commission to the driver, tips split evenly)</label>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajfinalsave">Finalize</button></div>`,true);
-  const tb=$("#fz_lines");tb.addEventListener("input",fzSum);fzSum()}
+  const tb=$("#fz_lines");tb.addEventListener("input",fzSum);fzSum();
+  crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"still on";
+    const box=document.createElement("div");box.className="card";box.style.cssText="margin:8px 0;padding:8px 10px";
+    box.innerHTML=`<b>Crew clock (Movers Portal)</b><div class="sml">${C.map(x=>`${esc(x.name)}: ${t(x.clock_in)} to ${x.still_on?"still clocked in":t(x.clock_out)} = <b>${r1(num(x.hours))} h</b>${x.mover_id?"":" (no payroll profile with this name)"}`).join("<br>")}</div><div class="sml mut">Each person is paid their own clock hours. People with no clock times are paid the labor time above.</div><button class="btn sm" type="button" id="fz_useclk">Use the longest clock time as labor time</button>`;
+    const g=$("#fz_labor");if(!g)return;g.closest(".grid").before(box);
+    $("#fz_useclk").onclick=()=>{g.value=r2n(Math.max(...C.map(x=>num(x.hours))))}})}
 /* Printable final invoice: the charge lines from Finalize, the payments and the balance. */
 function invoiceHtml(){const d=ACCJ,j=d.job,o=d.opp||{},F=(d.acct&&d.acct.final)||{},L=Array.isArray(F.lines)&&F.lines.length?F.lines:[{name:"Moving services",amount:j.bill}];
   return `<div style="display:flex;justify-content:space-between"><div><h2 style="margin:0">${esc(SET.company.name||"")}</h2><div>${esc(SET.company.phone||"")}</div></div><div style="text-align:right"><h2 style="margin:0">Invoice</h2><div>Job ${esc(j.job_number)}</div><div>${fdate(j.service_date)}</div></div></div>
@@ -313,15 +318,18 @@ function calcLines(d,periodId){const r=PR(),j=d.job,F=(d.acct&&d.acct.final)||{}
   const rateOf=c=>{const g=roleOf(c.role,"crew"),rr=num(r[g]);return r.own&&num(c.hourly_rate)?num(c.hourly_rate):rr||num(c.hourly_rate)};
   const lead=[...crew].sort((a,b)=>["driver","foreman","helper"].indexOf(roleOf(a.role,"crew"))-["driver","foreman","helper"].indexOf(roleOf(b.role,"crew")))[0];
   const L=[];const base={job_number:jn,work_date:j.service_date,period_id:periodId||""};
-  crew.forEach(c=>{if(have.has(c.mover_id))return;const g=roleOf(c.role,"crew"),rate=rateOf(c);
-    if(hours>0)L.push({...base,mover_id:c.mover_id,kind:"labor",hours,rate,amount:"",description:"Hourly Wage"});
+  const clk=new Map((d.clock||[]).filter(x=>x.mover_id&&num(x.hours)>0).map(x=>[x.mover_id,num(x.hours)]));
+  crew.forEach(c=>{if(have.has(c.mover_id))return;const g=roleOf(c.role,"crew"),rate=rateOf(c),own=clk.has(c.mover_id),h=own?Math.max(r2n(clk.get(c.mover_id)),num(r.min_hours)):hours;
+    if(h>0)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:h,rate,amount:"",description:own?"Hourly Wage (crew clock)":"Hourly Wage"});
     const getsTravel=r.travel==="all"||(r.travel==="lead"&&(g==="driver"||g==="foreman"))||(c===lead&&g!=="helper");
     if(travel>0&&getsTravel)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:travel,rate,amount:"",description:"Hourly Wage - Trip/Travel Time"});
     if(mat>0&&c===lead&&g!=="helper"&&num(r.mat_pct))L.push({...base,mover_id:c.mover_id,kind:"commission",amount:r2n(mat*num(r.mat_pct)/100),description:`Materials Commission (base $${r2n(mat).toFixed(2)} @ ${num(r.mat_pct)}%)`});
     if(tips>0)L.push({...base,mover_id:c.mover_id,kind:"tip",amount:r2n(tips/crew.length),description:`Tip (split ${crew.length} ways)`})});
   return L}
+/* Each mover's own clock-in to clock-out time from the Movers Portal (crm_crew_clock). Used for that person's paid hours. */
+async function crewClock(oppId){try{const r=MODE==="mcp"?null:await restCall("crm_crew_clock",{opp:oppId},true);return Array.isArray(r)?r:[]}catch(e){return []}}
 async function calcJob(oppId,periodId){if(!(typeof SET!=="undefined"&&SET.payrules)){const r=await acct("wage_gen",{id:oppId});return r.added||0}
-  const d=await acct("job",{id:oppId});let pid=periodId;if(!pid){const p=(d.periods||[]).find(p=>p.period_type==="crew_biweekly"&&p.start_date<=d.job.service_date&&p.end_date>=d.job.service_date&&p.status!=="closed");pid=p?p.id:""}
+  const d=await acct("job",{id:oppId});d.clock=await crewClock(oppId);let pid=periodId;if(!pid){const p=(d.periods||[]).find(p=>p.period_type==="crew_biweekly"&&p.start_date<=d.job.service_date&&p.end_date>=d.job.service_date&&p.status!=="closed");pid=p?p.id:""}
   const L=calcLines(d,pid);for(const l of L)await acct("wage_save",l);return L.length}
 const stmtText=(j,link)=>`Hi ${String(j.customer_name||"").split(" ")[0]||"there"}, this is ${SET.company.name||"your moving company"}. Your move on ${fdate(j.service_date)} (job ${j.job_number}) came to ${money(j.bill)}. We received ${money(j.paid)}, so ${money(j.balance)} is still due.${link?" You can pay by card here: "+link:" Please call us to pay."} Thank you!`;
 function collectModal(j){
