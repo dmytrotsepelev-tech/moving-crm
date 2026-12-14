@@ -1652,7 +1652,7 @@ function renderPortal(box,d,opt){
     return}
   if(signed){const rb=$("#g_reserve",box);if(rb)rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
       try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();$("#g_rerr",box).innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(friendly(e))}</div>`;rb.disabled=false}};return}
-  const ini=String(d.customer_name||"").trim().split(/\s+/).map(w=>w[0]||"").join("").toUpperCase().slice(0,5);box.querySelectorAll(".initbox").forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);box.querySelectorAll(".initbox").forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
   const cv=$("#sig",box),cx=cv.getContext("2d");let on=false,ink=false;cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#111";
   const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
   cv.addEventListener("pointerdown",e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}cx.beginPath();cx.moveTo(...pos(e))});
@@ -1747,7 +1747,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=10" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=11" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=21"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->

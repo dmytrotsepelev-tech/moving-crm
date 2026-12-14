@@ -262,7 +262,7 @@ function render(box,d,opt,T){
  if(opt.viewOnly)return;
 
  /* initials prefilled, progress on boxes that must be ticked */
- const ini=String(d.customer_name||"").trim().split(/\s+/).map(w=>w[0]||"").join("").toUpperCase().slice(0,5);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+ const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
  const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni;
    if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
    $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
