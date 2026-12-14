@@ -100,13 +100,13 @@ function state(j){
   const photos=log.filter(l=>l.kind==="photo"), cats={}; photos.forEach(l=>{const c=(l.data||{}).cat||"job";cats[c]=(cats[c]||0)+1});
   return {has,next,onBreak,hours,in:t0!=null,out:t1!=null,signed:has("signoff"),texted:has("text_customer"),photos,cats,videos:log.filter(l=>l.kind==="video")};
 }
-const pillOf=(j,st)=>j.locked?"Opens 7:45 AM":st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
+const pillOf=(j,st)=>j.locked?"Opens "+(j.meet||"7:45 AM"):st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
 
 function listView(){
   S.job=null; $("#who").textContent=S.me+" · "+fdate(S.today);
   const t=S.jobs.filter(j=>j.date===S.today), up=S.jobs.filter(j=>j.date>S.today), past=S.jobs.filter(j=>j.date<S.today);
   const card=j=>{const st=state(j);return `<button class="card job" data-open="${esc(j.id)}"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(j.customer||"Customer")}</b><span class="pill ${st.in&&!st.out?"on":""}">${esc(pillOf(j,st))}</span></div>
-    <div class="mut sml">${fdate(j.date)} · meet at the office 7:45 AM · ${esc(j.move_size||j.service_type||"Moving")}</div>
+    <div class="mut sml">${fdate(j.date)} · meet at the office ${esc(j.meet||"7:45 AM")} · ${esc(j.move_size||j.service_type||"Moving")}</div>
     <div class="sml" style="margin-top:6px">${esc(j.origin.address||"")}</div><div class="sml mut">to ${esc(j.dest.address||"")}</div></button>`};
   $("#view").innerHTML=(t.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Today</h2></div>`+t.map(card).join(""):`<div class="card mut">No jobs for you today.</div>`)+
     (up.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Coming up</h2></div>`+up.map(card).join(""):"")+
@@ -120,10 +120,10 @@ const camBtn=(cat,label,n,cls)=>`<label class="btn ${cls||""}" style="display:bl
 function lockedView(j){
   $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">Job #${esc(j.quote)}</b><span class="pill">${fdate(j.date)}</span></div>
-    <div style="margin-top:8px;font-size:18px"><b>Meet at the office at 7:45 AM</b></div><div class="mut sml">1720 Cleveland Ave, National City, CA 91950</div>
+    <div style="margin-top:8px;font-size:18px"><b>Meet at the office at ${esc(j.meet||"7:45 AM")}</b></div><div class="mut sml">1720 Cleveland Ave, National City, CA 91950</div>
     <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Directions to the office</a><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
   <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span><span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
-  <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at 7:45 AM on the job day.</div>`;
+  <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at ${esc(j.meet||"7:45 AM")} on the job day.</div>`;
 }
 function jobView(){
   const j=S.job; if(j.locked)return lockedView(j);
@@ -133,7 +133,8 @@ function jobView(){
   const lab=k=>(STEPS.find(s=>s[0]===k)||[])[1];
   const done=STEPS.filter(s=>st.has(s[0])).length;
   let steps="";
-  if(st.out)steps=`<div class="ok" style="margin:0">Job posted. You worked ${st.hours.toFixed(2)} hours. Thank you!</div>`;
+  if(st.out){const po=j.payout&&j.payout.me;
+    steps=`<div class="ok" style="margin:0;flex-basis:100%">Job posted. You worked ${st.hours.toFixed(2)} hours. Thank you!</div>`+(po?`<div style="flex-basis:100%"><b>Your pay for this job</b><div class="kv" style="margin-top:6px"><span>${po.role==="driver"?"Driver":"Mover"} rate</span><span>${po.role==="driver"?"21":"17"}¢ × ${esc(Math.round(j.payout.volume||0))} cu ft = ${money(po.cube)}</span><span>Stairs / long walk / heavy items (30%)</span><span>${money(po.extras)}</span><span><b style="color:var(--ink)">Total</b></span><span><b>${money(po.total)}</b></span></div><div class="mut sml" style="margin-top:6px">The office checks every job before payday. Your pay never goes below $18 an hour for the pay period.</div></div>`:"")}
   else if(st.onBreak)steps=`<button class="btn warn" data-log="break_end">End break</button>`;
   else if(st.next==="clock_out"){
     const missing=TRUCK.filter(t=>!st.cats[t[0]]).length, dmg=S.chk.nodmg===false;
