@@ -464,7 +464,7 @@ function tasksCard(){
 function payOptionsHtml(){
   const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total-paid);
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payment options</h3></div>
-   <div class="line"><span>Deposit to reserve the date<small>card, no card fee · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
+   <div class="line"><span>Deposit to reserve the date<small>card · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
    <div class="line"><span>Balance on move day by card<small>includes the 5% card fee</small></span><b>${money(bal*1.05)}</b></div>
    <div class="line"><span>Balance on move day by cash, Zelle or check<small>no fee</small></span><b>${money(bal)}</b></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
