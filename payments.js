@@ -61,7 +61,12 @@ ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),k
     pollAfter()}
   catch(e){if(w)w.close();el.disabled=false;el.textContent=hold?"Pre-authorize card":"Charge card";fail(e)}};
 ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
-  try{const r=await pay("charge_saved",PC.pending);closeModal();const pn=$("#sxpanel");if(pn)pn.remove();if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);
+  try{const r=await pay("charge_saved",PC.pending);
+    if(r&&r.status==="declined"){el.disabled=false;el.textContent="Try again";
+      modal(`<h2 style="color:var(--bad,#c62828)">Declined</h2><p><b>${esc(r.card||"The saved card")}</b> was declined by the bank for <b>${money(r.amount)}</b>.</p><p class="sml">Bank answer: ${esc(r.message||"Declined")}</p><p class="sml mut">The customer was not charged. This is saved in the job's activity. Ask for another card or another way to pay.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" data-act="closemodal">OK</button></div>`);
+      try{if(typeof P!=="undefined"&&P&&P.opp&&typeof openOpp==="function")openOpp(P.opp.id)}catch(_){}
+      return}
+    closeModal();const pn=$("#sxpanel");if(pn)pn.remove();if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);
     toast(r.status==="authorized"?"Card pre-authorized (held)":"Card charged");PC.opp=null;renderOpp()}catch(e){el.disabled=false;el.textContent="Try again";fail(e)}};
 function pollAfter(){let n=0;const t=setInterval(()=>{n++;if(n>24||typeof P==="undefined"||!P||(location.hash||"")!=="#opp"){clearInterval(t);return}loadCards(true)},15000)}
 
