@@ -90,6 +90,7 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .fzbill{font-size:13px;text-align:right;padding-bottom:9px}.fzu{display:flex}.fzu input{border-radius:4px 0 0 4px}.fzu span{border:1px solid var(--line);border-left:0;padding:7px 10px;font-size:12px;color:var(--muted);background:var(--panel2);border-radius:0 4px 4px 0}
 .fzch{margin-top:14px;border:1px solid var(--line);border-radius:4px;padding:8px 10px}.fzch summary{cursor:pointer;font-size:13px}
 .fzbtn{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px}.fzsplit{position:relative;display:inline-flex}.fzsplit>.btn{border-radius:0}.fzsplit>.btn:first-child{border-radius:4px 0 0 4px}.fzsplit>.btn:nth-child(2){border-radius:0 4px 4px 0;border-left:1px solid rgba(255,255,255,.3);padding:0 8px}
+.fzr label.chk{display:flex!important;gap:8px;align-items:center;font-size:13px;color:var(--text)}.fzr label.chk input{width:auto}
 #fz_menu{position:absolute;right:0;bottom:110%;white-space:nowrap}
 @media(max-width:720px){.fzw{flex-direction:column;margin:-14px}.fzl{flex:none;border-radius:0}.fz3{grid-template-columns:1fr 1fr}}
 .ac-btn{border:1px solid #2d6cc0;background:var(--panel);color:#2d6cc0;border-radius:3px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;min-height:0}
@@ -367,7 +368,7 @@ function calcLines(d,periodId){const r=PR(),j=d.job,F=(d.acct&&d.acct.final)||{}
   const lead=[...crew].sort((a,b)=>["driver","foreman","helper"].indexOf(roleOf(a.role,"crew"))-["driver","foreman","helper"].indexOf(roleOf(b.role,"crew")))[0];
   const L=[];const base={job_number:jn,work_date:j.service_date,period_id:periodId||""};
   const clk=new Map((d.clock||[]).filter(x=>x.mover_id&&num(x.hours)>0).map(x=>[x.mover_id,num(x.hours)]));
-  crew.forEach(c=>{if(have.has(c.mover_id))return;const g=roleOf(c.role,"crew"),rate=rateOf(c),own=clk.has(c.mover_id),h=own?Math.max(r2n(clk.get(c.mover_id)),num(r.min_hours)):hours;
+  crew.forEach(c=>{if(have.has(c.mover_id))return;const g=roleOf(c.role,"crew"),rate=rateOf(c),own=clk.has(c.mover_id),h=own?Math.max(r2n(Math.max(0,clk.get(c.mover_id)-num(F.deduct_hours))),num(r.min_hours)):hours;
     if(h>0)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:h,rate,amount:"",description:own?"Hourly Wage (crew clock)":"Hourly Wage"});
     const getsTravel=r.travel==="all"||(r.travel==="lead"&&(g==="driver"||g==="foreman"))||(c===lead&&g!=="helper");
     if(travel>0&&getsTravel)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:travel,rate,amount:"",description:"Hourly Wage - Trip/Travel Time"});
