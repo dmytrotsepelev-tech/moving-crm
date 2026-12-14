@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#11161c">
-<title>Crew App · Elite Furniture Moving</title>
+<title>Movers Portal · Elite Furniture Moving</title>
 <style>
 :root{--bg:#11161c;--panel:#1a222b;--line:#2b3642;--ink:#eef2f6;--mut:#9aa7b4;--green:#2fa35a;--green2:#237c45;--warn:#e0a02e;--bad:#e5604f;--blue:#5aa9e6}
 *{box-sizing:border-box}
@@ -44,24 +44,27 @@ canvas{width:100%;height:170px;background:#fff;border-radius:10px;touch-action:n
 .back{background:none;border:0;color:var(--blue);font:600 16px system-ui;padding:6px 0 10px;cursor:pointer}
 details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .steps .btn{flex-basis:100%}
+.bar{height:8px;background:#263341;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:16px;color:var(--ink);margin:12px 0 4px}.ck input{width:24px;height:24px;margin:0;flex:0 0 24px}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.phx{display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:#263341;border-radius:8px;color:#7be0a0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="logo.png" alt=""><div><div class="t">Crew App</div><div class="s" id="who">Elite Furniture Moving</div></div></header>
+  <header><img src="logo.png" alt=""><div><div class="t">Movers Portal</div><div class="s" id="who">Elite Furniture Moving</div></div></header>
   <div id="msg"></div>
   <div id="view"><div class="card mut">Loading…</div></div>
 </div>
 <script>
 "use strict";
-const API="https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/crm_crew", KEY="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji";
+const BASE="https://bkymlwbzrfsqdgpiyeed.supabase.co", API=BASE+"/rest/v1/rpc/crm_crew", UP=BASE+"/functions/v1/crew-upload", KEY="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>"$"+Number(v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const digits=s=>String(s||"").replace(/\D/g,"").slice(-10);
 let TOKEN=null; try{TOKEN=new URLSearchParams(location.search).get("k")||localStorage.getItem("crew_k")}catch(_){}
 if(TOKEN&&/^[0-9a-f-]{36}$/i.test(TOKEN)){try{localStorage.setItem("crew_k",TOKEN)}catch(_){}}else TOKEN=null;
-const S={me:"",today:"",jobs:[],job:null,busy:false};
+const S={me:"",today:"",jobs:[],job:null,busy:false,urls:{},chk:{}};
 
 async function call(action,p){
   const r=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,action,p:p||{}})});
@@ -69,64 +72,106 @@ async function call(action,p){
   if(!r.ok)throw new Error((j&&(j.message||j.error))||"Could not reach the office system. Check your signal and try again.");
   return j;
 }
-function note(text,ok){$("#msg").innerHTML=text?`<div class="${ok?"ok":"err"}">${esc(text)}</div>`:"";if(text&&ok)setTimeout(()=>{$("#msg").innerHTML=""},3500)}
+async function upcall(body){
+  const r=await fetch(UP,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,...body})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((j&&j.message)||"Upload failed. Check your signal and try again.");
+  return j;
+}
+function note(text,ok){$("#msg").innerHTML=text?`<div class="${ok?"ok":"err"}">${esc(text)}</div>`:"";if(text){window.scrollTo(0,0);if(ok)setTimeout(()=>{$("#msg").innerHTML=""},3500)}}
 const fdate=d=>{if(!d)return"";const[y,m,x]=String(d).slice(0,10).split("-").map(Number);const dt=new Date(y,m-1,x);return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
 const ftime=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const mapUrl=a=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a||"");
-const KIND={on_the_way:"On the way",arrive:"Arrived",start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected"};
+const KIND={clock_in:"Clocked in",inventory_done:"Inventory checked",on_the_way:"Driving to pick-up",text_customer:"Texted the customer",arrive:"Arrived at pick-up",load_start:"Started loading",load_finish:"Finished loading",drive_start:"Driving to drop-off",unload_start:"Started unloading",unload_finish:"Finished unloading",yard_arrive:"Back at the yard",clock_out:"Clocked out, job posted",
+  start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected",photo:"Picture",video:"Video"};
+/* the job day, one step after another */
+const STEPS=[["clock_in","Clock in (start my day)"],["inventory_done","Inventory checked"],["on_the_way","Start driving to the pick-up"],["arrive","Arrived at the pick-up"],["load_start","Start loading"],["load_finish","Finished loading"],["drive_start","Start driving to the drop-off"],["unload_start","Arrived, start unloading"],["unload_finish","Finished unloading"],["yard_arrive","Arrived back at the yard"],["clock_out","Stop the clock and post the job"]];
+const TRUCK=[["truck_box","Inside the truck box (empty and swept)"],["equipment","Dollies, pads and materials"],["wardrobe","Inside the wardrobe boxes and any other box"],["cab","Inside the cab"]];
 
-function state(j){ // where the job stands, from the log
-  const ks=j.log.map(l=>l.kind), has=k=>ks.includes(k);
-  let onBreak=false; j.log.forEach(l=>{if(l.kind==="break_start")onBreak=true;if(l.kind==="break_end")onBreak=false});
-  let worked=0,start=null,brk=null;
-  j.log.forEach(l=>{const t=new Date(l.at).getTime();
-    if(l.kind==="start"&&start==null)start=t;
-    if(l.kind==="break_start"&&start!=null&&brk==null){brk=t}
-    if(l.kind==="break_end"&&brk!=null){worked-=(t-brk);brk=null}
-    if(l.kind==="finish"&&start!=null){worked+=(t-start);start=null}});
-  const running=start!=null; if(running)worked+=(Date.now()-start)-(brk!=null?(Date.now()-brk):0);
-  return {otw:has("on_the_way"),arrived:has("arrive"),started:has("start"),finished:has("finish")&&!running,onBreak,running,hours:worked/36e5,signed:has("signoff")};
+function state(j){
+  const log=j.log||[], ks=log.map(l=>l.kind), has=k=>ks.includes(k);
+  let onBreak=false,t0=null,t1=null,brk=0,bs=null;
+  log.forEach(l=>{const t=new Date(l.at).getTime();
+    if(l.kind==="clock_in"&&t0==null)t0=t; if(l.kind==="clock_out")t1=t;
+    if(l.kind==="break_start"){onBreak=true;bs=t} if(l.kind==="break_end"){onBreak=false;if(bs!=null){brk+=t-bs;bs=null}}});
+  if(bs!=null)brk+=Date.now()-bs;
+  const hours=t0==null?0:Math.max(0,((t1||Date.now())-t0-brk)/36e5);
+  const next=(STEPS.find(s=>!has(s[0]))||[null])[0];
+  const photos=log.filter(l=>l.kind==="photo"), cats={}; photos.forEach(l=>{const c=(l.data||{}).cat||"job";cats[c]=(cats[c]||0)+1});
+  return {has,next,onBreak,hours,in:t0!=null,out:t1!=null,signed:has("signoff"),texted:has("text_customer"),photos,cats,videos:log.filter(l=>l.kind==="video")};
 }
+const pillOf=(j,st)=>j.locked?"Opens 7:45 AM":st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
 
 function listView(){
   S.job=null; $("#who").textContent=S.me+" · "+fdate(S.today);
   const t=S.jobs.filter(j=>j.date===S.today), up=S.jobs.filter(j=>j.date>S.today), past=S.jobs.filter(j=>j.date<S.today);
-  const card=j=>{const st=state(j);return `<button class="card job" data-open="${esc(j.id)}"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(j.customer||"Customer")}</b><span class="pill ${st.running?"on":""}">${st.finished?"Finished":st.running?(st.onBreak?"On break":"In progress"):st.arrived?"Arrived":st.otw?"On the way":"#"+esc(j.quote)}</span></div>
-    <div class="mut sml">${fdate(j.date)}${j.window?" · "+esc(j.window):""} · ${esc(j.service_type||"Moving")}</div>
+  const card=j=>{const st=state(j);return `<button class="card job" data-open="${esc(j.id)}"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(j.customer||"Customer")}</b><span class="pill ${st.in&&!st.out?"on":""}">${esc(pillOf(j,st))}</span></div>
+    <div class="mut sml">${fdate(j.date)} · meet at the office 7:45 AM · ${esc(j.move_size||j.service_type||"Moving")}</div>
     <div class="sml" style="margin-top:6px">${esc(j.origin.address||"")}</div><div class="sml mut">to ${esc(j.dest.address||"")}</div></button>`};
   $("#view").innerHTML=(t.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Today</h2></div>`+t.map(card).join(""):`<div class="card mut">No jobs for you today.</div>`)+
     (up.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Coming up</h2></div>`+up.map(card).join(""):"")+
     (past.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Yesterday</h2></div>`+past.map(card).join(""):"")+
     `<div class="row"><button class="btn sm" data-refresh="1">Refresh</button></div>`;
 }
-
 function access(a){if(!a)return"";const p=[];if(a.flights!=null&&Number(a.flights)>0)p.push(a.flights+" flight"+(Number(a.flights)>1?"s":"")+" of stairs");if(a.elevator)p.push("elevator");if(a.long_walk||a.walk)p.push("long walk");if(a.note)p.push(a.note);return p.join(" · ")}
+const thumbs=list=>list.length?`<div class="ph">${list.map(l=>{const u=S.urls[(l.data||{}).path];return u?`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc((l.data||{}).label||"Picture")}"></a>`:`<span class="phx">✓</span>`}).join("")}</div>`:"";
+const camBtn=(cat,label,n,cls)=>`<label class="btn ${cls||""}" style="display:block;text-align:left">${n?"✓ ":""}${esc(label)}${n?` <span class="mut sml">(${n})</span>`:""}<input type="file" accept="image/*" capture="environment" hidden data-photo="${cat}" data-label="${esc(label)}"></label>`;
 
+function lockedView(j){
+  $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">Job #${esc(j.quote)}</b><span class="pill">${fdate(j.date)}</span></div>
+    <div style="margin-top:8px;font-size:18px"><b>Meet at the office at 7:45 AM</b></div><div class="mut sml">1720 Cleveland Ave, National City, CA 91950</div>
+    <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Directions to the office</a><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
+  <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span><span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
+  <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at 7:45 AM on the job day.</div>`;
+}
 function jobView(){
-  const j=S.job, st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0)), ph=digits(j.phone);
+  const j=S.job; if(j.locked)return lockedView(j);
+  const st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0)), ph=digits(j.phone);
   const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
   const count=(j.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,i)=>b+Number(i.q||i.qty||1),0),0);
+  const lab=k=>(STEPS.find(s=>s[0]===k)||[])[1];
+  const done=STEPS.filter(s=>st.has(s[0])).length;
   let steps="";
-  if(st.finished)steps=`<div class="ok" style="margin:0">Job finished. Worked ${st.hours.toFixed(2)} hours.</div>`;
-  else if(!st.otw&&!st.arrived&&!st.started)steps=`<button class="btn go" data-log="on_the_way">On the way</button><button class="btn" data-log="arrive">Arrived</button>`;
-  else if(!st.arrived&&!st.started)steps=`<button class="btn go" data-log="arrive">Arrived at customer</button>`;
-  else if(!st.started)steps=`<button class="btn go" data-log="start">Start the job (start the clock)</button>`;
-  else steps=(st.onBreak?`<button class="btn warn" data-log="break_end">End break</button>`:`<button class="btn warn" data-log="break_start">Start break</button>`)+`<button class="btn go" data-log="finish" ${st.onBreak?"disabled":""}>Finish the job (stop the clock)</button>`;
+  if(st.out)steps=`<div class="ok" style="margin:0">Job posted. You worked ${st.hours.toFixed(2)} hours. Thank you!</div>`;
+  else if(st.onBreak)steps=`<button class="btn warn" data-log="break_end">End break</button>`;
+  else if(st.next==="clock_out"){
+    const missing=TRUCK.filter(t=>!st.cats[t[0]]).length, dmg=S.chk.nodmg===false;
+    steps=`<div style="flex-basis:100%"><b>Truck check before you clock out</b><div class="mut sml" style="margin:2px 0 8px">Take each picture. All trash must be out of the truck.</div>
+      ${TRUCK.map(t=>camBtn(t[0],t[1],st.cats[t[0]])).join('<div style="height:6px"></div>')}
+      <label class="ck"><input type="checkbox" id="c_trash" ${S.chk.trash?"checked":""}> All trash is removed from the truck and the cab</label>
+      <label class="ck"><input type="checkbox" id="c_nodmg" ${S.chk.nodmg!==false&&S.chk.nodmg?"checked":""}> The truck has NO new damage</label>
+      <div class="mut sml" style="margin:2px 0 8px">If there is new damage, leave that box empty and take a picture of the damage:</div>
+      ${camBtn("damage","Picture of new truck damage",st.cats.damage,"warn")}
+      <div style="height:10px"></div><button class="btn go" style="width:100%" data-clockout="1">${missing?`Add ${missing} more truck picture${missing>1?"s":""} first`:"Stop the clock and post the job"}</button></div>`;
+  }else{
+    steps=`<button class="btn go" data-log="${st.next}">${esc(lab(st.next))}</button>`;
+    if(st.next==="inventory_done"&&j.inventory)steps=`<a class="btn" target="_blank" rel="noopener" href="${esc(j.inventory)}">Open the inventory page</a>`+steps;
+    if(st.next==="arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Navigate to the pick-up (Google Maps)</a>${st.texted?"":`<button class="btn" data-textcust="1">Text the customer: we are on the way</button>`}`+steps;
+    if(st.next==="unload_start")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Navigate to the drop-off (Google Maps)</a>`+steps;
+    if(st.next==="yard_arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Navigate back to the yard</a>`+steps;
+    if(st.in)steps+=`<button class="btn warn" data-log="break_start">Start a break</button>`;
+  }
+  const jobPh=st.photos.filter(l=>((l.data||{}).cat||"job")==="job"), truckPh=st.photos.filter(l=>((l.data||{}).cat||"job")!=="job");
   $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(j.customer||"Customer")}</b><span class="pill">#${esc(j.quote)}</span></div>
-    <div class="mut">${fdate(j.date)}${j.window?" · "+esc(j.window):""}</div>
-    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call</a><a class="btn" href="sms:+1${ph}">Text</a>`:`<span class="mut sml">No phone number on file</span>`}</div></div>
-  <div class="card"><h2>Clock</h2><div class="row steps">${steps}</div>${st.started&&!st.finished?`<div class="mut sml" style="margin-top:8px">On the clock: ${st.hours.toFixed(2)} hours${st.onBreak?" (on break)":""}</div>`:""}</div>
+    <div class="mut">${fdate(j.date)}${j.window?" · customer window "+esc(j.window):""}</div>
+    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a><a class="btn" href="sms:+1${ph}">Text customer</a>`:`<span class="mut sml">No phone number on file</span>`}</div></div>
+  <div class="card"><h2>Step ${Math.min(done+1,STEPS.length)} of ${STEPS.length}</h2><div class="bar"><i style="width:${Math.round(done/STEPS.length*100)}%"></i></div><div class="row steps" style="margin-top:10px">${steps}</div>${st.in&&!st.out?`<div class="mut sml" style="margin-top:8px">On the clock: ${st.hours.toFixed(2)} hours${st.onBreak?" (on break)":""}</div>`:""}</div>
+  <div class="card"><h2>Pictures and videos of the job</h2>${camBtn("job","Take a picture",jobPh.length)}<div style="height:6px"></div>
+    <label class="btn" style="display:block;text-align:left">Add a video${st.videos.length?` <span class="mut sml">(${st.videos.length} uploaded)</span>`:""}<input type="file" accept="video/*" hidden data-video="1"></label>
+    <div id="vprog" class="mut sml" style="margin-top:6px"></div>${thumbs(jobPh)}${truckPh.length?`<div class="mut sml" style="margin-top:8px">Truck pictures</div>${thumbs(truckPh)}`:""}</div>
   <div class="card"><h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Directions</a></div>
     <h2 style="margin-top:14px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions</a></div></div>
   <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
-    ${j.notes?`<div style="margin-top:10px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}</div>
+    ${j.notes?`<div style="margin-top:10px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}
+    ${j.docs||j.inventory?`<div class="row" style="margin-top:10px">${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Customer documents (estimate, contract, release)</a>`:""}${j.inventory?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.inventory)}">Inventory page</a>`:""}</div>`:""}</div>
   ${items?`<div class="card"><details><summary>Inventory (${count} items)</summary><table>${items}</table></details></div>`:""}
   <div class="card"><h2>Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}<div class="mut sml">${esc(l.detail||"")}</div></td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}
     <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance to collect</b></span><span class="money"><b>${money(bal)}</b></span></div>
-    <div class="mut sml" style="margin-top:6px">Card payments add the card fee. For a card, tap “Ask the office” and the office sends the customer a payment link.</div></div>
+    <div class="mut sml" style="margin-top:6px">Card payments add the 5% card fee. For a card, tap “Ask the office” and the office sends the customer a payment link. Cash or Zelle has no fee.</div></div>
   <div class="card"><h2>Record a payment you collected</h2><label>Amount</label><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
-    <label>How did they pay?</label><select id="p_how"><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option></select>
+    <label>How did they pay?</label><select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select>
     <label>Note (check number, who paid)</label><input id="p_note" placeholder="Optional">
     <div class="row"><button class="btn go" data-pay="1">Save payment</button></div></div>
   <div class="card"><h2>Customer sign-off</h2>${st.signed?`<div class="ok" style="margin:0">The customer already signed that the job is complete.</div>`:`<div class="sml mut" style="margin-bottom:6px">“I confirm the move is complete, my items were delivered, and I have checked my belongings and property.”</div>
@@ -135,9 +180,17 @@ function jobView(){
   <div class="card"><h2>Materials used</h2><input id="m_text" placeholder="e.g. 2 tape rolls, 1 shrink wrap, 5 small boxes"><div class="row"><button class="btn" data-mat="1">Save materials</button></div></div>
   <div class="card"><h2>Notes and office</h2><textarea id="n_text" rows="3" placeholder="Anything the office should know: damage, extra stops, the customer added items…"></textarea>
     <div class="row"><button class="btn" data-note="note">Save note</button><button class="btn warn" data-note="need_office">Ask the office</button></div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
-  <div class="card"><h2>Activity on this job</h2>${j.log.length?`<table>${j.log.slice().reverse().map(l=>`<tr><td>${esc(KIND[l.kind]||l.kind)}${l.data&&l.data.text?": "+esc(l.data.text):""}${l.kind==="payment"?": "+money(l.data.amount)+" "+esc(l.data.method||""):""}<div class="mut sml">${esc(l.name)}</div></td><td class="r mut sml">${ftime(l.at)}</td></tr>`).join("")}</table>`:`<div class="mut sml">Nothing yet.</div>`}</div>`;
-  sigInit();
+  <div class="card"><h2>Activity on this job</h2>${j.log.length?`<table>${j.log.slice().reverse().map(l=>`<tr><td>${esc(KIND[l.kind]||l.kind)}${l.data&&l.data.label?": "+esc(l.data.label):""}${l.kind!=="text_customer"&&l.data&&l.data.text?": "+esc(l.data.text):""}${l.kind==="payment"?": "+money(l.data.amount)+" "+esc(l.data.method||""):""}<div class="mut sml">${esc(l.name)}</div></td><td class="r mut sml">${ftime(l.at)}</td></tr>`).join("")}</table>`:`<div class="mut sml">Nothing yet.</div>`}</div>`;
+  sigInit(); signUrls(j);
 }
+/* view links for the pictures already uploaded */
+let SIGNING=false;
+async function signUrls(j){const need=(j.log||[]).filter(l=>l.kind==="photo"&&l.data&&l.data.path&&!S.urls[l.data.path]);if(!need.length||SIGNING)return;SIGNING=true;
+  try{const r=await upcall({id:j.id,action:"sign"});Object.assign(S.urls,r.urls||{});if(S.job&&S.job.id===j.id&&!S.busy&&!document.activeElement.matches("input,textarea,select"))jobView()}catch(_){}finally{SIGNING=false}}
+/* shrink a phone picture before sending (about 200-400 KB) */
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("This picture could not be read. Try taking it again."))};img.src=u})}
 
 /* signature pad */
 let SIG=null;
@@ -151,15 +204,40 @@ function sigInit(){const c=$("#sig");if(!c){SIG=null;return}const r=c.getBoundin
 async function act(fn){if(S.busy)return;S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
 async function load(){const d=await call("jobs");S.me=d.me;S.today=d.today;S.jobs=d.jobs||[];if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}listView()}
 function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;jobView()}
+const keepChk=()=>{const a=$("#c_trash"),b=$("#c_nodmg");if(a)S.chk.trash=a.checked;if(b)S.chk.nodmg=b.checked};
 
+document.addEventListener("change",e=>{
+  const t=e.target; if(t.id==="c_trash"||t.id==="c_nodmg"){keepChk();return}
+  const id=S.job&&S.job.id; if(!id||!t.files||!t.files[0])return;
+  if(t.dataset.photo){const f=t.files[0],cat=t.dataset.photo,label=t.dataset.label;keepChk();
+    return act(async()=>{note("Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64}));note("Picture saved",true)})}
+  if(t.dataset.video){const f=t.files[0];return act(()=>sendVideo(id,f))}
+});
+/* videos go straight from the phone to the company's Google Drive */
+async function sendVideo(id,f){
+  if(f.size>2147483648)throw new Error("This video is over 2 GB. Record a shorter one.");
+  const pr=m=>{const el=$("#vprog");if(el)el.textContent=m};
+  pr("Getting ready…");
+  const s=await upcall({id,action:"video_start",name:f.name,size:f.size,type:f.type||"video/mp4"});
+  await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("PUT",s.url);x.setRequestHeader("Content-Type",f.type||"video/mp4");
+    x.upload.onprogress=e=>{if(e.lengthComputable)pr("Uploading the video: "+Math.round(e.loaded/e.total*100)+"%. Keep this page open.")};
+    x.onload=()=>x.status>=200&&x.status<300?res():rej(new Error("The video upload stopped ("+x.status+"). Try again on Wi-Fi."));x.onerror=()=>rej(new Error("The video upload stopped. Check your signal and try again."));x.send(f)});
+  setJob(await call("log",{id,kind:"video",data:{label:f.name,drive:s.folder||"",size:f.size}}));note("Video saved to the office Google Drive",true);
+}
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note]");if(!t)return;
-  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;jobView();window.scrollTo(0,0)}return}
+  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout]");if(!t)return;
+  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};jobView();window.scrollTo(0,0)}return}
   if(t.dataset.back){listView();window.scrollTo(0,0);return}
   if(t.dataset.refresh){act(load);return}
   if(t.dataset.sigclear){sigInit();return}
   const id=S.job&&S.job.id;if(!id)return;
-  if(t.dataset.log)return act(async()=>{setJob(await call("log",{id,kind:t.dataset.log}));note((KIND[t.dataset.log]||"Saved")+" — saved",true)});
+  if(t.dataset.log)return act(async()=>{setJob(await call("log",{id,kind:t.dataset.log}));note((KIND[t.dataset.log]||"Saved")+" · saved",true)});
+  if(t.dataset.textcust)return act(async()=>{setJob(await call("text_customer",{id}));note("The customer was texted that you are on the way",true)});
+  if(t.dataset.clockout)return act(async()=>{keepChk();const st=state(S.job);
+    if(TRUCK.some(x=>!st.cats[x[0]]))throw new Error("Take all 4 truck pictures first.");
+    if(!S.chk.trash)throw new Error("Tick the box that all trash is removed from the truck.");
+    if(!S.chk.nodmg&&!st.cats.damage)throw new Error("Tick “no new damage”, or take a picture of the new damage.");
+    setJob(await call("log",{id,kind:"clock_out",data:{trash:true,no_damage:!!S.chk.nodmg}}));note("Job posted. Thank you!",true)});
   if(t.dataset.pay)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount collected");
     setJob(await call("pay",{id,amount,method:$("#p_how").value,note:$("#p_note").value}));note("Payment saved",true)});
   if(t.dataset.sign)return act(async()=>{const name=$("#s_name").value.trim();if(!name)throw new Error("Type the customer's name");if(!SIG||!SIG.drawn)throw new Error("Ask the customer to sign in the white box");
