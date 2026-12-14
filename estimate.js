@@ -179,7 +179,8 @@ css.textContent=`
 .smx table.ch td.rt{color:rgba(0,0,0,.87);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smx table.ch tr.tot td{background:#f6f8fa;font-weight:600;font-size:14px;padding:14px 8px}
 .smx .notes .subtabs button{font-size:13px}
-.smx .info .kv2{font-size:14px;gap:9px 12px}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
+.smx .info .kv2{font-size:14px;gap:9px 12px;grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+.kv2>*{min-width:0}.kv2 select{text-overflow:ellipsis}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
 .smx .info .kv2 select,.smx .info .kv2 input{justify-self:start;font-size:14px;color:#306eba;appearance:none;-webkit-appearance:none;width:auto;max-width:100%;padding-right:14px;
  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right center}
 .smx .ct{font-size:16px;font-weight:500}.smx .ct svg{width:15px;height:15px;color:rgba(0,0,0,.6)}
@@ -566,7 +567,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    ${o.signed_at?`<span>Signed at</span><span>${fts(o.signed_at)}</span>`:I.signedAt?`<span>Signed at</span><span>${esc(smTs(I.signedAt))}</span>`:""}
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
-   ${(I.custom||[]).map(c=>`<span>${esc(c.label)}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
+   ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
    <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a>${o.imported?'<span class="mut sml" style="margin-left:auto">Copied from Smart Moving</span>':""}</div></div>`}
 
