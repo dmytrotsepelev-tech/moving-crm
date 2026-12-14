@@ -284,6 +284,8 @@ window.infoCard=function(){
   const o=P.opp,ex=o.extra||{},xd=XD();
   const txt=(k,v,ph)=>`<input data-chg="sxextra" data-k="${k}" value="${esc(v||"")}" placeholder="${esc(ph||"")}" aria-label="${esc(k)}">`;
   let h=origInfoCard();
+  const cm=ex.card_mismatch;
+  if(cm&&!cm.cleared) h=`<div class="banner" style="background:#b71c1c;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px"><b>Card name does not match</b><div class="sml" style="margin-top:4px">Card: ${esc(cm.card||"")} · name on card: <b>${esc(cm.holder||"")}</b> · ZIP ${esc(cm.zip||"")}<br>Customer on the job: <b>${esc(cm.customer||"")}</b></div>${BOOT.me.role==="admin"?`<div style="margin-top:8px"><button class="btn sm" data-act="sxcardok">Cardholder confirmed, clear warning</button></div>`:""}</div>`+h;
   const add=`<span>Branch</span>${txt("branch",ex.branch||"National City (San Diego)")}
    <span>Assigned estimator</span><select data-chg="sxextra" data-k="estimator" aria-label="Estimator">${opts(repNames(),ex.estimator||o.sales_rep)}</select>
    <span>Referral</span>${txt("referral",ex.referral,"Who referred them")}
@@ -292,6 +294,7 @@ window.infoCard=function(){
    <span>Created</span><span>${fts(o.created_at)}</span>`;
   return h.replace(/<\/div>\s*(<p class="mut sml"[^>]*>Copied from Smart Moving<\/p>)?\s*<\/div>\s*$/,m=>add+m);
 };
+ACT.sxcardok=async()=>{const note=prompt("How did the cardholder confirm? (for the record)","Cardholder confirmed by phone");if(note===null)return;try{setBundle(await sapi("card_ok",{id:P.opp.id,note}));renderOpp();toast("Warning cleared")}catch(e){fail(e)}};
 CHG.sxextra=async el=>{try{setBundle(await sapi("extra_save",{id:P.opp.id,key:el.dataset.k,value:el.value}));toast("Saved")}catch(e){fail(e)}};
 
 function mailchimpCard(){
