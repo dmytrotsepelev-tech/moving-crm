@@ -79,6 +79,19 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .ac-empty{padding:28px 18px!important;color:var(--muted);font-size:13.5px;white-space:normal!important}
 .ac-pg{display:flex;justify-content:center;align-items:center;gap:10px;padding:14px 0;font-size:13px;color:var(--muted)}
 .ac-pg button{border:1px solid var(--line);background:var(--panel);color:#2d6cc0;font-size:13px;padding:5px 11px;cursor:pointer;border-radius:3px}.ac-pg button:disabled{color:var(--muted);cursor:default}
+.fzw{display:flex;margin:-18px -20px;min-height:520px}.fzl{flex:0 0 220px;background:#c8571d;color:#fff;padding:18px 16px;border-radius:10px 0 0 10px;font-size:13px;line-height:1.45}
+.fzl p{margin:14px 0 0}.fzk{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}.fzt{font-size:19px;font-weight:700;margin-top:2px}.fzs{font-size:14px;margin-top:4px}
+.fzclk{margin-top:18px;border-top:1px solid rgba(255,255,255,.35);padding-top:10px}.fzclk div{margin-top:6px}.fzclk i{opacity:.85}
+.fzr{flex:1;padding:16px 20px;min-width:0}.fzr label{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}.fzr input,.fzr select{width:100%}
+.fzh{display:flex;justify-content:space-between;align-items:flex-end}.fzh a,.fzded a{color:#2d6cc0;cursor:pointer;font-size:12px;margin:10px 0 3px}
+.fz2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fz3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.fzbox{display:flex!important;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:9px 10px;margin:12px 0 0!important;font-size:13px!important;color:var(--text)!important}.fzbox input{width:auto!important}
+.fzded a{margin:0 0 0 12px}.fzded .sp{flex:1}.fzdr{display:grid;grid-template-columns:110px 1fr auto;gap:6px;margin-top:6px}
+.fzbill{font-size:13px;text-align:right;padding-bottom:9px}.fzu{display:flex}.fzu input{border-radius:4px 0 0 4px}.fzu span{border:1px solid var(--line);border-left:0;padding:7px 10px;font-size:12px;color:var(--muted);background:var(--panel2);border-radius:0 4px 4px 0}
+.fzch{margin-top:14px;border:1px solid var(--line);border-radius:4px;padding:8px 10px}.fzch summary{cursor:pointer;font-size:13px}
+.fzbtn{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px}.fzsplit{position:relative;display:inline-flex}.fzsplit>.btn{border-radius:0}.fzsplit>.btn:first-child{border-radius:4px 0 0 4px}.fzsplit>.btn:nth-child(2){border-radius:0 4px 4px 0;border-left:1px solid rgba(255,255,255,.3);padding:0 8px}
+#fz_menu{position:absolute;right:0;bottom:110%;white-space:nowrap}
+@media(max-width:720px){.fzw{flex-direction:column;margin:-14px}.fzl{flex:none;border-radius:0}.fz3{grid-template-columns:1fr 1fr}}
 .ac-btn{border:1px solid #2d6cc0;background:var(--panel);color:#2d6cc0;border-radius:3px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;min-height:0}
 .ac-btn.p{background:#2d6cc0;color:#fff}.ac-btn.s{padding:3px 8px;font-size:12px}.ac-btn:disabled{opacity:.45;cursor:default}
 .ac-lnk{border:0;background:none;color:#2d6cc0;cursor:pointer;font-size:12.5px;padding:2px 4px;min-height:0}.ac-lnk.bad{color:var(--bad)}
@@ -250,25 +263,60 @@ function startLines(){const j=ACCJ.job,F=(ACCJ.acct&&ACCJ.acct.final)||{};if(Arr
 const CHARGE_NAMES=["Labor","Travel time","Truck fee","Materials","Packing","Additional services","Stairs / long carry","Heavy item","Trip fee","Fuel surcharge","Valuation","Storage","Other fee","Discount","Tax"];
 const lineRow=(l,i)=>`<tr data-fzl="${i}"><td><input list="fz_names" class="fz_n" value="${esc(l.name||"")}" placeholder="Charge" style="min-width:150px"></td><td><input type="number" step="any" class="fz_q" value="${l.qty??""}" style="width:70px" placeholder="hrs/qty"></td><td><input type="number" step="any" class="fz_r" value="${l.rate??""}" style="width:80px" placeholder="rate"></td><td><input type="number" step="any" class="fz_a" value="${l.amount??""}" style="width:100px"></td><td><button class="btn sm bad" data-act="fzldel">×</button></td></tr>`;
 function readLines(){return $$("tr[data-fzl]").map(tr=>{const g=c=>$("."+c,tr).value.trim();let a=g("fz_a"),q=g("fz_q"),r=g("fz_r");if(a===""&&q!==""&&r!=="")a=String(r2n(num(q)*num(r)));let name=g("fz_n");if(a===""&&q==="")return null;a=num(a);if(/discount/i.test(name))a=-Math.abs(a);return {name:name||"Charge",qty:q===""?null:num(q),rate:r===""?null:num(r),amount:r2n(a)}}).filter(Boolean)}
-function fzSum(){const L=readLines(),t=r2n(L.reduce((x,l)=>x+l.amount,0));const lab=L.find(l=>/^labor/i.test(l.name)&&l.qty!=null),trv=L.find(l=>/travel/i.test(l.name)&&l.qty!=null);if(lab&&$("#fz_labor"))$("#fz_labor").value=lab.qty;if(trv&&$("#fz_travel"))$("#fz_travel").value=trv.qty;const e=$("#fz_lsum");if(e)e.textContent=money(t);if(L.length&&t&&$("#fz_total"))$("#fz_total").value=t}
-function finalModal(nowage){const j=ACCJ.job,F=(ACCJ.acct&&ACCJ.acct.final)||{},W=(ACCJ.acct&&ACCJ.acct.weights)||{},v=(k,d)=>F[k]!=null&&F[k]!==""?F[k]:d;
-  modal(`<h2>${nowage?"Finalize without wages":"Finalize"} · job ${esc(j.job_number)}</h2><p class="mut sml">Enter the actual charges. They add up to the final total, which becomes the customer's bill and invoice.</p>
-   <datalist id="fz_names">${CHARGE_NAMES.map(n=>`<option value="${n}">`).join("")}</datalist>
-   <div class="tw"><table class="tight"><thead><tr><th>Charge</th><th>Hours / qty</th><th>Rate $</th><th>Amount $</th><th></th></tr></thead><tbody id="fz_lines">${startLines().map(lineRow).join("")}</tbody>
-   <tfoot><tr><td><button class="btn sm" data-act="fzladd">+ Add charge</button></td><td colspan="2" class="r"><b>Charges total</b></td><td><b id="fz_lsum"></b></td><td></td></tr></tfoot></table></div>
-   <p class="mut sml" style="margin:4px 0 10px">Leave the amount empty to charge hours × rate. A discount is taken off automatically.</p><div class="grid">
-   ${fld("Final total $","fz_total",v("final_total",r2n(j.bill)),"number")}${fld("Labor time (hours)","fz_labor",v("labor_hours",j.hours??""),"number")}${fld("Travel time (hours)","fz_travel",v("travel_hours",""),"number")}<label class="chk w2"><input type="checkbox" id="fz_inctravel" ${F.include_travel?"checked":""}> Include travel time in billable time</label>
-   ${fld("Tips $","fz_tips",v("tips",num(j.tips)||""),"number")}${fld("Materials sold $","fz_mat",v("materials",num(j.materials)||""),"number")}${fld("Deductions $","fz_ded",v("deductions",""),"number")}
-   ${fld("Number of crew","fz_crew",v("crew",j.crew_n??""),"number")}${fld("Number of trucks","fz_trucks",v("trucks",j.trucks_n??""),"number")}
-   ${fld("Gross weight (lbs)","fz_gross",v("gross",W.gross??""),"number")}${fld("Tare weight (lbs)","fz_tare",v("tare",W.tare??""),"number")}${fld("Invoiced (net) weight (lbs)","fz_net",v("net",W.net??(j.weight||"")),"number")}</div>
-   ${BOOT.me.role==="admin"?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="fz_wages" ${nowage?"":"checked"}> Calculate crew payroll (each mover's own clock hours from the Movers Portal, or the labor time, × their rate, travel time and 20% materials commission to the driver, tips split evenly)</label>`:""}
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajfinalsave">Finalize</button></div>`,true);
-  const tb=$("#fz_lines");tb.addEventListener("input",fzSum);fzSum();
-  crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"still on";
-    const box=document.createElement("div");box.className="card";box.style.cssText="margin:8px 0;padding:8px 10px";
-    box.innerHTML=`<b>Crew clock (Movers Portal)</b><div class="sml">${C.map(x=>`${esc(x.name)}: ${t(x.clock_in)} to ${x.still_on?"still clocked in":t(x.clock_out)} = <b>${hm(num(x.hours))}</b>${x.mover_id?"":" (no payroll profile with this name)"}`).join("<br>")}</div><div class="sml mut">Each person is paid their own clock hours. People with no clock times are paid the labor time above.</div><button class="btn sm" type="button" id="fz_useclk">Use the longest clock time as labor time</button>`;
-    const g=$("#fz_labor");if(!g)return;g.closest(".grid").before(box);
-    $("#fz_useclk").onclick=()=>{g.value=r2n(Math.max(...C.map(x=>num(x.hours))))}})}
+function fzSum(){if(typeof fzCalc==='function'&&$("#fz_bill"))fzCalc({target:{}})}
+/* Finalize = Smart Moving's "Final Charges" window: Labor Time (or Start and End Times), Travel Time, Tips, include travel,
+   time Deductions, Minimum Job Time → Billable Time, Number of Trucks / Crew / Dispatch Count, Invoiced Volume and Weight (or Gross and Tare).
+   The charge lines sit under "Charges" (closed by default); the labor line follows the billable time. Movers Portal clock times fill Start/End. */
+const parseH=v=>{v=String(v??"").trim().toLowerCase();if(!v)return null;const m=v.match(/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m)?$/);if(m&&(m[1]||m[2]))return num(m[1])+num(m[2])/60;const c=v.match(/^(\d+):(\d{1,2})$/);if(c)return num(c[1])+num(c[2])/60;return isFinite(+v)?+v:null};
+const hmS=h=>{if(h==null)return "0h";const m=Math.round(num(h)*60);return m%60?`${Math.floor(m/60)}h ${m%60}m`:`${m/60}h`};
+const dtLocal=t=>{if(!t)return ["",""];const d=new Date(t),p=n=>String(n).padStart(2,"0");return [`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,`${p(d.getHours())}:${p(d.getMinutes())}`]};
+let FZ={};
+function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.acct.final)||{},W=(ACCJ.acct&&ACCJ.acct.weights)||{},v=(k,d)=>F[k]!=null&&F[k]!==""?F[k]:d;
+  const binding=/bind|guarant|flat|cu ?ft|cuft/i.test(String(o.pricing_method||""))||(num(o.signed_total)>0&&!/hour/i.test(String(o.pricing_method||"")));
+  FZ={mode:F.start_at?"se":"lt",ded:Array.isArray(F.deduction_list)?F.deduction_list.map(x=>({...x})):[],gt:W.gross!=null&&W.gross!==""};
+  const [sd,st]=dtLocal(F.start_at),[ed,et]=dtLocal(F.end_at);
+  modal(`<div class="fzw"><div class="fzl"><div class="fzk">Accounting</div><div class="fzt">Final Charges</div><div class="fzs">${binding?"Binding Estimate":"Non-Binding Estimate"} · job ${esc(j.job_number)}</div>
+    <p>Enter the actual values for the job. These values will be used to generate the final charges and wages.</p>
+    <p>If you wish, you may also finalize the charges without entering the actual values, in which case the system will use the values from the estimate.</p>
+    <div id="fz_clk" class="fzclk"></div></div>
+   <div class="fzr">
+    <div id="fz_lt" ${FZ.mode==="se"?'hidden':''}><div class="fzh"><label>Labor Time</label><a data-act="fzmode">Switch to Start and End Times</a></div><input id="fz_labor" value="${esc(v("labor_hours","")!==""?hmS(v("labor_hours")):"")}" placeholder="0h"></div>
+    <div id="fz_se" ${FZ.mode==="se"?'':'hidden'}><div class="fzh"><label>Start Date and Time *</label><a data-act="fzmode">Switch to Labor Time</a></div><div class="fz2"><input type="date" id="fz_sd" value="${sd}"><input type="time" id="fz_st" value="${st}"></div>
+      <label>End Date and Time *</label><div class="fz2"><input type="date" id="fz_ed" value="${ed}"><input type="time" id="fz_et" value="${et}"></div></div>
+    <div class="fz2"><div><label>Travel Time</label><input id="fz_travel" value="${esc(v("travel_hours","")!==""?hmS(v("travel_hours")):"")}" placeholder="0h"></div><div><label>Tips</label><input id="fz_tips" type="number" step="0.01" value="${v("tips",num(j.tips)||"")}" placeholder="$ 0"></div></div>
+    <label class="fzbox"><input type="checkbox" id="fz_inctravel" ${F.include_travel?"checked":""}> Include travel time in billable time?</label>
+    <div class="fzbox fzded"><span>Deductions: <b id="fz_dedt">0h</b></span><span class="sp"></span><a data-act="fzdedview">View All</a><a data-act="fzdedadd">+ Add Deduction</a></div><div id="fz_dedl"></div>
+    <div class="fz2" style="align-items:end"><div><label>Minimum Job Time</label><input id="fz_min" value="${esc(v("min_hours","")!==""?hmS(v("min_hours")):"")}" placeholder="0h"></div><div class="fzbill">Billable Time: <b id="fz_bill">0h</b></div></div>
+    <div class="fz3"><div><label>Number of Trucks *</label><input type="number" id="fz_trucks" value="${v("trucks",j.trucks_n??o.trucks??"")}"></div><div><label>Number of Crew *</label><input type="number" id="fz_crew" value="${v("crew",j.crew_n??o.crew??"")}"></div>
+      <div><label>Dispatch Count</label><select id="fz_dc"><option value="est">Estimated</option><option value="disp" ${F.dispatch_count==="disp"?"selected":""}>Dispatched</option></select></div></div>
+    <label>Invoiced Volume</label><div class="fzu"><input type="number" id="fz_vol" value="${v("volume",j.volume??o.volume??"")}"><span>cuft</span></div>
+    <div id="fz_w1" ${FZ.gt?"hidden":""}><div class="fzh"><label>Invoiced Weight</label><a data-act="fzwt">Switch to Gross and Tare Weight</a></div><div class="fzu"><input type="number" id="fz_net" value="${v("net",W.net??(j.weight||""))}"><span>lbs</span></div></div>
+    <div id="fz_w2" ${FZ.gt?"":"hidden"}><div class="fzh"><label>Gross and Tare Weight</label><a data-act="fzwt">Switch to Invoiced Weight</a></div><div class="fz2"><div class="fzu"><input type="number" id="fz_gross" placeholder="Gross" value="${v("gross",W.gross??"")}"><span>lbs</span></div><div class="fzu"><input type="number" id="fz_tare" placeholder="Tare" value="${v("tare",W.tare??"")}"><span>lbs</span></div></div></div>
+    <details class="fzch" ${binding?"":"open"}><summary>Charges · Final total <b id="fz_tshow">${money(v("final_total",j.bill))}</b></summary>
+     <datalist id="fz_names">${CHARGE_NAMES.map(n=>`<option value="${n}">`).join("")}</datalist>
+     <div class="tw"><table class="tight"><thead><tr><th>Charge</th><th>Hours / qty</th><th>Rate $</th><th>Amount $</th><th></th></tr></thead><tbody id="fz_lines">${startLines().map(lineRow).join("")}</tbody>
+     <tfoot><tr><td><button class="btn sm" data-act="fzladd">+ Add charge</button></td><td colspan="2" class="r"><b>Charges total</b></td><td><b id="fz_lsum"></b></td><td></td></tr></tfoot></table></div>
+     <div class="fz2"><div><label>Final total $</label><input id="fz_total" type="number" value="${v("final_total",r2n(j.bill))}"></div><div><label>Materials sold $</label><input id="fz_mat" type="number" value="${v("materials",num(j.materials)||"")}"></div></div>
+     <p class="mut sml">${binding?"Binding job: the final total stays the signed price unless you change the charges.":"The Labor line follows the billable time. Leave an amount empty to charge hours × rate."}</p></details>
+    ${BOOT.me.role==="admin"?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="fz_wages" ${nowage?"":"checked"}> Calculate crew payroll (each mover's own Movers Portal clock hours, or the labor time, × their rate)</label>`:""}
+    <div class="fzbtn"><button class="btn" data-act="closemodal">Cancel</button><span class="fzsplit"><button class="btn pri" data-act="ajfinalsave">Finalize</button><button class="btn pri" data-act="fzmenu">▾</button><span id="fz_menu" hidden><button class="btn" data-act="ajfinalsave" data-nowage="1">Finalize without wages</button></span></span></div>
+   </div></div>`,true);
+  const m=$("#modal");m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc);fzDed();fzCalc();
+  crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
+    const ins=C.map(x=>x.clock_in).filter(Boolean).sort(),outs=C.map(x=>x.clock_out).filter(Boolean).sort();
+    $("#fz_clk").innerHTML=`<div class="fzk">Movers Portal clock</div>${C.map(x=>`<div>${esc(x.name)}<br><b>${t(x.clock_in)} – ${x.still_on?"still on":t(x.clock_out)}</b> · ${hmS(x.hours)}${x.mover_id?"":" <i>(no payroll profile)</i>"}</div>`).join("")}<p>Each mover is paid their own clock hours.</p>`;
+    if(!F.start_at&&!F.labor_hours&&ins.length&&outs.length){const[a1,a2]=dtLocal(ins[0]),[b1,b2]=dtLocal(outs[outs.length-1]);$("#fz_sd").value=a1;$("#fz_st").value=a2;$("#fz_ed").value=b1;$("#fz_et").value=b2;if(FZ.mode!=="se")fzToggle();fzCalc()}})}
+function fzToggle(){FZ.mode=FZ.mode==="se"?"lt":"se";$("#fz_lt").hidden=FZ.mode==="se";$("#fz_se").hidden=FZ.mode!=="se";fzCalc()}
+function fzLabor(){if(FZ.mode==="se"){const a=$("#fz_sd").value&&$("#fz_st").value?new Date($("#fz_sd").value+"T"+$("#fz_st").value):null,b=$("#fz_ed").value&&$("#fz_et").value?new Date($("#fz_ed").value+"T"+$("#fz_et").value):null;return a&&b&&b>a?(b-a)/36e5:null}return parseH($("#fz_labor").value)}
+function fzDed(){const t=FZ.ded.reduce((x,d)=>x+num(d.hours),0);$("#fz_dedt").textContent=hmS(t);$("#fz_dedl").innerHTML=FZ.showDed||FZ.ded.length&&FZ.addDed?FZ.ded.map((d,i)=>`<div class="fzdr"><input data-dh="${i}" value="${esc(d.hours!=null?hmS(d.hours):"")}" placeholder="0h 30m"><input data-dn="${i}" value="${esc(d.reason||"")}" placeholder="Reason (e.g. lunch break)"><button class="btn sm bad" data-act="fzdeldel" data-i="${i}">×</button></div>`).join("")||'<div class="mut sml">No deductions.</div>':"";return t}
+function fzCalc(e){if(e&&e.target){const t=e.target;if(t.dataset.dh!=null){FZ.ded[+t.dataset.dh].hours=parseH(t.value);$("#fz_dedt").textContent=hmS(FZ.ded.reduce((x,d)=>x+num(d.hours),0))}if(t.dataset.dn!=null)FZ.ded[+t.dataset.dn].reason=t.value;
+   if(t.id==="fz_dc"){const j=ACCJ.job,o=ACCJ.opp||{};$("#fz_trucks").value=t.value==="disp"?(j.trucks_n??""):(o.trucks??"");$("#fz_crew").value=t.value==="disp"?(j.crew_n??""):(o.crew??"")}}
+  const lab=fzLabor(),trv=parseH($("#fz_travel").value),ded=FZ.ded.reduce((x,d)=>x+num(d.hours),0),min=parseH($("#fz_min").value);
+  let bill=lab==null?null:Math.max(0,lab-ded)+($("#fz_inctravel").checked?num(trv):0);if(bill!=null&&min!=null)bill=Math.max(bill,min);
+  $("#fz_bill").textContent=hmS(bill);FZ.bill=bill;FZ.lab=lab;
+  const lr=$$("tr[data-fzl]").find(tr=>/^labor/i.test($(".fz_n",tr).value));if(lr&&bill!=null&&!(e&&e.target&&e.target.closest&&e.target.closest("tr[data-fzl]")))$(".fz_q",lr).value=r2n(bill);
+  const L=readLines(),t=r2n(L.reduce((x,l)=>x+l.amount,0));$("#fz_lsum").textContent=money(t);
+  if(e&&e.target&&e.target.id!=="fz_total"&&L.length&&t)$("#fz_total").value=t;$("#fz_tshow").textContent=money($("#fz_total").value)}
 /* Printable final invoice: the charge lines from Finalize, the payments and the balance. */
 function invoiceHtml(){const d=ACCJ,j=d.job,o=d.opp||{},F=(d.acct&&d.acct.final)||{},L=Array.isArray(F.lines)&&F.lines.length?F.lines:[{name:"Moving services",amount:j.bill}];
   return `<div style="display:flex;justify-content:space-between"><div><h2 style="margin:0">${esc(SET.company.name||"")}</h2><div>${esc(SET.company.phone||"")}</div></div><div style="text-align:right"><h2 style="margin:0">Invoice</h2><div>Job ${esc(j.job_number)}</div><div>${fdate(j.service_date)}</div></div></div>
@@ -428,13 +476,26 @@ Object.assign(ACT,{
  accback:()=>{ST.accView="";go("accounting")},
  ajtab:el=>{ST.accJobTab=el.dataset.t;renderAccJob()},
  ajfinal:el=>finalModal(!!(el&&el.dataset.nowage)),
- ajfinalsave:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:num(v)};let net=g("fz_net");if(net==null&&g("fz_gross")!=null&&g("fz_tare")!=null)net=g("fz_gross")-g("fz_tare");
+ ajfinalsave:async el=>{const g=id=>{const e=$("#"+id);const v=e?e.value.trim():"";return v===""?null:num(v)};
    const lines=readLines();if(lines.length&&$("#fz_total").value.trim()==="")$("#fz_total").value=r2n(lines.reduce((x,l)=>x+l.amount,0));
-   const lab=lines.find(l=>/^labor/i.test(l.name)&&l.qty!=null),trv=lines.find(l=>/travel/i.test(l.name)&&l.qty!=null);
-   if(lab&&$("#fz_labor").value.trim()==="")$("#fz_labor").value=lab.qty;if(trv&&$("#fz_travel").value.trim()==="")$("#fz_travel").value=trv.qty;
-   const final={lines,include_travel:!!($("#fz_inctravel")&&$("#fz_inctravel").checked),final_total:g("fz_total"),labor_hours:g("fz_labor"),travel_hours:g("fz_travel"),tips:g("fz_tips"),materials:g("fz_mat"),deductions:g("fz_ded"),crew:g("fz_crew"),trucks:g("fz_trucks"),gross:g("fz_gross"),tare:g("fz_tare"),net};
-   if(final.final_total==null)return toast("Enter the final total",true);
-   try{ACCJ=await acct("job_finalize",{id:ST.accJob,final,wages:!!($("#fz_wages")&&$("#fz_wages").checked)});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job finalized")}catch(e){fail(e)}},
+   const se=FZ.mode==="se",sa=se&&$("#fz_sd").value&&$("#fz_st").value?new Date($("#fz_sd").value+"T"+$("#fz_st").value).toISOString():null,ea=se&&$("#fz_ed").value&&$("#fz_et").value?new Date($("#fz_ed").value+"T"+$("#fz_et").value).toISOString():null;
+   if(se&&(!sa||!ea||ea<=sa))return toast("Enter the start and end date and time (end after start)",true);
+   if(g("fz_trucks")==null||g("fz_crew")==null)return toast("Enter the number of trucks and crew",true);
+   let net=FZ.gt?(g("fz_gross")!=null&&g("fz_tare")!=null?g("fz_gross")-g("fz_tare"):null):g("fz_net");
+   const lab=FZ.lab,ded=FZ.ded.filter(d=>num(d.hours)>0);
+   const final={lines,include_travel:$("#fz_inctravel").checked,final_total:g("fz_total"),labor_hours:lab==null?null:r2n(Math.max(0,lab-ded.reduce((x,d)=>x+num(d.hours),0))),gross_labor_hours:lab==null?null:r2n(lab),
+     start_at:sa,end_at:ea,travel_hours:(h=>h==null?null:r2n(h))(parseH($("#fz_travel").value)),tips:g("fz_tips"),materials:g("fz_mat"),deductions:null,deduction_list:ded,deduct_hours:r2n(ded.reduce((x,d)=>x+num(d.hours),0)),
+     min_hours:(h=>h==null?null:r2n(h))(parseH($("#fz_min").value)),billable_hours:FZ.bill==null?null:r2n(FZ.bill),crew:g("fz_crew"),trucks:g("fz_trucks"),dispatch_count:$("#fz_dc").value,volume:g("fz_vol"),
+     gross:FZ.gt?g("fz_gross"):null,tare:FZ.gt?g("fz_tare"):null,net};
+   if(final.final_total==null)return toast("Enter the final total under Charges",true);
+   const wages=el&&el.dataset&&el.dataset.nowage?false:!!($("#fz_wages")&&$("#fz_wages").checked);
+   try{ACCJ=await acct("job_finalize",{id:ST.accJob,final,wages});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job finalized")}catch(e){fail(e)}},
+ fzmode:()=>fzToggle(),
+ fzwt:()=>{FZ.gt=!FZ.gt;$("#fz_w1").hidden=FZ.gt;$("#fz_w2").hidden=!FZ.gt},
+ fzdedadd:()=>{FZ.ded.push({hours:null,reason:""});FZ.showDed=true;fzDed();const i=$$("[data-dh]").pop();if(i)i.focus()},
+ fzdedview:()=>{FZ.showDed=!FZ.showDed;fzDed()},
+ fzdeldel:el=>{FZ.ded.splice(+el.dataset.i,1);FZ.showDed=true;fzDed();fzCalc()},
+ fzmenu:()=>{const m=$("#fz_menu");m.hidden=!m.hidden},
  ajstage:async el=>{const s=el.dataset.s;if(s==="closed"&&num(ACCJ.job.balance)>0.005&&!confirm("This job still has a balance of "+money(ACCJ.job.balance)+". Close it anyway? It will show under Account Balances."))return;
    try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:s});renderAccJob();toast(s==="closed"?"Job closed":s==="pending"?"Job reset to pending":"Job reopened")}catch(e){fail(e)}},
  ajpay:async()=>{const amt=num($("#ap_amount").value);if(!amt)return toast("Enter an amount",true);
