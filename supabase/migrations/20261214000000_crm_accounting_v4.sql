@@ -158,16 +158,18 @@ $n$],
     update crm_job_acct set wages_at = now() where opp_id = v_id;
     return jsonb_build_object('added', v_n);$n$]
   ];
-  i int; n int;
+  i int; n int; o text; nw text;
 begin
   if position('job_invoiced' in d) > 0 then
     raise notice 'crm_acct already has the v4 changes';
     return;
   end if;
   for i in 1 .. array_length(r, 1) loop
-    n := (length(d) - length(replace(d, r[i][1], ''))) / length(r[i][1]);
+    -- the SQL Editor can paste Windows line endings: compare without them
+    o := replace(r[i][1], chr(13), ''); nw := replace(r[i][2], chr(13), '');
+    n := (length(d) - length(replace(d, o, ''))) / length(o);
     if n <> 1 then raise exception 'Accounting v4: piece % found % times, nothing changed', i, n; end if;
-    d := replace(d, r[i][1], r[i][2]);
+    d := replace(d, o, nw);
   end loop;
   execute d;
 end
