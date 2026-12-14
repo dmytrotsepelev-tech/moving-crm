@@ -27,6 +27,15 @@ const cash=v=>{const x=n0(v);return (x<0?"-":"")+"$"+Math.abs(x).toLocaleString(
 const BOOKED=["Booked","Completed","Closed"];
 const onBoard=j=>BOOKED.includes(j.os);
 const startH=j=>{if(j.st){const m=String(j.st).match(/T(\d\d):(\d\d)/);if(m)return +m[1]+ +m[2]/60}return j.w&&j.w[1]!=null?n0(j.w[1]):8};
+/* job colours by job type, like Smart Moving's coloured job cards: storage yellow, intrastate red, interstate purple, packing orange, load/unload green, local blue */
+const JCOL={storage:["Storage","#f2c200","#fff6cf"],intra:["Intrastate","#d93636","#fde3e3"],inter:["Interstate","#7b4fc4","#ece4fa"],pack:["Packing","#e8811d","#fdebd8"],lu:["Load / Unload","#2f9e5b","#ddf3e6"],other:["Other","#7a8594","#eceff3"],local:["Local","#2f6db5","#e3edfa"]};
+function jKind(svc,mt,stopTypes){svc=String(svc||"");mt=String(mt||"");
+  if(/storage/i.test(svc)||(stopTypes||[]).some(x=>/warehouse|storage facility/i.test(String(x||""))))return "storage";
+  if(/inter/i.test(mt))return "inter";if(/intra|long/i.test(mt))return "intra";
+  if(/^pack/i.test(svc))return "pack";if(/load\s*only|unload|LoadOnly|UnloadOnly/i.test(svc))return "lu";
+  if(svc&&!/moving/i.test(svc))return "other";return "local"}
+const jStyle=k=>{const c=JCOL[k]||JCOL.local;return `background:${c[2]};border-left-color:${c[1]};`};
+const jLegend=()=>`<span class="dx-leg">${Object.values(JCOL).map(c=>`<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join("")}</span>`;
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
 
 const IC={
@@ -87,6 +96,7 @@ css.textContent=`
 .dx-lane{position:relative;display:grid;grid-template-columns:repeat(var(--hrs),1fr);min-height:118px}.dx-lane>i{border-right:1px solid #eef1f5}
 .dx-j{position:absolute;top:8px;background:#eef3fc;border-left:3px solid var(--dxb);border-radius:2px;padding:5px 8px;font-size:11.5px;overflow:hidden;color:var(--text);line-height:1.5;min-width:118px}
 .dx-j .h{display:flex;gap:6px;align-items:center;font-weight:700;white-space:nowrap}.dx-j .h span.nm{overflow:hidden;text-overflow:ellipsis}.dx-j .h .z{margin-left:auto;font-weight:500}
+.dx-leg{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-left:12px}.dx-leg span{display:inline-flex;align-items:center;gap:4px}.dx-leg i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .dx-j div{display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden}.dx-j .ic{gap:9px}.dx-j a{color:inherit}
 .dx-j .act{display:inline-block;background:var(--dxb);color:#fff;border-radius:3px;padding:0 5px;font-size:10px;font-weight:600}
 .dx-adds{display:block;padding:12px 14px;color:var(--dxb);font-size:12.5px}
@@ -168,7 +178,7 @@ const quoteOf=n=>String(n||"").split("-")[0];
 
 function header(title,right,tab,d){
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
-  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
+  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}${tab==="sched"||tab==="monitor"?jLegend():""}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
 }
 const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
 const dayNav=day=>brNav()+dateBox(day);
@@ -212,7 +222,8 @@ function jobCard(j,ctx,mon){
   const H0=ctx.H0,HN=ctx.HN,st=Math.max(H0,startH(j)),w=Math.max(1,n0(j.h)),o=ctx.crm[quoteOf(j.n)];
   const org=(j.stops||[]).find(s=>s[3]===1)||(j.stops||[])[0]||[],dst=(j.stops||[]).filter(s=>s[3]===2).pop()||(j.stops||[])[(j.stops||[]).length-1]||[];
   const nm=esc(j.c||""),link=o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${esc(j.n)} - ${nm}</a>`:`${esc(j.n)} - ${nm}`;
-  return `<div class="dx-j" style="left:${(st-H0)/HN*100}%;width:calc(${Math.min(H0+HN-st,w)/HN*100}% - 4px)" title="${esc(j.n)} · ${nm} · ${n0(j.v)} cft">
+  const jk=jKind(j.t||(o&&o.service_type),j.ot||(o&&o.move_type),[org[4],dst[4]]);
+  return `<div class="dx-j" style="${jStyle(jk)}left:${(st-H0)/HN*100}%;width:calc(${Math.min(H0+HN-st,w)/HN*100}% - 4px)" title="${esc(j.n)} · ${nm} · ${n0(j.v)} cft">
     <div class="h">${IC.ring}<span class="nm">${link}</span><span class="z">${esc(dst[2]||"")}</span></div>
     ${mon&&j.act?`<div><span class="act">${esc(j.act)}</span></div>`:""}
     <div>${IC.home} ${esc(j.ms||tName(j.t))}</div>
@@ -255,7 +266,7 @@ async function smSched(mon){
   const board=(r.jobs||[]).filter(onBoard),uns=board.filter(j=>!j.slot),placed=board.filter(j=>j.slot),canc=(r.jobs||[]).filter(j=>j.os==="Cancelled");
   const s=r.sum||{},pct=Math.round(n0(s.percentBooked)*100);
   const ujob=j=>{const o=crm[quoteOf(j.n)],org=(j.stops||[]).find(x=>x[3]===1)||[],dst=(j.stops||[]).filter(x=>x[3]===2).pop()||[],win=j.w&&j.w[1]!=null?hlong(n0(j.w[1]))+" - "+hlong(n0(j.w[2])):"";
-    return `<div class="dx-uj"><div class="h">${IC.ring}<b>${o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${esc(j.n)}</a>`:esc(j.n)}</b>${j.dn?IC.note:""}<span class="sp"></span><b>${esc(win)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div><div>${IC.cal} ${Math.round(n0(j.v))} cft / ${Math.round(n0(j.wt))}lb</div><div>${IC.pin} ${esc(org[0]||"")}, ${ab(org[1])} → ${esc(dst[0]||"")}, ${ab(dst[1])}</div><div>${IC.note} ${esc(org[2]||"")}</div><div>${IC.truck} ${n0(j.nt)} &nbsp;${IC.user} ${n0(j.nc)} &nbsp;${IC.clock} ${+n0(j.h).toFixed(2)}hrs</div></div>`};
+    return `<div class="dx-uj" style="${jStyle(jKind(j.t||(o&&o.service_type),j.ot||(o&&o.move_type),[org[4],dst[4]]))}"><div class="h">${IC.ring}<b>${o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${esc(j.n)}</a>`:esc(j.n)}</b>${j.dn?IC.note:""}<span class="sp"></span><b>${esc(win)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div><div>${IC.cal} ${Math.round(n0(j.v))} cft / ${Math.round(n0(j.wt))}lb</div><div>${IC.pin} ${esc(org[0]||"")}, ${ab(org[1])} → ${esc(dst[0]||"")}, ${ab(dst[1])}</div><div>${IC.note} ${esc(org[2]||"")}</div><div>${IC.truck} ${n0(j.nt)} &nbsp;${IC.user} ${n0(j.nc)} &nbsp;${IC.clock} ${+n0(j.h).toFixed(2)}hrs</div></div>`};
   const strat=((stat.strategies||[])[0]||{}).name||"Balanced";
   const right=`<div><div class="dx-box"><div class="dx-bh">Smart Dispatch<span class="dx-beta">BETA</span></div><div class="dx-sd"><div>${uns.length?uns.length+" job"+(uns.length===1?"":"s")+" waiting."+((r.slots||[]).some(x=>(x.cm||[]).length)?"":" No slot on this board has crew."):"No unscheduled jobs to place"}</div>${placed.length?`<div>📌 ${placed.length} job${placed.length===1?"":"s"} already placed. Smart Dispatch plans around ${placed.length===1?"it":"them"}.</div>`:""}<div style="margin-top:6px">Strategy: <span style="color:var(--dxb)">${esc(strat)} ▾</span></div><div>🔒 Crew member 40 hour weekly limit is on</div><div>🔒 Longest jobs first is off</div><button class="bt" disabled title="Run Smart Dispatch in Smart Moving">Run Smart Dispatch</button></div></div>
    <div class="dx-box" style="margin-top:14px"><div class="dx-bh">Jobs<span class="sp"></span><span class="l" style="margin-right:12px">${pct}% Booked</span><span class="l">Filters</span></div><div class="dx-tabs"><span class="on">Unscheduled (${uns.length})</span><span>Cancelled (${canc.length})</span></div>${uns.map(ujob).join("")||'<div style="min-height:120px"></div>'}<div class="dx-notes">Today's Notes${n0(r.notes)?` (${n0(r.notes)})`:""}</div></div></div>`;
@@ -373,7 +384,7 @@ function jf(J){
   const s=J.sm||{},o=J.opp||{},st=s.stops||[];
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
   const addr=x=>x?[x[5],[x[0],ab(x[1])].filter(Boolean).join(", ")+(x[2]?" "+x[2]:"")].filter(Boolean).join(", "):"";
-  return {name:s.c||o.customer_name||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
+  return {kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:s.c||o.customer_name||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
     from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",
     oaddr:org?addr(org):(o.origin_address||o.origin_city||""),daddr:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",
@@ -440,11 +451,11 @@ function bleft(){
 }
 function bjob(J,ctx,ro){
   const r=B.row.jobs[J.key],f=jf(J),st=Math.max(ctx.H0,n0(r.st)),lane=ctx.lanes[J.key]||0;
-  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*50}px" title="${esc(J.key)} · ${esc(f.name)}">
+  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="${jStyle(f.kind)}left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*50}px" title="${esc(J.key)} · ${esc(f.name)}">
     <div class="h">${IC.ring}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span>${(J.sm&&J.sm.pub)||(B.pub&&B.pub.at)?'<span class="dx-ck" title="Published">✓</span>':""}</div>
     ${J.sm&&J.sm.act?`<div><span class="act">${esc(J.sm.act)}</span></div>`:`<div>${IC.home} ${esc(f.ms||f.type)}</div>`}
     <div class="ic"><span>${IC.truck} ${f.nt}</span><span>${IC.crew} ${f.nc}</span></div></div>`;
-  return `<div class="dx-j ${ro?"":"mv"}" ${ro?"":`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`} data-act="dxjob" data-key="${esc(J.key)}" style="left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${6+lane*64}px" title="${esc(J.key)} · ${esc(f.name)}">
+  return `<div class="dx-j ${ro?"":"mv"}" ${ro?"":`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`} data-act="dxjob" data-key="${esc(J.key)}" style="${jStyle(f.kind)}left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${6+lane*64}px" title="${esc(J.key)} · ${esc(f.name)}">
     <div class="h">${IC.ring}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span><span class="z">${esc(f.zip)}</span></div>
     ${ro&&J.sm&&J.sm.act?`<div><span class="act">${esc(J.sm.act)}</span></div>`:""}
     <div>${IC.home} ${esc(f.ms||f.type)}</div>
@@ -481,7 +492,7 @@ function bright(){
   const capH=B.row.slots.length*10,bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+jf(J).h,0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
   const jt=ST.dxjt==="canc"?"canc":"uns",jfl=ST.dxjf||"";
   const list=(jt==="uns"?uns.filter(J=>!jfl||jf(J).type===jfl):[]);
-  const ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${f.dn?IC.note:""}<span class="sp"></span><b>${hlong(w[0])} - ${hlong(w[1])}</b></div><div>${IC.user} ${esc(f.name)}</div><div>${IC.home} ${esc(f.ms||f.type)}</div><div>${IC.cal} ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div><div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div><div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.clock} ${+f.h.toFixed(2)}hrs</div></div>`};
+  const ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" style="${jStyle(f.kind)}" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${f.dn?IC.note:""}<span class="sp"></span><b>${hlong(w[0])} - ${hlong(w[1])}</b></div><div>${IC.user} ${esc(f.name)}</div><div>${IC.home} ${esc(f.ms||f.type)}</div><div>${IC.cal} ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div><div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div><div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.clock} ${+f.h.toFixed(2)}hrs</div></div>`};
   const cj=j=>`<div class="dx-uj" style="background:#f3f3f3;border-left-color:#999"><div class="h">${IC.ring}<b>${esc(j.n)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div></div>`;
   const nn=(B.row.notes||[]).length;
   const sdc=!!ST.dxsdc;
@@ -565,7 +576,7 @@ function jobModal(key){
   const times=['<option value="">Not Set</option>'];for(let h=5;h<=14;h+=.25)times.push(`<option value="${h}" ${r.arr!=null&&n0(r.arr)===h?"selected":""}>${tm(h)}</option>`);
   const nt=ST.dxnt||"disp",tabs=[["disp","Dispatcher"],["int","Internal"],["cust","Customer"],["crew","Crew"]];
   const ntxt={disp:f.dn,int:"",cust:"",crew:r.cn||""}[nt];
-  modal(`<div class="dx-jm"><div class="dx-jmh"><b>${esc(f.name)}</b>${f.phone?` <span class="sml">(${esc(fmtPh(f.phone))})</span>`:""}<span class="sp"></span><span class="dx-jt">${esc(f.type.toUpperCase())}</span><button class="dx-x" data-act="closemodal" aria-label="Close" style="color:#fff">×</button></div>
+  modal(`<div class="dx-jm"><div class="dx-jmh" style="background:${(JCOL[f.kind]||JCOL.local)[1]}"><b>${esc(f.name)}</b>${f.phone?` <span class="sml">(${esc(fmtPh(f.phone))})</span>`:""}<span class="sp"></span><span class="dx-jt">${esc(((f.mt&&f.kind!=="storage"?f.mt+" · ":"")+f.type).toUpperCase())}</span><button class="dx-x" data-act="closemodal" aria-label="Close" style="color:#fff">×</button></div>
    <div class="dx-jmb"><div class="dx-kv"><span>JOB:</span><b>${o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${esc(key)}</a>`:esc(key)}</b></div>
    <div class="dx-kv"><span>Arrival Window</span><b>${esc(f.win||hlong(w[0])+"-"+hlong(w[1])+" arrival")}</b></div>
    <div class="dx-kv"><span>Calculated Arrival Time</span><b title="15 minutes before the job's start on the board">${tm(calcArr({...J,key}))}</b></div>
