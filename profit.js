@@ -83,6 +83,7 @@ function jobNumbers(){
 
 /* ---------- company by month (P&L) ---------- */
 function monthTable(){
+  return ""; /* removed from the job's Profitability tab at Daniel's request (Dec 13, 2026) */
   const pm=PM();if(!pm||!pm.months)return "";
   const ks=Object.keys(pm.months).sort();
   const rows=ks.map(k=>{const x=pm.months[k],net=x.sales-x.total,mk=pct(x.ads,x.sales);
