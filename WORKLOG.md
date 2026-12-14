@@ -231,3 +231,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ### Sales chat (Dec 14 ~07:30 UTC): Stripe branding + ID check fail alert
 - Stripe dashboard Branding saved: logo (logo.png), square icon (new icon.png in repo), brand colour #ffffff, accent colour #7edd7e (logo green). Custom domain for Checkout NOT bought ($10/month, Daniel said skip).
 - crm_id_sync: when a Stripe Identity attempt fails (last_error), writes "ID and selfie check did NOT pass" on the job and texts Daniel once per error code (crm_id_checks.fail_alerted).
+- Insights chat (Dec 14 ~05:35 UTC): crm_insights sched_set now admin-only (closes the gap noted above). Profitability Details check: CRM 50 vs SM copy of Dec 8 (45): CRM-only quotes 17089, 17107, 17162, 17203 (completed around/after the copy) and 2937 (2023, completed in both; unexplained). No SM-only rows.
