@@ -14,6 +14,7 @@ const TZ="America/Los_Angeles";
 /* CRM document → Smart Moving template */
 const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-contract":"7cb7e4f3-6900-480a-afc9-b5140059d5d4","change-order":"f82e1861-916e-4159-94dd-b51300479e0f",
   "release-of-liability":"18bd5b1f-5800-46e2-a6ed-b51300366e89","ld-estimate":"f8bba386-f3cb-40a9-b24f-b4ad0022e7b0","ld-contract":"a88c1361-d5bc-49ae-9d37-b3e500650754",
+  "local-estimate":"1d2484de-231c-4d36-81cd-b3c20149cc06","local-contract":"8bda95f0-3aa1-4425-bc77-b3e50064f192","change-order-form":"b1997619-1f2f-490b-bdd6-b4f50029fb2c","release-of-liability-form":"9db44ec5-e6a3-4570-bbf7-b4df016433e0","full-final-compensation":"93c03a71-a6a1-4b74-9ec3-b3020126fbd3","box-delivery":"7df60e73-5549-4cfa-8409-b46e00173466",
   "estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
 const CACHE={};
 async function tpl(id){
