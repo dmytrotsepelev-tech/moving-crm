@@ -409,7 +409,7 @@ async function renderReviews(){
     <td class="clip" style="max-width:140px">${esc(r.reviewer_name||"")}</td><td style="white-space:normal;min-width:260px;max-width:420px;font-size:13px">${esc(String(r.comment||"").slice(0,400))}${String(r.comment||"").length>400?"…":""}</td>
     <td style="white-space:normal;max-width:240px;font-size:12.5px" class="${r.reply?"mut":""}">${r.reply?esc(String(r.reply).slice(0,160))+(r.reply.length>160?"…":""):'<span style="color:var(--bad);font-weight:600">No reply</span>'}</td>
     <td class="nw">${r.opp_id?`<a href="#" data-act="svjob" data-id="${r.opp_id}">${esc(r.quote_number)}</a>${r.ticket_no?`<div class="mut sml">ticket ${esc(r.ticket_no)}</div>`:""}`:'<span class="mut">—</span>'}</td>
-    <td class="nw">${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a> `:""}${r.rating<=3?`<button class="btn sm" data-act="rvticket" data-id="${esc(r.id)}">Ticket</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No reviews match.</td></tr>'}
+    <td class="nw">${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a> `:""}${r.platform==="google"?`<button class="btn sm ${r.reply?"":"pri"}" data-act="rvreply" data-id="${esc(r.id)}">${r.reply?"Edit reply":"Reply"}</button> `:""}${r.rating<=3?`<button class="btn sm" data-act="rvticket" data-id="${esc(r.id)}">Ticket</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No reviews match.</td></tr>'}
   </tbody></table></div>
   <p class="mut sml" style="margin-top:6px">Showing ${(d.feed||[]).length} newest. Reviews last pulled from Google and Yelp ${d.synced?dtt(d.synced):"—"}.</p>`;
 }
@@ -505,4 +505,21 @@ ACT.cllink=async el=>{const kind=el.dataset.kind, job=el.dataset.job, onClaim=!j
 function confirmNoAmt(){toast("Enter the amount offered in Settlement first",true);return false}
 ACT.clcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.u);toast("Link copied")}catch(_){toast("Copy failed - select the link and copy it",true)}};
 ACT.clsms=async el=>{el.disabled=true;try{await api("sms_send",{opp_id:el.dataset.o,body:$("#cl_sms").value});closeModal();toast("Text sent")}catch(e){el.disabled=false;fail(e)}};
+
+/* ---------- reply to a Google review from the CRM (posts the owner reply on Google through Make) ---------- */
+const replyDraft=r=>{const f=String(r.reviewer_name||"").trim().split(/\s+/)[0]||"there";
+  return r.rating>=4?`Thank you so much, ${f}! We're glad your move went well and we appreciate you choosing Elite Furniture Moving. We'll pass your kind words on to the crew.`
+   :`Hi ${f}, we're sorry your move didn't go the way it should have. This isn't the experience we want for any customer. Please call us at (619) 731-0745 so we can look into it and make it right. - Elite Furniture Moving`};
+ACT.rvreply=el=>{const r=((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===el.dataset.id);if(!r)return;
+  modal(`<h2>${r.reply?"Edit the reply":"Reply"} on Google</h2><p class="sml" style="margin:4px 0">${stars(Math.round(r.rating))} <b>${esc(r.reviewer_name||"")}</b> · ${esc(r.location_name||"")} · ${dt(r.created_at)}</p>
+   <div class="sml" style="max-height:140px;overflow:auto;background:var(--bg,rgba(0,0,0,.04));padding:8px 10px;border-radius:6px;white-space:pre-wrap">${esc(r.comment||"(no text)")}</div>
+   <label style="display:block;margin-top:10px">Your reply (posted publicly on Google as Elite Furniture Moving)<textarea id="rv_txt" style="min-height:130px;width:100%">${esc(r.reply||replyDraft(r))}</textarea></label>
+   <p class="mut sml">Don't put the customer's phone, address or the job price in a public reply.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">${r.reply?`<button class="btn bad" data-act="rvreplydel" data-id="${esc(r.id)}" style="margin-right:auto">Remove reply</button>`:""}<button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="rvreplygo" data-id="${esc(r.id)}">Post on Google</button></div>`)};
+async function rvPost(el,del){const id=el.dataset.id;el.disabled=true;el.textContent=del?"Removing…":"Posting…";
+  try{const x=await restCall("crm_review_reply",{p:del?{id,delete:true}:{id,text:$("#rv_txt").value}},true);
+    const r=((SV.rvdata||{}).feed||[]).find(z=>String(z.id)===id);if(r)r.reply=x.reply;closeModal();toast(del?"Reply removed from Google":"Reply posted on Google");route()}
+  catch(e){el.disabled=false;el.textContent=del?"Remove reply":"Post on Google";fail(e)}}
+ACT.rvreplygo=el=>rvPost(el,false);
+ACT.rvreplydel=el=>rvPost(el,true);
 })();
