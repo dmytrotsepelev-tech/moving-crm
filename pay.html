@@ -41,10 +41,10 @@ async function start(){
   const hi=d.first_name?`Hi ${esc(d.first_name)}, `:"";
   if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Your payment was received.</p><p>A receipt is on its way to your email. It can take a minute to show here as paid.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
   if(!(d.balance>=1))return card(`<h1>${hi}you're all paid up</h1><p>There is no balance on move #${esc(d.job_no)}. Thank you for choosing Elite Furniture Moving!</p>`);
-  if(!d.ready)return card(`<h1>${hi}your final bill isn't ready yet</h1><p>You can pay here on the day of your move${d.move_date?" ("+fdate(d.move_date)+")":""}, once the crew finishes.</p><p class="mut sml">Current estimate balance: ${money(d.balance)} · Move #${esc(d.job_no)}</p>`);
-  card(`<h1>${hi}pay your balance</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
+  if(!d.ready)return card(`<h1>${hi}payment opens on your move day</h1><p>${d.interstate?"Half of the move total is paid at pickup and the rest at delivery.":"Payment is made when the movers arrive, before they start."} This page opens for payment on ${d.move_date?fdate(d.move_date):"your move day"}.</p><p class="mut sml">${d.interstate?"Due at pickup":"Current balance"}: ${money(d.balance)} · Move #${esc(d.job_no)}</p>`);
+  card(`<h1>${hi}${d.half?"pay 50% at pickup":"pay your balance"}</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
     <table><tr><td>Move total</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
-    <tr><td>Balance</td><td>${money(d.balance)}</td></tr><tr><td>Card fee (5%)</td><td>${money(d.fee)}</td></tr>
+    ${d.half?`<tr><td>Due now: 50% at pickup</td><td>${money(d.balance)}</td></tr><tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:`<tr><td>Balance due</td><td>${money(d.balance)}</td></tr>`}<tr><td>Card fee (5%)</td><td>${money(d.fee)}</td></tr>
     <tr class="tot"><td>Total to pay by card</td><td>${money(d.balance+d.fee)}</td></tr></table>
     ${d.open_session?'<p class="mut sml">You started a payment a few minutes ago. If it went through, you will get a receipt by email — no need to pay again.</p>':""}
     <button id="go">Pay ${money(d.balance+d.fee)} by card</button>

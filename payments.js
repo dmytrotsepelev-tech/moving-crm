@@ -97,4 +97,20 @@ ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_
 
 /* the Payments card is drawn by smx.js now: fill #pc_box whenever it appears empty */
 new MutationObserver(()=>{const hd=document.querySelector(".pc2 .ch");if(hd&&!hd.querySelector('[data-act="pclink"]'))hd.insertAdjacentHTML("beforeend",'<button class="btn sm" data-act="pclink" style="margin-left:6px" title="Link where the customer pays the balance by card">Pay link</button>');const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- crew-recorded cash / Zelle / check wait for the office to confirm the money ---------- */
+const CREWP={opp:null,rows:[],busy:false};
+async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id))return drawCrew();
+  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
+function drawCrew(){const card=document.querySelector(".pc2");if(!card)return;let b=card.querySelector("#pc_crew");
+  if(!CREWP.rows.length){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="pc_crew";const hd=card.querySelector(".ch");(hd?hd.nextSibling?card.insertBefore(b,hd.nextSibling):card.appendChild(b):card.prepend(b))}
+  b.innerHTML=`<div class="banner warn" style="margin:8px 0;padding:8px 10px"><b>Crew says they collected money. Confirm it came in:</b>
+   ${CREWP.rows.map(r=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span>${money(r.amount)} ${esc(r.method)} · ${esc(String(r.note||"").replace(/ · waiting for the office to confirm/,""))}</span><span style="flex:1"></span>
+   <button class="btn sm pri" data-act="pccrewok" data-id="${r.id}">Confirm</button><button class="btn sm" data-act="pccrewno" data-id="${r.id}">Not received</button></div>`).join("")}
+   <div class="mut sml" style="margin-top:6px">It is not counted in the balance until you confirm.</div></div>`}
+async function crewAct(el,action){el.disabled=true;try{const r=await pay(action,{id:el.dataset.id});if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);toast(action==="confirm_crew"?"Payment confirmed":"Marked as not received");CREWP.opp=null;if(typeof renderOpp==="function")renderOpp()}catch(e){el.disabled=false;fail(e)}}
+ACT.pccrewok=el=>crewAct(el,"confirm_crew");
+ACT.pccrewno=el=>crewAct(el,"reject_crew");
+new MutationObserver(()=>{const c=document.querySelector(".pc2");if(c&&!c.dataset.cw){c.dataset.cw="1";crewPend(false)}}).observe(document.body,{childList:true,subtree:true});
 })();
