@@ -2123,8 +2123,21 @@ OWN["integrations"]=async()=>{const s=Y4S();
  const card=([k,n,lg,bg,fg,d,on,tg])=>`<div class="y4-card"><div class="y4-ch"><span class="y4-logo" style="background:${bg};color:${fg}">${esc(lg)}</span><b>${esc(n)}</b><span class="sp"></span>${tg?y4tog(on(s)):y4pill(on(s))}</div><p>${esc(d)}</p><div class="y4-cf"><a class="sx-lnk" data-act="sxgo" data-r="integrations/${k}">Manage</a></div></div>`;
  return `<h2 class="sx-h" style="margin:0 0 12px">Integration Library</h2>${y4banner()}<div class="y4-grid">${Y4INT.map(card).join("")}
  <div class="y4-card y4-crm"><div class="y4-ch"><span class="y4-logo" style="background:var(--panel2);color:var(--text)">CRM</span><b>CRM Connections</b></div><p>The CRM's own connections: card payments (Stripe) and the info@ mailbox. These work without Smart Moving.</p><div class="y4-cf"><a class="sx-lnk" data-act="sxgo" data-r="crm-integrations">Manage</a></div></div></div>
+ ${await y4own()}
  ${s.copiedAt?`<p class="mut sml">Status copied from Smart Moving on ${esc(new Date(s.copiedAt+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}.</p>`:""}`};
 HEAD["integrations"]=()=>false;
+/* Add an integration: name it, paste its key. The key is stored privately in the database and never shown again (only its last 4 characters). */
+async function y4own(){if(!(typeof isAdmin==="function"&&isAdmin()))return "";let rows=[];try{rows=(await restCall("crm_integrations_api",{action:"list",p:{}},true)).rows||[]}catch(_){}
+ return `<h2 class="sx-h" style="margin:22px 0 10px">Your integrations</h2><div class="sx-card" style="max-width:720px">
+  ${rows.length?`<table class="sx-t"><thead><tr><th>NAME</th><th>KEY</th><th>NOTE</th><th>ADDED</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>••••${esc(r.ending||"")}</td><td>${esc(r.note||"")}</td><td class="nw">${esc(new Date(r.at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))} · ${esc(r.by||"")}</td><td><a class="sx-lnk" data-act="y4intdel" data-id="${esc(r.id)}" data-n="${esc(r.name)}">Remove</a></td></tr>`).join("")}</tbody></table>`:'<p class="mut sml" style="margin:0 0 8px">No integrations added yet.</p>'}
+  <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px"><label class="sx-f">Integration name<input id="y4i_name" placeholder="e.g. Thumbtack, Yelp, Mailchimp" autocomplete="off"></label><label class="sx-f">API key or token<input id="y4i_key" type="password" placeholder="Paste the key from that service" autocomplete="new-password"></label></div>
+  <label class="sx-f">Note (what it is for)<input id="y4i_note" placeholder="Optional" autocomplete="off"></label>
+  <div style="text-align:right;margin-top:8px"><button class="btn sx-save" data-act="y4intadd">Add integration</button></div>
+  <p class="mut sml" style="margin-top:8px">The key is saved privately and is never shown again, only its last 4 characters. After you add one, tell Claude what the integration should do and it gets wired to this key.</p></div>`}
+Object.assign(ACT,{
+ y4intadd:async()=>{const g=i=>(document.getElementById(i)||{}).value||"";try{await restCall("crm_integrations_api",{action:"save",p:{name:g("y4i_name").trim(),key:g("y4i_key").trim(),note:g("y4i_note").trim()}},true);toast("Integration added");route()}catch(e){fail(e)}},
+ y4intdel:async el=>{if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Click again to remove "+el.dataset.n;return}try{await restCall("crm_integrations_api",{action:"remove",p:{id:el.dataset.id}},true);toast("Integration removed");route()}catch(e){fail(e)}}
+});
 const Y4IP={
  "mail-chimp":s=>{const m=s.mailchimp||{};const t=ST.y4mt||"setup";return `${y4tabs("y4mt",[["setup","Setup"],["errors","Errors"]])}${t==="errors"?`<div class="sx-card"><p class="mut">Sync errors are listed in Smart Moving. The CRM doesn't send customers to Mailchimp.</p></div>`:`<div class="sx-card"><div class="y4-ok">✓ <b>${m.setUp?"You're set up!":"Not set up"}</b><span class="sp"></span>${y4btn("Revoke Access","link")}</div>
   <div class="y4-step"><em>1</em><div><b>Enter your API Key</b><p>${m.apiKeySet?"Your API key is saved in Smart Moving.":"No API key yet."}</p></div>${y4btn("Update")}</div>

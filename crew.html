@@ -83,7 +83,7 @@ const fdate=d=>{if(!d)return"";const[y,m,x]=String(d).slice(0,10).split("-").map
 const ftime=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const mapUrl=a=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a||"");
 const KIND={clock_in:"Clocked in",inventory_done:"Inventory checked",on_the_way:"Driving to pick-up",text_customer:"Texted the customer",arrive:"Arrived at pick-up",load_start:"Started loading",load_finish:"Finished loading",drive_start:"Driving to drop-off",unload_start:"Started unloading",unload_finish:"Finished unloading",yard_arrive:"Back at the yard",clock_out:"Clocked out, job posted",
-  start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected",photo:"Picture",video:"Video"};
+  start:"Job started",break_start:"Break started",break_end:"Break ended",finish:"Job finished",note:"Note",materials:"Materials",signoff:"Customer signed",need_office:"Asked the office",payment:"Payment collected",photo:"Picture",video:"Video",card_link:"Card payment link sent"};
 /* the job day, one step after another */
 const STEPS=[["clock_in","Clock in (start my day)"],["inventory_done","Inventory checked"],["on_the_way","Start driving to the pick-up"],["arrive","Arrived at the pick-up"],["load_start","Start loading"],["load_finish","Finished loading"],["drive_start","Start driving to the drop-off"],["unload_start","Arrived, start unloading"],["unload_finish","Finished unloading"],["yard_arrive","Arrived back at the yard"],["clock_out","Stop the clock and post the job"]];
 const TRUCK=[["truck_box","Inside the truck box (empty and swept)"],["equipment","Dollies, pads and materials"],["wardrobe","Inside the wardrobe boxes and any other box"],["cab","Inside the cab"]];
@@ -170,11 +170,14 @@ function jobView(){
   ${items?`<div class="card"><details><summary>Inventory (${count} items)</summary><table>${items}</table></details></div>`:""}
   <div class="card"><h2>Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}<div class="mut sml">${esc(l.detail||"")}</div></td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}
     <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance to collect</b></span><span class="money"><b>${money(bal)}</b></span></div>
-    <div class="mut sml" style="margin-top:6px">Card payments add the 5% card fee. For a card, tap “Ask the office” and the office sends the customer a payment link. Cash or Zelle has no fee.</div></div>
+    <div class="mut sml" style="margin-top:6px">Card payments add the 5% card fee. Cash or Zelle has no fee.</div></div>
   <div class="card"><h2>Record a payment you collected</h2><label>Amount</label><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
     <label>How did they pay?</label><select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select>
     <label>Note (check number, who paid)</label><input id="p_note" placeholder="Optional">
-    <div class="row"><button class="btn go" data-pay="1">Save payment</button></div></div>
+    <div class="row"><button class="btn go" data-pay="1">Save payment</button></div>
+    <h2 style="margin-top:16px">Pay by card</h2><div class="mut sml" style="margin-bottom:8px">Uses the amount above and adds the 5% card fee. The customer gets a text with a secure payment page, or can type the card on your phone.</div>
+    <div class="row"><button class="btn" data-card="1">Text the customer a card payment link</button></div>
+    ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone (${money(Number(cl.data.amount)+Number(cl.data.fee||0))})</a></div><div class="mut sml" style="margin-top:6px">The payment shows under “Paid so far” a minute or two after the customer pays. Tap Refresh on the jobs list.</div>`:""})()}</div>
   <div class="card"><h2>Customer sign-off</h2>${st.signed?`<div class="ok" style="margin:0">The customer already signed that the job is complete.</div>`:`<div class="sml mut" style="margin-bottom:6px">“I confirm the move is complete, my items were delivered, and I have checked my belongings and property.”</div>
     <label>Customer's full name</label><input id="s_name" value="${esc(j.customer||"")}"><label>Signature (sign with a finger)</label><canvas id="sig"></canvas>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="1">Clear</button><button class="btn go" data-sign="1">Save signature</button></div>`}</div>
@@ -211,9 +214,10 @@ document.addEventListener("change",e=>{
   const t=e.target; if(t.id==="c_trash"||t.id==="c_nodmg"){keepChk();return}
   const id=S.job&&S.job.id; if(!id||!t.files||!t.files[0])return;
   if(t.dataset.photo){const f=t.files[0],cat=t.dataset.photo,label=t.dataset.label;keepChk();
-    return act(async()=>{note("Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64}));note("Picture saved",true)})}
+    return act(async()=>{note("Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64}));note("Picture saved",true);toDrive(id,f,label).catch(()=>{})})}
   if(t.dataset.video){const f=t.files[0];return act(()=>sendVideo(id,f))}
 });
+async function toDrive(id,f,label){const s=await upcall({id,action:"drive_start",name:f.name||"photo.jpg",type:f.type||"image/jpeg",label});await fetch(s.url,{method:"PUT",headers:{"Content-Type":f.type||"image/jpeg"},body:f})}
 /* videos go straight from the phone to the company's Google Drive */
 async function sendVideo(id,f){
   if(f.size>2147483648)throw new Error("This video is over 2 GB. Record a shorter one.");
@@ -226,7 +230,7 @@ async function sendVideo(id,f){
   setJob(await call("log",{id,kind:"video",data:{label:f.name,drive:s.folder||"",size:f.size}}));note("Video saved to the office Google Drive",true);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout]");if(!t)return;
+  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card]");if(!t)return;
   if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};jobView();window.scrollTo(0,0)}return}
   if(t.dataset.back){listView();window.scrollTo(0,0);return}
   if(t.dataset.refresh){act(load);return}
@@ -239,6 +243,8 @@ document.addEventListener("click",e=>{
     if(!S.chk.trash)throw new Error("Tick the box that all trash is removed from the truck.");
     if(!S.chk.nodmg&&!st.cats.damage)throw new Error("Tick “no new damage”, or take a picture of the new damage.");
     setJob(await call("log",{id,kind:"clock_out",data:{trash:true,no_damage:!!S.chk.nodmg}}));note("Job posted. Thank you!",true)});
+  if(t.dataset.card)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount to charge");
+    setJob(await call("card_link",{id,amount}));note("Card payment link made and texted to the customer",true)});
   if(t.dataset.pay)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount collected");
     setJob(await call("pay",{id,amount,method:$("#p_how").value,note:$("#p_note").value}));note("Payment saved",true)});
   if(t.dataset.sign)return act(async()=>{const name=$("#s_name").value.trim();if(!name)throw new Error("Type the customer's name");if(!SIG||!SIG.drawn)throw new Error("Ask the customer to sign in the white box");
