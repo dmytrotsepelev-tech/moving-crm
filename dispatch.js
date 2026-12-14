@@ -287,8 +287,8 @@ async function heldTexts(day){
   let g;try{g=await restCall("crm_dispatch_get",{p:{day}},true)}catch(_){return ""}
   const ob=(g.outbox||[]).slice().reverse(),seen=new Set(),last=ob.filter(o=>{const k=o.person_id+"|"+o.template;if(seen.has(k))return false;seen.add(k);return true});
   const T={crew_job_notification:"Crew Job Notification",crew_cancellation_notice:"Crew Cancellation Notice"};
-  const row=o=>`<tr><td><span class="dx-st" style="background:#8a94a3">Held</span></td><td>${esc(o.person_name||"")}</td><td>${esc(T[o.template]||o.template)}</td><td class="nw">${esc(new Date(o.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</td><td style="white-space:pre-wrap;font-size:12px">${esc(o.body)}</td></tr>`;
-  return `<div class="dx-sec" style="margin-top:24px"><h2>CRM board: crew texts</h2><span class="sp"></span><span class="mut sml">Sending is switched off while Smart Moving is still running. Publishing the CRM board saves each text here; nothing goes out.</span></div><div class="tw"><table><thead><tr><th>Status</th><th>Name</th><th>Template</th><th>Made</th><th>Text</th></tr></thead><tbody>${last.map(row).join("")||'<tr><td colspan="5" class="mut">The CRM board for this day has not been published yet.</td></tr>'}</tbody></table></div>`;
+  const row=o=>`<tr><td><span class="dx-st" style="background:${({confirmed:"#2f9e5b",sent:"#2f6db5",failed:"#c8453a"})[o.status]||"#8a94a3"}" title="${esc(o.reason||"")}">${({confirmed:"Confirmed",sent:"Sent, waiting for reply",failed:"Failed",held:"Held"})[o.status]||"Held"}</span><div class="mut sml" style="margin-top:4px;max-width:190px">${esc(o.status==="confirmed"&&o.confirmed_at?"Replied "+new Date(o.confirmed_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):o.reason||"")}</div></td><td>${esc(o.person_name||"")}</td><td>${esc(T[o.template]||o.template)}</td><td class="nw">${esc(new Date(o.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</td><td style="white-space:pre-wrap;font-size:12px">${esc(o.body)}</td></tr>`;
+  return `<div class="dx-sec" style="margin-top:24px"><h2>CRM board: crew texts</h2><span class="sp"></span><span class="mut sml">Crew with a phone saved in the CRM are texted when you publish. When they reply C the status turns Confirmed (replies are read every 15 minutes). Held means no phone is saved here, so Smart Moving texts that person.</span></div><div class="tw"><table><thead><tr><th>Status</th><th>Name</th><th>Template</th><th>Made</th><th>Text</th></tr></thead><tbody>${last.map(row).join("")||'<tr><td colspan="5" class="mut">The CRM board for this day has not been published yet.</td></tr>'}</tbody></table></div>`;
 }
 
 /* ---------- trips ---------- */
@@ -380,7 +380,8 @@ function jf(J){
     v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:n0(s.h||o.est_hours)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
     win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
 }
-const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);return n0(r.st??jWin(J)[0])-0.25};
+const MEET=7.75; /* crew meeting time at the office: 7:45 AM */
+const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);const st=n0(r.st??jWin(J)[0]);return st<=10?Math.min(MEET,st-0.25):st-0.25};
 const slotJobs=sid=>Object.values(B.jobs).filter(J=>(B.row.jobs[J.key]||{}).slot===sid).sort((a,b)=>n0(B.row.jobs[a.key].st)-n0(B.row.jobs[b.key].st));
 const unsched=()=>Object.values(B.jobs).filter(J=>!(B.row.jobs[J.key]||{}).slot||!B.row.slots.some(s=>s.id===B.row.jobs[J.key].slot));
 const slotsWith=id=>B.row.slots.filter(s=>["tr","dr","fm","mb"].some(k=>(s[k]||[]).includes(id)));
