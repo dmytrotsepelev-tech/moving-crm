@@ -97,8 +97,9 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:13px}
 .gs-body{overflow:auto;padding:4px 0 10px}
 .gs-sec{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 18px 6px}
 .gs-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(0,1fr) 130px minmax(0,1fr);gap:10px;align-items:center;padding:9px 18px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
-.gs-row:hover{background:var(--panel2)} .gs-row a{color:#2d6cc0;display:inline-flex;align-items:center;gap:4px}
-.gs-row.j{grid-template-columns:minmax(150px,1.2fr) 110px 80px minmax(0,1fr) 130px 70px 90px}
+.gs-row:hover{background:var(--panel2)}
+.gs-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-row>span.ll-mu{white-space:normal} .gs-row a{color:#2d6cc0;display:inline-flex;align-items:center;gap:4px}
+.gs-row.j{grid-template-columns:minmax(150px,1.2fr) 110px 90px minmax(0,1.3fr) 125px 90px 90px}
 .gs-mu{color:var(--muted);font-size:13px;padding:10px 18px}
 .gs .ll-menu{top:48px}
 @media(max-width:800px){.ll-wrap{grid-template-columns:1fr}.ll-side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}.ll-side button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}.ll-side button.on{border-bottom-color:#2d6cc0}.gs-row,.gs-row.j{grid-template-columns:1fr 1fr}.ll-sb{margin-left:0}}
@@ -262,7 +263,7 @@ Object.assign(CHG,{
 
 /* ---------- Global search overlay ---------- */
 const GS={tab:"moving",type:"search",q:"",d:null,seq:0};
-const TYPES=[["search","Search"],["lot","Lot #"],["qb","QuickBooks Invoice"],["asm","Items to take apart / assemble"],["glass","Glass / marble items to wrap"]];
+const TYPES=[["search","Search"],["lot","Storage Lot / Account #"],["qb","Job # (invoice)"]];
 const JOBST={lead:["NotBooked","Not Booked"],opportunity:["NotBooked","Not Booked"],booked:["Booked","Booked"],completed:["Completed","Completed"],closed:["Closed","Closed"],cancelled:["Cancelled","Cancelled"],lost:["Lost","Lost"],bad_lead:["BadLead","Bad Lead"]};
 function closeSearch(){const a=document.getElementById("gs_bg"),b=document.getElementById("gs");if(a)a.remove();if(b)b.remove()}
 function openSearch(q){closeSearch();const bg=document.createElement("div");bg.className="gs-bg";bg.id="gs_bg";bg.addEventListener("mousedown",closeSearch);
@@ -275,23 +276,26 @@ function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
   if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
   const b=document.getElementById("gs_body");if(!b)return;b.innerHTML=results()}
 function results(){const q=GS.q.trim();if(q.length<2)return `<div class="gs-mu">Type at least 2 letters or numbers.</div>`;
-  if(GS.tab==="storage")return `<div class="gs-sec">STORAGE ACCOUNTS</div><div class="gs-mu">No storage accounts match “${E(q)}”.</div>`;
-  if(GS.type==="lot")return `<div class="gs-sec">LOTS</div><div class="gs-mu">No storage lots match “${E(q)}”.</div>`;
-  if(GS.type==="asm"||GS.type==="glass")return `<div class="gs-sec">JOBS</div><div class="gs-mu">No jobs found.</div>`;
   const d=GS.d;if(!d)return `<div class="gs-mu">Searching…</div>`;
   let h="";
-  if(GS.type==="search"&&d.customers.length)h+=`<div class="gs-sec">CUSTOMER PROFILES</div>`+d.customers.map(c=>`<div class="gs-row" data-act="gsopen" data-id="${E(c.opp_id||"")}" data-name="${E(c.name||"")}"><span><a>${E(c.name||"(no name)")} ${IC.user}</a></span><span>${E(c.email)}</span><span>${fphone(c.phone)}</span><span class="ll-mu">${c.active?c.active+" active opportunit"+(c.active===1?"y":"ies"):"No active opportunities"}</span></div>`).join("");
+  const stor=GS.tab==="storage"||GS.type==="lot";
+  if(stor){const A=d.accounts||[];h+=`<div class="gs-sec">STORAGE ACCOUNTS</div>`+(A.length?A.map(a=>`<div class="gs-row" data-act="gsacct" data-id="${E(a.id)}"><span><a>${E(a.acct_no||"")} · ${E(a.customer_name||"(no name)")}</a></span><span>${E(a.status||"")}</span><span>${E(a.customer_type||"")}</span><span class="ll-mu">${a.balance>0?"Balance $"+Number(a.balance).toFixed(2):"No balance"}</span></div>`).join(""):`<div class="gs-mu">No storage accounts match “${E(q)}”.</div>`);
+    if(d.jobs.length)h+=`<div class="gs-mu" style="padding-bottom:0">Moving jobs that match:</div>`}
+  if(!stor&&GS.type==="search"&&d.customers.length)h+=`<div class="gs-sec">CUSTOMER PROFILES</div>`+d.customers.map(c=>`<div class="gs-row" data-act="gsopen" data-id="${E(c.opp_id||"")}" data-name="${E(c.name||"")}"><span><a>${E(c.name||"(no name)")} ${IC.user}</a></span><span>${E(c.email)}</span><span>${fphone(c.phone)}</span><span class="ll-mu">${c.active?c.active+" active opportunit"+(c.active===1?"y":"ies"):"No active opportunities"}</span></div>`).join("");
   if(d.jobs.length)h+=`<div class="gs-sec">JOBS</div>`+d.jobs.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row j" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}-1</span><span>${E(j.email)}</span><span>${fphone(j.phone)}</span><span>${E(j.typ)}</span><span>${fmtD3(j.service_date)}</span></div>`}).join("");
-  if(GS.type==="search"&&d.leads.length)h+=`<div class="gs-sec">LEADS</div>`+d.leads.map(l=>`<div class="gs-row" data-act="gsopen" data-id="${E(l.id)}"><span><a>${E(l.name||"(no name)")}</a></span><span>${E(l.email)}</span><span>${fphone(l.phone)}</span><span class="ll-mu">Origin: ${E([l.o_city,l.o_zip].filter(Boolean).join(" "))}<br>Destination: ${E([l.d_city,l.d_zip].filter(Boolean).join(" "))}</span></div>`).join("");
+  if(!stor&&GS.type==="search"&&d.leads.length)h+=`<div class="gs-sec">LEADS</div>`+d.leads.map(l=>`<div class="gs-row" data-act="gsopen" data-id="${E(l.id)}"><span><a>${E(l.name||"(no name)")}</a></span><span>${E(l.email)}</span><span>${fphone(l.phone)}</span><span class="ll-mu">Origin: ${E([l.o_city,l.o_zip].filter(Boolean).join(" "))}<br>Destination: ${E([l.d_city,l.d_zip].filter(Boolean).join(" "))}</span></div>`).join("");
   return h||`<div class="gs-mu">No results for “${E(q)}”.</div>`}
-async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch();if(q.length<2||GS.tab!=="moving"||!["search","qb"].includes(GS.type))return;
-  try{const d=await lrpc("search",{q});if(my!==GS.seq)return;if(GS.type==="qb"){d.customers=[];d.leads=[];d.jobs=d.jobs.filter(j=>String(j.quote)===q.replace(/-\d+$/,""))}GS.d=d;drawSearch()}catch(e){if(my===GS.seq){GS.d={customers:[],jobs:[],leads:[]};drawSearch()}fail(e)}}
+async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch();if(q.length<2)return;
+  try{const stor=GS.tab==="storage"||GS.type==="lot";
+   const [d,ac]=await Promise.all([lrpc("search",{q}),stor?restCall("crm_storage",{action:"accounts",p:{status:"Any",q}},true).catch(()=>({rows:[]})):Promise.resolve(null)]);if(my!==GS.seq)return;
+   d.accounts=ac?(ac.rows||[]).slice(0,25):[];if(GS.type==="qb"){d.customers=[];d.leads=[];d.jobs=d.jobs.filter(j=>String(j.quote)===q.replace(/-\d+$/,""))}GS.d=d;drawSearch()}catch(e){if(my===GS.seq){GS.d={customers:[],jobs:[],leads:[],accounts:[]};drawSearch()}fail(e)}}
 let gst=null;
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="gs_q"){GS.q=e.target.value;clearTimeout(gst);gst=setTimeout(runSearch,300)}});
 Object.assign(ACT,{
   gstab:el=>{GS.tab=el.dataset.v;drawSearch(true);runSearch()},
   gstype:el=>openMenu(el,TYPES,GS.type,v=>{GS.type=v;drawSearch(true);runSearch()}),
   gsclose:()=>closeSearch(),
+  gsacct:el=>{const id=el.dataset.id;closeSearch();go("storage");setTimeout(()=>{if(ACT.stacct)ACT.stacct({dataset:{id}})},350)},
   gsopen:el=>{const id=el.dataset.id;closeSearch();if(id)return openOpp(id);CS.view="all";CS.q=el.dataset.name||"";CS.page=1;go("customers")}
 });
 if(MODE==="rest"){
