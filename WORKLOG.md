@@ -217,3 +217,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New RPC crm_crew_clock(opp uuid) (authenticated only): each person's clock_in→clock_out pairs from crm_crew_log, summed hours, mover_id matched to pay_movers by name, still_on flag.
 - crm_acct_gen_wages: a mover's Hourly Wage uses their own crew-clock hours when they clocked in/out on that job; otherwise job labor hours as before.
 - accounting.js?v=6: calcLines (pay-rules path) does the same (min paid hours still applies, description "Hourly Wage (crew clock)"); Finalize shows a "Crew clock (Movers Portal)" box with each person's times and a "Use the longest clock time as labor time" button.
+
+### Sales chat (Dec 14 ~06:35 UTC): pending wording, saved-card link for $1,000+
+- crm_pay 'charge_saved' with amount+fee >= 1000 (not a hold) no longer charges off-session: it returns crm_pay('checkout', p) plus status 'needs_link'; payments.js shows the link pop-up. crm_pay_save_card sets allow_redisplay=always on the payment method so Checkout can offer the saved card.
+- Unverified $1,000+ payments are worded "payment pending verification" (activity, text to Daniel, sales.js banner). crm_portal_pay 'get' returns verify_pending; pay.html shows "Payment pending" (one line added to pay.html). The money is still captured.
+- Stripe Identity is NOT active on the Stripe account ("Your account is not set up to use Identity"), so the ID + selfie check is not built.

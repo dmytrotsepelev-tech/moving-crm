@@ -39,6 +39,7 @@ async function start(){
   let d;try{d=await rpc({t:T})}catch(e){return card(`<h1>Something went wrong</h1><p>${esc(e.message)}</p>`)}
   if(d.error)return card(`<h1>Link not valid</h1><p>${esc(d.error)}</p>`);
   const hi=d.first_name?`Hi ${esc(d.first_name)}, `:"";
+  if(d.verify_pending)return card(`<h1>Payment pending</h1><p>Your card payment for move #${esc(d.job_no)} is pending verification. Our office will contact you shortly, or call us at ${esc(d.phone||"(619) 731-0745")}.</p>`);
   if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Your payment was received.</p><p>A receipt is on its way to your email. It can take a minute to show here as paid.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
   if(!(d.balance>=1))return card(`<h1>${hi}you're all paid up</h1><p>There is no balance on move #${esc(d.job_no)}. Thank you for choosing Elite Furniture Moving!</p>`);
   if(!d.ready)return card(`<h1>${hi}payment opens on your move day</h1><p>${d.interstate?"Half of the move total is paid at pickup and the rest at delivery.":"Payment is made when the movers arrive, before they start."} This page opens for payment on ${d.move_date?fdate(d.move_date):"your move day"}.</p><p class="mut sml">${d.interstate?"Due at pickup":"Current balance"}: ${money(d.balance)} · Move #${esc(d.job_no)}</p>`);

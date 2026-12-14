@@ -62,6 +62,11 @@ ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),k
   catch(e){if(w)w.close();el.disabled=false;el.textContent=hold?"Pre-authorize card":"Charge card";fail(e)}};
 ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
   try{const r=await pay("charge_saved",PC.pending);
+    if(r&&r.status==="needs_link"){el.disabled=false;el.textContent="Charge card";const pn=$("#sxpanel");if(pn)pn.remove();
+      modal(`<h2>Customer confirms with their bank</h2><p class="sml">Card payments of $1,000 or more are confirmed by the customer, so the bank verifies the cardholder. Send this link. Their saved card is offered on the page; they tap Pay and enter the code from their bank. Nothing is charged until they do.</p>
+      <label>Payment link (${money(r.amount)})<input id="pc_url" readonly value="${esc(r.url)}"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end"><button class="btn" data-act="copyfrom" data-src="pc_url">Copy link</button><button class="btn pri" data-act="closemodal">Done</button></div>`);
+      try{pollAfter()}catch(_){}
+      return}
     if(r&&r.status==="declined"){el.disabled=false;el.textContent="Try again";
       modal(`<h2 style="color:var(--bad,#c62828)">Declined</h2><p><b>${esc(r.card||"The saved card")}</b> was declined by the bank for <b>${money(r.amount)}</b>.</p><p class="sml">Bank answer: ${esc(r.message||"Declined")}</p><p class="sml mut">The customer was not charged. This is saved in the job's activity. Ask for another card or another way to pay.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" data-act="closemodal">OK</button></div>`);
       try{if(typeof P!=="undefined"&&P&&P.opp&&typeof openOpp==="function")openOpp(P.opp.id)}catch(_){}
