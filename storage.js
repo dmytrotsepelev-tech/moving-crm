@@ -705,12 +705,12 @@ const LISTS=[["warehouses","Warehouses"],["recurring_types","Monthly charge type
 async function renderStSettings(){const b=BIG(),ta=(k,l)=>`<label>${l} <span class="mut sml">(one per line)</span><textarea id="ss_${k}" rows="4">${esc((b[k]||[]).join("\n"))}</textarea></label>`;
   $("#view").innerHTML=head("Storage Settings")+tabs()+`<div class="st-sec" style="max-width:820px"><div class="hd">Card payments</div><div class="bd"><div class="grid">${fld("Card fee % added to card payments","ss_fee",b.card_fee_pct??5,"number")}</div></div></div>
   ${HASMORE()?`<div class="st-sec" style="max-width:820px"><div class="hd">Late fees</div><div class="bd"><div class="grid">${fld("Late fee $ (0 = off)","ss_lf",b.late_fee??0,"number")}${fld("Plus % of the unpaid balance","ss_lfp",b.late_fee_pct??0,"number")}${fld("Days after the due date","ss_lfd",b.late_fee_days??5,"number")}</div><p class="mut sml" style="margin-top:8px">Added once to an unpaid invoice on active accounts, unless the account is set to Waive Late Fees.</p></div></div>
-  <div class="st-sec" style="max-width:820px"><div class="hd">Emails to the customer</div><div class="bd"><label class="chk"><input type="checkbox" id="ss_rc" ${b.send_receipts!==false?"checked":""}> Email a receipt after every card payment</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_dc" ${b.send_declined!==false?"checked":""}> Email the customer when the automatic monthly charge is declined, with a link to pay</label></div></div>`:""}
+  <div class="st-sec" style="max-width:820px"><div class="hd">Emails to the customer</div><div class="bd"><label class="chk"><input type="checkbox" id="ss_rc" ${b.send_receipts!==false?"checked":""}> Email a receipt after every card payment</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_pc" ${b.portal_code?"checked":""}> Ask customers for an emailed security code before showing their storage page</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_dc" ${b.send_declined!==false?"checked":""}> Email the customer when the automatic monthly charge is declined, with a link to pay</label></div></div>`:""}
   <div class="st-sec" style="max-width:820px"><div class="hd">Lists used when creating accounts</div><div class="bd"><div class="grid">${LISTS.map(x=>ta(x[0],x[1])).join("")}</div></div></div>
   <button class="btn pri" data-act="stsetsave">Save settings</button>`}
 ACT.stsetsave=async()=>{const patch={card_fee_pct:num($("#ss_fee").value)};LISTS.forEach(x=>{patch[x[0]]=$("#ss_"+x[0]).value.split("\n").map(v=>v.trim()).filter(Boolean)});
   if(!patch.warehouses.length){toast("Keep at least one warehouse",true);return}
-  if($("#ss_lf")){patch.late_fee=Math.max(0,num($("#ss_lf").value));patch.late_fee_pct=Math.max(0,num($("#ss_lfp").value));patch.late_fee_days=Math.max(0,Math.round(num($("#ss_lfd").value)));patch.send_receipts=$("#ss_rc").checked;patch.send_declined=$("#ss_dc").checked}
+  if($("#ss_lf")){patch.late_fee=Math.max(0,num($("#ss_lf").value));patch.late_fee_pct=Math.max(0,num($("#ss_lfp").value));patch.late_fee_days=Math.max(0,Math.round(num($("#ss_lfd").value)));patch.send_receipts=$("#ss_rc").checked;patch.send_declined=$("#ss_dc").checked;if($("#ss_pc"))patch.portal_code=$("#ss_pc").checked}
   try{await stc("settings_save",{patch});BOOT.settings.storage={...BIG(),...patch};toast("Storage settings saved")}catch(e){fail(e)}};
 ACT.strefund=el=>{const d=S.cur||{},pay=((d.payments)||[]).find(x=>x.id===el.dataset.id);if(!pay)return;const mx=Math.round((num(pay.amount)+num(pay.fee)-num(pay.refunded))*100)/100;
   modal(`<h2>Refund to the card</h2><p class="mut sml">${esc(pay.description||"")}</p><div class="grid" style="margin-top:8px">${fld("Amount to send back (up to "+money(mx)+")","rf_amt",mx,"number")}</div>
@@ -727,7 +727,9 @@ ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("
 
 /* ============ Customer's private storage page (opened with ?s=<token>, no sign-in) ============ */
 (function(){const tok=window.__storagePortal;if(!tok)return;
-const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:p||{}},false);
+const SKEY="sp_sess_"+tok;let SESSN=null;try{SESSN=localStorage.getItem(SKEY)}catch(_){}
+const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:{...(p||{}),session:SESSN||""}},false);
+const auth=(action,p)=>restCall("crm_storage_portal_auth",{token:tok,action,p:p||{}},false);
 const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n;
 const P={d:null,x:{},tab:"overview",sel:new Set(),busy:false};
 const root=()=>$("#root");
@@ -744,6 +746,8 @@ body{background:#fff}.spin{max-width:1040px;margin:0 auto;padding:0 14px}
 .spbx>div{background:var(--panel2,#f3f6f9);padding:12px 8px;line-height:1.5;overflow-wrap:anywhere}.spbx h4{margin:0 0 4px;font-size:13px;font-weight:600}.spbx b{font-size:17px;font-weight:500;display:block}
 .spsec{display:flex;align-items:center;margin:18px 0 10px}.spsec h3{margin:0;font-size:17px;font-weight:500}.spsec a{color:#4fbf4f;font-weight:600}.sppm{border:1px solid #8a8f96;padding:14px;margin-bottom:18px;padding-bottom:14px}
 .spsec+.tw,.sppm{border-radius:0}.sprq{font-size:15px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:8px}.sprq a{font-size:20px;text-decoration:none;color:var(--text);padding-right:6px}
+.spv{text-align:center;padding:44px 18px 30px!important;border:1px solid var(--line)}.spv h3{font-size:19px;font-weight:500;margin:0 0 12px}.spv .vq{font-size:16px;color:var(--muted);margin:0 0 22px}.spv input{text-align:left}
+.vopt{display:flex;gap:14px;align-items:center;width:100%;max-width:290px;margin:0 auto 12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;font:inherit;color:var(--text);cursor:pointer}.vopt:hover{border-color:#7fdf7f}
 .spempty{border:1px solid #8a8f96;padding:28px;display:flex;gap:14px;align-items:center}.spempty .bx{background:var(--panel2,#f3f6f9);padding:14px;display:flex}
 .spg{border:1px solid var(--line)}.spi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line)}.spi:first-child{border-top:0}
 .spi.on{background:var(--accent-soft)}.spi .ph0,.spi img{width:44px;height:44px;border-radius:6px;flex:0 0 44px;background:var(--panel2);object-fit:cover;display:block}.spi img{cursor:pointer}
@@ -756,8 +760,8 @@ const pillc=s=>({"In storage":"var(--accent)","Release requested":"var(--warn)",
 const pill=s=>`<span class="spp" style="background:${pillc(s)}">${esc(s)}</span>`;
 const withFee=v=>Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<iso(new Date())?"Overdue":i.status;
-function err(e){toast(String(e&&e.message||e),true)}
-async function load(){const [d,x]=await Promise.all([call("get"),restCall("crm_storage_portal_info",{token:tok},false).catch(()=>({}))]);P.d=d;P.x=x||{};draw()}
+function err(e){if(/VERIFY_REQUIRED/.test(e&&e.message||"")){needVerify().catch(()=>{});return}toast(String(e&&e.message||e),true)}
+async function load(){const [d,x]=await Promise.all([call("get"),restCall("crm_storage_portal_info",{token:tok,session:SESSN||null},false).catch(()=>({}))]);P.d=d;P.x=x||{};draw()}
 function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items.filter(i=>i.status==="In storage"),due=Number(d.balance||0);
   document.title="Storage Account "+a.acct_no+" – "+(co.name||"Elite Furniture Moving");
   let body="";
@@ -806,8 +810,27 @@ ACT.spreq=el=>{const all=!!el.dataset.all;if(!all&&!P.sel.size)return;const name
 ACT.spreqsend=async el=>{if(P.busy)return;const all=!!el.dataset.all;if($("#rq_h").value==="Deliver"&&!$("#rq_a").value.trim()){toast("Please enter the delivery address",true);return}P.busy=true;
   try{await call("release",{all_items:all,item_ids:[...P.sel],wanted_date:$("#rq_d").value,delivery:$("#rq_h").value,address:$("#rq_a").value,contact_name:$("#rq_n").value,contact_phone:$("#rq_p").value,notes:$("#rq_t").value});
     closeModal();P.sel=new Set();P.tab="requests";P.note="Request sent. We will call you to confirm the date.";await load()}catch(e){err(e)}finally{P.busy=false}};
+const V={info:null,step:"pick",msg:"",email:""};
+function drawVerify(){const i=V.info||{},co=i.company||{};document.title="Verify Identity";
+  const inner=V.step==="pick"?`<p class="vq">Where would you like to receive your security code?</p>
+      ${i.email?`<button class="vopt" data-act="spvsend">${ic("mail")}<span><b>Email</b><br><span class="mut sml">${esc(i.email)}</span></span><span style="flex:1"></span>→</button>`:`<div class="banner bad">We have no email address on file for this account. Please call us.</div>`}`
+    :`<p class="vq">We've sent a security code to ${esc(V.email||i.email||"")}</p>
+      <label style="display:block;max-width:260px;margin:0 auto;text-align:left">Enter code *<input id="spv_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code"></label>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn" data-act="spvback">Cancel</button><button class="btn pri" data-act="spvgo">Verify</button></div>
+      <p class="sml" style="margin-top:18px">Didn't get a code?<br><a href="#" data-act="spvsend">Resend Code</a></p>`;
+  root().innerHTML=`<div class="sptop"><div class="spin">${ic("phone")}<div>Call us anytime<br><b>${esc(co.phone||"")}</b></div></div></div>
+  <div class="sphero"><div class="spin sphd"><div><img src="${LOGO}" alt="${esc(co.name||"")}"><div class="sml">Storage Account #${esc(i.acct_no||"")}</div><h1>Your Storage Account</h1><div class="sml">Move In Date: <b>${dt(i.date_in)}</b></div></div></div></div>
+  <div class="spin"><div class="spcard"><div class="spbody spv"><h3>Verify your identity</h3>${V.msg?`<div class="banner bad" style="max-width:420px;margin:10px auto">${esc(V.msg)}</div>`:""}${inner}
+    <p style="margin-top:34px">Need help? Contact: <a href="tel:${esc(String(co.phone||"").replace(/[^0-9+]/g,""))}">${esc(co.phone||"")}</a></p></div></div></div>`;
+  const c=$("#spv_code");if(c){c.focus();c.addEventListener("keydown",e=>{if(e.key==="Enter")ACT.spvgo()})}}
+ACT.spvsend=async()=>{if(P.busy)return;P.busy=true;V.msg="";try{const r=await auth("send");V.email=r.email;V.step="code";toast("Code sent")}catch(e){V.msg=e.message||String(e)}finally{P.busy=false;drawVerify()}};
+ACT.spvback=()=>{V.step="pick";V.msg="";drawVerify()};
+ACT.spvgo=async()=>{if(P.busy)return;const code=($("#spv_code")||{}).value||"";if(code.replace(/\D/g,"").length<6){V.msg="Enter the 6-digit code from the email.";drawVerify();return}P.busy=true;V.msg="";
+  try{const r=await auth("verify",{code});if(r.wrong){V.msg="That code is not right. Please try again.";P.busy=false;drawVerify();return}
+    SESSN=r.session;try{localStorage.setItem(SKEY,SESSN)}catch(_){}P.busy=false;await load()}catch(e){P.busy=false;V.msg=e.message||String(e);drawVerify()}};
+async function needVerify(){SESSN=null;try{localStorage.removeItem(SKEY)}catch(_){}V.info=await auth("info");V.step="pick";V.msg="";drawVerify()}
 (async()=>{try{let back=null;try{back=sessionStorage.getItem("sp_back");sessionStorage.removeItem("sp_back")}catch(_){}
   if(back){P.note=back==="pay"?"Thank you. If you just paid, it can take a minute to show here.":"Thank you. If you just saved a card, it can take a minute to show here."}
   await load();if(back)setTimeout(()=>load().catch(()=>{}),70000)}
- catch(e){root().innerHTML=`<div class="center"><h1>Storage</h1><div class="banner bad" style="margin-top:12px">${esc(e.message||e)}</div></div>`}})();
+ catch(e){if(/VERIFY_REQUIRED/.test(e&&e.message||"")){try{await needVerify();return}catch(e2){e=e2}}root().innerHTML=`<div class="center"><h1>Storage</h1><div class="banner bad" style="margin-top:12px">${esc(e.message||e)}</div></div>`}})();
 })();
