@@ -35,6 +35,8 @@ const css=`
 .sv-st.ns{background:var(--orange)} .sv-st.ip{background:var(--info)} .sv-st.wc{background:var(--warn)} .sv-st.dn{background:var(--teal)}
 .sv-pr{font-weight:600} .sv-pr.High{color:var(--orange)} .sv-pr.Urgent{color:var(--bad)} .sv-pr.Not{color:var(--muted)}
 .sv-due{color:var(--bad);font-weight:600}
+.sv-cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center}
+#rail a[data-r="service"] .sv-cnt{margin-left:auto}
 #svpanel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 40px rgba(0,0,0,.25);z-index:70;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .18s ease}
 #svpanel.open{transform:none}
 #svpanel .hd{background:var(--accent);color:var(--accent-ink,#fff);padding:12px 16px;display:flex;align-items:center;font-weight:600;font-size:15px}
@@ -63,7 +65,7 @@ const stars=n=>`<span class="sv-stars" title="${n} of 5">${"★".repeat(n||0)}${
 const tabs=()=>subtabs("svtab",SV.tab,[["tickets","Tickets"],["ratings","Ratings"],["claims","Claims"],["reviews","Reviews & Marketing"]]);
 const head=(title)=>ph("Customer Service",title,`<button class="btn pri" data-act="svnew">${ic("plus")}New Ticket</button>`);
 
-VIEWS.service=async()=>{await reboot();
+VIEWS.service=async()=>{await reboot();loadCounts(true);
   if(SV.tab==="ratings")return renderRatings();
   if(SV.tab==="claims")return renderClaims();
   if(SV.tab==="reviews")return renderReviews();
@@ -77,6 +79,7 @@ async function renderTickets(){
   if(SV.type)rows=rows.filter(r=>r.ticket_type===SV.type);
   if(SV.status)rows=rows.filter(r=>r.status===SV.status);
   if(SV.emp)rows=rows.filter(r=>(r.assigned_to||"")===(SV.emp==="(unassigned)"?"":SV.emp));
+  if(SV.od&&SV.view==="active")rows=rows.filter(r=>r.follow_up_at&&new Date(r.follow_up_at).getTime()<Date.now());
   const emps=[...new Set([...(SV.users||[]),...(d.rows||[]).map(r=>r.assigned_to).filter(Boolean)])].sort();
   const now=Date.now();
   const th=(l,k)=>k?`<th class="srt" data-act="svsort" data-k="${k}">${l}<i>${SV.sort===k?"▼":"↕"}</i></th>`:`<th>${l}</th>`;
@@ -88,9 +91,9 @@ async function renderTickets(){
     <input type="search" placeholder="Search tickets, job #, customer…" value="${esc(SV.q)}" data-chg="svf" data-f="q" aria-label="Search tickets" style="min-width:240px;margin-left:auto">
   </div>
   <div class="side"><div class="vlist">
-    <button class="${SV.view==="active"?"on":""}" data-act="svview" data-v="active">Active <span class="mut">${c.active??""}</span></button>
+    <button class="${SV.view==="active"&&!SV.od?"on":""}" data-act="svview" data-v="active">Active <span class="mut">${c.active??""}</span></button>
     <button class="${SV.view==="completed"?"on":""}" data-act="svview" data-v="completed">Completed <span class="mut">${c.completed??""}</span></button>
-    ${SV.view==="active"&&c.overdue?`<p class="mut sml" style="padding:8px 10px 0">${c.overdue} follow-up${c.overdue>1?"s":""} overdue</p>`:""}
+    ${c.overdue?`<button class="${SV.view==="active"&&SV.od?"on":""}" data-act="svod" style="color:var(--bad)" title="Active tickets whose follow-up date has passed">Overdue <span class="sv-cnt">${c.overdue}</span></button>`:""}
   </div>
   <div><div class="tw"><table class="tight"><thead><tr>${th("Job #")}${th("Status")}${th("Ticket Name")}${th("Customer")}${th("Type")}${th("Created","created")}${th("Priority")}${th("Assigned")}${th("Last Activity","activity")}${th("Follow-up","follow")}</tr></thead><tbody>
   ${rows.map(r=>{const due=r.follow_up_at&&new Date(r.follow_up_at).getTime()<now&&SV.view==="active";
@@ -106,7 +109,9 @@ async function renderTickets(){
 }
 
 ACT.svtab=el=>{SV.tab=el.dataset.t;route()};
-ACT.svview=el=>{SV.view=el.dataset.v;route()};
+ACT.svview=el=>{SV.view=el.dataset.v;SV.od=false;route()};
+ACT.svod=()=>{SV.tab="tickets";SV.view="active";SV.od=true;SV.sort="follow";route()};
+window.svcShowOverdue=()=>{SV.tab="tickets";SV.view="active";SV.od=true;SV.sort="follow";if((location.hash||"").slice(1)==="service")route();else location.hash="service"};
 ACT.svsort=el=>{SV.sort=el.dataset.k;route()};
 CHG.svf=el=>{SV[el.dataset.f]=el.value;clearTimeout(CHG.svf.t);CHG.svf.t=setTimeout(route,el.dataset.f==="q"?300:0)};
 ACT.svjob=(el,e)=>{e.stopPropagation();openOpp(el.dataset.id)};
@@ -315,7 +320,7 @@ function starPick(o){const r=o.rating,v=r?r.rating:0;return `<span class="sv-sta
 async function renderRatings(){
   const [f,t]=rangeFor(SV.rmonth);
   const today=pd(BOOT.today), mrFrom={"12m":iso(new Date(today.getFullYear()-1,today.getMonth(),today.getDate())),"year":iso(new Date(today.getFullYear(),0,1)),"all":""}[SV.mrp];
-  const [d,jobs,mr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings")]); const S=d.summary||{};
+  const [d,jobs,mr,sr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings"),svc("",{from:mrFrom},"crm_sales_rankings").catch(()=>[])]); const S=d.summary||{};
   const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   $("#view").innerHTML=head("Ratings")+tabs()+`
   <div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
@@ -329,6 +334,9 @@ async function renderRatings(){
       <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 80 paid hours</label></div>
     ${mrTable(mr||[])}
     <p class="mut sml" style="margin-top:8px">Everything is per 100 paid hours from payroll, so movers who work more are not punished for it. Score starts at 100: minus 12 for each complaint ticket or 3★-or-less review per 100 paid hours, minus 8 more for each damage ticket per 100 paid hours, then plus or minus 10 per star their Google/Yelp average is above or below 4.5★, and 5 per star for your ratings on this page. Scores run 0 to 100; movers need 80+ paid hours to get one.</p></div>
+  <div class="card" style="margin-top:14px"><div class="ch"><h3 style="margin:0">Salesperson rankings</h3><span class="mut sml">complaints, bad reviews and claims on the jobs each person sold (same period as the movers)</span></div>
+    ${srTable(sr||[])}
+    <p class="mut sml" style="margin-top:8px">Counted per 100 completed jobs they sold. Score starts at 100: minus 2 for each complaint ticket, BBB complaint or 3★-or-less review per 100 jobs, then plus or minus 10 per star their review average is above or below 4.5★. A salesperson needs 20+ completed jobs to get a score. A review counts once it is matched or linked to a job.</p></div>
   </div>`;
 }
 CHG.svrm=el=>{SV.rmonth=el.value;route()};
@@ -351,6 +359,14 @@ function mrTable(rows){
     <td class="r">${rate(x.tickets_per_100h,x.tickets,1)}</td><td class="r">${rate(x.damage_per_100h,x.damage_tickets,1)}</td>
     <td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td><td class="r">${x.rating_avg!=null?x.rating_avg+" ("+x.ratings+")":"—"}</td><td>${sdate(x.last_job)}</td></tr>`).join("")||'<tr><td colspan="14" class="mut">No movers with 80+ paid hours in this period.</td></tr>'}
   </tbody></table></div>`}
+function srTable(rows){
+  const sc=v=>v==null?'<span class="mut">—</span>':`<b style="color:${v>=80?"var(--accent)":v>=60?"inherit":"var(--bad)"}">${v}</b>`;
+  const rate=(v,n)=>!n?'<span class="mut">—</span>':`${v} <span class="mut sml">(${n})</span>`;
+  return `<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>#</th><th>Salesperson</th><th class="r">Score</th><th class="r">Jobs sold</th><th class="r">Revenue</th><th class="r">Reviews</th><th class="r">Review avg</th><th class="r" title="3 stars or less per 100 jobs">Bad reviews / 100 jobs</th><th class="r">1★</th><th class="r" title="Complaint tickets per 100 jobs">Tickets / 100 jobs</th><th class="r">BBB complaints</th><th class="r">Claims</th><th class="r">Claims paid</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td>${i+1}</td><td class="clip">${esc(x.rep)}</td><td class="r">${sc(x.score)}</td><td class="r">${x.jobs}</td><td class="r">${money0(x.revenue||0)}</td><td class="r">${x.reviews||"—"}</td>
+    <td class="r" style="${x.review_avg!=null&&x.review_avg<4?"color:var(--bad)":""}">${x.review_avg??"—"}</td><td class="r">${rate(x.bad_reviews_per_100,x.bad_reviews)}</td><td class="r" style="${x.one_star?"color:var(--bad);font-weight:600":""}">${x.one_star||"—"}</td>
+    <td class="r">${rate(x.tickets_per_100,x.tickets)}</td><td class="r">${x.bbb_complaints||"—"}</td><td class="r">${x.claims||"—"}</td><td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td></tr>`).join("")||'<tr><td colspan="13" class="mut">No completed jobs with a salesperson in this period.</td></tr>'}
+  </tbody></table></div>`}
 CHG.svrq=el=>{SV.rq=el.value;clearTimeout(CHG.svrq.t);CHG.svrq.t=setTimeout(route,300)};
 ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el.dataset.crew};if(el.dataset.rid)p.id=el.dataset.rid;
   try{await svc("rating_save",p);toast("Rated "+el.dataset.n+" star"+(el.dataset.n>1?"s":""));route()}catch(e){fail(e)}};
@@ -360,9 +376,12 @@ ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el
    movers named in reviews, recent customers to ask for a review, and the Mailchimp audience ---------- */
 const REVIEW_URL="https://g.page/r/CfHBZLkNrD3OEBM/review", YELP_URL="https://www.yelp.com/biz/elite-furniture-moving-san-diego-3";
 const reviewMsg=name=>{const first=String(name||"").trim().split(/\s+/)[0]||"there";return `Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${YELP_URL}\n${REVIEW_URL}`};
-const pfName=p=>({google:"Google",yelp:"Yelp"}[p]||p);
+const pfName=p=>({google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot"}[p]||p);
+const PF_REPLY={yelp:"https://biz.yelp.com/",bbb:"https://www.bbb.org/us/ca/san-diego/profile/moving-companies/elite-furniture-moving-1126-1000079250/customer-reviews",trustpilot:"https://businessapp.b2b.trustpilot.com/reviews"};
 async function renderReviews(){
-  const d=await svc("",{platform:SV.rvpf,stars:SV.rvst,reply:SV.rvrp,q:SV.rvq,limit:150},"crm_reviews"); const T=d.totals||{}, M=d.mailchimp||{};
+  const [d,W]=await Promise.all([svc("",{platform:SV.rvpf,stars:SV.rvst,reply:SV.rvrp,q:SV.rvq,limit:150},"crm_reviews"),svc("",{},"crm_web_list").catch(()=>({rows:[]}))]); const T=d.totals||{}, M=d.mailchimp||{};
+  SV.web=W;const wr=(W.rows||[]).filter(x=>SV.weball||x.ours), wneg=(W.rows||[]).filter(x=>x.negative).length;
+  const mv=x=>x.prev_position==null||x.prev_position===x.position?'<span class="mut">—</span>':x.position<x.prev_position?`<span title="was ${x.prev_position}">▲ ${x.prev_position-x.position}</span>`:`<span title="was ${x.prev_position}">▼ ${x.position-x.prev_position}</span>`;
   SV.rvdata=d;
   const card=(l,v,sub,col)=>`<div class="card stat"><span class="l">${l}</span><b${col?` style="color:${col}"`:""}>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   const avgCol=a=>a==null?"":(a>=4.5?"var(--accent)":a>=4?"inherit":"var(--bad)");
@@ -373,6 +392,8 @@ async function renderReviews(){
     ${card("All reviews",T.n||0,`${T.avg||"—"} ★ average`)}
     ${card("Google",(T.google_avg||"—")+" ★",`${T.google_n||0} reviews`,avgCol(T.google_avg))}
     ${card("Yelp",(T.yelp_avg||"—")+" ★",`${T.yelp_n||0} reviews`,avgCol(T.yelp_avg))}
+    ${T.bbb_n?card("BBB",(T.bbb_avg||"—")+" ★",`${T.bbb_n} reviews`,avgCol(T.bbb_avg)):""}
+    ${T.tp_n?card("Trustpilot",(T.tp_avg||"—")+" ★",`${T.tp_n} review${T.tp_n>1?"s":""}`,avgCol(T.tp_avg)):""}
     ${card("Last 90 days",(T.d90_avg||"—")+" ★",`${T.d90_n||0} reviews · ${T.low90||0} at 3★ or less`,avgCol(T.d90_avg))}
     ${card("Waiting for our reply",T.no_reply||0,"reviews with no owner reply",T.no_reply?"var(--bad)":"")}
   </div>
@@ -399,8 +420,17 @@ async function renderReviews(){
       <tr><td>Clicked at least one link</td><td class="r">${(M.clicked||0).toLocaleString()}</td></tr></tbody></table>
       <p class="mut sml" style="margin-top:6px">Last synced ${M.synced?dtt(M.synced):"—"}. Review links: <a href="${REVIEW_URL}" target="_blank" rel="noopener">Google</a> · <a href="${YELP_URL}" target="_blank" rel="noopener">Yelp</a></p></div>
   </div>
+  <div class="card" style="margin-bottom:14px"><div class="ch"><h3 style="margin:0">What Google shows about us <span class="mut sml" style="font-weight:400">· first page for "Elite Furniture Moving", "…reviews", "…San Diego", "…complaints" · checked ${W.synced?dtt(W.synced):"—"}</span></h3><span class="sp"></span>
+      <label class="chk sml"><input type="checkbox" data-chg="weball" ${SV.weball?"checked":""}> Also show results about other companies</label></div>
+    <div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th class="r">Pos.</th><th>Change</th><th>Site</th><th>Result</th><th>Searched for</th><th>Status</th><th></th></tr></thead><tbody>
+    ${wr.map(x=>`<tr${x.negative?' style="background:rgba(220,60,60,.06)"':""}><td class="r"><b>${x.position??""}</b></td><td class="nw sml">${mv(x)}</td><td class="clip" style="max-width:170px">${esc(x.domain||"")}</td>
+      <td style="white-space:normal;min-width:260px;max-width:460px;font-size:13px"><b>${esc(x.title||"")}</b><div class="mut sml">${esc(String(x.snippet||"").slice(0,170))}</div></td><td class="mut sml clip" style="max-width:190px">${esc(x.query||"")}</td>
+      <td class="nw">${x.negative?`<span style="color:var(--bad);font-weight:600" title="${esc(x.reason||"")}">Negative</span>${x.ticket_id?`<div class="sml"><a href="#" data-act="svopen" data-id="${x.ticket_id}">ticket ${esc(x.ticket_no||"")}</a></div>`:""}`:x.own_site?'<span style="color:var(--accent)">Our site</span>':x.ours?"OK":'<span class="mut">Other company</span>'}</td>
+      <td><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a></td></tr>`).join("")||'<tr><td colspan="7" class="mut">No results saved yet. The check runs every morning.</td></tr>'}
+    </tbody></table></div>
+    <p class="mut sml" style="margin-top:6px">${wr.length} result${wr.length===1?"":"s"} shown, ${wneg} negative. Negative = bad words in the result, or a review site where our average is under 3.5★. Position is the place on Google's first page for that search; Change compares with the previous day.</p></div>
   <div class="filters"><b>All reviews</b>
-    <select data-chg="rvf" data-f="rvpf" aria-label="Site"><option value="">All sites</option><option value="google" ${SV.rvpf==="google"?"selected":""}>Google</option><option value="yelp" ${SV.rvpf==="yelp"?"selected":""}>Yelp</option></select>
+    <select data-chg="rvf" data-f="rvpf" aria-label="Site"><option value="">All sites</option><option value="google" ${SV.rvpf==="google"?"selected":""}>Google</option><option value="yelp" ${SV.rvpf==="yelp"?"selected":""}>Yelp</option><option value="bbb" ${SV.rvpf==="bbb"?"selected":""}>BBB</option><option value="trustpilot" ${SV.rvpf==="trustpilot"?"selected":""}>Trustpilot</option></select>
     <select data-chg="rvf" data-f="rvst" aria-label="Stars"><option value="">All stars</option><option value="low" ${SV.rvst==="low"?"selected":""}>3★ or less</option>${[5,4,3,2,1].map(n=>`<option value="${n}" ${SV.rvst==String(n)?"selected":""}>${n}★</option>`).join("")}</select>
     <select data-chg="rvf" data-f="rvrp" aria-label="Reply"><option value="">Replied or not</option><option value="no" ${SV.rvrp==="no"?"selected":""}>No reply yet</option><option value="yes" ${SV.rvrp==="yes"?"selected":""}>Replied</option></select>
     <input type="search" placeholder="Search reviewer, words, mover…" value="${esc(SV.rvq)}" data-chg="rvf" data-f="rvq" aria-label="Search reviews" style="min-width:240px;margin-left:auto"></div>
@@ -408,12 +438,13 @@ async function renderReviews(){
   ${(d.feed||[]).map(r=>`<tr${r.rating<=3?' style="background:rgba(220,60,60,.06)"':""}><td class="nw">${dt(r.created_at)}</td><td>${esc(pfName(r.platform))}<div class="mut sml clip" style="max-width:130px">${esc(r.location_name||"")}</div></td><td>${stars(Math.round(r.rating))}</td>
     <td class="clip" style="max-width:140px">${esc(r.reviewer_name||"")}</td><td style="white-space:normal;min-width:260px;max-width:420px;font-size:13px">${esc(String(r.comment||"").slice(0,400))}${String(r.comment||"").length>400?"…":""}</td>
     <td style="white-space:normal;max-width:240px;font-size:12.5px" class="${r.reply?"mut":""}">${r.reply?esc(String(r.reply).slice(0,160))+(r.reply.length>160?"…":""):'<span style="color:var(--bad);font-weight:600">No reply</span>'}</td>
-    <td class="nw">${r.opp_id?`<a href="#" data-act="svjob" data-id="${r.opp_id}">${esc(r.quote_number)}</a>${r.ticket_no?`<div class="mut sml">ticket ${esc(r.ticket_no)}</div>`:""}`:'<span class="mut">—</span>'}</td>
-    <td class="nw">${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a> `:""}${r.platform==="google"?`<button class="btn sm ${r.reply?"":"pri"}" data-act="rvreply" data-id="${esc(r.id)}">${r.reply?"Edit reply":"Reply"}</button> `:""}${r.rating<=3?`<button class="btn sm" data-act="rvticket" data-id="${esc(r.id)}">Ticket</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No reviews match.</td></tr>'}
+    <td style="white-space:normal;max-width:170px">${r.opp_id?`<a href="#" data-act="svjob" data-id="${r.opp_id}">${esc(r.quote_number)}</a>${r.ticket_no?`<div class="mut sml">ticket ${esc(r.ticket_no)}</div>`:""}${r.sales_rep?`<div class="mut sml">Sold by ${esc(r.sales_rep)}</div>`:""}${r.crew_names?`<div class="mut sml" title="${esc(r.crew_names)}">Crew: ${esc(String(r.crew_names).slice(0,60))}</div>`:""}`:`<button class="btn sm" data-act="rvlink" data-id="${esc(r.id)}" title="Link this review to the job so it counts for the crew and the salesperson">Link job</button>`}</td>
+    <td class="nw">${r.url?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a> `:""}${r.platform==="google"?`<button class="btn sm ${r.reply?"":"pri"}" data-act="rvreply" data-id="${esc(r.id)}">${r.reply?"Edit reply":"Reply"}</button> `:!r.reply?`<button class="btn sm pri" data-act="rvdraft" data-id="${esc(r.id)}">Draft reply</button> `:r.reply_src==="manual"?`<button class="btn sm" data-act="rvdraft" data-id="${esc(r.id)}">Edit reply</button> `:""}${r.rating<=3?`<button class="btn sm" data-act="rvticket" data-id="${esc(r.id)}">Ticket</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No reviews match.</td></tr>'}
   </tbody></table></div>
-  <p class="mut sml" style="margin-top:6px">Showing ${(d.feed||[]).length} newest. Reviews last pulled from Google and Yelp ${d.synced?dtt(d.synced):"—"}.</p>`;
+  <p class="mut sml" style="margin-top:6px">Showing ${(d.feed||[]).length} newest. Reviews last pulled from Google, Yelp, BBB and Trustpilot ${d.synced?dtt(d.synced):"—"}. Google replies post straight from here; for Yelp, BBB and Trustpilot use Draft reply, post it on their site, then mark it posted.</p>`;
 }
 CHG.rvf=el=>{SV[el.dataset.f]=el.value;clearTimeout(CHG.rvf.t);CHG.rvf.t=setTimeout(route,el.dataset.f==="rvq"?300:0)};
+CHG.weball=el=>{SV.weball=el.checked;route()};
 CHG.rvpick=el=>{if(el.checked)SV.rvsel[el.dataset.id]=1;else delete SV.rvsel[el.dataset.id];const b=$('[data-act="rvsend"]');if(b)b.innerHTML=ic("sms")+"Text selected ("+Object.keys(SV.rvsel).length+")"};
 ACT.rvall=()=>{SV.rvsel={};((SV.rvdata||{}).ask||[]).filter(a=>!a.reviewed&&a.phone&&!(a.review_request&&a.review_request.at)&&!a.open_ticket).forEach(a=>SV.rvsel[a.id]=1);route()};
 ACT.rvsend=()=>{const ids=Object.keys(SV.rvsel);if(!ids.length)return toast("Tick the customers to text first",true);
@@ -435,7 +466,14 @@ function addRailLink(){const rail=$("#rail");if(!rail||rail.querySelector('a[dat
   const a=document.createElement("a");a.href="#service";a.dataset.r="service";a.innerHTML=ic("flag")+"<span>Customer Service</span>";
   const d=rail.querySelector('a[data-r="dispatch"]');const after=d?(d.closest(".fold")||d):null;
   if(after&&after.parentElement===rail)after.after(a);else rail.appendChild(a);
-  a.classList.toggle("on",(location.hash||"").slice(1)==="service")}
+  a.classList.toggle("on",(location.hash||"").slice(1)==="service");railBadge()}
+let CNT=null,CNT_AT=0;
+function railBadge(){const a=document.querySelector('#rail a[data-r="service"]');if(!a)return;const n=CNT?(CNT.overdue||0)+(CNT.stale_claims||0):0;let b=a.querySelector(".sv-cnt");
+  if(!n){if(b)b.remove();return}if(!b){b=document.createElement("span");b.className="sv-cnt";a.appendChild(b)}
+  b.textContent=n;b.title=`${CNT.overdue||0} ticket follow-ups overdue, ${CNT.stale_claims||0} claims waiting`}
+async function loadCounts(force){if(typeof SESS==="undefined"||!SESS||MODE!=="rest")return;if(!force&&Date.now()-CNT_AT<240000)return;CNT_AT=Date.now();
+  try{CNT=await restCall("crm_cs_counts",{p:{}},true);railBadge()}catch(_){}}
+setInterval(loadCounts,60000);setTimeout(loadCounts,2500);
 addRailLink();
 new MutationObserver(addRailLink).observe(document.getElementById("root")||document.body,{childList:true});
 if((location.hash||"").slice(1)==="service"&&$("#view"))route();
@@ -520,6 +558,24 @@ async function rvPost(el,del){const id=el.dataset.id;el.disabled=true;el.textCon
   try{const x=await restCall("crm_review_reply",{p:del?{id,delete:true}:{id,text:$("#rv_txt").value}},true);
     const r=((SV.rvdata||{}).feed||[]).find(z=>String(z.id)===id);if(r)r.reply=x.reply;closeModal();toast(del?"Reply removed from Google":"Reply posted on Google");route()}
   catch(e){el.disabled=false;el.textContent=del?"Remove reply":"Post on Google";fail(e)}}
+const rvFind=id=>((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===id);
+ACT.rvdraft=el=>{const r=rvFind(el.dataset.id);if(!r)return;const site=pfName(r.platform), u=PF_REPLY[r.platform]||r.url||"";
+  modal(`<h2>Reply on ${esc(site)}</h2><p class="sml" style="margin:4px 0">${stars(Math.round(r.rating))} <b>${esc(r.reviewer_name||"")}</b> · ${dt(r.created_at)}</p>
+   <div class="sml" style="max-height:140px;overflow:auto;background:var(--bg,rgba(0,0,0,.04));padding:8px 10px;border-radius:6px;white-space:pre-wrap">${esc(r.comment||"(no text)")}</div>
+   <label style="display:block;margin-top:10px">Reply to post on ${esc(site)}<textarea id="rv_txt" style="min-height:130px;width:100%">${esc(r.reply||replyDraft(r))}</textarea></label>
+   <p class="mut sml">${esc(site)} does not let the CRM post replies. Copy this, post it on ${esc(site)}, then press "I posted it" so the review leaves the unanswered list. Don't put the customer's phone, address or the job price in a public reply.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">${r.reply_src==="manual"?`<button class="btn bad" data-act="rvdraftundo" data-id="${esc(r.id)}" style="margin-right:auto">Mark as not answered</button>`:""}<button class="btn" data-act="svclmclose">Cancel</button><button class="btn" data-act="rvdraftcopy">Copy</button>${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Open ${esc(site)}</a>`:""}<button class="btn pri" data-act="rvdraftdone" data-id="${esc(r.id)}">I posted it</button></div>`)};
+ACT.rvdraftcopy=async()=>{try{await navigator.clipboard.writeText($("#rv_txt").value);toast("Reply copied")}catch(_){$("#rv_txt").select();toast("Copy failed - select the text and copy it",true)}};
+ACT.rvdraftdone=async el=>{el.disabled=true;try{await restCall("crm_review_set",{p:{id:el.dataset.id,action:"replied",text:$("#rv_txt").value}},true);closeModal();toast("Marked as answered");route()}catch(e){el.disabled=false;fail(e)}};
+ACT.rvdraftundo=async el=>{el.disabled=true;try{await restCall("crm_review_set",{p:{id:el.dataset.id,action:"unreplied"}},true);closeModal();toast("Back on the unanswered list");route()}catch(e){el.disabled=false;fail(e)}};
+ACT.rvlink=el=>{const r=rvFind(el.dataset.id);if(!r)return;
+  modal(`<h2>Link this review to a job</h2><p class="sml" style="margin:4px 0">${stars(Math.round(r.rating))} <b>${esc(r.reviewer_name||"")}</b> · ${esc(pfName(r.platform))} · ${dt(r.created_at)}</p>
+   <div class="sml" style="max-height:110px;overflow:auto;background:var(--bg,rgba(0,0,0,.04));padding:8px 10px;border-radius:6px;white-space:pre-wrap">${esc(String(r.comment||"(no text)").slice(0,600))}</div>
+   <label style="display:block;margin-top:10px">Job # <input id="rv_job" inputmode="numeric" placeholder="e.g. 12345" data-enter="rvlinkgo" data-id="${esc(r.id)}" style="width:160px"></label>
+   <p class="mut sml">Once linked, the review counts for the crew paid on that job and for the salesperson who sold it, and any ticket for this review moves to that job.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="rvlinkgo" data-id="${esc(r.id)}">Link</button></div>`);setTimeout(()=>{const j=$("#rv_job");if(j)j.focus()},50)};
+ACT.rvlinkgo=async el=>{const job=$("#rv_job").value.trim();if(!job)return toast("Type the job #",true);
+  try{const x=await restCall("crm_review_set",{p:{id:el.dataset.id,action:"link",job}},true);closeModal();toast(`Linked to job ${x.job}${x.customer?" · "+x.customer:""}${x.sales_rep?" · sold by "+x.sales_rep:""}`);route()}catch(e){fail(e)}};
 ACT.rvreplygo=el=>rvPost(el,false);
 ACT.rvreplydel=el=>rvPost(el,true);
 })();

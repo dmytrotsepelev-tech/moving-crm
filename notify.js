@@ -9,7 +9,8 @@
 const ICO={bell:"M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"};
 const KIND={new_lead:["New lead","#2d6cc0"],estimate_viewed:["Estimate opened","#7a5cc0"],estimate_signed:["Estimate signed","#3fba6c"],
   payment:["Payment","#3fba6c"],crew_payment:["Crew payment to confirm","#f08a24"],customer_text:["Text","#2d9cc0"],
-  claim_form:["Claim form","#d9534f"],bad_review:["Bad review / web","#d9534f"]};
+  claim_form:["Claim form","#d9534f"],bad_review:["Bad review / web","#d9534f"],
+  ticket_overdue:["Follow-up overdue","#d9534f"],claim_stale:["Claim waiting","#f08a24"],cs_overdue:["Overdue tickets","#d9534f"]};
 let ST={unread:0,rows:[],admin:false,sm_in_use:true},open=false,busy=false;
 const call=(action,p)=>restCall("crm_notif",{action,p:p||{}},true);
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
@@ -68,7 +69,9 @@ ACT.ntopen=async el=>{
   const r=ST.rows.find(x=>String(x.id)===el.dataset.id);if(!r)return;
   open=false;document.getElementById("nt_p").hidden=true;
   call("read",{id:r.id}).then(j=>{ST=j;badge()}).catch(()=>{});
-  if(r.ticket_id){location.hash="#service";setTimeout(()=>{try{ACT.svopen({dataset:{id:r.ticket_id}},{target:document.body})}catch(e){fail(e)}},400)}
+  if(r.kind==="cs_overdue"&&window.svcShowOverdue){window.svcShowOverdue()}
+  else if(r.claim_id&&ACT.clopen){ACT.clopen({dataset:{id:r.claim_id}},null)}
+  else if(r.ticket_id){location.hash="#service";setTimeout(()=>{try{ACT.svopen({dataset:{id:r.ticket_id}},{target:document.body})}catch(e){fail(e)}},400)}
   else if(r.opp_id)openOpp(r.opp_id);
   else if(r.kind==="customer_text")location.hash="#tasks";
 };
