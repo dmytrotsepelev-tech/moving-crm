@@ -85,7 +85,7 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .fzr{flex:1;padding:16px 20px;min-width:0}.fzr label{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}.fzr input,.fzr select{width:100%}
 .fzh{display:flex;justify-content:space-between;align-items:flex-end}.fzh a,.fzded a{color:#2d6cc0;cursor:pointer;font-size:12px;margin:10px 0 3px}
 .fz2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fz3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.fzbox{display:flex!important;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:9px 10px;margin:12px 0 0!important;font-size:13px!important;color:var(--text)!important}.fzbox input{width:auto!important}
+.fzbox{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;text-align:left!important;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:9px 10px;margin:12px 0 0!important;font-size:13px!important;color:var(--text)!important}.fzbox input{width:auto!important}
 .fzded a{margin:0 0 0 12px}.fzded .sp{flex:1}.fzdr{display:grid;grid-template-columns:110px 1fr auto;gap:6px;margin-top:6px}
 .fzbill{font-size:13px;text-align:right;padding-bottom:9px}.fzu{display:flex}.fzu input{border-radius:4px 0 0 4px}.fzu span{border:1px solid var(--line);border-left:0;padding:7px 10px;font-size:12px;color:var(--muted);background:var(--panel2);border-radius:0 4px 4px 0}
 .fzch{margin-top:14px;border:1px solid var(--line);border-radius:4px;padding:8px 10px}.fzch summary{cursor:pointer;font-size:13px}
@@ -292,7 +292,7 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     <label>Invoiced Volume</label><div class="fzu"><input type="number" id="fz_vol" value="${v("volume",j.volume??o.volume??"")}"><span>cuft</span></div>
     <div id="fz_w1" ${FZ.gt?"hidden":""}><div class="fzh"><label>Invoiced Weight</label><a data-act="fzwt">Switch to Gross and Tare Weight</a></div><div class="fzu"><input type="number" id="fz_net" value="${v("net",W.net??(j.weight||""))}"><span>lbs</span></div></div>
     <div id="fz_w2" ${FZ.gt?"":"hidden"}><div class="fzh"><label>Gross and Tare Weight</label><a data-act="fzwt">Switch to Invoiced Weight</a></div><div class="fz2"><div class="fzu"><input type="number" id="fz_gross" placeholder="Gross" value="${v("gross",W.gross??"")}"><span>lbs</span></div><div class="fzu"><input type="number" id="fz_tare" placeholder="Tare" value="${v("tare",W.tare??"")}"><span>lbs</span></div></div></div>
-    <details class="fzch" ${binding?"":"open"}><summary>Charges · Final total <b id="fz_tshow">${money(v("final_total",j.bill))}</b></summary>
+    <details class="fzch"><summary>Charges · Final total <b id="fz_tshow">${money(v("final_total",j.bill))}</b></summary>
      <datalist id="fz_names">${CHARGE_NAMES.map(n=>`<option value="${n}">`).join("")}</datalist>
      <div class="tw"><table class="tight"><thead><tr><th>Charge</th><th>Hours / qty</th><th>Rate $</th><th>Amount $</th><th></th></tr></thead><tbody id="fz_lines">${startLines().map(lineRow).join("")}</tbody>
      <tfoot><tr><td><button class="btn sm" data-act="fzladd">+ Add charge</button></td><td colspan="2" class="r"><b>Charges total</b></td><td><b id="fz_lsum"></b></td><td></td></tr></tfoot></table></div>
