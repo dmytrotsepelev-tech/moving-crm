@@ -1060,7 +1060,7 @@ function oppHead(){
   const o=P.opp,nt=nextTask(),col={lead:"var(--orange)",opportunity:"var(--accent)",booked:"var(--info)",completed:"var(--teal)",closed:"var(--teal)",lost:"var(--bad)",bad_lead:"var(--bad)",cancelled:"var(--muted)"}[o.status];
   return `<a href="#" class="kick" data-act="backsales">‹ Back to my leads</a>
   <div class="ohead"><div><h1>${who(o)} <button class="btn link sml" data-act="editcust" title="Edit customer">${ic("edit")}</button><span class="sml" style="font-weight:500"><span class="dot" style="background:${col}"></span>${esc(STAT[o.status]||o.status)}</span></h1>
-    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <a class="btn sm" style="padding:2px 8px" target="_blank" rel="noopener" href="https://app.ringcentral.com/r/call?number=${encodeURIComponent("+1"+String(o.phone).replace(/\D/g,"").slice(-10))}" title="Opens RingCentral in a new tab and dials this number">Call in RingCentral</a> <a class="btn sm" style="padding:2px 8px" href="rcapp://r/call?number=${encodeURIComponent("+1"+String(o.phone).replace(/\D/g,"").slice(-10))}" title="Uses the RingCentral desktop app">RC app</a>`:'<span class="mut">no phone</span>'} &nbsp; ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}</div></div><span class="sp"></span>
+    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <a class="btn sm" style="padding:2px 8px" target="_blank" rel="noopener" href="https://app.ringcentral.com/r/call?number=${encodeURIComponent("+1"+String(o.phone).replace(/\D/g,"").slice(-10))}" title="Opens RingCentral in a new tab and dials this number">Call in RingCentral</a> <a class="btn sm" style="padding:2px 8px" href="rcapp://r/call?number=${encodeURIComponent("+1"+String(o.phone).replace(/\D/g,"").slice(-10))}" title="Uses the RingCentral desktop app">RC app</a>`:'<span class="mut">no phone</span>'} &nbsp; ${o.email?`<a href="#" data-act="stmailto">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}</div></div><span class="sp"></span>
     <div class="sml"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(nt.task_type?nt.task_type[0].toUpperCase()+nt.task_type.slice(1):"Follow up")} ${sdate(nt.due_at)}</b><div>${esc(o.sales_rep||"")}</div>`:'<span class="mut">none scheduled</span>'}</div></div>
   ${subtabs("otab",ST.otab,[["sales","Sales"],["estimate","Estimate"],["accounting","Accounting"]])}`;
 }
@@ -1747,7 +1747,7 @@ async function enter(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=10" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=18"></script>
+<script src="sales.js?v=19"></script>
 <script src="settings.js?v=11"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=16"></script>
