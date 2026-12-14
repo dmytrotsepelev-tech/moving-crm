@@ -850,7 +850,7 @@ function docContext(o,S,link){
   const first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there";
   return {CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
    CustomerName:o.customer_name||"",FirstName:first,CustomerPhoneNumber:o.phone||"",CustomerEmail:o.email||"",
-   JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",
+   JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
    PricingType:est.method==="hourly"?"Hourly":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:"",MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(c.vol??o.volume??"")+" cuft",Weight:(c.weight??"")+" lbs",NumberOfCrew:c.men??"",NumberOfTrucks:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
@@ -1748,7 +1748,7 @@ async function enter(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=16" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=26"></script>
+<script src="sales.js?v=27"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=19"></script>
@@ -1770,7 +1770,7 @@ async function enter(){
 <script src="invoice.js?v=2"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=1"></script>
-<script src="smdoc.js?v=6"></script>
+<script src="smdoc.js?v=7"></script>
 <script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=10"></script>

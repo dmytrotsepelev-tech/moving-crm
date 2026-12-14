@@ -14,7 +14,7 @@ const TZ="America/Los_Angeles";
 /* CRM document → Smart Moving template */
 const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-contract":"7cb7e4f3-6900-480a-afc9-b5140059d5d4","change-order":"f82e1861-916e-4159-94dd-b51300479e0f",
   "release-of-liability":"18bd5b1f-5800-46e2-a6ed-b51300366e89","ld-estimate":"f8bba386-f3cb-40a9-b24f-b4ad0022e7b0","ld-contract":"a88c1361-d5bc-49ae-9d37-b3e500650754",
-  "local-estimate":"1d2484de-231c-4d36-81cd-b3c20149cc06","local-contract":"8bda95f0-3aa1-4425-bc77-b3e50064f192","change-order-form":"b1997619-1f2f-490b-bdd6-b4f50029fb2c","release-of-liability-form":"9db44ec5-e6a3-4570-bbf7-b4df016433e0","full-final-compensation":"93c03a71-a6a1-4b74-9ec3-b3020126fbd3","box-delivery":"7df60e73-5549-4cfa-8409-b46e00173466",
+  "local-estimate":"1d2484de-231c-4d36-81cd-b3c20149cc06","local-contract":"8bda95f0-3aa1-4425-bc77-b3e50064f192","change-order-form":"b1997619-1f2f-490b-bdd6-b4f50029fb2c","release-of-liability-form":"9db44ec5-e6a3-4570-bbf7-b4df016433e0","full-final-compensation":"93c03a71-a6a1-4b74-9ec3-b3020126fbd3","box-delivery":"7df60e73-5549-4cfa-8409-b46e00173466","phone-estimate-waiver":"19e3793d-3e55-4808-b72b-b4f50025e432","inventory-sheet":"333bb31f-71f9-4df2-90eb-b417002388bf","storage-contract":"b95d42e8-5f41-43a5-b851-b43c017c819d",
   "estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
 const CACHE={};
 async function tpl(id){
@@ -90,7 +90,7 @@ function tokens(){
     CustomerName:esc(cust),CustomerAndContactNames:esc([cust].concat((P.smx&&P.smx.contacts)||[]).filter(Boolean).join(", ")),CustomerPhoneNumber:esc(phone(o.phone)),CustomerPhoneWithType:esc(phone(o.phone)),CustomerEmail:esc(o.email||""),
     ConsigneePhoneNumber:esc(phone(o.phone)),BilledAddressFormatted:fmt(ol),
     JobNumber:esc(o.quote_number+"-1"),QuoteNumber:esc(o.quote_number),JobDate:dt(o.service_date),EstimateCreatedDate:dt(o.created_at),InvoiceDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),DueDate:dt(o.service_date),
-    ArrivalWindow:esc(ex.arrival_window||sj.arrival||""),PricingType:hourly?"Hourly":"Flat Rate",Binding:hourly?"Non-Binding":"Binding",
+    ArrivalWindow:esc(ex.arrival_window||sj.arrival||""),PickupWindow:(w=>w&&w.pu_from?dt(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+dt(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?dt(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+dt(w.de_to):""):"to be confirmed")(ex.windows),PricingType:hourly?"Hourly":"Flat Rate",Binding:hourly?"Non-Binding":"Binding",
     OriginFormatted:fmt(ol),DestinationFormatted:fmt(dl),StopsFormatted:MID.length?MID.map(m=>`<b>${m.type==="DropOff"?"Drop-off":"Pick-up"}:</b> `+midLines(m).map(esc).join(", ")).join("<br>"):"<i>None planned</i>",
     StopsStairs:MID.map(m=>"Stairs: "+(FLIGHTS[Math.min(6,N(m.flights))]||"No Stairs")).join("<br>"),StopsElevator:MID.map(m=>"Elevator: "+(m.elevator?"Yes":"No")).join("<br>"),StopsWalkDistance:MID.map(m=>"Walk distance: "+walkTxt(m.walk)).join("<br>"),
     OriginStreet:esc(o.origin_address||""),OriginCity:esc(o.origin_city||""),OriginState:esc(so.state||"California"),OriginZip:esc(o.origin_zip||""),
