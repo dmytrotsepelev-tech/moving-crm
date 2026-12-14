@@ -145,6 +145,9 @@ const R=[
  {k:"reviews",n:"Google and Yelp Reviews",a:"Marketing",d:"Every Google and Yelp review with its rating, whether it was answered, and the job it belongs to when known.",per:"last90",
   cols:[C("Date","date"),C("Platform"),C("Location"),C("Rating","int"),C("Reviewer"),C("Review"),C("Replied"),C("Quote #","txt",{link:1})],
   cards:[["Reviews","count"],["Average Rating","avg","Rating","int"]]},
+ {k:"direct_mail",n:"Direct Mail",a:"Marketing",d:"Mailers month by month: cards prepared, printed and sent, calls to the mailer numbers, website visits from the QR code, leads and booked jobs. Attribution is approximate.",per:"thisYear",
+  cols:[C("Month"),C("Cards Prepared","int"),C("Printed and Sent","int"),C("Incoming Calls","int"),C("Incoming Unique Callers","int"),C("New Callers","int",{of:"Incoming Unique Callers"}),C("Website Visits","int"),C("Leads","int"),C("Booked","int",{of:"Leads"}),C("Booked Amount","money")],
+  cards:[["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
  {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
