@@ -18,11 +18,12 @@ function drawBox(){const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT
       <span><b>${money(Number(h.amount)+Number(h.fee||0))}</b> <a href="#" class="sml" data-act="pchcap" data-id="${esc(h.id)}">charge</a> · <a href="#" class="sml" data-act="pchrel" data-id="${esc(h.id)}">release</a></span></div>`).join("")}`:""}
    <div class="sml mut" style="margin:10px 0 6px">Cards on file</div>
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
-     :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}`}
+     :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}
+   <div style="margin-top:8px"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
-  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button></div></div>`)}}
+  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div></div>`)}}
 
 /* payment options panel: add "Pre-authorize Payment" on top */
 const origPay=ACT.sxpay;
@@ -81,4 +82,19 @@ const origSave=ACT.sxpaysave;
 ACT.sxpaysave=async el=>{const rc=$("#pp_rcpt"),want=rc&&rc.checked,amt=Number($("#pp_amt").value)||0,kind=$("#pp_kind").value,m=el.dataset.m,id=P.opp.id;
   await origSave(el);
   if(want&&amt>0&&kind!=="refund"&&!$("#sxpanel")){try{await pay("receipt",{opp_id:id,amount:amt,kind,card:m,ref:"Recorded in CRM"});toast("Receipt emailed")}catch(e){fail(e)}}};
+
+/* ---------- Pay link: the customer pays the remaining balance online (pay.html) ---------- */
+const payUrl=()=>{const b=((SET.company&&SET.company.portal_base)||(location.origin+location.pathname)).replace(/[^/]*$/,"");return b+"pay.html?t="+P.opp.portal_token};
+ACT.pclink=()=>{const o=P.opp;if(!o.portal_token)return toast("This job has no customer link yet",true);
+  const url=payUrl(),fn=(String(o.customer_name||"").trim().split(/\s+/)[0])||"there";
+  const msg=`Hi ${fn}, this is Elite Furniture Moving. Thank you for moving with us! You can pay your balance for move #${o.quote_number} by card here: ${url}`;
+  modal(`<h2>Pay link</h2><p class="sml">The customer sees the balance, the 5% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. Before the move day it only shows the estimate balance and can't be paid yet.</p>
+   <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
+   <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(msg)}</textarea></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
+   ${o.phone?`<button class="btn pri" data-act="pclinksms">Send text</button>`:""}<button class="btn" data-act="closemodal">Close</button></div>`)};
+ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_id:P.opp.id,body:$("#pc_pm").value});if(typeof setBundle==="function")setBundle(b);closeModal();toast("Pay link texted")}catch(e){el.disabled=false;fail(e)}};
+
+/* the Payments card is drawn by smx.js now: fill #pc_box whenever it appears empty */
+new MutationObserver(()=>{const hd=document.querySelector(".pc2 .ch");if(hd&&!hd.querySelector('[data-act="pclink"]'))hd.insertAdjacentHTML("beforeend",'<button class="btn sm" data-act="pclink" style="margin-left:6px" title="Link where the customer pays the balance by card">Pay link</button>');const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
 })();
