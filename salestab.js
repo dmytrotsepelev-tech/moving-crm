@@ -380,9 +380,7 @@ Object.assign(ACT,{
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
    try{setBundle(await api("mail_send",{opp_id:P.opp.id,to,cc,subject:subj,body}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
- stmail:()=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
-   const cc=($("#st_cc")||{}).value||"",u="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent($("#st_subj").value)+(cc?"&cc="+encodeURIComponent(cc):"")+"&body="+encodeURIComponent($("#st_ed").innerText);
-   const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();toast("After you send it, press Log as Sent")},
+ stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
    el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},

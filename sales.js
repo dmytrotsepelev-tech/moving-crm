@@ -395,8 +395,8 @@ async function logReview(channel){try{setBundle(await sapi("extra_save",{id:P.op
 ACT.sxrevtext=async el=>{const body=$("#rv_msg").value.trim();el.disabled=true;el.textContent="Sending…";
   try{setBundle(await api("sms_send",{opp_id:P.opp.id,body}));await logReview("text");closeModal();toast("Review request texted");renderOpp()}catch(e){el.disabled=false;el.textContent="Send text from (619) 731-0745";fail(e)}};
 ACT.sxrevmail=async()=>{const body=$("#rv_msg").value.trim(),o=P.opp;
-  window.open("mailto:"+encodeURIComponent(o.email)+"?subject="+encodeURIComponent("How did your move go?")+"&body="+encodeURIComponent(body),"_blank");
-  await logReview("email");closeModal();toast("Email opened and logged");renderOpp()};
+  if(!o.email)return toast("This customer has no email address",true);
+  try{setBundle(await api("mail_send",{opp_id:o.id,to:o.email,subject:"How did your move go?",body}));await logReview("email");closeModal();toast("Review request emailed from info@elitefurnituremoving.com");renderOpp()}catch(e){fail(e)}};
 
 /* =====================================================================
    ESTIMATE TAB additions: route legs, Zillow, survey, box delivery, tasks, payment options
@@ -570,7 +570,7 @@ ACT.sxinvoice=async()=>{
   modal(`<h2>Send invoice</h2><p class="mut sml">Smart Moving's "Send Invoice" wording. The invoice PDF opens in a new tab so you can save or attach it.</p><label>Message<textarea id="iv_msg">${esc(body)}</textarea></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="sxdoc" data-k="invoice">Open invoice PDF</button>${o.email?`<button class="btn" data-act="sxinvmail">Send by email</button>`:""}${o.phone?`<button class="btn pri" data-act="sxinvtext">Send text</button>`:""}</div>`);
 };
-ACT.sxinvmail=async()=>{const o=P.opp;window.open("mailto:"+encodeURIComponent(o.email)+"?subject="+encodeURIComponent("Invoice For Your Move")+"&body="+encodeURIComponent($("#iv_msg").value),"_blank");
+ACT.sxinvmail=async()=>{const o=P.opp;if(!o.email)return toast("This customer has no email address",true);try{setBundle(await api("mail_send",{opp_id:o.id,to:o.email,subject:"Invoice For Your Move",body:$("#iv_msg").value}));toast("Invoice email sent from info@elitefurnituremoving.com")}catch(e){return fail(e)}
   try{await api("activity_add",{opp_id:o.id,kind:"email",body:"Invoice sent by email"})}catch(_){};closeModal()};
 ACT.sxinvtext=async el=>{el.disabled=true;try{setBundle(await api("sms_send",{opp_id:P.opp.id,body:$("#iv_msg").value}));closeModal();toast("Invoice texted");renderOpp()}catch(e){el.disabled=false;fail(e)}};
 
