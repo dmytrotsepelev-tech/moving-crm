@@ -314,7 +314,7 @@ Destination: @DestinationFormatted
 The crew foreman walks through the home with you and checks the items against the inventory on your Binding Estimate.
 If items or services are added, removed or changed, a Change Order Form must be signed before that work starts. The new total on the Change Order Form replaces the price above.
 Disassembly and reassembly: armoire, china cabinet or bed with drawers, $150 per item. Regular bed disassembly and reassembly is included, unless someone else took the bed apart.
-Heavy items over 200 lbs and pianos are charged only when they are listed on your estimate or added on a signed Change Order Form.
+Heavy items over 250 lbs and pianos are charged only when they are listed on your estimate or added on a signed Change Order Form.
 Packing is not included and is billed separately at $16 per box.
 If the job takes more than 8 hours, Elite Furniture Moving reserves the right to finish it the next day, in line with California overtime law.
 
@@ -375,7 +375,7 @@ Pickup: @OriginFormatted
 Delivery: @DestinationFormatted
 Your guaranteed price is based on the cubic feet on your estimate. Anything extra the crew finds is added at the same Guaranteed Local rates.
 Included at no charge: one TV box for one TV, and wardrobe boxes.
-Assembly or disassembly (bunk beds, beds, armoires and other items) $150 per item. Heavy items over 200 lb $150 per item.
+Assembly or disassembly (bunk beds, beds, armoires and other items) $150 per item. Heavy items over 250 lb $150 per item.
 
 # New Price
 Original guaranteed price: @SignedEstimateTotal
@@ -568,7 +568,7 @@ Waiting time caused by access problems, elevator reservations, or items not read
 This is a binding estimate. Your price is guaranteed and is not based on the number of hours the job takes. The guaranteed price covers only the items listed on the inventory, the addresses listed above, and the access (handicaps) described: walking distance, stairs, elevators and parking. If items, packing, stops or services are added, or the access is different from what was described, the price will be updated in writing (change order) before the work is done. Items not on the inventory will be moved only after a change order is signed.
 
 # Heavy Items and Pianos
-Any single item over 200 lb has a heavy item fee of $150 per item. Pianos and other heavy items can be carried no more than 2 to 3 steps. We cannot move a piano or any other heavy item up or down a flight of stairs.
+Any single item over 250 lb has a heavy item fee of $150 per item. Pianos and other heavy items can be carried no more than 2 to 3 steps. We cannot move a piano or any other heavy item up or down a flight of stairs.
 
 # Your Rights and Responsibilities
 The shipper acknowledges receipt of the "Your Rights and Responsibilities" flyer and acknowledges having received a copy of this estimate.
@@ -770,7 +770,7 @@ function normEstimate(e,o){
   e=JSON.parse(JSON.stringify(e)); e.rooms=e.rooms||[]; e.services=e.services||{}; e.extras=e.extras||[]; e.notes=e.notes||{};
   if(Array.isArray(e.items)&&e.items.length&&!e.rooms.length){e.rooms=[{name:"Other",items:e.items}]} delete e.items;
   if(num(e.boxes)>0){e.services["Packing - Medium Box (box + packing, each)"]=num(e.boxes)} delete e.boxes;
-  if(num(e.heavy)>0){e.services["Heavy Item over 200 lbs (each)"]=num(e.heavy)} delete e.heavy;
+  if(num(e.heavy)>0){e.services["Heavy Item over 250 lbs (each)"]=num(e.heavy)} delete e.heavy;
   if(num(e.disassembly)>0){e.services["Bed with Drawers (Storage Bed) Disassembly/Reassembly"]=num(e.disassembly)} delete e.disassembly;
   if(e.trash){e.services["Trash Removal"]=1} delete e.trash;
   e.method=e.method||"guaranteed"; e.v=2; return e;
@@ -1752,7 +1752,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=19" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=20" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=31"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->

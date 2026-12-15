@@ -146,7 +146,8 @@ const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 const telOf=p=>String(p||"").replace(/[^0-9+]/g,"");
 const shortAddr=(d,p)=>{const a=d[p+"_address"]||"",c=d[p+"_city"]||"",z=d[p+"_zip"]||"";return [a,c&&a.indexOf(c)<0?c:"",z&&a.indexOf(z)<0?z:""].filter(Boolean).join(", ")||"To be confirmed"};
 
-function clampify(box){$$(".cp-clampme",box).forEach(el=>{if(el.scrollHeight<=380)return;el.classList.add("cp-clamp");const b=document.createElement("button");b.type="button";b.className="cp-more noprint";b.textContent="Read more";
+/* Daniel, Dec 14: the price intro, what is included / not included and the extra services always show in full, nothing behind "Read more" */
+function clampify(box){return;$$(".cp-clampme",box).forEach(el=>{if(el.scrollHeight<=380)return;el.classList.add("cp-clamp");const b=document.createElement("button");b.type="button";b.className="cp-more noprint";b.textContent="Read more";
  b.onclick=()=>{const on=el.classList.toggle("cp-clamp");b.textContent=on?"Read more":"Show less";if(on)el.scrollIntoView({block:"nearest"})};el.after(b)})}
 
 function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.name,items:(r.items||[]).filter(i=>num(i.q)>0)})).filter(r=>r.items.length);
