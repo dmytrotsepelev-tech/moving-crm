@@ -1,0 +1,855 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affiliates Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+.maplibregl-map{font:12px/20px Helvetica Neue,Arial,Helvetica,sans-serif;overflow:hidden;position:relative;-webkit-tap-highlight-color:rgb(0 0 0/0)}.maplibregl-canvas{left:0;position:absolute;top:0}.maplibregl-map:fullscreen{height:100%;width:100%}.maplibregl-ctrl-group button.maplibregl-ctrl-compass{touch-action:none}.maplibregl-canvas-container.maplibregl-interactive,.maplibregl-ctrl-group button.maplibregl-ctrl-compass{cursor:grab;-webkit-user-select:none;-moz-user-select:none;user-select:none}.maplibregl-canvas-container.maplibregl-interactive.maplibregl-track-pointer{cursor:pointer}.maplibregl-canvas-container.maplibregl-interactive:active,.maplibregl-ctrl-group button.maplibregl-ctrl-compass:active{cursor:grabbing}.maplibregl-canvas-container.maplibregl-touch-zoom-rotate,.maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas{touch-action:pan-x pan-y}.maplibregl-canvas-container.maplibregl-touch-drag-pan,.maplibregl-canvas-container.maplibregl-touch-drag-pan .maplibregl-canvas{touch-action:pinch-zoom}.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan,.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas{touch-action:none}.maplibregl-canvas-container.maplibregl-touch-drag-pan.maplibregl-cooperative-gestures,.maplibregl-canvas-container.maplibregl-touch-drag-pan.maplibregl-cooperative-gestures .maplibregl-canvas{touch-action:pan-x pan-y}.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{pointer-events:none;position:absolute;z-index:2}.maplibregl-ctrl-top-left{left:0;top:0}.maplibregl-ctrl-top-right{right:0;top:0}.maplibregl-ctrl-bottom-left{bottom:0;left:0}.maplibregl-ctrl-bottom-right{bottom:0;right:0}.maplibregl-ctrl{clear:both;pointer-events:auto;transform:translate(0)}.maplibregl-ctrl-top-left .maplibregl-ctrl{float:left;margin:10px 0 0 10px}.maplibregl-ctrl-top-right .maplibregl-ctrl{float:right;margin:10px 10px 0 0}.maplibregl-ctrl-bottom-left .maplibregl-ctrl{float:left;margin:0 0 10px 10px}.maplibregl-ctrl-bottom-right .maplibregl-ctrl{float:right;margin:0 10px 10px 0}.maplibregl-ctrl-group{background:#fff;border-radius:4px}.maplibregl-ctrl-group:not(:empty){box-shadow:0 0 0 2px rgba(0,0,0,.1)}@media (forced-colors:active){.maplibregl-ctrl-group:not(:empty){box-shadow:0 0 0 2px ButtonText}}.maplibregl-ctrl-group button{background-color:transparent;border:0;box-sizing:border-box;cursor:pointer;display:block;height:29px;outline:none;padding:0;width:29px}.maplibregl-ctrl-group button+button{border-top:1px solid #ddd}.maplibregl-ctrl button .maplibregl-ctrl-icon{background-position:50%;background-repeat:no-repeat;display:block;height:100%;width:100%}@media (forced-colors:active){.maplibregl-ctrl-icon{background-color:transparent}.maplibregl-ctrl-group button+button{border-top:1px solid ButtonText}}.maplibregl-ctrl button::-moz-focus-inner{border:0;padding:0}.maplibregl-ctrl-attrib-button:focus,.maplibregl-ctrl-group button:focus{box-shadow:0 0 2px 2px #0096ff}.maplibregl-ctrl button:disabled{cursor:not-allowed}.maplibregl-ctrl button:disabled .maplibregl-ctrl-icon{opacity:.25}.maplibregl-ctrl button:not(:disabled):hover{background-color:rgb(0 0 0/5%)}.maplibregl-ctrl-group button:focus:focus-visible{box-shadow:0 0 2px 2px #0096ff}.maplibregl-ctrl-group button:focus:not(:focus-visible){box-shadow:none}.maplibregl-ctrl-group button:focus:first-child{border-radius:4px 4px 0 0}.maplibregl-ctrl-group button:focus:last-child{border-radius:0 0 4px 4px}.maplibregl-ctrl-group button:focus:only-child{border-radius:inherit}.maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23333' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23333' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E")}@media (forced-colors:active){.maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E")}}@media (forced-colors:active) and (prefers-color-scheme:light){.maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E")}}.maplibregl-ctrl button.maplibregl-ctrl-fullscreen .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23333' viewBox='0 0 29 29'%3E%3Cpath d='M24 16v5.5c0 1.75-.75 2.5-2.5 2.5H16v-1l3-1.5-4-5.5 1-1 5.5 4 1.5-3zM6 16l1.5 3 5.5-4 1 1-4 5.5 3 1.5v1H7.5C5.75 24 5 23.25 5 21.5V16zm7-11v1l-3 1.5 4 5.5-1 1-5.5-4L6 13H5V7.5C5 5.75 5.75 5 7.5 5zm11 2.5c0-1.75-.75-2.5-2.5-2.5H16v1l3 1.5-4 5.5 1 1 5.5-4 1.5 3h1z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M18.5 16c-1.75 0-2.5.75-2.5 2.5V24h1l1.5-3 5.5 4 1-1-4-5.5 3-1.5v-1zM13 18.5c0-1.75-.75-2.5-2.5-2.5H5v1l3 1.5L4 24l1 1 5.5-4 1.5 3h1zm3-8c0 1.75.75 2.5 2.5 2.5H24v-1l-3-1.5L25 5l-1-1-5.5 4L17 5h-1zM10.5 13c1.75 0 2.5-.75 2.5-2.5V5h-1l-1.5 3L5 4 4 5l4 5.5L5 12v1z'/%3E%3C/svg%3E")}@media (forced-colors:active){.maplibregl-ctrl button.maplibregl-ctrl-fullscreen .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 29 29'%3E%3Cpath d='M24 16v5.5c0 1.75-.75 2.5-2.5 2.5H16v-1l3-1.5-4-5.5 1-1 5.5 4 1.5-3zM6 16l1.5 3 5.5-4 1 1-4 5.5 3 1.5v1H7.5C5.75 24 5 23.25 5 21.5V16zm7-11v1l-3 1.5 4 5.5-1 1-5.5-4L6 13H5V7.5C5 5.75 5.75 5 7.5 5zm11 2.5c0-1.75-.75-2.5-2.5-2.5H16v1l3 1.5-4 5.5 1 1 5.5-4 1.5 3h1z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 29 29'%3E%3Cpath d='M18.5 16c-1.75 0-2.5.75-2.5 2.5V24h1l1.5-3 5.5 4 1-1-4-5.5 3-1.5v-1zM13 18.5c0-1.75-.75-2.5-2.5-2.5H5v1l3 1.5L4 24l1 1 5.5-4 1.5 3h1zm3-8c0 1.75.75 2.5 2.5 2.5H24v-1l-3-1.5L25 5l-1-1-5.5 4L17 5h-1zM10.5 13c1.75 0 2.5-.75 2.5-2.5V5h-1l-1.5 3L5 4 4 5l4 5.5L5 12v1z'/%3E%3C/svg%3E")}}@media (forced-colors:active) and (prefers-color-scheme:light){.maplibregl-ctrl button.maplibregl-ctrl-fullscreen .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M24 16v5.5c0 1.75-.75 2.5-2.5 2.5H16v-1l3-1.5-4-5.5 1-1 5.5 4 1.5-3zM6 16l1.5 3 5.5-4 1 1-4 5.5 3 1.5v1H7.5C5.75 24 5 23.25 5 21.5V16zm7-11v1l-3 1.5 4 5.5-1 1-5.5-4L6 13H5V7.5C5 5.75 5.75 5 7.5 5zm11 2.5c0-1.75-.75-2.5-2.5-2.5H16v1l3 1.5-4 5.5 1 1 5.5-4 1.5 3h1z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='M18.5 16c-1.75 0-2.5.75-2.5 2.5V24h1l1.5-3 5.5 4 1-1-4-5.5 3-1.5v-1zM13 18.5c0-1.75-.75-2.5-2.5-2.5H5v1l3 1.5L4 24l1 1 5.5-4 1.5 3h1zm3-8c0 1.75.75 2.5 2.5 2.5H24v-1l-3-1.5L25 5l-1-1-5.5 4L17 5h-1zM10.5 13c1.75 0 2.5-.75 2.5-2.5V5h-1l-1.5 3L5 4 4 5l4 5.5L5 12v1z'/%3E%3C/svg%3E")}}.maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23333' viewBox='0 0 29 29'%3E%3Cpath d='m10.5 14 4-8 4 8z'/%3E%3Cpath fill='%23ccc' d='m10.5 16 4 8 4-8z'/%3E%3C/svg%3E")}@media (forced-colors:active){.maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 29 29'%3E%3Cpath d='m10.5 14 4-8 4 8z'/%3E%3Cpath fill='%23ccc' d='m10.5 16 4 8 4-8z'/%3E%3C/svg%3E")}}@media (forced-colors:active) and (prefers-color-scheme:light){.maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath d='m10.5 14 4-8 4 8z'/%3E%3Cpath fill='%23ccc' d='m10.5 16 4 8 4-8z'/%3E%3C/svg%3E")}}.maplibregl-ctrl button.maplibregl-ctrl-terrain .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='%23333' viewBox='0 0 22 22'%3E%3Cpath d='m1.754 13.406 4.453-4.851 3.09 3.09 3.281 3.277.969-.969-3.309-3.312 3.844-4.121 6.148 6.886h1.082v-.855l-7.207-8.07-4.84 5.187L6.169 6.57l-5.48 5.965v.871ZM.688 16.844h20.625v1.375H.688Zm0 0'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-terrain-enabled .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='%2333b5e5' viewBox='0 0 22 22'%3E%3Cpath d='m1.754 13.406 4.453-4.851 3.09 3.09 3.281 3.277.969-.969-3.309-3.312 3.844-4.121 6.148 6.886h1.082v-.855l-7.207-8.07-4.84 5.187L6.169 6.57l-5.48 5.965v.871ZM.688 16.844h20.625v1.375H.688Zm0 0'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23333' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate:disabled .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23aaa' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Cpath fill='red' d='m14 5 1 1-9 9-1-1z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%2333b5e5' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active-error .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23e58978' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%2333b5e5' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background-error .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23e54e33' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-waiting .maplibregl-ctrl-icon{animation:maplibregl-spin 2s linear infinite}@media (forced-colors:active){.maplibregl-ctrl button.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23fff' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate:disabled .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23999' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Cpath fill='red' d='m14 5 1 1-9 9-1-1z'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%2333b5e5' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active-error .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23e58978' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%2333b5e5' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background-error .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23e54e33' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3C/svg%3E")}}@media (forced-colors:active) and (prefers-color-scheme:light){.maplibregl-ctrl button.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3C/svg%3E")}.maplibregl-ctrl button.maplibregl-ctrl-geolocate:disabled .maplibregl-ctrl-icon{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23666' viewBox='0 0 20 20'%3E%3Cpath d='M10 4C9 4 9 5 9 5v.1A5 5 0 0 0 5.1 9H5s-1 0-1 1 1 1 1 1h.1A5 5 0 0 0 9 14.9v.1s0 1 1 1 1-1 1-1v-.1a5 5 0 0 0 3.9-3.9h.1s1 0 1-1-1-1-1-1h-.1A5 5 0 0 0 11 5.1V5s0-1-1-1m0 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7'/%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Cpath fill='red' d='m14 5 1 1-9 9-1-1z'/%3E%3C/svg%3E")}}@keyframes maplibregl-spin{0%{transform:rotate(0deg)}to{transform:rotate(1turn)}}a.maplibregl-ctrl-logo{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='23' fill='none'%3E%3Cpath fill='%23000' fill-opacity='.4' fill-rule='evenodd' d='M17.408 16.796h-1.827l2.501-12.095h.198l3.324 6.533.988 2.19.988-2.19 3.258-6.533h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.929 5.644h-.098l-2.914-5.644-.757-1.71-.345 1.71zm1.958-3.42-.726 3.663a1.255 1.255 0 0 1-1.232 1.011h-1.827a1.255 1.255 0 0 1-1.229-1.509l2.501-12.095a1.255 1.255 0 0 1 1.23-1.001h.197a1.25 1.25 0 0 1 1.12.685l3.19 6.273 3.125-6.263a1.25 1.25 0 0 1 1.123-.695h.181a1.255 1.255 0 0 1 1.227.991l1.443 6.71a5 5 0 0 1 .314-.787l.009-.016a4.6 4.6 0 0 1 1.777-1.887c.782-.46 1.668-.667 2.611-.667a4.6 4.6 0 0 1 1.7.32l.306.134c.21-.16.474-.256.759-.256h1.694a1.255 1.255 0 0 1 1.212.925 1.255 1.255 0 0 1 1.212-.925h1.711c.284 0 .545.094.755.252.613-.3 1.312-.45 2.075-.45 1.356 0 2.557.445 3.482 1.4q.47.48.763 1.064V4.701a1.255 1.255 0 0 1 1.255-1.255h1.86A1.255 1.255 0 0 1 54.44 4.7v9.194h2.217c.19 0 .37.043.532.118v-4.77c0-.356.147-.678.385-.906a2.42 2.42 0 0 1-.682-1.71c0-.665.267-1.253.735-1.7a2.45 2.45 0 0 1 1.722-.674 2.43 2.43 0 0 1 1.705.675q.318.302.504.683V4.7a1.255 1.255 0 0 1 1.255-1.255h1.744A1.255 1.255 0 0 1 65.812 4.7v3.335a4.8 4.8 0 0 1 1.526-.246c.938 0 1.817.214 2.59.69a4.47 4.47 0 0 1 1.67 1.743v-.98a1.255 1.255 0 0 1 1.256-1.256h1.777c.233 0 .451.064.639.174a3.4 3.4 0 0 1 1.567-.372c.346 0 .861.02 1.285.232a1.25 1.25 0 0 1 .689 1.004 4.7 4.7 0 0 1 .853-.588c.795-.44 1.675-.647 2.61-.647 1.385 0 2.65.39 3.525 1.396.836.938 1.168 2.173 1.168 3.528q-.001.515-.056 1.051a1.255 1.255 0 0 1-.947 1.09l.408.952a1.255 1.255 0 0 1-.477 1.552c-.418.268-.92.463-1.458.612-.613.171-1.304.244-2.049.244-1.06 0-2.043-.207-2.886-.698l-.015-.008c-.798-.48-1.419-1.135-1.818-1.963l-.004-.008a5.8 5.8 0 0 1-.548-2.512q0-.429.053-.843a1.3 1.3 0 0 1-.333-.086l-.166-.004c-.223 0-.426.062-.643.228-.03.024-.142.139-.142.59v3.883a1.255 1.255 0 0 1-1.256 1.256h-1.777a1.255 1.255 0 0 1-1.256-1.256V15.69l-.032.057a4.8 4.8 0 0 1-1.86 1.833 5.04 5.04 0 0 1-2.484.634 4.5 4.5 0 0 1-1.935-.424 1.25 1.25 0 0 1-.764.258h-1.71a1.255 1.255 0 0 1-1.256-1.255V7.687a2.4 2.4 0 0 1-.428.625c.253.23.412.561.412.93v7.553a1.255 1.255 0 0 1-1.256 1.255h-1.843a1.25 1.25 0 0 1-.894-.373c-.228.23-.544.373-.894.373H51.32a1.255 1.255 0 0 1-1.256-1.255v-1.251l-.061.117a4.7 4.7 0 0 1-1.782 1.884 4.77 4.77 0 0 1-2.485.67 5.6 5.6 0 0 1-1.485-.188l.009 2.764a1.255 1.255 0 0 1-1.255 1.259h-1.729a1.255 1.255 0 0 1-1.255-1.255v-3.537a1.255 1.255 0 0 1-1.167.793h-1.679a1.25 1.25 0 0 1-.77-.263 4.5 4.5 0 0 1-1.945.429c-.885 0-1.724-.21-2.495-.632l-.017-.01a5 5 0 0 1-1.081-.836 1.255 1.255 0 0 1-1.254 1.312h-1.81a1.255 1.255 0 0 1-1.228-.99l-.782-3.625-2.044 3.939a1.25 1.25 0 0 1-1.115.676h-.098a1.25 1.25 0 0 1-1.116-.68l-2.061-3.994zM35.92 16.63l.207-.114.223-.15q.493-.356.735-.785l.061-.118.033 1.332h1.678V9.242h-1.694l-.033 1.267q-.133-.329-.526-.658l-.032-.028a3.2 3.2 0 0 0-.668-.428l-.27-.12a3.3 3.3 0 0 0-1.235-.23q-1.136-.001-1.974.493a3.36 3.36 0 0 0-1.3 1.382q-.445.89-.444 2.074 0 1.2.51 2.107a3.8 3.8 0 0 0 1.382 1.381 3.9 3.9 0 0 0 1.893.477q.795 0 1.455-.33zm-2.789-5.38q-.576.675-.575 1.762 0 1.102.559 1.794.576.675 1.645.675a2.25 2.25 0 0 0 .934-.19 2.2 2.2 0 0 0 .468-.29l.178-.161a2.2 2.2 0 0 0 .397-.561q.244-.5.244-1.15v-.115q0-.708-.296-1.267l-.043-.077a2.2 2.2 0 0 0-.633-.709l-.13-.086-.047-.028a2.1 2.1 0 0 0-1.073-.285q-1.052 0-1.629.692zm2.316 2.706c.163-.17.28-.407.28-.83v-.114c0-.292-.06-.508-.15-.68a.96.96 0 0 0-.353-.389.85.85 0 0 0-.464-.127c-.4 0-.56.114-.664.239l-.01.012c-.148.174-.275.45-.275.945 0 .506.122.801.27.99.097.11.266.224.68.224.303 0 .504-.09.687-.269zm7.545 1.705a2.6 2.6 0 0 0 .331.423q.319.33.755.548l.173.074q.65.255 1.49.255 1.02 0 1.844-.493a3.45 3.45 0 0 0 1.316-1.4q.493-.904.493-2.089 0-1.909-.988-2.913-.988-1.02-2.584-1.02-.898 0-1.575.347a3 3 0 0 0-.415.262l-.199.166a3.4 3.4 0 0 0-.64.82V9.242h-1.712v11.553h1.729l-.017-5.134zm.53-1.138q.206.29.48.5l.155.11.053.034q.51.296 1.119.297 1.07 0 1.645-.675.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.435 0-.835.16a2 2 0 0 0-.284.136 2 2 0 0 0-.363.254 2.2 2.2 0 0 0-.46.569l-.082.162a2.6 2.6 0 0 0-.213 1.072v.115q0 .707.296 1.267l.135.211zm.964-.818a1.1 1.1 0 0 0 .367.385.94.94 0 0 0 .476.118c.423 0 .59-.117.687-.23.159-.194.28-.478.28-.95 0-.53-.133-.8-.266-.952l-.021-.025c-.078-.094-.231-.221-.68-.221a1 1 0 0 0-.503.135l-.012.007a.86.86 0 0 0-.335.343c-.073.133-.132.324-.132.614v.115a1.4 1.4 0 0 0 .14.66zm15.7-6.222q.347-.346.346-.856a1.05 1.05 0 0 0-.345-.79 1.18 1.18 0 0 0-.84-.329q-.51 0-.855.33a1.05 1.05 0 0 0-.346.79q0 .51.346.855.345.346.856.346.51 0 .839-.346zm4.337 9.314.033-1.332q.191.403.59.747l.098.081a4 4 0 0 0 .316.224l.223.122a3.2 3.2 0 0 0 1.44.322 3.8 3.8 0 0 0 1.875-.477 3.5 3.5 0 0 0 1.382-1.366q.527-.89.526-2.09 0-1.184-.444-2.073a3.24 3.24 0 0 0-1.283-1.399q-.823-.51-1.942-.51a3.5 3.5 0 0 0-1.527.344l-.086.043-.165.09a3 3 0 0 0-.33.214q-.432.315-.656.707a2 2 0 0 0-.099.198l.082-1.283V4.701h-1.744v12.095zm.473-2.509a2.5 2.5 0 0 0 .566.7q.117.098.245.18l.144.08a2.1 2.1 0 0 0 .975.232q1.07 0 1.645-.675.576-.69.576-1.778 0-1.102-.576-1.777-.56-.691-1.645-.692a2.2 2.2 0 0 0-1.015.235q-.22.113-.415.282l-.15.142a2.1 2.1 0 0 0-.42.594q-.223.479-.223 1.1v.115q0 .705.293 1.26zm2.616-.293c.157-.191.28-.479.28-.967 0-.51-.13-.79-.276-.961l-.021-.026c-.082-.1-.232-.225-.67-.225a.87.87 0 0 0-.681.279l-.012.011c-.154.155-.274.38-.274.807v.115c0 .285.057.499.144.669a1.1 1.1 0 0 0 .367.405c.137.082.28.123.455.123.423 0 .59-.118.686-.23zm8.266-3.013q.345-.13.724-.14l.069-.002q.493 0 .642.099l.247-1.794q-.196-.099-.717-.099a2.3 2.3 0 0 0-.545.063 2 2 0 0 0-.411.148 2.2 2.2 0 0 0-.4.249 2.5 2.5 0 0 0-.485.499 2.7 2.7 0 0 0-.32.581l-.05.137v-1.48h-1.778v7.553h1.777v-3.884q0-.546.159-.943a1.5 1.5 0 0 1 .466-.636 2.5 2.5 0 0 1 .399-.253 2 2 0 0 1 .224-.099zm9.784 2.656.05-.922q0-1.743-.856-2.698-.838-.97-2.584-.97-1.119-.001-2.007.493a3.46 3.46 0 0 0-1.4 1.382q-.493.906-.493 2.106 0 1.07.428 1.975.428.89 1.332 1.432.906.526 2.255.526.973 0 1.668-.185l.044-.012.135-.04q.613-.184.984-.421l-.542-1.267q-.3.162-.642.274l-.297.087q-.51.131-1.3.131-.954 0-1.497-.444a1.6 1.6 0 0 1-.192-.193q-.366-.44-.512-1.234l-.004-.021zm-5.427-1.256-.003.022h3.752v-.138q-.011-.727-.288-1.118a1 1 0 0 0-.156-.176q-.46-.428-1.316-.428-.986 0-1.494.604-.379.45-.494 1.234zm-27.053 2.77V4.7h-1.86v12.095h5.333V15.15zm7.103-5.908v7.553h-1.843V9.242h1.843z'/%3E%3Cpath fill='%23fff' d='m19.63 11.151-.757-1.71-.345 1.71-1.12 5.644h-1.827L18.083 4.7h.197l3.325 6.533.988 2.19.988-2.19L26.839 4.7h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.93 5.644h-.098l-2.913-5.644zm14.836 5.81q-1.02 0-1.893-.478a3.8 3.8 0 0 1-1.381-1.382q-.51-.906-.51-2.106 0-1.185.444-2.074a3.36 3.36 0 0 1 1.3-1.382q.839-.494 1.974-.494a3.3 3.3 0 0 1 1.234.231 3.3 3.3 0 0 1 .97.575q.396.33.527.659l.033-1.267h1.694v7.553H37.18l-.033-1.332q-.279.593-1.02 1.053a3.17 3.17 0 0 1-1.662.444zm.296-1.482q.938 0 1.58-.642.642-.66.642-1.711v-.115q0-.708-.296-1.267a2.2 2.2 0 0 0-.807-.872 2.1 2.1 0 0 0-1.119-.313q-1.053 0-1.629.692-.575.675-.575 1.76 0 1.103.559 1.795.577.675 1.645.675zm6.521-6.237h1.711v1.4q.906-1.597 2.83-1.597 1.596 0 2.584 1.02.988 1.005.988 2.914 0 1.185-.493 2.09a3.46 3.46 0 0 1-1.316 1.399 3.5 3.5 0 0 1-1.844.493q-.954 0-1.662-.329a2.67 2.67 0 0 1-1.086-.97l.017 5.134h-1.728zm4.048 6.22q1.07 0 1.645-.674.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.592 0-1.12.296-.51.28-.822.823-.296.527-.296 1.234v.115q0 .708.296 1.267.313.543.823.855.51.296 1.119.297z'/%3E%3Cpath fill='%23e1e3e9' d='M51.325 4.7h1.86v10.45h3.473v1.646h-5.333zm7.12 4.542h1.843v7.553h-1.843zm.905-1.415a1.16 1.16 0 0 1-.856-.346 1.17 1.17 0 0 1-.346-.856 1.05 1.05 0 0 1 .346-.79q.346-.329.856-.329.494 0 .839.33a1.05 1.05 0 0 1 .345.79 1.16 1.16 0 0 1-.345.855q-.33.346-.84.346zm7.875 9.133a3.17 3.17 0 0 1-1.662-.444q-.723-.46-1.004-1.053l-.033 1.332h-1.71V4.701h1.743v4.657l-.082 1.283q.279-.658 1.086-1.119a3.5 3.5 0 0 1 1.778-.477q1.119 0 1.942.51a3.24 3.24 0 0 1 1.283 1.4q.445.888.444 2.072 0 1.201-.526 2.09a3.5 3.5 0 0 1-1.382 1.366 3.8 3.8 0 0 1-1.876.477zm-.296-1.481q1.069 0 1.645-.675.577-.69.577-1.778 0-1.102-.577-1.776-.56-.691-1.645-.692a2.12 2.12 0 0 0-1.58.659q-.642.641-.642 1.694v.115q0 .71.296 1.267a2.4 2.4 0 0 0 .807.872 2.1 2.1 0 0 0 1.119.313zm5.927-6.237h1.777v1.481q.263-.757.856-1.217a2.14 2.14 0 0 1 1.349-.46q.527 0 .724.098l-.247 1.794q-.149-.099-.642-.099-.774 0-1.416.494-.626.493-.626 1.58v3.883h-1.777V9.242zm9.534 7.718q-1.35 0-2.255-.526-.904-.543-1.332-1.432a4.6 4.6 0 0 1-.428-1.975q0-1.2.493-2.106a3.46 3.46 0 0 1 1.4-1.382q.889-.495 2.007-.494 1.744 0 2.584.97.855.956.856 2.7 0 .444-.05.92h-5.43q.18 1.005.708 1.45.542.443 1.497.443.79 0 1.3-.131a4 4 0 0 0 .938-.362l.542 1.267q-.411.263-1.119.46-.708.198-1.711.197zm1.596-4.558q.016-1.02-.444-1.432-.46-.428-1.316-.428-1.728 0-1.991 1.86z'/%3E%3Cpath d='M5.074 15.948a.484.657 0 0 0-.486.659v1.84a.484.657 0 0 0 .486.659h4.101a.484.657 0 0 0 .486-.659v-1.84a.484.657 0 0 0-.486-.659zm3.56 1.16H5.617v.838h3.017z' style='fill:%23fff;fill-rule:evenodd;stroke-width:1.03600001'/%3E%3Cg style='stroke-width:1.12603545'%3E%3Cpath d='M-9.408-1.416c-3.833-.025-7.056 2.912-7.08 6.615-.02 3.08 1.653 4.832 3.107 6.268.903.892 1.721 1.74 2.32 2.902l-.525-.004c-.543-.003-.992.304-1.24.639a1.87 1.87 0 0 0-.362 1.121l-.011 1.877c-.003.402.104.787.347 1.125.244.338.688.653 1.23.656l4.142.028c.542.003.99-.306 1.238-.641a1.87 1.87 0 0 0 .363-1.121l.012-1.875a1.87 1.87 0 0 0-.348-1.127c-.243-.338-.688-.653-1.23-.656l-.518-.004c.597-1.145 1.425-1.983 2.348-2.87 1.473-1.414 3.18-3.149 3.2-6.226-.016-3.59-2.923-6.684-6.993-6.707m-.006 1.1v.002c3.274.02 5.92 2.532 5.9 5.6-.017 2.706-1.39 4.026-2.863 5.44-1.034.994-2.118 2.033-2.814 3.633-.018.041-.052.055-.075.065q-.013.004-.02.01a.34.34 0 0 1-.226.084.34.34 0 0 1-.224-.086l-.092-.077c-.699-1.615-1.768-2.669-2.781-3.67-1.454-1.435-2.797-2.762-2.78-5.478.02-3.067 2.7-5.545 5.975-5.523m-.02 2.826c-1.62-.01-2.944 1.315-2.955 2.96-.01 1.646 1.295 2.988 2.916 2.999h.002c1.621.01 2.943-1.316 2.953-2.961.011-1.646-1.294-2.988-2.916-2.998m-.005 1.1c1.017.006 1.829.83 1.822 1.89s-.83 1.874-1.848 1.867c-1.018-.006-1.829-.83-1.822-1.89s.83-1.874 1.848-1.868m-2.155 11.857 4.14.025c.271.002.49.305.487.676l-.013 1.875c-.003.37-.224.67-.495.668l-4.14-.025c-.27-.002-.487-.306-.485-.676l.012-1.875c.003-.37.224-.67.494-.668' style='color:%23000;font-style:normal;font-variant:normal;font-weight:400;font-stretch:normal;font-size:medium;line-height:normal;font-family:sans-serif;font-variant-ligatures:normal;font-variant-position:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-alternates:normal;font-feature-settings:normal;text-indent:0;text-align:start;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:%23000;letter-spacing:normal;word-spacing:normal;text-transform:none;writing-mode:lr-tb;direction:ltr;text-orientation:mixed;dominant-baseline:auto;baseline-shift:baseline;text-anchor:start;white-space:normal;shape-padding:0;clip-rule:evenodd;display:inline;overflow:visible;visibility:visible;opacity:1;isolation:auto;mix-blend-mode:normal;color-interpolation:sRGB;color-interpolation-filters:linearRGB;solid-color:%23000;solid-opacity:1;vector-effect:none;fill:%23000;fill-opacity:.4;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;color-rendering:auto;image-rendering:auto;shape-rendering:auto;text-rendering:auto' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-9.415-.316C-12.69-.338-15.37 2.14-15.39 5.207c-.017 2.716 1.326 4.041 2.78 5.477 1.013 1 2.081 2.055 2.78 3.67l.092.076a.34.34 0 0 0 .225.086.34.34 0 0 0 .227-.083l.019-.01c.022-.009.057-.024.074-.064.697-1.6 1.78-2.64 2.814-3.634 1.473-1.414 2.847-2.733 2.864-5.44.02-3.067-2.627-5.58-5.901-5.601m-.057 8.784c1.621.011 2.944-1.315 2.955-2.96.01-1.646-1.295-2.988-2.916-2.999-1.622-.01-2.945 1.315-2.955 2.96s1.295 2.989 2.916 3' style='clip-rule:evenodd;fill:%23e1e3e9;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-11.594 15.465c-.27-.002-.492.297-.494.668l-.012 1.876c-.003.371.214.673.485.675l4.14.027c.271.002.492-.298.495-.668l.012-1.877c.003-.37-.215-.672-.485-.674z' style='clip-rule:evenodd;fill:%23fff;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;cursor:pointer;display:block;height:23px;margin:0 0 -4px -4px;overflow:hidden;width:88px}a.maplibregl-ctrl-logo.maplibregl-compact{width:14px}@media (forced-colors:active){a.maplibregl-ctrl-logo{background-color:transparent;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='23' fill='none'%3E%3Cpath fill='%23000' fill-opacity='.4' fill-rule='evenodd' d='M17.408 16.796h-1.827l2.501-12.095h.198l3.324 6.533.988 2.19.988-2.19 3.258-6.533h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.929 5.644h-.098l-2.914-5.644-.757-1.71-.345 1.71zm1.958-3.42-.726 3.663a1.255 1.255 0 0 1-1.232 1.011h-1.827a1.255 1.255 0 0 1-1.229-1.509l2.501-12.095a1.255 1.255 0 0 1 1.23-1.001h.197a1.25 1.25 0 0 1 1.12.685l3.19 6.273 3.125-6.263a1.25 1.25 0 0 1 1.123-.695h.181a1.255 1.255 0 0 1 1.227.991l1.443 6.71a5 5 0 0 1 .314-.787l.009-.016a4.6 4.6 0 0 1 1.777-1.887c.782-.46 1.668-.667 2.611-.667a4.6 4.6 0 0 1 1.7.32l.306.134c.21-.16.474-.256.759-.256h1.694a1.255 1.255 0 0 1 1.212.925 1.255 1.255 0 0 1 1.212-.925h1.711c.284 0 .545.094.755.252.613-.3 1.312-.45 2.075-.45 1.356 0 2.557.445 3.482 1.4q.47.48.763 1.064V4.701a1.255 1.255 0 0 1 1.255-1.255h1.86A1.255 1.255 0 0 1 54.44 4.7v9.194h2.217c.19 0 .37.043.532.118v-4.77c0-.356.147-.678.385-.906a2.42 2.42 0 0 1-.682-1.71c0-.665.267-1.253.735-1.7a2.45 2.45 0 0 1 1.722-.674 2.43 2.43 0 0 1 1.705.675q.318.302.504.683V4.7a1.255 1.255 0 0 1 1.255-1.255h1.744A1.255 1.255 0 0 1 65.812 4.7v3.335a4.8 4.8 0 0 1 1.526-.246c.938 0 1.817.214 2.59.69a4.47 4.47 0 0 1 1.67 1.743v-.98a1.255 1.255 0 0 1 1.256-1.256h1.777c.233 0 .451.064.639.174a3.4 3.4 0 0 1 1.567-.372c.346 0 .861.02 1.285.232a1.25 1.25 0 0 1 .689 1.004 4.7 4.7 0 0 1 .853-.588c.795-.44 1.675-.647 2.61-.647 1.385 0 2.65.39 3.525 1.396.836.938 1.168 2.173 1.168 3.528q-.001.515-.056 1.051a1.255 1.255 0 0 1-.947 1.09l.408.952a1.255 1.255 0 0 1-.477 1.552c-.418.268-.92.463-1.458.612-.613.171-1.304.244-2.049.244-1.06 0-2.043-.207-2.886-.698l-.015-.008c-.798-.48-1.419-1.135-1.818-1.963l-.004-.008a5.8 5.8 0 0 1-.548-2.512q0-.429.053-.843a1.3 1.3 0 0 1-.333-.086l-.166-.004c-.223 0-.426.062-.643.228-.03.024-.142.139-.142.59v3.883a1.255 1.255 0 0 1-1.256 1.256h-1.777a1.255 1.255 0 0 1-1.256-1.256V15.69l-.032.057a4.8 4.8 0 0 1-1.86 1.833 5.04 5.04 0 0 1-2.484.634 4.5 4.5 0 0 1-1.935-.424 1.25 1.25 0 0 1-.764.258h-1.71a1.255 1.255 0 0 1-1.256-1.255V7.687a2.4 2.4 0 0 1-.428.625c.253.23.412.561.412.93v7.553a1.255 1.255 0 0 1-1.256 1.255h-1.843a1.25 1.25 0 0 1-.894-.373c-.228.23-.544.373-.894.373H51.32a1.255 1.255 0 0 1-1.256-1.255v-1.251l-.061.117a4.7 4.7 0 0 1-1.782 1.884 4.77 4.77 0 0 1-2.485.67 5.6 5.6 0 0 1-1.485-.188l.009 2.764a1.255 1.255 0 0 1-1.255 1.259h-1.729a1.255 1.255 0 0 1-1.255-1.255v-3.537a1.255 1.255 0 0 1-1.167.793h-1.679a1.25 1.25 0 0 1-.77-.263 4.5 4.5 0 0 1-1.945.429c-.885 0-1.724-.21-2.495-.632l-.017-.01a5 5 0 0 1-1.081-.836 1.255 1.255 0 0 1-1.254 1.312h-1.81a1.255 1.255 0 0 1-1.228-.99l-.782-3.625-2.044 3.939a1.25 1.25 0 0 1-1.115.676h-.098a1.25 1.25 0 0 1-1.116-.68l-2.061-3.994zM35.92 16.63l.207-.114.223-.15q.493-.356.735-.785l.061-.118.033 1.332h1.678V9.242h-1.694l-.033 1.267q-.133-.329-.526-.658l-.032-.028a3.2 3.2 0 0 0-.668-.428l-.27-.12a3.3 3.3 0 0 0-1.235-.23q-1.136-.001-1.974.493a3.36 3.36 0 0 0-1.3 1.382q-.445.89-.444 2.074 0 1.2.51 2.107a3.8 3.8 0 0 0 1.382 1.381 3.9 3.9 0 0 0 1.893.477q.795 0 1.455-.33zm-2.789-5.38q-.576.675-.575 1.762 0 1.102.559 1.794.576.675 1.645.675a2.25 2.25 0 0 0 .934-.19 2.2 2.2 0 0 0 .468-.29l.178-.161a2.2 2.2 0 0 0 .397-.561q.244-.5.244-1.15v-.115q0-.708-.296-1.267l-.043-.077a2.2 2.2 0 0 0-.633-.709l-.13-.086-.047-.028a2.1 2.1 0 0 0-1.073-.285q-1.052 0-1.629.692zm2.316 2.706c.163-.17.28-.407.28-.83v-.114c0-.292-.06-.508-.15-.68a.96.96 0 0 0-.353-.389.85.85 0 0 0-.464-.127c-.4 0-.56.114-.664.239l-.01.012c-.148.174-.275.45-.275.945 0 .506.122.801.27.99.097.11.266.224.68.224.303 0 .504-.09.687-.269zm7.545 1.705a2.6 2.6 0 0 0 .331.423q.319.33.755.548l.173.074q.65.255 1.49.255 1.02 0 1.844-.493a3.45 3.45 0 0 0 1.316-1.4q.493-.904.493-2.089 0-1.909-.988-2.913-.988-1.02-2.584-1.02-.898 0-1.575.347a3 3 0 0 0-.415.262l-.199.166a3.4 3.4 0 0 0-.64.82V9.242h-1.712v11.553h1.729l-.017-5.134zm.53-1.138q.206.29.48.5l.155.11.053.034q.51.296 1.119.297 1.07 0 1.645-.675.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.435 0-.835.16a2 2 0 0 0-.284.136 2 2 0 0 0-.363.254 2.2 2.2 0 0 0-.46.569l-.082.162a2.6 2.6 0 0 0-.213 1.072v.115q0 .707.296 1.267l.135.211zm.964-.818a1.1 1.1 0 0 0 .367.385.94.94 0 0 0 .476.118c.423 0 .59-.117.687-.23.159-.194.28-.478.28-.95 0-.53-.133-.8-.266-.952l-.021-.025c-.078-.094-.231-.221-.68-.221a1 1 0 0 0-.503.135l-.012.007a.86.86 0 0 0-.335.343c-.073.133-.132.324-.132.614v.115a1.4 1.4 0 0 0 .14.66zm15.7-6.222q.347-.346.346-.856a1.05 1.05 0 0 0-.345-.79 1.18 1.18 0 0 0-.84-.329q-.51 0-.855.33a1.05 1.05 0 0 0-.346.79q0 .51.346.855.345.346.856.346.51 0 .839-.346zm4.337 9.314.033-1.332q.191.403.59.747l.098.081a4 4 0 0 0 .316.224l.223.122a3.2 3.2 0 0 0 1.44.322 3.8 3.8 0 0 0 1.875-.477 3.5 3.5 0 0 0 1.382-1.366q.527-.89.526-2.09 0-1.184-.444-2.073a3.24 3.24 0 0 0-1.283-1.399q-.823-.51-1.942-.51a3.5 3.5 0 0 0-1.527.344l-.086.043-.165.09a3 3 0 0 0-.33.214q-.432.315-.656.707a2 2 0 0 0-.099.198l.082-1.283V4.701h-1.744v12.095zm.473-2.509a2.5 2.5 0 0 0 .566.7q.117.098.245.18l.144.08a2.1 2.1 0 0 0 .975.232q1.07 0 1.645-.675.576-.69.576-1.778 0-1.102-.576-1.777-.56-.691-1.645-.692a2.2 2.2 0 0 0-1.015.235q-.22.113-.415.282l-.15.142a2.1 2.1 0 0 0-.42.594q-.223.479-.223 1.1v.115q0 .705.293 1.26zm2.616-.293c.157-.191.28-.479.28-.967 0-.51-.13-.79-.276-.961l-.021-.026c-.082-.1-.232-.225-.67-.225a.87.87 0 0 0-.681.279l-.012.011c-.154.155-.274.38-.274.807v.115c0 .285.057.499.144.669a1.1 1.1 0 0 0 .367.405c.137.082.28.123.455.123.423 0 .59-.118.686-.23zm8.266-3.013q.345-.13.724-.14l.069-.002q.493 0 .642.099l.247-1.794q-.196-.099-.717-.099a2.3 2.3 0 0 0-.545.063 2 2 0 0 0-.411.148 2.2 2.2 0 0 0-.4.249 2.5 2.5 0 0 0-.485.499 2.7 2.7 0 0 0-.32.581l-.05.137v-1.48h-1.778v7.553h1.777v-3.884q0-.546.159-.943a1.5 1.5 0 0 1 .466-.636 2.5 2.5 0 0 1 .399-.253 2 2 0 0 1 .224-.099zm9.784 2.656.05-.922q0-1.743-.856-2.698-.838-.97-2.584-.97-1.119-.001-2.007.493a3.46 3.46 0 0 0-1.4 1.382q-.493.906-.493 2.106 0 1.07.428 1.975.428.89 1.332 1.432.906.526 2.255.526.973 0 1.668-.185l.044-.012.135-.04q.613-.184.984-.421l-.542-1.267q-.3.162-.642.274l-.297.087q-.51.131-1.3.131-.954 0-1.497-.444a1.6 1.6 0 0 1-.192-.193q-.366-.44-.512-1.234l-.004-.021zm-5.427-1.256-.003.022h3.752v-.138q-.011-.727-.288-1.118a1 1 0 0 0-.156-.176q-.46-.428-1.316-.428-.986 0-1.494.604-.379.45-.494 1.234zm-27.053 2.77V4.7h-1.86v12.095h5.333V15.15zm7.103-5.908v7.553h-1.843V9.242h1.843z'/%3E%3Cpath fill='%23fff' d='m19.63 11.151-.757-1.71-.345 1.71-1.12 5.644h-1.827L18.083 4.7h.197l3.325 6.533.988 2.19.988-2.19L26.839 4.7h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.93 5.644h-.098l-2.913-5.644zm14.836 5.81q-1.02 0-1.893-.478a3.8 3.8 0 0 1-1.381-1.382q-.51-.906-.51-2.106 0-1.185.444-2.074a3.36 3.36 0 0 1 1.3-1.382q.839-.494 1.974-.494a3.3 3.3 0 0 1 1.234.231 3.3 3.3 0 0 1 .97.575q.396.33.527.659l.033-1.267h1.694v7.553H37.18l-.033-1.332q-.279.593-1.02 1.053a3.17 3.17 0 0 1-1.662.444zm.296-1.482q.938 0 1.58-.642.642-.66.642-1.711v-.115q0-.708-.296-1.267a2.2 2.2 0 0 0-.807-.872 2.1 2.1 0 0 0-1.119-.313q-1.053 0-1.629.692-.575.675-.575 1.76 0 1.103.559 1.795.577.675 1.645.675zm6.521-6.237h1.711v1.4q.906-1.597 2.83-1.597 1.596 0 2.584 1.02.988 1.005.988 2.914 0 1.185-.493 2.09a3.46 3.46 0 0 1-1.316 1.399 3.5 3.5 0 0 1-1.844.493q-.954 0-1.662-.329a2.67 2.67 0 0 1-1.086-.97l.017 5.134h-1.728zm4.048 6.22q1.07 0 1.645-.674.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.592 0-1.12.296-.51.28-.822.823-.296.527-.296 1.234v.115q0 .708.296 1.267.313.543.823.855.51.296 1.119.297z'/%3E%3Cpath fill='%23e1e3e9' d='M51.325 4.7h1.86v10.45h3.473v1.646h-5.333zm7.12 4.542h1.843v7.553h-1.843zm.905-1.415a1.16 1.16 0 0 1-.856-.346 1.17 1.17 0 0 1-.346-.856 1.05 1.05 0 0 1 .346-.79q.346-.329.856-.329.494 0 .839.33a1.05 1.05 0 0 1 .345.79 1.16 1.16 0 0 1-.345.855q-.33.346-.84.346zm7.875 9.133a3.17 3.17 0 0 1-1.662-.444q-.723-.46-1.004-1.053l-.033 1.332h-1.71V4.701h1.743v4.657l-.082 1.283q.279-.658 1.086-1.119a3.5 3.5 0 0 1 1.778-.477q1.119 0 1.942.51a3.24 3.24 0 0 1 1.283 1.4q.445.888.444 2.072 0 1.201-.526 2.09a3.5 3.5 0 0 1-1.382 1.366 3.8 3.8 0 0 1-1.876.477zm-.296-1.481q1.069 0 1.645-.675.577-.69.577-1.778 0-1.102-.577-1.776-.56-.691-1.645-.692a2.12 2.12 0 0 0-1.58.659q-.642.641-.642 1.694v.115q0 .71.296 1.267a2.4 2.4 0 0 0 .807.872 2.1 2.1 0 0 0 1.119.313zm5.927-6.237h1.777v1.481q.263-.757.856-1.217a2.14 2.14 0 0 1 1.349-.46q.527 0 .724.098l-.247 1.794q-.149-.099-.642-.099-.774 0-1.416.494-.626.493-.626 1.58v3.883h-1.777V9.242zm9.534 7.718q-1.35 0-2.255-.526-.904-.543-1.332-1.432a4.6 4.6 0 0 1-.428-1.975q0-1.2.493-2.106a3.46 3.46 0 0 1 1.4-1.382q.889-.495 2.007-.494 1.744 0 2.584.97.855.956.856 2.7 0 .444-.05.92h-5.43q.18 1.005.708 1.45.542.443 1.497.443.79 0 1.3-.131a4 4 0 0 0 .938-.362l.542 1.267q-.411.263-1.119.46-.708.198-1.711.197zm1.596-4.558q.016-1.02-.444-1.432-.46-.428-1.316-.428-1.728 0-1.991 1.86z'/%3E%3Cpath d='M5.074 15.948a.484.657 0 0 0-.486.659v1.84a.484.657 0 0 0 .486.659h4.101a.484.657 0 0 0 .486-.659v-1.84a.484.657 0 0 0-.486-.659zm3.56 1.16H5.617v.838h3.017z' style='fill:%23fff;fill-rule:evenodd;stroke-width:1.03600001'/%3E%3Cg style='stroke-width:1.12603545'%3E%3Cpath d='M-9.408-1.416c-3.833-.025-7.056 2.912-7.08 6.615-.02 3.08 1.653 4.832 3.107 6.268.903.892 1.721 1.74 2.32 2.902l-.525-.004c-.543-.003-.992.304-1.24.639a1.87 1.87 0 0 0-.362 1.121l-.011 1.877c-.003.402.104.787.347 1.125.244.338.688.653 1.23.656l4.142.028c.542.003.99-.306 1.238-.641a1.87 1.87 0 0 0 .363-1.121l.012-1.875a1.87 1.87 0 0 0-.348-1.127c-.243-.338-.688-.653-1.23-.656l-.518-.004c.597-1.145 1.425-1.983 2.348-2.87 1.473-1.414 3.18-3.149 3.2-6.226-.016-3.59-2.923-6.684-6.993-6.707m-.006 1.1v.002c3.274.02 5.92 2.532 5.9 5.6-.017 2.706-1.39 4.026-2.863 5.44-1.034.994-2.118 2.033-2.814 3.633-.018.041-.052.055-.075.065q-.013.004-.02.01a.34.34 0 0 1-.226.084.34.34 0 0 1-.224-.086l-.092-.077c-.699-1.615-1.768-2.669-2.781-3.67-1.454-1.435-2.797-2.762-2.78-5.478.02-3.067 2.7-5.545 5.975-5.523m-.02 2.826c-1.62-.01-2.944 1.315-2.955 2.96-.01 1.646 1.295 2.988 2.916 2.999h.002c1.621.01 2.943-1.316 2.953-2.961.011-1.646-1.294-2.988-2.916-2.998m-.005 1.1c1.017.006 1.829.83 1.822 1.89s-.83 1.874-1.848 1.867c-1.018-.006-1.829-.83-1.822-1.89s.83-1.874 1.848-1.868m-2.155 11.857 4.14.025c.271.002.49.305.487.676l-.013 1.875c-.003.37-.224.67-.495.668l-4.14-.025c-.27-.002-.487-.306-.485-.676l.012-1.875c.003-.37.224-.67.494-.668' style='color:%23000;font-style:normal;font-variant:normal;font-weight:400;font-stretch:normal;font-size:medium;line-height:normal;font-family:sans-serif;font-variant-ligatures:normal;font-variant-position:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-alternates:normal;font-feature-settings:normal;text-indent:0;text-align:start;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:%23000;letter-spacing:normal;word-spacing:normal;text-transform:none;writing-mode:lr-tb;direction:ltr;text-orientation:mixed;dominant-baseline:auto;baseline-shift:baseline;text-anchor:start;white-space:normal;shape-padding:0;clip-rule:evenodd;display:inline;overflow:visible;visibility:visible;opacity:1;isolation:auto;mix-blend-mode:normal;color-interpolation:sRGB;color-interpolation-filters:linearRGB;solid-color:%23000;solid-opacity:1;vector-effect:none;fill:%23000;fill-opacity:.4;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;color-rendering:auto;image-rendering:auto;shape-rendering:auto;text-rendering:auto' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-9.415-.316C-12.69-.338-15.37 2.14-15.39 5.207c-.017 2.716 1.326 4.041 2.78 5.477 1.013 1 2.081 2.055 2.78 3.67l.092.076a.34.34 0 0 0 .225.086.34.34 0 0 0 .227-.083l.019-.01c.022-.009.057-.024.074-.064.697-1.6 1.78-2.64 2.814-3.634 1.473-1.414 2.847-2.733 2.864-5.44.02-3.067-2.627-5.58-5.901-5.601m-.057 8.784c1.621.011 2.944-1.315 2.955-2.96.01-1.646-1.295-2.988-2.916-2.999-1.622-.01-2.945 1.315-2.955 2.96s1.295 2.989 2.916 3' style='clip-rule:evenodd;fill:%23e1e3e9;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-11.594 15.465c-.27-.002-.492.297-.494.668l-.012 1.876c-.003.371.214.673.485.675l4.14.027c.271.002.492-.298.495-.668l.012-1.877c.003-.37-.215-.672-.485-.674z' style='clip-rule:evenodd;fill:%23fff;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3C/g%3E%3C/svg%3E")}}@media (forced-colors:active) and (prefers-color-scheme:light){a.maplibregl-ctrl-logo{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='23' fill='none'%3E%3Cpath fill='%23000' fill-opacity='.4' fill-rule='evenodd' d='M17.408 16.796h-1.827l2.501-12.095h.198l3.324 6.533.988 2.19.988-2.19 3.258-6.533h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.929 5.644h-.098l-2.914-5.644-.757-1.71-.345 1.71zm1.958-3.42-.726 3.663a1.255 1.255 0 0 1-1.232 1.011h-1.827a1.255 1.255 0 0 1-1.229-1.509l2.501-12.095a1.255 1.255 0 0 1 1.23-1.001h.197a1.25 1.25 0 0 1 1.12.685l3.19 6.273 3.125-6.263a1.25 1.25 0 0 1 1.123-.695h.181a1.255 1.255 0 0 1 1.227.991l1.443 6.71a5 5 0 0 1 .314-.787l.009-.016a4.6 4.6 0 0 1 1.777-1.887c.782-.46 1.668-.667 2.611-.667a4.6 4.6 0 0 1 1.7.32l.306.134c.21-.16.474-.256.759-.256h1.694a1.255 1.255 0 0 1 1.212.925 1.255 1.255 0 0 1 1.212-.925h1.711c.284 0 .545.094.755.252.613-.3 1.312-.45 2.075-.45 1.356 0 2.557.445 3.482 1.4q.47.48.763 1.064V4.701a1.255 1.255 0 0 1 1.255-1.255h1.86A1.255 1.255 0 0 1 54.44 4.7v9.194h2.217c.19 0 .37.043.532.118v-4.77c0-.356.147-.678.385-.906a2.42 2.42 0 0 1-.682-1.71c0-.665.267-1.253.735-1.7a2.45 2.45 0 0 1 1.722-.674 2.43 2.43 0 0 1 1.705.675q.318.302.504.683V4.7a1.255 1.255 0 0 1 1.255-1.255h1.744A1.255 1.255 0 0 1 65.812 4.7v3.335a4.8 4.8 0 0 1 1.526-.246c.938 0 1.817.214 2.59.69a4.47 4.47 0 0 1 1.67 1.743v-.98a1.255 1.255 0 0 1 1.256-1.256h1.777c.233 0 .451.064.639.174a3.4 3.4 0 0 1 1.567-.372c.346 0 .861.02 1.285.232a1.25 1.25 0 0 1 .689 1.004 4.7 4.7 0 0 1 .853-.588c.795-.44 1.675-.647 2.61-.647 1.385 0 2.65.39 3.525 1.396.836.938 1.168 2.173 1.168 3.528q-.001.515-.056 1.051a1.255 1.255 0 0 1-.947 1.09l.408.952a1.255 1.255 0 0 1-.477 1.552c-.418.268-.92.463-1.458.612-.613.171-1.304.244-2.049.244-1.06 0-2.043-.207-2.886-.698l-.015-.008c-.798-.48-1.419-1.135-1.818-1.963l-.004-.008a5.8 5.8 0 0 1-.548-2.512q0-.429.053-.843a1.3 1.3 0 0 1-.333-.086l-.166-.004c-.223 0-.426.062-.643.228-.03.024-.142.139-.142.59v3.883a1.255 1.255 0 0 1-1.256 1.256h-1.777a1.255 1.255 0 0 1-1.256-1.256V15.69l-.032.057a4.8 4.8 0 0 1-1.86 1.833 5.04 5.04 0 0 1-2.484.634 4.5 4.5 0 0 1-1.935-.424 1.25 1.25 0 0 1-.764.258h-1.71a1.255 1.255 0 0 1-1.256-1.255V7.687a2.4 2.4 0 0 1-.428.625c.253.23.412.561.412.93v7.553a1.255 1.255 0 0 1-1.256 1.255h-1.843a1.25 1.25 0 0 1-.894-.373c-.228.23-.544.373-.894.373H51.32a1.255 1.255 0 0 1-1.256-1.255v-1.251l-.061.117a4.7 4.7 0 0 1-1.782 1.884 4.77 4.77 0 0 1-2.485.67 5.6 5.6 0 0 1-1.485-.188l.009 2.764a1.255 1.255 0 0 1-1.255 1.259h-1.729a1.255 1.255 0 0 1-1.255-1.255v-3.537a1.255 1.255 0 0 1-1.167.793h-1.679a1.25 1.25 0 0 1-.77-.263 4.5 4.5 0 0 1-1.945.429c-.885 0-1.724-.21-2.495-.632l-.017-.01a5 5 0 0 1-1.081-.836 1.255 1.255 0 0 1-1.254 1.312h-1.81a1.255 1.255 0 0 1-1.228-.99l-.782-3.625-2.044 3.939a1.25 1.25 0 0 1-1.115.676h-.098a1.25 1.25 0 0 1-1.116-.68l-2.061-3.994zM35.92 16.63l.207-.114.223-.15q.493-.356.735-.785l.061-.118.033 1.332h1.678V9.242h-1.694l-.033 1.267q-.133-.329-.526-.658l-.032-.028a3.2 3.2 0 0 0-.668-.428l-.27-.12a3.3 3.3 0 0 0-1.235-.23q-1.136-.001-1.974.493a3.36 3.36 0 0 0-1.3 1.382q-.445.89-.444 2.074 0 1.2.51 2.107a3.8 3.8 0 0 0 1.382 1.381 3.9 3.9 0 0 0 1.893.477q.795 0 1.455-.33zm-2.789-5.38q-.576.675-.575 1.762 0 1.102.559 1.794.576.675 1.645.675a2.25 2.25 0 0 0 .934-.19 2.2 2.2 0 0 0 .468-.29l.178-.161a2.2 2.2 0 0 0 .397-.561q.244-.5.244-1.15v-.115q0-.708-.296-1.267l-.043-.077a2.2 2.2 0 0 0-.633-.709l-.13-.086-.047-.028a2.1 2.1 0 0 0-1.073-.285q-1.052 0-1.629.692zm2.316 2.706c.163-.17.28-.407.28-.83v-.114c0-.292-.06-.508-.15-.68a.96.96 0 0 0-.353-.389.85.85 0 0 0-.464-.127c-.4 0-.56.114-.664.239l-.01.012c-.148.174-.275.45-.275.945 0 .506.122.801.27.99.097.11.266.224.68.224.303 0 .504-.09.687-.269zm7.545 1.705a2.6 2.6 0 0 0 .331.423q.319.33.755.548l.173.074q.65.255 1.49.255 1.02 0 1.844-.493a3.45 3.45 0 0 0 1.316-1.4q.493-.904.493-2.089 0-1.909-.988-2.913-.988-1.02-2.584-1.02-.898 0-1.575.347a3 3 0 0 0-.415.262l-.199.166a3.4 3.4 0 0 0-.64.82V9.242h-1.712v11.553h1.729l-.017-5.134zm.53-1.138q.206.29.48.5l.155.11.053.034q.51.296 1.119.297 1.07 0 1.645-.675.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.435 0-.835.16a2 2 0 0 0-.284.136 2 2 0 0 0-.363.254 2.2 2.2 0 0 0-.46.569l-.082.162a2.6 2.6 0 0 0-.213 1.072v.115q0 .707.296 1.267l.135.211zm.964-.818a1.1 1.1 0 0 0 .367.385.94.94 0 0 0 .476.118c.423 0 .59-.117.687-.23.159-.194.28-.478.28-.95 0-.53-.133-.8-.266-.952l-.021-.025c-.078-.094-.231-.221-.68-.221a1 1 0 0 0-.503.135l-.012.007a.86.86 0 0 0-.335.343c-.073.133-.132.324-.132.614v.115a1.4 1.4 0 0 0 .14.66zm15.7-6.222q.347-.346.346-.856a1.05 1.05 0 0 0-.345-.79 1.18 1.18 0 0 0-.84-.329q-.51 0-.855.33a1.05 1.05 0 0 0-.346.79q0 .51.346.855.345.346.856.346.51 0 .839-.346zm4.337 9.314.033-1.332q.191.403.59.747l.098.081a4 4 0 0 0 .316.224l.223.122a3.2 3.2 0 0 0 1.44.322 3.8 3.8 0 0 0 1.875-.477 3.5 3.5 0 0 0 1.382-1.366q.527-.89.526-2.09 0-1.184-.444-2.073a3.24 3.24 0 0 0-1.283-1.399q-.823-.51-1.942-.51a3.5 3.5 0 0 0-1.527.344l-.086.043-.165.09a3 3 0 0 0-.33.214q-.432.315-.656.707a2 2 0 0 0-.099.198l.082-1.283V4.701h-1.744v12.095zm.473-2.509a2.5 2.5 0 0 0 .566.7q.117.098.245.18l.144.08a2.1 2.1 0 0 0 .975.232q1.07 0 1.645-.675.576-.69.576-1.778 0-1.102-.576-1.777-.56-.691-1.645-.692a2.2 2.2 0 0 0-1.015.235q-.22.113-.415.282l-.15.142a2.1 2.1 0 0 0-.42.594q-.223.479-.223 1.1v.115q0 .705.293 1.26zm2.616-.293c.157-.191.28-.479.28-.967 0-.51-.13-.79-.276-.961l-.021-.026c-.082-.1-.232-.225-.67-.225a.87.87 0 0 0-.681.279l-.012.011c-.154.155-.274.38-.274.807v.115c0 .285.057.499.144.669a1.1 1.1 0 0 0 .367.405c.137.082.28.123.455.123.423 0 .59-.118.686-.23zm8.266-3.013q.345-.13.724-.14l.069-.002q.493 0 .642.099l.247-1.794q-.196-.099-.717-.099a2.3 2.3 0 0 0-.545.063 2 2 0 0 0-.411.148 2.2 2.2 0 0 0-.4.249 2.5 2.5 0 0 0-.485.499 2.7 2.7 0 0 0-.32.581l-.05.137v-1.48h-1.778v7.553h1.777v-3.884q0-.546.159-.943a1.5 1.5 0 0 1 .466-.636 2.5 2.5 0 0 1 .399-.253 2 2 0 0 1 .224-.099zm9.784 2.656.05-.922q0-1.743-.856-2.698-.838-.97-2.584-.97-1.119-.001-2.007.493a3.46 3.46 0 0 0-1.4 1.382q-.493.906-.493 2.106 0 1.07.428 1.975.428.89 1.332 1.432.906.526 2.255.526.973 0 1.668-.185l.044-.012.135-.04q.613-.184.984-.421l-.542-1.267q-.3.162-.642.274l-.297.087q-.51.131-1.3.131-.954 0-1.497-.444a1.6 1.6 0 0 1-.192-.193q-.366-.44-.512-1.234l-.004-.021zm-5.427-1.256-.003.022h3.752v-.138q-.011-.727-.288-1.118a1 1 0 0 0-.156-.176q-.46-.428-1.316-.428-.986 0-1.494.604-.379.45-.494 1.234zm-27.053 2.77V4.7h-1.86v12.095h5.333V15.15zm7.103-5.908v7.553h-1.843V9.242h1.843z'/%3E%3Cpath fill='%23fff' d='m19.63 11.151-.757-1.71-.345 1.71-1.12 5.644h-1.827L18.083 4.7h.197l3.325 6.533.988 2.19.988-2.19L26.839 4.7h.181l2.6 12.095h-1.81l-1.218-5.644-.362-1.71-.658 1.71-2.93 5.644h-.098l-2.913-5.644zm14.836 5.81q-1.02 0-1.893-.478a3.8 3.8 0 0 1-1.381-1.382q-.51-.906-.51-2.106 0-1.185.444-2.074a3.36 3.36 0 0 1 1.3-1.382q.839-.494 1.974-.494a3.3 3.3 0 0 1 1.234.231 3.3 3.3 0 0 1 .97.575q.396.33.527.659l.033-1.267h1.694v7.553H37.18l-.033-1.332q-.279.593-1.02 1.053a3.17 3.17 0 0 1-1.662.444zm.296-1.482q.938 0 1.58-.642.642-.66.642-1.711v-.115q0-.708-.296-1.267a2.2 2.2 0 0 0-.807-.872 2.1 2.1 0 0 0-1.119-.313q-1.053 0-1.629.692-.575.675-.575 1.76 0 1.103.559 1.795.577.675 1.645.675zm6.521-6.237h1.711v1.4q.906-1.597 2.83-1.597 1.596 0 2.584 1.02.988 1.005.988 2.914 0 1.185-.493 2.09a3.46 3.46 0 0 1-1.316 1.399 3.5 3.5 0 0 1-1.844.493q-.954 0-1.662-.329a2.67 2.67 0 0 1-1.086-.97l.017 5.134h-1.728zm4.048 6.22q1.07 0 1.645-.674.577-.69.576-1.762 0-1.119-.576-1.777-.558-.675-1.645-.675-.592 0-1.12.296-.51.28-.822.823-.296.527-.296 1.234v.115q0 .708.296 1.267.313.543.823.855.51.296 1.119.297z'/%3E%3Cpath fill='%23e1e3e9' d='M51.325 4.7h1.86v10.45h3.473v1.646h-5.333zm7.12 4.542h1.843v7.553h-1.843zm.905-1.415a1.16 1.16 0 0 1-.856-.346 1.17 1.17 0 0 1-.346-.856 1.05 1.05 0 0 1 .346-.79q.346-.329.856-.329.494 0 .839.33a1.05 1.05 0 0 1 .345.79 1.16 1.16 0 0 1-.345.855q-.33.346-.84.346zm7.875 9.133a3.17 3.17 0 0 1-1.662-.444q-.723-.46-1.004-1.053l-.033 1.332h-1.71V4.701h1.743v4.657l-.082 1.283q.279-.658 1.086-1.119a3.5 3.5 0 0 1 1.778-.477q1.119 0 1.942.51a3.24 3.24 0 0 1 1.283 1.4q.445.888.444 2.072 0 1.201-.526 2.09a3.5 3.5 0 0 1-1.382 1.366 3.8 3.8 0 0 1-1.876.477zm-.296-1.481q1.069 0 1.645-.675.577-.69.577-1.778 0-1.102-.577-1.776-.56-.691-1.645-.692a2.12 2.12 0 0 0-1.58.659q-.642.641-.642 1.694v.115q0 .71.296 1.267a2.4 2.4 0 0 0 .807.872 2.1 2.1 0 0 0 1.119.313zm5.927-6.237h1.777v1.481q.263-.757.856-1.217a2.14 2.14 0 0 1 1.349-.46q.527 0 .724.098l-.247 1.794q-.149-.099-.642-.099-.774 0-1.416.494-.626.493-.626 1.58v3.883h-1.777V9.242zm9.534 7.718q-1.35 0-2.255-.526-.904-.543-1.332-1.432a4.6 4.6 0 0 1-.428-1.975q0-1.2.493-2.106a3.46 3.46 0 0 1 1.4-1.382q.889-.495 2.007-.494 1.744 0 2.584.97.855.956.856 2.7 0 .444-.05.92h-5.43q.18 1.005.708 1.45.542.443 1.497.443.79 0 1.3-.131a4 4 0 0 0 .938-.362l.542 1.267q-.411.263-1.119.46-.708.198-1.711.197zm1.596-4.558q.016-1.02-.444-1.432-.46-.428-1.316-.428-1.728 0-1.991 1.86z'/%3E%3Cpath d='M5.074 15.948a.484.657 0 0 0-.486.659v1.84a.484.657 0 0 0 .486.659h4.101a.484.657 0 0 0 .486-.659v-1.84a.484.657 0 0 0-.486-.659zm3.56 1.16H5.617v.838h3.017z' style='fill:%23fff;fill-rule:evenodd;stroke-width:1.03600001'/%3E%3Cg style='stroke-width:1.12603545'%3E%3Cpath d='M-9.408-1.416c-3.833-.025-7.056 2.912-7.08 6.615-.02 3.08 1.653 4.832 3.107 6.268.903.892 1.721 1.74 2.32 2.902l-.525-.004c-.543-.003-.992.304-1.24.639a1.87 1.87 0 0 0-.362 1.121l-.011 1.877c-.003.402.104.787.347 1.125.244.338.688.653 1.23.656l4.142.028c.542.003.99-.306 1.238-.641a1.87 1.87 0 0 0 .363-1.121l.012-1.875a1.87 1.87 0 0 0-.348-1.127c-.243-.338-.688-.653-1.23-.656l-.518-.004c.597-1.145 1.425-1.983 2.348-2.87 1.473-1.414 3.18-3.149 3.2-6.226-.016-3.59-2.923-6.684-6.993-6.707m-.006 1.1v.002c3.274.02 5.92 2.532 5.9 5.6-.017 2.706-1.39 4.026-2.863 5.44-1.034.994-2.118 2.033-2.814 3.633-.018.041-.052.055-.075.065q-.013.004-.02.01a.34.34 0 0 1-.226.084.34.34 0 0 1-.224-.086l-.092-.077c-.699-1.615-1.768-2.669-2.781-3.67-1.454-1.435-2.797-2.762-2.78-5.478.02-3.067 2.7-5.545 5.975-5.523m-.02 2.826c-1.62-.01-2.944 1.315-2.955 2.96-.01 1.646 1.295 2.988 2.916 2.999h.002c1.621.01 2.943-1.316 2.953-2.961.011-1.646-1.294-2.988-2.916-2.998m-.005 1.1c1.017.006 1.829.83 1.822 1.89s-.83 1.874-1.848 1.867c-1.018-.006-1.829-.83-1.822-1.89s.83-1.874 1.848-1.868m-2.155 11.857 4.14.025c.271.002.49.305.487.676l-.013 1.875c-.003.37-.224.67-.495.668l-4.14-.025c-.27-.002-.487-.306-.485-.676l.012-1.875c.003-.37.224-.67.494-.668' style='color:%23000;font-style:normal;font-variant:normal;font-weight:400;font-stretch:normal;font-size:medium;line-height:normal;font-family:sans-serif;font-variant-ligatures:normal;font-variant-position:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-alternates:normal;font-feature-settings:normal;text-indent:0;text-align:start;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:%23000;letter-spacing:normal;word-spacing:normal;text-transform:none;writing-mode:lr-tb;direction:ltr;text-orientation:mixed;dominant-baseline:auto;baseline-shift:baseline;text-anchor:start;white-space:normal;shape-padding:0;clip-rule:evenodd;display:inline;overflow:visible;visibility:visible;opacity:1;isolation:auto;mix-blend-mode:normal;color-interpolation:sRGB;color-interpolation-filters:linearRGB;solid-color:%23000;solid-opacity:1;vector-effect:none;fill:%23000;fill-opacity:.4;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;color-rendering:auto;image-rendering:auto;shape-rendering:auto;text-rendering:auto' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-9.415-.316C-12.69-.338-15.37 2.14-15.39 5.207c-.017 2.716 1.326 4.041 2.78 5.477 1.013 1 2.081 2.055 2.78 3.67l.092.076a.34.34 0 0 0 .225.086.34.34 0 0 0 .227-.083l.019-.01c.022-.009.057-.024.074-.064.697-1.6 1.78-2.64 2.814-3.634 1.473-1.414 2.847-2.733 2.864-5.44.02-3.067-2.627-5.58-5.901-5.601m-.057 8.784c1.621.011 2.944-1.315 2.955-2.96.01-1.646-1.295-2.988-2.916-2.999-1.622-.01-2.945 1.315-2.955 2.96s1.295 2.989 2.916 3' style='clip-rule:evenodd;fill:%23e1e3e9;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3Cpath d='M-11.594 15.465c-.27-.002-.492.297-.494.668l-.012 1.876c-.003.371.214.673.485.675l4.14.027c.271.002.492-.298.495-.668l.012-1.877c.003-.37-.215-.672-.485-.674z' style='clip-rule:evenodd;fill:%23fff;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:2.47727823;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:.4' transform='translate(15.553 2.85)scale(.88807)'/%3E%3C/g%3E%3C/svg%3E")}}.maplibregl-ctrl.maplibregl-ctrl-attrib{background-color:hsla(0,0%,100%,.5);margin:0;padding:0 5px}@media screen{.maplibregl-ctrl-attrib.maplibregl-compact{background-color:#fff;border-radius:12px;box-sizing:content-box;color:#000;margin:10px;min-height:20px;padding:2px 24px 2px 0;position:relative}.maplibregl-ctrl-attrib.maplibregl-compact-show{padding:2px 28px 2px 8px;visibility:visible}.maplibregl-ctrl-bottom-left>.maplibregl-ctrl-attrib.maplibregl-compact-show,.maplibregl-ctrl-top-left>.maplibregl-ctrl-attrib.maplibregl-compact-show{border-radius:12px;padding:2px 8px 2px 28px}.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner{display:none}.maplibregl-ctrl-attrib-button{background-color:hsla(0,0%,100%,.5);background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E");border:0;border-radius:12px;box-sizing:border-box;cursor:pointer;display:none;height:24px;outline:none;position:absolute;right:0;top:0;width:24px}.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button{-webkit-appearance:none;-moz-appearance:none;appearance:none;list-style:none}.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib-button,.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib-button{left:0}.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button,.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner{display:block}.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button{background-color:rgb(0 0 0/5%)}.maplibregl-ctrl-bottom-right>.maplibregl-ctrl-attrib.maplibregl-compact:after{bottom:0;right:0}.maplibregl-ctrl-top-right>.maplibregl-ctrl-attrib.maplibregl-compact:after{right:0;top:0}.maplibregl-ctrl-top-left>.maplibregl-ctrl-attrib.maplibregl-compact:after{left:0;top:0}.maplibregl-ctrl-bottom-left>.maplibregl-ctrl-attrib.maplibregl-compact:after{bottom:0;left:0}}@media screen and (forced-colors:active){.maplibregl-ctrl-attrib.maplibregl-compact:after{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='%23fff' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")}}@media screen and (forced-colors:active) and (prefers-color-scheme:light){.maplibregl-ctrl-attrib.maplibregl-compact:after{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")}}.maplibregl-ctrl-attrib a{color:rgba(0,0,0,.75);text-decoration:none}.maplibregl-ctrl-attrib a:hover{color:inherit;text-decoration:underline}.maplibregl-attrib-empty{display:none}.maplibregl-ctrl-scale{background-color:hsla(0,0%,100%,.75);border:2px solid #333;border-top:#333;box-sizing:border-box;color:#333;font-size:10px;padding:0 5px}.maplibregl-popup{display:flex;left:0;pointer-events:none;position:absolute;top:0;will-change:transform}.maplibregl-popup-anchor-top,.maplibregl-popup-anchor-top-left,.maplibregl-popup-anchor-top-right{flex-direction:column}.maplibregl-popup-anchor-bottom,.maplibregl-popup-anchor-bottom-left,.maplibregl-popup-anchor-bottom-right{flex-direction:column-reverse}.maplibregl-popup-anchor-left{flex-direction:row}.maplibregl-popup-anchor-right{flex-direction:row-reverse}.maplibregl-popup-tip{border:10px solid transparent;height:0;width:0;z-index:1}.maplibregl-popup-anchor-top .maplibregl-popup-tip{align-self:center;border-bottom-color:#fff;border-top:none}.maplibregl-popup-anchor-top-left .maplibregl-popup-tip{align-self:flex-start;border-bottom-color:#fff;border-left:none;border-top:none}.maplibregl-popup-anchor-top-right .maplibregl-popup-tip{align-self:flex-end;border-bottom-color:#fff;border-right:none;border-top:none}.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{align-self:center;border-bottom:none;border-top-color:#fff}.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip{align-self:flex-start;border-bottom:none;border-left:none;border-top-color:#fff}.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{align-self:flex-end;border-bottom:none;border-right:none;border-top-color:#fff}.maplibregl-popup-anchor-left .maplibregl-popup-tip{align-self:center;border-left:none;border-right-color:#fff}.maplibregl-popup-anchor-right .maplibregl-popup-tip{align-self:center;border-left-color:#fff;border-right:none}.maplibregl-popup-close-button{background-color:transparent;border:0;border-radius:0 3px 0 0;cursor:pointer;position:absolute;right:0;top:0}.maplibregl-popup-close-button:hover{background-color:rgb(0 0 0/5%)}.maplibregl-popup-content{background:#fff;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.1);padding:15px 10px;pointer-events:auto;position:relative}.maplibregl-popup-anchor-top-left .maplibregl-popup-content{border-top-left-radius:0}.maplibregl-popup-anchor-top-right .maplibregl-popup-content{border-top-right-radius:0}.maplibregl-popup-anchor-bottom-left .maplibregl-popup-content{border-bottom-left-radius:0}.maplibregl-popup-anchor-bottom-right .maplibregl-popup-content{border-bottom-right-radius:0}.maplibregl-popup-track-pointer{display:none}.maplibregl-popup-track-pointer *{pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.maplibregl-map:hover .maplibregl-popup-track-pointer{display:flex}.maplibregl-map:active .maplibregl-popup-track-pointer{display:none}.maplibregl-marker{left:0;position:absolute;top:0;transition:opacity .2s;will-change:transform}.maplibregl-user-location-dot,.maplibregl-user-location-dot:before{background-color:#1da1f2;border-radius:50%;height:15px;width:15px}.maplibregl-user-location-dot:before{animation:maplibregl-user-location-dot-pulse 2s infinite;content:"";position:absolute}.maplibregl-user-location-dot:after{border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px rgba(0,0,0,.35);box-sizing:border-box;content:"";height:19px;left:-2px;position:absolute;top:-2px;width:19px}@keyframes maplibregl-user-location-dot-pulse{0%{opacity:1;transform:scale(1)}70%{opacity:0;transform:scale(3)}to{opacity:0;transform:scale(1)}}.maplibregl-user-location-dot-stale{background-color:#aaa}.maplibregl-user-location-dot-stale:after{display:none}.maplibregl-user-location-accuracy-circle{background-color:#1da1f233;border-radius:100%;height:1px;width:1px}.maplibregl-crosshair,.maplibregl-crosshair .maplibregl-interactive,.maplibregl-crosshair .maplibregl-interactive:active{cursor:crosshair}.maplibregl-boxzoom{background:#fff;border:2px dotted #202020;height:0;left:0;opacity:.5;position:absolute;top:0;width:0}.maplibregl-cooperative-gesture-screen{align-items:center;background:rgba(0,0,0,.4);color:#fff;display:flex;font-size:1.4em;inset:0;justify-content:center;line-height:1.2;opacity:0;padding:1rem;pointer-events:none;position:absolute;transition:opacity 1s ease 1s;z-index:99999}.maplibregl-cooperative-gesture-screen.maplibregl-show{opacity:1;transition:opacity .05s}.maplibregl-cooperative-gesture-screen .maplibregl-mobile-message{display:none}@media (hover:none),(width <= 480px){.maplibregl-cooperative-gesture-screen .maplibregl-desktop-message{display:none}.maplibregl-cooperative-gesture-screen .maplibregl-mobile-message{display:block}}.maplibregl-pseudo-fullscreen{height:100%!important;left:0!important;position:fixed!important;top:0!important;width:100%!important;z-index:99999}
+</style>
+<style>
+/* Full-screen street map of Elite's referral partners: storages, realtors, senior living and furniture, apartments. Tap a pin for Drive here, Mark visited and notes. Dark only, by Daniel's preference. */
+:root{
+  --bg:#0e1411; --panel:#151d18; --panel2:#1b251f; --line:#2a382f; --fg:#e8efe9; --muted:#9aaba1;
+  --green:#3cb86a; --green-ink:#06130b; --hi:#f2c14e; --blue:#62b8ff; --red:#ff5d52; --flag:#c8d3cc;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg);height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:15px/1.4 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
+button,a{font:inherit;-webkit-tap-highlight-color:transparent}
+#map{position:fixed;inset:0;background:#1b2520}
+.maplibregl-ctrl-attrib{font-size:11px;background:rgba(14,20,17,.7)!important;color:var(--muted)}
+.maplibregl-ctrl-attrib a{color:var(--muted)}
+.maplibregl-ctrl-attrib-button{filter:invert(1)}
+.maplibregl-ctrl-group{background:var(--panel)!important;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.4)!important}
+.maplibregl-ctrl-group button{width:46px!important;height:46px!important}
+.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(.9)}
+.maplibregl-ctrl-bottom-right{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);right:max(0px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.bar{position:fixed;top:0;left:0;right:0;z-index:5;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  background:linear-gradient(rgba(14,20,17,.92),rgba(14,20,17,.6) 70%,rgba(14,20,17,0))}
+.bar>*{pointer-events:auto}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;flex:0 0 auto}
+.seg button{border:0;background:none;color:var(--muted);padding:9px 14px;border-radius:9px;font-weight:600;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--green);color:var(--green-ink)}
+.brand{font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase;margin-left:auto;color:var(--fg);white-space:nowrap}
+.brand small{display:block;font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--muted);text-transform:none;margin-top:3px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 13px;min-height:40px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip i{font-style:normal;font:500 12px "IBM Plex Mono",monospace;opacity:.75}
+.chip svg{width:16px;height:16px}
+.layers .chip{border-radius:10px}
+.layers .chip[aria-pressed=true]{background:var(--green);color:var(--green-ink);border-color:var(--green)}
+.hist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px}
+.hist li{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:14px}
+.hist time{font:500 12px/1.6 "IBM Plex Mono",monospace;color:var(--muted)}
+.hist .inf{color:var(--muted);font-size:12px}
+.hist b{font-weight:600}
+.dlinks{display:flex;flex-wrap:wrap;gap:6px}
+#banner{flex-wrap:wrap;justify-content:center}
+
+/* floating buttons */
+.fab{position:fixed;z-index:4;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:14px;min-height:50px;padding:0 16px;font-weight:600;
+  display:flex;align-items:center;gap:8px;box-shadow:0 3px 14px rgba(0,0,0,.45)}
+#routesBtn{left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#keyBtn{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+.fab svg{width:20px;height:20px}
+
+/* legend */
+#legend{position:fixed;z-index:6;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 78px);
+  width:min(320px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#legend h3{margin:0 0 8px;font:700 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#legend ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#legend li{display:flex;gap:10px;align-items:center}
+#legend li canvas{flex:0 0 auto}
+#legend p{margin:10px 0 0;color:var(--muted);font-size:13px}
+
+/* sheets */
+.sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:78dvh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--panel);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.55);
+  padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (min-width:720px){.sheet{left:auto;right:16px;bottom:16px;width:420px;border-radius:20px;border:1px solid var(--line);max-height:calc(100dvh - 120px)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 10px}
+.sh-head{display:flex;gap:10px;align-items:flex-start}
+.sh-head h2{margin:0;font:700 25px/1.05 "Barlow Condensed",sans-serif;text-wrap:balance;flex:1;min-width:0}
+.sh-head h2 .sub{display:block;font:500 15px/1.3 "IBM Plex Sans",system-ui,sans-serif;opacity:.75;margin-top:4px}
+.x{border:0;background:var(--panel2);color:var(--fg);width:44px;height:44px;border-radius:12px;flex:0 0 auto;font-size:22px;line-height:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.tag{border-radius:8px;padding:4px 9px;font-size:13px;font-weight:600;background:var(--panel2);border:1px solid var(--line)}
+.tag.new{color:var(--hi);border-color:rgba(242,193,78,.45)}
+.tag.rec{color:#ffd0cc;border-color:rgba(255,93,82,.5);background:rgba(255,93,82,.12)}
+.tag.vis{color:var(--flag)}
+.tag.blue{color:var(--blue);border-color:rgba(98,184,255,.4)}
+.acts{display:grid;gap:10px;margin:14px 0 4px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:14px;font-weight:600;font-size:18px;text-decoration:none;border:1px solid var(--line);cursor:pointer}
+.btn svg{width:22px;height:22px}
+.btn.drive{background:var(--green);color:var(--green-ink);border-color:var(--green)}
+.btn.visit{background:var(--panel2);color:var(--fg)}
+.btn.skip{width:100%;margin:12px 0 4px;min-height:48px;font-size:16px;background:transparent;color:var(--muted);border-style:dashed}
+.btn.visit.on{background:transparent;color:var(--flag);border-style:dashed}
+.info{margin:12px 0 0;display:grid;gap:4px}
+.info .sel{user-select:text;-webkit-user-select:text}
+.ct{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ct li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0}
+.ct .v{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.st{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:1px 6px;border:1px solid var(--line)}
+.st.ok{color:var(--green);border-color:rgba(60,184,106,.45)}
+.st.may{color:var(--hi);border-color:rgba(242,193,78,.45)}
+.st.ln{color:var(--blue);border-color:rgba(98,184,255,.45)}
+.st.cc{color:var(--muted)}
+.ag .ctl{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.why{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.box{margin:14px 0 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.ysign .yrow{display:flex;flex-wrap:wrap;gap:8px}
+.ysign label{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.ysign select,.ysign input[type=date]{min-height:46px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:16px "IBM Plex Sans",system-ui,sans-serif;width:100%;box-sizing:border-box}
+.ycheck{margin-top:10px;width:100%;min-height:50px;display:flex;align-items:center;gap:10px;justify-content:center;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--fg);font-weight:600;font-size:16px}
+.ycheck i{width:20px;height:20px;border-radius:6px;border:2px solid var(--fg);display:inline-block;box-sizing:border-box}
+.ycheck.on{background:#f2c14e;color:#151a17;border-color:#f2c14e}
+.ycheck.on i{border-color:#151a17;background:#151a17;box-shadow:inset 0 0 0 3px #f2c14e}
+.box h4{margin:0 0 6px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.jobs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.jl{display:grid;gap:4px;margin-top:6px;font-size:14px}.jl div{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:baseline}.jl i{font-style:normal;text-align:right;font-size:12px;opacity:.7}.jl i.rf{opacity:1;color:#45c776;font-weight:600}.split{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 0 8px;font-size:13px}.split .yes{color:#45c776;font-weight:600}.split .no{color:#f2a65a;font-weight:600}.jl b{font:500 13px "IBM Plex Mono",monospace;user-select:text;-webkit-user-select:text}
+.when{font:600 12px "IBM Plex Mono",monospace;color:var(--hi)}
+.ag{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px}.ag li{display:grid;gap:1px}.box .t{font:700 12px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.box .t1{color:#ff8a7e}.box .t2{color:#f2c14e}.box .t4{color:#7fc8ff}
+.jobs span{font:500 13px "IBM Plex Mono",monospace;padding:3px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);user-select:text;-webkit-user-select:text}
+textarea{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.save{margin-top:8px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--fg);color:var(--bg);font-weight:600;font-size:16px}
+.save:disabled{opacity:.4} .crbox .cr{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;display:grid;gap:4px} .crbox .yes{color:var(--green)} .mic{margin-top:8px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--fg);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px} .mic svg{width:20px;height:20px;flex:none} .mic.on{border-color:var(--green);color:var(--green);box-shadow:0 0 0 2px var(--green) inset} .mic.on .dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:micpulse 1s ease-in-out infinite} @keyframes micpulse{50%{opacity:.25}}
+.notes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.notes li{border-left:3px solid var(--green);padding:2px 0 2px 10px}
+.notes time{display:block;font:500 12px "IBM Plex Mono",monospace;color:var(--muted)}
+.foot{margin:14px 0 0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.foot a{color:var(--muted)}
+.rlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.rlist button{width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-height:58px}
+.rlist b{font:700 22px "Barlow Condensed",sans-serif;min-width:30px;text-align:center;color:var(--green)}
+.rlist span{flex:1;min-width:0}
+.rlist small{display:block;color:var(--muted)}
+#banner{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 14px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
+#banner a{background:var(--green);color:var(--green-ink);text-decoration:none;font-weight:600;border-radius:10px;padding:10px 12px;white-space:nowrap}
+#banner button{border:0;background:none;color:var(--muted);font-size:20px;width:36px;height:36px}
+#toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--fg);color:var(--bg);
+  border-radius:12px;padding:10px 12px 10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:calc(100vw - 32px)}
+#toast button{border:0;background:var(--bg);color:var(--fg);border-radius:9px;padding:8px 12px;font-weight:600}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1;pointer-events:none}
+</style>
+
+<div id="map" aria-label="Map of referral partners"></div>
+<div id="loading">Loading map…</div>
+
+<header class="bar">
+  <div class="row">
+    <div class="seg" role="group" aria-label="Region">
+      <button data-reg="sd" aria-pressed="true">San Diego</button>
+      <button data-reg="bay" aria-pressed="false">Bay Area</button>
+    </div>
+    <div class="brand">Affiliates<small id="count"></small></div>
+  </div>
+  <div class="chips layers" role="group" aria-label="Layer">
+    <button class="chip lay" data-l="st" aria-pressed="true">Storages <i id="l-st"></i></button>
+    <button class="chip lay" data-l="re" aria-pressed="false">Realtors <i id="l-re"></i></button>
+    <button class="chip lay" data-l="se" aria-pressed="false">Senior living + furniture stores <i id="l-se"></i></button>
+    <button class="chip lay" data-l="ap" aria-pressed="false">Luxury apartments <i id="l-ap"></i></button>
+    <button class="chip lay" data-l="or" aria-pressed="false">Other referrers <i id="l-or"></i></button>
+  </div>
+  <div class="chips" role="group" aria-label="Show">
+    <button class="chip flt" data-f="all" aria-pressed="true">All <i id="n-all"></i></button>
+    <button class="chip flt" data-f="todo" aria-pressed="false">Not visited this quarter <i id="n-todo"></i></button>
+    <button class="chip flt" data-f="done" aria-pressed="false">Visited this quarter <i id="n-done"></i></button>
+    <button class="chip flt" data-f="rec" aria-pressed="false">Jobs there <i id="n-rec"></i></button>
+    <button class="chip flt" data-f="sign" aria-pressed="false">Left a sign <i id="n-sign"></i></button>
+    <button class="chip flt" data-f="new" aria-pressed="false">New <i id="n-new"></i></button>
+    <button class="chip flt" data-f="skip" aria-pressed="false">Do not visit <i id="n-skip"></i></button>
+  </div>
+</header>
+
+<button class="fab" id="routesBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span id="routesLbl">Routes</span></button>
+<button class="fab" id="keyBtn" aria-expanded="false">Key</button>
+
+<div id="legend" hidden>
+  <h3>Map key</h3>
+  <ul>
+    <li><canvas data-icon="saved" width="30" height="30"></canvas>Storage</li>
+    <li><canvas data-icon="new" width="30" height="30"></canvas>New storage (hollow: opening soon)</li>
+    <li><canvas data-icon="re3" width="30" height="30"></canvas>Realtor office: an agent here sent us a lead</li>
+    <li><canvas data-icon="re1" width="30" height="30"></canvas>Realtor office: an agent said yes on a call</li>
+    <li><canvas data-icon="re" width="30" height="30"></canvas>Realtor office: no yes yet</li>
+    <li><canvas data-icon="se" width="30" height="30"></canvas>Senior living</li>
+    <li><canvas data-icon="fu" width="30" height="30"></canvas>Nicer furniture store</li>
+    <li><canvas data-icon="ap" width="30" height="30"></canvas>Luxury apartments with a leasing office</li>
+    <li><canvas data-icon="or" width="30" height="30"></canvas>Other business that sent us jobs</li>
+    <li><canvas data-icon="badge" width="30" height="30"></canvas>Booked jobs at that address (on realtors: jobs their agents sent us)</li>
+    <li><canvas data-icon="flag" width="30" height="30"></canvas>Visited this quarter</li>
+  </ul>
+  <p>Do-not-visit places are hidden from the map and the 10-day plan. Tap Do not visit to see that list.</p>
+  <p>Visited resets each quarter. Past visits stay in each place's history. A job counts when a booked Smart Moving job picked up or delivered at that address.</p>
+</div>
+
+<div id="banner" hidden></div>
+<div id="toast" hidden></div>
+<section class="sheet" id="sheet" hidden aria-live="polite"></section>
+<section class="sheet" id="rsheet" hidden></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script>
+/* Moving CRM: this page runs inside the CRM (Marketing > Affiliates map). The places, visits, notes and yard signs
+   come from the CRM database (RPC crm_affmap) with the signed-in CRM user; nothing private is in this file. */
+(function(){
+  const P=(()=>{try{return window.parent&&window.parent!==window?window.parent:null}catch(e){return null}})();
+  const auth=async()=>{try{if(P&&typeof P.crmAuth==="function")return await P.crmAuth()}catch(e){}return null};
+  async function rpc(p){const a=await auth();if(!a)throw{code:"no_session"};
+    const r=await fetch(a.url+"/rest/v1/rpc/crm_affmap",{method:"POST",headers:{apikey:a.key,Authorization:"Bearer "+a.tok,"Content-Type":"application/json"},body:JSON.stringify({p})});
+    if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw{code:"http_"+r.status,message:m}}return r.json()}
+  const DB={
+    collection(coll){return{onSnapshot(cb,err){let stop=false;
+      const tick=async()=>{if(stop)return;try{const j=await rpc({action:"list",coll});cb({docs:(j.rows||[]).map(x=>({id:x.id,data:()=>x.data}))})}catch(e){err&&err(e)}
+        if(!stop)setTimeout(tick,document.hidden?60000:15000)};
+      tick();return()=>{stop=true}}}},
+    doc(path){const i=path.indexOf("/"),coll=path.slice(0,i),id=path.slice(i+1);return{set:data=>rpc({action:"set",coll,id,data})}}
+  };
+  window.claude={use:async cap=>cap==="db"?DB:null};
+  window.__affRpc=rpc;
+})();
+</script>
+<script type="text/plain" id="affmain">
+const DATA = window.__AFF_DATA;
+const MAN = {"sd": ["177-411", "177-412", "177-413", "177-414", "178-411", "178-412", "178-413", "178-414", "179-411", "179-412", "179-413", "179-414", "base"], "bay": ["162-393", "162-394", "162-395", "162-396", "162-397", "162-398", "162-399", "162-400", "163-393", "163-394", "163-395", "163-396", "163-397", "163-398", "163-399", "163-400", "164-393", "164-394", "164-395", "164-396", "164-397", "164-398", "164-399", "164-400", "165-393", "165-394", "165-395", "165-396", "165-397", "165-398", "165-399", "165-400", "166-393", "166-394", "166-395", "166-396", "166-397", "166-398", "166-399", "166-400", "base"]};
+const BOX = {sd:[-117.45,32.52,-116.80,33.30], bay:[-122.90,36.55,-121.50,38.52]};
+const PLACES = [["Oceanside",33.235,-117.38],["Vista",33.215,-117.205],["Carlsbad",33.1,-117.32],["San Marcos",33.165,-117.155],["Escondido",33.09,-117.035],["Encinitas",33.06,-117.31],["Poway",32.975,-117.0],["La Jolla",32.845,-117.255],["Mira Mesa",32.915,-117.14],["Downtown",32.715,-117.16],["El Cajon",32.795,-116.96],["Santee",32.84,-116.985],["Chula Vista",32.64,-117.06],["Otay Mesa",32.565,-116.97],["Kearny Mesa",32.83,-117.135],["Spring Valley",32.74,-116.99],["National City",32.678,-117.099],["Del Mar",32.96,-117.265],["Rancho Bernardo",33.02,-117.07],["La Mesa",32.768,-117.023],["Ramona",33.04,-116.87],["Gilroy",37.005,-121.568],["Morgan Hill",37.13,-121.654],["Salinas",36.678,-121.655],["Monterey / Seaside",36.6,-121.85],["Marina",36.684,-121.802],["Prunedale",36.776,-121.67],["Watsonville",36.91,-121.757],["Aptos",36.977,-121.899],["Capitola",36.975,-121.953],["Santa Cruz",36.974,-122.031],["Scotts Valley",37.051,-122.015],["Livermore",37.682,-121.768],["Pleasanton",37.662,-121.875],["Dublin",37.702,-121.936],["San Ramon",37.78,-121.978],["Danville",37.822,-121.999],["Walnut Creek",37.91,-122.065],["Lafayette",37.886,-122.118],["Concord",37.978,-122.031],["Martinez",38.019,-122.134],["Pleasant Hill",37.948,-122.061],["San Rafael",37.974,-122.531],["San Anselmo",37.975,-122.561],["Novato",38.107,-122.57],["Petaluma",38.233,-122.637],["Cotati / Rohnert Park",38.339,-122.701],["Santa Rosa",38.44,-122.714],["Fairfield",38.249,-122.04],["Vacaville",38.357,-121.988],["Sonoma",38.292,-122.458],["Napa",38.297,-122.287],["American Canyon",38.175,-122.261],["Vallejo",38.104,-122.257],["Benicia",38.049,-122.159],["Pinole / Hercules",38.004,-122.299],["Richmond",37.936,-122.348],["El Cerrito",37.916,-122.31],["Berkeley",37.872,-122.273],["Emeryville",37.831,-122.285],["Oakland",37.804,-122.271],["Alameda",37.765,-122.242],["East Oakland",37.75,-122.19],["San Leandro",37.725,-122.156],["Castro Valley",37.694,-122.086],["Hayward",37.669,-122.081],["Union City",37.596,-122.044],["Newark",37.53,-122.04],["Fremont",37.548,-121.988],["San Francisco",37.775,-122.418],["Daly City",37.688,-122.47],["Pacifica",37.614,-122.487],["South San Francisco",37.654,-122.408],["San Bruno",37.63,-122.411],["Burlingame",37.584,-122.366],["Half Moon Bay",37.464,-122.429],["San Mateo",37.563,-122.326],["Belmont / San Carlos",37.512,-122.27],["Redwood City",37.485,-122.236],["Menlo Park",37.453,-122.182],["Mountain View",37.386,-122.084],["Palo Alto",37.442,-122.143],["Milpitas",37.432,-121.899],["Santa Clara",37.354,-121.955],["Sunnyvale",37.369,-122.036],["Cupertino",37.323,-122.032],["East San Jose",37.345,-121.83],["North San Jose",37.385,-121.9],["San Jose",37.335,-121.885],["Campbell",37.287,-121.95],["Los Gatos",37.235,-121.962],["South San Jose",37.255,-121.86],["Willow Glen",37.3,-121.89],["Evergreen",37.25,-121.785]];
+const COL = {saved:'#45c776', new:'#f2c14e', soon:'#f2c14e', rec:'#62b8ff', miss:'#dfe7e2', re:'#9aa3b5', re1:'#f2c14e', re3:'#45c776', or:'#c79bff', se:'#3fc9c0', ap:'#f0a24a', fu:'#ee7aa6', flag:'#c8d3cc', badge:'#ff5d52'};
+const LAYER = {st:'Storages', re:'Realtors', se:'Senior living + furniture stores', ap:'Luxury apartments', or:'Other referrers'};
+
+/* ---------- visit state: shared database, local copy as fallback ---------- */
+let DEBUG = location.hash === '#debug';
+const dlog = (...a) => { if (!DEBUG) return; let d = document.getElementById('dbg'); if (!d) { d = document.createElement('pre'); d.id = 'dbg'; d.style.cssText = 'position:fixed;z-index:99;left:0;top:160px;max-width:60vw;max-height:40vh;overflow:auto;background:#000c;color:#0f0;font:11px monospace;margin:0;padding:4px;pointer-events:none'; document.body.appendChild(d); } d.textContent = (new Date().toISOString().slice(14, 23) + ' ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n' + d.textContent).slice(0, 4000); };
+const LS = 'efm-storage-visits-v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { state = {}; }
+function keepLocal(){ try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+let db = null; const inflight = {}, dirty = {};
+function push(id){
+  if (!db) return;
+  if (inflight[id]) { dirty[id] = true; dlog('queued', id); return; }
+  dlog('push', id, state[id]);
+  inflight[id] = db.doc('stores/' + id).set(state[id]).catch(err => {
+    toast(err && err.code === 'quota_exceeded' ? 'Saving is full. Your change stays on this phone.' : 'Saved on this phone. It will sync when the connection is back.');
+    dlog('push failed', id, err && (err.code || err.message));
+  }).finally(() => { dlog('push done', id); inflight[id] = null; if (dirty[id]) { dirty[id] = false; push(id); } });
+}
+// older records kept one visited flag (v, vAt); now every visit date is kept
+function norm(c){
+  c = c ? JSON.parse(JSON.stringify(c)) : {};
+  if (!Array.isArray(c.notes)) c.notes = [];
+  if (!Array.isArray(c.visits)) c.visits = (c.v && c.vAt) ? [c.vAt] : [];
+  delete c.v; delete c.vAt; return c;
+}
+// snapshot data can be read-only, so always edit a fresh copy
+function rec(id){ const c = norm(state[id]); state[id] = c; return c; }
+function save(id){ state[id].u = new Date().toISOString(); keepLocal(); push(id); }
+(async () => {
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  dlog('db', !!db);
+  if (!db) return;
+  let first = true;
+  db.collection('stores').onSnapshot(snap => {
+    const seen = new Set(), again = [];
+    snap.docs.forEach(d => {
+      seen.add(d.id);
+      if (inflight[d.id] || dirty[d.id]) return; // our own newer write is on its way
+      const remote = d.data() || {}; const local = state[d.id];
+      if (local && local.u && (!remote.u || local.u > remote.u)) { again.push(d.id); return; }
+      state[d.id] = JSON.parse(JSON.stringify(remote));
+    });
+    if (first) { Object.keys(state).forEach(id => { if (!seen.has(id)) again.push(id); }); first = false; }
+    again.forEach(push);
+    keepLocal(); refresh();
+  }, () => {});
+})();
+
+
+/* ---------- yard signs: one record per place in the yard_signs collection ---------- */
+const SIGN_NUMS = [{n:'619-489-3358', l:'619-489-3358'}];
+const LSS = 'efm-yard-signs-v1';
+let signs = {};
+try { signs = JSON.parse(localStorage.getItem(LSS) || '{}') || {}; } catch (e) { signs = {}; }
+function keepSigns(){ try { localStorage.setItem(LSS, JSON.stringify(signs)); } catch (e) {} }
+const sInflight = {}, sDirty = {};
+function pushSign(id){
+  if (!db || !signs[id]) return;
+  if (sInflight[id]) { sDirty[id] = true; return; }
+  sInflight[id] = db.doc('yard_signs/' + id).set(signs[id]).catch(err => {
+    toast('Sign saved on this phone. It will sync when the connection is back.');
+    dlog('sign push failed', id, err && (err.code || err.message));
+  }).finally(() => { sInflight[id] = null; if (sDirty[id]) { sDirty[id] = false; pushSign(id); } });
+}
+function saveSign(id){ signs[id].updated_at = new Date().toISOString(); keepSigns(); pushSign(id); }
+(async () => {
+  let d = null; try { d = await window.claude?.use?.('db'); } catch (e) { d = null; }
+  if (!d) return;
+  let first = true;
+  d.collection('yard_signs').onSnapshot(snap => {
+    const seen = new Set(), again = [];
+    snap.docs.forEach(x => {
+      seen.add(x.id);
+      if (sInflight[x.id] || sDirty[x.id]) return;
+      const remote = x.data() || {}; const local = signs[x.id];
+      if (local && local.updated_at && (!remote.updated_at || local.updated_at > remote.updated_at)) { again.push(x.id); return; }
+      signs[x.id] = JSON.parse(JSON.stringify(remote));
+    });
+    if (first) { Object.keys(signs).forEach(id => { if (!seen.has(id)) again.push(id); }); first = false; }
+    again.forEach(pushSign); keepSigns();
+    if (typeof refresh === 'function') refresh();
+    const sh = document.getElementById('sheet');
+    if (sh && !sh.hidden && sh.dataset.id && typeof byId !== 'undefined' && !sh.contains(document.activeElement) && !(typeof DICT !== 'undefined' && DICT && DICT.active())) { const s = byId.get(sh.dataset.id); if (s) renderSheet(s, true); }
+  }, () => {});
+})();
+/* ---------- tiles and fonts, served from files published with the page ---------- */
+const arch = new Map();
+async function b64file(fn){
+  const r = await fetch(fn); if (!r.ok) throw new Error('missing ' + fn);
+  const bin = atob((await r.text()).trim()); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
+function archive(fn){
+  if (!arch.has(fn)) arch.set(fn, (async () => {
+    let ab = await b64file(fn); const u8 = new Uint8Array(ab, 0, 2);
+    if (u8[0] === 0x1f && u8[1] === 0x8b) ab = await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const n = new DataView(ab).getUint32(0, true);
+    return {idx: JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), ab, off: 4 + n};
+  })().catch(e => { arch.delete(fn); throw e; }));
+  return arch.get(fn);
+}
+maplibregl.addProtocol('efm', async (params) => {
+  const u = params.url.replace('efm://', '');
+  if (u.startsWith('t/')) {
+    const [z, x, y] = u.slice(2).split('/').map(Number);
+    for (const reg of ['sd', 'bay']) {
+      let g = 'base';
+      if (z > 10) { const s = z - 10; g = (x >> s) + '-' + (y >> s); }
+      if (!MAN[reg].includes(g)) continue;
+      const a = await archive(reg + '-' + g + '.txt'); const e = a.idx[z + '/' + x + '/' + y];
+      if (e) return {data: a.ab.slice(a.off + e[0], a.off + e[0] + e[1])};
+    }
+    return {data: new ArrayBuffer(0)};
+  }
+  if (u.startsWith('g/')) {
+    const [, stack, range] = u.split('/');
+    const f = decodeURIComponent(stack).includes('Medium') ? 'm' : 'r'; const rg = range.replace('.pbf', '');
+    if (!['0-255', '256-511', '8192-8447'].includes(rg)) return {data: new ArrayBuffer(0)};
+    try { return {data: await b64file('g-' + f + '-' + rg + '.txt')}; } catch (e) { return {data: new ArrayBuffer(0)}; }
+  }
+  return {data: new ArrayBuffer(0)};
+});
+
+/* ---------- map style: dark streets in the spirit of Google's night map ---------- */
+const R = {land:'#1b2520', water:'#10293a', res:'#3a4841', ter:'#4a5951', sec:'#59695f', pri:'#6e7e73', trunk:'#7d6f43', mwy:'#9a8447', label:'#b3c0b8', halo:'#151d19'};
+const W = (a, b, c, d) => ['interpolate', ['exponential', 1.6], ['zoom'], a, b, 14, c, 18, d];
+const roadLayer = (id, c, color, minz, w) => ({id, type:'line', source:'v', 'source-layer':'roads', minzoom:minz, filter:['==', ['get', 'c'], c],
+  layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':color, 'line-width':w}});
+const style = {
+  version: 8, glyphs: 'efm://g/{fontstack}/{range}.pbf',
+  sources: {v: {type:'vector', tiles:['efm://t/{z}/{x}/{y}'], minzoom:6, maxzoom:13,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Overture Maps'}},
+  layers: [
+    {id:'bg', type:'background', paint:{'background-color':R.land}},
+    {id:'water', type:'fill', source:'v', 'source-layer':'water', paint:{'fill-color':R.water}},
+    roadLayer('res', 5, R.res, 12, W(12, .6, 2, 12)),
+    roadLayer('ter', 4, R.ter, 11, W(11, .6, 2.6, 13)),
+    roadLayer('sec', 3, R.sec, 10, W(10, .6, 3.2, 15)),
+    roadLayer('pri', 2, R.pri, 8, W(8, .5, 4, 17)),
+    roadLayer('trunk', 1, R.trunk, 7, W(7, .6, 4.6, 19)),
+    roadLayer('mwy', 0, R.mwy, 6, W(6, .7, 5.4, 22)),
+    {id:'road-names', type:'symbol', source:'v', 'source-layer':'roads', minzoom:12, filter:['has', 'n'],
+      layout:{'symbol-placement':'line', 'text-field':['get', 'n'], 'text-font':['Noto Sans Regular'], 'text-size':['interpolate', ['linear'], ['zoom'], 12, 11, 16, 14],
+        'symbol-spacing':260, 'text-max-angle':30, 'text-padding':4},
+      paint:{'text-color':R.label, 'text-halo-color':R.halo, 'text-halo-width':1.4}},
+  ]
+};
+
+
+/* ---------- pin icons ---------- */
+function starPath(g, cx, cy, ro, ri){ g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? ri : ro, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); }
+function rrect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawIcon(kind, size){
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const s = size / 48;
+  g.lineJoin = 'round'; const ink = '#0b100d';
+  if (kind === 'badge') { g.beginPath(); g.arc(24 * s, 24 * s, 21 * s, 0, 7); g.fillStyle = COL.badge; g.fill(); g.lineWidth = 3 * s; g.strokeStyle = ink; g.stroke(); return c; }
+  if (kind === 'flag') {
+    g.beginPath(); g.arc(24 * s, 24 * s, 21 * s, 0, 7); g.fillStyle = '#26312b'; g.fill(); g.lineWidth = 2.5 * s; g.strokeStyle = ink; g.stroke();
+    g.fillStyle = COL.flag; g.fillRect(15 * s, 10 * s, 3 * s, 29 * s);
+    g.beginPath(); g.moveTo(18 * s, 11 * s); g.bezierCurveTo(24 * s, 8 * s, 28 * s, 15 * s, 35 * s, 11 * s); g.lineTo(35 * s, 25 * s);
+    g.bezierCurveTo(28 * s, 29 * s, 24 * s, 22 * s, 18 * s, 25 * s); g.closePath(); g.fill(); return c;
+  }
+  if (kind.startsWith('re')) { // house, colored by how many agents said yes
+    const P = (pts, pad) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * s, y * s)); g.closePath(); };
+    P([[24, 3], [45, 22], [40, 22], [40, 44], [8, 44], [8, 22], [3, 22]]); g.fillStyle = ink; g.fill();
+    P([[24, 7.5], [40.5, 22.5], [36.5, 22.5], [36.5, 40.5], [11.5, 40.5], [11.5, 22.5], [7.5, 22.5]]); g.fillStyle = COL[kind]; g.fill();
+    g.fillStyle = ink; g.fillRect(20 * s, 29 * s, 8 * s, 11.5 * s); return c;
+  }
+  if (kind === 'se') { g.beginPath(); g.arc(24 * s, 24 * s, 20 * s, 0, 7); g.fillStyle = ink; g.fill(); g.beginPath(); g.arc(24 * s, 24 * s, 16.5 * s, 0, 7); g.fillStyle = COL.se; g.fill();
+    g.beginPath(); g.arc(24 * s, 24 * s, 5.5 * s, 0, 7); g.fillStyle = ink; g.fill(); return c; }
+  if (kind === 'ap') { // apartment tower beside a lower wing
+    rrect(g, 7 * s, 15 * s, 34 * s, 30 * s, 3 * s); g.fillStyle = ink; g.fill(); rrect(g, 14 * s, 2 * s, 20 * s, 43 * s, 3 * s); g.fill();
+    rrect(g, 10 * s, 18.5 * s, 27.5 * s, 23.5 * s, 1.5 * s); g.fillStyle = COL.ap; g.fill(); rrect(g, 17.5 * s, 5.5 * s, 13 * s, 36.5 * s, 1.5 * s); g.fill();
+    g.fillStyle = ink; [9.5, 16, 22.5, 29].forEach(y => { g.fillRect(19.5 * s, y * s, 3.6 * s, 3.6 * s); g.fillRect(25 * s, y * s, 3.6 * s, 3.6 * s); });
+    [23, 30].forEach(y => { g.fillRect(12 * s, y * s, 3.2 * s, 3.2 * s); g.fillRect(32.5 * s, y * s, 3.2 * s, 3.2 * s); });
+    g.fillRect(21.3 * s, 35.5 * s, 5.4 * s, 6.5 * s); return c; }
+  if (kind === 'or') { const D = r => { g.beginPath(); g.moveTo(24 * s, (24 - r) * s); g.lineTo((24 + r) * s, 24 * s); g.lineTo(24 * s, (24 + r) * s); g.lineTo((24 - r) * s, 24 * s); g.closePath(); };
+    D(22); g.fillStyle = ink; g.fill(); D(17.5); g.fillStyle = COL.or; g.fill(); D(6); g.fillStyle = ink; g.fill(); return c; }
+  if (kind === 'fu') { // sofa in a rounded tile
+    rrect(g, 3 * s, 7 * s, 42 * s, 34 * s, 10 * s); g.fillStyle = ink; g.fill(); rrect(g, 6.5 * s, 10.5 * s, 35 * s, 27 * s, 8 * s); g.fillStyle = COL.fu; g.fill();
+    g.fillStyle = ink; rrect(g, 14 * s, 15 * s, 20 * s, 9 * s, 2.5 * s); g.fill(); rrect(g, 10 * s, 21 * s, 28 * s, 9 * s, 3 * s); g.fill();
+    g.fillRect(12 * s, 30 * s, 3 * s, 4 * s); g.fillRect(33 * s, 30 * s, 3 * s, 4 * s);
+    g.fillStyle = COL.fu; rrect(g, 15 * s, 23 * s, 18 * s, 4 * s, 1.5 * s); g.fill(); return c; }
+  starPath(g, 24 * s, 26 * s, 22 * s, 9.5 * s); g.fillStyle = ink; g.fill(); // outline
+  starPath(g, 24 * s, 26 * s, 18.5 * s, 7.8 * s); g.fillStyle = COL[kind]; g.fill();
+  if (kind === 'soon' || kind === 'miss') { starPath(g, 24 * s, 26 * s, 10 * s, 4.2 * s); g.fillStyle = ink; g.fill(); }
+  return c;
+}
+function iconImage(kind){ const c = drawIcon(kind, 96); return {width:96, height:96, data:c.getContext('2d').getImageData(0, 0, 96, 96).data}; }
+document.querySelectorAll('#legend canvas').forEach(cv => { const g = cv.getContext('2d'); g.drawImage(drawIcon(cv.dataset.icon, 60), 0, 0, 30, 30); });
+
+/* ---------- data helpers ---------- */
+const STORES = DATA.stores; const byId = new Map(STORES.map(s => [s.id, s]));
+const booked = s => (s.ref && s.ref.b) || 0;
+const pad2 = n => String(n).padStart(2, '0');
+const localDay = iso => { const d = new Date(iso); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const NOW = new Date(); const QSTART = NOW.getFullYear() + '-' + pad2(Math.floor(NOW.getMonth() / 3) * 3 + 1) + '-01';
+const QNAME = 'Q' + (Math.floor(NOW.getMonth() / 3) + 1) + ' ' + NOW.getFullYear();
+const VISIT_TYPES = {v:1, s:1, c:1};
+function visitDays(s){
+  const st = state[s.id] ? norm(state[s.id]) : null; const out = [];
+  (st ? st.visits : []).forEach(iso => out.push(localDay(iso)));
+  (s.h || []).forEach(h => { if (VISIT_TYPES[h[1]]) out.push(h[0]); });
+  return out.sort().reverse();
+}
+const visitedQ = s => visitDays(s).some(d => d >= QSTART);
+const lastVisit = s => visitDays(s)[0] || null;
+const hcount = (s, t) => (s.h || []).filter(h => h[1] === t).length;
+let region = 'sd', layer = 'st', filter = 'all', selected = null, dayOn = null;
+try { const p = JSON.parse(localStorage.getItem('efm-map-view') || '{}'); if (p.region) region = p.region; if (p.layer && LAYER[p.layer]) layer = p.layer; if (p.filter) filter = p.filter; } catch (e) {}
+// do not visit: set in the data, or changed on the map (saved per place as nv)
+function skipped(s){ const st = state[s.id]; return st && typeof st.nv === 'boolean' ? st.nv : !!s.nv; }
+const FILTERS = {all: () => true, skip: skipped, rec: s => booked(s) > 0, new: s => s.k === 'new', todo: s => !visitedQ(s), done: s => visitedQ(s), sign: s => (s.sg || 0) > 0, miss: s => s.k === 'miss' || s.k === 'rec'};
+const STONLY = {sign:1, new:1};
+const shown = (s, f) => f === 'skip' ? skipped(s) : !skipped(s) && FILTERS[f](s);
+const inView = s => s.r === region && s.L === layer;
+// realtor pin color: how many agents there said yes to recommending us
+const reKind = s => (s.rj || (s.ag || []).some(a => a[1] === 1)) ? 're3' : (s.ys || 0) >= 1 ? 're1' : 're';
+function fc(){
+  return {type:'FeatureCollection', features: STORES.filter(s => inView(s) && shown(s, filter) && (!dayOn || s.d === dayOn)).map(s => {
+    const v = visitedQ(s);
+    return {type:'Feature', geometry:{type:'Point', coordinates:[s.lng, s.lat]},
+      properties:{id:s.id, icon: v ? 'flag' : skipped(s) ? 'miss' : (s.L !== 'st' ? (s.t === 'f' ? 'fu' : s.L === 're' ? reKind(s) : s.L) : (s.soon ? 'soon' : s.k === 'miss' || s.k === 'rec' ? 'saved' : s.k)), b: s.L === 're' ? (s.rj || 0) : booked(s), sk: (v ? 0 : 10) + (s.k === 'new' ? 3 : 0) + Math.min(s.L === 're' ? (s.ys || 0) + 3 * (s.rj || 0) : booked(s), 6), sel: s.id === selected ? 1 : 0}};
+  })};
+}
+function counts(){
+  const set = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n; };
+  Object.keys(LAYER).forEach(l => { const n = STORES.filter(s => s.r === region && s.L === l && !skipped(s)).length; set('l-' + l, n); document.querySelector('.lay[data-l=' + l + ']').hidden = !n; });
+  const rs = STORES.filter(inView);
+  Object.keys(FILTERS).forEach(f => { const n = rs.filter(s => shown(s, f)).length; set('n-' + f, n); const b = document.querySelector('.flt[data-f=' + f + ']'); if (b) b.hidden = f !== 'all' && f !== filter && (!n || (STONLY[f] && layer !== 'st')); });
+  document.getElementById('count').textContent = rs.filter(s => shown(s, 'done')).length + ' of ' + rs.filter(s => !skipped(s)).length + ' visited in ' + QNAME;
+}
+function refresh(){
+  counts();
+  if (map && map.getSource('st')) map.getSource('st').setData(fc());
+  if (selected && !document.getElementById('sheet').hidden) renderSheet(byId.get(selected), true);
+}
+function remember(){ try { localStorage.setItem('efm-map-view', JSON.stringify({region, layer, filter})); } catch (e) {} }
+
+/* ---------- the map ---------- */
+const map = new maplibregl.Map({container:'map', style, bounds: BOX[region], fitBoundsOptions:{padding:30}, maxZoom:18.5, minZoom:7,
+  dragRotate:false, pitchWithRotate:false, attributionControl:{compact:true}, fadeDuration:0});
+map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
+let inited = false;
+const dbg = m => { const l = document.getElementById('loading'); if (l) l.textContent = m; };
+window.addEventListener('error', e => dbg('Error: ' + e.message));
+map.on('error', e => { console.warn(e && e.error); dbg('Map error: ' + (e && e.error && e.error.message)); });
+map.on('styledata', () => { if (map.style && map.style._loaded) init(); });
+map.on('load', init);
+function init(){
+  if (inited) return; inited = true;
+  const ld = document.getElementById('loading'); if (ld) ld.remove();
+  ['saved', 'new', 'soon', 'rec', 'miss', 're', 're1', 're3', 'se', 'fu', 'ap', 'or', 'flag', 'badge'].forEach(k => map.addImage(k, iconImage(k), {pixelRatio:2}));
+  map.addSource('places', {type:'geojson', data:{type:'FeatureCollection', features:PLACES.map(p => ({type:'Feature', geometry:{type:'Point', coordinates:[p[2], p[1]]}, properties:{n:p[0]}}))}});
+  map.addLayer({id:'places', type:'symbol', source:'places', maxzoom:12.5, layout:{'text-field':['get', 'n'], 'text-font':['Noto Sans Medium'], 'text-size':['interpolate', ['linear'], ['zoom'], 8, 12, 12, 15], 'text-padding':6},
+    paint:{'text-color':'#dbe4de', 'text-halo-color':R.halo, 'text-halo-width':1.6, 'text-opacity':['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0]}});
+  map.addSource('st', {type:'geojson', data: fc()});
+  map.addLayer({id:'st-sel', type:'circle', source:'st', filter:['==', ['get', 'sel'], 1],
+    paint:{'circle-radius':['interpolate', ['linear'], ['zoom'], 8, 15, 14, 26], 'circle-color':'rgba(255,255,255,.18)', 'circle-stroke-color':'#ffffff', 'circle-stroke-width':2.5}});
+  map.addLayer({id:'st', type:'symbol', source:'st', layout:{'icon-image':['get', 'icon'], 'icon-size':['interpolate', ['linear'], ['zoom'], 7, .42, 10, .62, 13, .85, 16, 1],
+    'icon-allow-overlap':true, 'icon-ignore-placement':true, 'symbol-sort-key':['get', 'sk']}});
+  map.addLayer({id:'st-badge', type:'symbol', source:'st', minzoom:9, filter:['>', ['get', 'b'], 0],
+    layout:{'icon-image':'badge', 'icon-size':['interpolate', ['linear'], ['zoom'], 9, .3, 13, .42, 16, .5], 'icon-allow-overlap':true, 'icon-ignore-placement':true,
+      'text-field':['to-string', ['get', 'b']], 'text-font':['Noto Sans Medium'], 'text-size':['interpolate', ['linear'], ['zoom'], 9, 9, 13, 12, 16, 14], 'text-allow-overlap':true, 'text-ignore-placement':true,
+      'symbol-sort-key':['get', 'sk']},
+    paint:{'icon-translate':['interpolate', ['linear'], ['zoom'], 9, ['literal', [9, -9]], 13, ['literal', [13, -13]], 16, ['literal', [15, -15]]],
+      'text-translate':['interpolate', ['linear'], ['zoom'], 9, ['literal', [9, -9]], 13, ['literal', [13, -13]], 16, ['literal', [15, -15]]], 'text-color':'#ffffff'}});
+  setRegion(region, true); setLayer(layer, true); setFilter(filter);
+}
+map.on('click', e => {
+  const p = e.point, pad = 26;
+  const feats = map.queryRenderedFeatures([[p.x - pad, p.y - pad], [p.x + pad, p.y + pad]], {layers:['st', 'st-badge']});
+  if (!feats.length) { closeSheet(); return; }
+  let best = null, bd = 1e9;
+  feats.forEach(f => { const q = map.project(f.geometry.coordinates); const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < bd) { bd = d; best = f; } });
+  openStore(best.properties.id);
+});
+map.on('mousemove', e => { const f = map.queryRenderedFeatures(e.point, {layers:['st']}); map.getCanvas().style.cursor = f.length ? 'pointer' : ''; });
+
+function routesLabel(){
+  const b = document.getElementById('routesBtn'); b.hidden = layer !== 'st';
+  document.getElementById('routesLbl').textContent = region === 'sd' ? '10-day plan' : 'Routes';
+}
+function setRegion(r, initial){
+  region = r; remember();
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.reg === r));
+  const b = BOX[r]; map.setMaxBounds(null);
+  map.fitBounds(b, {padding:{top:150, bottom:40, left:20, right:20}, duration: initial ? 0 : 600});
+  const pad = .25; map.setMaxBounds([[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]]);
+  if (!STORES.some(s => s.r === r && s.L === layer)) layer = 'st';
+  closeSheet(); hideBanner(); routesLabel(); document.getElementById('rsheet').hidden = true;
+  document.querySelectorAll('.lay').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === layer)); refresh();
+}
+function setLayer(l, initial){
+  layer = l; remember();
+  document.querySelectorAll('.lay').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  if (STONLY[filter] && l !== 'st') filter = 'all';
+  if (!initial) { closeSheet(); hideBanner(); document.getElementById('rsheet').hidden = true; }
+  routesLabel(); setFilter(filter);
+}
+function setFilter(f){
+  filter = f; remember();
+  document.querySelectorAll('.flt').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+  refresh();
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setRegion(b.dataset.reg));
+document.querySelectorAll('.lay').forEach(b => b.onclick = () => setLayer(b.dataset.l));
+document.querySelectorAll('.flt').forEach(b => b.onclick = () => setFilter(b.dataset.f));
+
+/* ---------- the place sheet ---------- */
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const fmt = iso => { try { return new Date(iso).toLocaleString([], {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'}); } catch (e) { return iso; } };
+const fmtD = d => { try { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'}); } catch (e) { return d; } };
+function driveUrl(s){ const d = s.dest || (s.lat.toFixed(6) + ',' + s.lng.toFixed(6)); return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d) + '&travelmode=driving'; }
+const ICON_CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M5 17v2M19 17v2M4 13l2-6h12l2 6v4H4z"/><circle cx="8" cy="14.5" r=".6" fill="currentColor"/><circle cx="16" cy="14.5" r=".6" fill="currentColor"/></svg>';
+const ICON_FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4c4-2 7 2 13 0v9c-6 2-9-2-13 0"/></svg>';
+const HT = {v:'Visit', s:'Sign left', pc:'Postcard', g:'Gift', c:'Business card', m:'Marked visited'};
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+let draft = {};
+const money = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+// referral = sales tagged the lead with an affiliate source; any other source is marketing that happened to move here
+const REFSRC = {'Business Cards':1, 'Storages':1, 'Realtors San Diego':1};
+const srcOf = q => (DATA.src || {})[q] || 'Source not set';
+function callsBox(s){
+  if (!s.cr || !s.cr.length) return '';
+  const bk = s.cr.filter(c => c[3]).length;
+  return '<div class="box crbox"><h4>' + plural(s.cr.length, 'caller') + ' sent our way</h4><div class="small muted">From call recordings: the caller said this place gave them our number or card' + (bk ? ', ' + bk + ' booked' : ', none booked yet') + '</div>'
+    + s.cr.map(c => '<div class="cr"><div><b>' + esc(new Date(c[0] + 'T12:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})) + '</b> <span class="st ' + (c[4] ? 'ok">sure' : 'may">likely this place') + '</span></div><div>' + esc(c[1]) + '</div><div class="small ' + (c[3] ? 'yes' : 'muted') + '">' + esc(c[2]) + '</div></div>').join('') + '</div>';
+}
+function jobsBox(s){
+  const r = s.ref; if (!r) return '';
+  const jb = r.jb || (r.jobs || []).map(q => [q, 0, 0]);
+  let h = '<div class="box"><h4>' + (jb.length ? plural(jb.length, 'completed or booked job') + ' at this address' : 'No booked jobs here yet') + '</h4>';
+  if (jb.length) {
+    const rf = jb.filter(j => REFSRC[srcOf(j[0])]).length;
+    h += '<div class="split"><span class="' + (rf ? 'yes' : 'no') + '">' + (rf ? plural(rf, 'referral') + ' (affiliate source)' : 'No referrals') + '</span><span>'
+      + plural(jb.length - rf, 'job') + ' from other marketing</span></div>'
+      + '<div class="small muted">Each job with the lead source sales picked in Smart Moving</div><div class="jl">'
+      + jb.map(j => { const sr = srcOf(j[0]); return '<div><b>#' + esc(j[0]) + '</b><span>' + (r.jb ? money(j[1]) + (j[2] ? ' est., not done yet' : '') : '') + '</span><i class="' + (REFSRC[sr] ? 'rf' : '') + '">' + esc(sr) + '</i></div>'; }).join('') + '</div>';
+    if (r.jb) h += '<div class="small" style="margin-top:6px">' + money(r.done) + ' completed' + (r.est ? ' · ' + money(r.est) + ' estimated on open jobs' : '') + '</div>';
+  }
+  if (r.q) h += '<div class="small muted" style="margin-top:8px">' + (jb.length ? '+' : '') + plural(r.q, 'quote') + ' that did not book</div>'
+    + (r.qs && r.qs.length ? '<div class="jobs">' + r.qs.map(q => '<span>#' + esc(q) + ' ' + esc(srcOf(q)) + '</span>').join('') + '</div>' : '');
+  return h + '</div>';
+}
+function cardsBox(s){
+  if (!s.cl || !s.cl.length) return '';
+  const bk = s.cl.filter(c => c[1]).length;
+  return '<div class="box"><h4>' + plural(s.cl.length, 'business card lead') + '</h4><div class="small muted">Leads that sales tagged Business Cards with this address on the move' + (bk ? ', ' + bk + ' booked' : '') + '</div>'
+    + '<div class="jobs">' + s.cl.map(c => '<span>#' + esc(c[0]) + (c[1] ? ' booked' : '') + '</span>').join('') + '</div></div>';
+}
+const TIER = {1:'Sent us a lead, newest first', 2:'Top sellers', 4:'Listed a home we mailed, newest first', 3:'Called or emailed'};
+const MON = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-US', {month:'short', year:'numeric'}) : '';
+const CTK = {m:'Manager or contact', p:'Phone', e:'Email'};
+const ctTag = st => '<span class="st ' + (st === 'confirmed' ? 'ok">confirmed' : 'may">possible') + '</span>';
+function ctLine(c){ return '<span class="v">' + esc(c[1]) + '</span>' + ctTag(c[2]) + (c[4] ? '<span class="st ' + (c[4] === 'store line' ? 'ln' : 'cc') + '">' + esc(c[4]) + '</span>' : '') + (c[3] ? '<span class="small muted">' + esc(c[3]) + '</span>' : ''); }
+function contactsBox(s){
+  if (!s.ct || !s.ct.length) return '';
+  const ord = {m:0, e:1, p:2};
+  const cs = s.ct.slice().sort((a, b) => ord[a[0]] - ord[b[0]] || (a[2] === 'confirmed' ? -1 : 1) - (b[2] === 'confirmed' ? -1 : 1));
+  return '<div class="box"><h4>Contacts</h4><div class="small muted">Confirmed means two sources agree, or your callers or a business card had it. Possible means one source. Store line rings the facility; call center or chain line goes to the company. Public Storage: call the local number and press 4 for the property manager.</div><ul class="ct">'
+    + cs.map(c => '<li><span class="small muted">' + CTK[c[0]] + '</span>' + ctLine(c) + '</li>').join('') + '</ul></div>';
+}
+function agentCt(a){
+  if (a[6] && a[6].length) return '<span class="ctl">' + a[6].slice(0, 4).map(c => '<span class="small">' + ctLine(c) + '</span>').join('') + '</span>';
+  return a[5] ? '<span class="small sel">' + esc(a[5]) + '</span>' : '';
+}
+function agentsBox(s){
+  if (!s.ag || !s.ag.length) return '';
+  const ag = s.ag.slice().sort((a, b) => (b[4] || '').localeCompare(a[4] || '') || a[0].localeCompare(b[0]));
+  let h = '<div class="box"><h4>' + plural(ag.length, 'agent') + ' you dealt with here</h4>';
+  [1, 2, 4, 3].forEach(t => {
+    const g = ag.filter(a => (a[1] || 3) === t); if (!g.length) return;
+    const show = t === 3 ? g.slice(0, 40) : g;
+    h += '<div class="t t' + t + '" style="margin-top:8px">' + TIER[t] + ' (' + g.length + ')</div><ul class="ag">'
+      + show.map(a => '<li><span>' + esc(a[0]) + (a[4] ? ' <b class="when">' + esc(MON(a[4])) + '</b>' : '') + '</span>' + (a[2] ? '<span class="small muted">' + esc(a[2]) + '</span>' : '') + agentCt(a) + '</li>').join('') + '</ul>'
+      + (g.length > show.length ? '<div class="small muted">+' + (g.length - show.length) + ' more</div>' : '');
+  });
+  return h + '</div>';
+}
+const todayStr = () => localDay(new Date().toISOString());
+function signBox(s){
+  const g = signs[s.id] && !signs[s.id].deleted ? signs[s.id] : null, up = !!(g && g.up);
+  let last = null; try { last = localStorage.getItem('efm-sign-num'); } catch (e) {}
+  const num = up ? g.number : (last && SIGN_NUMS.some(x => x.n === last) ? last : SIGN_NUMS[0].n);
+  const day = up ? g.date_posted : todayStr();
+  return '<div class="box ysign"><h4>Yard sign</h4>'
+    + '<div class="yrow">' + (SIGN_NUMS.length > 1 ? '<label><span>Number on the sign</span><select aria-label="Number on the sign">' + SIGN_NUMS.map(x => '<option value="' + x.n + '"' + (x.n === num ? ' selected' : '') + '>' + esc(x.l === x.n ? x.n : x.l + ' · ' + x.n) + '</option>').join('') + '</select></label>' : '<label><span>Number on the sign</span><b class="sel" style="color:var(--fg);min-height:46px;display:flex;align-items:center">' + esc(num) + '</b></label>')
+    + '<label><span>Date put up</span><input type="date" value="' + esc(day) + '" max="' + todayStr() + '"></label></div>'
+    + '<button class="ycheck' + (up ? ' on' : '') + '" data-a="sign" role="checkbox" aria-checked="' + up + '"><i></i>' + (up ? 'Sign is up · tap if taken down' : 'I put up a yard sign here') + '</button>'
+    + (g && !up && g.date_removed ? '<div class="small muted">Last sign ' + esc(g.number_label || g.number) + ', up ' + esc(fmtD(g.date_posted)) + ', taken down ' + esc(fmtD(g.date_removed)) + '</div>' : '')
+    + '</div>';
+}
+function renderSheet(s, keepScroll){
+  const el = document.getElementById('sheet'); const st = norm(state[s.id]);
+  const ta = el.querySelector('textarea'); if (ta && el.dataset.id === s.id) draft[s.id] = ta.value;
+  const top = el.scrollTop;
+  const vq = visitedQ(s), last = lastVisit(s), mineQ = st.visits.filter(iso => localDay(iso) >= QSTART);
+  const tags = [];
+  if (s.k === 'new') tags.push('<span class="tag new">' + (s.soon ? 'Opening soon' : 'New storage') + '</span>');
+  const sk = skipped(s);
+  if (sk) tags.push('<span class="tag rec">Do not visit</span>');
+  const nag = (s.ag || []).length;
+  if (s.L === 're' && nag > 1) tags.push('<span class="tag blue">' + nag + ' agents</span>');
+  if (s.ys) tags.push('<span class="tag vis">' + plural(s.ys, 'agent') + ' said yes to recommending us</span>');
+  if (s.rj) tags.push('<span class="tag rec">' + plural(s.rj, 'job') + ' their agents sent us</span>');
+  if (s.ot) tags.push('<span class="tag' + (s.ot === 'home' ? ' new' : '') + '">' + (s.ot === 'home' ? 'Home address, not an office' : s.ot === 'office' ? 'Office' : 'Office or home: not sure') + '</span>');
+  if (booked(s)) tags.push('<span class="tag rec">' + (s.L === 're' ? plural(booked(s), 'move') + ' at this address' : plural(booked(s), 'booked job') + ' here') + '</span>');
+  const hotA = (s.ag || []).filter(a => a[1] === 1), hot = hotA.length; if (hot) { const nd = hotA.map(a => a[4] || '').sort().pop(); tags.push('<span class="tag rec">' + plural(hot, 'agent') + ' sent us a lead' + (nd ? ', latest ' + esc(MON(nd)) : '') + '</span>'); }
+  tags.push(vq ? '<span class="tag vis">Visited ' + esc(fmtD(last)) + '</span>' : '<span class="tag">' + (last ? 'Last visit ' + esc(fmtD(last)) : 'No visit on record') + '</span>');
+  if (s.sg) tags.push('<span class="tag new">Left a sign ×' + s.sg + '</span>');
+  const ysg = signs[s.id]; if (ysg && ysg.up) tags.push('<span class="tag new">Yard sign up since ' + esc(fmtD(ysg.date_posted)) + '</span>');
+  const pc = hcount(s, 'pc'), gf = hcount(s, 'g'), cd = hcount(s, 'c');
+  if (pc) tags.push('<span class="tag">Postcards ×' + pc + '</span>');
+  if (gf) tags.push('<span class="tag">Gifts ×' + gf + '</span>');
+  if (cd) tags.push('<span class="tag">Business card</span>');
+  const notes = st.notes.slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const hist = (s.h || []).map(h => ({d:h[0], t:h[1], x:h[2], c:h[3]})).concat(st.visits.map(iso => ({d:localDay(iso), t:'m', x:'Marked on this map', c:1})))
+    .sort((a, b) => b.d.localeCompare(a.d));
+  let foot = '';
+  if (s.d) { const D = DATA.days[s.d - 1]; foot = 'Day ' + s.d + ' of the plan · stop ' + s.ds + ' of ' + D.stops; }
+  else if (s.rt) { const r = (DATA.routes[s.r] || [])[s.rt - 1]; if (r) foot = 'Route ' + s.rt + ' · stop ' + s.st + ' of ' + r.stops; }
+  el.dataset.id = s.id;
+  const one = s.L === 're' && (s.ag || []).length === 1 ? s.ag[0][0] : '';
+  el.innerHTML = '<div class="grab"></div><div class="sh-head"><h2>' + esc(one || s.n) + (one ? '<small class="sub">' + esc(s.n) + '</small>' : '') + '</h2><button class="x" aria-label="Close" data-a="close">×</button></div>'
+    + '<div class="tags">' + tags.join('') + '</div>'
+    + (notes[0] ? '<p class="why"><b>Last note:</b> ' + esc(notes[0].t) + '</p>' : '')
+    + '<div class="acts"><a class="btn drive" href="' + esc(driveUrl(s)) + '" target="_blank" rel="noopener">' + ICON_CAR + 'Drive here</a>'
+    + '<button class="btn visit' + (mineQ.length ? ' on' : '') + '" data-a="visit">' + ICON_FLAG + (mineQ.length ? 'Undo today’s visit' : 'Mark visited') + '</button></div>'
+    + signBox(s)
+    + (sk && s.nr && s.nv ? '<p class="why"><b>Do not visit:</b> ' + esc(s.nr) + '</p>' : '')
+    + '<div class="info">' + (s.a ? '<div class="sel">' + esc(s.a) + '</div>' : '<div class="muted">No street address saved</div>')
+    + (s.p ? '<div class="sel">' + esc(s.p) + '</div>' : '') + (s.em ? '<div class="sel">' + esc(s.em) + '</div>' : '')
+    + (s.web && /^https:\/\//.test(s.web) ? '<div><a href="' + esc(s.web) + '" target="_blank" rel="noopener">' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 48)) + '</a></div>' : '') + '</div>'
+    + (s.t2 ? '<p class="why">' + esc(s.t2) + '</p>' : '')
+    + (s.x ? '<p class="why">' + esc(s.x) + '</p>' : '')
+    + (s.nn ? '<p class="why">' + esc(s.nn) + (s.ol ? ' It was already on your saved list.' : '') + '</p>' : '')
+    + contactsBox(s) + callsBox(s) + jobsBox(s) + cardsBox(s) + agentsBox(s)
+    + '<div class="box"><h4>Notes</h4><textarea placeholder="Who you talked to, what you left. Tap Talk to speak, or use the mic on your keyboard." aria-label="Note">' + esc(draft[s.id] || '') + '</textarea>'
+    + '<button class="mic" data-a="mic" type="button" hidden></button>'
+    + '<button class="save" data-a="note">Save note</button>'
+    + (notes.length ? '<ul class="notes">' + notes.map(n => '<li><time>' + esc(fmt(n.at)) + '</time>' + esc(n.t) + '</li>').join('') + '</ul>' : '') + '</div>'
+    + (hist.length ? '<div class="box"><h4>History</h4><ul class="hist">' + hist.map(h => '<li><time>' + esc(fmtD(h.d)) + '</time><span><b>' + HT[h.t] + '</b> · ' + esc(h.x)
+        + (h.c ? '' : ' <span class="inf">(inferred)</span>') + '</span></li>').join('') + '</ul></div>' : '')
+    + '<button class="btn skip" data-a="skip">' + (sk ? 'Put back on the map' : 'Move to do-not-visit') + '</button>'
+    + (foot && !sk ? '<div class="foot"><span>' + foot + '</span></div>' : '');
+  el.hidden = false; if (keepScroll) el.scrollTop = top;
+  const t2 = el.querySelector('textarea'); const sv = el.querySelector('.save');
+  const upd = () => { sv.disabled = !t2.value.trim(); draft[s.id] = t2.value; }; t2.oninput = () => { micPartial = ''; upd(); }; upd();
+  if (micFor && micFor !== s.id) micStop(); micPaint();
+}
+document.getElementById('sheet').addEventListener('change', e => {
+  const box = e.target.closest('.ysign'); if (!box) return; const id = document.getElementById('sheet').dataset.id; const cur = signs[id];
+  if (!cur || !cur.up) return;
+  if (e.target.matches('select')) { cur.number = e.target.value; cur.number_label = (SIGN_NUMS.find(x => x.n === cur.number) || {}).l || cur.number; try { localStorage.setItem('efm-sign-num', cur.number); } catch (er) {} }
+  if (e.target.matches('input[type=date]') && e.target.value) cur.date_posted = e.target.value;
+  saveSign(id); toast('Sign updated');
+});
+/* ---------- talk to type (dictation) ---------- */
+let DICT = null, micFor = null, micState = 'idle', micPartial = '', micDenied = false;
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function micArea(){ const sh = document.getElementById('sheet'); if (!sh || sh.hidden || sh.dataset.id !== micFor) return null; return sh.querySelector('textarea'); }
+function micShow(){ const ta = micArea(); if (!ta) return; const base = draft[micFor] || ''; const p = micPartial ? ((base && !/\s$/.test(base) ? ' ' : '') + micPartial.trim()) : ''; ta.value = base + p; const sv = document.querySelector('#sheet .save'); if (sv) sv.disabled = !ta.value.trim(); }
+function micPaint(){
+  const b = document.querySelector('#sheet .mic'); if (!b) return;
+  if (!DICT || micDenied) { b.hidden = true; return; }
+  b.hidden = false; const sh = document.getElementById('sheet');
+  const on = micFor && sh && sh.dataset.id === micFor && micState !== 'idle';
+  b.classList.toggle('on', !!on);
+  b.innerHTML = on ? '<span class="dot"></span>' + (micState === 'finishing' ? 'Finishing…' : 'Listening, tap to stop') : MIC_SVG + 'Talk';
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function micTap(){
+  if (!DICT) return;
+  if (DICT.active()) { micStop(); return; }
+  const sh = document.getElementById('sheet'); micFor = sh.dataset.id; micPartial = ''; micState = 'starting'; micPaint();
+  DICT.start().catch(err => {
+    const c = err && err.code; micState = 'idle'; micFor = null; micPartial = '';
+    if (c === 'not_granted') { micDenied = true; toast('Mic not allowed. Use the mic on your keyboard.'); }
+    else if (c === 'unavailable') { DICT = null; toast('Talk is not available here. Use the mic on your keyboard.'); }
+    else if (c === 'dismissed') { }
+    else toast('Could not start the mic. Try again.');
+    micPaint();
+  });
+}
+function micStop(){ if (DICT && DICT.active()) { DICT.stop().catch(() => {}); } }
+(async () => {
+  try { DICT = await window.claude?.use?.('dictation'); } catch (e) { DICT = null; }
+  if (!DICT) return;
+  DICT.onPartial(({text}) => { if (!micFor) return; micPartial = text || ''; micShow(); });
+  DICT.onFinal(({text}) => {
+    if (!micFor || !text) return; micPartial = '';
+    const base = draft[micFor] || ''; const t = base.trim() ? text : text.replace(/^\s+/, '');
+    draft[micFor] = base + (base && !/\s$/.test(base) && !/^\s/.test(t) ? ' ' : '') + t; micShow();
+  });
+  DICT.onState(({state, reason}) => {
+    micState = state;
+    if (state === 'idle') {
+      micPartial = ''; micShow(); micFor = null;
+      if (reason === 'time_limit') toast('Mic stopped after a while. Tap Talk to keep going.');
+      else if (reason === 'rate_limited') toast('Mic is busy. Try again in a minute.');
+      else if (reason === 'upstream_error') toast('Mic dropped. Tap Talk to try again.');
+      else if (reason === 'not_granted') micDenied = true;
+      else if (reason === 'unavailable') DICT = null;
+    }
+    micPaint();
+  });
+  micPaint();
+})();
+document.getElementById('sheet').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  if (a.dataset.a === 'mic') { micTap(); return; }
+  const id = document.getElementById('sheet').dataset.id; const s = byId.get(id);
+  if (a.dataset.a === 'close') { micStop(); closeSheet(); }
+  if (a.dataset.a === 'visit') {
+    const r = rec(id); const before = r.visits.slice();
+    const mine = r.visits.filter(iso => localDay(iso) >= QSTART).sort();
+    if (mine.length) { const lastIso = mine[mine.length - 1]; r.visits = r.visits.filter(x => x !== lastIso); }
+    else r.visits = r.visits.concat([new Date().toISOString()]);
+    save(id); refresh();
+    toast(mine.length ? 'Visit removed' : 'Marked visited', () => { const q = rec(id); q.visits = before; save(id); refresh(); });
+  }
+  if (a.dataset.a === 'skip') {
+    const r = rec(id); const had = 'nv' in r, before = r.nv; const now = !skipped(s);
+    r.nv = now; save(id); refresh();
+    toast(now ? 'Moved to do-not-visit' : 'Back on the map', () => { const q = rec(id); if (had) q.nv = before; else delete q.nv; save(id); refresh(); });
+  }
+  if (a.dataset.a === 'sign') {
+    const box = a.closest('.ysign'); const cur = signs[id]; const before = cur ? JSON.parse(JSON.stringify(cur)) : null;
+    const sel = box.querySelector('select'), num = sel ? sel.value : SIGN_NUMS[0].n, day = box.querySelector('input[type=date]').value || todayStr();
+    if (cur && cur.up) { cur.up = false; cur.date_removed = todayStr(); }
+    else {
+      const past = cur ? (cur.past || []).concat(cur.date_posted ? [{number:cur.number, number_label:cur.number_label, date_posted:cur.date_posted, date_removed:cur.date_removed || null}] : []) : [];
+      signs[id] = {place_id:id, place_name:s.n, address:s.a || '', layer:LAYER[s.L] || s.L, layer_code:s.L, region:s.r, up:true,
+        number:num, number_label:(SIGN_NUMS.find(x => x.n === num) || {}).l || num, date_posted:day, date_removed:null, past};
+      try { localStorage.setItem('efm-sign-num', num); } catch (e) {}
+    }
+    saveSign(id); renderSheet(s, true); refresh();
+    toast(signs[id].up ? 'Yard sign saved' : 'Sign marked as taken down', () => { if (before) signs[id] = before; else { signs[id] = {place_id:id, up:false, deleted:true}; } saveSign(id); renderSheet(s, true); refresh(); });
+  }
+  if (a.dataset.a === 'note') {
+    if (DICT && DICT.active()) { micStop(); }
+    const ta = document.querySelector('#sheet textarea'); const t = ta.value.trim(); if (!t) return;
+    const r = rec(id); r.notes = r.notes.concat([{t, at:new Date().toISOString()}]); draft[id] = ''; ta.value = ''; save(id); renderSheet(s, true); toast('Note saved');
+  }
+});
+function openStore(id){
+  const s = byId.get(id); if (!s) return; selected = id; document.getElementById('rsheet').hidden = true;
+  renderSheet(s); document.getElementById('sheet').scrollTop = 0; refresh();
+  const h = document.getElementById('sheet').offsetHeight; const q = map.project([s.lng, s.lat]);
+  if (innerWidth < 720 && q.y > innerHeight - h - 40) map.easeTo({center:[s.lng, s.lat], offset:[0, -(h / 2) + 40], duration:400});
+}
+function closeSheet(){ micStop(); document.getElementById('sheet').hidden = true; if (selected) { selected = null; refresh(); } }
+
+/* ---------- 10-day plan (San Diego) and routes (Bay Area) ---------- */
+const rs = document.getElementById('rsheet');
+const fitTo = pts => { const bb = pts.reduce((a, s) => [Math.min(a[0], s.lng), Math.min(a[1], s.lat), Math.max(a[2], s.lng), Math.max(a[3], s.lat)], [180, 90, -180, -90]);
+  map.fitBounds(bb, {padding:{top:170, bottom:170, left:40, right:60}, maxZoom:15, duration:700}); };
+document.getElementById('routesBtn').onclick = () => {
+  closeSheet();
+  if (!rs.hidden) { rs.hidden = true; return; }
+  if (region === 'sd') {
+    rs.innerHTML = '<div class="grab"></div><div class="sh-head"><h2>10-day storage plan</h2><button class="x" aria-label="Close" data-a="close">×</button></div>'
+      + '<p class="muted small" style="margin:6px 0 0">From the office south to Otay Mesa, then counterclockwise: Spring Valley, El Cajon, downtown, up the coast to Oceanside and back through Poway. Tap a day to see its stops.</p><ul class="rlist">'
+      + DATA.days.map(d => { const left = STORES.filter(s => s.d === d.n && !visitedQ(s) && !skipped(s)).length;
+          return '<li><button data-d="' + d.n + '"><b>' + d.n + '</b><span>' + esc(d.area) + '<small>' + d.stops + ' storages · about ' + d.mi + ' mi between stops · ' + (left ? left + ' left this quarter' : 'all visited') + '</small></span></button></li>'; }).join('') + '</ul>';
+  } else {
+    rs.innerHTML = '<div class="grab"></div><div class="sh-head"><h2>Bay Area routes</h2><button class="x" aria-label="Close" data-a="close">×</button></div>'
+      + '<p class="muted small" style="margin:6px 0 0">Tap a route to zoom the map to its stops.</p><ul class="rlist">'
+      + DATA.routes.bay.map(r => { const left = STORES.filter(s => s.r === 'bay' && s.rt === r.n && !visitedQ(s) && !skipped(s)).length;
+          return '<li><button data-r="' + r.n + '"><b>' + r.n + '</b><span>' + esc(r.area || 'Route ' + r.n) + '<small>' + r.stops + ' stops · about ' + r.mi + ' mi · ' + (left ? left + ' left this quarter' : 'all visited') + '</small></span></button></li>'; }).join('') + '</ul>';
+  }
+  rs.hidden = false; rs.scrollTop = 0;
+};
+rs.addEventListener('click', e => {
+  if (e.target.closest('[data-a=close]')) { rs.hidden = true; return; }
+  const bn = document.getElementById('banner');
+  const bd = e.target.closest('[data-d]');
+  if (bd) {
+    const n = +bd.dataset.d, D = DATA.days[n - 1]; rs.hidden = true; dayOn = n; if (filter !== 'all') setFilter('all'); else refresh();
+    fitTo(STORES.filter(s => s.d === n));
+    bn.innerHTML = '<span>Day ' + n + ' · ' + D.stops + ' stops</span>' + D.links.map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">Stops ' + l.a + '–' + l.b + '</a>').join('') + '<button aria-label="Close">×</button>';
+    bn.hidden = false; bn.querySelector('button').onclick = hideBanner; return;
+  }
+  const b = e.target.closest('[data-r]'); if (!b) return; const n = +b.dataset.r; const r = DATA.routes.bay[n - 1];
+  rs.hidden = true; if (filter !== 'all') setFilter('all');
+  fitTo(STORES.filter(s => s.r === 'bay' && s.rt === n));
+  bn.innerHTML = '<span>Route ' + n + ' · ' + r.stops + ' stops</span><a href="' + esc(r.link) + '" target="_blank" rel="noopener">Whole route in Google Maps</a><button aria-label="Close">×</button>';
+  bn.hidden = false; bn.querySelector('button').onclick = hideBanner;
+});
+function hideBanner(){ document.getElementById('banner').hidden = true; if (dayOn) { dayOn = null; refresh(); } }
+
+/* ---------- key and toast ---------- */
+const kb = document.getElementById('keyBtn'), lg = document.getElementById('legend');
+kb.onclick = () => { lg.hidden = !lg.hidden; kb.setAttribute('aria-expanded', !lg.hidden); };
+map.on('movestart', () => { if (!lg.hidden) { lg.hidden = true; kb.setAttribute('aria-expanded', false); } });
+let tt;
+function toast(msg, undo){
+  const t = document.getElementById('toast'); clearTimeout(tt);
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button>Undo</button>' : '');
+  t.hidden = false; if (undo) t.querySelector('button').onclick = () => { t.hidden = true; undo(); };
+  tt = setTimeout(() => t.hidden = true, undo ? 6000 : 2500);
+}
+counts();
+let taps = 0, tapT; document.querySelector('.brand').addEventListener('click', () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 800); if (taps >= 3) { DEBUG = !DEBUG; dlog('debug on', Object.keys(state).length + ' saved'); const d = document.getElementById('dbg'); if (d) d.hidden = !DEBUG; } });
+addEventListener('resize', () => map.resize());
+setTimeout(() => map.resize(), 500);
+</script>
+<script>
+(async function(){
+  const msg=t=>{let d=document.getElementById("affmsg");if(!d){d=document.createElement("div");d.id="affmsg";d.style.cssText="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#101814;color:#dfe7e2;font:16px sans-serif;z-index:999;text-align:center;padding:24px";document.body.appendChild(d)}d.textContent=t};
+  msg("Loading the map…");
+  try{window.__AFF_DATA=await window.__affRpc({action:"data"});if(!window.__AFF_DATA||!window.__AFF_DATA.stores)throw{message:"The map data is missing."}}
+  catch(e){msg(e&&e.code==="no_session"?"Open this map from the CRM: Marketing, then Affiliates map.":((e&&e.message)||"The map could not load. Reload the page and try again."));return}
+  const s=document.createElement("script");s.textContent=document.getElementById("affmain").textContent;document.body.appendChild(s);
+  const d=document.getElementById("affmsg");if(d)d.remove();
+})();
+</script>
+
+</body></html>

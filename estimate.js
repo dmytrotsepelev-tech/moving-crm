@@ -299,11 +299,14 @@ const SX=()=>window.SX||{};
 let MENU=null;
 /* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
+const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(EST.ld==="dedicated"?1:2))):1;
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
   if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
   const comp=[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
-  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.truck_mile)*T),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.fuel_mile)*T),auto:true}];
+  /* long-distance trips carry more than one job on the truck: the truck and fuel cost of the trip is split between them (shared truck: 2 unless changed) */
+  const nj=truckJobs(),sh=nj>1?`, split across ${nj} jobs on the truck`:"";
+  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
 function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
@@ -314,7 +317,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
     <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot"><div class="in"><div class="lbl">Estimated total</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
@@ -671,6 +674,7 @@ Object.assign(ACT,{
 });
 Object.assign(CHG,{
  smxjobf:el=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB);if(!cur||cur.main)return;cur[el.dataset.f]=el.value;EST.jobs=J.filter(j=>!j.main);save()},
+ smxtruckjobs:el=>{EST.truck_jobs=+el.value||1;save()},
  smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
  smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });

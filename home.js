@@ -256,5 +256,5 @@ function topPatch(){
 setInterval(topPatch,1600);
 
 /* re-render if the home page is already showing when this file loads */
-if((location.hash||"#home").replace("#","").split("/")[0]==="home"&&document.getElementById("view")&&window.BOOT)setTimeout(()=>{try{VIEWS.home()}catch(_){}},50);
+if((location.hash||"#home").replace("#","").split("/")[0]==="home"&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{VIEWS.home()}catch(_){}},50);
 })();

@@ -32,7 +32,7 @@ const pc=n=>n==null||!isFinite(n)?"NA":(n*100).toFixed(1)+"%";
 const n0=n=>(+n||0).toLocaleString("en-US");
 const dv=(a,b)=>b?a/b:null;
 const r2=n=>Math.round((+n||0)*100)/100;
-const isAdm=()=>window.BOOT&&BOOT.me&&BOOT.me.role==="admin";
+const isAdm=()=>typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin";
 const cfgAll=()=>(M.d&&M.d.cfg)||{};
 const conf=()=>Object.assign({map:{},sources:DEF_SOURCES,lines:{},channels:[]},cfgAll()["mkt:config"]||{});
 const mcfg=ym=>cfgAll()["mkt:"+(ym||M.ym)]||null;
@@ -207,15 +207,14 @@ function ovModal(){const C=conf();const sm=[...new Set([...Object.keys(C.map||{}
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="mkoadd">Add quote</button><span class="sp" style="flex:1"></span><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-act="mkosave">Save</button></div>`)}
 
 
-/* Marketing > Affiliates map: Daniel's map of referral partners (storages, realtors, senior living, furniture stores, apartments).
-   The map itself is his private page in Claude; this page opens it. */
-const AFFMAP_URL="https://claude.ai/artifact/8pfzyvB84mMFTzCJXMFgfg";
+/* Marketing > Affiliates map: Daniel's map of referral partners (storages, realtors, senior living, furniture stores, apartments),
+   shown inside the CRM. The page is affmap/index.html (map code + street tiles); its places, visits, notes and yard signs
+   come from the CRM database through RPC crm_affmap (admins only). */
+window.crmAuth=async()=>{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();return {url:CFG.url,key:CFG.key,tok:SESS.access_token}};
 VIEWS.affmap=async()=>{const v=$("#view");if(!v)return;css();
-  if(!isAdm()&&typeof window.can==="function"&&!window.can("ReportMarketing")){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>No access</h2><p class="mut">Your role does not include Marketing. Ask an admin to add it in Settings → Roles &amp; Permissions.</p></div>`;return}
-  v.innerHTML=ph("Marketing","Affiliates map")+`<div class="card" style="max-width:640px"><h3 style="margin-top:0">Referral partners map</h3>
-   <p class="mut">Storages, realtors, senior living, furniture stores and apartment complexes in San Diego and the Bay Area, with Drive here, Mark visited and notes on each pin.</p>
-   <a class="btn pri" href="${AFFMAP_URL}" target="_blank" rel="noopener">${ic("pin")} Open the affiliates map</a>
-   <p class="mut sml" style="margin-top:10px">Opens in a new tab. It is Daniel's own map page, so it opens for Daniel's account.</p></div>`};
+  if(!isAdm()){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>No access</h2><p class="mut">The affiliates map is open to admins only.</p></div>`;return}
+  v.innerHTML=ph("Marketing","Affiliates map",`<a class="btn sm" href="affmap/index.html?v=1" data-act="affull">Full screen</a>`)+`<iframe id="affframe" src="affmap/index.html?v=1" title="Affiliates map" allow="geolocation; fullscreen" style="width:100%;height:calc(100vh - 150px);min-height:520px;border:1px solid var(--line);border-radius:8px;background:#101814"></iframe>`};
+ACT.affull=()=>{const f=document.getElementById("affframe");if(f&&f.requestFullscreen)f.requestFullscreen()};
 window.crmMarketingReport=async ym=>{const keep=[M.ym,M.d];M.ym=ym;try{await load();return compute()}finally{[M.ym,M.d]=keep}};
 if(["marketing","affmap"].includes((location.hash||"").replace("#","").split("/")[0])&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
 })();
