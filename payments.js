@@ -95,12 +95,20 @@ ACT.sxpaysave=async el=>{const rc=$("#pp_rcpt"),want=rc&&rc.checked,amt=Number($
 
 /* ---------- Pay link: the customer pays the remaining balance online (pay.html) ---------- */
 const payUrl=()=>{const b=((SET.company&&SET.company.portal_base)||(location.origin+location.pathname)).replace(/[^/]*$/,"");return b+"pay.html?t="+P.opp.portal_token};
-ACT.pclink=()=>{const o=P.opp;if(!o.portal_token)return toast("This job has no customer link yet",true);
-  const url=payUrl(),fn=(String(o.customer_name||"").trim().split(/\s+/)[0])||"there";
-  const msg=`Hi ${fn}, this is Elite Furniture Moving. Thank you for moving with us! You can pay your balance for move #${o.quote_number} by card here: ${url}`;
-  modal(`<h2>Pay link</h2><p class="sml">The customer sees the balance, the 5% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. Before the move day it only shows the estimate balance and can't be paid yet.</p>
+const pcDep=()=>{const o=P.opp,D=SET.deposits||{},c=(typeof CALC!=="undefined"&&CALC)||{};let d=Number(c.deposit)||Number(D[o.move_type||"Local"])||Number(D.Local)||300;const t=Number(o.est_total)||0;return t>0?Math.min(d,t):d};
+const pcDepDue=()=>{const o=P.opp;return o.actual_total==null&&["lead","opportunity","booked"].includes(o.status)&&(Number(o.payments_total)||0)<pcDep()};
+const pcLinkOf=k=>payUrl()+(k==="deposit"?"&k=deposit":"");
+const pcMsgOf=k=>{const o=P.opp,fn=(String(o.customer_name||"").trim().split(/\s+/)[0])||"there",m=n=>"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+  return k==="deposit"?`Hi ${fn}, this is Elite Furniture Moving. To reserve your move date for move #${o.quote_number}, please pay the ${m(pcDep())} deposit here: ${pcLinkOf(k)}`
+   :`Hi ${fn}, this is Elite Furniture Moving. Thank you for moving with us! You can pay your balance for move #${o.quote_number} by card here: ${pcLinkOf(k)}`};
+ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no customer link yet",true);
+  const k=(el&&el.dataset&&el.dataset.k)||(pcDepDue()?"deposit":"balance"),url=pcLinkOf(k),m=n=>"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+  modal(`<h2>Pay link</h2>
+   <div class="subtabs" role="tablist" style="margin:6px 0 10px"><button role="tab" class="${k==="deposit"?"on":""}" data-act="pclink" data-k="deposit">Deposit · ${m(pcDep())}</button><button role="tab" class="${k==="balance"?"on":""}" data-act="pclink" data-k="balance">Balance / total bill</button></div>
+   <p class="sml">${k==="deposit"?`The customer pays the ${m(pcDep())} deposit by card to reserve the move date. No card fee on the deposit. It can be paid any day before the move, records itself here and saves the card on file.${pcDepDue()?"":" <b>This job already has its deposit (or is past the deposit stage), so the customer will not be asked for one.</b>"}`
+     :"The customer sees the balance, the 5% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid."}</p>
    <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
-   <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(msg)}</textarea></label>
+   <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(pcMsgOf(k))}</textarea></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
    ${o.phone?`<button class="btn pri" data-act="pclinksms">Send text</button>`:""}<button class="btn" data-act="closemodal">Close</button></div>`)};
 ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_id:P.opp.id,body:$("#pc_pm").value});if(typeof setBundle==="function")setBundle(b);closeModal();toast("Pay link texted")}catch(e){el.disabled=false;fail(e)}};
