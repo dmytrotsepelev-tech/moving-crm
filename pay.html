@@ -40,7 +40,7 @@ async function start(){
   if(d.error)return card(`<h1>Link not valid</h1><p>${esc(d.error)}</p>`);
   const hi=d.first_name?`Hi ${esc(d.first_name)}, `:"";
   if(d.verify_pending)return card(`<h1>Payment pending</h1><p>Your card payment for move #${esc(d.job_no)} is pending verification. Our office will contact you shortly, or call us at ${esc(d.phone||"(619) 731-0745")}.</p>`);
-  if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Your payment was received.</p><p>A receipt is on its way to your email. It can take a minute to show here as paid.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
+  if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Thanks for your payment.${KIND==="deposit"?" Your move date is reserved.":""}</p><p>Our representative will be in contact with you. If you have any questions, call us at ${esc(d.phone||"(619) 731-0745")}.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
   if(!(d.balance>=1))return card(`<h1>${hi}you're all paid up</h1><p>There is no balance on move #${esc(d.job_no)}. Thank you for choosing Elite Furniture Moving!</p>`);
   /* deposit ("Reserve your spot"): asked for with &k=deposit, and offered on any link while the move day has not come and no deposit is in */
   if(d.deposit_due&&(KIND==="deposit"||!d.ready)){

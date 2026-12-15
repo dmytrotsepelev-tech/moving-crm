@@ -303,7 +303,9 @@ const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_j
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
   if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
-  const comp=[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
+  /* long-distance crew pay, Daniel's rule: $24 an hour for loading and unloading, and $24 an hour for the round-trip drive (map time + 10% for traffic), the drive split between the jobs on the truck */
+  const LD=isLD(P.opp),lg=((P.opp.extra||{}).legs||{}).legs||[],driveH=LD?r2((lg.length?lg.reduce((a,l)=>a+num(l.min),0)/60:mi/50)*1.1):0,ldRate=num(R.ld_crew_rate)||24;
+  const comp=LD?[{role:"Crew, loading and unloading",job,total:r2(men*hrs*ldRate),auto:true},{role:`Crew, driving ${fx(driveH,1)} h round trip incl. 10% traffic${truckJobs()>1?", split across "+truckJobs()+" jobs":""}`,job,total:r2(men*driveH*ldRate/truckJobs()),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}]:[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
   /* long-distance trips carry more than one job on the truck: the truck and fuel cost of the trip is split between them (shared truck: 2 unless changed) */
   const nj=truckJobs(),sh=nj>1?`, split across ${nj} jobs on the truck`:"";
   const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
@@ -324,7 +326,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
    (extra.spread {pu_from,pu_to,pu_time,pu_win,de_from,de_to,de_time,de_win,on}) */
 const SP_TIMES=(()=>{const a=[];for(let m=6*60;m<=20*60;m+=30){const h=Math.floor(m/60),mm=m%60;a.push([`${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")}`,`${h%12||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`])}return a})();
 const SP_WINS=[[60,"1 hour"],[120,"2 hours"],[180,"3 hours"],[240,"4 hours"],[300,"5 hours"],[360,"6 hours"]];
-function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.keys(sp).some(k=>k!=="on"&&sp[k]),open=TRIPOPEN||has||sp.on;
+function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.keys(sp).some(k=>k!=="on"&&sp[k]),open=TRIPOPEN||has||sp.on||ld;
   const sel=(f,list,v)=>`<select class="spsel ${v?"":"ns"}" data-chg="smxsp" data-f="${f}"><option value="">Not Set</option>${list.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${n}</option>`).join("")}</select>`;
   const day=(f,v)=>`<span class="spdw ${v?"":"ns"}"><input type="date" class="spd" data-chg="smxsp" data-f="${f}" value="${esc(v||"")}" aria-label="${v?"":"Not Set"}"></span>`;
   const row=(t,k)=>`<div class="sprow"><div class="spk">${t}</div><div><small>First Available</small>${day(k+"_from",sp[k+"_from"])}</div><div><small>Last Available</small>${day(k+"_to",sp[k+"_to"])}</div><div><small>Preferred Time</small>${sel(k+"_time",SP_TIMES,sp[k+"_time"])}</div><div><small>Window</small>${sel(k+"_win",SP_WINS,sp[k+"_win"])}</div></div>`;
@@ -536,9 +538,9 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
    ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
 /* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
-   over 500 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
+   over 550 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
 const LDAUTO={};
-function ldPick(){const o=P.opp,c=ctxOf(EST,o,CALC);return /^inter/i.test(o.move_type||"")||c.od>500?"mile":c.vol>=750?"dedicated":"shared"}
+function ldPick(){const o=P.opp,c=ctxOf(EST,o,CALC);return /^inter/i.test(o.move_type||"")||c.od>550?"mile":c.vol>=750?"dedicated":"shared"}
 function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||""),cur=EST.ld||"",on=t=>cur===t?"pri":"";
   if(!Array.isArray(EST.charges)&&od>0&&["lead","opportunity"].includes(o.status)&&!LDAUTO[o.id]){LDAUTO[o.id]=1;setTimeout(()=>{if(P.opp&&P.opp.id===o.id&&!Array.isArray(EST.charges))ACT.smxld({dataset:{t:ldPick(),auto:"1"}})},0)}
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="sml mut">${inter?"Interstate":"Long distance"}${od?" · "+r1(od)+" mi":""}:</span>${inter?"":`<button class="btn sm ${on("shared")}" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm ${on("dedicated")}" data-act="smxld" data-t="dedicated">Expedited truck · $2,750</button>`}

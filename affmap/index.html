@@ -209,9 +209,10 @@ textarea:focus{outline:2px solid var(--green);outline-offset:1px}
    come from the CRM database (RPC crm_affmap) with the signed-in CRM user; nothing private is in this file. */
 (function(){
   const P=(()=>{try{return window.parent&&window.parent!==window?window.parent:null}catch(e){return null}})();
-  const auth=async()=>{try{if(P&&typeof P.crmAuth==="function")return await P.crmAuth()}catch(e){}return null};
+  const SHARE=new URLSearchParams(location.search).get("s")||"",PUB={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
+  const auth=async()=>{try{if(P&&typeof P.crmAuth==="function")return await P.crmAuth()}catch(e){}return SHARE?{url:PUB.url,key:PUB.key,tok:PUB.key,share:SHARE}:null};
   async function rpc(p){const a=await auth();if(!a)throw{code:"no_session"};
-    const r=await fetch(a.url+"/rest/v1/rpc/crm_affmap",{method:"POST",headers:{apikey:a.key,Authorization:"Bearer "+a.tok,"Content-Type":"application/json"},body:JSON.stringify({p})});
+    const r=await fetch(a.url+"/rest/v1/rpc/crm_affmap",{method:"POST",headers:{apikey:a.key,Authorization:"Bearer "+a.tok,"Content-Type":"application/json"},body:JSON.stringify({p:a.share?Object.assign({},p,{share:a.share}):p})});
     if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw{code:"http_"+r.status,message:m}}return r.json()}
   const DB={
     collection(coll){return{onSnapshot(cb,err){let stop=false;

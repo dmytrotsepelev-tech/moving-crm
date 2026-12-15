@@ -903,12 +903,12 @@ const LDT=[["shared","Shared truck",1750,"half truck, under about 750 cu ft, 3-d
 function ldCard(ob){
   const o=P.opp; if(!isLD(o)) return;
   const sel=$('select[data-f="method"]',ob); if(sel){const g=sel.querySelector('option[value="guaranteed"]');if(g&&EST.method!=="guaranteed")g.remove()}
-  const od=num(EST.od_miles), far=od>500, cur=EST.ld||"";
+  const od=num(EST.od_miles), far=od>550, cur=EST.ld||"";
   const html=`<div class="card" style="border-left:4px solid var(--info)"><div class="ch"><h3>${ic("truck")} ${esc(o.move_type)} tariff</h3><span class="sp"></span>${cur&&EST.method==="flat"?`<span class="chip">${esc(cur==="mile"?"$5 per mile":(LDT.find(t=>t[0]===cur)||[])[1]||"")} · ${money(EST.flat)}</span>`:""}</div>
    ${EST.method==="guaranteed"||!EST.method?`<div class="banner warn" style="margin:0 0 10px">This is ${/^i/i.test(o.move_type)?"an":"a"} ${esc(String(o.move_type).toLowerCase())} job, so the guaranteed per-cu-ft price doesn't apply. Pick the truck below.</div>`:""}
    <div style="display:flex;gap:8px;flex-wrap:wrap">${LDT.map(t=>`<button class="btn ${cur===t[0]&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="${t[0]}" title="${esc(t[3])}">${t[1]} · ${money0(t[2])}</button>`).join("")}
-    <button class="btn ${cur==="mile"&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="mile" title="Farther than the Bay Area (over about 500 miles): expedited truck at $5 per mile">Over 500 miles · $5 per mile${od?" × "+od+" mi = "+money0(od*5):""}</button></div>
-   <p class="mut sml" style="margin:8px 0 0">Shared truck: ${LDT[0][3]}. Expedited truck: ${LDT[1][3]}.${far?" This trip is over 500 miles, so use $5 per mile.":""} You can still change the price in “Flat price”.</p></div>`;
+    <button class="btn ${cur==="mile"&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="mile" title="Farther than the Bay Area (over about 550 miles): expedited truck at $5 per mile">Over 500 miles · $5 per mile${od?" × "+od+" mi = "+money0(od*5):""}</button></div>
+   <p class="mut sml" style="margin:8px 0 0">Shared truck: ${LDT[0][3]}. Expedited truck: ${LDT[1][3]}.${far?" This trip is over 550 miles, so use $5 per mile.":""} You can still change the price in “Flat price”.</p></div>`;
   const cards=$("#es_cards",ob); if(cards) cards.insertAdjacentHTML("afterend",html);
 }
 ACT.sxld=async el=>{const t=el.dataset.t,od=num(EST.od_miles);let amt;
