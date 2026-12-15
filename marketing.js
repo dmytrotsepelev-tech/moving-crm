@@ -19,6 +19,17 @@ const VIS_LEADS={"Facebook / Instagram ads":"Facebook / Instagram ads","Google M
 const M={ym:null,basis:localStorage.getItem("mkt_basis")||"pay",view:localStorage.getItem("mkt_view")||"move",d:null,busy:false};
 /* three ways to count the jobs and revenue columns; leads, spend and visibility stay the same */
 const VIEWS3=[["paid","Money received (P&L)"],["booked","Booked date"],["move","Move date (your sheet)"]];
+/* Period: the whole month (pick a month), or yesterday / today / last 7 days / month to date (Pacific time) */
+const PERIODS=[["yday","Yesterday"],["today","Today"],["7d","Last 7 days"],["mtd","Month to date"],["month","Whole month"]];
+M.per=(()=>{try{return localStorage.getItem("mkt_per")||"month"}catch(_){return "month"}})();
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmtD=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric"})};
+function prange(per){const t=pt();let a=new Date(t),b=new Date(t);
+  if(per==="yday"){a.setDate(a.getDate()-1);b=new Date(a)}else if(per==="7d")a.setDate(a.getDate()-6);else if(per==="mtd")a=new Date(t.getFullYear(),t.getMonth(),1);
+  const from=iso(a),to=iso(b),days=Math.round((new Date(to)-new Date(from))/864e5)+1;
+  return{from,to,days,last:days,cur:true,per,label:from===to?fmtD(from):fmtD(from)+" to "+fmtD(to)}}
+const rng=()=>M.per&&M.per!=="month"?prange(M.per):range(M.ym);
+const perName=()=>(PERIODS.find(x=>x[0]===M.per)||[,""])[1];
 const vw=()=>VIEWS3.some(v=>v[0]===M.view)?M.view:"move";
 const jobsHead=mm=>({paid:"Jobs paid in ",booked:"Jobs booked in ",move:"Jobs moved in "})[vw()]+mm;
 const revHead=()=>vw()==="paid"?"Money received":"Actual Revenue";
@@ -39,7 +50,7 @@ const mcfg=ym=>cfgAll()["mkt:"+(ym||M.ym)]||null;
 const range=ym=>{const[y,m]=ym.split("-").map(Number);const last=new Date(y,m,0).getDate();const t=pt();const cur=ymOf(t)===ym;
   return{from:ym+"-01",to:ym+"-"+String(cur?t.getDate():last).padStart(2,"0"),last,cur,days:cur?t.getDate():last}};
 
-async function load(){const r=range(M.ym);M.d=await restCall("crm_marketing",{p:{from:r.from,to:r.to}},true)}
+async function load(){const r=rng();M.d=await restCall("crm_marketing",{p:{from:r.from,to:r.to}},true)}
 
 /* every quote's source fix, from every month's settings (a job can move in a later month than its lead) */
 function overrides(){const o={};Object.entries(cfgAll()).forEach(([k,v])=>{if(/^mkt:\d{4}-\d{2}$/.test(k)&&v&&v.overrides)Object.assign(o,v.overrides)});return o}
@@ -60,17 +71,23 @@ function compute(){
     r.rev+=M.basis==="fin"||st===4?+fin:+pay});
   /* spend */
   let spendNote="",sharedPool=0,even=0,excl=0,total=0;const lines=mc.lines;
-  if(Array.isArray(lines)&&lines.length){const he=+(mc.he_share??0.148);
-    lines.forEach(([,, amt,to])=>{amt=+amt||0;total+=amt;
+  const PR=rng();let LL=null;
+  if(M.per!=="month"){LL=[];const a=new Date(PR.from+"T12:00"),b=new Date(PR.to+"T12:00");
+    for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1)){const ym=ymOf(d),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+      const s0=Math.max(a,d),e0=Math.min(b,new Date(d.getFullYear(),d.getMonth(),dim,12));const days=Math.round((e0-s0)/864e5)+1;const mm=cfgAll()["mkt:"+ym]||{};
+      (Array.isArray(mm.lines)?mm.lines:[]).forEach(l=>LL.push([l[0],l[1],(+l[2]||0)*days/dim,l[3],l[4]]))}}
+  const useLines=M.per==="month"?lines:LL;
+  if(Array.isArray(useLines)&&useLines.length){const he=+(mc.he_share??0.148);
+    useLines.forEach(([,, amt,to])=>{amt=+amt||0;total+=amt;
       if(to==="Exclude"){excl+=amt;return}
       if(to==="Spread by spend"){sharedPool+=amt;return}
       if(to==="Split evenly"){even+=amt;return}
       if(to==="Quote Runner + Home Expert"){row("Quote Runner").direct+=amt*(1-he);row("Home Expert").direct+=amt*he;return}
       row(to||"Unassigned").direct+=amt});
-    spendNote=`${lines.length} spend lines, ${m2(total)}${excl?`, ${m2(excl)} excluded`:""}`;
-  }else if(typeof window.crmMarketingSpend==="function"){const r=range(M.ym);const sp=window.crmMarketingSpend(r.from,r.to);let any=0;
+    spendNote=`${useLines.length} spend lines${M.per==="month"?"":" (prorated by day)"}, ${m2(total)}${excl?`, ${m2(excl)} excluded`:""}`;
+  }else if(typeof window.crmMarketingSpend==="function"){const r=rng();const sp=window.crmMarketingSpend(r.from,r.to);let any=0;
     Object.entries(sp||{}).forEach(([sm,o])=>{const s=repSrc(0,sm);if(excluded(s)||!o||!o.monthly)return;row(s).direct+=+o.monthly;any+=+o.monthly});
-    spendNote=any?"No spend lines for this month yet, so spend is the monthly marketing spend from Settings > Smart Reputation > Marketing Spend (prorated to date).":"No spend lines for this month yet.";
+    spendNote=any?"No spend lines for this period, so spend is the monthly marketing spend from Settings > Smart Reputation > Marketing Spend (prorated to date).":"No spend lines for this month yet.";
   }else spendNote="No spend lines for this month yet.";
   const rows=src.map(s=>R[s]);const dsum=rows.reduce((a,r)=>a+r.direct,0);
   if(sharedPool){rows.forEach(r=>{r.shared+=dsum?sharedPool*r.direct/dsum:0})}
@@ -90,7 +107,7 @@ function table1(c){const mc=mcfg()||{},sn=mc.srcnotes||{},mm=mShort(M.ym);
   return `<div class="tw mk-tw"><table class="mk-t"><thead><tr><th>Source</th><th class="r">Potential Opportunities (leads)</th><th class="r">Estimates</th><th class="r">Estimate %</th><th class="r">Booked</th><th class="r">Booked %</th><th class="r">Completed</th><th class="r">Completed %</th><th class="r">Lost</th><th class="r">Lost %</th><th class="r">Cancelled</th><th class="r">Cancelled %</th><th class="r">Bad</th><th class="r">Bad %</th><th class="r">Still open</th><th class="r">${e(jobsHead(mm))}</th><th class="r">${e(revHead())}</th><th class="r">Spend (direct)</th><th class="r">Spend (shared)</th><th class="r">Marketing Spent</th><th class="r">Cost Per Lead</th><th class="r">ROI %</th><th class="r">Marketing Spend %</th><th class="r">Average Move</th><th class="r">Acquisition Cost</th><th>Note</th></tr></thead>
    <tbody>${c.rows.map(r=>tr(r)).join("")}${tr(c.T,true)}</tbody></table></div>`}
 
-function table2(c){const C=conf(),mc=mcfg()||{},vis=mc.vis||{},d=M.d,r=range(M.ym);
+function table2(c){const C=conf(),mc=mcfg()||{},vis=M.per==="month"?(mc.vis||{}):{},d=M.d,r=rng();
   const chans=(C.channels&&C.channels.length?C.channels:Object.keys(vis));const by={};chans.forEach(ch=>by[ch]={n:0,u:new Set()});
   const all=new Set();let allN=0;
   (d.calls||[]).forEach(([l4,h,n])=>{const ch=C.lines[l4];if(!ch||!by[ch]||!n)return;by[ch].n+=n;if(h)by[ch].u.add(h);allN+=n;if(h&&l4!=="6372")all.add(h)});
@@ -98,7 +115,7 @@ function table2(c){const C=conf(),mc=mcfg()||{},vis=mc.vis||{},d=M.d,r=range(M.y
   let ti=0,tc=0,tl=0;
   const rows=chans.map(ch=>{const v=vis[ch]||[];const im=+v[0]||0,cl=+v[1]||0,ld=VIS_LEADS[ch]?lr[VIS_LEADS[ch]]||0:0;ti+=im;tc+=cl;tl+=ld;
     return `<tr><td class="nw"><b>${e(ch)}</b></td><td class="r">${v[0]==null?'<span class="mut">Not entered</span>':n0(im)}</td><td class="r">${v[1]==null?'<span class="mut">Not entered</span>':n0(cl)}</td><td class="r">${n0(by[ch].n)}</td><td class="r">${n0(by[ch].u.size)}</td><td class="r">${n0(ld)}</td><td class="mk-note" title="${e(v[2]||"")}">${e(v[2]||"")}</td></tr>`}).join("");
-  return `<h2 class="mk-h">Visibility, ${e(mShort(M.ym))} 1 to ${r.days}${r.cur?" (to date)":""}</h2>
+  return `<h2 class="mk-h">Visibility, ${M.per==="month"?e(mShort(M.ym))+" 1 to "+r.days+(r.cur?" (to date)":""):e(perName()+", "+r.label)}</h2>${M.per==="month"?"":`<p class="mut sml">Views and clicks are entered by the month, so they show under Whole month only.</p>`}
    <p class="mut sml">Calls come live from RingCentral (incoming calls on each tracking line; speed-to-lead dialer call-outs on the Postcard flyers and Dispatcher lines are left out). Views and clicks are entered by hand${isAdm()?' with <a href="#" data-act="mkvis">Edit views and clicks</a>':""}.</p>
    <div class="tw mk-tw"><table class="mk-t"><thead><tr><th>Channel</th><th class="r">Impressions / views (postcards: sent)</th><th class="r">Clicks / actions</th><th class="r">Incoming calls</th><th class="r">Incoming unique callers</th><th class="r">Leads</th><th>Note</th></tr></thead>
    <tbody>${rows}<tr class="mk-tot"><td><b>Total</b></td><td class="r">${n0(ti)}</td><td class="r">${n0(tc)}</td><td class="r">${n0(allN)}</td><td class="r">${n0(all.size)}</td><td class="r">${n0(tl)}</td><td></td></tr></tbody></table></div>`}
@@ -132,35 +149,57 @@ function css(){if(document.getElementById("mk-css"))return;const s=document.crea
 @media(max-width:900px){.mk-two{grid-template-columns:1fr}}
 @media print{.mk-bar{display:none!important}.mk-tw{overflow:visible!important;box-shadow:none}.mk-t td.mk-note{max-width:none}}`;document.head.appendChild(s)}
 
-function subLine(r,mc,c,syn){const mo=mShort(M.ym),span=mo+" 1 to "+r.days+(r.cur?" (so far)":"");
+function subLine(r,mc,c,syn){const mo=mShort(M.ym),span=M.per==="month"?mo+" 1 to "+r.days+(r.cur?" (so far)":""):r.label;
   const rev=vw()==="paid"?"Money received = payments dated "+span+" for any job, refunds taken off (SmartMoving Payments report"+(M.d.paid_report_to?", through "+M.d.paid_report_to+", then payments on each job":"")+"). This is the cash view, like your P&L."
     :vw()==="booked"?"Revenue = jobs booked "+span+", whatever month they move ("+(M.basis==="fin"?"final total":"payments received; booked jobs not yet closed use the final total")+")."
     :"Revenue = jobs that moved "+span+", from any lead month ("+(M.basis==="fin"?"final total":"payments received; booked jobs not yet closed use the final total")+"). This is how your sheet counts it.";
-  const sp=mc&&mc.lines&&mc.lines.length?mo+" Advertising lines ("+c.spendNote+")":c.spendNote;
+  const sp=M.per==="month"&&mc&&mc.lines&&mc.lines.length?mo+" Advertising lines ("+c.spendNote+")":c.spendNote;
   return "Leads created "+span+" (SmartMoving). "+rev+" Spend = "+sp+(syn?" · SmartMoving copy updated "+syn:"")}
 
 async function render(reload){const v=$("#view");if(!v)return;css();
   if(!isAdm()&&typeof window.can==="function"&&!window.can("ReportMarketing")){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>No access</h2><p class="mut">Your role does not include the Marketing report. Ask an admin to add it in Settings → Roles &amp; Permissions.</p></div>`;return}
   if(!M.ym)M.ym=localStorage.getItem("mkt_ym")||ymOf(pt());
-  if(reload||!M.d||M.d.from!==range(M.ym).from||M.d.to!==range(M.ym).to){v.innerHTML=ph("Marketing","Marketing report, "+e(mName(M.ym)))+'<p class="mut">Loading…</p>';
+  if(reload||!M.d||M.d.from!==rng().from||M.d.to!==rng().to){v.innerHTML=ph("Marketing","Marketing report, "+e(mName(M.ym)))+'<p class="mut">Loading…</p>';
     try{await load()}catch(err){v.innerHTML=ph("Marketing","Marketing report")+`<div class="banner bad">${e(friendly(err))} <button class="btn sm" data-act="mkreload">Try again</button></div>`;return}}
   if((location.hash||"").replace("#","").split("/")[0]!=="marketing")return;
-  const c=compute(),r=range(M.ym),mc=mcfg(),syn=M.d.synced?new Date(M.d.synced).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
-  const right=`<div class="mk-bar"><select data-chg="mkym" aria-label="Month">${months().map(m=>`<option value="${m}" ${m===M.ym?"selected":""}>${e(mName(m))}</option>`).join("")}</select>
+  const c=compute(),r=rng(),mc=mcfg(),syn=M.d.synced?new Date(M.d.synced).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+  const right=`<div class="mk-bar"><select data-chg="mkper" aria-label="Period">${PERIODS.map(([k,l])=>`<option value="${k}" ${M.per===k?"selected":""}>${e(l)}</option>`).join("")}</select>${M.per!=="month"?"":`<select data-chg="mkym" aria-label="Month">${months().map(m=>`<option value="${m}" ${m===M.ym?"selected":""}>${e(mName(m))}</option>`).join("")}</select>`}
     ${vw()==="paid"?"":`<label class="sml mut" style="display:flex;gap:6px;align-items:center;white-space:nowrap">Revenue basis <select data-chg="mkbasis"><option value="pay" ${M.basis==="pay"?"selected":""}>Payments received</option><option value="fin" ${M.basis==="fin"?"selected":""}>Final total</option></select></label>`}
     ${isAdm()?'<button class="btn sm" data-act="mkspend">Spend lines</button><button class="btn sm" data-act="mkov">Source fixes</button>':""}
     <button class="btn sm" data-act="mkcsv">Download CSV</button><button class="btn sm" data-act="mkprint">Print</button></div>`;
-  v.innerHTML=ph("Marketing","Marketing report, "+e(mName(M.ym))+(r.cur?" (to date)":""),right)+
+  const title=M.per==="month"?"Marketing report, "+e(mName(M.ym))+(r.cur?" (to date)":""):"Marketing report, "+e(perName())+" ("+e(r.label)+")";
+  v.innerHTML=ph("Marketing",title,right)+(M.per==="month"?"":glanceBlock())+
    `<div class="mk-tabs" role="tablist">${VIEWS3.map(([k,l])=>`<button class="mk-tab${vw()===k?" on":""}" role="tab" aria-selected="${vw()===k}" data-act="mkview" data-v="${k}">${e(l)}</button>`).join("")}</div>`+
    `<p class="mut mk-sub">${e(subLine(r,mc,c,syn))}</p>`+
    table1(c)+table2(c)+notesBlock(c)+table3(c);
 }
+
+/* At a glance: every source for yesterday, the last 7 days and month to date, side by side */
+M.gl=null;
+function glanceBlock(){const key=iso(pt())+"|"+vw()+"|"+M.basis;
+  if(!M.gl||M.gl.key!==key){M.gl={key,busy:true};(async()=>{const out={};
+    try{const ds=await Promise.all(["yday","7d","mtd"].map(p=>{const r=prange(p);return restCall("crm_marketing",{p:{from:r.from,to:r.to}},true)}));
+      const keep=M.d,keepPer=M.per;try{["yday","7d","mtd"].forEach((p,i)=>{M.d=ds[i];M.per=p;out[p]=compute()})}finally{M.d=keep;M.per=keepPer}}catch(err){out.err=friendly(err)}
+    M.gl={key,res:out};const b=$("#mk-gl");if(b)b.outerHTML=glanceBlock()})()}
+  if(M.gl.busy)return `<div id="mk-gl" class="card" style="margin-bottom:12px"><h2 class="mk-h" style="margin-top:0">At a glance</h2><p class="mut">Loading yesterday, last 7 days and month to date…</p></div>`;
+  const R=M.gl.res;if(R.err)return `<div id="mk-gl" class="banner bad">At a glance: ${e(R.err)}</div>`;
+  const P=["yday","7d","mtd"],srcs=[];P.forEach(p=>R[p].rows.forEach(x=>{if(!srcs.includes(x.s))srcs.push(x.s)}));
+  const get=(p,s)=>s==="Total"?R[p].T:(R[p].rows.find(x=>x.s===s)||{leads:0,booked:0,jobs:0,rev:0,direct:0,shared:0});
+  const cell=r=>{const x=metrics(r);return `<td class="r" style="border-left:2px solid var(--line)">${n0(r.leads)}</td><td class="r">${n0(r.booked)}</td><td class="r">${m2(r.rev)}</td><td class="r">${m2(x.sp)}</td><td class="r">${m2(x.cpl)}</td><td class="r ${x.roi==null?"":x.roi>=0?"mk-g":"mk-n"}">${pc(x.roi)}</td><td class="r">${r.rev?pc(x.sp/r.rev):"NA"}</td>`};
+  const show=srcs.filter(s=>P.some(p=>{const r=get(p,s);return r.leads||r.jobs||r.rev||r.direct||r.shared}));
+  const hd=["Leads","Booked","Revenue","Spend","Cost Per Lead","ROI %","Marketing Spend %"];
+  return `<div id="mk-gl" class="card" style="margin-bottom:12px;padding:10px 12px"><h2 class="mk-h" style="margin-top:0">At a glance</h2>
+   <div class="tw mk-tw"><table class="mk-t"><thead><tr><th rowspan="2">Source</th>${P.map(p=>`<th colspan="7" style="text-align:center;border-left:2px solid var(--line)">${e(PERIODS.find(x=>x[0]===p)[1])} <span class="mut sml">(${e(prange(p).label)})</span></th>`).join("")}</tr>
+   <tr>${P.map(()=>hd.map((h,i)=>`<th class="r"${i===0?' style="border-left:2px solid var(--line)"':""}>${h}</th>`).join("")).join("")}</tr></thead>
+   <tbody>${[...show,"Total"].map(s=>`<tr${s==="Total"?' class="mk-tot"':""}><td class="nw"><b>${e(s)}</b></td>${P.map(p=>cell(get(p,s))).join("")}</tr>`).join("")}</tbody></table></div>
+   <p class="mut sml">Counted the same way as the report below (${e((VIEWS3.find(v=>v[0]===vw())||[,""])[1])}). Spend is the month's spend spread evenly over its days.</p></div>`}
 
 VIEWS.marketing=async()=>{await render(false)};
 
 async function saveMonth(patch){const k="mkt:"+M.ym;const cur=Object.assign({},mcfg()||{},patch);await api("setting_save",{key:k,value:cur});M.d.cfg=M.d.cfg||{};M.d.cfg[k]=cur}
 
 Object.assign(CHG,{
+  mkper:el=>{M.per=el.value;try{localStorage.setItem("mkt_per",M.per)}catch(_){}render(true)},
   mkym:el=>{M.ym=el.value;try{localStorage.setItem("mkt_ym",M.ym)}catch(_){}render(true)},
   mkbasis:el=>{M.basis=el.value;try{localStorage.setItem("mkt_basis",M.basis)}catch(_){}render(false)}
 });
