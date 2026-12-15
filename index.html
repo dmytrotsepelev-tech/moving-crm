@@ -836,8 +836,8 @@ function calcEstimate(est,opp,S){
 function fuelTerms(T){return "Fuel and travel charge (one-time, local jobs), based on round-trip miles from our office to pickup, to delivery and back to our office: under "+T.long_miles+" miles, $"+T.mile_rate+" per mile with a $"+T.mile_min+" minimum (for moves of "+T.large_threshold+" cubic feet or more, $"+T.big_mile_rate+" per mile with a $"+T.big_mile_min+" minimum); "+T.long_miles+" miles or more, $"+T.long_rate+" per mile with a $"+T.long_min+" minimum."}
 
 /* ============ documents: plain text with @Tags (same tag names Smart Moving uses), "# " headings, "- " bullets, "[ ] " boxes the customer must tick ============ */
-function fmtStop(o,p){const ex=((o.extra||{}).stops||{})[p==="origin"?"origin":"dest"]||{};const a=[o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(" ")].filter(Boolean).join("");
-  const bits=[o[p+"_type"],ex.unit?"Unit "+ex.unit:"",ex.parking?"Parking: "+ex.parking:"",num(ex.flights)?num(ex.flights)+" flight(s) of stairs":"",ex.elevator?"Elevator":"",num(ex.walk)?"Long walk":""].filter(Boolean);
+function fmtStop(o,p,full){const ex=((o.extra||{}).stops||{})[p==="origin"?"origin":"dest"]||{};const a=[o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(" ")].filter(Boolean).join("");
+  const bits=[o[p+"_type"],ex.unit?"Unit "+ex.unit:"",ex.parking?"Parking: "+ex.parking:"",...(full?["Stairs: "+(["No stairs","1 flight","2 flights","3 flights","4 flights","5 flights","6 flights"][Math.min(6,num(ex.flights))]),"Elevator: "+(ex.elevator?"Yes":"No"),"Walk to the truck: "+(num(ex.walk)<=0?"less than 100 feet":num(ex.walk)>=10?"more than 1000 feet":(num(ex.walk)*100)+" to "+((num(ex.walk)+1)*100-1)+" feet")]:[num(ex.flights)?num(ex.flights)+" flight(s) of stairs":"",ex.elevator?"Elevator":"",num(ex.walk)?"Long walk":""])].filter(Boolean);
   return (a||"—")+(bits.length?" ("+bits.join(", ")+")":"")}
 function docContext(o,S,link){
   const est=o.estimate||{}, c=est.calc||{lines:[],total:o.total??o.est_total}, C=S.company, T=S.tariff, ex=o.extra||{};
@@ -1752,7 +1752,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=17" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=18" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=31"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
@@ -1775,7 +1775,7 @@ async function enter(){
 <script src="invoice.js?v=2"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=8"></script>
+<script src="smdoc.js?v=9"></script>
 <script src="inventory.js?v=2"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=12"></script>

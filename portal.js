@@ -157,7 +157,7 @@ function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.nam
 function render(box,d,opt,T){
  opt=opt||{};T=T||{};
  const S=applySettings({company:d.company,portal:d.portal,tariff:d.tariff,docs:d.docs,services:d.services,valuation:d.valuation},JSON.parse(JSON.stringify(DEF)));
- const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=docContext(o,S,""), signed=jd?!!sg:!!d.signed_at;
+ const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=Object.assign(docContext(o,S,""),{OriginFormatted:fmtStop(o,"origin",true),DestinationFormatted:fmtStop(o,"dest",true)}), signed=jd?!!sg:!!d.signed_at;
  const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
  const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);

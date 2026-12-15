@@ -82,7 +82,7 @@ function tokens(){
   const I=((P.smx||{}).info)||{},sj=(I.jobs||[])[0]||{},so=(ex.stops||{}).origin||{},sd=(ex.stops||{}).dest||{};const MID=Array.isArray((ex.stops||{}).mid)?ex.stops.mid:[];
   const cust=(P.smx&&P.smx.cust)||o.customer_name||"";
   const addr=String(C.address||"").split(/,\s*/);const caddr=addr.length>=3?addr.slice(0,-2).join(" ")+" "+addr[addr.length-2]+", "+addr[addr.length-1].replace(/^California\b/,"CA"):(C.address||"");
-  const fmt=a=>a.map(esc).join("<br>");const ol=addrLines(o,"origin"),dl=addrLines(o,"dest");
+  const fmt=a=>a.map(esc).join("<br>");const hcLine=s=>`<br><span style="font-size:.92em">Stairs: ${FLIGHTS[Math.min(6,N((s||{}).flights))]||"No Stairs"} · Elevator: ${(s||{}).elevator?"Yes":"No"} · Walk distance: ${walkTxt((s||{}).walk)}</span>`;const ol=addrLines(o,"origin"),dl=addrLines(o,"dest");
   const custom=(I.custom||[]).map(x=>x.value);const hourly=E.method==="hourly";
   const T={
     CompanyLogo:`<img src="${location.origin}/logo-black.png" alt="" style="max-width:120px;max-height:62px">`,CompanyName:esc(C.name||"Elite Furniture Moving"),CompanyPhone:esc(C.phone||"(619) 731-0745"),
@@ -91,7 +91,7 @@ function tokens(){
     ConsigneePhoneNumber:esc(phone(o.phone)),BilledAddressFormatted:fmt(ol),
     JobNumber:esc(o.quote_number+"-1"),QuoteNumber:esc(o.quote_number),JobDate:dt(o.service_date),EstimateCreatedDate:dt(o.created_at),InvoiceDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),DueDate:dt(o.service_date),
     ArrivalWindow:esc(ex.arrival_window||sj.arrival||""),PickupSpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),PickupWindow:(w=>w&&w.pu_from?dt(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+dt(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?dt(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+dt(w.de_to):""):"to be confirmed")(ex.windows),PricingType:hourly?"Hourly":"Flat Rate",Binding:hourly?"Non-Binding":"Binding",
-    OriginFormatted:fmt(ol),DestinationFormatted:fmt(dl),StopsFormatted:MID.length?MID.map(m=>`<b>${m.type==="DropOff"?"Drop-off":"Pick-up"}:</b> `+midLines(m).map(esc).join(", ")).join("<br>"):"<i>None planned</i>",
+    OriginFormatted:fmt(ol)+hcLine(so),DestinationFormatted:fmt(dl)+hcLine(sd),StopsFormatted:MID.length?MID.map(m=>`<b>${m.type==="DropOff"?"Drop-off":"Pick-up"}:</b> `+midLines(m).map(esc).join(", ")).join("<br>"):"<i>None planned</i>",
     StopsStairs:MID.map(m=>"Stairs: "+(FLIGHTS[Math.min(6,N(m.flights))]||"No Stairs")).join("<br>"),StopsElevator:MID.map(m=>"Elevator: "+(m.elevator?"Yes":"No")).join("<br>"),StopsWalkDistance:MID.map(m=>"Walk distance: "+walkTxt(m.walk)).join("<br>"),
     OriginStreet:esc(o.origin_address||""),OriginCity:esc(o.origin_city||""),OriginState:esc(so.state||"California"),OriginZip:esc(o.origin_zip||""),
     DestinationStreet:esc(o.dest_address||""),DestinationCity:esc(o.dest_city||""),DestinationState:esc(sd.state||"California"),DestinationZip:esc(o.dest_zip||""),
