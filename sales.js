@@ -434,9 +434,20 @@ function legsHtml(){
    ${L?`<p class="mut sml" style="margin:6px 0 0">Calculated ${fts(L.at)}. Driving miles from OpenStreetMap; check against Google Maps for long trips.</p>`:""}</div>`;
 }
 async function geocode(q){
-  const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
-  const j=await r.json(); if(!j[0]) throw new Error("Couldn't find this address on the map: "+q); return [num(j[0].lon),num(j[0].lat)];
+  const N="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&",H={headers:{"Accept-Language":"en"}};
+  const zm=[...String(q).matchAll(/\b\d{5}\b/g)].filter(x=>x.index>0||!/[A-Za-z]/.test(q)),zip=zm.length?zm[zm.length-1][0]:"";
+  let j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json(),h=j&&j[0];
+  /* a city name alone can land in another state (Sun City, CA 92585 was found as Sun City, Arizona): when the answer is in a different ZIP area, go by the ZIP */
+  const pc=h&&h.address?String(h.address.postcode||"").slice(0,5):"";
+  if(zip&&(!h||(pc&&pc.slice(0,3)!==zip.slice(0,3)))){await new Promise(r=>setTimeout(r,1100));const k=await (await fetch(N+"postalcode="+zip,H)).json();if(k&&k[0])h=k[0]}
+  if(!h) throw new Error("Couldn't find this address on the map: "+q); return [num(h.lon),num(h.lat)];
 }
+/* job type from the addresses, Smart Moving's rule: another state = Interstate; same state and over 250 miles origin to destination = Intrastate; otherwise Local */
+async function autoMoveType(od){const o=P.opp;if(!["lead","opportunity"].includes(o.status)||!(od>0))return;
+  const SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],stn=k=>{const x=SL.find(s=>s.k===k)||{};const v=String(x.state||"").trim().toLowerCase();return v==="california"?"ca":v};
+  const a=stn("origin"),b=stn("dest"),t=a&&b&&a!==b?"Interstate":od>250?"Intrastate":"Local";
+  if((o.move_type||"Local")===t)return;
+  try{setBundle(await api("save_opp",{id:o.id,patch:{move_type:t}}));CALC=calcEstimate(EST,P.opp);toast("Job type set to "+t+" ("+od+" miles origin to destination)")}catch(e){console.warn(e)}}
 ACT.sxlegs=async el=>{
   const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
   if(!a1||!a2) return toast("Enter the pick-up and delivery addresses first (Edit stops)",true);
@@ -641,7 +652,7 @@ async function calcLegs(silent){
     if(P.opp.id!==o.id) return;
     setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2,m:mk}}));
     if(!num(EST.rt_miles)||!silent){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
-    if(!silent)toast(`Round trip ${rt} miles saved`); if((location.hash||"").slice(1)==="opp")renderOpp();
+    if(!silent)toast(`Round trip ${rt} miles saved`); if(P.opp.id===o.id)await autoMoveType(num(EST.od_miles)||od); if((location.hash||"").slice(1)==="opp")renderOpp();
   }catch(e){if(!silent)fail(e);else console.warn(e)}
 }
 ACT.sxlegs=async el=>{el.disabled=true;el.textContent="Calculating…";await calcLegs(false);if(el.isConnected){el.disabled=false;el.textContent="Calculate miles"}};

@@ -299,7 +299,7 @@ const SX=()=>window.SX||{};
 let MENU=null;
 /* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
-const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(EST.ld==="dedicated"?1:2))):1;
+const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(!EST.ld||EST.ld==="shared"?2:1))):1;
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
   if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
@@ -529,23 +529,26 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
-   ${!manual&&isLD(P.opp)?ldStart():""}
+   ${isLD(P.opp)?ldStart():""}
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
     <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
-   ${(c.warnings||[]).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
+   ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
-function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||"");
-  return `<div class="warn" style="margin-top:10px">This is ${inter?"an interstate":"an intrastate"} job, so the per-cu-ft local price does not apply. Start the charges from the ${esc((tariffOf(o)||{}).name||"long-distance")} tariff:
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${inter?"":`<button class="btn sm" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm" data-act="smxld" data-t="dedicated">Dedicated truck · $2,750</button>`}
-   <button class="btn sm ${inter?"pri":""}" data-act="smxld" data-t="mile">$5 per mile${od?" × "+r1(od)+" mi = "+money0(Math.max(2750,od*5)):" (calculate miles first)"}</button></div>
-   <div class="sml mut" style="margin-top:6px">Each start adds the truck fee plus loading/unloading labor at $149 per hour for 2 movers. Change anything after with Add Charge.</div></div>`}
-ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];
+/* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
+   over 500 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = dedicated truck; under 750 = shared truck. The three buttons stay to switch by hand. */
+const LDAUTO={};
+function ldPick(){const o=P.opp,c=ctxOf(EST,o,CALC);return /^inter/i.test(o.move_type||"")||c.od>500?"mile":c.vol>=750?"dedicated":"shared"}
+function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||""),cur=EST.ld||"",on=t=>cur===t?"pri":"";
+  if(!Array.isArray(EST.charges)&&od>0&&["lead","opportunity"].includes(o.status)&&!LDAUTO[o.id]){LDAUTO[o.id]=1;setTimeout(()=>{if(P.opp&&P.opp.id===o.id&&!Array.isArray(EST.charges))ACT.smxld({dataset:{t:ldPick(),auto:"1"}})},0)}
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="sml mut">${inter?"Interstate":"Long distance"}${od?" · "+r1(od)+" mi":""}:</span>${inter?"":`<button class="btn sm ${on("shared")}" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm ${on("dedicated")}" data-act="smxld" data-t="dedicated">Dedicated truck · $2,750</button>`}
+   <button class="btn sm ${on("mile")}" data-act="smxld" data-t="mile">$5 per mile${od?" × "+r1(od)+" mi = "+money0(Math.max(2750,od*5)):" (calculate miles first)"}</button></div>`}
+ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];EST.ld=t;delete EST.truck_jobs;
   if(t==="mile"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee 500+ ($5 per mile, origin to destination)",type:"PerMile",s:{costPerMile:5,minimumCost:2750,includedMiles:0},q:{miles:c.od||null}})}
   else if(t==="shared"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Shared Truck (1 hour loading 1 hour unloading included after $199 per hour for 2 movers)",type:"FlatFee",s:{amount:1750},q:{}})}
   else{EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee (covers driving between origin and destination)",type:"Flat",s:{amount:2750},q:{}})}
   if(t!=="shared")EST.charges.push({id:uid(),cat:"MovingLabor",name:"Moving Labor - Hourly (loading and unloading)",type:"Hourly",q:{crew:2,rate:149,hours:Math.max(2,Math.ceil(num(c.hours)||3))}});
-  save();toast("Charges started from the long-distance tariff")};
+  save();toast(el.dataset.auto?"Long-distance price set from the tariff":"Charges started from the long-distance tariff")};
 function notesCard(){const nt=EST.notes||{},k=COMP.ntab||"internal";
   return `<div class="card notes"><div class="hd"><h3 class="ct">Job Notes</h3></div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
    <textarea data-chg="estnote" data-f="${k}" placeholder="Please click to edit">${esc(nt[k]||"")}</textarea>
