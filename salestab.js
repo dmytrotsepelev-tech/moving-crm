@@ -263,7 +263,6 @@ function detailsCard(){const c=CALC||{},o=P.opp;
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
 function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
-   ${m?`<div class="st-det" style="margin-top:10px"><div><small>Opens</small><b>${num(m.opens)}</b></div><div><small>Clicks</small><b>${num(m.clicks)}</b></div></div>`:""}
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div>
    ${o.email?`<button class="btn sm" data-act="mclog" style="margin-top:10px">View email log</button>`:""}</div>`}
 /* Mailchimp log: every email Mailchimp sent this customer, with opens and clicks; click a row to read that email */

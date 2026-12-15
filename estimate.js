@@ -319,7 +319,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
     <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot"><div class="in"><div class="lbl">Estimated total</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
@@ -358,7 +358,7 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff
   <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
     <span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span><span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span>${inprog?`<span class="chipg st-ok">In Progress</span>`:""}<button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
    <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${c.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${c.men}</span><span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${c.hours?hfmt(c.hours):"--"} (Min. Hrs. ${num((SET.tariff||{}).min_hours)?hfmt(num(SET.tariff.min_hours)):"--"})</span></div>
-   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this move date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
    ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>End date (multi-day)<input type="date" data-chg="estx" data-f="end_date" value="${esc(ex.end_date||"")}"></label>
@@ -397,7 +397,7 @@ function stopList(o){const x=((o.extra||{}).stops)||{};
   if(hasAddr(o,"dest"))L.push(end("dest","dest"));return L}
 window.crmStopList=stopList;window.crmStopAddress=fullAddr;window.crmWalkLabel=walkLabel;
 const routeKey=o=>stopList(o).map(fullAddr).join(" | ");
-const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"",num(s.flights)?"Stairs: "+num(s.flights):"",s.elevator?"Elevator(s): Yes":"",num(s.walk)?"Walk: "+walkLabel(s.walk):""].filter(Boolean).join(" | ");
+const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"","Stairs: "+(ST_FL[Math.min(6,num(s.flights))]||"No Stairs"),"Elevator: "+(s.elevator?"Yes":"No"),"Walk: "+walkLabel(num(s.walk))].filter(Boolean).join(" | ");
 let STMENU=null,STDRAG=null,STF=null,ST_PEND=null;
 function stopsBox(){
   const o=P.opp,L=(o.extra||{}).legs||null,g=L&&L.legs,S=stopList(o);
@@ -426,8 +426,15 @@ async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.ext
   ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
   if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
   patch.extra=ex;STMENU=null;
-  try{setBundle(await api("save_opp",{id:o.id,patch}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+  try{setBundle(await api("save_opp",{id:o.id,patch}));hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
+/* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */
+function hcEnsure(){if(!Array.isArray(EST.charges))return;const c=ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices";
+  [[c.flights,"PerFlightOfStairs",/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
+   [c.elev,"PerElevator",/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
+   [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
+  .forEach(([n,unit,re,std])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
+    const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
 async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
   const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
   const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
@@ -602,9 +609,9 @@ function invSide(){const c=CALC,i=c.inv||{};
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
-  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span>${EST.src==="sm"?`<span class="synced" title="Copied from Smart Moving${se&&se.synced_at?" "+esc(fts(se.synced_at)):""}. It keeps following Smart Moving until someone changes it here.">✓ Same as Smart Moving</span>`:""}<span id="es_ind" class="mut sml"></span><span class="sp"></span>
+  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span><span id="es_ind" class="mut sml"></span><span class="sp"></span>
    <button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>${sx.bookMenu?sx.bookMenu():""}</div>`;
-  const syn=EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
+  const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
   ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}</div>${notesCard()}</div>
    <div class="col">${signedBanner()}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${docsCompact()}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
