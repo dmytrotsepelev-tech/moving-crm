@@ -1088,7 +1088,7 @@ function infoCard(){
    <span>Assigned to</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Lead status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Outstanding balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"—"}</span></div>
-   ${o.imported?'<p class="mut sml" style="margin:10px 0 0">Copied from Smart Moving</p>':""}</div>`;
+   </div>`;
 }
 function stopsCard(){
   const o=P.opp,x=(o.extra||{}).stops||{},d=(p,k)=>{const e=x[k]||{};return [o[p+"_type"],e.unit?"Unit "+e.unit:"",e.parking?"Parking: "+e.parking:"",num(e.flights)?num(e.flights)+" flight(s)":"",e.elevator?"Elevator: Yes":"",num(e.walk)?"Long walk":""].filter(Boolean).join(" | ")};
@@ -1753,7 +1753,7 @@ async function enter(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=16" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=29"></script>
+<script src="sales.js?v=30"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=19"></script>
@@ -1769,7 +1769,7 @@ async function enter(){
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=11"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=14"></script>
+<script src="estimate.js?v=15"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=3"></script>
 <script src="invoice.js?v=2"></script>

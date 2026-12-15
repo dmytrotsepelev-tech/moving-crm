@@ -406,7 +406,7 @@ function stopsBox(){
   const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=fullAddr(s),d=stopDetail(s);
     return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
      ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
-     <div class="stmn" style="position:relative"><button class="kb" data-act="stmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
+     <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
   return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}${S.length?`<button class="lnk sml" data-act="stdist" style="margin-left:auto">Change Distance</button>`:""}</div>
    <div class="acts"><button class="chipb" data-act="stadd">${ic("plus")}Add Stop</button>${S.length?`<a class="chipb" href="${esc(window.mapsUrl())}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="stclear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6"/></svg>Clear Stops</button>`:""}${S.length>1?`<button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button>`:""}</div>
    ${S.length?disp("Start")+S.map(row).join("")+disp("End"):`<div class="stempty">Add stops to this opportunity to calculate costs.</div>`}</div>`}
@@ -458,7 +458,7 @@ CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pen
   else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">We couldn't verify this address. Please enter it with Custom Address.</span>`}stCustom(true);$("#stm_st").value=q.split(",")[0].trim()}};
   STF.pend=run().finally(()=>{if(STF&&STF.q===q)STF.pend=null});return STF.pend};
 Object.assign(ACT,{
- stmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
+ stopmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
  stadd:()=>{STMENU=null;openStop(null)},
  stedit:el=>{STMENU=null;openStop(+el.dataset.i)},
  stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
@@ -536,12 +536,12 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
    ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
 /* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
-   over 500 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = dedicated truck; under 750 = shared truck. The three buttons stay to switch by hand. */
+   over 500 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
 const LDAUTO={};
 function ldPick(){const o=P.opp,c=ctxOf(EST,o,CALC);return /^inter/i.test(o.move_type||"")||c.od>500?"mile":c.vol>=750?"dedicated":"shared"}
 function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||""),cur=EST.ld||"",on=t=>cur===t?"pri":"";
   if(!Array.isArray(EST.charges)&&od>0&&["lead","opportunity"].includes(o.status)&&!LDAUTO[o.id]){LDAUTO[o.id]=1;setTimeout(()=>{if(P.opp&&P.opp.id===o.id&&!Array.isArray(EST.charges))ACT.smxld({dataset:{t:ldPick(),auto:"1"}})},0)}
-  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="sml mut">${inter?"Interstate":"Long distance"}${od?" · "+r1(od)+" mi":""}:</span>${inter?"":`<button class="btn sm ${on("shared")}" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm ${on("dedicated")}" data-act="smxld" data-t="dedicated">Dedicated truck · $2,750</button>`}
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="sml mut">${inter?"Interstate":"Long distance"}${od?" · "+r1(od)+" mi":""}:</span>${inter?"":`<button class="btn sm ${on("shared")}" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm ${on("dedicated")}" data-act="smxld" data-t="dedicated">Expedited truck · $2,750</button>`}
    <button class="btn sm ${on("mile")}" data-act="smxld" data-t="mile">$5 per mile${od?" × "+r1(od)+" mi = "+money0(Math.max(2750,od*5)):" (calculate miles first)"}</button></div>`}
 ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];EST.ld=t;delete EST.truck_jobs;
   if(t==="mile"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee 500+ ($5 per mile, origin to destination)",type:"PerMile",s:{costPerMile:5,minimumCost:2750,includedMiles:0},q:{miles:c.od||null}})}
@@ -577,7 +577,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
    ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
-   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a>${o.imported?'<span class="mut sml" style="margin-left:auto">Copied from Smart Moving</span>':""}</div></div>`}
+   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
 function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
   if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
