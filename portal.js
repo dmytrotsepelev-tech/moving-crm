@@ -303,7 +303,7 @@ function render(box,d,opt,T){
   if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked)};
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked)};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}

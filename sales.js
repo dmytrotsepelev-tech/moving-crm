@@ -299,6 +299,8 @@ window.infoCard=function(){
    <span>Referral</span>${txt("referral",ex.referral,"Who referred them")}
    ${xd&&xd.routed_to?`<span>Lead routed to</span><span>${esc(xd.routed_to)}</span>`:""}
    ${xd&&xd.lead_price?`<span>Lead price</span><span>$${esc(xd.lead_price)}</span>`:""}
+   <span>Items to take apart / assemble</span><span>${txt("items_to_assemble",ex.items_to_assemble,"0")}</span>
+   <span>Glass, marble or granite items</span><span>${txt("glass_items",ex.glass_items,"0")}</span>
    <span>Created</span><span>${fts(o.created_at)}</span>`;
   return h.replace(/<\/div>\s*(<p class="mut sml"[^>]*>Copied from Smart Moving<\/p>)?\s*<\/div>\s*$/,m=>add+m);
 };

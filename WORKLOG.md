@@ -313,3 +313,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New document fields in index.html: @OriginFlightsOfStairs/@DestinationFlightsOfStairs, @OriginHasElevator/@DestinationHasElevator, @OriginWalkDistance/@DestinationWalkDistance (from extra.stops), @CustomField01/02 (extra.items_to_assemble / extra.glass_items, default 0), @ValuationValue/@ValuationFee (extra.declared_value / extra.valuation_fee, else a blank line), @MaterialsTableAll (fixed sentence for now), @DestinationStreet/@DestinationCity, @StopsFormatted (extra.legs).
 - Windows (SM labels) print on ld-estimate, which applies to Intrastate and Interstate.
 - Left different on purpose: release-of-liability intro (CRM uses tick boxes), binding-estimate extras price list (CRM builds it from Settings services), "Page Break" markers, SM typos.
+
+### Sales chat (Dec 15 ~20:10 UTC): typed fields on signing pages, valuation values, item counts (from Smart Moving help articles)
+- New document line type "[t] Label" = a one-line text box the crew or customer types into while signing (Smart Moving's Textbox widget). index.html renderDoc + docText, answers.fills saved with the signature (index.html and portal.js collectors, one added property each; portal.js version bumped). Optional, never blocks signing. Signed copies show the typed values.
+- change-order now uses 26 "[t]" fields for the crew's amounts, "( )" Yes/No groups and "[i]" initials at pickup.
+- @ValuationValue = Smart Moving rule (job weight x the chosen option's rate: 60c/lb option = weight x 0.60, the $25,000 plan = $25,000, own insurance = $0; extra.declared_value overrides). @ValuationFee = estimate calc.valuation.
+- Lead page info card: "Items to take apart / assemble" and "Glass, marble or granite items" (extra.items_to_assemble / extra.glass_items via crm_sales extra_save) feed @CustomField01/02, like SM's Custom Information Fields.
+- Test job #900001 no longer exists (not removed by this chat).
