@@ -263,7 +263,26 @@ function detailsCard(){const c=CALC||{},o=P.opp;
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
 function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
-   <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
+   ${m?`<div class="st-det" style="margin-top:10px"><div><small>Opens</small><b>${num(m.opens)}</b></div><div><small>Clicks</small><b>${num(m.clicks)}</b></div></div>`:""}
+   <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div>
+   ${o.email?`<button class="btn sm" data-act="mclog" style="margin-top:10px">View email log</button>`:""}</div>`}
+/* Mailchimp log: every email Mailchimp sent this customer, with opens and clicks; click a row to read that email */
+const MCL={opp:null,rows:null,note:"",open:{},mail:{}};
+const mcGet=async q=>{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();const r=await fetch(CFG.url+"/functions/v1/mc-activity?"+q,{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Mailchimp did not answer");return j};
+const MCT={sent:["Sent","#2f6db5"],open:["Opened","#2e9d48"],click:["Clicked","#7b4fc4"],bounce:["Bounced","#c8453a"],unsub:["Unsubscribed","#c8453a"],generic_signup:["Added to the list","#7a8594"],marketing_permission:["Permission changed","#7a8594"],note:["Note","#7a8594"],conversation:["Reply","#e8811d"],ecomm:["Order","#7a8594"],event:["Event","#7a8594"]};
+function mcDraw(){const o=P.opp,R=MCL.rows;
+  const cnt=t=>(R||[]).filter(x=>x.type===t).length;
+  const body=!R?'<p class="mut">Loading from Mailchimp…</p>':!R.length?`<p class="mut">${esc2(MCL.note||"Mailchimp has nothing for this email yet.")}</p>`
+   :`<div class="st-det" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px"><div><small>Emails sent</small><b>${cnt("sent")}</b></div><div><small>Opened</small><b>${cnt("open")}</b></div><div><small>Clicked</small><b>${cnt("click")}</b></div></div>
+     <div style="max-height:60vh;overflow:auto">${R.map((x,i)=>{const t=MCT[x.type]||[x.type,"#7a8594"],ml=x.campaign_id&&MCL.mail[x.campaign_id],op=MCL.open[i];
+      return `<div style="border-bottom:1px solid var(--line);padding:9px 2px"><div style="display:flex;gap:10px;align-items:baseline;${x.campaign_id?"cursor:pointer":""}" ${x.campaign_id?`data-act="mcmail" data-i="${i}"`:""}>
+        <span style="flex:none;min-width:92px;font-weight:600;color:${t[1]}">${esc2(t[0])}</span><span style="flex:1;min-width:0"><b>${esc2((ml&&ml.subject)||x.subject||x.title||"")}</b>${x.url?`<div class="sml mut" style="overflow-wrap:anywhere">Link: ${esc2(x.url)}</div>`:""}</span><span class="sml mut" style="flex:none">${esc2(D(x.at))}</span>${x.campaign_id?`<span class="sml" style="flex:none;color:var(--accent)">${op?"hide":"read"}</span>`:""}</div>
+        ${op?`<div style="margin:8px 0 2px;padding:10px 12px;background:var(--panel2);border-radius:6px;white-space:pre-wrap;font-size:12.5px;overflow-wrap:anywhere">${ml?(ml.error?esc2(ml.error):esc2(ml.body||"")):"Loading the email…"}</div>`:""}</div>`}).join("")}</div>`;
+  modal(`<h2>Mailchimp log</h2><p class="sml mut" style="margin:2px 0 12px">${esc2(o.customer_name||"")} · ${esc2(o.email||"")}. Emails are shown as Mailchimp sent them; names like *|FNAME|* are filled in with the customer's own details when it sends.</p>${body}<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)}
+ACT.mclog=async()=>{const o=P.opp;if(MCL.opp!==o.id)Object.assign(MCL,{opp:o.id,rows:null,note:"",open:{}});mcDraw();if(MCL.rows)return;
+  try{const j=await mcGet("opp="+encodeURIComponent(o.id));if(MCL.opp!==o.id)return;MCL.rows=j.activity||[];MCL.note=j.note||""}catch(e){MCL.rows=[];MCL.note=e.message}if($("#modal.open"))mcDraw()};
+ACT.mcmail=async el=>{const i=+el.dataset.i,x=(MCL.rows||[])[i];if(!x||!x.campaign_id)return;MCL.open[i]=!MCL.open[i];mcDraw();if(!MCL.open[i]||MCL.mail[x.campaign_id])return;
+  try{MCL.mail[x.campaign_id]=await mcGet("opp="+encodeURIComponent(P.opp.id)+"&mail="+encodeURIComponent(x.campaign_id))}catch(e){MCL.mail[x.campaign_id]={error:e.message}}if($("#modal.open"))mcDraw()};
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
 function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
   return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn" data-act="straw">View Inbound Lead Raw Body</button></div>`}
