@@ -142,6 +142,18 @@ const R=[
  {k:"calls_line",n:"Calls by Tracking Number",a:"Marketing",d:"Incoming RingCentral calls for each company number: unique callers, new callers, answered or not, and how many became leads and booked jobs.",per:"thisMonth",
   cols:[C("Line"),C("Incoming Calls","int"),C("Incoming Unique Callers","int"),C("New Callers","int",{of:"Incoming Unique Callers"}),C("Answered","int",{of:"Incoming Unique Callers"}),C("Never Answered","int",{of:"Incoming Unique Callers"}),C("Answer Rate","pct"),C("Callers With a Lead","int",{of:"Incoming Unique Callers"}),C("Booked","int",{of:"Incoming Unique Callers"}),C("Booked Amount","money")],
   cards:[["Incoming Calls","sum","Incoming Calls","int"],["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Never Answered","sum","Never Answered","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"missed_calls",n:"Missed Calls and Callbacks",a:"Sales",d:"Every caller we did not answer (RingCentral): when they called, on which number, whether and how fast we called or texted back, whether we ever spoke with them, and whether they booked. A call picked up within 90 seconds on another line is not counted as missed.",per:"last30",
+  cols:[C("Date","date"),C("Time"),C("Line"),C("Caller"),C("Customer","txt",{link:1}),C("Missed Calls","int"),C("Left Voicemail"),C("Called or Texted Back"),C("Minutes to Call Back","int"),C("Spoke With Them"),C("Lead Status"),C("Booked Amount","money")],
+  cards:[["Missed Callers","count"],["Missed Calls","sum","Missed Calls","int"],["Average Minutes to Call Back","avg","Minutes to Call Back","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"missed_hours",n:"Missed Calls by Hour",a:"Sales",d:"Incoming RingCentral calls by hour of the day: answered, missed, and missed calls where nobody called back or reached the caller within 24 hours.",per:"last30",
+  cols:[C("Hour"),C("Incoming Calls","int"),C("Answered","int",{of:"Incoming Calls"}),C("Missed","int",{of:"Incoming Calls"}),C("Missed %","pct"),C("Missed, No Contact in 24 Hours","int",{of:"Incoming Calls"})],
+  cards:[["Incoming Calls","sum","Incoming Calls","int"],["Missed","sum","Missed","int"],["Missed, No Contact in 24 Hours","sum","Missed, No Contact in 24 Hours","int"]]},
+ {k:"speed_lead",n:"Speed to Lead",a:"Sales",d:"How fast each new lead got its first outgoing call (RingCentral call log, automatic call-outs included) and how each speed group books. Leads from before Oct 19, 2025 are left out because the call log starts there.",per:"last30",
+  cols:[C("First Call to the Lead"),C("Leads","int"),C("% of Leads","pct"),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money")],
+  cards:[["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"repeat_value",n:"Repeat and Referral Customers",a:"Marketing",d:"Year by year: customers, completed moves and revenue, how much came from customers who had moved with us before (same phone number), and moves from referral sources.",per:"all",
+  cols:[C("Year"),C("Customers","int"),C("Completed Moves","int"),C("Revenue","money"),C("Returning Customers","int",{of:"Customers"}),C("Moves by Returning Customers","int",{of:"Completed Moves"}),C("Revenue From Returning Customers","money"),C("Returning Share of Revenue %","pct"),C("Referral Moves","int"),C("Referral Revenue","money"),C("Average Revenue per Customer","money")],
+  cards:[["Revenue","sum","Revenue","money"],["Revenue From Returning Customers","sum","Revenue From Returning Customers","money"],["Referral Revenue","sum","Referral Revenue","money"]]},
  {k:"reviews",n:"Google and Yelp Reviews",a:"Marketing",d:"Every Google and Yelp review with its rating, whether it was answered, and the job it belongs to when known.",per:"last90",
   cols:[C("Date","date"),C("Platform"),C("Location"),C("Rating","int"),C("Reviewer"),C("Review"),C("Replied"),C("Quote #","txt",{link:1})],
   cards:[["Reviews","count"],["Average Rating","avg","Rating","int"]]},
@@ -436,7 +448,7 @@ function sorted(rows,cols){
 const PAGE=100;
 /* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
 /* reports the database filters itself (opportunity-based); the rest are filtered here on the rows */
-const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum","src_funnel","src_trend","utm_rep"]);
+const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum","src_funnel","src_trend","utm_rep","speed_lead"]);
 /* filter type: [label, list in meta, row columns to match when filtering on the page] */
 const FT={
   Branch:["Branch","branches",["Branch","Branch Name"]],SalesPerson:["Sales Person","reps",["Sales Person","Salesperson","Sales Rep"]],
@@ -467,7 +479,7 @@ const SMF={
   employees:["Branch","Role","EmploymentType","EmploymentSchedule"],tickets:["Branch","SalesPerson","TicketType","TicketStatus","TicketPriority"],
   crew_ratings:["CrewMember","Branch","ReferralSource"],completed:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],
   claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["ReferralSource","SalesPerson","Branch"],
-  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],src_funnel:["ReferralSource","SalesPerson"],src_trend:["ReferralSource","SalesPerson"],utm_rep:["ReferralSource","SalesPerson"],
+  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],src_funnel:["ReferralSource","SalesPerson"],src_trend:["ReferralSource","SalesPerson"],utm_rep:["ReferralSource","SalesPerson"],speed_lead:["ReferralSource","SalesPerson"],
   comm_sum:["ReferralSource","SalesPerson","Branch","ServiceType"],comm_det:["ReferralSource","SalesPerson","Branch","ServiceType"],
   refunds:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType"],payroll_sum:["Branch"],
   payments:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType","PaymentCategory"],
