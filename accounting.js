@@ -274,7 +274,8 @@ const dtLocal=t=>{if(!t)return ["",""];const d=new Date(t),p=n=>String(n).padSta
 let FZ={};
 function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.acct.final)||{},W=(ACCJ.acct&&ACCJ.acct.weights)||{},v=(k,d)=>F[k]!=null&&F[k]!==""?F[k]:d;
   const binding=/bind|guarant|flat|cu ?ft|cuft/i.test(String(o.pricing_method||""))||(num(o.signed_total)>0&&!/hour/i.test(String(o.pricing_method||"")));
-  FZ={mode:F.start_at?"se":"lt",ded:Array.isArray(F.deduction_list)?F.deduction_list.map(x=>({...x})):[],gt:W.gross!=null&&W.gross!==""};
+  const CC=((o.extra||{}).crew_complete)||{};
+  FZ={mode:F.start_at?"se":"lt",ded:Array.isArray(F.deduction_list)?F.deduction_list.map(x=>({...x})):(num(CC.deduct_min)>0?[{hours:Math.round(num(CC.deduct_min)/60*100)/100,reason:(CC.deduct_reason||"Taken off by the crew")+" (Movers Portal)"}]:[]),gt:W.gross!=null&&W.gross!==""};
   const [sd,st]=dtLocal(F.start_at),[ed,et]=dtLocal(F.end_at);
   modal(`<div class="fzw"><div class="fzl"><div class="fzk">Accounting</div><div class="fzt">Final Charges</div><div class="fzs">${binding?"Binding Estimate":"Non-Binding Estimate"} · job ${esc(j.job_number)}</div>
     <p>Enter the actual values for the job. These values will be used to generate the final charges and wages.</p>
@@ -284,7 +285,7 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     <div id="fz_lt" ${FZ.mode==="se"?'hidden':''}><div class="fzh"><label>Labor Time</label><a data-act="fzmode">Switch to Start and End Times</a></div><input id="fz_labor" value="${esc(v("labor_hours","")!==""?hmS(v("labor_hours")):"")}" placeholder="0h"></div>
     <div id="fz_se" ${FZ.mode==="se"?'':'hidden'}><div class="fzh"><label>Start Date and Time *</label><a data-act="fzmode">Switch to Labor Time</a></div><div class="fz2"><input type="date" id="fz_sd" value="${sd}"><input type="time" id="fz_st" value="${st}"></div>
       <label>End Date and Time *</label><div class="fz2"><input type="date" id="fz_ed" value="${ed}"><input type="time" id="fz_et" value="${et}"></div></div>
-    <div class="fz2"><div><label>Travel Time</label><input id="fz_travel" value="${esc(v("travel_hours","")!==""?hmS(v("travel_hours")):"")}" placeholder="0h"></div><div><label>Tips</label><input id="fz_tips" type="number" step="0.01" value="${v("tips",num(j.tips)||"")}" placeholder="$ 0"></div></div>
+    <div class="fz2"><div><label>Travel Time</label><input id="fz_travel" value="${esc(v("travel_hours","")!==""?hmS(v("travel_hours")):"")}" placeholder="0h"></div><div><label>Tips</label><input id="fz_tips" type="number" step="0.01" value="${v("tips",num(j.tips)||num(CC.tip)||"")}" placeholder="$ 0"></div></div>
     <label class="fzbox"><input type="checkbox" id="fz_inctravel" ${F.include_travel?"checked":""}> Include travel time in billable time?</label>
     <div class="fzbox fzded"><span>Deductions: <b id="fz_dedt">0h</b></span><span class="sp"></span><a data-act="fzdedview">View All</a><a data-act="fzdedadd">+ Add Deduction</a></div><div id="fz_dedl"></div>
     <div class="fz2" style="align-items:end"><div><label>Minimum Job Time</label><input id="fz_min" value="${esc(v("min_hours","")!==""?hmS(v("min_hours")):"")}" placeholder="0h"></div><div class="fzbill">Billable Time: <b id="fz_bill">0h</b></div></div>
