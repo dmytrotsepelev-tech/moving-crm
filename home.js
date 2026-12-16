@@ -21,7 +21,8 @@ const ICO={check:"M5 13l4 4L19 7",list:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01
   ua:"M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",nl:"M12 3v3M12 18v3M3 12h3M18 12h3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",acc:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
   stale:"M12 3l10 18H2zM12 10v5M12 18h.01",tk:"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",inv:"M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
   bld:"M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01",dl:"M12 4v11M7 10l5 5 5-5M5 20h14",ext:"M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
-  bell:"M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4",flag:"M5 21V4M5 4h12l-2 4 2 4H5",alert:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"};
+  bell:"M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4",flag:"M5 21V4M5 4h12l-2 4 2 4H5",alert:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01",
+  msg:"M4 5h16v11H8l-4 4zM8 10h8",crew:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M21 20a6 6 0 0 0-4-5.7",usd:"M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8",hold:"M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z",fu:"M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"};
 const TIP={
  moves:"Combination of estimated and completed revenue of all booked moves for the month based on Service Date (does not include taxes or tips).",
  jobs:"Active Jobs for today, including multi-day jobs.",
@@ -34,6 +35,14 @@ const TIP={
  tickets:"Tickets that are not completed.",inventory:"Inventory submissions from customers that have not been reviewed.",
  rev:"Total of invoiced jobs plus revenue from forfeited deposits. Taxes and tips are not included.",
  leaders:"Top sales people for moves booked this month ordered by actual / potential revenue (does not include taxes or tips).",
+ cust_unconf:"Booked moves today and tomorrow where the customer hasn't replied to the confirmation text and nobody marked the move confirmed.",
+ no_crew:"Booked moves in the next 7 days with no crew on the job or on the dispatch board.",
+ crew_unconf:"Crew members texted about today's or tomorrow's jobs who haven't confirmed.",
+ balance:"Moves in the last 60 days where payments are less than the job total.",
+ no_deposit:"Booked moves in the next 14 days with no payment recorded yet.",
+ followups:"Follow-ups that were due before today and aren't done.",
+ holds:"Dispatch holds that run out within a day and haven't been released or booked.",
+ conf:"Customer confirmation texts for today's and tomorrow's moves. Green: replied or confirmed. Amber: delivered, no reply yet. Blue: sent. Red: failed. Gray: no text yet.",
  sources:"Top referrers for moves booked this month ordered by actual / potential revenue (does not include taxes or tips)."};
 const q=t=>`<span class="hm-q" tabindex="0" data-tip="${e(TIP[t])}">?</span>`;
 
@@ -68,6 +77,13 @@ const css=document.createElement("style");css.textContent=`
 .hm-empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13px}
 .hm-flagm{position:absolute;top:36px;right:0;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:210px;padding:6px 0}.hm-flagm a{display:flex;gap:8px;align-items:center;padding:7px 14px;font-size:13px;color:#2d6cc0;text-decoration:none}.hm-flagm a:hover{background:var(--panel2)}.hm-flagm svg{width:15px;height:15px;color:var(--bad)}
 .xib b.hm-badge{background:#e0413a}
+.hm .hm-na{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 18px}@media(max-width:900px){.hm .hm-na{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hm .hm-na .smo b.z{color:var(--muted);font-weight:500}.hm .hm-na .smo b.hot{color:#e0413a}
+.hm-cs{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600;color:#fff}
+.hm-cs.confirmed,.hm-cs.replied{background:#2e9e57}.hm-cs.delivered{background:#d99a1e}.hm-cs.sent{background:#2d6cc0}.hm-cs.failed{background:#e0413a}.hm-cs.not_sent{background:#8a8f98}
+.hm-cbtn{border:1px solid #2e9e57;background:none;color:#2e9e57;border-radius:3px;font-size:12px;padding:3px 8px;cursor:pointer}.hm-cbtn.un{border-color:var(--line);color:var(--muted)}
+.hm-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);padding:0 0 10px}.hm-leg span{display:inline-flex;align-items:center;gap:5px}
+.hm-rep{max-width:260px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
 `;document.head.appendChild(css);
 
 /* ---------- data ---------- */
@@ -87,6 +103,10 @@ async function fallback(){
     rev12:(d.revenue_months||[]).map(x=>({ym:x.m,amt:x.amt})),rev30:null};
 }
 async function list(key,extra){
+  if(key==="conf")return confRows();
+  if(key.startsWith("na_")){if(!H.na)H.na=await restCall("crm_needs_attention",{p:{}},true);
+    if(key==="na_cust_unconf"){const ids=new Set((H.na.cust_unconf||[]).map(x=>x.id));return (await confRows()).filter(x=>ids.has(x.id))}
+    return (H.na[key.slice(3)]||[]).map(x=>Object.assign({},x,{at:x.at||x.due||x.until}))}
   const p=Object.assign({action:"list",key,branches:H.br.length===BRANCHES.length?[]:H.br},extra||{});
   if(!H.fb){try{return (await restCall("crm_home_sm",{p},true)).rows||[]}catch(err){H.fb=true}}
   const view={unassigned:"unassigned",new_leads:"new",accepted:"accepted",stale:"stale",lead:"leads",quote:"sent",booked:"booked",cancel:"all",moves:"booked",not_booked:"open",avg:"active",leader:"booked",source:"booked"}[key];
@@ -106,8 +126,32 @@ VIEWS.home=async()=>{
   const v=$("#view");v.innerHTML=ph("Home","Dashboard",brMenu())+'<p class="mut" style="padding:20px">Loading…</p>';
   let d;try{d=await load()}catch(err){v.innerHTML=ph("Home","Dashboard",brMenu())+`<p class="mut" style="padding:20px">The dashboard couldn't load: ${e(err.message||err)}</p>`;return}
   if(location.hash.replace("#","").split("/")[0]!=="home"&&location.hash) return;
-  render(d);
+  H.na=null;render(d);
 };
+async function loadNA(){
+  const box=document.getElementById("hm_na");if(!box)return;
+  try{H.na=await restCall("crm_needs_attention",{p:{}},true)}catch(err){box.innerHTML=`<p class="mut">Couldn't load: ${e(err.message||err)}</p>`;return}
+  drawNA();
+}
+function drawNA(){
+  const box=document.getElementById("hm_na");if(!box||!H.na)return;const n=k=>(H.na[k]||[]).length;
+  const it=(icon,l,k,cnt)=>`<div class="smo" data-act="hmdd" data-k="na_${k}"><span class="smo-i">${svg(icon)}</span><span class="smo-l">${l}${q(k)}</span><b class="${cnt?"hot":"z"}">${cnt}</b></div>`;
+  const conf=H.na.conf_count;
+  box.innerHTML=it(ICO.msg,"Customers Not Confirmed <small>(today, tomorrow)</small>","cust_unconf",n("cust_unconf"))+
+   it(ICO.crew,"No Crew Assigned <small>(7 days)</small>","no_crew",n("no_crew"))+
+   it(ICO.crew,"Crew Not Confirmed","crew_unconf",n("crew_unconf"))+
+   it(ICO.hold,"Holds Running Out","holds",n("holds"))+
+   it(ICO.usd,"Balance Due <small>(60 days)</small>","balance",n("balance"))+
+   it(ICO.usd,"Booked, No Deposit <small>(14 days)</small>","no_deposit",n("no_deposit"))+
+   it(ICO.fu,"Overdue Follow-ups","followups",n("followups"))+
+   `<div class="smo" data-act="hmdd" data-k="conf"><span class="smo-i">${svg(ICO.check)}</span><span class="smo-l">Confirmation Texts${q("conf")}</span><b class="z">View</b></div>`;
+}
+async function confRows(){
+  const t=(H.na&&H.na.today)||BOOT.today,d=new Date(t+"T12:00:00");d.setDate(d.getDate()+1);
+  const r=await restCall("crm_confirm_status",{p:{from:t,to:d.toISOString().slice(0,10)}},true);
+  return (r||[]).map(x=>({id:x.id,q:x.quote_number,cust:x.customer_name,sd:x.service_date,sp:x.sales_rep,state:x.status,
+    at:x.reply_at||x.delivered_at||x.sent_at,reply:x.reply||"",manual:x.manual}));
+}
 function render(d){
   const o=d.open||{},a=d.act||{},mv=d.moves||{n:0,amt:0},nb=d.not_booked||{n:0,amt:0};
   const avg=(mv.n+nb.n)?(Number(mv.amt)+Number(nb.amt))/(mv.n+nb.n):0;
@@ -133,10 +177,12 @@ function render(d){
    </div></div>
    <div class="smcard"><div class="smh">Sales Leaders <small>This month</small><span class="sp"></span>${q("leaders")}</div><div class="smbars">${ld.map(x=>bar(x.name,x.n,x.amt,Number(x.amt||0)/tot,"leader")).join("")||'<p class="mut">No moves booked this month.</p>'}</div></div>
   </div>
+  <div class="smcard" style="margin-bottom:16px"><div class="smh">Needs Attention</div><div class="hm-na smog" id="hm_na"><p class="mut">Loading…</p></div></div>
   <div class="smrow smrow2">
    <div class="smcard"><div class="smh">Job Revenue${q("rev")}<span class="hm-tg"><button class="${H.rev==="12"?"on":""}" data-act="hmrev" data-r="12">12 Months</button><button class="${H.rev==="30"?"on":""}" data-act="hmrev" data-r="30">30 Days</button></span></div>${chart(d)}</div>
    <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small><span class="sp"></span>${q("sources")}</div><div class="smbars">${src.map(x=>bar(x.name,x.n,x.amt,Number(x.amt||0)/stot,"source")).join("")||'<p class="mut">No moves booked this month.</p>'}</div></div>
   </div></div>`;
+  if(H.na)drawNA();else loadNA();
 }
 function chart(d){
   const d30=H.rev==="30"&&d.rev30,rows=d30?d.rev30.map(x=>({k:x.d,amt:Number(x.amt||0),l:fd(x.d).replace(/\/\d{4}$/,"")})):(d.rev12||[]).map(x=>({k:x.ym,amt:Number(x.amt||0),l:new Date(x.ym+"-15T12:00:00").toLocaleDateString("en-US",{month:"long"})}));
@@ -150,6 +196,7 @@ function chart(d){
 const C={quote:["Quote #","q","quote"],cust:["Customer Name","cust","cust"],status:["Status","status","status"],sd:["Service Date","sd","date"],svc:["Service Type","svc","text"],
   cr:["Committed Revenue","amt","money"],crl:["Committed Revenue (Less Taxes and Tips)","amt","money"],er:["Estimated Revenue","amt","money"],erl:["Estimated Revenue (Less Taxes)","amt","money"],
   jobs:["# of Jobs","jobs","int"],br:["Branch Name","br","text"],br2:["Branch","br","text"],ot:["Opportunity Type","otype","otype"],src:["Referral Source","src","text"],agec:["Age","created","age"],sp:["Sales Person","sp","text"]};
+const CSN={confirmed:"Confirmed",replied:"Replied",delivered:"Delivered, No Reply",sent:"Sent",failed:"Failed",not_sent:"Not Sent"};
 const per={day:"Today",week:"This Week",month:"This Month"};
 function spec(k,el){
   const P=el.dataset.per||"month",nm=el.dataset.name||"",v=el.dataset.v||"";
@@ -170,6 +217,14 @@ function spec(k,el){
     case"inventory":return{t:"Inventory Submissions",c:[C.quote,C.cust,C.status,C.svc,C.sd,["Inventory Submission Date","at","dt"]]};
     case"leader":return{t:"Opportunities - "+nm.trim(),x:{name:nm},c:[C.quote,C.cust,C.status,C.svc,C.sd,C.cr,C.crl]};
     case"source":return{t:"Opportunities - "+nm,x:{name:nm},c:[C.quote,C.cust,C.status,C.svc,C.sd,C.cr,C.crl,["Booked at","at","dt"]]};
+    case"conf":return{t:"Customer Confirmation Texts - Today and Tomorrow",leg:1,c:[C.quote,C.cust,C.sd,C.sp,["Status","state","cstate"],["Last Text","at","dt"],["Reply","reply","reply"],["","id","cact"]]};
+    case"na_cust_unconf":return{t:"Customers Not Confirmed",leg:1,c:[C.quote,C.cust,C.sd,C.sp,["Status","state","cstate"],["Last Text","at","dt"],["","id","cact"]]};
+    case"na_no_crew":return{t:"Booked Moves With No Crew (Next 7 Days)",c:[C.quote,C.cust,C.sd,C.svc,C.sp]};
+    case"na_crew_unconf":return{t:"Crew Not Confirmed",c:[["Crew Member","name","text"],["Job Day","day","date"],["Texted","at","dt"]]};
+    case"na_balance":return{t:"Balance Due (Last 60 Days)",c:[C.quote,C.cust,C.sd,C.sp,["Balance","amt","money"]]};
+    case"na_no_deposit":return{t:"Booked With No Deposit (Next 14 Days)",c:[C.quote,C.cust,C.sd,C.sp,["Estimate","amt","money"]]};
+    case"na_followups":return{t:"Overdue Follow-ups",c:[C.quote,C.cust,C.sp,["Follow-up","title","text"],["Due","due","dt"]]};
+    case"na_holds":return{t:"Dispatch Holds Running Out",c:[C.quote,C.cust,["Day","sd","date"],["Hold Until","until","dt"],["Held By","by","text"]]};
     case"rev_month":return{t:"Jobs - "+new Date(v+"-15T12:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"}),x:{ym:v},c:[["Job #","jn","job"],C.cust,C.status,C.svc,["Job Date","d","date"],["Cancellation Date","cd","date"],["Amount","amt","money"]]};
     case"rev_day":return{t:"Jobs - "+fd(v),x:{d:v},c:[["Job #","jn","job"],C.cust,C.status,C.svc,["Job Date","d","date"],["Cancellation Date","cd","date"],["Amount","amt","money"]]};
   }
@@ -183,12 +238,15 @@ function cell(c,r){
     case"cust":return v?`<a class="hm-lk" data-act="hmopen" data-id="${e(r.id||"")}" data-q="${e(r.q||"")}">${e(v)}${svg(ICO.ext)}</a>`:"";
     case"ticket":return `<a class="hm-lk" href="#service">${e(v||"")}</a>`;
     case"status":return e(stName(v));
+    case"cstate":return `<span class="hm-cs ${e(v)}">${e(CSN[v]||v)}</span>`;
+    case"reply":return v?`<span class="hm-rep" title="${e(v)}">${e(v)}</span>`:"";
+    case"cact":return r.state==="confirmed"?`<button class="hm-cbtn un" data-act="hmconf" data-id="${e(v)}" data-on="0">Undo</button>`:`<button class="hm-cbtn" data-act="hmconf" data-id="${e(v)}" data-on="1">Mark Confirmed</button>`;
     case"date":return e(fd(v));case"dt":return e(fdt(v));case"age":return e(age(v));
     case"money":return e(m2(v));case"int":return e(v??"");case"otype":return e(OTYPE[v]??(v??""));
     default:return e(v??"");
   }
 }
-const sval=(c,r)=>{const v=r[c[1]];if(c[2]==="money"||c[2]==="int")return Number(v||0);if(c[2]==="quote")return Number(r.q||0);if(c[2]==="status")return stName(v);if(["date","dt","age"].includes(c[2]))return v?String(v):"";return String(v??"").toLowerCase()};
+const sval=(c,r)=>{const v=r[c[1]];if(c[2]==="money"||c[2]==="int")return Number(v||0);if(c[2]==="quote")return Number(r.q||0);if(c[2]==="status")return stName(v);if(c[2]==="cstate")return ["confirmed","replied","delivered","sent","failed","not_sent"].indexOf(v);if(c[2]==="cact")return "";if(["date","dt","age"].includes(c[2]))return v?String(v):"";return String(v??"").toLowerCase()};
 function drawDD(){
   const D=H.dd;if(!D)return;let rows=D.rows.slice();
   if(D.sort!=null){const c=D.c[D.sort];rows.sort((x,y)=>{const a=sval(c,x),b=sval(c,y);return (a<b?-1:a>b?1:0)*D.dir})}
@@ -200,12 +258,12 @@ function drawDD(){
   const from=tot?(D.page-1)*50+1:0,to=Math.min(tot,D.page*50);
   let w=document.getElementById("hm_dd");if(!w){w=document.createElement("div");w.id="hm_dd";w.className="hm-dd-bg";document.body.appendChild(w)}
   w.innerHTML=`<div class="hm-dd" role="dialog" aria-modal="true"><div class="hm-dd-h"><h2>${e(D.t)}</h2><button title="Download" data-act="hmcsv">${svg(ICO.dl)}</button><button class="hm-x" title="Close" data-act="hmclose">✕</button></div>
-   <div class="hm-dd-b">${body}</div>
+   <div class="hm-dd-b">${D.leg?`<div class="hm-leg">${Object.keys(CSN).map(k=>`<span><span class="hm-cs ${k}">${CSN[k]}</span></span>`).join("")}</div>`:""}${body}</div>
    <div class="hm-dd-f"><div class="hm-pg">${pages>1?`<button data-act="hmpg" data-p="${D.page-1}" ${D.page<=1?"disabled":""}>« Previous</button>${pbtn.join("")}<button data-act="hmpg" data-p="${D.page+1}" ${D.page>=pages?"disabled":""}>Next »</button>`:""}</div><div>${pages>1?`${from}–${to} of `:""}${tot} Total Results</div></div></div>`;
 }
 async function openDD(el){
   const k=el.dataset.k,s=spec(k,el);if(!s)return;
-  H.dd={t:s.t,c:s.c,rows:[],page:1,sort:null,dir:1,loading:true,k};drawDD();
+  H.dd={t:s.t,c:s.c,leg:s.leg,rows:[],page:1,sort:null,dir:1,loading:true,k,el};drawDD();
   try{const r=await list(k,s.x);if(!H.dd||H.dd.k!==k)return;if(r==null){H.dd.err="This list will show once the new dashboard database function is added.";H.dd.rows=[]}else H.dd.rows=r}
   catch(err){if(H.dd)H.dd.err=err.message||String(err)}
   if(H.dd){H.dd.loading=false;drawDD()}
@@ -233,6 +291,11 @@ Object.assign(ACT,{
   hmbr:()=>{const m=$("#hm_brm");if(m)m.hidden=!m.hidden},
   hmbrc:el=>{const b=el.dataset.b;let s=new Set(H.br);if(b==="*")s=el.checked?new Set(BRANCHES):new Set();else{el.checked?s.add(b):s.delete(b)}
     H.br=BRANCHES.filter(x=>s.has(x));if(!H.br.length)H.br=["San Diego"];localStorage.setItem("hm_br",JSON.stringify(H.br));VIEWS.home()},
+  hmconf:async el=>{const on=el.dataset.on==="1";
+    if(on&&!confirm("Mark this move as confirmed with the customer? This only records it in the CRM. No text is sent."))return;
+    el.disabled=true;try{await restCall("crm_confirm_status",{p:{action:"set",id:el.dataset.id,confirmed:on,how:"marked by "+((BOOT.me&&BOOT.me.name)||"staff")}},true);
+      toast(on?"Marked confirmed":"Confirmation taken off");H.na=null;const D=H.dd;if(D){D.loading=true;drawDD();D.rows=await list(D.k,null);D.loading=false;drawDD()}loadNA()}
+    catch(err){el.disabled=false;toast(err.message||String(err),true)}},
   hmflag:()=>{const m=$("#hm_flagm");if(m)m.hidden=!m.hidden}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&H.dd)closeDD()});
