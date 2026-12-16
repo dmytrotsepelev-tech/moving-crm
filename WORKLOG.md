@@ -342,3 +342,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-15 — Movers Portal: customer signs on arrival, storage pictures
 - Customer signature moved to arrival (estimate, rates, coverage, terms); "Start loading" is blocked until signed (also enforced in crm_crew). No signature needed at the end.
 - Storage inventory card: sticker number + picture of each item (no barcodes). Storage pictures kept apart from truck pictures.
+- 2026-12-16 (Thread: Smart Moving look): inventory item cards now show Smart Moving's own item pictures (sheet copied to private storage crm-files/app/inv-sprite.webp, 20x20 tiles, catalog p=[col,row]); customer page keeps emoji. inventory.js v3.

@@ -12,7 +12,7 @@ const N=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const R1=v=>Math.round(N(v)*10)/10;
 const LBPC=()=>N((typeof SET!=="undefined"&&SET.tariff&&SET.tariff.lb_per_cuft)||7)||7;
 let CAT=null;
-async function cat(){if(CAT)return CAT;try{const r=await fetch("inv-catalog.json?v=1");CAT=await r.json()}catch(e){CAT={items:[],rooms:[]}}
+async function cat(){if(CAT)return CAT;await sprite();try{const r=await fetch("inv-catalog.json?v=1");CAT=await r.json()}catch(e){CAT={items:[],rooms:[]}}
   CAT.byId=new Map(CAT.items.map(i=>[i.id,i]));CAT.byName=new Map(CAT.items.map(i=>[full(i),i]));CAT.byCode=new Map(CAT.items.filter(i=>i.sc!=null).map(i=>[String(i.sc),i]));return CAT}
 const full=i=>i.d?`${i.n} (${i.d})`:i.n;
 const split=n=>{const m=String(n||"").match(/^(.*?)\s*\((.*)\)$/);return m?{n:m[1],d:m[2]}:{n:String(n||""),d:""}};
@@ -20,7 +20,14 @@ const ICON=[[/\bbed|mattress|crib|headboard|futon|bunk/i,"🛏️"],[/sofa|couch
   [/mirror/i,"🪞"],[/piano|organ|keyboard/i,"🎹"],[/plant|tree|planter|pot/i,"🪴"],[/bike|bicycle|scooter|treadmill|elliptical|exercise|weight|gym/i,"🚲"],[/refrigerator|fridge|freezer/i,"🧊"],[/washer|dryer|laundry/i,"🧺"],
   [/grill|bbq|smoker/i,"🍖"],[/rug|carpet/i,"🧶"],[/\btoys?\b|doll|playpen|play ?set|kids?\b/i,"🧸"],[/dresser|chest|armoire|wardrobe|cabinet|hutch|buffet|credenza|nightstand|file/i,"🗄️"],[/book|shelf|shelves|bookcase/i,"📚"],
   [/computer|printer|desk/i,"🖥️"],[/table/i,"🍽️"],[/umbrella|patio|outdoor|lawn|mower|garden/i,"⛱️"],[/picture|painting|frame|art/i,"🖼️"],[/microwave|oven|stove|dishwasher|appliance/i,"🍳"],[/safe|tool/i,"🧰"]];
-const icon=s=>{for(const [re,e] of ICON)if(re.test(s))return e;return "📦"};
+const emo=s=>{for(const [re,e] of ICON)if(re.test(s))return e;return "📦"};
+/* Smart Moving's own item pictures: one 2200x2200 sheet (20x20 tiles of 110px) kept privately in crm-files/app/inv-sprite.webp;
+   each catalog item has p=[col,row]. Office users get a signed link; the customer page (no sign-in) keeps the emoji. */
+let SPR=null;
+async function sprite(){if(SPR!==null)return SPR;SPR="";try{if(typeof SESS==="undefined"||!SESS||!SESS.access_token||typeof CFG==="undefined")return SPR;
+  const r=await fetch(CFG.url+"/storage/v1/object/sign/crm-files/app/inv-sprite.webp",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:86400})});
+  const j=await r.json();if(j&&j.signedURL)SPR=CFG.url+"/storage/v1"+j.signedURL}catch(e){console.warn(e)}return SPR}
+const icon=(s,c)=>{const p=c&&c.p;if(SPR&&Array.isArray(p)){const z=52,g=(CAT&&CAT.grid)||20;return `<span class="ivspr" style="background-image:url('${SPR}');background-size:${g*z}px ${g*z}px;background-position:-${p[0]*z}px -${p[1]*z}px" aria-hidden="true"></span>`}return emo(s)};
 const wt=it=>N(it.lb)>0?N(it.lb):N(it.c)*LBPC();
 const css=document.createElement("style");
 css.textContent=`
@@ -36,7 +43,7 @@ css.textContent=`
 .ivx .ivgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .ivx .ivcard{border:1px solid #dfe3e8;border-radius:3px;background:#fff;display:flex;flex-direction:column;min-height:118px}.ivx .ivcard.zero{opacity:.62}.ivx .ivcard.zero:hover{opacity:1}
 .ivx .ivcard .hd{display:flex;gap:6px;padding:9px 10px 0}.ivx .ivcard .nm{color:#306eba;font-size:14px;cursor:pointer;line-height:1.25}.ivx .ivcard .sc{margin-left:auto;font-size:11px;color:rgba(0,0,0,.55)}
-.ivx .ivcard .ds{padding:2px 10px 0;font-size:12px;color:rgba(0,0,0,.65);min-height:15px}.ivx .ivcard .im{margin:auto 10px 4px auto;font-size:34px;line-height:1}
+.ivx .ivcard .ds{padding:2px 10px 0;font-size:12px;color:rgba(0,0,0,.65);min-height:15px}.ivx .ivcard .im{margin:auto 10px 4px auto;font-size:34px;line-height:1}.ivspr{display:block;width:52px;height:52px;background-repeat:no-repeat}
 .ivx .ivcard .ft{display:flex;align-items:center;gap:6px;border-top:1px solid #eef0f3;padding:5px 8px 5px 10px;font-size:11px;color:rgba(0,0,0,.6)}.ivx .ivcard .ft .q{min-width:26px;text-align:center;font-size:15px;color:#306eba}
 .ivx .st{width:22px;height:22px;border-radius:50%;border:0;cursor:pointer;font-size:15px;line-height:22px;padding:0}.ivx .st.m{background:#eef0f3;color:#999}.ivx .st.p{background:#e1efff;color:#306eba}.ivx .ng{font-size:10px;color:#b45309;margin-left:2px}
 .ivx .ivadd{border:1px dashed #b9c3cf;border-radius:3px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:118px}.ivx .ivadd input{border:1px solid #d5dbe2;border-radius:3px;padding:5px 7px;font-size:12.5px}
@@ -52,7 +59,7 @@ function stats(){const rooms=EST.rooms||[];let items=0,vol=0,w=0,cp=0,pbo=0;room
 const roomType=name=>String(name||"").replace(/\s+\d+$/,"");
 function cardHtml(room,it,i){const s=split(it.n),q=N(it.q),c=CAT.byName.get(it.n)||{};
   return `<div class="ivcard ${q?"":"zero"}"><div class="hd"><span class="nm" data-act="ivedit" data-r="${esc(room)}" data-n="${esc(it.n)}" title="Edit item">${esc(s.n)}</span><span class="sc">${c.sc??it.code??"--"}</span></div>
-   <div class="ds">${esc(s.d)}${N(it.ng)?`<span class="ng">· ${N(it.ng)} not going</span>`:""}</div><div class="im">${icon(s.n+" "+(c.cat||""))}</div>
+   <div class="ds">${esc(s.d)}${N(it.ng)?`<span class="ng">· ${N(it.ng)} not going</span>`:""}</div><div class="im">${icon(s.n+" "+(c.cat||""),c)}</div>
    <div class="ft"><span>${R1(it.c)} cuft ${Math.round(wt(it))} lbs</span><span class="sp" style="flex:1"></span><button class="st m" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="-1" aria-label="Less">−</button><span class="q">${q}</span><button class="st p" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="1" aria-label="More">+</button></div></div>`}
 function sortItems(a){if(IV.sort==="name")return a.slice().sort((x,y)=>x.n.localeCompare(y.n));if(IV.sort==="vol")return a.slice().sort((x,y)=>N(y.q)*N(y.c)-N(x.q)*N(x.c));return a.slice().reverse()}
 function roomBlock(r){const v=(r.items||[]).reduce((t,i)=>t+N(i.q)*N(i.c),0),w=(r.items||[]).reduce((t,i)=>t+N(i.q)*wt(i),0),have=(r.items||[]).filter(i=>N(i.q)>0);if(!have.length)return "";
@@ -161,7 +168,7 @@ async function customerPage(token){
   const save=async()=>{state="Saving…";bar();try{const x=await call("save",{rooms});state="Saved "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}catch(e){state=e.message}bar()};
   const queue=()=>{state="Saving soon…";bar();clearTimeout(timer);timer=setTimeout(save,1200)};
   const bar=()=>{const t=tot(),b=document.getElementById("ivc_bar");if(b)b.innerHTML=`<span><b>${t.n}</b> items · <b>${t.v}</b> cu ft</span><span class="mut" style="font-size:12px">${esc(state)}</span><button class="btn pri" data-iv="done">Save</button>`};
-  const card=(room,it)=>{const s=split(it.n),c=CAT.byName.get(it.n)||{};return `<div class="ivcard ${N(it.q)?"":"zero"}"><div class="hd"><span class="nm" style="cursor:default">${esc(s.n)}</span></div><div class="ds">${esc(s.d)}</div><div class="im">${icon(s.n)}</div>
+  const card=(room,it)=>{const s=split(it.n),c=CAT.byName.get(it.n)||{};return `<div class="ivcard ${N(it.q)?"":"zero"}"><div class="hd"><span class="nm" style="cursor:default">${esc(s.n)}</span></div><div class="ds">${esc(s.d)}</div><div class="im">${icon(s.n,c)}</div>
     <div class="ft"><span>${R1(it.c)} cu ft</span><span style="flex:1"></span><button class="st m" data-iv="q" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="-1">−</button><span class="q">${N(it.q)}</span><button class="st p" data-iv="q" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="1">+</button></div></div>`};
   const draw=()=>{const r=rooms.find(x=>x.name===cur);const have=new Map(((r&&r.items)||[]).map(i=>[i.n,i]));let body="";
     if(!d.open)body=`<div class="ivban">This move is closed, so the inventory can't be changed here. Please call ${esc(C.phone)}.</div>`;
