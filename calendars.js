@@ -50,10 +50,10 @@ document.head.appendChild(css);
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
   tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["tasksdone","Completed","doc"]]},
-  marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["affmap","Affiliates map","pin"]]},
+  marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"]]},
   crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks",marketing:"marketing",affmap:"marketing",crewapp:"crewapp",training:"crewapp"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
   const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{

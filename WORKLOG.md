@@ -386,3 +386,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-15 (night) — Training: per-mover results, Crew App folder, new pay rules
 - Movers Portal "Training" button opens training/?k=<their crew link>; every finished test is saved in crm_training_results (crm_training_submit, anon-callable, crew link fills the name). CRM: Training now sits in a Crew App folder (calendars.js FOLDERS) with a per-person results table (crm_training_list).
 - Training pay lessons (helper + driver): old pay picture replaced by img/pay-rules-2026-12.png (21¢/17¢ per cu ft, 30% extras, 20% fuel to driver, $18/hr floor, LD $24/hr); 8 new pay questions on the helper test, 8 on the driver test.
+
+## 2026-12-15 (late) — Marketing → Sales report
+- New page salesrep.js (#salesreport) in the Marketing folder: dates (today … last month or pick dates) and a salesperson filter (All or one). By lead source and by salesperson: leads, bad, speed to lead (median minutes to first RingCentral call), called within 5 min, never called, contact rate, calls/texts/emails per lead, follow-ups per lead, estimates and estimate rate, booked and booking rate, lost, still open, booked revenue, average booked job; by source (All only) spend, cost per lead, cost per booking, ROI %, Marketing Spend %.
+- RPC crm_sales_report(p) (authenticated CRM users) returns one row per lead with no names/phones. Spend and source names come from the Marketing report's rules via window.crmMarketingSpendFor (marketing.js v8).

@@ -28,7 +28,7 @@ function prange(per){const t=pt();let a=new Date(t),b=new Date(t);
   if(per==="yday"){a.setDate(a.getDate()-1);b=new Date(a)}else if(per==="7d")a.setDate(a.getDate()-6);else if(per==="mtd")a=new Date(t.getFullYear(),t.getMonth(),1);
   const from=iso(a),to=iso(b),days=Math.round((new Date(to)-new Date(from))/864e5)+1;
   return{from,to,days,last:days,cur:true,per,label:from===to?fmtD(from):fmtD(from)+" to "+fmtD(to)}}
-const rng=()=>M.per&&M.per!=="month"?prange(M.per):range(M.ym);
+const rng=()=>M.per==="custom"&&M.cr?M.cr:M.per&&M.per!=="month"?prange(M.per):range(M.ym);
 const perName=()=>(PERIODS.find(x=>x[0]===M.per)||[,""])[1];
 const vw=()=>VIEWS3.some(v=>v[0]===M.view)?M.view:"move";
 const jobsHead=mm=>({paid:"Jobs paid in ",booked:"Jobs booked in ",move:"Jobs moved in "})[vw()]+mm;
@@ -279,6 +279,11 @@ ACT.affshare=async el=>{el.disabled=true;try{const a=await window.crmAuth(),r=aw
     const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"affmap/index.html?s="+j.token,till=new Date(j.expires_at).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     modal(`<h2>Share the affiliates map</h2><p class="sml">Anyone with this link can open the map, mark visits and add notes, with no CRM sign-in. It works until <b>${e(till)}</b>; after that make a new link here.</p><label>Link<input id="aff_sl" readonly value="${e(url)}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn pri" data-act="copyfrom" data-src="aff_sl">Copy link</button><button class="btn" data-act="closemodal">Close</button></div>`)}catch(x){toast(x.message||"The link could not be made",true)}finally{el.disabled=false}};
 ACT.affull=()=>{const f=document.getElementById("affframe");if(f&&f.requestFullscreen)f.requestFullscreen()};
+/* for the Sales report: spend per report source for any dates, and each lead's report source (same rules as this report) */
+window.crmMarketingSpendFor=async(from,to,pairs)=>{const[d,dl]=await Promise.all([restCall("crm_marketing",{p:{from,to}},true),getDaily({from,to})]);d.daily=dl;
+  const keep=[M.d,M.per,M.cr];try{M.d=d;M.per="custom";M.cr={from,to,days:Math.round((new Date(to)-new Date(from))/864e5)+1,cur:false,per:"custom",label:""};
+    const c=compute(),spend={};c.rows.forEach(r=>spend[r.s]=r.direct+r.shared);
+    return{spend,order:c.rows.map(r=>r.s),src:(pairs||[]).map(([q,sm])=>repSrc(q,sm)),note:c.spendNote}}finally{[M.d,M.per,M.cr]=keep}};
 window.crmMarketingReport=async ym=>{const keep=[M.ym,M.d];M.ym=ym;try{await load();return compute()}finally{[M.ym,M.d]=keep}};
 if(["marketing","affmap"].includes((location.hash||"").replace("#","").split("/")[0])&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
 })();
