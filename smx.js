@@ -147,12 +147,15 @@ ACT.smxdocopen=()=>{const old=document.getElementById("smxdoc");if(old)old.remov
 ACT.smxdocclose=(el,e)=>{const d=document.getElementById("smxdoc");if(d)d.remove()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const d=document.getElementById("smxdoc");if(d)d.remove()}});
 /* side card on the estimate page: Smart Moving's documents at a glance */
-window.smxDocsCard=function(){const D=SMX().docs,all=(D&&D.all)||[],sg=all.filter(d=>d.status==="Completed").length,req=all.filter(d=>d.status==="Signature Requested").length;
+window.smxDocsCard=function(){const D=SMX().docs,all=((D&&D.all)||[]).map(d=>Object.assign({},d,{title:String(d.title||"").replace(/\s*\((migrated|imported)\)\s*$/i,"")}));
+  /* one list and one summary that counts the same rows; the CRM's own documents are in the Open drawer */
+  const MAX=8,shown=all.slice(0,MAX),sg=all.filter(d=>d.status==="Completed").length,req=all.filter(d=>d.status==="Signature Requested").length;
   const crmh=typeof docsCard==="function"?docsCard():"",ct=(crmh.match(/class="pill /g)||[]).length,cs=(crmh.match(/class="pill g"/g)||[]).length;
+  const col=st=>st==="Completed"?"#1e7a37":st==="Signature Requested"?"#b4501e":"rgba(0,0,0,.5)";
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" data-act="smxdocopen"><h3 class="ct" style="margin:0;display:flex;gap:6px;align-items:center">${ic("doc")} Documents</h3><span class="lnk" style="color:#306eba">Open ›</span></div>
-   ${all.length?`<div style="margin-top:8px;display:grid;gap:6px">${all.slice(0,6).map(d=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.path?`<a href="#" data-act="sxfileopen" data-b="sm-takeout" data-p="${esc(d.path)}">${esc(d.title)}</a>`:esc(d.title)}</span><span class="sml" style="white-space:nowrap;color:${d.status==="Completed"?"#1e7a37":d.status==="Signature Requested"?"#b4501e":"rgba(0,0,0,.5)"}">${esc(d.status||"")}</span></div>`).join("")}</div>
-     <div class="sml mut" style="margin-top:8px">Smart Moving: ${sg} of ${all.filter(d=>d.status).length} signed${req?` · ${req} waiting for signature`:""}${ct?` · CRM: ${cs} of ${ct} signed`:""}</div>`
-    :`<div class="sml mut" style="margin-top:6px">${ct?`CRM: ${cs} of ${ct} signed`:"No documents yet"} · <a href="#" data-act="smxdocopen">open</a></div>`}</div>`};
+   ${all.length?`<div style="margin-top:8px;display:grid;gap:6px">${shown.map(d=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.path?`<a href="#" data-act="sxfileopen" data-b="sm-takeout" data-p="${esc(d.path)}">${esc(d.title)}</a>`:esc(d.title)}</span><span class="sml" style="white-space:nowrap;color:${col(d.status)}">${esc(d.status||"Not Started")}</span></div>`).join("")}${all.length>MAX?`<div class="sml mut">and ${all.length-MAX} more</div>`:""}</div>
+     <div class="sml mut" style="margin-top:8px">${sg} of ${all.length} signed${req?` · ${req} waiting for signature`:""}</div>`
+    :`<div class="sml mut" style="margin-top:6px">${ct?`${cs} of ${ct} signed`:"No documents yet"} · <a href="#" data-act="smxdocopen">open</a></div>`}</div>`};
 
 /* ======================= ACCOUNTING TAB ======================= */
 let AJOB=0;

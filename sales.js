@@ -356,13 +356,18 @@ ACT.mllostgo=async el=>{const k=el.dataset.k,v=$("#ml_reason").value;if(!v)retur
 (function(){let busy=false,tm=null;const run=async()=>{const cells=[...document.querySelectorAll(".dx-c[data-d]:not([data-sxl])")];if(!cells.length||busy)return;busy=true;cells.forEach(c=>c.dataset.sxl="1");
   try{const ds=cells.map(c=>c.dataset.d).sort(),today=new Date(Date.now()-8*36e5).toISOString().slice(0,10),r=await sapi("days_load",{from:ds[0],to:ds[ds.length-1]});
     cells.forEach(c=>{const l=r&&r[c.dataset.d];if(!l||c.dataset.d<today)return;const d=document.createElement("div");d.className="dx-r";
-      d.title=`CRM: ${l.jobs} local job${l.jobs===1?"":"s"}, ${l.man_hours} of ${l.capacity_man_hours} man-hours (${l.crews_used} of ${l.crews} crews)${l.locked?". Locked for another crew until the empty day next to it has a job.":""}`;
+      d.title=`CRM: ${l.jobs} local job${l.jobs===1?"":"s"}, ${sxMH(l.man_hours)} of ${sxMH(l.capacity_man_hours)} man-hours (${l.crews_used} of ${l.crews} crews)${l.locked?". Locked for another crew until the empty day next to it has a job.":""}`;
       d.innerHTML=l.locked?`<span style="color:#ff6b6b;font-weight:700">LOCKED</span><span>${l.pct||0}%</span>`:`<span>CRM load</span><span>${l.pct||0}%</span>`;
       const pb=c.querySelector(".dx-pb");if(pb)c.insertBefore(d,pb);else c.appendChild(d);if(l.locked)c.style.outline="2px solid #d33"})}catch(e){}busy=false};
   new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(run,400)}).observe(document.documentElement,{childList:true,subtree:true})})();
+/* day box on the lead page: one short line (how full the day is) and, when the day is locked, one short line saying which day to book first.
+   The lock rule itself is on the server (crm_book_check); this only shows its answer. */
+const sxMH=n=>{const x=Number(n)||0;return String(Math.round(x*10)/10)};
 async function sxDayLoad(o){const el=document.getElementById("sx_dayload");if(!el)return;try{const r=await sapi("day_load",{date:o.service_date,id:o.id});const el2=document.getElementById("sx_dayload");if(!el2)return;
   const d=new Date(o.service_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}),pct=Number(r.pct)||0;
-  el2.innerHTML=`<b>${esc(d)}: ${pct}% booked</b> · ${r.jobs} local job${r.jobs===1?"":"s"} · ${r.man_hours} of ${r.capacity_man_hours} man-hours (${r.crews_used} of ${r.crews} crews)${o.status==="booked"?" (without this job)":""}<div style="height:6px;border-radius:4px;background:var(--line,#444);margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100,pct)}%;background:${pct>=100?"#d33":pct>=75?"#d9a400":"var(--accent,#1b8a4b)"}"></div></div>${r.block?`<div style="margin-top:8px;color:#ff6b6b"><b>This day is locked for another crew.</b> ${esc(r.block)}</div>`:""}`}catch(e){const el3=document.getElementById("sx_dayload");if(el3)el3.remove()}}
+  const first=r.block&&(String(r.block).match(/Book (.+?) first/)||[])[1];
+  el2.title=`${r.jobs} local job${r.jobs===1?"":"s"}, ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours, ${r.crews_used} of ${r.crews} crew${r.crews===1?"":"s"}${o.status==="booked"?", not counting this job":""}${r.block?". A day can't take another crew while the day next to it is empty.":""}`;
+  el2.innerHTML=`<b style="color:${pct>=100?"#d33":pct>=75?"#c77700":"inherit"}">${esc(d)}: ${pct}% booked</b> · ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours${r.block?`<div style="margin-top:4px;color:#d33"><b>Locked:</b> book ${esc(first||"the empty day next to it")} first</div>`:""}`}catch(e){const el3=document.getElementById("sx_dayload");if(el3)el3.remove()}}
 ACT.sxcardok=async()=>{const note=prompt("How did the cardholder confirm? (for the record)","Cardholder confirmed by phone");if(note===null)return;try{setBundle(await sapi("card_ok",{id:P.opp.id,note}));renderOpp();toast("Warning cleared")}catch(e){fail(e)}};
 CHG.sxextra=async el=>{try{setBundle(await sapi("extra_save",{id:P.opp.id,key:el.dataset.k,value:el.value}));toast("Saved")}catch(e){fail(e)}};
 
@@ -1102,7 +1107,7 @@ Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();
 (function(){let tm=null;
   const board=async()=>{const sp=document.querySelector('.dx-jb .dx-bh span.l[title^="Booked job hours"]:not([data-sxl])'),di=document.querySelector('.dx-dbox input[type="date"]');if(!sp||!di||!di.value)return;sp.dataset.sxl=di.value;
     try{const [r,ds]=await Promise.all([sapi("day_load",{date:di.value}),sapi("days_load",{from:di.value,to:di.value}).catch(()=>null)]);if(!sp.isConnected||!r)return;const l=(ds&&ds[di.value])||{},pct=Number(r.pct)||0,ic=sp.querySelector(".dx-ii");
-      sp.title=`All booked local jobs this day: ${r.jobs} job${r.jobs===1?"":"s"}, ${r.man_hours} of ${r.capacity_man_hours} man-hours (${r.crews_used} of ${r.crews} crews)${l.locked?". LOCKED for another crew: the day before or after has no job yet. It opens by itself once that day has one.":""}`;
+      sp.title=`All booked local jobs this day: ${r.jobs} job${r.jobs===1?"":"s"}, ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours (${r.crews_used} of ${r.crews} crews)${l.locked?". LOCKED for another crew: the day before or after has no job yet. It opens by itself once that day has one.":""}`;
       sp.textContent="";const b=document.createElement("b");b.textContent=pct+"% Booked ";b.style.color=l.locked||pct>=100?"#d33":pct>=75?"#c77700":"";sp.appendChild(b);
       if(l.locked){const k=document.createElement("b");k.textContent="LOCKED ";k.style.cssText="color:#fff;background:#d33;border-radius:4px;padding:1px 6px;font-size:11px;margin-right:4px";sp.appendChild(k)}if(ic)sp.appendChild(ic)}catch(e){}};
   const lead=()=>{if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp||document.getElementById("sx_dayload"))return;const o=P.opp;

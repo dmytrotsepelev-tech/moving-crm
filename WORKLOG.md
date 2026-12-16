@@ -423,3 +423,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-16 ~19:00 UTC — Thread "Smart Moving look": note templates and personal signatures
 - Settings → Sales templates: kind can now be Text, Email or Note. The job's Note box has "Apply Template" (tags filled from the job).
 - Signatures (like Smart Moving's user email/SMS signature): each user sets their own from the job's Email or Text box (Signature / Edit). Stored in crm_settings.signatures keyed by the user's email, written only through RPC crm_my_signature(p) (own entry only). Added on its own when an email/text is started, unless switched off. salestab.js v13. Nothing is sent automatically.
+
+## 2026-12-16 ~19:10 UTC — Thread "day box + Documents card" (quote page tidy, display only)
+- Lead page day box (sales.js sxDayLoad): now one line "Thu Dec 17: 63% booked · 10.5 of 16 man-hours" and, only when crm_book_check says the day is locked, one red line "Locked: book <day> first". Full numbers are in the hover title. Man-hours rounded to 1 decimal (helper sxMH) here and in the dispatch calendar/board tooltips. Lock rule (crm_book_check / crm_day_load) NOT changed.
+- Documents card (smx.js smxDocsCard): one list (up to 8 rows, then "and N more"), "(Migrated)/(Imported)" dropped from titles, empty status shows "Not Started", one summary line "X of Y signed · Z waiting for signature" that counts the same rows. CRM-made documents still in the Open drawer.
+- sales.js v43, smx.js v4.
