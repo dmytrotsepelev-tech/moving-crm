@@ -850,7 +850,7 @@ function docContext(o,S,link){
   const ldj=/inter|intra|long/i.test(o.move_type||""),shr=ldj&&(est.ld==="shared"||/shared truck/i.test(JSON.stringify(est.charges||[])));
   const sv=plist(S.services).filter(a=>!(shr&&/\(box \+ packing|per box/i.test(a[0]))).map(a=>`<li>${esc(a[0])}: ${money(a[1])}</li>`).join("")+(shr?`<li>Packing: billed by the hour at the hourly rate shown in Charges (no per-box charge)</li>`:"");
   const first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there";
-  return {CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
+  return {__ld:ldj,PriceSummary:ldPriceSummary(o,c,ldj),CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
    CustomerName:o.customer_name||"",FirstName:first,CustomerPhoneNumber:o.phone||"",CustomerEmail:o.email||"",
    JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
    PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),OriginFlightsOfStairs:String(((ex.stops||{}).origin||{}).flights||"0"),DestinationFlightsOfStairs:String(((ex.stops||{}).dest||{}).flights||"0"),OriginHasElevator:((ex.stops||{}).origin||{}).elevator?"Yes":"No",DestinationHasElevator:((ex.stops||{}).dest||{}).elevator?"Yes":"No",OriginWalkDistance:String(((ex.stops||{}).origin||{}).walk||"Normal"),DestinationWalkDistance:String(((ex.stops||{}).dest||{}).walk||"Normal"),CustomField01:String(ex.items_to_assemble??"0"),CustomField02:String(ex.glass_items??"0"),ValuationValue:(()=>{const n=String(c.valuationText||est.valuation||""),w=Number(c.weight)||0;if(ex.declared_value)return money(ex.declared_value);if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(w*0.6)})(),ValuationFee:money(Number(c.valuation)||0),MaterialsTableAll:"Packing materials are listed in the charges.",CustomerInitials:String(o.customer_name||"").trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join(""),ValuationDate:fdate(String(o.created_at||new Date().toISOString()).slice(0,10)),DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:ldj?"Non-Binding":est.method==="hourly"?"Hourly":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:ldj||est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
@@ -864,6 +864,23 @@ function docContext(o,S,link){
    SignedEstimateTotal:lst==null?"not signed yet":money(lst),PriceChange:lst==null?"—":(num(c.total??o.est_total)-num(lst)>=0?"+":"-")+money(Math.abs(num(c.total??o.est_total)-num(lst))),
    EstimatedChargesTableNarrow:{html:table},EstimatedChargesTableWide:{html:table},AllChargesTableNarrow:{html:table},AllChargesTableWide:{html:table},InventoryTable:{html:inv},ExtraServicesList:{html:"<ul>"+sv+"</ul>"}};
 }
+/* Dec 16, 2026: long-distance (intrastate/interstate) jobs are not guaranteed-price. Their messages show the truck fee plus the hourly rate for loading and unloading. */
+function ldPriceSummary(o,c,ldj){const L=(c&&c.lines)||[],tot=money((c&&c.total)??o.est_total);
+  if(!ldj)return "Guaranteed price: "+tot+".";
+  const m$=v=>money(Number(String(v).replace(/[^0-9.]/g,""))||0);
+  const shared=L.find(l=>/shared truck/i.test(l.label||""));
+  if(shared){const r=/\$([\d,.]+)\s*per hour(?: for (\d+) movers?)?/i.exec(shared.label||"")||[];const inc=/\(([^)]*included)/i.exec(shared.label||"");
+    return "Shared truck fee: "+money(shared.amount)+(inc?" ("+inc[1].replace(/ after.*$/i,"")+")":"")+(r[1]?", then "+m$(r[1])+" per hour"+(r[2]?" for "+r[2]+" movers":"")+" for any extra loading or unloading time":"")+". Estimated total: "+tot+" (not a guaranteed price).";}
+  const truck=L.filter(l=>l.cat==="TripAndTravelFees"||/truck fee|expedited truck|dedicated truck/i.test(l.label||"")).reduce((a,l)=>a+(Number(l.amount)||0),0);
+  const lab=L.find(l=>l.cat==="MovingLabor"||/hourly|loading and unloading/i.test(l.label||""));
+  const r=lab&&(/\$([\d,.]+)\s*\/\s*hr/i.exec(lab.detail||"")||/\$([\d,.]+)\s*(?:per hour|\/hr)/i.exec(lab.label||""));
+  const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1],hrs=lab&&(/×\s*([\d.]+)\s*hrs?/i.exec(lab.detail||"")||[])[1];
+  if(truck&&r)return "Truck fee: "+money(truck)+", plus "+m$(r[1])+" per hour"+(men?" for "+men+" movers":"")+" for loading and unloading"+(hrs?" (about "+hrs+" hours, "+money(lab.amount)+")":"")+". Estimated total: "+tot+" (not a guaranteed price; final cost depends on the actual loading and unloading time).";
+  if(truck)return "Truck fee: "+money(truck)+", plus the hourly rate for loading and unloading. Estimated total: "+tot+" (not a guaranteed price).";
+  return "Estimated total: "+tot+" (not a guaranteed price; final cost depends on the actual time and volume).";}
+function msgFor(body,ctx){let b=String(body||"");if(!ctx||!ctx.__ld)return b;
+  b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"@PriceSummary").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
+  return b}
 function fillTags(text,ctx,html){return String(text).replace(/@([A-Za-z][A-Za-z0-9]*)/g,(m,t)=>{if(!(t in ctx))return html?esc(m):m;const v=ctx[t];if(v&&typeof v==="object")return html?v.html:"";return html?esc(v):String(v)})}
 /* returns {html, boxes, groups, opts}: boxes = "[ ] " lines the customer must tick, groups = sets of "( ) " lines (pick one), opts = "[?] " optional boxes.
    ticked: false while signing; true or {groups:[picked index per group], opts:[true/false per optional box]} for a signed copy */
@@ -1212,7 +1229,7 @@ Object.assign(ACT,{
 });
 CHG.oppf=el=>{const v=el.value===""?null:el.value;patchOpp({[el.dataset.f]:v},el.dataset.f==="status"?"Status: "+STAT[v]:"Saved")};
 CHG.cfollow=el=>{COMP.follow=el.checked;const b=$("#c_body").value;tabSales();$("#c_body").value=b};
-CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)return;const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)");$("#c_body").value=fillTags(t.body,ctx,false);if($("#c_subj")&&t.subject)$("#c_subj").value=fillTags(t.subject,ctx,false)};
+CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)return;const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)");$("#c_body").value=fillTags(msgFor(t.body,ctx),ctx,false);if($("#c_subj")&&t.subject)$("#c_subj").value=fillTags(t.subject,ctx,false)};
 
 /* ============ Estimate tab, inventory page, accounting tab, sending and signing ============ */
 /* Smart Moving's price ranges (Settings > Estimates > Price Ranges): the band for an estimated total. Saved with each estimate;
@@ -1365,9 +1382,9 @@ Object.assign(ACT,{
  savecharges:()=>{const sv=plist(SET.services);EST.services={};sv.forEach((a,i)=>{const q=num($("#sv_"+i).value);if(q>0)EST.services[a[0]]=q});
    EST.extras=[0,1,2].map(i=>({label:$("#xl_"+i).value.trim(),amount:num($("#xa_"+i).value)})).filter(x=>x.label&&x.amount);closeModal();queueSave()},
  sendest:async()=>{const o=P.opp,extra={lead_status:"Estimate Sent"};if(!o.sent_at||signState()==="changed")extra.sent_at=new Date().toISOString();if(o.status==="lead")extra.status="opportunity";
-   await saveEstimate(true,extra);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
+   await saveEstimate(true,extra);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
    modal(`<h2>Send the estimate</h2>${link?`<label>Customer link<input id="se_url" readonly value="${esc(link)}"></label>`:`<div class="banner warn">Customer links need a public web address for the CRM, and that is not set up yet (Settings → Company → CRM website address). Until then, use “Preview / sign in person” and let the customer sign on your screen.</div>`}
-    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(t.body,ctx,false))}</textarea></label>
+    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">${link?`<button class="btn" data-act="copyfrom" data-src="se_url">Copy link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open as customer</a>`:""}<button class="btn" data-act="copyfrom" data-src="se_msg">Copy message</button><button class="btn" data-act="logsent">Log as sent</button>${link?`<button class="btn pri" data-act="emailest">Email it to the customer</button>`:""}</div>${link?`<p class="mut sml" style="margin:8px 0 0;text-align:right">Emails ${esc(o.email||"(no email on this lead)")} from info@elitefurnituremoving.com with the link.</p>`:""}`)},
  copyfrom:async el=>{const s=$("#"+el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast("Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}},
  logsent:async()=>{try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
@@ -1808,7 +1825,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=13"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=17"></script>
+<script src="estimate.js?v=18"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=4"></script>
 <script src="invoice.js?v=2"></script>

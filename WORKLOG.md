@@ -472,3 +472,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - DANIEL'S RULE (Dec 16, all chats): the returning-customer / "it's been N years since we helped with your move" TEXT must NOT go out at all. It went to 4 real past customers on Dec 14 18:25 UTC (one-time batch via the main number; Make 1007845 is off, no cron sends it). Do not re-enable or re-send it.
 
 - 2026-12-16 12:40 (Insights chat): Voicemail drop voices rebuilt from 5 calls each (~250 s of clean speech): Emmanuel v2 ccN6D3U3rMB6gowAAhWx, Eugene v2 QC99IVGNL16h8QF1mdRr, set in crm_settings vm_drop.reps. vmclone v2 takes per_call/min_seg/seconds. Do NOT test drops with the RingCentral web dialer (RingOut rings Daniel's own phone first).
+
+## 2026-12-16 — Eugene's CRM fixes (Claude)
+- Estimate text: intrastate/interstate jobs no longer say "guaranteed-price". Their messages show the truck fee plus the hourly rate for loading and unloading (new @PriceSummary tag; shared truck shows its fee and the hourly rate after the included hours). Applies to the "Send the estimate" text, the composer templates and the Sales tab templates (msgFor in index.html).
+- Stops: if the map lookup can't confirm a typed address, it is saved as typed (street, city, state, ZIP) instead of the save quietly stopping (estimate.js stsave).
+- Sales tab → Information → Branch is now a dropdown: San Diego (National City) / San Jose (saved in extra.branch).
+- Stripe deposits: a deposit link can't be made once a deposit is paid, and older unpaid deposit links are cancelled when a new one is made. A second paid deposit adds an ATTENTION note on the job. (#17337 Richard Villalobos was charged two $300 deposits on Dec 16; refund is for an admin to do in Stripe.)

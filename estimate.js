@@ -474,7 +474,12 @@ Object.assign(ACT,{
  sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
  stsave:async el=>{if(!STF)return;let A;
    if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!A.address||!(A.city||A.zip))return toast("Enter the street and the city or postal code",true)}
-   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF||STF.custom||!STF.verified)return}A=STF.verified}
+   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF)return;
+     /* Dec 16, 2026 (Eugene: "it doesn't change address"): when the map lookup can't confirm the address, save it as typed instead of stopping */
+     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],t=q.split(",").map(x=>x.trim()).filter(Boolean),last=t.length>1?t[t.length-1]:"",zm=(last.match(/\b(\d{5})\b/)||[])[1]||"",sm=(last.match(/\b([A-Z]{2})\b/)||[])[1]||"";
+       const city=t.length>2?t[t.length-2]:(t.length===2&&!zm&&!sm?t[1]:(P0&&P0.city)||""),A0={address:t[0]||q,city,state:sm||(P0&&P0.state)||"CA",zip:zm||(t.length===2&&zm?zm:"")};
+       if(!A0.city&&!A0.zip)return toast("Add the city or ZIP code to the address (for example: 123 Main St, Modesto, CA 95350)",true);
+       STF.verified=A0;STF.custom=false}}A=STF.verified}
    const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
    const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
    if(prev)S[STF.i]=s;
