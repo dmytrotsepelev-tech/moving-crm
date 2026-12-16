@@ -399,3 +399,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-16 — Training: sales card picture
 - training/photos/sales.jpg: left face (crossed out by Daniel) replaced with a stand-in salesperson photo made in Canva (generic, not a real employee); cache-bust ?v=2.
+
+## 2026-12-16 — Lead stages like Smart Moving, Hot = last 5 min, direct click-to-call
+- New view crm_private.v_crm_leads (over mv_crm_leads2): CRM status wins; a 'lead' is New Lead until someone reaches out (CRM call/text/email logged, SM outbound by a person, RingCentral outbound call ≥30s or text after 2 min — crm_lead_contacted), then Lead In Progress. Hot = created in the last 5 minutes. crm_leads list, crm_home_extra and crm_home_dash use it.
+- Trigger crm_lead_to_opp: saving an estimate (est_total > 0) on a lead makes it an Opportunity; existing leads with a CRM-saved estimate moved to opportunity.
+- sales.js v42 / salestab.js v12: Call dials straight from the RingCentral app (rcapp://r/call); "Ring my phone first" stays as an option in call settings. The automatic new-lead call-out was already off since Dec 8.

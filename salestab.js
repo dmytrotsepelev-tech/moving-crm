@@ -339,7 +339,7 @@ function nfHtml(){const n=nextFollow();if(!n)return `<div id="st-nf" class="sh-n
 function phoneMenu(o){const open=S.menu==="hphone",r=(()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}})();
   return `<span class="st-dd"><a href="#" class="sh-lnk" data-act="stmenu" data-id="hphone">${esc2(ph(o.phone))}</a>${open?`<div class="st-menu" style="left:0;right:auto;min-width:250px">
    <button data-act="sxcall">${ic("phone")} Call ${esc2(ph(o.phone))}</button>
-   <button data-act="sxcallpick">${ic("gear")} ${r?"Rings first: "+esc2(r.label):"Choose which of my phones rings"}</button>
+   <button data-act="sxcallpick">${ic("gear")} ${(()=>{try{return (localStorage.getItem("crm_callmode")||"direct")==="direct"}catch(_){return true}})()?"Call settings (dials from your RingCentral app)":r?"Rings first: "+esc2(r.label):"Choose which of my phones rings"}</button>
    <a class="st-mi" href="tel:${esc2(String(o.phone).replace(/[^\d+]/g,""))}">${ic("phone")} Dial on this device</a>
    <button data-act="sttext">${ic("sms")} Text from the Sales tab</button></div>`:""}</span>`}
 window.oppHead=function(){

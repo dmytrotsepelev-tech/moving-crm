@@ -844,13 +844,20 @@ document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest(
 
 /* ---- Click to call through RingCentral: your phone rings first, then it dials the customer ---- */
 const ringGet=()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}};
-function ringLabel(){const r=ringGet();return r?"rings "+r.label:"choose my phone"}
+function ringLabel(){const r=ringGet();try{if((localStorage.getItem("crm_callmode")||"direct")==="direct")return "dials from your RingCentral app"}catch(_){}return r?"rings "+r.label:"choose my phone"}
 ACT.sxcallpick=async(el,e,then)=>{let L;try{L=await sapi("call_lines")}catch(x){return fail(x)}const cur=ringGet();
   modal(`<h2>Which phone should ring?</h2><p class="mut sml" style="margin:4px 0 10px">When you press Call, RingCentral rings this phone first (your RingCentral app or desk phone rings if it's your RingCentral number). When you pick up, it dials the customer, and the customer sees (619) 731-0745. Saved on this computer.</p>
    <label>My phone<select id="rg_sel">${L.map(l=>`<option value="${esc(l.phone)}" ${cur&&cur.phone===l.phone?"selected":""}>${esc(l.label)} · ${esc(l.phone)}</option>`).join("")}</select></label>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rg_mode" ${callMode()==="ringout"?"checked":""}> Ring my phone first (slower). Leave it off to dial straight from your RingCentral app.</label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcallsave" data-then="${then?1:""}">Save${then?" and call":""}</button></div>`)};
-ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.setItem("crm_ring",JSON.stringify({phone:o.value,label:o.textContent.split(" · ")[0]}))}catch(_){}closeModal();if(el.dataset.then)ACT.sxcall();else renderOpp()};
-ACT.sxcall=async()=>{const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
+ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.setItem("crm_ring",JSON.stringify({phone:o.value,label:o.textContent.split(" · ")[0]}))}catch(_){}try{localStorage.setItem("crm_callmode",$("#rg_mode")&&$("#rg_mode").checked?"ringout":"direct")}catch(_){}closeModal();if(el.dataset.then)ACT.sxcall();else renderOpp()};
+/* Dec 16, 2026: Call dials straight from the salesperson's RingCentral app (no ring-me-first wait). The old ring-me-first way stays under "Ring my phone first". */
+const callMode=()=>{try{return localStorage.getItem("crm_callmode")||"direct"}catch(_){return "direct"}};
+function rcDial(phone){const d=String(phone||"").replace(/\D/g,"").slice(-10);if(d.length!==10)return toast("This phone number doesn't look right",true);
+  const a=document.createElement("a");a.href="rcapp://r/call?number=%2B1"+d;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+  toast("Calling "+d.replace(/(\d{3})(\d{3})(\d{4})/,"($1) $2-$3")+" from your RingCentral app. If nothing opens, open the RingCentral app and sign in once.")}
+ACT.sxcall=async()=>{if(callMode()==="direct"){if(!P.opp.phone)return toast("This lead has no phone number",true);return rcDial(P.opp.phone)}
+  const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
   toast("Calling: your phone ("+r.label+") will ring first…");
   try{await sapi("call",{id:P.opp.id,ring:r.phone});toast("Pick up your phone. It connects you to "+(P.opp.customer_name||"the customer")+".")}catch(e){fail(e)}};
 
