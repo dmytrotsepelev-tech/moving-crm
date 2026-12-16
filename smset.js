@@ -1891,8 +1891,19 @@ document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("
 document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.closest("tr.y2-row");if(!tr)return;const from=e.dataTransfer.getData("text/y2");if(!from||from===tr.dataset.id)return;e.preventDefault();if(!s5gate())return;
  const r=tr.dataset.r;const L=y2list(r).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));const a=L.findIndex(z=>z.id===from),b=L.findIndex(z=>z.id===tr.dataset.id);if(a<0||b<0)return;const [m]=L.splice(a,1);L.splice(b,0,m);try{await y2save(r,L)}catch(err){fail(err)}},true);
 /* Common */
-OWN["storage/common"]=async r=>{const v=edited(r)??y2c(y2pd(r,"/settings/storage/common")||{});const dis=isAdm()?"":"disabled";
- return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">${hsec("Common",hbox("Auto-Apply Storage Payments to New Invoices","When a storage account has unused payments, apply them to each new storage invoice automatically.",tog(v.autoApplyStoragePaymentsToNewInvoices,`data-p="autoApplyStoragePaymentsToNewInvoices" data-t="b" ${dis}`)))}</div>`};
+const Y2EM=[["invoice","Storage invoice","{first_name} {account_no} {invoice_no} {amount} {due_date} {period} {company} {phone}","Storage invoice {invoice_no} – {amount}","Hi {first_name}, here is your storage invoice for {period}."],
+ ["receipt","Payment receipt","{first_name} {account_no} {invoice_no} {amount} {company} {phone}","Payment receipt – storage account {account_no}","Hi {first_name}, thank you. We received your storage payment."],
+ ["declined","Card declined","{first_name} {account_no} {invoice_no} {amount} {company} {phone}","Your storage payment did not go through – account {account_no}","Hi {first_name}, we tried to charge the card on file for your storage invoice {invoice_no} and it did not go through."],
+ ["code","Security code","{code} {first_name} {account_no} {company} {phone}","Security Code to View Your Storage Account Online","Here's your security code: {code}\nIt works for 15 minutes. If you received this email in error, please disregard and delete it."]];
+OWN["storage/common"]=async r=>{const v=edited(r)??y2c(y2pd(r,"/settings/storage/common")||{});const dis=isAdm()?"":"disabled";const em=v.emails||{};
+ return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">${hsec("Common",hbox("Auto-Apply Storage Payments to New Invoices","When a storage account has unused payments, apply them to each new storage invoice automatically.",tog(v.autoApplyStoragePaymentsToNewInvoices,`data-p="autoApplyStoragePaymentsToNewInvoices" data-t="b" ${dis}`))
+  +hbox("Credit Card Fee (%)","Added to every storage card payment. 0 turns it off.",`<input type="number" step="any" min="0" max="20" style="width:80px" data-p="cardFeePct" data-t="n" value="${esc(v.cardFeePct??5)}" ${dis}>`))}
+ ${hsec("Customer Storage Page",hbox("Ask for a Security Code","The customer gets a 6-digit code by email or text before their storage page opens.",tog(v.portalCode!==false,`data-p="portalCode" data-t="b" ${dis}`)))}
+ ${hsec("Storage Emails",hbox("Payment Receipts","Email a receipt after every card payment.",tog(v.sendReceipts!==false,`data-p="sendReceipts" data-t="b" ${dis}`))
+  +hbox("Declined Card Notice","Email the customer, with a link to pay, when the automatic monthly charge is declined.",tog(v.sendDeclined!==false,`data-p="sendDeclined" data-t="b" ${dis}`))
+  +Y2EM.map(([k,t,tags,ds,dt])=>{const e=em[k]||{};return `<div class="sx-box" style="display:block"><b>${esc(t)}</b><p class="mut sml">Tags you can use: ${esc(tags)}. Leave blank to use the standard wording.</p>
+   <label class="sx-f">Subject<input data-p="emails.${k}.subject" value="${esc(e.subject||"")}" placeholder="${esc(ds)}" ${dis}></label>
+   <label class="sx-f">Message<textarea rows="3" data-p="emails.${k}.text" placeholder="${esc(dt.replace(/\\n/g," "))}" ${dis}>${esc(e.text||"")}</textarea></label></div>`}).join(""))}</div>`};
 HEAD["storage/common"]=()=>" ";
 /* Containers: location labels + list (needs container types and zones first) */
 OWN["storage/containers"]=async r=>{const lab=edited("storage/container-labels")??y2c(y2pd(r,"/settings/storage-common")||{xLabel:"Aisle",yLabel:"Row",zLabel:"Shelf"});const e=edited(r);const L=(Array.isArray(e)?e:y2pd(r,"/settings/containers")||[]).filter(x=>!x.crmDeleted);
