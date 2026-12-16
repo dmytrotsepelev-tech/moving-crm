@@ -7,9 +7,12 @@
    Hourly sweep (optional): set window.__sweepIds to a list of Smart Moving opportunity ids (active leads/jobs) before
    pasting; every 60 minutes each of them is copied again (about 1 per second), so texts that were read in Smart
    Moving before the inbox check saw them still reach the CRM. Status: window.__watch.sweep.
+   New leads: every 10 minutes the newest 100 Smart Moving leads are sent to crm_ingest_sm_newleads (same watch key), which
+   updates sm_opp_list and adds any lead the CRM does not have yet (crm_sm_list_to_crm). New ids join the hourly sweep and
+   their activity is copied right away. Status: window.__watch.leads.
    Status: window.__watch (last run, counts, last error). Stop: clearInterval(window.__watch.timer). */
 (()=>{
-if(window.__watch&&window.__watch.timer){clearInterval(window.__watch.timer);clearInterval(window.__watch.sweepTimer)}
+if(window.__watch&&window.__watch.timer){clearInterval(window.__watch.timer);clearInterval(window.__watch.sweepTimer);clearInterval(window.__watch.leadsTimer)}
 const SB='https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/',PK='sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji',K=window.__watchKey;
 const API='https://smartmoving-prod-api2.azurewebsites.net/api/';
 const W=window.__watch={started:new Date().toISOString(),runs:0,copied:0,last:null,err:null,hot:{}};
@@ -28,4 +31,13 @@ const S=W.sweep={runs:0,done:0,err:null,busy:false};
 const sweep=async()=>{const ids=window.__sweepIds;if(!Array.isArray(ids)||S.busy)return;S.busy=true;S.runs++;S.done=0;S.started=new Date().toISOString();
   for(const o of ids){try{await push(o);S.done++}catch(e){S.err=String(e.message||e)}await new Promise(r=>setTimeout(r,500))}S.busy=false;S.finished=new Date().toISOString()};
 W.sweepTimer=setInterval(sweep,36e5);
+const L=W.leads={runs:0,err:null,last:null};
+const leads=async()=>{L.runs++;L.last=new Date().toISOString();try{
+  const d=await sm('opportunities/summaries?page=1&pageSize=100');const rows=d.pageResults||[];
+  const r=await fetch(SB+'crm_ingest_sm_newleads',{method:'POST',headers:{apikey:PK,'Content-Type':'application/json'},body:JSON.stringify({k:K,rows})});
+  if(!r.ok)throw new Error('CRM '+r.status+' '+(await r.text()).slice(0,100));L.result=await r.json();
+  if(!Array.isArray(window.__sweepIds))window.__sweepIds=[];const have=new Set(window.__sweepIds);
+  for(const x of rows)if(!have.has(x.id)&&Date.now()-Date.parse(x.createdAtUtc)<2*864e5){window.__sweepIds.push(x.id);await push(x.id)}
+  L.err=null}catch(e){L.err=String(e.message||e)}};
+W.leadsTimer=setInterval(leads,6e5);leads();
 })();
