@@ -207,13 +207,19 @@ function fuHtml(f){
 /* ---------- composer ---------- */
 function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);const open=S.menu==="tpl";
   return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="left:0;right:auto;max-height:300px;overflow:auto;min-width:240px">${L.length?L.map(t=>`<button data-act="sttpl" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
+function mySig(){const m=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};return ((SET.signatures||{})[String(m.email||"admin").toLowerCase()])||{}}
+function sigText(k){const s=mySig(),t=(k==="email"?s.email_sig:s.text_sig)||"";if(!t.trim())return "";try{return fillTags(t,docContext(oppFull(),SET,portalLink()||""),false)}catch(_){return t}}
+function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
+  if(S.comp==="email"){const ed=$("#st_ed"),t=sigText("email");if(!ed||!t)return;if(!force&&ed.innerText.trim())return;if(force&&ed.innerText.includes(t.split("\n")[0]))return toast("The signature is already in this email");ed.innerText=(ed.innerText.trim()?ed.innerText.replace(/\s+$/,"")+"\n\n":"\n\n")+t}
+  else if(S.comp==="text"){const b=$("#st_body"),t=sigText("text");if(!b||!t)return;if(!force&&b.value.trim())return;if(force&&b.value.includes(t))return toast("The signature is already in this text");b.value=(b.value.trim()?b.value.replace(/\s+$/,"")+"\n":"\n")+t;seg()}}
+function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
 function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
 function composer(){
   const o=P.opp,t=S.comp;
   let c="";
-  if(t==="note") c=`<textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
+  if(t==="note") c=`<div class="st-to" style="border:0;padding-top:0"><span class="st-sp"></span>${tplMenu("note")}</div><textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
   if(t==="email"){const to=S.toEmail==null?(o.email||""):S.toEmail;
-    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
+    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${sigChip()}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
      ${S.cc?`<div class="st-to"><span>Cc:</span><input id="st_cc" placeholder="Type an email"></div>`:""}
      <div class="st-to"><input id="st_subj" placeholder="Subject" style="padding-left:0"></div>
      <div class="st-tool">${[["bold","bold"],["italic","ital"],["underline","und"],["insertUnorderedList","ul"],["insertOrderedList","ol"],["createLink","link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${words(b[0])}">${sv(b[1])}</button>`).join("")}</div>
@@ -224,7 +230,7 @@ function composer(){
      ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
      <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
      <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
-  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}</div>
+  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
@@ -385,7 +391,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("
 const need=()=>P&&P.opp;
 Object.assign(ACT,{
  stmenu:el=>{const id=el.dataset.id;S.menu=S.menu===id?null:id;draw()},
- stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw()},
+ stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw();addSig(false)},
  stf:el=>{S.f=el.dataset.t;draw()},
  stexp:el=>{const p=el.previousElementSibling;if(!p)return;const c=p.classList.toggle("st-clamp");el.textContent=c?"Expand":"Collapse"},
  stcc:()=>{S.cc=true;draw()},
@@ -394,9 +400,18 @@ Object.assign(ACT,{
  stlogcall:()=>{S.logcall=!S.logcall;draw()},
  stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
- sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":"text"));S.menu=null;if(!t)return draw();
+ sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
    const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(t.subject,ctx,false)}else{$("#st_body").value=body;seg()}},
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}},
+ stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
+ stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
+   modal(`<h2>Your signature</h2><p class="mut sml">Added to the emails and texts you write from a job. Only you use it. Tags work here too, for example @CompanyPhone.</p>
+    <label style="display:block;margin-top:10px">Email signature<textarea id="sg_e" rows="5" placeholder="Eugene\nElite Furniture Moving\n(619) 731-0745">${esc2(s.email_sig||"")}</textarea></label>
+    <label style="display:block;margin-top:10px">Text signature<input id="sg_t" maxlength="300" placeholder="- Eugene, Elite Furniture Moving" value="${esc2(s.text_sig||"")}"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="sg_a" ${s.auto===false?"":"checked"}> Add it on its own when I start an email or text</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsigsave">Save</button></div>`)},
+ stsigsave:async el=>{el.disabled=true;try{const r=await restCall("crm_my_signature",{p:{email_sig:$("#sg_e").value,text_sig:$("#sg_t").value,auto:$("#sg_a").checked}},true);
+   const k=String((BOOT.me||{}).email||"admin").toLowerCase();SET.signatures=Object.assign({},SET.signatures||{},{[k]:r});closeModal();toast("Signature saved");addSig(false)}catch(e){el.disabled=false;fail(e)}},
  stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
    const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
@@ -417,12 +432,12 @@ Object.assign(ACT,{
  stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
    const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
-   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
  streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id);subj=it&&it.a&&it.a.sub||""}draw();
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;

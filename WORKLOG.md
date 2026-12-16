@@ -419,3 +419,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Daniel saw Home "Moves this month" $13,683 in the CRM vs $14,033 in Smart Moving. Same 13 moves; only #16249 (Middleton Douglas, Dec 12, completed) differs: CRM $826.25 vs SM $1,177.00.
 - Cause: sm_opp_extra for 16249 was last copied 2026-12-12 15:15 UTC (before the move, allFinalized=false). The lead is from August, so the "newest 500 leads" pass never re-copies its accounting after the job is finalized.
 - NEEDED: re-copy accounting (sm_opp_extra.acc) for every job with a service date in the last ~45 days that is completed or not yet finalized, at least daily. Not changed by this chat.
+
+## 2026-12-16 ~19:00 UTC — Thread "Smart Moving look": note templates and personal signatures
+- Settings → Sales templates: kind can now be Text, Email or Note. The job's Note box has "Apply Template" (tags filled from the job).
+- Signatures (like Smart Moving's user email/SMS signature): each user sets their own from the job's Email or Text box (Signature / Edit). Stored in crm_settings.signatures keyed by the user's email, written only through RPC crm_my_signature(p) (own entry only). Added on its own when an email/text is started, unless switched off. salestab.js v13. Nothing is sent automatically.
