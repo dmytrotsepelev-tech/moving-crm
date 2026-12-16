@@ -60,6 +60,14 @@ Object.assign(ACT,{
    try{const x=await fx({action:"tts",opp_id:id});modal(`<h2>Voicemail for this lead</h2>${player(x.url,x.text)}<p class="mut sml">Made in your voice with this lead's details. Dropping it into the customer's voicemail through RingCentral is being connected next; for now you can play it into the call.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Close</button></div>`)}
    catch(e){fail(e)}el.disabled=false;el.textContent=t0}
 });
+/* #rcsetup: one page to paste the RingCentral app's Client ID, Client Secret and JWT (saved like Settings > Integrations, never shown again) */
+if(typeof VIEWS!=="undefined")VIEWS.rcsetup=async()=>{let rows=[];try{rows=(await restCall("crm_integrations_api",{action:"list",p:{}},true)).rows||[]}catch(e){$("#view").innerHTML=`<div class="card" style="padding:20px;max-width:640px"><p>${esc(e.message)}</p></div>`;return}
+  const has=n=>rows.find(r=>r.name===n),F=[["RingCentral client id","Client ID"],["RingCentral client secret","Client Secret"],["RingCentral JWT","JWT"]];
+  $("#view").innerHTML=`<div class="card" style="padding:22px;max-width:680px"><h1 style="margin-top:0">RingCentral keys for Voicemail Drop</h1>
+   <p class="mut">From developers.ringcentral.com: Apps → <b>Moving CRM Voicemail Drop</b> → Client ID and Client Secret ("Click to see"); top-right menu → Credentials → Create JWT. Paste each one and press Save. They are stored privately and never shown again.</p>
+   ${F.map(([n,l])=>`<label style="display:block;margin:14px 0 4px"><b>${l}</b> ${has(n)?`<span style="color:#2fa35a">✓ saved (ends ${esc(has(n).ending)})</span>`:""}</label><input type="password" autocomplete="new-password" data-rck="${esc(n)}" placeholder="${has(n)?"Paste again only to replace it":"Paste the "+l}" style="width:100%">`).join("")}
+   <div style="text-align:right;margin-top:16px"><button class="btn pri" data-act="rcsave">Save</button></div></div>`};
+ACT.rcsave=async el=>{el.disabled=true;let n=0;try{for(const i of document.querySelectorAll("[data-rck]")){const v=i.value.trim();if(!v)continue;await restCall("crm_integrations_api",{action:"save",p:{name:i.dataset.rck,key:v,note:"Voicemail Drop"}},true);n++}toast(n?`Saved ${n} key${n>1?"s":""}`:"Nothing pasted");route()}catch(e){fail(e)}el.disabled=false};
 /* lead page: add the button next to the RingCentral call buttons */
 function addBtn(){const oid=(typeof ST!=="undefined"&&ST.oppId)||"";if(!oid)return;
   document.querySelectorAll('a[href^="rcapp://r/call"]').forEach(a=>{if(a.nextElementSibling&&a.nextElementSibling.dataset&&a.nextElementSibling.dataset.act==="vmlead")return;
