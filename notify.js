@@ -10,7 +10,8 @@ const ICO={bell:"M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"};
 const KIND={new_lead:["New lead","#2d6cc0"],estimate_viewed:["Estimate opened","#7a5cc0"],estimate_signed:["Estimate signed","#3fba6c"],
   payment:["Payment","#3fba6c"],crew_payment:["Crew payment to confirm","#f08a24"],customer_text:["Text","#2d9cc0"],
   claim_form:["Claim form","#d9534f"],bad_review:["Bad review / web","#d9534f"],
-  ticket_overdue:["Follow-up overdue","#d9534f"],claim_stale:["Claim waiting","#f08a24"],cs_overdue:["Overdue tickets","#d9534f"]};
+  ticket_overdue:["Follow-up overdue","#d9534f"],claim_stale:["Claim waiting","#f08a24"],cs_overdue:["Overdue tickets","#d9534f"],
+  claim_approval:["Approval needed","#f08a24"],claim_decided:["Offer decision","#3fba6c"],mover_side:["Mover's side","#2d9cc0"]};
 let ST={unread:0,rows:[],admin:false,sm_in_use:true},open=false,busy=false;
 const call=(action,p)=>restCall("crm_notif",{action,p:p||{}},true);
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
