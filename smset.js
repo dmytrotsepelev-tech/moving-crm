@@ -159,6 +159,7 @@ const GSTART=[["Company Settings","company"],["Estimates","estimate-common"],["T
 let MENU=null;
 function groups(){if(MENU)return MENU;const flat=[];((SMS&&SMS.menu)||[]).forEach(g=>g.items.forEach(i=>flat.push(i)));const out=[];let curg=null;
  flat.splice(Math.max(0,flat.findIndex(i=>i.u==="/settings/email-and-sms-templates")+1),0,{u:"/settings/crm-email",l:"Email (info@ mailbox)"});
+ {const v=flat.findIndex(i=>i.u==="/settings/sales-common");flat.splice(v>=0?v+1:flat.length,0,{u:"/settings/voicemail-drop",l:"Voicemail Drop"})}
  {const a=flat.findIndex(i=>i.u==="/settings/smart-reputation-settings/crew-review-bonuses");if(a>=0)flat.splice(a+1,0,{u:"/settings/smart-reputation/manage-accounts",l:"Manage Accounts"});const b=flat.findIndex(i=>i.u==="/settings/smart-reputation/marketing-spend");if(b>=0)flat.splice(b+1,0,{u:"/settings/smart-reputation/reply-settings",l:"Reply Settings"})}
  flat.forEach(i=>{const r=i.u.replace("/settings/","");const st=GSTART.find(x=>x[1]===r);if(st||!curg)out.push(curg={g:st?st[0]:"Company Settings",items:[]});curg.items.push(i)});return MENU=flat.length?out:[]}
 const groupOf=r=>{const g=groups().find(g=>g.items.some(i=>i.u==="/settings/"+r));return g?g.g:""};
@@ -2137,6 +2138,7 @@ OWN["integrations"]=async()=>{const s=Y4S();
  ${await y4own()}
  ${s.copiedAt?`<p class="mut sml">Status copied from Smart Moving on ${esc(new Date(s.copiedAt+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}.</p>`:""}`};
 HEAD["integrations"]=()=>false;
+OWN["voicemail-drop"]=async()=>window.VMD?window.VMD.render():"<p>Loading…</p>";HEAD["voicemail-drop"]=()=>" ";PRET["voicemail-drop"]="Voicemail Drop";
 /* Add an integration: name it, paste its key. The key is stored privately in the database and never shown again (only its last 4 characters). */
 async function y4own(){if(String(((typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{}).role||"").toLowerCase()!=="admin")return "";let rows=[];try{rows=(await restCall("crm_integrations_api",{action:"list",p:{}},true)).rows||[]}catch(_){}
  return `<h2 class="sx-h" style="margin:22px 0 10px">Your integrations</h2><div class="sx-card" style="max-width:720px">
