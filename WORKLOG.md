@@ -452,3 +452,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crm_sales extra_save now allows 'move_checklist'; crm_settings move_checklist_on=true, so the Move Checklist card shows on booked jobs (checklist.js).
 - Night calls: cron crm-night-call-leads every 15 min runs crm_night_call_leads(). First run: 1 after-hours call matched job #17323, added a note and a call-back task. Existing SM customers are skipped (sm_opp_list).
 - Sales chat: crm_day_load still does not count active holds; please add crm_dispatch_holds (released_at is null and until>now()) when you next touch it.
+
+## 2026-12-16 ~19:15 UTC — Thread "Smart Moving look": text watcher restarted; Home counts note
+- Smart Moving is signed in again on Browser 2 (tab app.smartmoving.com/home). Restarted tools/sm-text-watch.js there (loaded from the live site), with 203 sweep ids (sm_opp_list active leads touched in the last 60 days). First run: 7 jobs' messages copied, new-leads copy ran (2 new leads added to the CRM).
+- HOME THREAD: Home's counts lag Smart Moving because crm_home_refresh builds crm_home_o from sm_opportunities, last copied Dec 15 02:08 UTC (Smart Moving API key refused since Dec 14). Newest quote there is 17323; leads 17324-17329 exist only in sm_opp_list (status NewLead), so New Leads shows 0 vs SM 4, and Stale/Accepted use old statuses. Not changed here (your file). Option: fill crm_home_o from sm_opp_list for quotes newer than sm_opportunities, or take st from sm_opp_list.status when its synced_at is newer.
