@@ -820,13 +820,13 @@ async function toStripe(action,p){if(P.busy)return;P.busy=true;toast("Opening th
 ACT.sppay=el=>toStripe("pay",{invoice_id:el.dataset.id||null});
 ACT.spcard=()=>toStripe("card",{});
 ACT.spreq=el=>{const all=!!el.dataset.all;if(!all&&!P.sel.size)return;const names=all?"All items in storage":P.d.items.filter(i=>P.sel.has(i.id)).map(i=>i.name).join(", ");const tm=new Date(Date.now()+2*864e5);
-  modal(`<h2>Request items back</h2><p class="sml" style="margin:6px 0 10px"><b>${all?"Everything":P.sel.size+" item"+(P.sel.size===1?"":"s")}</b>: ${esc(names)}</p><div class="grid">
+  modal(`<h2>Ask us to call you about getting items back</h2><p class="sml" style="margin:6px 0 10px"><b>${all?"Everything":P.sel.size+" item"+(P.sel.size===1?"":"s")}</b>: ${esc(names)}</p><div class="grid">
     ${fld("Date you would like them","rq_d","","date","",'min="'+iso(tm)+'"')}${sel("How","rq_h","Deliver",["Deliver","Pick up at warehouse"])}${fld("Delivery address","rq_a","","text","w2")}${fld("Your name","rq_n",P.d.account.customer_name||"")}${fld("Best phone number","rq_p","","tel")}${fld("Anything we should know","rq_t","","text","w2")}</div>
-    <p class="mut sml" style="margin-top:8px">This sends a request, not a confirmed booking. We will call you to confirm the date and the delivery price.</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="spreqsend" data-all="${all?1:""}">Send request</button></div>`)};
+    <p class="mut sml" style="margin-top:8px">This is a request for a call, not a booking. Getting items out of storage takes our crew a few hours of loading, so we will call you to pick a date and give you the price.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="spreqsend" data-all="${all?1:""}">Request a call</button></div>`)};
 ACT.spreqsend=async el=>{if(P.busy)return;const all=!!el.dataset.all;if($("#rq_h").value==="Deliver"&&!$("#rq_a").value.trim()){toast("Please enter the delivery address",true);return}P.busy=true;
   try{await call("release",{all_items:all,item_ids:[...P.sel],wanted_date:$("#rq_d").value,delivery:$("#rq_h").value,address:$("#rq_a").value,contact_name:$("#rq_n").value,contact_phone:$("#rq_p").value,notes:$("#rq_t").value});
-    closeModal();P.sel=new Set();P.tab="requests";P.note="Request sent. We will call you to confirm the date.";await load()}catch(e){err(e)}finally{P.busy=false}};
+    closeModal();P.sel=new Set();P.tab="requests";P.note="Thanks. We will call you to pick a date and give you the price.";await load()}catch(e){err(e)}finally{P.busy=false}};
 const V={info:null,step:"pick",msg:"",email:""};
 function drawVerify(){const i=V.info||{},co=i.company||{};document.title="Verify Identity";
   const inner=V.step==="pick"?`<p class="vq">Where would you like to receive your security code?</p>
