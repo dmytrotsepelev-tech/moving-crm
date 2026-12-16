@@ -396,3 +396,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - My new Create Opportunity / New Lead forms had dropped three things the old form had: the existing-customer suggestion while typing name/phone/email (extras.js keys on ids n_name/n_phone/n_email), Opportunity Type (was hard-coded Local) and Assigned To. All three restored (sales.js v41).
 - Top bar: the "Overdue Follow-ups" menu text now stays on one line and badges stay on their own icon (a stray "34" was floating over the menu).
 - Deletes: the only record this chat deleted was its own test opportunity #900013 ("Test Claude Delete"). No CRM screen or database function deletes leads or activities. A database delete lock (trigger crm_no_delete on crm_opportunities, crm_activities, crm_audit) is waiting for Daniel's approval in the Supabase tool. RULE FOR ALL CHATS: never DELETE leads, opportunities or activities, test records included; mark them lost/bad lead.
+
+## 2026-12-16 — Training: sales card picture
+- training/photos/sales.jpg: left face (crossed out by Daniel) replaced with a stand-in salesperson photo made in Canva (generic, not a real employee); cache-bust ?v=2.
