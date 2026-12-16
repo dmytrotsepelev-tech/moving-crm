@@ -1017,6 +1017,7 @@ async function salesDash(head){
   const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
   const unread=(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
+  [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
   const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
@@ -1030,7 +1031,7 @@ async function salesDash(head){
      <p class="mut sml" style="margin:4px 16px 12px">Calls and texts include RingCentral activity, copied once a day.</p></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
      ${oi(P.nl,"New Leads <small>(nobody assigned)</small>",m.new_leads,go("new","new"))}${oi(P.fu,"Following up <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
      ${oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
      ${oi(P.sent,"Estimates Sent <small>(not signed)</small>",m.unsigned_sent,go("sent"))}
    </div></div></div>
