@@ -435,3 +435,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Table crm_dispatch_holds created (RLS, no direct access). The RPC crm_dispatch_hold + auto-release trigger + holds counted in crm_day_load are NOT applied yet (waiting on Daniel's approval).
 - Price ranges like Smart Moving, OFF: estPatch saves estimate.calc.range from SET.sm_est.price_ranges (crmPriceRange in index.html). The customer page (portal.js v23) shows "Estimated price range" only when the customer portal type's Pricing display is "Price Range" (Settings > Customer Portal > Online Estimates); all are on the normal price now. New document tag @PriceRange (falls back to the total).
 - (same thread) storage.js v11, wording only on the customer storage page: "Request items back" is now "Ask us to call you about getting items back" / button "Request a call" (Daniel: a pickup takes 3-4 hours of loading, so it's a call request, not a self-booking). Same release request underneath; items with photos were already on that page.
+
+## 2026-12-16 12:00 — Sales chat: page check for Daniel (all pages + 101 Settings pages)
+- No JS errors, no "undefined/NaN" text, no empty dropdown lists on any page or Settings page. Settings left-menu groups open fine.
+- Home (owner: home.js chat) counts differ from Smart Moving's Home today: New Leads 0 vs SM 4; Accepted 1 vs 2; Stale 132 vs 83; Customer Service Tickets 46 vs 35; Leads this month 81 vs 78; Quotes sent 37 vs 39; Sales leaders $3,888 vs $4,230 (the $342 is #16249's stale billing, see entry above). Home takes 5+ s to load.
+- Test data still showing: ticket "TEST Finalize Job (Daniel) - Late arrival" (job 900006, lead deleted) in Customer Service; Training list shows only "Test Mover One".
+- Accounting › Pending Finalize header says 16 total, table totals say 15 jobs.
