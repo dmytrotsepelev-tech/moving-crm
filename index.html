@@ -891,7 +891,7 @@ function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("in
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
 /* ============ shell: navigation, routing, look, shared actions ============ */
-const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
+const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["training","Training","doc"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
 const ST={sales:{tab:"dashboard"},leads:{view:"active",q:"",rep:"",lead_status:"",source:"",sort:"created",off:0},oppId:null,otab:"sales",cal:null,day:null,disp:"board",set:"company",acc:null,rep:null,cust:{q:"",off:0,sort:"recent"}};
 const VIEWS={}, ACT={}, CHG={};
 function uiTheme(t){document.documentElement.setAttribute("data-ui",t);try{localStorage.setItem("crm_ui",t)}catch(_){}const b=$("#themebtn");if(b)b.innerHTML=ic(t==="dark"?"sun":"moon")+(t==="dark"?"Light":"Dark")}
@@ -1766,6 +1766,12 @@ async function enter(){
 <script src="storage.js?v=9"></script>
 <script src="insights.js?v=18"></script>
 <script src="crewapp.js?v=1"></script>
+<script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
+if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="function")await reboot()}catch(_){}
+  $("#view").innerHTML=ph("Crew","Training",'<a class="btn" href="training/" target="_blank" rel="noopener">Open in a new tab</a>')+
+  '<p class="mut" style="margin:0 0 10px">The same training the movers open from the Movers Portal. Scores go to the office when someone finishes a test. Link for new hires: <b>'+esc(new URL("training/",location.href.split("#")[0]).href)+'</b></p>'+
+  '<iframe src="training/" style="width:100%;height:calc(100vh - 190px);border:1px solid var(--line,#333);border-radius:10px;background:#0b1410" title="Training"></iframe>'};
+</script>
 <script src="extras.js?v=7"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=12"></script>
