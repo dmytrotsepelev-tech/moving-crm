@@ -463,3 +463,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-16 ~20:20 UTC — Thread "Smart Moving look" (round 3: match every screen)
 - index.html salesDash (Sales > Dashboard) laid out like Smart Moving's Sales Dashboard: 4 icon tiles (Moves / Booked / Moves Not Booked / Avg. Move Value, this month), Actions Taken + Open Items (icon grid: New Leads, Following up, Unread Messages, Stale, Accepted, Inventory Submissions, Estimates Sent), then Job Revenue - Last 30 Days chart + Top Referral Sources bars. Same data calls (sales_dash + crm_home_sm), display only. sales.js not touched.
+- accounting.js v13: Accounting has Smart Moving's top tabs (Jobs | Payroll | Account Balances) with the page header; the left list shows only that tab's lists (Pending Finalize / Pending Close / Closed / All under Jobs). Display only.

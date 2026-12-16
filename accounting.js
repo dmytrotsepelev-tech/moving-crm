@@ -130,11 +130,14 @@ const ACC_SEL=new Set(), PSEL=new Set(), POPEN=new Set();
 function csvDownload(name,rows){const q=v=>{const t=v==null?"":String(v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
   const blob=new Blob([rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const accState=()=>{const s=ST.acc&&ST.acc.sec?ST.acc:(ST.acc={sec:"jobs",tab:"pending",q:"",from:"",to:"",off:0,wages:"",bal:"",bq:"",boff:0,bsort:"date",poff:0,ptype:""});if(s.tab==="finalized"||s.tab==="paid")s.tab="close";return s};
-function accSide(){const s=accState(),c=ACC_COUNTS||{},n=v=>v!=null?`<i>${Number(v).toLocaleString()}</i>`:"";
-  return `<nav class="ac-side" aria-label="Accounting"><h4>Jobs</h4>${ACC_TABS.map(t=>`<button class="${s.sec==="jobs"&&s.tab===t[0]&&!ST.accView?"on":""}" data-act="accsec" data-s="jobs" data-t="${t[0]}"><span>${t[1]}</span>${n(c[t[0]])}</button>`).join("")}
-   ${BOOT.me.role==="admin"?`<h4>Payroll</h4><button class="${s.sec==="payroll"||ST.accView==="per"?"on":""}" data-act="accsec" data-s="payroll"><span>Pay Periods</span></button>`:""}
-   <h4>Receivables</h4><button class="${s.sec==="balances"&&!ST.accView?"on":""}" data-act="accsec" data-s="balances"><span>Account Balances</span>${c.bal?n(c.bal.n):""}</button></nav>`}
-const shell=(title,tot,right,body)=>`<div class="ac-wrap">${accSide()}<div class="ac-main"><div class="ac-h"><h2>${title}</h2>${tot!=null?`<span class="ac-tot">${tot}</span>`:""}<span class="sp"></span>${right||""}</div>${body}</div></div>`;
+function accSide(){const s=accState(),c=ACC_COUNTS||{},n=v=>v!=null?`<i>${Number(v).toLocaleString()}</i>`:"",sec=ST.accView==="per"?"payroll":s.sec;
+  /* like Smart Moving: the top tabs pick Jobs / Payroll / Account Balances, the left list shows only that tab's lists */
+  if(sec==="payroll")return `<nav class="ac-side" aria-label="Payroll"><button class="on" data-act="accsec" data-s="payroll"><span>Pay Periods</span></button></nav>`;
+  if(sec==="balances")return `<nav class="ac-side" aria-label="Account Balances"><button class="${!ST.accView?"on":""}" data-act="accsec" data-s="balances"><span>Account Balances</span>${c.bal?n(c.bal.n):""}</button></nav>`;
+  return `<nav class="ac-side" aria-label="Jobs">${ACC_TABS.map(t=>`<button class="${s.sec==="jobs"&&s.tab===t[0]&&!ST.accView?"on":""}" data-act="accsec" data-s="jobs" data-t="${t[0]}"><span>${t[1]}</span>${n(c[t[0]])}</button>`).join("")}</nav>`}
+function accTop(){const s=accState(),sec=ST.accView==="per"?"payroll":s.sec,T=[["jobs","Jobs"]].concat(BOOT.me.role==="admin"?[["payroll","Payroll"]]:[]).concat([["balances","Account Balances"]]);
+  return ph("Accounting",(T.find(t=>t[0]===sec)||T[0])[1])+`<div class="subtabs" role="tablist">${T.map(t=>`<button role="tab" class="${t[0]===sec?"on":""}" data-act="accsec" data-s="${t[0]}">${t[1]}</button>`).join("")}</div>`}
+const shell=(title,tot,right,body)=>`${ST.accView==="job"?"":accTop()}<div class="ac-wrap">${accSide()}<div class="ac-main"><div class="ac-h"><h2>${title}</h2>${tot!=null?`<span class="ac-tot">${tot}</span>`:""}<span class="sp"></span>${right||""}</div>${body}</div></div>`;
 const acPager=(act,off,total,size=50)=>total>size?`<div class="ac-pg"><button data-act="${act}" data-d="${-size}" ${off?"":"disabled"}>‹ Previous</button><span>${off+1}–${Math.min(off+size,total)} of ${Number(total).toLocaleString()}</span><button data-act="${act}" data-d="${size}" ${off+size<total?"":"disabled"}>Next ›</button></div>`:"";
 VIEWS.accounting=async()=>{railOn();ST.accView="";await rb();const s=accState();
   if(s.sec==="payroll"&&BOOT.me.role!=="admin"){s.sec="jobs"}
