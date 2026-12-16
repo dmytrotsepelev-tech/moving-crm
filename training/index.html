@@ -477,6 +477,11 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const store={get(k,d){try{const v=localStorage.getItem('efm.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('efm.'+k,JSON.stringify(v))}catch(e){}}};
 let prog=store.get('prog',{});   // prog[tid][li] = {read:1, score:n}
 let me=store.get('me',{name:'',position:'',phone:''});
+/* Movers Portal link: the crew member's own link (?k=...) marks who is training, with no sign-in. Scores are saved in the CRM (Crew > Training). */
+const SB="https://bkymlwbzrfsqdgpiyeed.supabase.co/rest/v1/rpc/",SBK="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji";
+const CREWK=(()=>{try{const k=new URLSearchParams(location.search).get('k');if(k&&/^[0-9a-f-]{36}$/i.test(k)){localStorage.setItem('efm.k',k);return k}return localStorage.getItem('efm.k')||''}catch(e){return ''}})();
+const sbcall=(fn,body)=>fetch(SB+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.ok?r.json():null).catch(()=>null);
+if(CREWK&&!me.name)sbcall('crm_crew',{token:CREWK,action:'jobs',p:{}}).then(d=>{if(d&&d.me){me.name=String(d.me).replace(/\s+(helper|driver)$/i,'');store.set('me',me)}});
 const saveProg=()=>store.set('prog',prog);
 let unlocked=store.get('unlock',false);
 const isLocked=id=>LOCKED.includes(id)&&!unlocked;
@@ -646,6 +651,7 @@ function renderTest(body,t,li,si,step){
       </div>
       <div class="sent" id="sentNote">${EMBED?'Sending your score to the office…':'Opens a confirmation page in a new tab. Your score goes to the office and your manager.'}</div>
     </div>`;
+    sbcall('crm_training_submit',{p:{k:CREWK,name,position:pos,phone,training:t.n,test:lesson.n,score:String(score),correct:String(correct),total:String(qs.length),passed:passed?'YES':'NO'}});
     if(EMBED){fetch(HOOK+'?'+params.toString(),{mode:'no-cors'}).then(()=>{document.getElementById('sentNote').textContent='✓ Score sent to the office and your manager.'}).catch(()=>{document.getElementById('sentNote').innerHTML=`Couldn't send automatically. <a href="${HOOK}?${params.toString()}" target="_blank" rel="noopener">Tap here to send</a>.`})}
     else document.getElementById('sendBtn').addEventListener('click',()=>{document.getElementById('sentNote').textContent='Sending… check the new tab for “Results sent”.'});
     res.scrollIntoView({behavior:'smooth',block:'center'});

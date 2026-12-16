@@ -891,7 +891,7 @@ function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("in
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
 /* ============ shell: navigation, routing, look, shared actions ============ */
-const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["training","Training","doc"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
+const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
 const ST={sales:{tab:"dashboard"},leads:{view:"active",q:"",rep:"",lead_status:"",source:"",sort:"created",off:0},oppId:null,otab:"sales",cal:null,day:null,disp:"board",set:"company",acc:null,rep:null,cust:{q:"",off:0,sort:"recent"}};
 const VIEWS={}, ACT={}, CHG={};
 function uiTheme(t){document.documentElement.setAttribute("data-ui",t);try{localStorage.setItem("crm_ui",t)}catch(_){}const b=$("#themebtn");if(b)b.innerHTML=ic(t==="dark"?"sun":"moon")+(t==="dark"?"Light":"Dark")}
@@ -1758,7 +1758,7 @@ async function enter(){
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=20"></script>
-<script src="calendars.js?v=5"></script>
+<script src="calendars.js?v=6"></script>
 <script src="service.js?v=11"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=6"></script>
@@ -1768,9 +1768,16 @@ async function enter(){
 <script src="crewapp.js?v=1"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
 if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="function")await reboot()}catch(_){}
-  $("#view").innerHTML=ph("Crew","Training",'<a class="btn" href="training/" target="_blank" rel="noopener">Open in a new tab</a>')+
-  '<p class="mut" style="margin:0 0 10px">The same training the movers open from the Movers Portal. Scores go to the office when someone finishes a test. Link for new hires: <b>'+esc(new URL("training/",location.href.split("#")[0]).href)+'</b></p>'+
-  '<iframe src="training/" style="width:100%;height:calc(100vh - 190px);border:1px solid var(--line,#333);border-radius:10px;background:#0b1410" title="Training"></iframe>'};
+  const link=new URL("training/",location.href.split("#")[0]).href;
+  $("#view").innerHTML=ph("Crew","Training",'<a class="btn" href="training/" target="_blank" rel="noopener">Open the training</a>')+
+  '<p class="mut" style="margin:0 0 12px">Movers open it from their Movers Portal link (button "Training" under their jobs), so every test they finish is saved here under their name with no sign-in. New hires without a portal link can use <b>'+esc(link)+'</b> and type their name.</p><div id="trwho"><p class="mut">Loading results…</p></div>'+
+  '<details style="margin-top:14px"><summary class="mut">Show the training page here</summary><iframe src="training/" style="width:100%;height:calc(100vh - 220px);border:1px solid var(--line,#333);border-radius:10px;margin-top:8px;background:#0b1410" title="Training"></iframe></details>';
+  let rows=[];try{rows=await restCall("crm_training_list",{},true)||[]}catch(e){$("#trwho").innerHTML='<p class="mut">Could not load results: '+esc(e.message||e)+'</p>';return}
+  if(!rows.length){$("#trwho").innerHTML='<p class="mut">No tests finished yet. Results show here as soon as a mover finishes a test.</p>';return}
+  const by={};rows.forEach(r=>{const k=(r.crew_name||r.name||"").toLowerCase().trim();(by[k]=by[k]||{name:r.crew_name||r.name,pos:r.position,last:r.at,tests:{}});const t=r.training+" — "+r.test,o=by[k].tests[t];if(!o||r.score>o.score)by[k].tests[t]={score:r.score,passed:r.passed,at:r.at};if(r.at>by[k].last)by[k].last=r.at});
+  const d=v=>new Date(v).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
+    return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
 <script src="extras.js?v=7"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
