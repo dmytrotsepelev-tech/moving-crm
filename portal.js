@@ -173,7 +173,7 @@ function render(box,d,opt,T){
  const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
  const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
- const isLDp=/inter|intra|long/i.test(d.move_type||"");const priceLabel=hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
+ const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&T.pricing_display==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const priceLabel=hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
  const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 
@@ -188,7 +188,7 @@ function render(box,d,opt,T){
 
  const hero=jd?`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+",":"Hello,"} please review and sign</div><div class="cp-price" style="font-size:26px;margin-top:6px">${esc(jd.title)} ${status}</div><div class="cp-sub">Estimate #${esc(d.quote_number)}</div>${facts}</div>`
   :`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+", your":"Your"} moving estimate is ready ${status}</div>
-   <div class="cp-lbl">${priceLabel}</div><div class="cp-price">${money(total)}</div>
+   <div class="cp-lbl">${showRange?"Estimated price range":priceLabel}</div><div class="cp-price">${showRange?money(c.range[0])+" – "+money(c.range[1]):money(total)}</div>${showRange?`<div class="cp-sub">Estimated total ${money(total)}</div>`:""}
    <div class="cp-sub">Estimate #${esc(d.quote_number)} · ${esc(ctx.EstimateCreatedDate)}${hourly?"":" · Binding"}</div>
    ${facts}
    ${!signed&&dep?`<div class="cp-dep">Reserve your date with a ${money(dep)} deposit after you sign. It goes toward your total.</div>`:""}</div>`;
