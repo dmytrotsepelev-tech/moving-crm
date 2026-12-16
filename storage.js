@@ -486,6 +486,7 @@ function renderWiz(){const w=S.w;
     const qty=m=>m==="By Cubic Foot"?` (${num(w.volume)}cuft)`:m==="By CWT"?` (${Math.round(num(w.weight))/100} CWT)`:m==="By Container"?` (${w.containers.length} containers)`:"";
     const amt=k=>t.L.filter(l=>l.item.endsWith(k)).reduce((s,l)=>s+l.amount,0);
     body=`<h2>Recurring Charges</h2><p class="mut sml">Select how the recurring charges are calculated.</p>
+    ${(BIG().rate_presets||[]).length?`<label style="display:block;max-width:300px;margin-bottom:10px">Storage Rate <span class="mut sml">(fills the rates below)</span><select data-chg="stwpreset">${opts([["","Choose a storage rate"],...BIG().rate_presets.map(r=>[r.id,r.name])],w.rate_id||"",false)}</select></label>`:""}
     <div style="display:flex;border-bottom:1px solid var(--line);padding-bottom:4px"><b>Storage${qty(w.storage_method)}</b><span class="sp" style="flex:1"></span>${money(amt("Storage"))}</div>
     <div class="g2"><label>Charge Method *<select id="sw_sm" data-chg="stwcalc">${opts(STORAGE_METHODS,w.storage_method,false)}</select></label>${fld(lab(w.storage_method)+" *","sw_sr",w.storage_rate,"number","",'data-chg="stwcalc"')}</div>
     <div style="display:flex;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:6px"><b>Valuation${w.valuation_method?qty(w.valuation_method):""}</b><span class="sp" style="flex:1"></span>${money(amt("Valuation"))}</div>
@@ -572,6 +573,15 @@ ACT.stwlot=()=>modal(`<h2>Add Lot Number</h2><div class="grid" style="margin-top
 ACT.stwlotsave=()=>{const n=$("#swl_n").value.trim();if(!n||!$("#swl_f").value||!$("#swl_t").value){toast("Fill in number, from and to",true);return}S.w.lots.push({number:n,color:$("#swl_c").value,from:$("#swl_f").value,to:$("#swl_t").value});closeModal();renderWiz()};
 ACT.stwlotdel=el=>{S.w.lots.splice(+el.dataset.i,1);renderWiz()};
 CHG.stwcalc=()=>{readStep();renderWiz();};
+const PM={ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
+function applyPreset(w,id){const r=(BIG().rate_presets||[]).find(x=>x.id===id);w.rate_id=id||"";if(!r)return;const perm=/perm/i.test(w.storage_type||""),pre=perm?"permanent":"sit";
+  const m=PM[r[pre+"DefaultMethod"]]||"By Flat Rate";w.storage_method=m;
+  w.storage_rate=m==="By CWT"?num(r[pre+"PerHundredWeightFirstDayAmount"]):m==="By Cubic Foot"?num(r[pre+"PerCubicFoot"]):num(r[pre+"PerContainer"]);
+  const vm=PM[r.storageValuationDefaultMethod]||"By Flat Rate";w.valuation_method=VAL_METHODS.includes(vm)?vm:"By Flat Rate";
+  w.valuation_rate=vm==="By Cubic Foot"?num(r.storageValuationPerCubicFoot):num(r.storageValuationPerHundredWeightAmount);
+  const hm=PM[r.warehouseDefaultMethod]||"By CWT";w.handling_method=HANDLING_METHODS.includes(hm)?hm:"By CWT";
+  w.handling_rate=hm==="By Container"?num(r.warehouseHandlingPerContainer):hm==="By Hour"?num(r.warehouseHandlingPerHour):hm==="By Cubic Foot"?num(r.warehouseHandlingPerCubicFoot):num(r.warehouseHandlingPerHundredWeightAmount)}
+CHG.stwpreset=el=>{readStep();applyPreset(S.w,el.value);renderWiz();toast(el.value?"Rates filled from the storage rate. Check them before continuing.":"")};
 ACT.stwcharge=el=>{const rec=el.dataset.kind==="recurring";
   modal(`<h2>${rec?"Add Recurring Charge":"Add One Time Charge"}</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr"><label>Charge Type *<select id="swch_t">${opts(rec?LIST("recurring_types"):LIST("one_time_types"),"",true)}</select></label>
   ${fld("Custom name","swch_n","","text","",'placeholder="Only for Custom"')}${fld("Units *","swch_u",1,"number")}${fld("Per Unit Amount *","swch_p","","number")}</div>
@@ -702,12 +712,13 @@ ACT.stexport=()=>{const t=$("#view table");if(!t){toast("Nothing to export",true
 const HASMORE=()=>BIG().late_fee_days!==undefined;
 const canRefund=p=>HASMORE()&&isAdm()&&MODE==="rest"&&p.kind==="Payment"&&p.status==="Successful"&&/pi_[A-Za-z0-9]+/.test(p.description||"")&&p.id;
 const LISTS=[["warehouses","Warehouses"],["recurring_types","Monthly charge types"],["one_time_types","One-time charge types"],["discounts","Discounts"],["container_types","Container types"],["oversized_items","Oversized items"]];
-async function renderStSettings(){const b=BIG(),ta=(k,l)=>`<label>${l} <span class="mut sml">(one per line)</span><textarea id="ss_${k}" rows="4">${esc((b[k]||[]).join("\n"))}</textarea></label>`;
+async function renderStSettings(){if(BIG().rate_presets!==undefined){$("#view").innerHTML=head("Storage Settings")+tabs()+`<div class="st-sec" style="max-width:720px"><div class="hd">Storage settings are in one place</div><div class="bd"><p>Warehouses (with the late fee and grace period), storage rates, zones, container types, oversized items, discounts, inventory tags, the card fee, the customer emails and the security code are all under <b>Settings › Storage</b>.</p><p style="margin-top:10px"><button class="btn pri" data-act="stgoset">Open Settings › Storage</button></p></div></div>`;return}const b=BIG(),ta=(k,l)=>`<label>${l} <span class="mut sml">(one per line)</span><textarea id="ss_${k}" rows="4">${esc((b[k]||[]).join("\n"))}</textarea></label>`;
   $("#view").innerHTML=head("Storage Settings")+tabs()+`<div class="st-sec" style="max-width:820px"><div class="hd">Card payments</div><div class="bd"><div class="grid">${fld("Card fee % added to card payments","ss_fee",b.card_fee_pct??5,"number")}</div></div></div>
   ${HASMORE()?`<div class="st-sec" style="max-width:820px"><div class="hd">Late fees</div><div class="bd"><div class="grid">${fld("Late fee $ (0 = off)","ss_lf",b.late_fee??0,"number")}${fld("Plus % of the unpaid balance","ss_lfp",b.late_fee_pct??0,"number")}${fld("Days after the due date","ss_lfd",b.late_fee_days??5,"number")}</div><p class="mut sml" style="margin-top:8px">Added once to an unpaid invoice on active accounts, unless the account is set to Waive Late Fees.</p></div></div>
   <div class="st-sec" style="max-width:820px"><div class="hd">Emails to the customer</div><div class="bd"><label class="chk"><input type="checkbox" id="ss_rc" ${b.send_receipts!==false?"checked":""}> Email a receipt after every card payment</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_pc" ${b.portal_code?"checked":""}> Ask customers for an emailed security code before showing their storage page</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_dc" ${b.send_declined!==false?"checked":""}> Email the customer when the automatic monthly charge is declined, with a link to pay</label></div></div>`:""}
   <div class="st-sec" style="max-width:820px"><div class="hd">Lists used when creating accounts</div><div class="bd"><div class="grid">${LISTS.map(x=>ta(x[0],x[1])).join("")}</div></div></div>
   <button class="btn pri" data-act="stsetsave">Save settings</button>`}
+ACT.stgoset=()=>{location.hash="settings";setTimeout(()=>{const b=document.createElement("a");b.dataset.r="storage/common";try{ACT.sxgo(b)}catch(_){}},400)};
 ACT.stsetsave=async()=>{const patch={card_fee_pct:num($("#ss_fee").value)};LISTS.forEach(x=>{patch[x[0]]=$("#ss_"+x[0]).value.split("\n").map(v=>v.trim()).filter(Boolean)});
   if(!patch.warehouses.length){toast("Keep at least one warehouse",true);return}
   if($("#ss_lf")){patch.late_fee=Math.max(0,num($("#ss_lf").value));patch.late_fee_pct=Math.max(0,num($("#ss_lfp").value));patch.late_fee_days=Math.max(0,Math.round(num($("#ss_lfd").value)));patch.send_receipts=$("#ss_rc").checked;patch.send_declined=$("#ss_dc").checked;if($("#ss_pc"))patch.portal_code=$("#ss_pc").checked}
@@ -730,7 +741,7 @@ ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("
 const SKEY="sp_sess_"+tok;let SESSN=null;try{SESSN=localStorage.getItem(SKEY)}catch(_){}
 const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:{...(p||{}),session:SESSN||""}},false);
 const auth=(action,p)=>restCall("crm_storage_portal_auth",{token:tok,action,p:p||{}},false);
-const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n;
+const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n+(SESSN?"&s="+SESSN:"");
 const P={d:null,x:{},tab:"overview",sel:new Set(),busy:false};
 const root=()=>$("#root");
 if(!$("#modal")){const m=document.createElement("div");m.id="modal";document.body.appendChild(m)}
@@ -774,7 +785,12 @@ function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items
       ${a.status==="Active"&&avail.length?`<div class="spbar"><b>${P.sel.size} selected</b><span style="flex:1"></span><button class="btn" data-act="spreq" data-all="1">Request everything back</button><button class="btn pri" data-act="spreq" ${P.sel.size?"":"disabled"}>Request these items</button></div>`:""}`
       :`<div class="spempty"><div class="bx">${ic("box")}</div><div><b>No inventory items yet</b><div class="mut sml">Items will appear here once they've been checked in to the warehouse.</div></div></div>`;
   }else if(P.tab==="requests"){
-    body=`<div class="sprq"><a href="#" data-act="sptab" data-t="overview">‹</a> <b>Storage Requests</b></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Request #</th><th>Type</th><th>Status</th><th># of items</th><th>Preferred date</th><th>Requested on</th><th>Scheduled</th></tr></thead><tbody>${d.releases.map((r,k)=>`<tr><td>${d.releases.length-k}</td><td>${esc(r.delivery||"Deliver")}</td><td>${pill(r.status)}</td><td>${r.all_items?"All":r.count}</td><td>${r.wanted_date?dt(r.wanted_date):"—"}</td><td>${dt(r.created_at)}</td><td>${r.scheduled_date?dt(r.scheduled_date):"—"}</td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">No storage requests found.</td></tr>'}</tbody></table></div>`;
+    const F=P.rq||(P.rq={q:"",st:"",ty:""}),q=F.q.trim().toLowerCase(),all=d.releases.map((r,k)=>({...r,no:d.releases.length-k}));
+    const rows=all.filter(r=>(!F.st||r.status===F.st)&&(!F.ty||(r.delivery||"Deliver")===F.ty)&&(!q||[r.no,r.status,r.delivery,r.wanted_date?dt(r.wanted_date):"",dt(r.created_at)].join(" ").toLowerCase().includes(q)));
+    const sopt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?"selected":""}>${esc(l||v)}</option>`;
+    body=`<div class="sprq"><a href="#" data-act="sptab" data-t="overview">‹</a> <b>Storage Requests</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input data-chg="sprqf" data-k="q" value="${esc(F.q)}" placeholder="Search requests" style="max-width:220px"><select data-chg="sprqf" data-k="st" style="max-width:160px">${sopt("",F.st,"All Statuses")}${["New","Scheduled","Completed","Cancelled"].map(v=>sopt(v,F.st)).join("")}</select><select data-chg="sprqf" data-k="ty" style="max-width:200px">${sopt("",F.ty,"All Types")}${["Deliver","Pick up at warehouse"].map(v=>sopt(v,F.ty)).join("")}</select></div>
+    <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Request #</th><th>Type</th><th>Status</th><th># of items</th><th>Preferred date</th><th>Requested on</th><th>Scheduled</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.no}</td><td>${esc(r.delivery||"Deliver")}</td><td>${pill(r.status)}</td><td>${r.all_items?"All":r.count}</td><td>${r.wanted_date?dt(r.wanted_date):"—"}</td><td>${dt(r.created_at)}</td><td>${r.scheduled_date?dt(r.scheduled_date):"—"}</td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">No storage requests found.</td></tr>'}</tbody></table></div>`;
   }else{
     body=`<div class="spbx"><div><h4>Billing Contact</h4><b>${esc(co.name||"")}</b><div>${esc(co.email||"")}</div><div>${esc(co.phone||"")}</div></div>
       <div><h4>My Info</h4><b>${esc(a.customer_name||"")}</b><div>${esc(x.email||"")}</div><div>${esc(fphp(x.phone))}</div></div>
@@ -790,6 +806,7 @@ function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items
   <div class="spin"><div class="spcard">${P.tab==="requests"?"":`<div class="spt" role="tablist"><button data-act="sptab" data-t="overview" class="${P.tab==="overview"?"on":""}" role="tab">Overview</button><button data-act="sptab" data-t="items" class="${P.tab==="items"?"on":""}" role="tab">Inventory (${d.items.length})</button><span style="flex:1"></span><a href="#" data-act="sptab" data-t="requests" class="sprl">View Storage Requests (${d.releases.length})</a></div>`}
     ${P.note?`<div class="banner" style="border-left-color:var(--accent);margin:10px 12px 0">${esc(P.note)}</div>`:""}<div class="spbody">${body}</div></div>
     <p class="mut sml" style="margin:18px 0 40px;text-align:center">${esc(co.name||"")} · ${esc(co.address||"")} · ${esc(co.phone||"")}<br>This page is private to you. Please don't share the link.</p></div>`}
+CHG.sprqf=el=>{(P.rq||(P.rq={q:"",st:"",ty:""}))[el.dataset.k]=el.value;draw()};
 ACT.sptab=el=>{P.tab=el.dataset.t;P.note="";draw()};
 ACT.spsel=el=>{P.sel.has(el.dataset.id)?P.sel.delete(el.dataset.id):P.sel.add(el.dataset.id);draw()};
 ACT.spphotos=el=>{const i=P.d.items.find(x=>x.id===el.dataset.id);if(!i)return;
@@ -813,7 +830,7 @@ ACT.spreqsend=async el=>{if(P.busy)return;const all=!!el.dataset.all;if($("#rq_h
 const V={info:null,step:"pick",msg:"",email:""};
 function drawVerify(){const i=V.info||{},co=i.company||{};document.title="Verify Identity";
   const inner=V.step==="pick"?`<p class="vq">Where would you like to receive your security code?</p>
-      ${i.email?`<button class="vopt" data-act="spvsend">${ic("mail")}<span><b>Email</b><br><span class="mut sml">${esc(i.email)}</span></span><span style="flex:1"></span>→</button>`:`<div class="banner bad">We have no email address on file for this account. Please call us.</div>`}`
+      ${i.email?`<button class="vopt" data-act="spvsend" data-via="email">${ic("mail")}<span><b>Email</b><br><span class="mut sml">${esc(i.email)}</span></span><span style="flex:1"></span>→</button>`:""}${i.phone?`<button class="vopt" data-act="spvsend" data-via="sms">${ic("phone")}<span><b>Text Message</b><br><span class="mut sml">${esc(i.phone)}</span></span><span style="flex:1"></span>→</button>`:""}${!i.email&&!i.phone?`<div class="banner bad">We have no email address or mobile number on file for this account. Please call us.</div>`:""}`
     :`<p class="vq">We've sent a security code to ${esc(V.email||i.email||"")}</p>
       <label style="display:block;max-width:260px;margin:0 auto;text-align:left">Enter code *<input id="spv_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code"></label>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn" data-act="spvback">Cancel</button><button class="btn pri" data-act="spvgo">Verify</button></div>
@@ -823,7 +840,7 @@ function drawVerify(){const i=V.info||{},co=i.company||{};document.title="Verify
   <div class="spin"><div class="spcard"><div class="spbody spv"><h3>Verify your identity</h3>${V.msg?`<div class="banner bad" style="max-width:420px;margin:10px auto">${esc(V.msg)}</div>`:""}${inner}
     <p style="margin-top:34px">Need help? Contact: <a href="tel:${esc(String(co.phone||"").replace(/[^0-9+]/g,""))}">${esc(co.phone||"")}</a></p></div></div></div>`;
   const c=$("#spv_code");if(c){c.focus();c.addEventListener("keydown",e=>{if(e.key==="Enter")ACT.spvgo()})}}
-ACT.spvsend=async()=>{if(P.busy)return;P.busy=true;V.msg="";try{const r=await auth("send");V.email=r.email;V.step="code";toast("Code sent")}catch(e){V.msg=e.message||String(e)}finally{P.busy=false;drawVerify()}};
+ACT.spvsend=async el=>{if(P.busy)return;const via=(el&&el.dataset&&el.dataset.via)||V.via||"email";V.via=via;P.busy=true;V.msg="";try{const r=await auth("send",{via});V.email=r.to||r.email;V.step="code";toast("Code sent")}catch(e){V.msg=e.message||String(e)}finally{P.busy=false;drawVerify()}};
 ACT.spvback=()=>{V.step="pick";V.msg="";drawVerify()};
 ACT.spvgo=async()=>{if(P.busy)return;const code=($("#spv_code")||{}).value||"";if(code.replace(/\D/g,"").length<6){V.msg="Enter the 6-digit code from the email.";drawVerify();return}P.busy=true;V.msg="";
   try{const r=await auth("verify",{code});if(r.wrong){V.msg="That code is not right. Please try again.";P.busy=false;drawVerify();return}
