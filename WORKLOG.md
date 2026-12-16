@@ -405,3 +405,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Trigger crm_lead_to_opp: saving an estimate (est_total > 0) on a lead makes it an Opportunity; existing leads with a CRM-saved estimate moved to opportunity.
 - sales.js v42 / salestab.js v12: Call dials straight from the RingCentral app (rcapp://r/call); "Ring my phone first" stays as an option in call settings. The automatic new-lead call-out was already off since Dec 8.
 - extras.js v8: the Inbox button took the first a[href="#tasks"] in the top bar; when the flag menu was built first it grabbed the "Overdue Follow-ups" link inside the flag menu (squeezed text + inbox badge inside the menu). Now skips links inside the flag menu / hidden menus.
+
+## 2026-12-16 10:15 — Sales chat: Shared Truck Contract
+- New document `shared-contract` "Shared Truck Contract / Bill of Lading" in crm_settings.docs (copy of ld-contract + "Shared Truck Service" windows section + "Price" section: not a guaranteed price, extra time and packing billed by the hour at the rate in Charges, no per-box packing). Backups: `__backup_docs_20261216`, `__backup_doc_applies_20261216`.
+- doc_applies: `shared-contract` has `ld_kind:"shared"`; `ld-contract` has `ld_kind_not:"shared"`. `crm_docs_for(opp)` now reads the job's truck kind from `estimate.ld` (shared / dedicated / mile), or "shared" when a Smart Moving copy's charge says Shared Truck.
+- Result on live upcoming long-distance jobs: 18 shared jobs get the Shared Truck Contract, 70 others keep the long-distance contract.
