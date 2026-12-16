@@ -866,20 +866,19 @@ function docContext(o,S,link){
 }
 /* Dec 16, 2026: long-distance (intrastate/interstate) jobs are not guaranteed-price. Their messages show the truck fee plus the hourly rate for loading and unloading. */
 function ldPriceSummary(o,c,ldj){const L=(c&&c.lines)||[],tot=money((c&&c.total)??o.est_total);
+  /* Dec 16, 2026 (Daniel): long-distance messages give the truck fee plus the hourly rate only. NEVER an estimated total, hours, "final cost" or "not guaranteed" wording. */
   if(!ldj)return "Guaranteed price: "+tot+".";
   const m$=v=>money(Number(String(v).replace(/[^0-9.]/g,""))||0);
   const shared=L.find(l=>/shared truck/i.test(l.label||""));
   if(shared){const r=/\$([\d,.]+)\s*per hour(?: for (\d+) movers?)?/i.exec(shared.label||"")||[];const inc=/\(([^)]*included)/i.exec(shared.label||"");
-    return "Shared truck fee: "+money(shared.amount)+(inc?" ("+inc[1].replace(/ after.*$/i,"")+")":"")+(r[1]?", then "+m$(r[1])+" per hour"+(r[2]?" for "+r[2]+" movers":"")+" for any extra loading or unloading time":"")+". Estimated total: "+tot+" (not a guaranteed price).";}
+    return "Shared truck fee: "+money(shared.amount)+(inc?" ("+inc[1].replace(/ after.*$/i,"")+")":"")+", plus "+(r[1]?m$(r[1])+" per hour"+(r[2]?" for "+r[2]+" movers":""):"the hourly rate")+" for any extra loading or unloading time.";}
   const truck=L.filter(l=>l.cat==="TripAndTravelFees"||/truck fee|expedited truck|dedicated truck/i.test(l.label||"")).reduce((a,l)=>a+(Number(l.amount)||0),0);
   const lab=L.find(l=>l.cat==="MovingLabor"||/hourly|loading and unloading/i.test(l.label||""));
   const r=lab&&(/\$([\d,.]+)\s*\/\s*hr/i.exec(lab.detail||"")||/\$([\d,.]+)\s*(?:per hour|\/hr)/i.exec(lab.label||""));
-  const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1],hrs=lab&&(/×\s*([\d.]+)\s*hrs?/i.exec(lab.detail||"")||[])[1];
-  if(truck&&r)return "Truck fee: "+money(truck)+", plus "+m$(r[1])+" per hour"+(men?" for "+men+" movers":"")+" for loading and unloading"+(hrs?" (about "+hrs+" hours, "+money(lab.amount)+")":"")+". Estimated total: "+tot+" (not a guaranteed price; final cost depends on the actual loading and unloading time).";
-  if(truck)return "Truck fee: "+money(truck)+", plus the hourly rate for loading and unloading. Estimated total: "+tot+" (not a guaranteed price).";
-  return "Estimated total: "+tot+" (not a guaranteed price; final cost depends on the actual time and volume).";}
+  const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1];
+  return (truck?"Truck fee: "+money(truck):"Truck fee")+", plus "+(r?m$(r[1])+" per hour"+(men?" for "+men+" movers":""):"the hourly rate")+" for loading and unloading.";}
 function msgFor(body,ctx){let b=String(body||"");if(!ctx||!ctx.__ld)return b;
-  b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"@PriceSummary").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
+  b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"\u0001.").replace(/[^.!?\n\u0001]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal|PriceChange|SignedEstimateTotal)\b[^.!?\n\u0001]*[.!?]?/g,"@PriceSummary").replace(/\u0001\./g,"@PriceSummary").replace(/([.!?:])@PriceSummary/g,"$1 @PriceSummary").replace(/(@PriceSummary[\s\S]*?)\s*@PriceSummary/g,"$1").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
   return b}
 function fillTags(text,ctx,html){return String(text).replace(/@([A-Za-z][A-Za-z0-9]*)/g,(m,t)=>{if(!(t in ctx))return html?esc(m):m;const v=ctx[t];if(v&&typeof v==="object")return html?v.html:"";return html?esc(v):String(v)})}
 /* returns {html, boxes, groups, opts}: boxes = "[ ] " lines the customer must tick, groups = sets of "( ) " lines (pick one), opts = "[?] " optional boxes.
@@ -1836,7 +1835,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=12"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=14"></script>
+<script src="salestab.js?v=15"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
