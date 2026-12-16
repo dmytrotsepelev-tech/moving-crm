@@ -12,7 +12,7 @@ async function rpc(p){
     const res=await mcp.callTool("Supabase","execute_sql",{project_id:CFG.project,query:"select public.crm_reputation('get', convert_from(decode('"+btoa(bin)+"','base64'),'UTF8')::jsonb) as r"},{cache:false});
     const rows=extractRows(res);if(!rows||!rows.length)throw new Error("Unexpected reply from the database.");return rows[0].r}
   return await restCall("crm_reputation",{action:"get",p},true)}
-const PL={google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot"};
+const PL={google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot",facebook:"Facebook"};
 const stars=n=>{const k=Math.round(Number(n)||0);return `<span style="color:#e0a02e;letter-spacing:1px" title="${esc(n)} of 5">${"★".repeat(k)}<span style="opacity:.3">${"★".repeat(Math.max(0,5-k))}</span></span>`};
 const fmtD=v=>{if(!v)return"";const[y,m,d]=String(v).slice(0,10).split("-").map(Number);return m+"/"+d+"/"+y};
 const card=(l,v,s)=>`<div class="card" style="padding:14px;min-width:150px;flex:1"><div class="mut sml">${l}</div><div style="font-size:24px;font-weight:700;margin-top:2px">${v}</div>${s?`<div class="mut sml">${s}</div>`:""}</div>`;

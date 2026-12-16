@@ -376,8 +376,8 @@ ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el
    movers named in reviews, recent customers to ask for a review, and the Mailchimp audience ---------- */
 const REVIEW_URL="https://g.page/r/CfHBZLkNrD3OEBM/review", YELP_URL="https://www.yelp.com/biz/elite-furniture-moving-san-diego-3";
 const reviewMsg=name=>{const first=String(name||"").trim().split(/\s+/)[0]||"there";return `Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${YELP_URL}\n${REVIEW_URL}`};
-const pfName=p=>({google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot"}[p]||p);
-const PF_REPLY={yelp:"https://biz.yelp.com/",bbb:"https://www.bbb.org/us/ca/san-diego/profile/moving-companies/elite-furniture-moving-1126-1000079250/customer-reviews",trustpilot:"https://businessapp.b2b.trustpilot.com/reviews"};
+const pfName=p=>({google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot",facebook:"Facebook"}[p]||p);
+const PF_REPLY={yelp:"https://biz.yelp.com/",bbb:"https://www.bbb.org/us/ca/san-diego/profile/moving-companies/elite-furniture-moving-1126-1000079250/customer-reviews",trustpilot:"https://businessapp.b2b.trustpilot.com/reviews",facebook:"https://www.facebook.com/elitefurnituremoving/reviews"};
 async function renderReviews(){
   const [d,W]=await Promise.all([svc("",{platform:SV.rvpf,stars:SV.rvst,reply:SV.rvrp,q:SV.rvq,limit:150},"crm_reviews"),svc("",{},"crm_web_list").catch(()=>({rows:[]}))]); const T=d.totals||{}, M=d.mailchimp||{};
   SV.web=W;const wr=(W.rows||[]).filter(x=>SV.weball||x.ours), wneg=(W.rows||[]).filter(x=>x.negative).length;
@@ -430,7 +430,7 @@ async function renderReviews(){
     </tbody></table></div>
     <p class="mut sml" style="margin-top:6px">${wr.length} result${wr.length===1?"":"s"} shown, ${wneg} negative. Negative = bad words in the result, or a review site where our average is under 3.5★. Position is the place on Google's first page for that search; Change compares with the previous day.</p></div>
   <div class="filters"><b>All reviews</b>
-    <select data-chg="rvf" data-f="rvpf" aria-label="Site"><option value="">All sites</option><option value="google" ${SV.rvpf==="google"?"selected":""}>Google</option><option value="yelp" ${SV.rvpf==="yelp"?"selected":""}>Yelp</option><option value="bbb" ${SV.rvpf==="bbb"?"selected":""}>BBB</option><option value="trustpilot" ${SV.rvpf==="trustpilot"?"selected":""}>Trustpilot</option></select>
+    <select data-chg="rvf" data-f="rvpf" aria-label="Site"><option value="">All sites</option><option value="google" ${SV.rvpf==="google"?"selected":""}>Google</option><option value="yelp" ${SV.rvpf==="yelp"?"selected":""}>Yelp</option><option value="bbb" ${SV.rvpf==="bbb"?"selected":""}>BBB</option><option value="trustpilot" ${SV.rvpf==="trustpilot"?"selected":""}>Trustpilot</option><option value="facebook" ${SV.rvpf==="facebook"?"selected":""}>Facebook</option></select>
     <select data-chg="rvf" data-f="rvst" aria-label="Stars"><option value="">All stars</option><option value="low" ${SV.rvst==="low"?"selected":""}>3★ or less</option>${[5,4,3,2,1].map(n=>`<option value="${n}" ${SV.rvst==String(n)?"selected":""}>${n}★</option>`).join("")}</select>
     <select data-chg="rvf" data-f="rvrp" aria-label="Reply"><option value="">Replied or not</option><option value="no" ${SV.rvrp==="no"?"selected":""}>No reply yet</option><option value="yes" ${SV.rvrp==="yes"?"selected":""}>Replied</option></select>
     <input type="search" placeholder="Search reviewer, words, mover…" value="${esc(SV.rvq)}" data-chg="rvf" data-f="rvq" aria-label="Search reviews" style="min-width:240px;margin-left:auto"></div>
