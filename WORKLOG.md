@@ -338,3 +338,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Test: job #900004 moved to Dec 15 and set to booked for the test.
 - 2026-12-16 (Thread: Smart Moving look): Sales Goals now has SM-style per-salesperson KPI goals (Booked Revenue $, Booking Rate %, Sent Estimate %, Speed to Lead/Quote) stored in crm_settings sales_goals.kpi; actuals from RPC crm_sales_goal_actuals(p_month). Setup dialog is SM's row editor; team goals kept under 'Team goals'. Also added DB fns crm_ingest_sm_newleads (watch key) + crm_sm_list_to_crm(30) for new SM leads every 10 min. sales.js v33.
 - 2026-12-16 (Thread: Smart Moving look): sm-text-watch.js now sends SM summaries pages 1-5 (newest 500) once an hour, so status changes on recent leads reach sm_opp_list and the Home dashboard while the SM API key is down; keeps hot leads on restart.
+
+## 2026-12-15 — Movers Portal: customer signs on arrival, storage pictures
+- Customer signature moved to arrival (estimate, rates, coverage, terms); "Start loading" is blocked until signed (also enforced in crm_crew). No signature needed at the end.
+- Storage inventory card: sticker number + picture of each item (no barcodes). Storage pictures kept apart from truck pictures.
