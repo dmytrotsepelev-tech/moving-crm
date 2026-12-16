@@ -1004,6 +1004,8 @@ const WZ={step:1,v:{},load:null};
 const WZ_STAIRS=["No Stairs","1 Flight","2 Flights","3 Flights","4 Flights","5 Flights"],WZ_WALK=["Less than 100 feet","100 to 200 feet","200 to 300 feet","More than 300 feet"],WZ_PHONE=["Mobile","Home","Office","Other"];
 const wzSizes=()=>plist(SET.sizes).map(a=>a[0]),wzToday=()=>(BOOT&&BOOT.today)||new Date().toISOString().slice(0,10);
 function wzKeep(){document.querySelectorAll("#modal [data-wz]").forEach(e=>{WZ.v[e.dataset.wz]=e.type==="checkbox"?e.checked:e.value})}
+(function(){const s=document.createElement("style");s.textContent="#x_topbar .xib{position:relative}.hm-flagm{min-width:230px}.hm-flagm a{white-space:nowrap}";document.head.appendChild(s)})();
+
 function wzLoadHtml(){const v=WZ.v,L=WZ.load;if(v.tbd)return '<span class="mut sml">Move date to be decided</span>';if(!v.date)return '<span class="mut sml"><i>Choose a move date to see availability</i></span>';
   if(!L||L.date!==v.date||(!L.r&&!L.err))return '<span class="mut sml">Checking the day…</span>';if(L.err)return '<span class="mut sml">Day load not available</span>';
   const r=L.r,pct=Number(r.pct)||0,col=r.block?"var(--bad)":pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--link)";
@@ -1024,20 +1026,21 @@ function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
    ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),lines(SET.parking),"Private Driveway")}
    <label style="grid-column:1/-1">Stairs<select data-wz="${k("stairs")}">${opts(WZ_STAIRS,v[k("stairs")]||"No Stairs",false)}</select></label>
    ${wzs("Walk Distance",k("walk"),WZ_WALK,"Less than 100 feet")}${wzs("Elevator(s)",k("elev"),["No","Yes"],"No")}</div>`}
-const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
+const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input ${key==="phone"||key==="email"?`id="n_${key}" autocomplete="off"`:""} data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
 const wzs=(label,key,list,def,blank)=>`<label>${label}<select data-wz="${key}">${opts(list,WZ.v[key]||def||"",!!blank)}</select></label>`;
 function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-n="${n}" style="display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer;opacity:${s===n?1:.75};font-weight:${s===n?600:400}"><span style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-grid;place-items:center;font-size:10px">${s>n?"✓":s===n?"●":""}</span><span><b>Step ${n}</b> &nbsp;${t}</span></div>`;
   let body;
   if(s===1) body=`<div class="sml mut" style="margin-bottom:8px">${esc((SET.company&&SET.company.city)||"San Diego")} · Opportunity</div><div class="grid" style="grid-template-columns:1fr 1fr">
-    <label style="grid-column:1/-1">Name *<input data-wz="name" value="${esc(v.name||"")}" placeholder="Name"></label>
+    <label style="grid-column:1/-1">Name *<input id="n_name" autocomplete="off" data-wz="name" value="${esc(v.name||"")}" placeholder="Name"></label>
     ${wzf("Phone Number","phone","","tel","(###) ###-####")}<label>Phone Type<span style="display:flex;gap:6px"><select data-wz="ptype" style="flex:1">${opts(WZ_PHONE,v.ptype||"Mobile",false)}</select>${v.more_phone?"":`<button class="btn sm" data-act="wzphone" title="Add another phone number">+</button>`}</span></label>
     ${v.more_phone?`${wzf("Phone Number 2","phone2","","tel","(###) ###-####")}${wzs("Phone Type","ptype2",WZ_PHONE,"Home")}`:""}
-    <label style="grid-column:1/-1">Email<input data-wz="email" type="email" value="${esc(v.email||"")}" placeholder="example@email.com"></label>
+    <label style="grid-column:1/-1">Email<input id="n_email" autocomplete="off" data-wz="email" type="email" value="${esc(v.email||"")}" placeholder="example@email.com"></label>
     <label>Move Date *<input data-wz="date" data-chg="wzdate" type="date" value="${esc(v.date||"")}" ${v.tbd?"disabled":""}></label><div id="wz_load" style="align-self:end;padding-bottom:8px">${wzLoadHtml()}</div>
     <div id="wz_more" style="grid-column:1/-1;display:contents">${wzMoreHtml()}</div>
     <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-wz="tbd" data-chg="wztbd" ${v.tbd?"checked":""}> Set Move Date to TBD</label>
     ${wzs("Type of Service *","service",lines(SET.service_types),"",true)}${wzs("Move Size *","size",wzSizes(),"",true)}
-    <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source">${opts(BOOT.sources,v.source||"",true)}</select></label></div>`;
+    <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source">${opts(BOOT.sources,v.source||"",true)}</select></label>
+    ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}${wzs("Assigned To","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}</div>`;
   else body=wzStop(s===2?"o":"d");
   const foot=s===1?`<button class="btn" data-act="closemodal">Cancel</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :s===2?`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
@@ -1061,17 +1064,18 @@ Object.assign(ACT,{
   wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
   wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
     const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:MODE==="rest"?BOOT.me.name:null,service_date:v.tbd?null:v.date,move_size:v.size,move_type:"Local",service_type:v.service,
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
         extra:{created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phone2:t(v.phone2),phone2_type:t(v.phone2)?v.ptype2||"Home":null,stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
       closeModal();BOOT_AT=0;showOpp(b,"sales");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
   sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div style="margin:-18px -20px 14px;background:var(--rail);color:#fff;padding:12px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center"><b>Create New Lead</b><a href="#" data-act="closemodal" style="color:#fff;font-size:18px;text-decoration:none">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
-    <label style="grid-column:1/-1">Customer Name *<input data-wz="name" placeholder="Customer Name"></label>
+    <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source">${opts(BOOT.sources,"",true)}</select></label>
     ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
     <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
     <div id="wz_load" style="grid-column:1/-1">${wzLoadHtml()}</div><div id="wz_more" style="grid-column:1/-1;display:contents"></div>
     ${wzs("Sales Person","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}${wzs("Service Type","service",lines(SET.service_types),"",true)}
+    ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}
     <label class="w2" style="grid-column:1/-1">Branch<select disabled><option>${esc((SET.company&&SET.company.city)||"San Diego")}</option></select></label>
     <label class="w2" style="grid-column:1/-1">Origin Address<input data-wz="o_addr" placeholder="Enter a location" autocomplete="off"></label>
     <label class="w2" style="grid-column:1/-1">Destination Address<input data-wz="d_addr" placeholder="Enter a location" autocomplete="off"></label>
@@ -1080,7 +1084,7 @@ Object.assign(ACT,{
     const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.style.cssText+=";position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);border-radius:0;overflow:auto"},
   wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
     const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:"Local",service_type:t(v.service),
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,extra:{created_as:"lead",phone_type:t(v.ptype)}}});
       let B=b;if(t(v.note))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:t(v.note)});
       closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){if(el)el.disabled=false;fail(e)}}
