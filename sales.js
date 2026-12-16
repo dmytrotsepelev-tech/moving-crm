@@ -1087,6 +1087,18 @@ Object.assign(ACT,{
 });
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-act="xnewgo"]');if(el)WZ.want={w:el.dataset.w,at:Date.now()}},true);
 Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();WZ.v.tbd=el.checked;WZ.load=null;wzRender();if(!el.checked)wzLoad()}});
+/* dispatch board: the "% Booked" over the Jobs list shows the CRM day load (man-hours) and LOCKED; lead page (new layout): day load box on top of Information */
+(function(){let tm=null;
+  const board=async()=>{const sp=document.querySelector('.dx-jb .dx-bh span.l[title^="Booked job hours"]:not([data-sxl])'),di=document.querySelector('.dx-dbox input[type="date"]');if(!sp||!di||!di.value)return;sp.dataset.sxl=di.value;
+    try{const [r,ds]=await Promise.all([sapi("day_load",{date:di.value}),sapi("days_load",{from:di.value,to:di.value}).catch(()=>null)]);if(!sp.isConnected||!r)return;const l=(ds&&ds[di.value])||{},pct=Number(r.pct)||0,ic=sp.querySelector(".dx-ii");
+      sp.title=`All booked local jobs this day: ${r.jobs} job${r.jobs===1?"":"s"}, ${r.man_hours} of ${r.capacity_man_hours} man-hours (${r.crews_used} of ${r.crews} crews)${l.locked?". LOCKED for another crew: the day before or after has no job yet. It opens by itself once that day has one.":""}`;
+      sp.textContent="";const b=document.createElement("b");b.textContent=pct+"% Booked ";b.style.color=l.locked||pct>=100?"#d33":pct>=75?"#c77700":"";sp.appendChild(b);
+      if(l.locked){const k=document.createElement("b");k.textContent="LOCKED ";k.style.cssText="color:#fff;background:#d33;border-radius:4px;padding:1px 6px;font-size:11px;margin-right:4px";sp.appendChild(k)}if(ic)sp.appendChild(ic)}catch(e){}};
+  const lead=()=>{if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp||document.getElementById("sx_dayload"))return;const o=P.opp;
+    if(!o.service_date||/inter|intra|long/i.test(o.move_type||"")||["lost","bad_lead","completed","closed"].includes(o.status))return;
+    const h=[...document.querySelectorAll(".st-card>h3")].find(x=>x.textContent.trim()==="Information");if(!h)return;
+    const d=document.createElement("div");d.id="sx_dayload";d.className="sml mut";d.style.cssText="border:1px solid var(--line,#444);border-radius:10px;padding:8px 12px;margin:0 0 10px";d.textContent="Checking how full the move date is…";h.after(d);sxDayLoad(o)};
+  new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{board();lead()},250)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>{board();lead()},600)})();
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 window.tabProfitBasic=tabProfit;
 /* make sure an open lead re-renders with the new tabs once this file loads */
