@@ -57,8 +57,14 @@ Object.assign(ACT,{
    if(fl.reduce((a,f)=>a+f.size,0)>9e6)return toast("Recordings are too big together (keep under 9 MB)",true);
    el.disabled=true;el.textContent="Copying…";try{const files=await Promise.all(fl.slice(0,3).map(async f=>({name:f.name,type:f.type,b64:await b64(f)})));await fx({action:"clone",name:n,files});toast("Voice copied: "+n+". Pick it for the salesperson and press Save.");route()}catch(e){fail(e);el.disabled=false;el.textContent="Copy voice"}},
  vmlead:async el=>{const id=el.dataset.id;el.disabled=true;const t0=el.textContent;el.textContent="Making…";
-   try{const x=await fx({action:"tts",opp_id:id});modal(`<h2>Voicemail for this lead</h2>${player(x.url,x.text)}<p class="mut sml">Made in your voice with this lead's details. Dropping it into the customer's voicemail through RingCentral is being connected next; for now you can play it into the call.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Close</button></div>`)}
-   catch(e){fail(e)}el.disabled=false;el.textContent=t0}
+   try{const sc=await rpc("script",{opp_id:id});const x=await fx({action:"tts",opp_id:id});V.cur={path:x.path,phone:sc.phone,opp_id:id};
+     modal(`<h2>Voicemail for this lead</h2>${player(x.url,x.text)}<p class="mut sml">Call the customer from RingCentral. When you hear their voicemail beep, press <b>Drop voicemail</b>: the call is handed to the voicemail line, this message plays into their voicemail, and you can hang up and call the next lead.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-act="closemodal">Close</button><button class="btn pri" data-act="vmdropgo">Drop voicemail</button></div>`)}
+   catch(e){fail(e)}el.disabled=false;el.textContent=t0},
+ vmdropgo:async el=>{const c=V.cur;if(!c)return;el.disabled=true;el.textContent="Dropping…";
+   try{if(typeof SESS!=="undefined"&&SESS&&SESS.expires_at-Date.now()<60000&&typeof refreshSess==="function")await refreshSess();
+     const r=await fetch(CFG.url+"/functions/v1/vmrc",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json",Authorization:"Bearer "+SESS.access_token},body:JSON.stringify({action:"drop",path:c.path,phone:c.phone,opp_id:c.opp_id})});
+     const j=await r.json().catch(()=>null);if(!r.ok||!j||j.error)throw new Error((j&&j.error)||"Request failed");toast("Voicemail is playing into their voicemail. You can hang up.");closeModal()}
+   catch(e){fail(e);el.disabled=false;el.textContent="Drop voicemail"}}
 });
 /* #rcsetup: one page to paste the RingCentral app's Client ID, Client Secret and JWT (saved like Settings > Integrations, never shown again) */
 if(typeof VIEWS!=="undefined")VIEWS.rcsetup=async()=>{let rows=[];try{rows=(await restCall("crm_integrations_api",{action:"list",p:{}},true)).rows||[]}catch(e){$("#view").innerHTML=`<div class="card" style="padding:20px;max-width:640px"><p>${esc(e.message)}</p></div>`;return}
