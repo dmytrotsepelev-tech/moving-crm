@@ -119,7 +119,7 @@ if(typeof CHG!=="undefined")CHG.xibonly=el=>{IB.only=el.checked;drawInbox()};
 function badge(n){const a=document.getElementById("x_inbox");if(!a)return;let b=a.querySelector("b");if(n>0){if(!b){b=document.createElement("b");a.appendChild(b)}b.textContent=n>99?"99+":n;b.style.background="#d9463c"}else if(b)b.remove()}
 let last=0,cnt=null;
 async function tick(){const top=document.getElementById("x_topbar");if(!top)return;let a=document.getElementById("x_inbox");
-  if(!a){const old=top.querySelector('a[href="#tasks"]');if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
+  if(!a){const old=[...top.querySelectorAll('a[href="#tasks"]')].find(x=>!x.closest(".hm-flagm,#hm_flagm,#nt_p,[hidden]"));if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
   if(Date.now()-last>(MODE==="mcp"?600000:180000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
 setInterval(tick,2000);
 })();
