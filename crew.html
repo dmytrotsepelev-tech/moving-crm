@@ -73,18 +73,76 @@ let TOKEN=null; try{TOKEN=new URLSearchParams(location.search).get("k")||localSt
 if(TOKEN&&/^[0-9a-f-]{36}$/i.test(TOKEN)){try{localStorage.setItem("crew_k",TOKEN)}catch(_){}}else TOKEN=null;
 const S={me:"",today:"",jobs:[],job:null,busy:false,urls:{},chk:{}};
 
-async function call(action,p){
-  const r=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,action,p:p||{}})});
-  const j=await r.json().catch(()=>null);
-  if(!r.ok)throw new Error((j&&(j.message||j.error))||"Could not reach the office system. Check your signal and try again.");
-  return j;
-}
-async function upcall(body){
-  const r=await fetch(UP,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,...body})});
-  const j=await r.json().catch(()=>null);
-  if(!r.ok)throw new Error((j&&j.message)||"Upload failed. Check your signal and try again.");
-  return j;
-}
+const netErr=()=>{const e=new Error("No signal. Try again when you have signal.");e.net=true;return e};
+async function post(url,body){let r;try{r=await fetch(url,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(_){throw netErr()}
+  if(r.status===0||r.status>=502&&r.status<=504)throw netErr();
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"The office system did not accept this. Try again.");return j}
+const net=(action,p)=>post(API,{token:TOKEN,action,p:p||{}});
+const upnet=body=>post(UP,{token:TOKEN,...body});
+
+/* ===== works with no signal: everything the crew taps is kept on the phone and sent when signal comes back ===== */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+const QA=new Set(["log","inv_save","valuation","complete","pay","crew_clock","confirm","text_customer"]);
+let Q=LS.get("crew_q",[]),PQN=0;const saveQ=()=>LS.set("crew_q",Q);
+const idb=()=>new Promise((res,rej)=>{const o=indexedDB.open("crew_photos",1);o.onupgradeneeded=()=>o.result.createObjectStore("p",{keyPath:"op"});o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
+async function pq(mode,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("p",mode==="all"?"readonly":"readwrite"),st=t.objectStore("p");const r=mode==="put"?st.put(v):mode==="del"?st.delete(v):st.getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function invSum(d){const it=d.items||[];return {...d,expected:it.reduce((a,x)=>a+Number(x.exp||0),0),checked:it.reduce((a,x)=>a+Number(x.q||0),0),damaged:it.filter(x=>(x.cond||[]).length||x.note).length}}
+function applyOne(j,it){const p=it.p;if(!j||p.id!==j.id)return;j.log=j.log||[];
+  const add=(kind,data,name)=>j.log.push({id:"q-"+p.op,name:name||S.me,kind,at:p.at,data:{...(data||{}),op:p.op,queued:true}});
+  if(it.action==="log")add(p.kind,p.data);else if(it.action==="inv_save")add("inv_"+p.stage,invSum(p.data||{}));
+  else if(it.action==="valuation"){const o=((j.valuation||{}).options||[]).find(x=>x.name===p.name)||{name:p.name};if(j.valuation)j.valuation.chosen={...o,initials:p.initials,signed_name:p.signed_name,at:p.at};add("valuation",{name:p.name})}
+  else if(it.action==="complete")add("complete",{...p,by:S.me});else if(it.action==="pay")add("payment",{amount:Number(p.amount),method:p.method,note:p.note});
+  else if(it.action==="crew_clock")add(p.kind,{by:S.me},p.who);else if(it.action==="confirm")j.confirm={status:"confirmed",at:p.at};
+  else if(it.action==="text_customer")add("text_customer",{text:"Sends when the phone has signal"})}
+function withQueue(j){if(!j)return j;if(!Q.some(i=>i.p.id===j.id)&&!PHL.some(x=>x.id===j.id))return j;const c=JSON.parse(JSON.stringify(j));Q.forEach(i=>applyOne(c,i));PHL.filter(x=>x.id===j.id).forEach(x=>c.log.push({id:"q-"+x.op,name:S.me,kind:"photo",at:x.at,data:{cat:x.cat,label:x.label,op:x.op,queued:true}}));return c}
+let PHL=LS.get("crew_phl",[]);const savePHL=()=>LS.set("crew_phl",PHL);
+function queueIt(action,p){Q.push({action,p});saveQ();const j=S.jobs.find(x=>x.id===p.id);netBar();return withQueue(j)}
+async function call(action,p){p={...(p||{})};
+  if(!QA.has(action))return net(action,p);
+  p.op=p.op||uid();p.at=p.at||new Date().toISOString();
+  if(Q.length||!navigator.onLine)return queueIt(action,p);
+  try{const j=await net(action,p);return withQueue(j)}catch(e){if(e.net)return queueIt(action,p);throw e}}
+async function upcall(body){if(body.action)return upnet(body);
+  body={...body,op:body.op||uid(),at:body.at||new Date().toISOString()};
+  const keep=async()=>{await pq("put",body);PHL.push({op:body.op,id:body.id,cat:body.cat,label:body.label,at:body.at});savePHL();netBar();return withQueue(S.jobs.find(x=>x.id===body.id))};
+  if(!navigator.onLine||PHL.length)return keep();
+  try{return withQueue(await upnet(body))}catch(e){if(e.net)return keep();throw e}}
+let FLUSHING=false;
+async function flush(){if(FLUSHING||!navigator.onLine||(!Q.length&&!PHL.length))return;FLUSHING=true;let last=null,failed=[];
+  try{while(Q.length){const it=Q[0];try{last=await net(it.action,it.p)}catch(e){if(e.net)break;failed.push((KIND[it.p.kind]||it.action)+": "+e.message)}Q.shift();saveQ();if(last){const i=S.jobs.findIndex(x=>x.id===last.id);if(i>=0)S.jobs[i]=last}}
+    if(!Q.length)while(PHL.length){const x=PHL[0];let rec=null;try{rec=(await pq("all")).find(r=>r.op===x.op)}catch(_){}
+      if(rec){try{last=await upnet(rec)}catch(e){if(e.net)break;failed.push("Picture: "+e.message)}try{await pq("del",x.op)}catch(_){}}
+      PHL.shift();savePHL();if(last){const i=S.jobs.findIndex(y=>y.id===last.id);if(i>=0)S.jobs[i]=last}}
+  }finally{FLUSHING=false}
+  if(last){S.jobs=S.jobs.map(withQueue);cacheJobs();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j&&!S.busy&&!S.inv&&!(document.activeElement&&document.activeElement.matches("input,textarea,select"))){S.job=j;jobView()}}}
+  netBar();if(failed.length)note("Some things could not be saved: "+failed.join(" · "))}
+function netBar(){let b=$("#netbar");if(!b){b=document.createElement("div");b.id="netbar";document.querySelector(".wrap").insertBefore(b,$("#msg"))}
+  const n=Q.length+PHL.length,off=!navigator.onLine;
+  b.innerHTML=off||n?`<div class="${off?"err":"ok"}" style="margin:0 0 10px">${off?"No signal. Keep working — everything is saved on this phone.":"Sending to the office…"}${n?` ${n} thing${n>1?"s":""} waiting to send.`:""}</div>`:""}
+const cacheJobs=()=>{const jobs=S.jobs.map(j=>({...j,log:(j.log||[]).filter(l=>!(l.data&&l.data.queued))}));LS.set("crew_cache",{me:S.me,today:S.today,jobs,at:Date.now()})};
+window.addEventListener("online",()=>{netBar();flush()});window.addEventListener("offline",netBar);
+
+/* ===== phone location: asked once, sent with each step so the office can check it ===== */
+const YARD="1720 Cleveland Ave, National City, CA 91950";
+let POS=null,POS0=null,WATCH=null;
+function startGps(){if(WATCH!=null||!navigator.geolocation)return;try{WATCH=navigator.geolocation.watchPosition(p=>{const c=p.coords,n={lat:c.latitude,lng:c.longitude,acc:Math.round(c.accuracy||0),t:p.timestamp,speed:c.speed!=null&&!isNaN(c.speed)?c.speed:null};
+  if(n.speed==null&&POS&&n.t-POS.t>3000&&n.t-POS.t<90000)n.speed=Math.round(dist(POS,n)/((n.t-POS.t)/1000)*10)/10;POS0=POS;POS=n},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000})}catch(_){}}
+const dist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+function getPos(){if(POS&&Date.now()-POS.t<60000)return Promise.resolve(POS);if(!navigator.geolocation)return Promise.resolve(null);
+  return new Promise(res=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;res(POS)}},8000);
+    navigator.geolocation.getCurrentPosition(p=>{if(done)return;done=true;clearTimeout(t);const c=p.coords;POS={lat:c.latitude,lng:c.longitude,acc:Math.round(c.accuracy||0),t:p.timestamp,speed:c.speed!=null&&!isNaN(c.speed)?c.speed:(POS&&POS.speed)||null};res(POS)},()=>{if(!done){done=true;clearTimeout(t);res(POS)}},{enableHighAccuracy:true,maximumAge:30000,timeout:8000})})}
+async function geo(a){if(!a)return null;const k="geo_"+a.toLowerCase().replace(/\s+/g," ").trim(),c=LS.get(k,null);if(c)return c;if(!navigator.onLine)return null;
+  try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(a),{headers:{"Accept-Language":"en"}});const j=await r.json();if(j&&j[0]){const v={lat:+j[0].lat,lng:+j[0].lon};LS.set(k,v);return v}}catch(_){}return null}
+async function prefetchGeo(j){for(const a of [YARD,j&&j.origin&&j.origin.address,j&&j.dest&&j.dest.address]){if(a&&!LS.get("geo_"+a.toLowerCase().replace(/\s+/g," ").trim(),null)){await geo(a);await new Promise(r=>setTimeout(r,1100))}}}
+async function gpsFor(j){const p=await getPos();if(!p)return null;const g={lat:Math.round(p.lat*1e5)/1e5,lng:Math.round(p.lng*1e5)/1e5,acc:p.acc,speed:p.speed},c=LS.get.bind(LS),k=a=>"geo_"+String(a||"").toLowerCase().replace(/\s+/g," ").trim();
+  const y=c(k(YARD),null),o=j&&c(k(j.origin.address),null),d=j&&c(k(j.dest.address),null);if(y)g.d_yard=Math.round(dist(p,y));if(o)g.d_origin=Math.round(dist(p,o));if(d)g.d_dest=Math.round(dist(p,d));return g}
+async function minutesTo(j){const p=await getPos(),o=await geo(j.origin.address);if(!p||!o)return null;
+  try{if(navigator.onLine){const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${o.lng},${o.lat}?overview=false`);const x=await r.json();if(x.code==="Ok")return Math.round(x.routes[0].duration/60*1.15)}}catch(_){}
+  return Math.round(dist(p,o)*1.4/1609.34/30*60)}
+const GPS_OK=()=>LS.get("crew_gps_ok",false);
+function screenName(){if(!S.job)return "Jobs list";if(S.inv)return "Inventory check ("+(S.inv.stage==="load"?"loading":"drop-off")+") · #"+S.job.quote;const st=state(S.job);return "#"+S.job.quote+" · "+(st.out?"Posted":st.onBreak?"On break":"Next: "+((STEPS.find(x=>x[0]===st.next)||[,""])[1]))}
+async function ping(){if(!navigator.onLine||document.visibilityState!=="visible")return;try{await net("ping",{id:S.job&&S.job.id,gps:GPS_OK()?await gpsFor(S.job):null,screen:screenName()})}catch(_){}}
 function note(text,ok){$("#msg").innerHTML=text?`<div class="${ok?"ok":"err"}">${esc(text)}</div>`:"";if(text){window.scrollTo(0,0);if(ok)setTimeout(()=>{$("#msg").innerHTML=""},3500)}}
 const fdate=d=>{if(!d)return"";const[y,m,x]=String(d).slice(0,10).split("-").map(Number);const dt=new Date(y,m-1,x);return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
 const ftime=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
@@ -195,8 +253,9 @@ function jobView(){
     steps=`<button class="btn go" data-log="${st.next}">${esc(lab(st.next))}</button>`;
     if(st.next==="inventory_done"&&(j.rooms||[]).length)steps=`<button class="btn" data-invopen="load">Look at the inventory</button>`+steps;
     if(st.next==="load_start"&&!st.signed)steps=`<button class="btn warn" data-gosign="1">The customer signs first (estimate and terms)</button>`;
-    if(st.next==="load_finish"&&!lastInv(j,"load"))steps=`<button class="btn warn" data-invopen="load">Check the items loaded</button>`+steps;
-    if(st.next==="unload_finish"&&!lastInv(j,"unload"))steps=`<button class="btn warn" data-invopen="unload">Check the items unloaded</button>`+steps;
+    const hasInv=(j.rooms||[]).length>0;
+    if(st.next==="load_finish"&&!lastInv(j,"load"))steps=`<button class="btn warn" data-invopen="load">Check the items loaded</button>`+(hasInv?`<div class="mut sml" style="flex-basis:100%">Check the items first, then “Finished loading” opens.</div>`:steps);
+    if(st.next==="unload_finish"&&!lastInv(j,"unload"))steps=`<button class="btn warn" data-invopen="unload">Check the items unloaded</button>`+(hasInv?`<div class="mut sml" style="flex-basis:100%">Check the items first, then “Finished unloading” opens.</div>`:steps);
     if(st.next==="arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Navigate to the pick-up (Google Maps)</a>${st.texted?"":`<button class="btn" data-textcust="1">Text the customer: we are on the way</button>`}`+steps;
     if(st.next==="unload_start")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Navigate to the drop-off (Google Maps)</a>`+steps;
     if(st.next==="yard_arrive")steps=`<a class="btn" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Navigate back to the yard</a>`+steps;
@@ -300,7 +359,8 @@ function sigInit(){const c=$("#sig");if(!c){SIG=null;return}const r=c.getBoundin
 }
 
 async function act(fn){if(S.busy)return;S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
-async function load(){const d=await call("jobs");S.me=d.me;S.today=d.today;S.jobs=d.jobs||[];if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}listView()}
+async function load(){let d;try{d=await net("jobs");}catch(e){const c=LS.get("crew_cache",null);if(!e.net||!c)throw e;d=c;note("No signal. Showing the jobs saved on this phone — you can keep working.",true)}
+  S.me=d.me;S.today=d.today;S.jobs=(d.jobs||[]).map(withQueue);if(d!==LS.get("crew_cache",null))cacheJobs();netBar();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}listView()}
 function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;if(S.inv)return invView();jobView()}
 const keepChk=()=>{const a=$("#c_trash"),b=$("#c_nodmg");if(a)S.chk.trash=a.checked;if(b)S.chk.nodmg=b.checked};
 
@@ -309,13 +369,14 @@ document.addEventListener("change",e=>{
   const id=S.job&&S.job.id; if(!id||!t.files||!t.files[0])return;
   if(t.dataset.photo){const fs=[...t.files].slice(0,20),cat=t.dataset.photo;let label=t.dataset.label;keepChk();
     if(cat==="storage"){const n=($("#stk")||{}).value||"";if(!n.trim()){note("Type the sticker number first");t.value="";return}label="Sticker #"+n.trim()}
-    return act(async()=>{for(let i=0;i<fs.length;i++){const f=fs[i];note(fs.length>1?`Uploading picture ${i+1} of ${fs.length}…`:"Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64}));toDrive(id,f,label).catch(()=>{})}note(fs.length>1?fs.length+" pictures saved":"Picture saved",true)})}
+    return act(async()=>{for(let i=0;i<fs.length;i++){const f=fs[i];note(fs.length>1?`Uploading picture ${i+1} of ${fs.length}…`:"Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64,gps:GPS_OK()?await gpsFor(S.job):null}));if(navigator.onLine)toDrive(id,f,label).catch(()=>{})}note(fs.length>1?fs.length+" pictures saved":"Picture saved",true)})}
   if(t.dataset.video){const f=t.files[0];return act(()=>sendVideo(id,f))}
 });
 async function toDrive(id,f,label){const s=await upcall({id,action:"drive_start",name:f.name||"photo.jpg",type:f.type||"image/jpeg",label});await fetch(s.url,{method:"PUT",headers:{"Content-Type":f.type||"image/jpeg"},body:f})}
 /* videos go straight from the phone to the company's Google Drive */
 async function sendVideo(id,f){
   if(f.size>2147483648)throw new Error("This video is over 2 GB. Record a shorter one.");
+  if(!navigator.onLine)throw new Error("Videos need signal. The video stays on your phone — add it again when you have signal (Wi-Fi is best).");
   const pr=m=>{const el=$("#vprog");if(el)el.textContent=m};
   pr("Getting ready…");
   const s=await upcall({id,action:"video_start",name:f.name,size:f.size,type:f.type||"video/mp4"});
@@ -329,12 +390,12 @@ document.addEventListener("click",e=>{
   if(t.dataset.gosign){const c=$("#signcard");if(c)c.scrollIntoView({behavior:"smooth"});return}
   if(t.dataset.confirm)return act(async()=>{setJob(await call("confirm",{id:t.dataset.confirm}));S.job=null;listView();note("Thank you — the office sees that you confirmed",true)});
   if(t.dataset.confirmall)return act(async()=>{const js=S.jobs.filter(j=>j.date>=S.today&&!(j.confirm&&j.confirm.status==="confirmed"));for(const j of js){const r=await call("confirm",{id:j.id});const i=S.jobs.findIndex(x=>x.id===r.id);if(i>=0)S.jobs[i]=r}S.job=null;listView();note("Confirmed "+js.length+" job"+(js.length>1?"s":""),true)});
-  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};S.inv=null;jobView();window.scrollTo(0,0)}return}
+  if(t.dataset.open){const j=S.jobs.find(x=>x.id===t.dataset.open);if(j){S.job=j;S.chk={};S.inv=null;jobView();window.scrollTo(0,0);prefetchGeo(j);ping()}return}
   if(t.dataset.back){S.inv=null;listView();window.scrollTo(0,0);return}
   if(t.dataset.refresh){act(load);return}
   if(t.dataset.sigclear){sigInit();return}
   const id=S.job&&S.job.id;if(!id)return;
-  if(t.dataset.log)return act(async()=>{setJob(await call("log",{id,kind:t.dataset.log}));note((KIND[t.dataset.log]||"Saved")+" · saved",true)});
+  if(t.dataset.log)return act(async()=>{setJob(await call("log",{id,kind:t.dataset.log,gps:GPS_OK()?await gpsFor(S.job):null}));note((KIND[t.dataset.log]||"Saved")+" · saved",true)});
   if(t.dataset.valsave)return act(async()=>{const r=document.querySelector("input[name=val]:checked");if(!r)throw new Error("Ask the customer to pick a coverage option");const ini=$("#v_ini").value.trim();if(ini.length<2)throw new Error("The customer must type their initials");
     setJob(await call("valuation",{id,name:S.job.valuation.options[+r.value].name,initials:ini,signed_name:$("#v_name").value.trim()}));note("Coverage choice saved",true)});
   if(t.dataset.cclock)return act(async()=>{setJob(await call("crew_clock",{id,who:t.dataset.who,kind:t.dataset.cclock}));note(t.dataset.who+(t.dataset.cclock==="clock_in"?" clocked in":" clocked out"),true)});
@@ -345,12 +406,12 @@ document.addEventListener("click",e=>{
   if(t.dataset.complete)return act(async()=>{const st=state(S.job),bal=Math.max(0,Number(S.job.total||0)-Number(S.job.paid||0)),carry=t.dataset.complete==="carry";
     if(!carry&&bal>0.009)throw new Error("There is still "+money(bal)+" to collect. Take the payment, or use “Complete and carry the balance”.");
     const ev=$("#f_end").value;setJob(await call("complete",{id,end_at:ev?new Date(ev).toISOString():"",deduct_min:$("#f_ded").value||0,deduct_reason:$("#f_dr").value,tip:$("#f_tip").value||0,carry,balance:bal}));window.scrollTo(0,0);note(carry?"Job completed. The office was told about the balance.":"Job completed. Drive back to the yard.",true)});
-  if(t.dataset.textcust)return act(async()=>{setJob(await call("text_customer",{id}));note("The customer was texted that you are on the way",true)});
+  if(t.dataset.textcust)return act(async()=>{let minutes=null;try{minutes=await minutesTo(S.job)}catch(_){}setJob(await call("text_customer",{id,minutes}));note("The customer was texted that you are on the way",true)});
   if(t.dataset.clockout)return act(async()=>{keepChk();const st=state(S.job);
     if(TRUCK.some(x=>!st.cats[x[0]]))throw new Error("Take all 4 truck pictures first.");
     if(!S.chk.trash)throw new Error("Tick the box that all trash is removed from the truck.");
     if(!S.chk.nodmg&&!st.cats.damage)throw new Error("Tick “no new damage”, or take a picture of the new damage.");
-    setJob(await call("log",{id,kind:"clock_out",data:{trash:true,no_damage:!!S.chk.nodmg}}));note("Job posted. Thank you!",true)});
+    setJob(await call("log",{id,kind:"clock_out",data:{trash:true,no_damage:!!S.chk.nodmg},gps:GPS_OK()?await gpsFor(S.job):null}));note("Job posted. Thank you!",true)});
   if(t.dataset.card)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount to charge");
     setJob(await call("card_link",{id,amount}));note("Card payment link made and texted to the customer",true)});
   if(t.dataset.pay)return act(async()=>{const amount=parseFloat($("#p_amt").value);if(!(amount>0))throw new Error("Enter the amount collected");
@@ -386,8 +447,18 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
 (async function(){
   if(!TOKEN){$("#view").innerHTML=`<div class="card">Open this page from the link the office sent you. If the link stopped working, ask the office for a new one.</div>`;return}
   try{history.replaceState({},"",location.pathname)}catch(_){}
+  try{if("serviceWorker" in navigator)navigator.serviceWorker.register("crew-sw.js").catch(()=>{})}catch(_){}
+  if(!GPS_OK())await new Promise(res=>{$("#view").innerHTML=`<div class="card"><h2>Before you start</h2>
+    <p style="margin:0 0 10px">The Movers Portal uses your phone's location <b>while you work a job</b> — when you clock in, tap a step (on the way, arrived, unloading, back at the yard), take pictures and clock out. The office uses it to check times and to see where the crew is. It is not used when you are off the clock.</p>
+    <p class="mut sml" style="margin:0 0 12px">When your phone asks, tap <b>Allow</b>.</p>
+    <button class="btn go" style="width:100%" id="gpsok">I agree — use my location while I work</button></div>`;
+    $("#gpsok").onclick=async()=>{LS.set("crew_gps_ok",true);startGps();const p=await getPos();if(!p)note("Location is off for this page. Turn it on in your phone settings — the office will see the steps without location.");
+      try{await net("ping",{consent:true,screen:"Agreed to location"})}catch(_){}res()}});
+  startGps();
   try{await load()}catch(e){$("#view").innerHTML="";note(e.message||String(e))}
-  setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible")load().catch(()=>{})},60000);
+  flush();ping();
+  setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},60000);
+  setInterval(()=>{flush()},20000);setInterval(()=>{ping()},90000);
 })();
 </script>
 </body>
