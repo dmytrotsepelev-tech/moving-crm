@@ -467,3 +467,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - ~20:45 UTC: new tasks.js (Smart Moving look thread owns it). Tasks page now like SM's Tasks: 4 tiles (overdue / due today / due this week / open), Type / Assignee / Due date filters, search, Board/List switch (board columns Overdue, Due Today, This Week, Later, since CRM tasks have no In Progress state), + Add Task (pick a customer, then activity_add followup). Loads after calendars.js and replaces its VIEWS.tasks wrapper (same Open tasks / Completed tabs kept). Completed tab untouched.
 - ~20:55 UTC: tasks.js v2 (filters on one row); reputation.js header label now reads Smart Reputation instead of Customer Service.
 - ~21:05 UTC: index.html salesDash: Unread Messages tile now copies the inbox badge count once it loads (was 0 on first paint).
+- ~21:10 UTC: crewapp.js v2: summary tiles on the Crew App page (working links, opened this week, jobs next 7 days, crew updates 14 days).
