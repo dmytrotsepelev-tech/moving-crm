@@ -186,8 +186,8 @@ const KPI={BookedRevenue:{l:"Booked Revenue $",u:"$"},BookingRatePercent:{l:"Boo
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const kpiFmt=(k,v)=>v==null||v===""?"—":KPI[k].u==="$"?money0(v):KPI[k].u==="%"?(Math.round(num(v)*10)/10)+"%":(Math.round(num(v)*10)/10)+" min";
 function kpiActual(k,a){if(!a)return k==="SpeedToLead"||k==="SpeedToQuote"?null:0;
-  if(k==="BookedRevenue")return num(a.booked_amt);if(k==="BookingRatePercent")return a.leads?Math.round(a.leads_booked/a.leads*1000)/10:0;
-  if(k==="SentEstimatePercent")return a.leads?Math.round(a.sent/a.leads*1000)/10:0;if(k==="SpeedToLead")return a.stl;return a.stq}
+  if(k==="BookedRevenue")return num(a.sm_rev!=null?a.sm_rev:a.booked_amt);if(k==="BookingRatePercent")return a.leads?Math.round(a.leads_booked/a.leads*1000)/10:0;
+  if(k==="SentEstimatePercent")return a.leads?Math.round(a.sent/a.leads*1000)/10:0;if(k==="SpeedToLead")return a.stl_avg!=null?a.stl_avg:a.stl;return a.stq_avg!=null?a.stq_avg:a.stq}
 const kpiMonthOk=(it,yy,mm)=>num(it.year)===yy&&(it.months==="all"||!it.months||(Array.isArray(it.months)?it.months.map(Number).includes(mm):Number(it.months)===mm));
 function kpiRows(G,act,yy,mm){const by={},order=[];(G.kpi||[]).forEach(g=>(g.people||[]).forEach(person=>(g.items||[]).forEach(it=>{if(!KPI[it.kpi]||!kpiMonthOk(it,yy,mm))return;
   if(!by[person]){by[person]=[];order.push(person)}by[person].push({kpi:it.kpi,goal:num(it.value),act:kpiActual(it.kpi,act[person])})})));return order.map(p=>({person:p,rows:by[p],a:act[p]}))}
