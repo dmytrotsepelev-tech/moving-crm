@@ -180,6 +180,35 @@ Object.assign(ACT,{sxtrack:el=>{SS.fu.track=el.dataset.t;route()}});
 CHG.sxfurep=el=>{SS.fu.rep=el.value;route()};
 
 /* ---------- Sales Goals ---------- */
+
+/* ---------- Smart Moving style KPI goals per salesperson ---------- */
+const KPI={BookedRevenue:{l:"Booked Revenue $",u:"$"},BookingRatePercent:{l:"Booking Rate %",u:"%"},SentEstimatePercent:{l:"Sent Estimate %",u:"%"},SpeedToLead:{l:"Speed to Lead",u:"min",low:1},SpeedToQuote:{l:"Speed to Quote",u:"min",low:1}};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const kpiFmt=(k,v)=>v==null||v===""?"—":KPI[k].u==="$"?money0(v):KPI[k].u==="%"?(Math.round(num(v)*10)/10)+"%":(Math.round(num(v)*10)/10)+" min";
+function kpiActual(k,a){if(!a)return k==="SpeedToLead"||k==="SpeedToQuote"?null:0;
+  if(k==="BookedRevenue")return num(a.booked_amt);if(k==="BookingRatePercent")return a.leads?Math.round(a.leads_booked/a.leads*1000)/10:0;
+  if(k==="SentEstimatePercent")return a.leads?Math.round(a.sent/a.leads*1000)/10:0;if(k==="SpeedToLead")return a.stl;return a.stq}
+const kpiMonthOk=(it,yy,mm)=>num(it.year)===yy&&(it.months==="all"||!it.months||(Array.isArray(it.months)?it.months.map(Number).includes(mm):Number(it.months)===mm));
+function kpiRows(G,act,yy,mm){const by={},order=[];(G.kpi||[]).forEach(g=>(g.people||[]).forEach(person=>(g.items||[]).forEach(it=>{if(!KPI[it.kpi]||!kpiMonthOk(it,yy,mm))return;
+  if(!by[person]){by[person]=[];order.push(person)}by[person].push({kpi:it.kpi,goal:num(it.value),act:kpiActual(it.kpi,act[person])})})));return order.map(p=>({person:p,rows:by[p],a:act[p]}))}
+function kpiProg(r){const k=KPI[r.kpi];if(r.act==null)return {w:0,cls:"",txt:"No data yet"};
+  if(k.low){const ok=r.act<=r.goal;return {w:ok?100:Math.round(r.goal/Math.max(r.act,.01)*100),cls:ok?"sx-good":"sx-badc",txt:ok?"On goal":"Over goal"}}
+  const w=r.goal?Math.round(r.act/r.goal*100):0;return {w:Math.min(100,w),cls:w>=100?"sx-good":w>=50?"sx-warnc":"sx-badc",txt:w+"% of goal"}}
+let KE=[];   // goals being edited
+function kpiReadForm(){document.querySelectorAll("[data-kg]").forEach(el=>{const g=KE[+el.dataset.kg];if(!g)return;const f=el.dataset.kf;
+  if(f==="person"){g.people=g.people||[];const n=el.value;if(el.checked&&!g.people.includes(n))g.people.push(n);if(!el.checked)g.people=g.people.filter(x=>x!==n);return}
+  const it=g.items[+el.dataset.ki];if(!it)return;if(f==="kpi")it.kpi=el.value;else if(f==="value")it.value=el.value===""?"":num(el.value);else if(f==="months")it.months=el.value==="all"?"all":[+el.value];else if(f==="year")it.year=num(el.value)})}
+function kpiEditorHtml(){const names=[...new Set([...repNames(),...KE.flatMap(g=>g.people||[])])];
+  return KE.map((g,gi)=>`<div class="card" style="margin:0 0 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><b>Sales person(s)</b><span class="sp"></span><button class="btn sm" data-act="sxkpigdel" data-g="${gi}">Remove</button></div>
+   <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 8px">${names.map(n=>`<label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" data-kg="${gi}" data-kf="person" value="${esc(n)}"${(g.people||[]).includes(n)?" checked":""}>${esc(n)}</label>`).join("")}</div>
+   <table class="tight"><thead><tr><th>KPI</th><th>Goal</th><th>Month</th><th>Year</th><th></th></tr></thead><tbody>${(g.items||[]).map((it,ii)=>`<tr>
+    <td><select data-kg="${gi}" data-ki="${ii}" data-kf="kpi">${Object.entries(KPI).map(([k,v])=>`<option value="${k}"${it.kpi===k?" selected":""}>${v.l}</option>`).join("")}</select></td>
+    <td><input type="number" step="any" style="width:100px" data-kg="${gi}" data-ki="${ii}" data-kf="value" value="${esc(it.value??"")}"> <span class="mut sml">${KPI[it.kpi]?KPI[it.kpi].u:""}</span></td>
+    <td><select data-kg="${gi}" data-ki="${ii}" data-kf="months"><option value="all">All months</option>${MON.map((m,i)=>`<option value="${i+1}"${Array.isArray(it.months)&&+it.months[0]===i+1?" selected":""}>${m}</option>`).join("")}</select></td>
+    <td><input type="number" style="width:80px" data-kg="${gi}" data-ki="${ii}" data-kf="year" value="${esc(it.year||"")}"></td>
+    <td><button class="btn sm" data-act="sxkpidel" data-g="${gi}" data-i="${ii}" title="Delete goal">✕</button></td></tr>`).join("")}</tbody></table>
+   <button class="btn sm" data-act="sxkpiadd" data-g="${gi}" style="margin-top:6px">+ Add Goal</button></div>`).join("")+`<button class="btn" data-act="sxkpinew">+ Add New Goal</button>`}
+const kpiRedraw=()=>{kpiReadForm();const b=document.getElementById("kpi_ed");if(b)b.innerHTML=kpiEditorHtml()};
 async function sxGoals(head){
   const g=SS.goals, d=await sapi("goals",{month:g.month}), G=goalsOf(d.goals), t=d.totals, adm=BOOT.me.role==="admin";
   let dash={}; try{dash=await api("sales_dash")}catch(_){}
@@ -194,6 +223,10 @@ async function sxGoals(head){
   const mx=Math.max(1,...(d.daily||[]).map(x=>num(x.amt)));
   const byDay=Object.fromEntries((d.daily||[]).map(x=>[x.d,x]));
   const bars=Array.from({length:dim},(_,i)=>{const k=d.month+"-"+String(i+1).padStart(2,"0"),x=byDay[k];return `<div title="${k}: ${x?x.n+" booked, "+money0(x.amt):"nothing booked"}"><i style="height:${x?Math.max(4,Math.round(num(x.amt)/mx*100)):0}%"></i><span>${(i+1)%5===0||i===0?i+1:""}</span></div>`}).join("");
+  let act={}; try{const ga=await restCall("crm_sales_goal_actuals",{p_month:d.month},true);(ga&&ga.reps||[]).forEach(r=>act[r.rep]=r)}catch(_){}
+  const kr=kpiRows(G,act,yy,mm);
+  const kpiHtml=kr.length?`<div class="card" style="grid-column:1/-1"><h3>Goals by salesperson</h3><div class="tw"><table class="tight"><thead><tr><th>Salesperson</th><th>KPI</th><th class="r">Goal</th><th class="r">Actual</th><th style="width:30%">Progress</th></tr></thead><tbody>${kr.map(p=>p.rows.map((r,i)=>{const pr=kpiProg(r);return `<tr>${i?"<td></td>":`<td><b>${esc(p.person)}</b>${p.a?`<div class="mut sml">${p.a.leads} leads · ${p.a.sent} estimates sent · ${p.a.booked} booked</div>`:'<div class="mut sml">No leads this month</div>'}</td>`}<td>${KPI[r.kpi].l}</td><td class="r">${KPI[r.kpi].low?"≤ ":""}${kpiFmt(r.kpi,r.goal)}</td><td class="r"><span class="${pr.cls}">${kpiFmt(r.kpi,r.act)}</span></td><td><div class="sx-bar"><i style="width:${pr.w}%"></i></div><span class="mut sml">${pr.txt}</span></td></tr>`}).join("")).join("")}</tbody></table></div>
+   <p class="mut sml" style="margin:8px 0 0">Same goals as Smart Moving's Sales Goals. Booking rate = leads from this month that booked. Sent estimate = leads that got an estimate. Speed to lead and to quote are median minutes from the lead coming in to the first call, text or email, and to the first estimate.</p></div>`:"";
   const arow=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td class="r">${v[0]}</td><td class="r">${v[1]}</td><td class="r">${v[2]}</td></tr>`};
   $("#view").innerHTML=head+`<div class="filters"><button class="btn sm" data-act="sxmonth" data-m="${mkey(prev)}">‹</button><b style="font-size:16px">${mname}</b><button class="btn sm" data-act="sxmonth" data-m="${mkey(next)}">›</button><span class="sp"></span>${adm?`<button class="btn sm" data-act="sxgoaledit">${ic("edit")}Setup Sales Goals</button>`:""}</div>
   <div class="cards">
@@ -201,7 +234,7 @@ async function sxGoals(head){
    <div class="card stat"><span class="l">Jobs booked vs goal</span><b>${t.booked} <span class="mut sml">/ ${G.bookings}</span></b>${bar(t.booked,G.bookings)}<span class="s">${pct(t.booked,G.bookings)}% of goal</span></div>
    <div class="card stat"><span class="l">Leads this month</span><b>${t.leads}</b><span class="s">${t.lost} lost or bad · booking rate ${rate}%</span></div>
    <div class="card stat"><span class="l">Moves this month</span><b>${t.moves} / ${money0(t.moves_amt)}</b><span class="s">jobs with a move date in ${esc(mname.split(" ")[0])}</span></div></div>
-  <div class="cols">
+  <div class="cols">${kpiHtml}
    <div class="card" style="grid-column:1/-1"><h3>Booked by day</h3><div class="bars">${bars}</div></div>
    <div class="card"><h3>Booking rate by source</h3><div class="tw"><table class="tight"><thead><tr><th>Source</th><th class="r">Leads</th><th class="r">Quoted</th><th class="r">Booked</th><th class="r">Lost</th><th class="r">Booked $</th><th class="r">Rate</th><th class="r">Goal</th></tr></thead><tbody>${srcRows||'<tr><td colspan="8" class="mut">No leads this month.</td></tr>'}</tbody></table></div></div>
    <div class="card"><h3>Salespeople</h3><div class="tw"><table class="tight"><thead><tr><th>Salesperson</th><th class="r">Leads</th><th class="r">Quotes</th><th class="r">Booked</th><th class="r">Booked $</th><th class="r">Rate</th><th class="r">Commission*</th></tr></thead><tbody>${repRows||'<tr><td colspan="7" class="mut">Nothing yet.</td></tr>'}</tbody></table></div>
@@ -213,12 +246,19 @@ async function sxGoals(head){
 Object.assign(ACT,{
  sxmonth:el=>{SS.goals.month=el.dataset.m;route()},
  sxgoaledit:async()=>{let d;try{d=await sapi("goals",{month:SS.goals.month})}catch(e){return fail(e)}const G=goalsOf(d.goals);
+   KE=JSON.parse(JSON.stringify(G.kpi||[]));
    const srcs=[...new Set([...Object.keys(G.rates).filter(k=>k!=="_other"),...(BOOT.sources||[]).slice(0,10)])];
-   modal(`<h2>Setup Sales Goals</h2><div class="grid" style="margin-top:8px">${fld("Booked revenue goal per month $","g_rev",G.revenue,"number")}${fld("Jobs booked goal per month","g_book",G.bookings,"number")}${fld("Hot lead = move within (days)","g_hot",G.hot_days,"number")}${fld("Google review link (for review requests)","g_rev_url",G.review_url,"text","w2")}</div>
-    <h3 style="margin:12px 0 6px">Booking-rate goal by source (%)</h3><div class="grid">${srcs.map((s,i)=>fld(s,"g_src_"+i,G.rates[s]??"","number")).join("")}${fld("All other sources","g_src_other",G.rates._other,"number")}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxgoalsave" data-n="${srcs.length}" data-srcs="${esc(JSON.stringify(srcs))}">Save goals</button></div>`,true)},
- sxgoalsave:async el=>{const srcs=JSON.parse(el.dataset.srcs),rates={_other:num($("#g_src_other").value)};srcs.forEach((s,i)=>{const v=$("#g_src_"+i).value;if(v!=="")rates[s]=num(v)});
-   const goals={revenue:num($("#g_rev").value),bookings:num($("#g_book").value),hot_days:Math.max(1,num($("#g_hot").value)||14),review_url:$("#g_rev_url").value.trim(),rates};
+   modal(`<h2>Setup Sales Goals</h2><h3 style="margin:10px 0 6px">Goals by salesperson</h3><p class="mut sml" style="margin:0 0 8px">Pick one or more salespeople, then add their goals. Speed to lead and to quote are in minutes, and lower is better.</p><div id="kpi_ed">${kpiEditorHtml()}</div>
+    <details style="margin-top:14px"><summary><b>Team goals</b></summary><div class="grid" style="margin-top:8px">${fld("Booked revenue goal per month $","g_rev",G.revenue,"number")}${fld("Jobs booked goal per month","g_book",G.bookings,"number")}${fld("Hot lead = move within (days)","g_hot",G.hot_days,"number")}${fld("Google review link (for review requests)","g_rev_url",G.review_url,"text","w2")}</div>
+    <h3 style="margin:12px 0 6px">Booking-rate goal by source (%)</h3><div class="grid">${srcs.map((s,i)=>fld(s,"g_src_"+i,G.rates[s]??"","number")).join("")}${fld("All other sources","g_src_other",G.rates._other,"number")}</div></details>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxgoalsave" data-n="${srcs.length}" data-srcs="${esc(JSON.stringify(srcs))}">Save</button></div>`,true)},
+ sxkpiadd:el=>{kpiReadForm();const g=KE[+el.dataset.g];g.items=g.items||[];g.items.push({kpi:"BookedRevenue",value:"",months:"all",year:+BOOT.today.slice(0,4)});kpiRedraw()},
+ sxkpinew:()=>{kpiReadForm();KE.push({people:[],items:[{kpi:"BookedRevenue",value:"",months:"all",year:+BOOT.today.slice(0,4)}]});kpiRedraw()},
+ sxkpidel:el=>{kpiReadForm();KE[+el.dataset.g].items.splice(+el.dataset.i,1);kpiRedraw()},
+ sxkpigdel:el=>{kpiReadForm();KE.splice(+el.dataset.g,1);kpiRedraw()},
+ sxgoalsave:async el=>{kpiReadForm();const srcs=JSON.parse(el.dataset.srcs),rates={_other:num($("#g_src_other").value)};srcs.forEach((s,i)=>{const v=$("#g_src_"+i).value;if(v!=="")rates[s]=num(v)});
+   const kpi=KE.map(g=>({people:(g.people||[]).filter(Boolean),items:(g.items||[]).filter(it=>KPI[it.kpi]&&it.value!==""&&!isNaN(num(it.value))).map(it=>({kpi:it.kpi,value:num(it.value),months:it.months||"all",year:num(it.year)||+BOOT.today.slice(0,4)}))})).filter(g=>g.people.length&&g.items.length);
+   const goals={revenue:num($("#g_rev").value),bookings:num($("#g_book").value),hot_days:Math.max(1,num($("#g_hot").value)||14),review_url:$("#g_rev_url").value.trim(),rates,kpi};
    try{await sapi("goals_save",{goals});closeModal();toast("Goals saved");route()}catch(e){fail(e)}}
 });
 
