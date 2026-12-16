@@ -1005,7 +1005,7 @@ const WZ_STAIRS=["No Stairs","1 Flight","2 Flights","3 Flights","4 Flights","5 F
 const wzSizes=()=>plist(SET.sizes).map(a=>a[0]),wzToday=()=>(BOOT&&BOOT.today)||new Date().toISOString().slice(0,10);
 function wzKeep(){document.querySelectorAll("#modal [data-wz]").forEach(e=>{WZ.v[e.dataset.wz]=e.type==="checkbox"?e.checked:e.value})}
 function wzLoadHtml(){const v=WZ.v,L=WZ.load;if(v.tbd)return '<span class="mut sml">Move date to be decided</span>';if(!v.date)return '<span class="mut sml"><i>Choose a move date to see availability</i></span>';
-  if(!L||L.date!==v.date)return '<span class="mut sml">Checking the day…</span>';if(L.err)return '<span class="mut sml">Day load not available</span>';
+  if(!L||L.date!==v.date||(!L.r&&!L.err))return '<span class="mut sml">Checking the day…</span>';if(L.err)return '<span class="mut sml">Day load not available</span>';
   const r=L.r,pct=Number(r.pct)||0,col=r.block?"var(--bad)":pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--link)";
   return `<span style="color:${col};font-weight:600">${pct}% Booked${r.block?" · LOCKED":""}</span> <a href="#" data-act="wzmore" class="sml" style="margin-left:10px">See More</a>`}
 function wzMoreHtml(){const L=WZ.load;if(!WZ.more||!L||L.err||!L.days)return "";const f=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
@@ -1016,10 +1016,10 @@ async function wzLoad(){const d=WZ.v.date;if(!d||WZ.v.tbd){WZ.load=null;return w
     if(WZ.v.date!==d)return;const dl=days&&!Array.isArray(days)?Object.values(days.days||days).filter(x=>x&&x.date).sort((a,b)=>a.date<b.date?-1:1):days;const me=(dl||[]).find(x=>x.date===d);if(me&&me.locked&&!r.block)r.block="Two crews are already booked on this day while the day before or after is still empty. Offer the customer the day before or after; this day opens again once that day has a job.";WZ.load={date:d,r,days:dl&&dl.length?dl:null}}catch(e){if(WZ.v.date===d)WZ.load={date:d,err:1}}wzPaint()}
 function wzPaint(){const a=document.getElementById("wz_load"),b=document.getElementById("wz_more");if(a)a.innerHTML=wzLoadHtml();if(b)b.innerHTML=wzMoreHtml()}
 function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
-  return `<div class="grid">
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
    <label class="w2" style="grid-column:1/-1"><span style="display:flex;justify-content:space-between">Address<a href="#" data-act="wzcustom" data-p="${p}" class="sml">${custom?"Search Address":"Custom Address"}</a></span>
    ${custom?"":`<input data-wz="${k("addr")}" value="${esc(v[k("addr")]||"")}" placeholder="Enter a location" autocomplete="off">`}</label>
-   ${custom?`${wzf("Street",k("street"),"w2")}${wzf("City",k("city"))}${wzf("State",k("state"))}${wzf("Zip Code",k("zip"))}`:""}
+   ${custom?`<label style="grid-column:1/-1">Street<input data-wz="${k("street")}" value="${esc(v[k("street")]||"")}" placeholder="Street"></label>${wzf("City",k("city"))}${wzf("State",k("state"))}${wzf("Zip Code",k("zip"))}`:""}
    ${wzf("Property Name",k("pname"))}${wzf("Unit Number",k("unit"))}
    ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),lines(SET.parking),"Private Driveway")}
    <label style="grid-column:1/-1">Stairs<select data-wz="${k("stairs")}">${opts(WZ_STAIRS,v[k("stairs")]||"No Stairs",false)}</select></label>
@@ -1028,11 +1028,11 @@ const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<
 const wzs=(label,key,list,def,blank)=>`<label>${label}<select data-wz="${key}">${opts(list,WZ.v[key]||def||"",!!blank)}</select></label>`;
 function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-n="${n}" style="display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer;opacity:${s===n?1:.75};font-weight:${s===n?600:400}"><span style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-grid;place-items:center;font-size:10px">${s>n?"✓":s===n?"●":""}</span><span><b>Step ${n}</b> &nbsp;${t}</span></div>`;
   let body;
-  if(s===1) body=`<div class="sml mut" style="margin-bottom:8px">${esc((SET.company&&SET.company.city)||"San Diego")} · Opportunity</div><div class="grid">
-    ${wzf("Name *","name","w2")}
+  if(s===1) body=`<div class="sml mut" style="margin-bottom:8px">${esc((SET.company&&SET.company.city)||"San Diego")} · Opportunity</div><div class="grid" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Name *<input data-wz="name" value="${esc(v.name||"")}" placeholder="Name"></label>
     ${wzf("Phone Number","phone","","tel","(###) ###-####")}<label>Phone Type<span style="display:flex;gap:6px"><select data-wz="ptype" style="flex:1">${opts(WZ_PHONE,v.ptype||"Mobile",false)}</select>${v.more_phone?"":`<button class="btn sm" data-act="wzphone" title="Add another phone number">+</button>`}</span></label>
     ${v.more_phone?`${wzf("Phone Number 2","phone2","","tel","(###) ###-####")}${wzs("Phone Type","ptype2",WZ_PHONE,"Home")}`:""}
-    ${wzf("Email","email","w2","email","example@email.com")}
+    <label style="grid-column:1/-1">Email<input data-wz="email" type="email" value="${esc(v.email||"")}" placeholder="example@email.com"></label>
     <label>Move Date *<input data-wz="date" data-chg="wzdate" type="date" value="${esc(v.date||"")}" ${v.tbd?"disabled":""}></label><div id="wz_load" style="align-self:end;padding-bottom:8px">${wzLoadHtml()}</div>
     <div id="wz_more" style="grid-column:1/-1;display:contents">${wzMoreHtml()}</div>
     <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-wz="tbd" data-chg="wztbd" ${v.tbd?"checked":""}> Set Move Date to TBD</label>
@@ -1043,7 +1043,7 @@ function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-
     :s===2?`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn pri" data-act="wzsave">Save &amp; Close</button>`;
   const m=modal(`<div style="display:flex;margin:-18px -20px;min-height:430px"><div style="background:var(--rail);color:#fff;width:190px;padding:20px 16px;border-radius:10px 0 0 10px;flex:none"><div class="sml" style="opacity:.7;letter-spacing:.08em">CREATE</div><h2 style="color:#fff;margin:2px 0 18px">Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}</div>
-   <div style="flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0"><div style="flex:1">${body}</div><div style="display:flex;gap:8px;align-items:center;margin-top:16px">${foot}</div></div></div>`,true);
+   <div style="flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0"><div style="flex:1">${body}</div><div style="display:flex;gap:8px;align-items:center;margin-top:16px">${foot}</div></div></div>`);
   const f=m.querySelector(s===1?'[data-wz="name"]':'[data-wz$="_addr"],[data-wz$="_street"]');if(f)f.focus()}
 function wzNeed(){const v=WZ.v,miss=[];if(!String(v.name||"").trim())miss.push("Name");if(!v.tbd&&!v.date)miss.push("Move Date");if(!v.service)miss.push("Type of Service");if(!v.size)miss.push("Move Size");if(!v.source)miss.push("Referral Source");return miss}
 function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+"_custom"])return{street:g("street"),city:g("city"),state:g("state"),zip:g("zip")};
@@ -1065,8 +1065,8 @@ Object.assign(ACT,{
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
         extra:{created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phone2:t(v.phone2),phone2_type:t(v.phone2)?v.ptype2||"Home":null,stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
       closeModal();BOOT_AT=0;showOpp(b,"sales");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
-  sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div style="margin:-18px -20px 14px;background:var(--rail);color:#fff;padding:12px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center"><b>Create New Lead</b><a href="#" data-act="closemodal" style="color:#fff;font-size:18px;text-decoration:none">✕</a></div><div class="grid">
-    ${wzf("Customer Name *","name","w2")}
+  sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div style="margin:-18px -20px 14px;background:var(--rail);color:#fff;padding:12px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center"><b>Create New Lead</b><a href="#" data-act="closemodal" style="color:#fff;font-size:18px;text-decoration:none">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Customer Name *<input data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source">${opts(BOOT.sources,"",true)}</select></label>
     ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
     <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
