@@ -168,6 +168,18 @@ function state(j){
 }
 const pillOf=(j,st)=>j.locked?"Opens "+(j.meet||"7:45 AM"):st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
 
+/* Movers bonus points: 1 hour of work = 1 point, plus points the office adds or takes off */
+const PTS_RULES={win:["1 hour of work = 1 point","1st place for the month gets double: 100 points = $200","5-star Yelp review that says your name: +30","Your job video posted on our Instagram: +20"],lose:["Truck not cleaned: −20","No pictures taken: −5","Bad attitude: −20","Not willing to help: −20","Damage: −10 to −100"]};
+function ptsFmt(n){n=Math.round(Number(n||0)*100)/100;return (n>0?"":"")+n}
+function ptsCard(){const d=S.pts||(S.pts=LS.get("crew_pts",null));if(!d)return S.ptsFail?"":`<div class="card mut sml">Loading your bonus points…</div>`;
+  const b=d.board||[],i=b.findIndex(x=>(x.name||"").toLowerCase()===(d.me||"").toLowerCase()),m=i>=0?b[i]:{points:0,hours:0,extra:0};
+  return `<details class="card"><summary style="cursor:pointer;list-style:none"><div class="row" style="justify-content:space-between;align-items:center"><b>My bonus points, ${esc(d.month)}</b><b style="font-size:22px">${ptsFmt(m.points)}</b></div>
+    <div class="mut sml">${i>=0?"Place "+(i+1)+" of "+b.length:"No points yet this month"} · ${ptsFmt(m.hours)} from hours${Number(m.extra)?" · "+(m.extra>0?"+":"")+ptsFmt(m.extra)+" from the office":""}${d.last?" · Last month: "+ptsFmt(d.last.points):""} · tap to see more</div></summary>
+    ${(d.mine||[]).length?`<h3 style="margin:12px 0 6px">Added or taken off this month</h3>`+d.mine.map(x=>`<div class="sml" style="padding:4px 0;border-top:1px solid #e5e5e5"><b style="color:${x.points>0?"#2e9d48":"#c8453a"}">${x.points>0?"+":""}${ptsFmt(x.points)}</b> ${esc(x.why)}${x.job?" · job #"+esc(x.job):""} <span class="mut">${esc(String(x.date).slice(5).replace("-","/"))}</span></div>`).join(""):""}
+    <h3 style="margin:12px 0 6px">Everyone this month</h3>${b.map((x,n)=>`<div class="row sml" style="justify-content:space-between;padding:3px 0;${n===i?"font-weight:700":""}"><span>${n+1}. ${esc(x.name)}</span><span>${ptsFmt(x.points)}</span></div>`).join("")}
+    <h3 style="margin:12px 0 6px">Get points</h3>${PTS_RULES.win.map(t=>`<div class="sml">✓ ${esc(t)}</div>`).join("")}
+    <h3 style="margin:12px 0 6px">Lose points</h3>${PTS_RULES.lose.map(t=>`<div class="sml">✗ ${esc(t)}</div>`).join("")}</details>`}
+async function loadPts(){try{const r=await fetch(BASE+"/rest/v1/rpc/crm_crew_points",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN})});if(!r.ok){S.ptsFail=1}else{S.pts=await r.json();LS.set("crew_pts",S.pts)}}catch(_){S.ptsFail=1;if(!S.pts)S.pts=LS.get("crew_pts",null)}const b=$("#ptsbox");if(b&&!b.querySelector("details[open]"))b.innerHTML=ptsCard()}
 function listView(){
   S.job=null; $("#who").textContent=S.me+" · "+fdate(S.today);
   const t=S.jobs.filter(j=>j.date===S.today), up=S.jobs.filter(j=>j.date>S.today), past=S.jobs.filter(j=>j.date<S.today);
@@ -175,7 +187,7 @@ function listView(){
     <div class="mut sml">${fdate(j.date)} · meet at the office ${esc(j.meet||"7:45 AM")} · ${esc(j.move_size||j.service_type||"Moving")}</div>
     <div class="sml" style="margin-top:6px">${esc(j.origin.address||"")}</div><div class="sml mut">to ${esc(j.dest.address||"")}</div></button>${j.date>=S.today&&!(j.confirm&&j.confirm.status==="confirmed")?`<button class="btn go" style="width:100%;margin:-4px 0 12px" data-confirm="${esc(j.id)}">I can work this job — confirm</button>`:j.date>=S.today?`<div class="mut sml" style="margin:-4px 0 12px 4px">✓ You confirmed this job</div>`:""}`};
   const unconf=[...t,...up].filter(j=>!(j.confirm&&j.confirm.status==="confirmed"));
-  $("#view").innerHTML=(unconf.length>1?`<button class="btn go" style="width:100%;margin-bottom:12px" data-confirmall="1">Confirm all ${unconf.length} jobs</button>`:"")+(t.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Today</h2></div>`+t.map(card).join(""):`<div class="card mut">No jobs for you today.</div>`)+
+  $("#view").innerHTML=`<div id="ptsbox">${ptsCard()}</div>`+(unconf.length>1?`<button class="btn go" style="width:100%;margin-bottom:12px" data-confirmall="1">Confirm all ${unconf.length} jobs</button>`:"")+(t.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Today</h2></div>`+t.map(card).join(""):`<div class="card mut">No jobs for you today.</div>`)+
     (up.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Coming up</h2></div>`+up.map(card).join(""):"")+
     (past.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Yesterday</h2></div>`+past.map(card).join(""):"")+
     `<div class="row"><button class="btn sm" data-refresh="1">Refresh</button><a class="btn sm" href="training/?k=${encodeURIComponent(TOKEN)}" target="_blank" rel="noopener">Training (videos and tests)</a></div>`;
@@ -456,6 +468,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
       try{await net("ping",{consent:true,screen:"Agreed to location"})}catch(_){}res()}});
   startGps();
   try{await load()}catch(e){$("#view").innerHTML="";note(e.message||String(e))}
+  loadPts();setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)loadPts()},300000);
   flush();ping();
   setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},60000);
   setInterval(()=>{flush()},20000);setInterval(()=>{ping()},90000);
