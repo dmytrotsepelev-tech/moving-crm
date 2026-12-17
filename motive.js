@@ -33,7 +33,7 @@ const css=`<style id="flcss">.fl-wrap{display:grid;grid-template-columns:1fr 330
 .fl-v b{font-size:14px}.fl-v small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.fl-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .fl-mv{background:#3fba6c}.fl-id{background:#f0a020}.fl-sp{background:#8a94a6}.fl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.fl-bar input,.fl-bar select{width:auto!important}
 .fl-pin{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);color:#fff;font:700 10px/22px Arial;text-align:center}
-.fl-ok{color:#3fba6c}.fl-warn{color:#f0a020}.fl-bad{color:var(--bad)}.fl-sum td{font-weight:600}.fl-tl{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:8px 0}
+.fl-darkt{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}.fl-ok{color:#3fba6c}.fl-warn{color:#f0a020}.fl-bad{color:var(--bad)}.fl-sum td{font-weight:600}.fl-tl{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:8px 0}
 @media(max-width:900px){.fl-wrap{grid-template-columns:1fr}.fl-map{height:420px}}</style>`;
 
 /* Leaflet map library, loaded once from a public CDN */
@@ -42,7 +42,7 @@ function leaflet(){if(window.L)return Promise.resolve();if(LP)return LP;
   LP=new Promise((ok,no)=>{const l=document.createElement("link");l.rel="stylesheet";l.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(l);
     const s=document.createElement("script");s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";s.onload=ok;s.onerror=()=>{LP=null;no(new Error("The map could not load. Check the internet connection."))};document.head.appendChild(s)});return LP}
 function tiles(m){const dark=document.documentElement.getAttribute("data-ui")==="dark";
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?"dark_all":"rastertiles/voyager"}/{z}/{x}/{y}{r}.png`,{maxZoom:19,subdomains:"abcd",attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m)}
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:dark?"fl-darkt":"",attribution:'&copy; OpenStreetMap contributors'}).addTo(m)}
 const state=v=>{const sp=Number(v.last_speed||0);if(sp>3)return["mv","Moving "+Math.round(sp)+" mph"];const t=String(v.last_type||"").toLowerCase();
   if(t.includes("idle")||t.includes("engine_on")||t.includes("ignition_on"))return["id","Idling"];return["sp","Stopped"]};
 
