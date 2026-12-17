@@ -524,3 +524,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-17 ~12:30 PM PT — jobtabs.js v3 (CRM-uploaded photo thumbnails)
 - Bug: signThumbs() checked `window.SESS`, but SESS is a script-level `let`, so photos uploaded in the CRM (crm-files bucket) showed as blank tiles. Now checks `SESS` directly; tiles reuse the cached signed link (J.fx) after a redraw.
 - Test: added Motive GPS screenshot 15073-1_2026-06-28_truck9_GPS.png to job 15073 (Romero Patricia) Files & Photos > Post-move through the normal upload (crm-files/15073/post-move/…).
+
+## 2026-12-17 ~12:45 PM PT — New Lead ends at the first contact (Daniel: "stop showing new after the first contact")
+- #17334 Tomi Ford stayed New Lead though Eugene called twice (22 s and 4 s) because crm_lead_contacted only counted RingCentral calls of 30 s or more.
+- Migration crm_new_lead_first_call_any_length (source /home/claude/tools_local/newlead_firstcall_mig.sql): now any outbound call placed by a salesperson (any length, except "Call Failed"), an answered inbound call, or a person's text/email ends New Lead. The automatic thank-you still never counts.
+- sales.js v49 (SALES CHAT FYI, progress() only): the quote page's stage bar now also counts RingCentral calls/texts (P.comms) and Smart Moving outbound calls/texts/emails (P.sm), not just CRM-logged activities, so it matches the leads list.
