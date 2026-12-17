@@ -164,8 +164,8 @@ function groups(){if(MENU)return MENU;const flat=[];((SMS&&SMS.menu)||[]).forEac
  flat.forEach(i=>{const r=i.u.replace("/settings/","");const st=GSTART.find(x=>x[1]===r);if(st||!curg)out.push(curg={g:st?st[0]:"Company Settings",items:[]});curg.items.push(i)});return MENU=flat.length?out:[]}
 const groupOf=r=>{const g=groups().find(g=>g.items.some(i=>i.u==="/settings/"+r));return g?g.g:""};
 const labelOf=r=>{for(const g of groups())for(const i of g.items)if(i.u==="/settings/"+r)return i.l;return ""};
-function menuHtml(sel){const m=groups();const q=SMQ.toLowerCase();const open=ST.sxg;
- return `<div class="sx-menu">${m.map(g=>{const items=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||g.g.toLowerCase().includes(q));if(!items.length)return "";const isOpen=q||open===g.g||items.some(i=>i.u.replace("/settings/","")===sel);
+function menuHtml(sel){const m=groups();const q=SMQ.toLowerCase();if(ST.sxg===undefined||ST.sxgFor!==sel){ST.sxg=groupOf(sel);ST.sxgFor=sel}const open=ST.sxg;
+ return `<div class="sx-menu">${m.map(g=>{const items=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||g.g.toLowerCase().includes(q));if(!items.length)return "";const isOpen=q||open===g.g;
   return `<button class="sx-g1 ${isOpen?"open":""}" data-act="sxgrp" data-g="${esc(g.g)}"><span>${esc(g.g)}${g.g==="Workflow Automation"?' <em class="sx-new">NEW</em>':""}</span><i>${isOpen?"⌄":"›"}</i></button>${isOpen?`<div class="sx-g2">${items.map(i=>{const r=i.u.replace("/settings/","");return `<button class="${r===sel?"on":""}" data-act="sxgo" data-r="${esc(r)}">${esc(i.l)}</button>`}).join("")}</div>`:""}`}).join("")}</div>`}
 async function body(r){const pg=pageOf(r);
  if(OWN[r])return OWN[r](r);
@@ -221,7 +221,7 @@ Object.assign(ACT,{
  sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
  sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;ST.sxcamp=null;route()},
- sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
+ sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;ST.sxgFor=ST.sxr||"company";const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
  sxrow:el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);panel(el.dataset.r,+el.dataset.i)},
  sxkb:el=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-130}px`;
   m.innerHTML=`<button data-act="sxrow" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}">Edit</button>${el.dataset.r==="lead-statuses"?`<button data-act="sxdefault" data-i="${el.dataset.i}">Make Default</button>`:""}<button data-act="sxdel" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},

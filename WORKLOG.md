@@ -499,3 +499,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New read-only RPC public.crm_pay_cardinfo(uuid[]) (Stripe GET only, 1h cache in crm_private.pay_card_cache) for brand/last4/amount refunded.
 - payments.js + sales.js (FYI owners): only the "refunds are done in Stripe" toast text changed to point at the ⋮ menu. sales.js v45.
 - Nothing was refunded.
+- ~19:10 UTC: smset.js (v22) settings menu: the group holding the open page can now be closed (it was forced open). Groups open/close on click; going to a page opens its group.
