@@ -4,6 +4,9 @@
    Data: the motive-sync Edge Function copies Motive into motive_vehicles / motive_locations / motive_faults /
    motive_hos_logs every few minutes; the CRM reads it through the crm_motive database function.
    #motivesetup is where an admin pastes the Motive API key. The key is stored privately and is never sent back.
+   Also live from Motive webhooks (all 21 event types): the motive-webhook Edge Function writes truck positions into
+   motive_vehicles / motive_locations / motive_faults and keeps every event in motive_webhook_events; the "events" action
+   of crm_motive feeds Safety, Inspections, HOS violations, Geofences, Engine on/off, Devices, Drivers and Forms (WH below).
    This file is owned by the "Moving CRM to match Smart Moving" thread. ============ */
 (function(){
 if(typeof NAV==="undefined"||typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
@@ -43,9 +46,9 @@ const css=`<style id="flcss">.fl-wrap{display:grid;grid-template-columns:1fr 330
 
 /* Motive's own left menu, section by section. Built tabs sit under their section; the rest show what will fill in once Motive sends that data. */
 const SECS=[
- ["fleet","Fleet View",[["map","Live Map"],["vehicles","Vehicles"],["trips","Trips & GPS History"]]],
+ ["fleet","Fleet View",[["map","Live Map"],["vehicles","Vehicles"],["trips","Trips & GPS History"],["geo","Geofence Visits"],["engine","Engine On/Off"]]],
  ["safety","Safety",[["safety","Safety Events"],["scores","Driver Scores"],["cams","Dash Cam Videos"]]],
- ["compliance","Compliance",[["hos","Driver Hours"],["dvir","Inspections (DVIR)"],["ifta","IFTA Mileage"]]],
+ ["compliance","Compliance",[["hos","Driver Hours"],["hosv","HOS Violations"],["dvir","Inspections (DVIR)"],["ifta","IFTA Mileage"]]],
  ["fuel","Fuel",[["fuel","Fuel Purchases"],["idle","Idle Time & MPG"]]],
  ["cards","Cards",[["cards","Fuel Card Spend"]]],
  ["maint","Maintenance",[["maint","Maintenance"],["faults","Engine Faults"]]],
@@ -69,6 +72,43 @@ const SOON={
  messages:["Messages","Messages between the office and drivers in the Motive app.",["Driver","Last message","When"]],
  documents:["Documents","Bills of lading, receipts and photos drivers upload from the road.",["Document","Driver","Truck","When"]],
  devices:["Devices","Vehicle gateways, dash cams and asset trackers, and whether each one is online.",["Device","Truck","Status","Last seen"]]};
+/* Tabs filled from Motive webhook events (motive_webhook_events), newest first. kinds = action name patterns. */
+const WH={
+ geo:["Geofence Visits","Trucks entering and leaving your geofences (yard, storage, customer sites).",["%geofence_event"]],
+ engine:["Engine On/Off","Every time a truck's engine was turned on or off, with where it was.",["engine_toggle%"]],
+ safety:["Safety Events","Hard braking, fast acceleration, sharp turns, speeding and phone use, with the driver, truck, place and time of each one.",["driver_performance_event%","speeding_event%"]],
+ cams:["Dash Cam Videos","Video clips requested from the dash cams, with links once Motive finishes them.",["video_recall%"]],
+ hosv:["HOS Violations","Hours-of-service violations from the drivers' Motive logs.",["hos_violation%"]],
+ dvir:["Inspections (DVIR)","Pre-trip and post-trip inspection reports, with any defects the driver marked.",["inspection_report%"]],
+ drivers:["Drivers","Drivers and users added or changed in Motive.",["user_upserted%"]],
+ perf:["Driver Performance","Driver performance events and Motive's AI coaching recaps.",["driver_performance_event%","ai_recap%"]],
+ documents:["Documents & Forms","Forms drivers fill in the Motive app (dispatch forms) and their answers.",["form_entry%"]],
+ devices:["Devices","Vehicle gateways and dash cams going offline and coming back.",["vehicle_gateway%","dashcam%"]]};
+const evName=a=>String(a||"").replace(/_upserted$|_created$|_event$/,"").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+const SKIP=new Set(["id","action","trigger","vehicle_id","vehicle_number","vehicle","driver","driver_id","lat","lon","raw","company_id"]);
+function evType(e){const p=e.p||{};return String(p.type||p.event_type||p.status||p.kind||evName(e.action)).replace(/_/g," ")}
+function evWhere(e){const p=e.p||{};return p.description||p.location||(p.geofence&&p.geofence.name)||p.geofence_name||(p.lat!=null&&p.lon!=null?Number(p.lat).toFixed(4)+", "+Number(p.lon).toFixed(4):"")}
+function evMore(e){const p=e.p||{},o=[];
+  if(p.speed!=null)o.push(Math.round(p.speed)+" mph");if(p.max_speed!=null)o.push("max "+Math.round(p.max_speed)+" mph");if(p.speed_limit!=null)o.push("limit "+Math.round(p.speed_limit));
+  if(p.severity)o.push(String(p.severity));if(p.defects&&p.defects.length)o.push(p.defects.length+" defect"+(p.defects.length>1?"s":""));
+  if(p.direction)o.push(String(p.direction));if(p.duration!=null)o.push(hm(p.duration));return o.join(" · ")}
+async function tabWh(b){const d=WH[FL.tab],s=FL.st||{};
+  const rows=FL.evrows=await M("events",{kinds:d[2],days:FL.evdays||30});
+  b.innerHTML=`<div class="fl-bar"><b>${esc(d[0])}</b><span class="mut sml">${esc(d[1])}</span><span style="margin-left:auto"></span>
+    <select data-chg="flevd" style="width:auto">${[1,7,30,90,180].map(n=>`<option value="${n}" ${n===(FL.evdays||30)?"selected":""}>Last ${n===1?"24 hours":n+" days"}</option>`).join("")}</select></div>
+   ${s.webhook_last?"":`<div class="banner warn" style="margin-bottom:12px">Nothing has come from Motive's webhook yet.</div>`}
+   <div class="card" style="padding:0"><table class="tight"><thead><tr><th>When</th><th>Truck</th><th>Driver</th><th>What happened</th><th>Where</th><th>Details</th><th></th></tr></thead><tbody>
+   ${rows.map((e,i)=>`<tr><td>${dt((e.p&&(e.p.located_at||e.p.start_time||e.p.occurred_at||e.p.created_at))||e.at)}</td><td>${esc(e.number?"#"+e.number:"—")}</td><td>${esc(e.driver||"—")}</td>
+     <td><b>${esc(evType(e))}</b><br><span class="mut sml">${esc(evName(e.action))}</span></td><td class="clip">${esc(evWhere(e)||"—")}</td><td>${esc(evMore(e)||"")}</td>
+     <td><button class="btn sm" data-act="flev" data-i="${i}">Open</button></td></tr>`).join("")||`<tr><td colspan="7" class="mut" style="text-align:center;padding:22px">Nothing in this period yet. New events show here as Motive sends them.</td></tr>`}
+   </tbody></table></div>`}
+CHG.flevd=el=>{FL.evdays=Number(el.value)||30;body().catch(fail)};
+ACT.flev=el=>{const e=(FL.evrows||[])[Number(el.dataset.i)];if(!e)return;const p=e.p||{};
+  const val=v=>v==null?"":typeof v==="object"?JSON.stringify(v).slice(0,400):String(v);
+  modal(`<h2>${esc(evType(e))}</h2><p class="mut">${esc(evName(e.action))} · ${dt(e.at)}${e.number?" · truck #"+esc(e.number):""}${e.driver?" · "+esc(e.driver):""}</p>
+   <table class="tight"><tbody>${Object.keys(p).filter(k=>!SKIP.has(k)&&p[k]!=null&&p[k]!=="").map(k=>`<tr><td class="mut">${esc(k.replace(/_/g," "))}</td><td style="word-break:break-word">${/^https?:\/\//.test(String(p[k]))?`<a href="${esc(p[k])}" target="_blank" rel="noopener">Open link</a>`:esc(val(p[k]))}</td></tr>`).join("")}</tbody></table>
+   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)};
+
 async function tabSoon(b){const d=SOON[FL.tab]||["This section","",[]],s=FL.st||{};
   b.innerHTML=`<div class="fl-soon"><h3>${esc(d[0])}</h3><p class="mut" style="margin:0">${esc(d[1])}</p>
    <div class="banner${s.key_set?"":" warn"}" style="margin-top:14px">${s.key_set?"This fills in from Motive automatically once your Motive plan sends this data.":"This fills in once the Motive key is connected."+(s.admin?' <a href="#motivesetup">Motive key page</a>':"")}</div>
@@ -90,6 +130,7 @@ function stopTimer(){if(FL.timer){clearInterval(FL.timer);FL.timer=null}}
 window.addEventListener("hashchange",()=>{if((location.hash||"").slice(1)!=="fleet")stopTimer()});
 
 function topBanner(){const s=FL.st||{};
+  if(!s.key_set&&s.webhook_last)return`<div class="banner ok"><b>Live from Motive</b> (webhook, last event ${ago(s.webhook_last)}). Trucks, positions, engine on/off, faults and safety events arrive as they happen. Driver logs and past GPS history fill in once the Motive API key is added${s.admin?` on the <a href="#motivesetup">Motive key page</a>`:""}.</div>`;
   if(!s.key_set)return`<div class="banner warn"><b>Motive is not connected yet.</b> ${s.admin?`Paste your Motive API key on the <a href="#motivesetup">Motive key page</a> and the trucks show up here within a few minutes.`:"An admin needs to paste the Motive API key first."}</div>`;
   const last=(s.log||[])[0];
   if(last&&!last.ok)return`<div class="banner bad"><b>The last update from Motive failed</b> (${ago(last.at)}): ${esc(friendlyErr(last.message))}${s.admin?` <a href="#motivesetup">Check the key</a>`:""}</div>`;
@@ -101,7 +142,7 @@ VIEWS.fleet=async()=>{stopTimer();await Promise.all([loadStatus(),loadVehicles()
   const s=FL.st,vs=FL.vs.vehicles||[],moving=vs.filter(v=>state(v)[0]==="mv").length,faults=vs.reduce((a,v)=>a+Number(v.open_faults||0),0);
   const sec=SECS.find(x=>x[0]===FL.sec)||SECS[0],tabs=sec[2].filter(t=>!t[2]||s.admin).map(t=>[t[0],t[1]]);
   if(!tabs.some(t=>t[0]===FL.tab))FL.tab=tabs[0][0];
-  const nav=`<nav class="fl-nav">${SECS.map(x=>`<a data-act="flsec" data-s="${x[0]}" class="${x[0]===sec[0]?"on":""}">${esc(x[1])}${x[2].some(t=>!SOON[t[0]])?"":"<small>soon</small>"}</a>`).join("")}</nav>`;
+  const nav=`<nav class="fl-nav">${SECS.map(x=>`<a data-act="flsec" data-s="${x[0]}" class="${x[0]===sec[0]?"on":""}">${esc(x[1])}${x[2].some(t=>!SOON[t[0]]||WH[t[0]])?"":"<small>soon</small>"}</a>`).join("")}</nav>`;
   const right=s.admin?`<a class="btn" href="#motivesetup">Motive key</a> <button class="btn" data-act="flsync">Update now</button>`:"";
   $("#view").innerHTML=css+ph("Fleet","Fleet &amp; GPS",right)+topBanner()+
    `<div class="smtiles"><div class="smt smt-b"><div class="smt-i">${ic("truck")}</div><div><div class="smt-l">Trucks in Motive</div><div class="smt-v">${vs.length}</div></div></div>
@@ -114,7 +155,7 @@ ACT.flsec=el=>{FL.sec=el.dataset.s;const x=SECS.find(z=>z[0]===FL.sec);FL.tab=x?
 ACT.fltab=el=>{FL.tab=el.dataset.t;$$('[data-act="fltab"]').forEach(b=>b.classList.toggle("on",b.dataset.t===FL.tab));stopTimer();body().catch(fail)};
 ACT.flsync=async el=>{el.disabled=true;try{await M("sync_now");toast("Asked Motive for fresh data. It shows here in about a minute.")}catch(e){fail(e)}el.disabled=false};
 async function body(){const b=$("#flbody");if(!b)return;FL.map=null;FL.tmap=null;
-  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs}[FL.tab]||(SOON[FL.tab]?tabSoon:tabMap))(b)}
+  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs}[FL.tab]||(WH[FL.tab]?tabWh:SOON[FL.tab]?tabSoon:tabMap))(b)}
   catch(e){b.innerHTML=`<div class="banner bad">${esc(e.message||String(e))}</div>`}}
 
 /* ---------- Live Map ---------- */
