@@ -496,12 +496,19 @@ function legsHtml(){
    ${L?`<p class="mut sml" style="margin:6px 0 0">Calculated ${fts(L.at)}. Driving miles from OpenStreetMap; check against Google Maps for long trips.</p>`:""}</div>`;
 }
 async function geocode(q){
-  const N="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&",H={headers:{"Accept-Language":"en"}};
+  const N="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&",H={headers:{"Accept-Language":"en"}},wait=()=>new Promise(r=>setTimeout(r,1100));
   const zm=[...String(q).matchAll(/\b\d{5}\b/g)].filter(x=>x.index>0||!/[A-Za-z]/.test(q)),zip=zm.length?zm[zm.length-1][0]:"";
-  let j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json(),h=j&&j[0];
-  /* a city name alone can land in another state (Sun City, CA 92585 was found as Sun City, Arizona): when the answer is in a different ZIP area, go by the ZIP */
-  const pc=h&&h.address?String(h.address.postcode||"").slice(0,5):"";
-  if(zip&&(!h||(pc&&pc.slice(0,3)!==zip.slice(0,3)))){await new Promise(r=>setTimeout(r,1100));const k=await (await fetch(N+"postalcode="+zip,H)).json();if(k&&k[0])h=k[0]}
+  /* Dec 17, 2026: "la grange 95329" was found as La Grange, Texas (no ZIP on the answer), so Modesto to La Grange showed 1,748 miles.
+     Now the ZIP decides: look the ZIP up first, and drop any street/city answer that is more than 40 miles from it or in another state. */
+  const stOf=t=>{const m=String(t||"").match(/\b(california|nevada|arizona|oregon|texas|washington|utah|new york|florida)\b/i)||String(t||"").match(/,\s*(ca|nv|az|or|tx|wa|ut|ny|fl)\b/i);return m?({california:"ca",nevada:"nv",arizona:"az",oregon:"or",texas:"tx",washington:"wa",utah:"ut","new york":"ny",florida:"fl"}[m[1].toLowerCase()]||m[1].toLowerCase()):""};
+  const hSt=h=>{const a=(h&&h.address)||{};const c=String(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"").toLowerCase();return c||stOf(a.state)};
+  const mi=(a,b)=>{const R=3958.8,t=x=>x*Math.PI/180,dl=t(num(b.lat)-num(a.lat)),dn=t(num(b.lon)-num(a.lon)),x=Math.sin(dl/2)**2+Math.cos(t(num(a.lat)))*Math.cos(t(num(b.lat)))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+  let z=null;if(zip){try{const k=await (await fetch(N+"postalcode="+zip,H)).json();z=k&&k[0]||null}catch(_){}await wait()}
+  const st=stOf(q.replace(/\b\d{5}\b.*$/,""))||(z?hSt(z):"");
+  let h=null;if(/[A-Za-z]/.test(q)){const j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json();h=j&&j[0]||null}
+  if(h&&z&&mi(h,z)>40)h=null;
+  if(h&&st&&hSt(h)&&hSt(h)!==st)h=null;
+  if(!h)h=z;
   if(!h) throw new Error("Couldn't find this address on the map: "+q); return [num(h.lon),num(h.lat)];
 }
 /* job type from the addresses, Smart Moving's rule: another state = Interstate; same state and over 250 miles origin to destination = Intrastate; otherwise Local */
