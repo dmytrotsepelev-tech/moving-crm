@@ -1803,7 +1803,7 @@ async function enter(){
 <script src="service.js?v=11"></script>
 <script src="documents.js?v=1"></script>
 <script src="payments.js?v=6"></script>
-<script src="notify.js?v=3"></script>
+<script src="notify.js?v=4"></script>
 <script src="storage.js?v=11"></script>
 <script src="insights.js?v=18"></script>
 <script src="crewapp.js?v=2"></script>
@@ -1820,7 +1820,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=8"></script>
+<script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=13"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -1853,5 +1853,6 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="vmdrop.js?v=4"></script>
 <script src="docpanel.js?v=1"></script>
 <script src="motive.js?v=4"></script>
+<script src="keepplace.js?v=1"></script>
 </body>
 </html>
