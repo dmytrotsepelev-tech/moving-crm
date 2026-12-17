@@ -478,3 +478,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Stops: if the map lookup can't confirm a typed address, it is saved as typed (street, city, state, ZIP) instead of the save quietly stopping (estimate.js stsave).
 - Sales tab → Information → Branch is now a dropdown: San Diego (National City) / San Jose (saved in extra.branch).
 - Stripe deposits: a deposit link can't be made once a deposit is paid, and older unpaid deposit links are cancelled when a new one is made. A second paid deposit adds an ATTENTION note on the job. (#17337 Richard Villalobos was charged two $300 deposits on Dec 16; refund is for an admin to do in Stripe.)
+
+## 2026-12-17 — Fleet & GPS (Motive inside the CRM) (Claude, Smart Moving thread)
+- New motive.js (owned by this thread): left menu "Fleet & GPS" after Dispatch. Tabs: Live Map (Leaflet + CARTO tiles, refresh every 60s), Vehicles (admin links each Motive vehicle to a Dispatch truck), Trips & GPS History (day summary, route line, stops of 5+ min, scrub slider), Driver Hours (Motive HOS logs), Maintenance (service log, overdue / due soon), Engine Faults, GPS vs Billed Hours (admin only, CSV).
+- New #motivesetup page (admin only) to paste the Motive API key. Saved into sm_private_settings MOTIVE_API_KEY (read by the existing motive-sync Edge Function and its 3 cron jobs) and never sent back to the browser.
+- Database: migration crm_motive_fleet adds crm_fleet_service, crm_fleet_truckmap and RPC crm_motive(action, p). Did not change motive-sync or its cron jobs (built by another session).
