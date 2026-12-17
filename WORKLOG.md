@@ -504,3 +504,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 - 2026-12-17 (CRM look-alike thread): sales.js v47 geocode(): ZIPs now looked up in the zippopotam.us US ZIP list (town, state, point) instead of OpenStreetMap's ZIP search, which put 92092 in Mississippi and missed PO-box ZIPs (91976, 94203). Street/town answers kept only in the ZIP's state and within 50 mi; retry without the ZIP; else the ZIP point.
 - 2026-12-17 (CRM look-alike thread): sales.js v48 geocode(): if the street answer is rejected, look up the ZIP's own town (city+state) before falling back to the ZIP point (PO-box ZIPs only have a county point).
+- 2026-12-17 (CRM look-alike thread): estimate.js: a new per-mile Truck Fee leaves Miles blank so it follows the origin-to-destination miles, instead of copying the miles of that moment (900010 kept 1,902 wrong miles).
