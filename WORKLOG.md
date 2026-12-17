@@ -493,3 +493,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
   - v_crm_leads: a 'lead' is New Lead until crm_lead_contacted is true or a salesperson changes the lead status away from blank / New Lead / "Haven't spoken day 1". SM's LeadInProgress alone no longer counts.
   - Status is computed, nothing stored was changed. Right after: 17334 Tomi Ford back to New Lead (only 4s and 22s calls); every other open lead had a real call/text/email from a person.
 - sales.js v44 (SALES CHAT FYI, one function only): progress() stage bar on the quote page uses the same rule (lead status untouched and no person call/text/email in P.activities), no more "under 1 day" cut-off.
+
+## 2026-12-17 ~19:05 UTC — Smart Moving copy thread: Payments card rows + ⋮ Refund menu
+- smx.js (v5): CRM payment rows now read like SM: "Credit Card" + tag (Deposit/Balance Due/Refund) + card brand •••• last4 + date "· Paid online"; Stripe session ids hidden. Admin ⋮ menu per row: Refund (card payments, full or partial → confirm dialog → crm_pay refund_card, which already existed) or Void entry (record-only entries; same payment_del void, never deletes). Shows Refunded / Partly refunded tags from Stripe.
+- New read-only RPC public.crm_pay_cardinfo(uuid[]) (Stripe GET only, 1h cache in crm_private.pay_card_cache) for brand/last4/amount refunded.
+- payments.js + sales.js (FYI owners): only the "refunds are done in Stripe" toast text changed to point at the ⋮ menu. sales.js v45.
+- Nothing was refunded.

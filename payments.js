@@ -47,7 +47,7 @@ ACT.sxpayform=el=>{const hold=!!PC.hold;PC.hold=false;origForm(el);const m=el.da
 /* Charge card: saved card goes straight through; a new card opens Stripe's page (the card is saved for next time) */
 ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),kind=$("#pp_kind").value,hold=!!($("#pp_hold")&&$("#pp_hold").checked),
   rcpt=!!($("#pp_rcpt")&&$("#pp_rcpt").checked),cardId=($("#pp_card")||{}).value||"",fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
-  if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("Refunds are done in Stripe, then recorded here with “Record only”",true);
+  if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
   const tot=amt+(fee?Math.round(amt*fee)/100:0);
   if(cardId){const c=PC.cards.find(x=>x.id===cardId);
     modal(`<h2>${hold?"Pre-authorize":"Charge"} ${money(tot)}?</h2><p>${hold?"Hold":"Charge"} <b>${money(tot)}</b> on ${esc(c?cardTxt(c):"the saved card")} for move #${esc(P.opp.quote_number)}${fee?` (includes the ${fee}% card fee)`:""}.${hold?" Nothing is charged until you press “charge” on the hold.":""}</p>

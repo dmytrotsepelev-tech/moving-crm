@@ -39,6 +39,13 @@ css.textContent=`
 .pc2 .tx b{font-weight:600}.pc2 .tx .c{font-size:10.5px;background:#e1efff;color:#306eba;border-radius:3px;padding:1px 6px;margin-left:6px;font-weight:600}
 .pc2 .tx .c.crm{background:#fff3e0;color:#b45309}.pc2 .tx small{display:block;color:rgba(0,0,0,.55);font-size:12px;margin-top:2px}
 .pc2 .tx.void{opacity:.55;text-decoration:line-through}
+.pc2 .tx .amt{display:flex;align-items:flex-start;gap:4px}.pc2 .tx .rf{color:#b91c1c;font-size:12px;display:block;text-align:right;font-weight:500}
+.pc2 .tx .c.rfd{background:#fde8e8;color:#b91c1c}.pc2 .tx .c.gray{background:#eef1f4;color:#555}
+.pc2 .kb{position:relative}.pc2 .kb>button{border:0;background:none;cursor:pointer;padding:0 4px;font-size:18px;line-height:18px;color:rgba(0,0,0,.55);border-radius:4px}.pc2 .kb>button:hover{background:#eef1f4}
+.pc2 .kmenu{position:absolute;right:0;top:22px;background:#fff;border:1px solid #dfe3e8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);min-width:170px;z-index:50;padding:4px 0}
+.pc2 .kmenu a{display:block;padding:8px 14px;font-size:13px;color:#1f2933;cursor:pointer;white-space:nowrap}.pc2 .kmenu a:hover{background:#f3f6f9}.pc2 .kmenu a.bad{color:#b91c1c}.pc2 .kmenu a.off{color:#9aa3ad;cursor:default}
+.rfm .rrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eef1f4;font-size:14px}.rfm .rrow span{color:rgba(0,0,0,.6)}
+.rfm .opts{display:flex;gap:14px;margin:12px 0 6px}.rfm .opts label{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
 /* documents drawer */
 #smxdoc{position:fixed;inset:0;z-index:70}
 #smxdoc .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
@@ -93,8 +100,14 @@ window.payCard=function(){
   const crm=((typeof P!=="undefined"&&P&&P.payments)||[]);
   const smRow=p=>`<div class="tx ${p.voided||p.fullyRefunded?"void":""}"><span><b>${esc(p.method||"Payment")}</b>${p.cat?`<span class="c">${esc(catName(p.cat))}</span>`:""}${p.brand||p.last4?` <span class="muted sml">${esc(p.brand||"Card")}${p.last4?" •••• "+esc(p.last4):""}</span>`:""}
      <small>${esc(dateOf(p.at))}</small>${p.by?`<small>Taken by ${esc(p.by)}</small>`:""}${p.refunded?`<small>Refunded ${money(p.refunded)}</small>`:""}${p.fee?`<small>Card fee ${money(p.fee)}</small>`:""}</span><span><b>${money(p.amount)}</b></span></div>`;
-  const crmRow=p=>`<div class="tx"><span><b>${esc(p.method||"Payment")}</b><span class="c crm">${esc(catName(p.kind==="payment"?"BalanceDue":p.kind==="deposit"?"Deposit":p.kind))}</span><span class="c crm">CRM</span>
-     <small>${esc(sdate(p.paid_at))}${p.note?" · "+esc(p.note):""}</small></span><span><b>${money(p.amount)}</b>${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}" title="Remove this CRM payment record">remove</a>`:""}</span></div>`;
+  const crmRow=p=>{const a=num(p.amount),isRef=a<0||/^refund/i.test(p.note||""),stripe=/(cs_|pi_)[A-Za-z0-9_]+/.test(p.note||""),ci=PCARD[p.id]||{},
+      rfd=num(ci.refunded),meth=stripe?"Credit Card":String(p.method||"Payment").replace(/\s*\(stripe\)/i,""),
+      tag=isRef?"Refund":catName(p.kind==="payment"?"BalanceDue":p.kind==="deposit"?"Deposit":p.kind==="tip"?"Tip":p.kind),
+      card=ci.brand||ci.last4?`${cap(ci.brand||"Card")}${ci.last4?" •••• "+ci.last4:""}`:stripe?"Card":"",
+      can=adm&&!isRef&&!p.voided&&stripe&&a-rfd>0;
+    const why=String(p.note||"").replace(/stripe\s*/i,"").replace(/(refund\s+)?(re_|cs_|pi_)[A-Za-z0-9_]+(\s+of\s+(cs_|pi_)[A-Za-z0-9_]+)?/ig,"").replace(/^[\s·]+|[\s·]+$/g,"");
+    return `<div class="tx ${p.voided?"void":""}"><span><b>${esc(meth)}</b><span class="c ${isRef?"rfd":""}">${esc(tag)}</span>${p.voided?'<span class="c gray">Voided</span>':""}${rfd>0&&!isRef?`<span class="c rfd">${rfd>=a?"Refunded":"Partly refunded"}</span>`:""}${card?` <span class="muted sml">${esc(card)}</span>`:""}
+     <small>${esc(sdate(p.paid_at))}${stripe?" · Paid online":""}${why?" · "+esc(why):""}</small></span><span class="amt"><span><b>${money(a)}</b>${rfd>0&&!isRef?`<span class="rf">−${money(rfd)} refunded</span>`:""}</span>${adm&&!p.voided?`<span class="kb"><button data-act="pykb" data-id="${p.id}" title="Actions">⋮</button>${PMENU===p.id?`<div class="kmenu">${can?`<a data-act="pyrefund" data-id="${p.id}">Refund</a>`:stripe&&!isRef?`<a class="off">Fully refunded</a>`:""}${!stripe||isRef?`<a class="bad" data-act="pyvoid" data-id="${p.id}">Void entry</a>`:""}</div>`:""}</span>`:""}</span></div>`};
   const cards=SMX().cards||[];
   const body=PTAB==="cards"?`${cards.length?`<div class="sml muted" style="margin:6px 0">Saved in Smart Moving</div>${cards.map(c=>`<div class="tx"><span><b>${esc(c.brand||"Card")}</b> •••• ${esc(c.last4||"----")}${c.isDefault?'<span class="c">Default</span>':""}</span><span></span></div>`).join("")}`:""}
        <div id="pc_box"></div><div style="margin-top:8px"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button></div>`
@@ -106,6 +119,37 @@ window.payCard=function(){
    <div class="ptabs"><a class="${PTAB==="tx"?"on":""}" data-act="smxptab" data-t="tx">${I.rcpt}Transactions</a><a class="${PTAB==="cards"?"on":""}" data-act="smxptab" data-t="cards">${I.card}Cards</a><a class="${PTAB==="echeck"?"on":""}" data-act="smxptab" data-t="echeck">${I.bank}E-Check</a></div>
    ${body}</div>`};
 ACT.smxptab=el=>{PTAB=el.dataset.t;if(typeof renderOpp==="function")renderOpp()};
+let PCARD={},PMENU=null,PASK=new Set();const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";
+function pcardLoad(){try{const ids=((typeof P!=="undefined"&&P&&P.payments)||[]).filter(p=>/(cs_|pi_)/.test(p.note||"")&&!PASK.has(p.id)).map(p=>p.id);if(!ids.length)return;ids.forEach(i=>PASK.add(i));
+  restCall("crm_pay_cardinfo",{p_ids:ids},true).then(r=>{let ch=false;for(const k in (r||{})){PCARD[k]=r[k];ch=true}if(ch&&typeof renderOpp==="function")renderOpp()}).catch(()=>{})}catch(_){}}
+const _pcWrap=window.payCard;window.payCard=function(){setTimeout(pcardLoad,0);return _pcWrap.apply(this,arguments)};
+ACT.pykb=el=>{PMENU=PMENU===el.dataset.id?null:el.dataset.id;renderOpp()};
+document.addEventListener("click",e=>{if(PMENU&&!e.target.closest(".kb")){PMENU=null;if(typeof renderOpp==="function")renderOpp()}},true);
+ACT.pyvoid=el=>{PMENU=null;const p=(P.payments||[]).find(x=>x.id===el.dataset.id);if(!p)return;
+  modal(`<div class="rfm"><h2>Void this entry?</h2><p class="sml">This only marks a payment entry that was recorded by mistake. No money moves. The entry stays in the history, crossed out.</p><div class="rrow"><span>Entry</span><b>${esc(p.method||"Payment")} · ${money(p.amount)}</b></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="pyvoidgo" data-id="${p.id}">Void entry</button></div></div>`)};
+ACT.pyvoidgo=async el=>{el.disabled=true;try{setBundle(await api("payment_del",{id:el.dataset.id}));closeModal();renderOpp();toast("Entry voided")}catch(e){el.disabled=false;fail(e)}};
+ACT.pyrefund=el=>{PMENU=null;const p=(P.payments||[]).find(x=>x.id===el.dataset.id);if(!p)return;const ci=PCARD[p.id]||{},max=Math.round((num(p.amount)-num(ci.refunded))*100)/100,
+   card=ci.brand||ci.last4?`${cap(ci.brand||"Card")}${ci.last4?" •••• "+ci.last4:""}`:"The card the customer paid with";
+  modal(`<div class="rfm"><h2>Refund payment</h2>
+   <div class="rrow"><span>Customer</span><b>${esc(P.opp.customer_name||"")}</b></div>
+   <div class="rrow"><span>Job</span><b>#${esc(String(P.opp.quote_number||""))}</b></div>
+   <div class="rrow"><span>Payment</span><b>${money(p.amount)} · ${esc(sdate(p.paid_at))}</b></div>
+   <div class="rrow"><span>Refund to</span><b>${esc(card)}</b></div>
+   <div class="opts"><label><input type="radio" name="rf_k" value="full" checked data-chg="pyrfk"> Full refund (${money(max)})</label><label><input type="radio" name="rf_k" value="part" data-chg="pyrfk"> Partial refund</label></div>
+   <label id="rf_amt_w" style="display:none">Amount to refund (up to ${money(max)})<input id="rf_amt" type="number" step="0.01" min="0.01" max="${max}" value="${max}"></label>
+   <label>Reason<input id="rf_why" maxlength="200" placeholder="For the record"></label>
+   <p class="sml muted" style="margin:10px 0 0">The money goes back to the card through Stripe. It can't be undone, and Stripe keeps its card fee.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" id="rf_go" data-act="pyrefundgo" data-id="${p.id}" data-max="${max}">Refund ${money(max)}</button></div></div>`)};
+CHG.pyrfk=()=>{const part=(document.querySelector('input[name=rf_k]:checked')||{}).value==="part",w=document.getElementById("rf_amt_w"),b=document.getElementById("rf_go");w.style.display=part?"":"none";if(!part)document.getElementById("rf_amt").value=b.dataset.max;b.dataset.sure="";b.textContent="Refund "+money(Number(document.getElementById("rf_amt").value)||0)};
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="rf_amt"){const b=document.getElementById("rf_go");if(b){b.dataset.sure="";b.textContent="Refund "+money(Number(e.target.value)||0)}}});
+ACT.pyrefundgo=el=>{const a=Math.round(Number(document.getElementById("rf_amt").value)*100)/100,max=Number(el.dataset.max);if(!(a>0))return toast("Enter the amount",true);if(a>max)return toast("The refund can't be more than "+money(max),true);
+  const p=(P.payments||[]).find(x=>x.id===el.dataset.id);
+  modal(`<div class="rfm"><h2>Confirm refund</h2><p style="font-size:15px;margin:8px 0 14px">Refund <b>${money(a)}</b> to <b>${esc(P.opp.customer_name||"the customer")}</b>?</p>
+   <div class="rrow"><span>From payment</span><b>${money(p?p.amount:0)} · ${esc(p?sdate(p.paid_at):"")}</b></div>
+   <p class="sml muted" style="margin:10px 0 0">This sends the money back to the card now. It can't be undone.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="pyrefundok" data-id="${esc(el.dataset.id)}" data-amt="${a}" data-why="${esc((document.getElementById("rf_why")||{}).value||"")}">Confirm refund</button></div></div>`)};
+ACT.pyrefundok=async el=>{if(el.disabled)return;el.disabled=true;el.textContent="Refunding…";const a=Number(el.dataset.amt);
+  try{const r=await restCall("crm_pay",{action:"refund_card",p:{id:el.dataset.id,amount:a,reason:el.dataset.why||""}},true);delete PCARD[el.dataset.id];PASK.delete(el.dataset.id);if(r&&r.bundle)setBundle(r.bundle);closeModal();renderOpp();toast("Refunded "+money(a)+" to the card")}catch(e){el.disabled=false;el.textContent="Confirm refund";fail(e)}};
 
 /* ======================= DOCUMENTS ======================= */
 const docIco=`<svg class="ico" viewBox="0 0 26 32"><path d="M3 1h13l7 7v22a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#eef1f4" stroke="#c3c9d1"/><path d="M16 1v7h7" fill="none" stroke="#c3c9d1"/><path d="M7 15h12M7 19h12M7 23h8" stroke="#c3c9d1"/></svg>`;

@@ -765,7 +765,7 @@ CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.datas
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
 let sxCo=null;
 ACT.sxpaycard=async el=>{const amt=num($("#pp_amt").value),kind=$("#pp_kind").value,fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
-  if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("Refunds are done in Stripe, then recorded here with “Record only”",true);
+  if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
   const tot=money(r2(amt*(1+fee/100)));
   panel(`<div style="padding:14px 16px;overflow:auto;flex:1"><b>Card payment · ${tot}</b>${fee?`<div class="sml mut">${money(amt)} + ${money(r2(amt*fee/100))} card fee</div>`:""}<div id="sx_co" style="margin-top:10px;min-height:260px"><p class="mut">Loading the secure card form…</p></div></div>
    <div style="padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button><button class="btn sm" data-act="sxpaylink" data-a="${amt}" data-k="${kind}" data-f="${fee}">Text a payment link instead</button></div>`);
