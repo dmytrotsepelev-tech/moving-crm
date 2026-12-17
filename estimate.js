@@ -450,34 +450,34 @@ function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)
   const pks=ST_PK.slice();if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
   modal(`<div class="stm"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
    <div class="stmrow"><label for="stm_q">Address</label><a href="#" class="lnk sml" data-act="stcustom" id="stm_cl">Custom Address</a></div>
-   <div id="stm_search"><input id="stm_q" data-chg="stq" placeholder="Search Address" autocomplete="off" value="${esc(STF.q)}"><div id="stm_hint" class="sml mut">${s?"":"Type the full address, then press Tab."}</div></div>
+   <div id="stm_search"><input id="stm_q" data-chg="stq" placeholder="Search Address" autocomplete="off" value="${esc(STF.q)}"><div id="stm_hint" class="sml mut">${s?"":"Start typing, then pick the address from the list."}</div></div>
    <div id="stm_custom" style="display:none"><div class="stmg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div class="stmg2"><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
    <div class="stmg"><div><label>Property Name</label><input id="stm_name" value="${esc(d.name||"")}"></div><div><label>Unit Number</label><input id="stm_unit" value="${esc(d.unit||"")}"></div>
     <div><label>Property Type</label><select id="stm_pt">${op(pts,ptv,"Choose one")}</select></div><div><label>Parking Type</label><select id="stm_pk">${op(pks,d.parking,"Not set")}</select></div></div>
    <div class="stmg g3"><div><label>Stairs</label><select id="stm_fl">${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div><div><label>Walk Distance</label><select id="stm_wk">${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><label>Elevator(s)</label><select id="stm_el">${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
    <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
-   <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsave">Save</button></div></div>`);
+   <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stopsave">Save</button></div></div>`);
   setTimeout(()=>{const q=$("#stm_q");if(q){q.focus();if(s)q.setSelectionRange(q.value.length,q.value.length)}},50)}
-CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;STF.q=q;STF.verified=null;
+CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;if(STF.verified&&STF.q===q)return Promise.resolve();STF.q=q;STF.verified=null;
   const run=async()=>{const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
   if(h){h.className="sml mut";h.textContent="Checking the address…"}
   let p=null;try{p=await geoParts(q)}catch(_){}
   if(!STF||STF.q!==q)return;
   if(p&&(p.zip||p.city)){STF.verified=p;if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc(fullAddr(p))}`}}
-  else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">We couldn't verify this address. Please enter it with Custom Address.</span>`}stCustom(true);$("#stm_st").value=q.split(",")[0].trim()}};
+  else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">Pick the address from the list, add the ZIP code, or use Custom Address.</span>`}}};
   STF.pend=run().finally(()=>{if(STF&&STF.q===q)STF.pend=null});return STF.pend};
 Object.assign(ACT,{
  stopmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
  stadd:()=>{STMENU=null;openStop(null)},
- stedit:el=>{STMENU=null;openStop(+el.dataset.i)},
+ stedit:el=>{STMENU=null;if($("#obody .smx"))refreshEst();openStop(+el.dataset.i)},
  stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
  sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
- stsave:async el=>{if(!STF)return;let A;
+ stopsave:async el=>{if(!STF)return;let A;
    if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!/^\d{5}/.test(A.zip||""))return toast("Add the ZIP code",true)}
    else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF)return;
      /* Dec 16, 2026 (Eugene: "it doesn't change address"): when the map lookup can't confirm the address, save it as typed instead of stopping */
      if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/\b(\d{5})\b/)||[])[1]||"";
-       if(!zm)return toast("Add the ZIP code",true);
+       if(!zm){stCustom(true);$("#stm_st").value=q.split(",")[0].trim();$("#stm_city").value="";$("#stm_zip").value="";return toast("Add the city and ZIP code",true)}
        const t=q.replace(/\b\d{5}(?:-\d{4})?\b/,"").split(",").map(x=>x.trim().replace(/\s+[A-Z]{2}$/,"")).filter(x=>x&&!/^[A-Z]{2}$/.test(x)),sm=(q.match(/\b([A-Z]{2})\s+\d{5}/)||[])[1]||"";
        STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"CA",zip:zm};STF.custom=false}}A=STF.verified}
    const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
@@ -900,4 +900,49 @@ const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 /* re-draw an open estimate / inventory with the new look */
 if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
+})();
+
+/* ============ Address suggestions as you type (like Smart Moving's stop window, Dec 17, 2026).
+   Edit Stop / Add Stop: type part of the address, pick it from the list, and street, city, state and ZIP are set.
+   The old two-stop editor (Sales tab pencil) gets the same list on its street boxes. Escape closes only the list. */
+(function(){
+"use strict";
+const css=document.createElement("style");
+css.textContent=".stac{position:absolute;left:0;right:0;z-index:5;background:var(--panel,#fff);color:var(--text,#111);border:1px solid var(--line,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);max-height:250px;overflow:auto;font-size:13px;margin-top:2px}.stac div{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--line,#eee)}.stac div:last-child{border-bottom:0}.stac div:hover,.stac div.on{background:rgba(45,108,192,.14)}.stac small{display:block;opacity:.7}.stac .stac-n{cursor:default;opacity:.7}";
+document.head.appendChild(css);
+const OLD={st_origin_address:["st_origin_city","st_origin_zip"],st_dest_address:["st_dest_city","st_dest_zip"]};
+const own=inp=>inp&&(inp.id==="stm_q"||OLD[inp.id]);
+let box=null,cur=null,items=[],timer=null,seq=0;
+const close=()=>{if(box){box.remove();box=null}items=[];cur=null};
+const esc_=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const line=it=>[it.address,[it.city,[it.stateAb||it.state,it.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+function pick(i){const it=items[i],inp=cur;if(!it||!inp)return;close();
+  if(inp.id==="stm_q"){if(typeof STF==="undefined"||!STF)return;const v={address:it.address,city:it.city,state:it.state,zip:it.zip};
+    inp.value=fullAddr(v);STF.q=inp.value.trim();STF.verified=v;STF.pend=null;
+    const h=document.getElementById("stm_hint");if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc_(fullAddr(v))}`+(it.zip?"":` <span style="color:#c5221f">· no ZIP code found, use Custom Address to add it</span>`)}}
+  else{const [c,z]=OLD[inp.id];inp.value=it.address;const ce=document.getElementById(c),ze=document.getElementById(z);if(ce&&it.city)ce.value=it.city;if(ze&&it.zip)ze.value=it.zip}
+  const nx=document.getElementById(inp.id==="stm_q"?"stm_name":OLD[inp.id][0]);if(nx)nx.focus()}
+function show(inp,msg){if(box)box.remove();box=null;cur=inp;const host=inp.parentElement;if(!host)return;if(getComputedStyle(host).position==="static")host.style.position="relative";
+  box=document.createElement("div");box.className="stac";box.style.top=(inp.offsetTop+inp.offsetHeight)+"px";box.style.left=inp.offsetLeft+"px";box.style.right="auto";box.style.width=Math.max(inp.offsetWidth,300)+"px";
+  box.innerHTML=items.length?items.map((it,k)=>`<div data-k="${k}">${esc_(it.address||it.city)}<small>${esc_([it.city,it.stateAb||it.state,it.zip].filter(Boolean).join(", "))}</small></div>`).join(""):`<div class="stac-n">${esc_(msg||"No matches")}</div>`;
+  box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-k]");e.preventDefault();if(d)pick(+d.dataset.k)});host.appendChild(box)}
+const SAB={California:"CA",Nevada:"NV",Arizona:"AZ",Oregon:"OR",Texas:"TX",Washington:"WA",Utah:"UT",Colorado:"CO",Florida:"FL","New York":"NY",Idaho:"ID","New Mexico":"NM"};
+async function lookup(inp){const q=inp.value.trim();if(q.length<4){close();return}const my=++seq;
+  let j=null;try{const r=await fetch("https://photon.komoot.io/api/?limit=8&lang=en&lat=32.72&lon=-117.16&q="+encodeURIComponent(q));if(r.ok)j=await r.json()}catch(_){}
+  if(my!==seq||document.activeElement!==inp)return;
+  const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"",seen=new Set();items=[];
+  ((j&&j.features)||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode&&p.countrycode!=="US")return;
+    const road=p.street||(["street","house"].includes(p.type)?p.name:"");const city=p.city||p.town||p.village||p.locality||p.district||"";
+    const address=road?((p.housenumber||hn)?(p.housenumber||hn)+" ":"")+road:(p.type==="city"||p.type==="district"?"":(p.name||""));
+    if(!address&&!city)return;const key=address+"|"+city+"|"+(p.postcode||"");if(seen.has(key))return;seen.add(key);
+    items.push({address,city,state:p.state||"",stateAb:SAB[p.state]||"",zip:String(p.postcode||"").slice(0,5)})});
+  items=items.slice(0,6);show(inp,j?"No matches. Keep typing, or use Custom Address.":"Address suggestions can't be reached right now. Type the full address with the ZIP code.")}
+document.addEventListener("input",e=>{const t=e.target;if(!own(t))return;if(t.id==="stm_q"&&typeof STF!=="undefined"&&STF&&STF.q!==t.value.trim()){STF.verified=null;const h=document.getElementById("stm_hint");if(h){h.className="sml mut";h.textContent="Pick the address from the list."}}
+  clearTimeout(timer);timer=setTimeout(()=>lookup(t),250)});
+document.addEventListener("keydown",e=>{if(!box||!cur||e.target!==cur)return;const els=[...box.querySelectorAll("[data-k]")];let i=els.findIndex(x=>x.classList.contains("on"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!els.length)return;i=e.key==="ArrowDown"?Math.min(i+1,els.length-1):Math.max(i-1,0);els.forEach((x,k)=>x.classList.toggle("on",k===i))}
+  else if(e.key==="Enter"){e.preventDefault();e.stopPropagation();pick(i>=0?i:0)}
+  else if(e.key==="Tab"&&els.length&&i>=0){pick(i)}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close()}},true);
+document.addEventListener("focusout",e=>{if(own(e.target))setTimeout(()=>{if(cur===e.target&&document.activeElement!==e.target)close()},150)});
 })();

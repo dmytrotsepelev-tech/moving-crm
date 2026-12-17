@@ -539,3 +539,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-17 ~1:10 PM PT — Direct mail call list: rolling 7 days (Daniel)
 - directmail.js v2 (mine): call list loads the last 7 days by default (picker: 7 / 30 / 90 days), showing new listings and pending homes together by default; "Has a phone or email" stays on. Date column shows "new listing" or "pending" under the date. crm_dm RPC unchanged (its days filter on pending_date / list_date already does this).
+
+## Dec 17, 2026 ~1:40 PM PT, CRM look-alike thread (stops Save, address suggestions, button name clashes)
+- estimate.js v21: Edit Stop's Save did nothing. Cause: salestab.js (Sales chat) also defines ACT.stsave (Add Note / Log Call), loaded later, so it replaced the stop Save and failed on a missing #st_body. Stop Save is now `stopsave`. Address box now shows suggestions as you type (photon.komoot.io, like Smart Moving); picking one sets street/city/state/ZIP. No more automatic jump to Custom Address on blur; Save without a ZIP opens Custom Address. The old Sales-tab two-stop editor gets the same suggestions on its street boxes. Edit Stop closes the ⋮ menu behind it.
+- Same kind of clash fixed elsewhere (minimal, for the owners): storage.js v12 "Print Pick Sheet" used `stpick`, which salestab.js replaces -> renamed `stpicksheet` (Storage chat). sales.js v50 "Mark closed" used `sxclose`, which smset.js replaces (closes side panels) -> renamed `sxmarkclosed` (Sales chat).
+- Still listed as duplicate ACT names (looks deliberate, left alone): gsearch, xlookup, xscripts, sxdoc, sxpay*, smxdoc*.
+- DB, applied earlier today: trigger crm_zz_keep_new_lead (migration crm_keep_new_lead_until_contact) keeps status 'lead' when it would flip to 'opportunity' with no estimate sent and no person's call/text/email (automatic hello text no longer counts).

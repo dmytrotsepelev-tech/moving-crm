@@ -141,7 +141,7 @@ async function renderDash(){
         <td>${m.acct_no?pill("Account "+m.acct_no,"ok"):pill("Missing Account","miss")}</td>
         <td class="nw">${m.acct_no?"":`<button class="btn sm" data-act="stfromjob" data-id="${m.id}">Create account</button> <button class="btn sm link" data-act="stunflag" data-id="${m.id}" title="Take this job off the list">Dismiss</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No upcoming move ins.</td></tr>'}
     </tbody></table></div></div>
-    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="btn sm" data-act="stpick">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
+    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="btn sm" data-act="stpicksheet">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
       ${(d.move_outs||[]).map(m=>`<tr class="row" data-act="stacct" data-id="${m.id}"><td>${dt(m.d)}</td><td>${esc(m.acct_no)} · ${esc(m.customer_name||"")}</td><td class="r">${m.conts}</td><td class="r">${money(m.bal)}</td><td>${m.outbound?`<a href="#" data-act="stjob" data-id="${m.outbound.id}">${esc(m.outbound.quote)}</a>`:"--"}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No upcoming move outs.</td></tr>'}
     </tbody></table></div></div>
   </div>`;
@@ -149,7 +149,7 @@ async function renderDash(){
 }
 ACT.streq=()=>{S.page="accounts";S.f.req="yes";S.f.status="Active";route()};
 ACT.stunflag=async el=>{try{await stc("unflag_job",{id:el.dataset.id});route()}catch(e){fail(e)}};
-ACT.stpick=()=>{const d=S.lastDash||{};const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print the pick sheet",true);return}
+ACT.stpicksheet=()=>{const d=S.lastDash||{};const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print the pick sheet",true);return}
   w.document.write(`<title>Pick sheet</title><body style="font-family:Arial;padding:24px"><h2>Storage pick sheet – ${esc(dt(today()))}</h2><table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>Date</th><th>Account</th><th>Containers</th><th>Balance</th></tr>${(d.move_outs||[]).map(m=>`<tr><td>${dt(m.d)}</td><td>${esc(m.acct_no)} ${esc(m.customer_name||"")}</td><td>${m.conts}</td><td>${money(m.bal)}</td></tr>`).join("")||'<tr><td colspan="4">No move outs in the next 7 days.</td></tr>'}</table></body>`);w.document.close();w.print()};
 
 /* ---------- Accounts ---------- */
