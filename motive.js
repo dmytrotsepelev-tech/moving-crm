@@ -13,7 +13,7 @@ function railLink(){const r=document.querySelector("#rail");if(!r||r.querySelect
   const a=document.createElement("a");a.href="#fleet";a.dataset.r="fleet";a.innerHTML=ic("pin")+"<span>Fleet &amp; GPS</span>";d.after(a)}
 setTimeout(railLink,0);setTimeout(railLink,1500);
 
-const FL={tab:"map",day:null,veh:"",from:null,to:null,hfrom:null,hto:null,st:null,vs:null,timer:null,map:null,layer:null,tmap:null,tlayer:null,track:[],scrub:0};
+const FL={sec:"fleet",tab:"map",day:null,veh:"",from:null,to:null,hfrom:null,hto:null,st:null,vs:null,timer:null,map:null,layer:null,tmap:null,tlayer:null,track:[],scrub:0};
 ST.fleet=FL;
 const M=(action,p)=>restCall("crm_motive",{action,p:p||{}},true);
 const fail=e=>toast((e&&e.message)||String(e),true);
@@ -34,7 +34,45 @@ const css=`<style id="flcss">.fl-wrap{display:grid;grid-template-columns:1fr 330
 .fl-mv{background:#3fba6c}.fl-id{background:#f0a020}.fl-sp{background:#8a94a6}.fl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.fl-bar input,.fl-bar select{width:auto!important}
 .fl-pin{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);color:#fff;font:700 10px/22px Arial;text-align:center}
 .fl-darkt{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}.fl-ok{color:#3fba6c}.fl-warn{color:#f0a020}.fl-bad{color:var(--bad)}.fl-sum td{font-weight:600}.fl-tl{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:8px 0}
-@media(max-width:900px){.fl-wrap{grid-template-columns:1fr}.fl-map{height:420px}}</style>`;
+.fl-page{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start}.fl-nav{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 0;position:sticky;top:8px}
+.fl-nav a{display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:14px;color:var(--text);cursor:pointer;border-left:3px solid transparent}.fl-nav a:hover{background:var(--panel2)}
+.fl-nav a.on{border-left-color:var(--acc,#2f7de1);background:var(--panel2);font-weight:600}.fl-nav a small{margin-left:auto;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.fl-soon{border:1px solid var(--line);border-radius:8px;padding:22px 24px;background:var(--panel)}.fl-soon h3{margin:0 0 6px;font-size:18px}.fl-soon ul{margin:12px 0 0;padding-left:18px;line-height:1.8;font-size:14px}
+.fl-soon .fl-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px}.fl-soon .fl-c{border:1px dashed var(--line);border-radius:8px;padding:12px}.fl-soon .fl-c b{display:block;font-size:13px}.fl-soon .fl-c span{font-size:22px;font-weight:700;color:var(--muted)}
+@media(max-width:900px){.fl-wrap{grid-template-columns:1fr}.fl-map{height:420px}.fl-page{grid-template-columns:1fr}.fl-nav{position:static;display:flex;flex-wrap:wrap}.fl-nav a{border-left:0;border-bottom:3px solid transparent}.fl-nav a.on{border-bottom-color:var(--acc,#2f7de1)}}</style>`;
+
+/* Motive's own left menu, section by section. Built tabs sit under their section; the rest show what will fill in once Motive sends that data. */
+const SECS=[
+ ["fleet","Fleet View",[["map","Live Map"],["vehicles","Vehicles"],["trips","Trips & GPS History"]]],
+ ["safety","Safety",[["safety","Safety Events"],["scores","Driver Scores"],["cams","Dash Cam Videos"]]],
+ ["compliance","Compliance",[["hos","Driver Hours"],["dvir","Inspections (DVIR)"],["ifta","IFTA Mileage"]]],
+ ["fuel","Fuel",[["fuel","Fuel Purchases"],["idle","Idle Time & MPG"]]],
+ ["cards","Cards",[["cards","Fuel Card Spend"]]],
+ ["maint","Maintenance",[["maint","Maintenance"],["faults","Engine Faults"]]],
+ ["workforce","Workforce",[["drivers","Drivers"],["timecards","Time Cards"]]],
+ ["perf","Performance",[["perf","Driver Performance"],["jobs","GPS vs Billed Hours",1]]],
+ ["messages","Messages",[["messages","Messages"]]],
+ ["documents","Documents",[["documents","Documents"]]],
+ ["devices","Devices",[["devices","Devices"]]]];
+const SOON={
+ safety:["Safety Events","Hard braking, fast acceleration, sharp turns, speeding and phone use, with the driver, truck, place and time of each one.",["Event","Driver","Truck","When","Severity"]],
+ scores:["Driver Scores","A safety score for every driver for the week, with the events behind it.",["Driver","Score","Events","Miles"]],
+ cams:["Dash Cam Videos","Clips from the dash cams, tied to the safety event that saved them.",["Clip","Driver","Truck","When"]],
+ dvir:["Inspections (DVIR)","Pre-trip and post-trip inspection reports, with any defects the driver marked and whether they were fixed.",["Truck","Driver","Type","Defects","When"]],
+ ifta:["IFTA Mileage","Miles driven in each state per truck for the quarter, ready for the IFTA filing.",["Truck","State","Miles","Quarter"]],
+ fuel:["Fuel Purchases","Every fill-up with gallons, price and where, matched to the truck.",["Truck","Gallons","Amount","Where","When"]],
+ idle:["Idle Time & MPG","How long each truck idled and its miles per gallon, week by week.",["Truck","Idle hours","MPG","Miles"]],
+ cards:["Fuel Card Spend","Motive Card purchases by driver and truck, and any that look out of place.",["Card","Driver","Amount","Merchant","When"]],
+ drivers:["Drivers","Every driver in Motive, their phone, license and which truck they last drove.",["Driver","Phone","License","Last truck"]],
+ timecards:["Time Cards","Clock-in and clock-out times each day from the Motive driver app.",["Driver","In","Out","Hours"]],
+ perf:["Driver Performance","Miles, drive time, idle time and safety score per driver, side by side.",["Driver","Miles","Drive time","Idle","Score"]],
+ messages:["Messages","Messages between the office and drivers in the Motive app.",["Driver","Last message","When"]],
+ documents:["Documents","Bills of lading, receipts and photos drivers upload from the road.",["Document","Driver","Truck","When"]],
+ devices:["Devices","Vehicle gateways, dash cams and asset trackers, and whether each one is online.",["Device","Truck","Status","Last seen"]]};
+async function tabSoon(b){const d=SOON[FL.tab]||["This section","",[]],s=FL.st||{};
+  b.innerHTML=`<div class="fl-soon"><h3>${esc(d[0])}</h3><p class="mut" style="margin:0">${esc(d[1])}</p>
+   <div class="banner${s.key_set?"":" warn"}" style="margin-top:14px">${s.key_set?"This fills in from Motive automatically once your Motive plan sends this data.":"This fills in once the Motive key is connected."+(s.admin?' <a href="#motivesetup">Motive key page</a>':"")}</div>
+   <div class="card" style="margin-top:14px;padding:0"><table class="tight"><thead><tr>${d[2].map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody><tr><td colspan="${d[2].length||1}" class="mut" style="text-align:center;padding:22px">Nothing yet</td></tr></tbody></table></div></div>`}
 
 /* Leaflet map library, loaded once from a public CDN */
 let LP=null;
@@ -61,20 +99,22 @@ function friendlyErr(m){m=String(m||"");if(/\b401\b|unauthori/i.test(m))return"M
 
 VIEWS.fleet=async()=>{stopTimer();await Promise.all([loadStatus(),loadVehicles()]);
   const s=FL.st,vs=FL.vs.vehicles||[],moving=vs.filter(v=>state(v)[0]==="mv").length,faults=vs.reduce((a,v)=>a+Number(v.open_faults||0),0);
-  const tabs=[["map","Live Map"],["vehicles","Vehicles"],["trips","Trips & GPS History"],["hos","Driver Hours"],["maint","Maintenance"],["faults","Engine Faults"]];
-  if(s.admin)tabs.push(["jobs","GPS vs Billed Hours"]);
+  const sec=SECS.find(x=>x[0]===FL.sec)||SECS[0],tabs=sec[2].filter(t=>!t[2]||s.admin).map(t=>[t[0],t[1]]);
+  if(!tabs.some(t=>t[0]===FL.tab))FL.tab=tabs[0][0];
+  const nav=`<nav class="fl-nav">${SECS.map(x=>`<a data-act="flsec" data-s="${x[0]}" class="${x[0]===sec[0]?"on":""}">${esc(x[1])}${x[2].some(t=>!SOON[t[0]])?"":"<small>soon</small>"}</a>`).join("")}</nav>`;
   const right=s.admin?`<a class="btn" href="#motivesetup">Motive key</a> <button class="btn" data-act="flsync">Update now</button>`:"";
   $("#view").innerHTML=css+ph("Fleet","Fleet &amp; GPS",right)+topBanner()+
    `<div class="smtiles"><div class="smt smt-b"><div class="smt-i">${ic("truck")}</div><div><div class="smt-l">Trucks in Motive</div><div class="smt-v">${vs.length}</div></div></div>
     <div class="smt smt-g"><div class="smt-i">${ic("pin")}</div><div><div class="smt-l">Moving now</div><div class="smt-v">${moving}</div></div></div>
     <div class="smt smt-t"><div class="smt-i">${ic("clock")}</div><div><div class="smt-l">Last GPS update</div><div class="smt-v" style="font-size:18px">${ago(s.last_point)}</div></div></div>
     <div class="smt smt-p"><div class="smt-i">${ic("flag")}</div><div><div class="smt-l">Open engine faults</div><div class="smt-v">${faults}</div></div></div></div>`+
-   subtabs("fltab",FL.tab,tabs)+`<div id="flbody" style="margin-top:12px"><p class="mut">Loading…</p></div>`;
+   `<div class="fl-page">${nav}<div>`+subtabs("fltab",FL.tab,tabs)+`<div id="flbody" style="margin-top:12px"><p class="mut">Loading…</p></div></div></div>`;
   await body()};
+ACT.flsec=el=>{FL.sec=el.dataset.s;const x=SECS.find(z=>z[0]===FL.sec);FL.tab=x?x[2][0][0]:"map";stopTimer();VIEWS.fleet().catch(fail)};
 ACT.fltab=el=>{FL.tab=el.dataset.t;$$('[data-act="fltab"]').forEach(b=>b.classList.toggle("on",b.dataset.t===FL.tab));stopTimer();body().catch(fail)};
 ACT.flsync=async el=>{el.disabled=true;try{await M("sync_now");toast("Asked Motive for fresh data. It shows here in about a minute.")}catch(e){fail(e)}el.disabled=false};
 async function body(){const b=$("#flbody");if(!b)return;FL.map=null;FL.tmap=null;
-  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs}[FL.tab]||tabMap)(b)}
+  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs}[FL.tab]||(SOON[FL.tab]?tabSoon:tabMap))(b)}
   catch(e){b.innerHTML=`<div class="banner bad">${esc(e.message||String(e))}</div>`}}
 
 /* ---------- Live Map ---------- */
