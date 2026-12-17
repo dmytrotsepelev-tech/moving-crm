@@ -520,3 +520,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Motive webhook "Moving CRM - GPS (all events)", all 21 events, all groups, active → new Edge Function motive-webhook (verify_jwt off, HMAC check with sm_private_settings MOTIVE_WEBHOOK_SECRET). Writes the same tables motive-sync uses (motive_vehicles, motive_locations, motive_faults) and keeps every event in new table motive_webhook_events (180 days).
 - crm_motive: status now returns webhook_last; new action 'events' (kinds = action LIKE patterns, days).
 - motive.js (owned by the Smart Moving thread; small additions only, noted here): v=4. Green "Live from Motive (webhook)" banner when no API key but webhook data; new tabs Geofence Visits, Engine On/Off, HOS Violations; Safety Events, Dash Cam Videos, Inspections, Drivers, Driver Performance, Documents & Forms, Devices now show webhook events (tabWh) instead of "soon". IFTA, Fuel, Idle, Cards, Time Cards, Messages still wait for the API key. motive-sync and its crons untouched.
+
+## 2026-12-17 ~12:30 PM PT — jobtabs.js v3 (CRM-uploaded photo thumbnails)
+- Bug: signThumbs() checked `window.SESS`, but SESS is a script-level `let`, so photos uploaded in the CRM (crm-files bucket) showed as blank tiles. Now checks `SESS` directly; tiles reuse the cached signed link (J.fx) after a redraw.
+- Test: added Motive GPS screenshot 15073-1_2026-06-28_truck9_GPS.png to job 15073 (Romero Patricia) Files & Photos > Post-move through the normal upload (crm-files/15073/post-move/…).
