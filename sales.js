@@ -511,6 +511,8 @@ async function geocode(q){
   const st=stOf(q.replace(/\b\d{5}\b.*$/,""))||(z&&z.st)||"";
   let h=null;
   if(/[A-Za-z]/.test(q)){try{const j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  /* PO-box ZIPs (92092 La Jolla, 91976 Spring Valley) have only a county point in the list, so look up the ZIP's own town too */
+  if(!h&&z&&z.town){try{const j=await (await fetch(N+"city="+encodeURIComponent(z.town)+"&state="+z.st,H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
   if(!h&&zip&&/[A-Za-z]/.test(q.replace(/\b\d{5}\b/g,""))){const q2=q.replace(/\b\d{5}(-\d{4})?\b/g,"").replace(/[\s,]+$/,"");try{const j=await (await fetch(N+"q="+encodeURIComponent(q2),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
   if(!h&&!z&&zip){try{const j=await (await fetch(N+"postalcode="+zip+(st?"&state="+st:""),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
   if(!h)h=z;
