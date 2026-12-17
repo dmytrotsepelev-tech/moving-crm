@@ -501,3 +501,5 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Nothing was refunded.
 - ~19:10 UTC: smset.js (v22) settings menu: the group holding the open page can now be closed (it was forced open). Groups open/close on click; going to a page opens its group.
 - ~19:20 UTC: sales.js (Sales chat FYI, minimal) geocode(): the ZIP now decides. It looks the ZIP up first and drops a street/city answer more than 40 miles from that ZIP or in another state. Cause: "la grange 95329" came back as La Grange, Texas with no postcode, so #17337 showed 1,748 mi O→D. v46.
+
+- 2026-12-17 (CRM look-alike thread): sales.js v47 geocode(): ZIPs now looked up in the zippopotam.us US ZIP list (town, state, point) instead of OpenStreetMap's ZIP search, which put 92092 in Mississippi and missed PO-box ZIPs (91976, 94203). Street/town answers kept only in the ZIP's state and within 50 mi; retry without the ZIP; else the ZIP point.

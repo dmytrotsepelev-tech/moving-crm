@@ -498,16 +498,21 @@ function legsHtml(){
 async function geocode(q){
   const N="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&",H={headers:{"Accept-Language":"en"}},wait=()=>new Promise(r=>setTimeout(r,1100));
   const zm=[...String(q).matchAll(/\b\d{5}\b/g)].filter(x=>x.index>0||!/[A-Za-z]/.test(q)),zip=zm.length?zm[zm.length-1][0]:"";
-  /* Dec 17, 2026: "la grange 95329" was found as La Grange, Texas (no ZIP on the answer), so Modesto to La Grange showed 1,748 miles.
-     Now the ZIP decides: look the ZIP up first, and drop any street/city answer that is more than 40 miles from it or in another state. */
-  const stOf=t=>{const m=String(t||"").match(/\b(california|nevada|arizona|oregon|texas|washington|utah|new york|florida)\b/i)||String(t||"").match(/,\s*(ca|nv|az|or|tx|wa|ut|ny|fl)\b/i);return m?({california:"ca",nevada:"nv",arizona:"az",oregon:"or",texas:"tx",washington:"wa",utah:"ut","new york":"ny",florida:"fl"}[m[1].toLowerCase()]||m[1].toLowerCase()):""};
+  /* Dec 17, 2026: "la grange 95329" was found as La Grange, Texas, and OpenStreetMap's own ZIP search put 92092 in Mississippi,
+     so trips showed 1,700+ miles. Now the ZIP decides: it is looked up in a US ZIP list (town, state, point), and a street or town
+     answer is used only when it is in that state and within 50 miles of the ZIP. */
+  const SN={california:"ca",nevada:"nv",arizona:"az",oregon:"or",texas:"tx",washington:"wa",utah:"ut","new york":"ny",florida:"fl",idaho:"id",colorado:"co","new mexico":"nm"};
+  const stOf=t=>{const m=String(t||"").match(/\b(california|nevada|arizona|oregon|texas|washington|utah|new york|florida|idaho|colorado|new mexico)\b/i)||String(t||"").match(/,\s*(ca|nv|az|or|tx|wa|ut|ny|fl|id|co|nm)\b/i);return m?(SN[m[1].toLowerCase()]||m[1].toLowerCase()):""};
   const hSt=h=>{const a=(h&&h.address)||{};const c=String(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"").toLowerCase();return c||stOf(a.state)};
   const mi=(a,b)=>{const R=3958.8,t=x=>x*Math.PI/180,dl=t(num(b.lat)-num(a.lat)),dn=t(num(b.lon)-num(a.lon)),x=Math.sin(dl/2)**2+Math.cos(t(num(a.lat)))*Math.cos(t(num(b.lat)))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-  let z=null;if(zip){try{const k=await (await fetch(N+"postalcode="+zip,H)).json();z=k&&k[0]||null}catch(_){}await wait()}
-  const st=stOf(q.replace(/\b\d{5}\b.*$/,""))||(z?hSt(z):"");
-  let h=null;if(/[A-Za-z]/.test(q)){const j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json();h=j&&j[0]||null}
-  if(h&&z&&mi(h,z)>40)h=null;
-  if(h&&st&&hSt(h)&&hSt(h)!==st)h=null;
+  const ok=h=>h&&(!st||!hSt(h)||hSt(h)===st)&&(!z||mi(h,z)<=50);
+  let z=null;
+  if(zip){try{const r=await fetch("https://api.zippopotam.us/us/"+zip);if(r.ok){const p=((await r.json()).places||[])[0];if(p)z={lat:p.latitude,lon:p.longitude,town:p["place name"],st:String(p["state abbreviation"]||"").toLowerCase()}}}catch(_){}}
+  const st=stOf(q.replace(/\b\d{5}\b.*$/,""))||(z&&z.st)||"";
+  let h=null;
+  if(/[A-Za-z]/.test(q)){try{const j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  if(!h&&zip&&/[A-Za-z]/.test(q.replace(/\b\d{5}\b/g,""))){const q2=q.replace(/\b\d{5}(-\d{4})?\b/g,"").replace(/[\s,]+$/,"");try{const j=await (await fetch(N+"q="+encodeURIComponent(q2),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  if(!h&&!z&&zip){try{const j=await (await fetch(N+"postalcode="+zip+(st?"&state="+st:""),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
   if(!h)h=z;
   if(!h) throw new Error("Couldn't find this address on the map: "+q); return [num(h.lon),num(h.lat)];
 }
