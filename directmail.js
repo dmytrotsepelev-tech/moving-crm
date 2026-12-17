@@ -9,7 +9,7 @@
 if(typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
 const STATUSES=["New","Called","No answer","Not interested","Booked","Wrong number","Do not call"];
 const TONE={"New":"","Called":"#7fb0ff","No answer":"#c9b26b","Not interested":"#9aa0a6","Booked":"#5fd08a","Wrong number":"#e07a6a","Do not call":"#e07a6a"};
-const S={tab:localStorage.getItem("dm_tab")||"leads",stage:localStorage.getItem("dm_stage")||"pending",only:localStorage.getItem("dm_only")!=="0",
+const S={tab:localStorage.getItem("dm_tab")||"leads",stage:localStorage.getItem("dm_stage2")||"all",days:+(localStorage.getItem("dm_days")||7),only:localStorage.getItem("dm_only")!=="0",
   st:localStorage.getItem("dm_st")||"open",q:"",d:null,busy:false};
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fphone=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
@@ -34,7 +34,7 @@ function css(){if(document.getElementById("dm-css"))return;const s=document.crea
 .dm-sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.dm-sum div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--muted)}
 .dm-sum b{display:block;font-size:18px;color:var(--text,inherit)}`;document.head.appendChild(s)}
 
-async function load(){S.busy=true;try{S.d=await call({action:"list",days:S.stage==="pending"?60:180,mdays:120})}finally{S.busy=false}}
+async function load(){S.busy=true;try{S.d=await call({action:"list",days:S.days,mdays:120})}finally{S.busy=false}}
 
 VIEWS.directmail=async()=>{const v=$("#view");if(!v)return;css();
   v.innerHTML=ph("Marketing","Direct mail",`<button class="btn sm" data-act="dmreload">Refresh</button>`)+`<div class="sml">Loading…</div>`;
@@ -52,14 +52,15 @@ function leadsHtml(){const all=S.d.leads||[],q=S.q.trim().toLowerCase();
     &&(!q||[l.owner_name,l.address,l.city,l.zip].join(" ").toLowerCase().includes(q)));
   const withPh=all.filter(l=>(l.phones||[]).length).length,fresh=all.filter(l=>l.status==="New"&&(l.phones||[]).length).length,booked=all.filter(l=>l.status==="Booked").length;
   const bar=`<div class="dm-bar">
-    <select data-chg="dmstage" aria-label="Which homes"><option value="pending"${S.stage==="pending"?" selected":""}>Pending (under contract)</option><option value="new listing"${S.stage==="new listing"?" selected":""}>New listings</option><option value="all"${S.stage==="all"?" selected":""}>All homes</option></select>
+    <select data-chg="dmstage" aria-label="Which homes"><option value="pending"${S.stage==="pending"?" selected":""}>Pending (under contract)</option><option value="new listing"${S.stage==="new listing"?" selected":""}>New listings</option><option value="all"${S.stage==="all"?" selected":""}>New listings and pending</option></select>
+    <select data-chg="dmdays" aria-label="How far back">${[7,30,90].map(d=>`<option value="${d}"${S.days===d?" selected":""}>Last ${d} days</option>`).join("")}</select>
     <select data-chg="dmst" aria-label="Call status"><option value="open"${S.st==="open"?" selected":""}>Still to call</option><option value="all"${S.st==="all"?" selected":""}>Any status</option>${STATUSES.map(s=>`<option${S.st===s?" selected":""}>${E(s)}</option>`).join("")}</select>
     <label class="sml" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-chg="dmonly"${S.only?" checked":""}> Has a phone or email</label>
     <input type="search" placeholder="Search name or address" value="${E(S.q)}" data-chg="dmq" style="min-width:200px"></div>`;
   const sum=`<div class="dm-sum"><div><b>${withPh}</b>with a phone</div><div><b>${fresh}</b>not called yet</div><div><b>${booked}</b>booked</div>${S.d.waiting?`<div><b>${S.d.waiting}</b>pending homes waiting for skip trace</div>`:""}</div>`;
-  const intro=`<p class="dm-note">Homeowners whose home just went under contract, skip-traced through PropStream every day. When you have a minute, give them a ring: are they looking for movers? Mention the special, 50 free boxes. Set the status after each call so nobody calls twice.</p>`;
-  if(!rows.length)return intro+sum+bar+`<p class="dm-note">${all.length?"No homes match these filters.":"No skip-traced homes yet. They show here as soon as the daily skip trace sends them in."}</p>`;
-  return intro+sum+bar+`<div class="dm-wrap"><table class="dm-t"><thead><tr><th>Owner</th><th>Home</th><th>Phones</th><th>Emails</th><th>${S.stage==="new listing"?"Listed":"Pending"}</th><th>Status</th><th>Last update</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>`}
+  const intro=`<p class="dm-note">Homeowners whose home went on the market or under contract in the last ${S.days} days and has a phone or email from the skip trace. When you have a minute, give them a ring: are they looking for movers? Mention the special, 50 free boxes. Set the status after each call so nobody calls twice.</p>`;
+  if(!rows.length)return intro+sum+bar+`<p class="dm-note">${all.length?"No homes match these filters.":`No skip-traced homes in the last ${S.days} days yet. They show here as soon as the skip trace sends them in.`}</p>`;
+  return intro+sum+bar+`<div class="dm-wrap"><table class="dm-t"><thead><tr><th>Owner</th><th>Home</th><th>Phones</th><th>Emails</th><th>${S.stage==="new listing"?"Listed":S.stage==="pending"?"Pending":"Date"}</th><th>Status</th><th>Last update</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>`}
 
 function rowHtml(l){const ph=(l.phones||[]).map(p=>`<div><a href="tel:+1${E(p.n)}">${E(fphone(p.n))}</a>${p.t?` <span class="dm-pill">${E(p.t)}</span>`:""}</div>`).join("")||`<span class="dm-sub">none</span>`;
   const em=(l.emails||[]).map(m=>`<div><a href="mailto:${E(m)}">${E(m)}</a></div>`).join("")||`<span class="dm-sub">none</span>`;
@@ -67,7 +68,7 @@ function rowHtml(l){const ph=(l.phones||[]).map(p=>`<div><a href="tel:+1${E(p.n)
   const tone=TONE[l.status]||"";
   return `<tr><td><b>${E(l.owner_name||"Unknown owner")}</b><div class="dm-sub">${E(l.skip_source?l.skip_source+(l.skipped_on?" · "+fd(l.skipped_on):""):"Not skip-traced yet")}</div></td>
     <td>${E(l.address||"")}<div class="dm-sub">${E([l.city,l.zip].filter(Boolean).join(" "))}${l.price?" · "+money(l.price):""}</div></td>
-    <td>${ph}</td><td>${em}</td><td>${E(fd(when))}${l.stage==="new listing"?`<div class="dm-sub">new listing</div>`:""}</td>
+    <td>${ph}</td><td>${em}</td><td>${E(fd(when))}<div class="dm-sub">${l.stage==="new listing"?"new listing":"pending"}</div></td>
     <td><select data-chg="dmstatus" data-id="${l.id}" aria-label="Call status"${tone?` style="border-color:${tone};color:${tone}"`:""}>${STATUSES.map(s=>`<option${l.status===s?" selected":""}>${E(s)}</option>`).join("")}</select>
       ${l.status_note?`<div class="dm-sub">${E(l.status_note)}</div>`:""}</td>
     <td>${l.status_by?`${E(l.status_by)}<div class="dm-sub">${E(fdt(l.status_at))}</div>`:`<span class="dm-sub">—</span>`}</td></tr>`}
@@ -84,7 +85,8 @@ function mailersHtml(){const ms=S.d.mailers||[];
 
 ACT.dmtab=el=>{S.tab=el.dataset.t;localStorage.setItem("dm_tab",S.tab);render()};
 ACT.dmreload=async el=>{if(el)el.disabled=true;try{await load();render()}catch(x){toast(x.message||"Could not refresh",true)}finally{if(el)el.disabled=false}};
-CHG.dmstage=async el=>{S.stage=el.value;localStorage.setItem("dm_stage",S.stage);try{await load()}catch(_){}render()};
+CHG.dmstage=el=>{S.stage=el.value;localStorage.setItem("dm_stage2",S.stage);render()};
+CHG.dmdays=async el=>{S.days=+el.value;localStorage.setItem("dm_days",String(S.days));try{await load()}catch(_){}render()};
 CHG.dmst=el=>{S.st=el.value;localStorage.setItem("dm_st",S.st);render()};
 CHG.dmonly=el=>{S.only=el.checked;localStorage.setItem("dm_only",S.only?"1":"0");render()};
 CHG.dmq=el=>{S.q=el.value;render();const n=document.querySelector('[data-chg="dmq"]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};

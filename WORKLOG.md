@@ -536,3 +536,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Migration crm_notif_kinds_filter: crm_notif takes p.kinds (filter list/unread/readall) and p.ids (read several). Old calls unchanged.
 - extras.js v9: inbox icon opens a Smart Moving style "Inbox" dropdown of unread customer messages (Mark all read, See all messages → the old full list).
 - keepplace.js v1 (new, mine): customer page keeps ?job=<opp id>&t=<tab>#opp in the address, so refresh/shared link reopens the same customer and tab; wraps global route(). Sales tab, leads view/sort, Settings section, Dispatch view and per-page scroll kept in sessionStorage.
+
+## 2026-12-17 ~1:10 PM PT — Direct mail call list: rolling 7 days (Daniel)
+- directmail.js v2 (mine): call list loads the last 7 days by default (picker: 7 / 30 / 90 days), showing new listings and pending homes together by default; "Has a phone or email" stays on. Date column shows "new listing" or "pending" under the date. crm_dm RPC unchanged (its days filter on pending_date / list_date already does this).
