@@ -45,7 +45,7 @@ css.textContent=`
 .pc2 .kmenu{position:absolute;right:0;top:22px;background:#fff;border:1px solid #dfe3e8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);min-width:170px;z-index:50;padding:4px 0}
 .pc2 .kmenu a{display:block;padding:8px 14px;font-size:13px;color:#1f2933;cursor:pointer;white-space:nowrap}.pc2 .kmenu a:hover{background:#f3f6f9}.pc2 .kmenu a.bad{color:#b91c1c}.pc2 .kmenu a.off{color:#9aa3ad;cursor:default}
 .rfm .rrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eef1f4;font-size:14px}.rfm .rrow span{color:rgba(0,0,0,.6)}
-.rfm .opts{display:flex;gap:14px;margin:12px 0 6px}.rfm .opts label{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.rfm .opts{display:flex;gap:14px;margin:12px 0 6px}.rfm .opts label{display:flex;flex-direction:row;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin:0}.rfm .opts input{width:auto;height:auto;margin:0;flex:none}
 /* documents drawer */
 #smxdoc{position:fixed;inset:0;z-index:70}
 #smxdoc .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}

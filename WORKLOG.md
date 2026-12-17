@@ -510,3 +510,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - 2026-12-17 (CRM look thread): smx.js v7. A payment's "refunded" amount now also counts refund rows whose note names its cs_/pi_ (the Stripe lookup is cached for an hour), so a refunded deposit shows "Refunded" and loses the Refund option at once. Note cleanup also strips pyr_ refund ids.
 - 2026-12-17 (CRM look thread): smx.js v8. Shorter "Online" label so payment rows fit the narrow column; refund rows say "Sent back online".
 - 2026-12-17 (CRM look thread): FOUND: crm_pay refund_card does not lower crm_opportunities.payments_total. Corrected #17337 by hand (600 -> 300). Fix written as a trigger at tools_local/refund_total_mig.sql (crm_payments_refund_total), to apply via apply_migration; not applied yet. Also pending: crm_pay_cardinfo_kind (tools_local/paycard_mig2.sql).
+- 2026-12-17 (CRM look thread): smx.js v9. Refund dialog radio buttons sit beside their labels.
