@@ -384,9 +384,10 @@ function jf(J){
   const s=J.sm||{},o=J.opp||{},st=s.stops||[];
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
   const addr=x=>x?[x[5],[x[0],ab(x[1])].filter(Boolean).join(", ")+(x[2]?" "+x[2]:"")].filter(Boolean).join(", "):"";
-  return {kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:s.c||o.customer_name||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
+  const CS=J.full&&typeof window.crmStopList==="function"?window.crmStopList(J.full).map(x=>({a:window.crmStopAddress(x),k:x.k,t:x.type||""})).filter(x=>x.a):null;
+  return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:s.c||o.customer_name||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
     from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",
-    oaddr:org?addr(org):(o.origin_address||o.origin_city||""),daddr:dst?addr(dst):(o.dest_address||o.dest_city||""),
+    oaddr:CS&&CS.length?CS[0].a:org?addr(org):(o.origin_address||o.origin_city||""),daddr:CS&&CS.length>1?CS[CS.length-1].a:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",
     v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:n0(s.h||o.est_hours)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
     win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
@@ -572,7 +573,12 @@ function filtModal(){
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="dxfclear">Clear</button><button class="btn pri" data-act="dxfok">Close</button></div>`);
 }
 function jobModal(key){
-  const J=B.jobs[key];if(!J)return;const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit(),w=jWin(J),o=J.opp;
+  const J=B.jobs[key];if(!J)return;
+  if(J.opp&&!J.full&&!J.fullTry){J.fullTry=1;api("opp",{id:J.opp.id}).then(b=>{J.full=b&&(b.opp||b);if(J.full&&document.querySelector(".dx-jm"))jobModal(key)}).catch(()=>{})}
+  const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit(),w=jWin(J),o=J.opp;
+  const SS=f.stops&&f.stops.length?f.stops:[f.oaddr&&{a:f.oaddr,k:"origin",t:f.otype},f.daddr&&{a:f.daddr,k:"dest",t:f.dtype}].filter(Boolean);
+  const SLB=s=>s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop";
+  const MAP=SS.length>1?"saddr="+encodeURIComponent(SS[0].a)+"&daddr="+SS.slice(1).map(s=>encodeURIComponent(s.a)).join("+to:"):SS.length?"q="+encodeURIComponent(SS[0].a):"";
   const times=['<option value="">Not Set</option>'];for(let h=5;h<=14;h+=.25)times.push(`<option value="${h}" ${r.arr!=null&&n0(r.arr)===h?"selected":""}>${tm(h)}</option>`);
   const nt=ST.dxnt||"disp",tabs=[["disp","Dispatcher"],["int","Internal"],["cust","Customer"],["crew","Crew"]];
   const ntxt={disp:f.dn,int:"",cust:"",crew:r.cn||""}[nt];
@@ -583,7 +589,7 @@ function jobModal(key){
    <div class="dx-kv"><span>Custom Office Arrival Time</span>${ed?`<select data-chg="dxarr" data-key="${esc(key)}" style="width:auto" aria-label="Custom office arrival time">${times.join("")}</select>`:`<b>${r.arr!=null?tm(r.arr):"Not Set"}</b>`}</div>
    ${ed?`<details ${r.cn?"open":""}><summary style="color:var(--dxb);cursor:pointer;margin:6px 0">Add notes to crew confirmation message</summary><textarea id="dxcn" rows="3" aria-label="Notes for the crew text">${esc(r.cn||"")}</textarea><button class="btn sm" data-act="dxcnsave" data-key="${esc(key)}" style="margin-top:6px">Save note</button></details>`:""}
    <div class="dx-kv"><span>Move Size</span><b>${esc(f.ms||"—")}</b></div><div class="dx-kv"><span>Estimated Hours</span><b>${+f.h.toFixed(2)} hours</b></div><div class="dx-kv"><span>Referral Source</span><b>${esc(f.src||"—")}</b></div><div class="dx-kv"><span>CuFt</span><b>${Math.round(f.v*10)/10}cft / ${Math.round(f.wt*10)/10}lb</b></div>
-   <div class="dx-route"><div class="dx-stops">${f.oaddr?`<div><span class="dx-sl a">A</span><div><b>Origin</b><span>${esc(f.oaddr)}</span>${f.otype?`<small>${esc(f.otype)}</small>`:""}</div></div>`:""}${f.daddr?`<div><span class="dx-sl b">B</span><div><b>Destination</b><span>${esc(f.daddr)}</span>${f.dtype?`<small>${esc(f.dtype)}</small>`:""}</div></div>`:""}${!f.oaddr&&!f.daddr?`<div class="mut">No addresses yet.</div>`:""}</div>${f.oaddr||f.daddr?`<iframe class="dx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Route map" src="https://maps.google.com/maps?${f.oaddr&&f.daddr?`saddr=${encodeURIComponent(f.oaddr)}&daddr=${encodeURIComponent(f.daddr)}`:`q=${encodeURIComponent(f.oaddr||f.daddr)}`}&output=embed"></iframe>`:""}</div>
+   <div class="dx-route"><div class="dx-stops">${SS.length?SS.map((s,n)=>`<div><span class="dx-sl ${n===0?"a":"b"}">${String.fromCharCode(65+n)}</span><div><b>${SLB(s)}</b><span>${esc(s.a)}</span>${s.t?`<small>${esc(s.t)}</small>`:""}</div></div>`).join(""):`<div class="mut">No addresses yet.</div>`}</div>${MAP?`<iframe class="dx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Route map" src="https://maps.google.com/maps?${MAP}&output=embed"></iframe>`:""}</div>
    <div class="dx-ntabs">${tabs.map(t=>`<a href="#" class="${t[0]===nt?"on":""}" data-act="dxnt" data-v="${t[0]}" data-key="${esc(key)}">${t[1]}</a>`).join("")}</div>
    ${nt==="disp"&&ed&&o?`<textarea id="dxdn" rows="3" aria-label="Dispatcher notes">${esc(f.dn)}</textarea><button class="btn sm" data-act="dxdnsave" data-key="${esc(key)}" style="margin-top:6px">Save dispatcher notes</button>`:`<div class="dx-ntx">${ntxt?esc(ntxt):`<span class="mut">No ${tabs.find(t=>t[0]===nt)[1].toLowerCase()} notes.</span>`}</div>`}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${ed&&r.slot?`<button class="btn" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</button>`:""}${o?`<button class="btn" data-act="open" data-id="${o.id}" data-tab="estimate">Open job</button>`:""}<button class="btn pri" data-act="closemodal">Close</button></div></div></div>`);

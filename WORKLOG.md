@@ -545,3 +545,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Same kind of clash fixed elsewhere (minimal, for the owners): storage.js v12 "Print Pick Sheet" used `stpick`, which salestab.js replaces -> renamed `stpicksheet` (Storage chat). sales.js v50 "Mark closed" used `sxclose`, which smset.js replaces (closes side panels) -> renamed `sxmarkclosed` (Sales chat).
 - Still listed as duplicate ACT names (looks deliberate, left alone): gsearch, xlookup, xscripts, sxdoc, sxpay*, smxdoc*.
 - DB, applied earlier today: trigger crm_zz_keep_new_lead (migration crm_keep_new_lead_until_contact) keeps status 'lead' when it would flip to 'opportunity' with no estimate sent and no person's call/text/email (automatic hello text no longer counts).
+
+## Dec 17, 2026 ~2:05 PM PT, CRM look-alike thread (dispatch.js, minimal edit for the Dispatch chat)
+- Dispatch job popup: when the job is in the CRM, it now loads the full CRM job once (api "opp") and shows every stop (A, B, C...) with street, city, state and ZIP from the job's Stops, the same text the Estimate shows. The map routes through all stops (saddr + daddr with +to:). Falls back to the Smart Moving copy only when the CRM has nothing. Reason: #17337 showed "modesto" to "la grange" and Google routed 522 mi toward San Diego.
+- No other dispatch logic touched. dispatch.js?v=13.
