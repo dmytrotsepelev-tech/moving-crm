@@ -282,7 +282,10 @@ window.salesXD=XD;
 function progress(o){
   const steps=[["new","New Lead"],["lead","Lead In Progress"],["opportunity","Opportunity"],["booked","Booked"],["completed","Completed"],["closed","Closed"]];
   const lostish=["lost","cancelled","bad_lead"].includes(o.status);
-  let cur=o.status==="lead"&&(!o.lead_status||/new lead/i.test(o.lead_status))&&daysSince(o.created_at)<1?"new":o.status;
+  // New until a person reaches out; automatic thank-you texts/emails don't count (same rule as the leads list)
+  const autoMsg=t=>/thank you for thinking of us for your upcoming move|relocation specialist will contact you asap/i.test(String(t||""));
+  const touched=((P&&P.opp&&P.opp.id===o.id&&P.activities)||[]).some(a=>["call","text","email"].includes(a.kind)&&!a.deleted&&!a.auto_rule&&!["","Stripe","System","system"].includes(String(a.created_by||""))&&!autoMsg(a.body));
+  let cur=o.status==="lead"&&/^(|new lead|haven.?t spoken day 1)$/i.test(String(o.lead_status||"").trim())&&!touched?"new":o.status;
   const idx=steps.findIndex(s=>s[0]===cur);
   return `<div class="sx-steps" aria-label="Progress">${steps.map((s,i)=>`<div class="${lostish?"":i<idx?"done":i===idx?"cur s-"+s[0]:""}">${s[1]}</div>`).join("")}${lostish?`<div class="lost">${esc(STAT[o.status]||o.status)}</div>`:""}</div>`;
 }

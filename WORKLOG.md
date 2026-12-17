@@ -483,3 +483,13 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New motive.js (owned by this thread): left menu "Fleet & GPS" after Dispatch. Tabs: Live Map (Leaflet + CARTO tiles, refresh every 60s), Vehicles (admin links each Motive vehicle to a Dispatch truck), Trips & GPS History (day summary, route line, stops of 5+ min, scrub slider), Driver Hours (Motive HOS logs), Maintenance (service log, overdue / due soon), Engine Faults, GPS vs Billed Hours (admin only, CSV).
 - New #motivesetup page (admin only) to paste the Motive API key. Saved into sm_private_settings MOTIVE_API_KEY (read by the existing motive-sync Edge Function and its 3 cron jobs) and never sent back to the browser.
 - Database: migration crm_motive_fleet adds crm_fleet_service, crm_fleet_truckmap and RPC crm_motive(action, p). Did not change motive-sync or its cron jobs (built by another session).
+
+## 2026-12-17 ~18:45 UTC — Smart Moving copy thread: New Lead ignores the automatic thank-you
+- Daniel: new leads showed "Lead In Progress" right away because the automatic "Thank you for thinking of us for your upcoming move..." text/email goes out, so new leads could be missed.
+- Cause: crm_private.v_crm_leads treated st='LeadInProgress' as contacted. That st came from Smart Moving's own status (SM flips a lead after its auto-reply) and from crm_ll_status's default for CRM-only leads (900xxx and every lead since the SM copy stopped).
+- Migration crm_new_lead_ignores_auto_reply (source /home/claude/tools_local/newlead_mig.sql):
+  - new public.crm_is_auto_msg(text): matches the thank-you template.
+  - crm_lead_contacted: skips activities with auto_rule, created_by Stripe/System/blank, and any text/email/SM activity/RingCentral SMS matching the template.
+  - v_crm_leads: a 'lead' is New Lead until crm_lead_contacted is true or a salesperson changes the lead status away from blank / New Lead / "Haven't spoken day 1". SM's LeadInProgress alone no longer counts.
+  - Status is computed, nothing stored was changed. Right after: 17334 Tomi Ford back to New Lead (only 4s and 22s calls); every other open lead had a real call/text/email from a person.
+- sales.js v44 (SALES CHAT FYI, one function only): progress() stage bar on the quote page uses the same rule (lead status untouched and no person call/text/email in P.activities), no more "under 1 day" cut-off.
