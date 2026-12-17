@@ -50,7 +50,9 @@ function place(){
 }
 MP.ver=0;
 async function load(){MP.loading=true;try{MP.d=await mapi("list");MP.ver++}catch(e){fail(e)}finally{MP.loading=false}place()}
-new MutationObserver(()=>place()).observe(document.getElementById("view")||document.body,{childList:true});
+let mpT=0;const sched=()=>{clearTimeout(mpT);mpT=setTimeout(place,60)};
+new MutationObserver(sched).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+window.addEventListener("hashchange",sched);sched();
 ACT.mpquick=el=>{const w=$("#mp_why"),p=$("#mp_pts");if(w)w.value=el.dataset.w;if(p)p.value=el.dataset.p;if(!($("#mp_name")||{}).value)($("#mp_name")||{focus(){}}).focus()};
 ACT.mpadd=async()=>{const name=$("#mp_name").value,points=$("#mp_pts").value,why=$("#mp_why").value.trim(),job=$("#mp_job").value.trim();
   if(!name)return toast("Pick a mover",true);if(!points||Number(points)===0)return toast("Type the points",true);if(!why)return toast("Write the reason",true);
