@@ -18,7 +18,7 @@ const SVG={
   addimg:'<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="m21 15-5-5L5 21M16 5h6M19 2v6"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   dots:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
-  chev:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', xc:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>', trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', left:'<path d="m15 18-6-6 6-6"/>', right:'<path d="m9 18 6-6-6-6"/>',
   ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>', box:'<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
   dollar:'<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8M12 6v12"/>', walk:'<circle cx="13" cy="4" r="2"/><path d="m9 20 3-6 3 3v4M6 12l3-4 4 1 3 3h3M9 8l-2 6"/>',
@@ -111,6 +111,7 @@ const css=document.createElement("style");css.textContent=`
 .jt-tbl{font-size:14px}.jt-tbl th,.jt-cw .jt-tbl th{font-size:12px;font-weight:500;letter-spacing:0;padding:12px;background:#f6f8fa;border-bottom:1.5px solid #e6e6e6;white-space:nowrap;vertical-align:middle}
 .jt-tbl td,.jt-cw .jt-tbl td{padding:14px 12px;border-bottom:1.5px solid rgba(0,0,0,.1)}.jt-badge{font-size:14px;font-weight:400;padding:3px 8px;border-radius:4px}.jt-badge.New{background:#e37f46}
 .jt-btn{font-size:16px;padding:9px 10px}.jt-btn.o{color:#5c5c5c;border-color:#5c5c5c}
+.jt-menu button{font-size:14px;color:#306eba}.jt-menu button.dang svg{color:#e94b35}.jt-menu button.dang{color:#306eba}.jt-menu button[disabled]{opacity:.5;cursor:default;background:none}
 .jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
@@ -118,7 +119,7 @@ const css=document.createElement("style");css.textContent=`
 let MENU=null;
 function closeMenu(){if(MENU){MENU.remove();MENU=null}}
 function openMenu(anchor,items){closeMenu();const r=anchor.getBoundingClientRect(),m=document.createElement("div");m.className="jt-menu";
-  m.innerHTML=items.map((it,i)=>it.hd?`<div class="hd">${e_(it.hd)}</div>`:`<button data-i="${i}" class="${it.cur?"cur ":""}${it.danger?"dang":""}">${it.icon?sv(it.icon,14):""}${e_(it.label)}</button>`).join("");
+  m.innerHTML=items.map((it,i)=>it.hd?`<div class="hd">${e_(it.hd)}</div>`:`<button data-i="${i}" class="${it.cur?"cur ":""}${it.danger?"dang":""}" ${it.dis?`disabled title="${e_(it.dis)}"`:""}>${it.icon?sv(it.icon,14):""}${e_(it.label)}</button>`).join("");
   document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;let left=r.left,top=r.bottom+2;if(left+w>innerWidth-8)left=Math.max(8,r.right-w);if(top+h>innerHeight-8)top=Math.max(8,r.top-h-2);
   m.style.left=left+"px";m.style.top=top+"px";m.addEventListener("click",ev=>{const b=ev.target.closest("button[data-i]");if(!b)return;const it=items[+b.dataset.i];closeMenu();it.go&&it.go()});MENU=m}
 document.addEventListener("click",ev=>{if(MENU&&!MENU.contains(ev.target)&&!ev.target.closest("[data-jtmenu]"))closeMenu()},true);
@@ -435,9 +436,11 @@ function smClaimView(id){const m=((J.d&&J.d.claims)||[]).find(x=>x.id===id);if(!
   side("Claim "+m.claimNumber,f("Complaint Type",m.complaintTypeName)+f("Status",m.statusName)+f("Lifecycle",m.lifeCycle)+f("Claim Received Date",mdy(m.claimReceivedDate))+f("Agency",m.agency)+f("Assigned To",m.assignedToDisplayName)
     +f("Acknowledged",m.acknowledgedAtUtc?mdy(m.acknowledgedAtUtc):"No")+f("Days Open",dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen))+f("Claim Amount",r.claimAmount!=null?m2(r.claimAmount):"")+f("Settlement Amount",r.settlementAmount!=null?m2(r.settlementAmount):"")+f("Valuation",m.valuationType)+f("Deductible",m.deductible!=null?m2(m.deductible):"")
     +'<p class="jt-note">Copied from Smart Moving (read only).</p>',`<button class="jt-btn o" data-jt="sideclose">Close</button>`)}
-H.clmenu=el=>{const id=el.dataset.id;if(el.dataset.src!=="crm"){openMenu(el,[{label:"View details",icon:"doc",go:()=>smClaimView(id)}]);return}
-  const r=claimRows().find(x=>x.id===id);const items=[{label:"Open claim",icon:"ext",go:()=>ACT.clopen&&ACT.clopen({dataset:{id}})}];
-  if(r&&r.life!=="Closed")items.push({label:"Close",icon:"x",go:()=>closeClaim(id)});openMenu(el,items)};
+H.clmenu=el=>{const id=el.dataset.id,ro="Smart Moving copy (read only). Open it from the claim number.";
+  /* Smart Moving's row menu: Close and Delete */
+  if(el.dataset.src!=="crm"){openMenu(el,[{label:"Close",icon:"xc",dis:ro},{label:"Delete",icon:"trash",danger:true,dis:ro}]);return}
+  const r=claimRows().find(x=>x.id===id);const open=r&&r.life!=="Closed";
+  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,dis:"Claims are kept; close the claim instead"}])};
 function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Service.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
 H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
