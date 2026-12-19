@@ -58,21 +58,6 @@ const css=document.createElement("style");css.textContent=`
 .jt-man .jt-tile{opacity:.55}.jt-man .jt-tile.sel{opacity:1;outline:2px solid #2f6fbd}.jt-man .jt-tile.sel .ck{background:#2f6fbd;border-color:#2f6fbd}
 .jt-add{width:74px;height:74px;border:1px dashed #b9c0ca;border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;background:transparent}
 .jt-drop{display:flex;align-items:center;gap:6px;color:var(--text,#333);font-size:13px}.jt-drop.over .jt-add,.jt-tiles.over .jt-add{border-color:#2f6fbd;background:#eef4fc}
-/* Smart Moving sizes (measured on SM Files & Photos, Dec 19) */
-.jt{max-width:1452px}.jt-ph{margin:0;padding:24px 0}.jt-ph h2{font-size:24px;font-weight:400}
-.jt-cnt{min-width:64px}.jt-cnt b{font-size:24px;font-weight:400;line-height:36px}.jt-cnt span{font-size:10px;font-weight:500;letter-spacing:0;color:rgba(0,0,0,.64)}
-.jt-card{border:0;border-radius:4px;margin-bottom:24px;box-shadow:0 2px 2px 0 rgba(0,0,0,.2)}
-.jt-ch{padding:24px;gap:0}.jt-ch h3{font-size:20px;font-weight:400;gap:8px}.jt-ch h3 svg{width:21px;height:21px}
-.jt-ch .acc{font-size:12px;color:rgba(0,0,0,.64);margin-left:8px}.jt-ch .cnt{font-size:16px}.jt-ch .jt-lnk{font-size:16px;margin-right:16px}.jt-ch .jt-chev{margin-left:8px}
-.jt-cb{padding:24px 24px 16px}.jt-tiles{gap:0}.jt-tiles>*{margin:0 8px 8px 0}
-.jt-tile{width:117px;height:117px;border:0;border-radius:0}.jt-tile.doc{width:117px;padding-top:24px;border:1px solid #dcdcdc}
-.jt-tile.doc .nm{font-size:14px;line-height:1.4;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;padding:8px;margin-top:0;color:rgba(0,0,0,.87)}
-.jt-tile .pdf{font-size:10px}.jt-tile .mn{top:4px;right:4px}
-.jt-add{width:117px;height:117px;border-radius:0}.jt-drop{font-size:16px;gap:8px}
-.jt-two{gap:16px}.jt-two .jt-card{margin:0}.jt-row{font-size:16px;gap:12px 24px;margin-bottom:16px}.jt .jt-row label{font-size:16px}
-.jt-lbl{font-size:16px;color:rgba(0,0,0,.87)}.jt-lbl small{font-size:11px}.jt-dd{font-size:16px}.jt-dd svg{width:14px;height:14px}
-.jt-in{border-color:#ccc}.jt-in em{font-size:14px;padding:4px 8px}.jt-in input{font-size:14px;padding:4px 8px;height:31px;box-sizing:border-box;width:150px}.jt-in.w input{width:150px}.jt-in.s input{width:80px}
-.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 .jt-menu{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:4px 0;min-width:120px}
 .jt-menu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:7px 14px;font:inherit;font-size:13px;color:var(--link,#2f6fbd);cursor:pointer;text-align:left}.jt-menu button:hover{background:#f1f5fb}.jt-menu button.cur{font-weight:600}
 .jt-menu button.dang{color:var(--bad,#c0392b)}.jt-menu .hd{font-size:11px;color:var(--muted);padding:4px 14px}
@@ -105,6 +90,21 @@ const css=document.createElement("style");css.textContent=`
 .jt-modal-bg{position:fixed;inset:0;background:rgba(30,30,30,.45);z-index:9992;display:flex;align-items:center;justify-content:center}.jt-modal{background:#fff;border-radius:4px;padding:20px;width:min(320px,92vw);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .jt-modal h3{margin:0 0 14px;font-size:16px}.jt-modal .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .jt-note{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+/* Smart Moving sizes (measured on SM Files & Photos, Dec 19) */
+.jt{max-width:1452px}.jt-ph{margin:0;padding:24px 0}.jt-ph h2{font-size:24px;font-weight:400}
+.jt-cnt{min-width:64px}.jt-cnt b{font-size:24px;font-weight:400;line-height:36px}.jt-cnt span{font-size:10px;font-weight:500;letter-spacing:0;color:rgba(0,0,0,.64)}
+.jt-card{border:0;border-radius:4px;margin-bottom:24px;box-shadow:0 2px 2px 0 rgba(0,0,0,.2)}
+.jt-ch{padding:24px;gap:0}.jt-ch h3{font-size:20px;font-weight:400;gap:8px}.jt-ch h3 svg{width:21px;height:21px}
+.jt-ch .acc{font-size:12px;color:rgba(0,0,0,.64);margin-left:8px}.jt-ch .cnt{font-size:16px}.jt-ch .jt-lnk{font-size:16px;margin-right:16px}.jt-ch .jt-chev{margin-left:8px}
+.jt-cb{padding:24px 24px 16px}.jt-tiles{gap:0}.jt-tiles>*{margin:0 8px 8px 0}
+.jt-tile{width:117px;height:117px;border:0;border-radius:0}.jt-tile.doc{width:117px;padding-top:24px;border:1px solid #dcdcdc}
+.jt-tile.doc .nm{font-size:14px;line-height:1.4;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;padding:8px;margin-top:0;color:rgba(0,0,0,.87)}
+.jt-tile .pdf{font-size:10px}.jt-tile .mn{top:4px;right:4px}
+.jt-add{width:117px;height:117px;border-radius:0}.jt-drop{font-size:16px;gap:8px}
+.jt-two{gap:16px}.jt-two .jt-card{margin:0}.jt-row{font-size:16px;gap:12px 24px;margin-bottom:16px}.jt .jt-row label{font-size:16px}
+.jt-lbl{font-size:16px;color:rgba(0,0,0,.87)}.jt-lbl small{font-size:11px}.jt-dd{font-size:16px}.jt-dd svg{width:14px;height:14px}
+.jt-in{border-color:#ccc}.jt-in em{font-size:14px;padding:4px 8px}.jt-in input{font-size:14px;padding:4px 8px;height:31px;box-sizing:border-box;width:150px}.jt-in.w input{width:150px}.jt-in.s input{width:80px}
+.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
 /* ---------- small popover menu ---------- */
