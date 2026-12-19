@@ -55,7 +55,7 @@ const css=document.createElement("style");css.textContent=`
 .hm .smh{display:flex;align-items:center;gap:4px}.hm .smh .sp{flex:1}
 .hm .smact td{cursor:default}.hm .smact td.hm-n{cursor:pointer;color:var(--text)}.hm .smact td.hm-n:hover{color:#2d6cc0;text-decoration:underline}
 .hm .smact th:not(:first-child),.hm .smact td:not(:first-child){text-align:center}
-.hm .smo{cursor:pointer}.hm .smo b{min-width:40px;text-align:right}.hm .smog .smo-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;min-width:0}.hm .smog .smo-l small{font-size:9.5px}.hm .smog .smo{min-width:0}.hm .smog .smo .hm-q{overflow:visible}
+.hm .smo{cursor:pointer}.hm .smo b{min-width:40px;text-align:right}.hm .smog{gap:2px 12px;padding:12px}.hm .smog .smo{gap:7px;min-width:0}.hm .smog .smo-i{width:22px;height:22px}.hm .smog .smo-i svg{width:13px;height:13px}.hm .smog .smo-l{font-size:11.5px;line-height:1.3;min-width:0}.hm .smog .smo-l small{font-size:9px}.hm .smog .smo b{font-size:21px;min-width:28px}
 .hm .smb{cursor:pointer}.hm .smb:hover .smb-h span:first-child{text-decoration:underline}
 .hm-brw{position:relative}.hm-brb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#2d6cc0;font-size:13px;cursor:pointer;padding:6px 4px}.hm-brb svg{width:16px;height:16px}
 .hm-brm{position:absolute;right:0;top:32px;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);min-width:170px;padding:6px 0}
