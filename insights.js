@@ -347,6 +347,8 @@ const css=`
 .ins-area{font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 6px;background:#b3d5ff;color:#306eba}
 .ins-area.a-Operations{background:#e37f46;color:#fff}.ins-area.a-Marketing{background:#9b59b6;color:#fff}.ins-area.a-Accounting{background:#65c87a;color:#fff}
 .ins-list th.i-s{cursor:pointer;white-space:nowrap;user-select:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ins-list td a.nm{white-space:nowrap}
 .ins-sa{display:inline-block;vertical-align:-1px;margin-left:3px;color:var(--muted)}
 .ins-tbl th .ins-sa{opacity:.75}
 .ins-kb{background:none;border:0;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:4px;line-height:0}
@@ -722,8 +724,8 @@ function reportView(r){
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
-    hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
     r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
+    hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
     r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
     `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`

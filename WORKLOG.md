@@ -556,7 +556,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crew.html (minimal edit for the Insights chat): "My bonus points" card at the top of the jobs list (points, place, hours vs office points, last month; tap for the month's lines, everyone's points, and the get/lose rules). Loads crm_crew_points; cached for no-signal.
 - 2026-12-17 (CRM look-alike thread): moverpoints.js v2 — the Crew App page fills its content inside a child of #view, so the bonus box watches the whole subtree (debounced) and the hash change too.
 
-## Insights v19 (Dec 19, ~04:45 UTC) — Insights chat
+## Insights v19-v20 (Dec 19, ~04:45 UTC) — Insights chat
+- v20: date-type button before the second dropdown (SM order), primary buttons styled.
 - List page now has Smart Moving's buttons: Recent Exports (clock), Scheduled Reports (calendar, with Preview / Edit / Delete), Create Insight (pick a report, then save it as your own view), Shared With Me tab, sort arrows on every column, row menu (Favorite / Unfavorite), SM area tag colors, SM's All Reports order.
 - Report page like SM: no star or description line under the title, ? help icon, calendar and filter icons, date-type button shown even with one choice, Filters greyed out when the report has none, sort arrows on headers, open-in-new-tab icon next to Quote #, 50 rows a page, "1 - 50 of N Total Results".
 - Added NationalExpress Move Referral Details (SM has 0 rows; same columns).
