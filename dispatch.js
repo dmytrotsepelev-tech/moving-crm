@@ -39,6 +39,9 @@ const jLegend=()=>`<span class="dx-leg">${Object.values(JCOL).map(c=>`<span><i s
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
 
 const IC={
+ box:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M12 2l9 5v10l-9 5-9-5V7zm0 2.3L5.4 8 12 11.7 18.6 8zM5 9.7v6.1l6 3.4v-6.1zm14 0l-6 3.4v6.1l6-3.4z" fill="currentColor"/></svg>',
+ map:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6 0v12l6 2V7z" fill="currentColor"/></svg>',
+ glass:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5zm2 2v2.3l4 5 4-5V4zm4 9.7l-4 5V20h8v-1.3z" fill="currentColor"/></svg>',
  print:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M7 3h10v4H7zM5 8h14a2 2 0 012 2v6h-4v4H7v-4H3v-6a2 2 0 012-2zm4 7v3h6v-3z" fill="currentColor"/></svg>',
  grid:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M4 4h16v16H4zm2 2v4h5V6zm7 0v4h5V6zm-7 6v6h5v-6zm7 0v6h5v-6z" fill="currentColor"/></svg>',
  spark:'<svg viewBox="0 0 24 24" class="dx-i"><path d="M12 3a9 9 0 019 9h-2a7 7 0 10-7 7v2a9 9 0 010-18zm0 5a4 4 0 014 4h-2a2 2 0 10-2 2v2a4 4 0 010-8z" fill="currentColor"/></svg>',
@@ -108,7 +111,7 @@ css.textContent=`
 .dx-adds{display:block;padding:12px 14px;color:var(--dxb);font-size:12.5px}
 .dx-sd{padding:4px 12px 12px;font-size:12px;line-height:1.7}.dx-sd .bt{display:block;width:100%;margin-top:10px;background:#8fb0db;color:#fff;border:0;border-radius:4px;padding:9px;font-weight:600;cursor:pointer}.dx-sd .bt:not([disabled]){background:#2e6fc4}.dx-sd .bt[disabled]{cursor:default}
 .dx-beta{background:#e8effa;color:var(--dxb);font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:6px}
-.dx-uj{background:#f6e6f3;border-left:3px solid #9b4f96;border-radius:2px;padding:6px 8px;margin:8px;font-size:11.5px;line-height:1.75}.dx-uj div{display:flex;gap:6px;align-items:center}.dx-uj .h{gap:5px}.dx-uj .sp{flex:1}.dx-uj a{color:inherit}
+.dx-uj{background:#f6e6f3;border-left:3px solid #9b4f96;border-radius:2px;padding:6px 8px;margin:8px;font-size:11.5px;line-height:1.75}.dx-uj div{display:flex;gap:6px;align-items:center}.dx-uj .h{gap:5px}.dx-uj .sp{flex:1}.dx-uj a{color:inherit}.dx-uj .dx-uji{display:inline-flex;color:var(--dxb,#2f6db5);opacity:.85}.dx-uj .dx-uji .dx-i{width:12px;height:12px}.dx-uj .dx-ujb{display:inline-flex;color:var(--dxb,#2f6db5)}
 .dx-notes{border-top:1px solid var(--dxl);padding:10px 12px;font-size:13px;font-weight:600}
 .dx-tbl table{font-size:12.5px}.dx-tbl th{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .dx-st{display:inline-block;border-radius:3px;padding:2px 8px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}.dx-st.no{background:#ef8a2c}.dx-st.ok{background:#3aa26b}
@@ -499,7 +502,7 @@ function bright(){
   const capH=B.row.slots.length*10,bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+jf(J).h,0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
   const jt=ST.dxjt==="canc"?"canc":"uns",jfl=ST.dxjf||"";
   const list=(jt==="uns"?uns.filter(J=>!jfl||jf(J).type===jfl):[]);
-  const ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" style="${jStyle(f.kind)}" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${f.dn?IC.note:""}<span class="sp"></span><b>${hlong(w[0])} - ${hlong(w[1])}</b></div><div>${IC.user} ${esc(f.name)}</div><div>${IC.home} ${esc(f.ms||f.type)}</div><div>${IC.cal} ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div><div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div><div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.clock} ${+f.h.toFixed(2)}hrs</div></div>`};
+  const ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" style="${jStyle(f.kind)}" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${J.opp&&J.opp.id?`<a href="#" class="dx-uji" data-act="open" data-id="${esc(J.opp.id)}" data-tab="estimate" title="Open job" aria-label="Open job ${esc(J.key)}">${IC.pen}</a>`:`<span class="dx-uji">${IC.pen}</span>`}<span class="dx-uji" title="${f.dn?"Has dispatch notes":"No notes"}">${IC.note}</span><span class="sp"></span><b>${hlong(w[0])} - ${hlong(w[1])}</b></div><div>${IC.user} ${esc(f.name)}</div><div>${IC.home} ${esc(f.ms||f.type)}</div><div><span class="dx-ujb">${IC.box}</span> ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div><div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div>${f.zip?`<div>${IC.map} ${esc(f.zip)}</div>`:""}<div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.glass} ${+f.h.toFixed(2)}hrs</div></div>`};
   const cj=j=>`<div class="dx-uj" style="background:#f3f3f3;border-left-color:#999"><div class="h">${IC.ring}<b>${esc(j.n)}</b></div><div>${IC.user} ${esc(j.c||"")}</div><div>${IC.home} ${esc(j.ms||tName(j.t))}</div></div>`;
   const nn=(B.row.notes||[]).length;
   const sdc=!!ST.dxsdc;
