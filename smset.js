@@ -2594,6 +2594,25 @@ Object.assign(ACT,{
   if(!confirm(`Delete the role "${x.name}"? Smart Moving is not changed.`))return;roles.splice(i,1);try{await y6save(roles);toast("Deleted");route();setTimeout(()=>y6panel(),300)}catch(e){fail(e)}}});
 {const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y6d&&!confirm("Leave without saving your permission changes?"))return;ST.y6d=null;return g(el)}}
 
+/* Inventory like Smart Moving: Room Types | Category | All Items (old text editor kept as "Edit as text") */
+delete WORKING["inventory"];WORKING["crm-inventory-text"]="inventory";PRET["crm-inventory-text"]="Inventory (edit as text)";
+DESC["inventory"]="Control which inventory items are available, how they are organized and their sizes";
+const INV=()=>{const d=pdata("inventory");const rooms=d["/settings/inventory/room-types"]||[];const sm=d["/settings/inventory/items"]||[];
+ let items=sm.map(x=>({n:x.name,d:x.description||"",c:+x.volume||0,lb:x.weight!=null&&x.overrideDefaultWeight?+x.weight:Math.round((+x.volume||0)*7),code:x.shortCode,common:!!x.isCommonItem}));
+ try{if(typeof catalog==="function"){const cat=catalog();if(cat.length)items=cat.map(x=>{const m=/^(.*?)\s+(approx.*)$/i.exec(x.n);return {n:m?m[1]:x.n,d:m?m[2]:"",c:x.c,lb:x.lb||Math.round(x.c*7),code:x.code,common:x.common}})}}catch(_){}
+ return {rooms,items}};
+const invCard=(x,cb)=>`<div class="inv-it">${cb?`<input type="checkbox" disabled>`:""}<div class="inv-n"><a class="sx-name">${esc(x.n)}</a>${x.d?`<div class="mut sml">${esc(x.d)}</div>`:""}</div><div class="inv-sz">${esc(x.c)} cuft ${esc(x.lb)} lbs${x.code!=null&&x.code!==""?`<div>Short Code ${esc(x.code)}</div>`:""}</div><div class="inv-ic"><span class="inv-star ${x.common?"on":""}" title="Starred items will show in the &quot;Common Items&quot; list for inventory.">${x.common?"★":"☆"}</span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text" title="Edit">⋮</button></div></div>`;
+OWN["inventory"]=async r=>{const {rooms,items}=INV();const s=ST.inv||(ST.inv={room:null,cat:null,q:"",common:false});
+ const room=rooms.find(x=>x.id===s.room);const cat=room&&(room.categories||[]).find(c=>c.id===s.cat);
+ const inCat=new Set(cat?(cat.items||[]).map(i=>String(i.shortCode)):[]);
+ const q=s.q.toLowerCase();let all=items.filter(x=>!inCat.has(String(x.code)));if(s.common)all=all.filter(x=>x.common);if(q)all=all.filter(x=>(x.n+" "+x.d).toLowerCase().includes(q));
+ const left=`<div class="inv-col"><div class="inv-h"><b>Room Types (${rooms.filter(x=>x.addToInventoryByDefault).length})</b><span class="sp"></span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text" title="Edit as text">⋮</button></div><div class="inv-b">${rooms.map(x=>{const open=x.id===s.room;return `<div class="inv-room ${open?"open":""}"><input type="checkbox" ${x.addToInventoryByDefault?"checked":""} disabled><a class="sx-name inv-rn" data-act="invroom" data-id="${esc(x.id)}">${esc(x.name)}</a>${x.addToInventoryByDefault?'<span class="inv-ok" title="Added to inventory by default">✓</span>':""}<span class="sp"></span><button class="inv-chev" data-act="invroom" data-id="${esc(x.id)}">‹</button></div>${open?(x.categories||[]).map(c=>`<div class="inv-cat ${c.id===s.cat?"on":""}" data-act="invcat" data-id="${esc(c.id)}"><a class="sx-name">${esc(c.name)}</a><span class="sp"></span><span class="inv-cnt">🗑 ${(c.items||[]).length}</span></div>`).join(""):""}`}).join("")}<a class="sx-lnk inv-add" data-act="sxgo" data-r="crm-inventory-text">⊕ Add Room</a></div></div>`;
+ const midItems=cat?(cat.items||[]).map(i=>({n:i.name,d:i.description||"",c:+i.volume||0,lb:i.weight!=null&&i.overrideDefaultWeight?+i.weight:Math.round((+i.volume||0)*7),code:i.shortCode,common:!!i.isCommonItem})):[];
+ const mid=`<div class="inv-col"><div class="inv-h"><b>${cat?`${esc(cat.name)} (${midItems.length})`:"Select Category"}</b><span class="sp"></span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text">⋮</button></div><div class="inv-b">${cat?midItems.map(x=>invCard(x,true)).join(""):`<p class="inv-empty">Choose a room and category to add items to.</p>`}</div></div>`;
+ const right=`<div class="inv-col inv-all"><div class="inv-h"><b>All Items (${all.length})</b><span class="sp"></span><a class="sx-lnk" data-act="sxgo" data-r="crm-inventory-text">+ Add New Item</a></div><div class="inv-tools"><input id="inv_q" placeholder="Search..." value="${esc(s.q)}" oninput="clearTimeout(window.__invt);window.__invt=setTimeout(()=>{ST.inv.q=this.value;route()},350)"><label class="sml"><input type="checkbox" ${s.common?"checked":""} data-chg="invcommon"> Show Common Items only</label></div><div class="inv-b">${all.map(x=>invCard(x,false)).join("")||'<p class="inv-empty">No items match.</p>'}</div></div>`;
+ return `<div class="inv-grid">${left}${mid}${right}</div>`};
+Object.assign(ACT,{invroom:el=>{const s=ST.inv||(ST.inv={room:null,cat:null,q:"",common:false});s.room=s.room===el.dataset.id?null:el.dataset.id;s.cat=null;route()},invcat:el=>{ST.inv.cat=el.dataset.id;route()}});
+Object.assign(CHG,{invcommon:el=>{ST.inv.common=el.checked;route()}});
 /* Smart Moving's own (Material) icons in place of text glyphs, Settings only */
 {const P={
 "🗑":"M7 21q-.825 0-1.412-.587Q5 19.825 5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413Q17.825 21 17 21ZM17 6H7v13h10ZM9 17h2V8H9Zm4 0h2V8h-2ZM7 6v13Z",
@@ -2651,6 +2670,15 @@ const css=document.createElement("style");css.textContent=`
 .sx-note{background:var(--panel2);border-left:3px solid #f0a020;padding:9px 12px;font-size:12.5px;margin:0 0 14px;border-radius:3px;max-width:780px}
 .sx-tc{max-width:900px;padding:14px}
 .sx-mi-w{display:inline-flex;vertical-align:middle;line-height:0}.sx-mi{width:1.3em;height:1.3em}.sx-kb .sx-mi,.sx-trash .sx-mi{width:18px;height:18px}
+.inv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.inv-col{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.inv-h{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}.inv-h b{font-weight:500}
+.inv-b{max-height:calc(100vh - 230px);overflow:auto;padding:6px 8px}.inv-room{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line)}.inv-rn{border-bottom:1px dashed currentColor;cursor:pointer}
+.inv-ok{color:#2e9e5b;font-size:12px}.inv-chev{border:0;background:none;cursor:pointer;color:var(--text);transition:transform .15s}.inv-room.open .inv-chev{transform:rotate(-90deg)}
+.inv-cat{display:flex;align-items:center;padding:9px 8px;margin:4px 0 4px 6px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--panel2)}.inv-cat.on{border-color:var(--link,#2563eb);background:var(--panel)}.inv-cat .sx-name{border-bottom:1px dashed currentColor}.inv-cnt{color:var(--muted);font-size:12px}.inv-cnt .sx-mi-w{color:#f0782a}
+.inv-add{display:inline-block;margin:10px 4px}.inv-empty{font-style:italic;color:var(--muted);padding:14px 8px;margin:0}
+.inv-tools{padding:8px 12px 0}.inv-tools input[type=text],.inv-tools #inv_q{width:100%;padding:5px 9px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;margin-bottom:6px}.inv-tools label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.inv-it{display:flex;align-items:flex-start;gap:10px;padding:10px 8px;margin:6px 0;background:var(--panel2);border-radius:3px}.inv-n{flex:1;min-width:0}.inv-sz{font-size:11.5px;color:var(--muted);text-align:left;min-width:90px}.inv-ic{display:flex;flex-direction:column;align-items:center;gap:2px}.inv-star{color:var(--muted);font-size:15px;line-height:1}.inv-star.on{color:var(--link,#2563eb)}
+@media (max-width:1100px){.inv-grid{grid-template-columns:1fr}}
 .sx-tq{max-width:900px;display:flex;justify-content:flex-end;margin:0 0 10px}.sx-tq input{width:220px;padding:5px 10px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;background:var(--panel)}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
 .sx-trow{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:4px;padding:11px 14px;margin:0 0 10px}
 .sx-tn{font-weight:600;color:var(--text);cursor:pointer;font-size:13px}.sx-tn:hover{color:var(--link)}.sx-auto{color:#2d6cc0;font-size:12px}
