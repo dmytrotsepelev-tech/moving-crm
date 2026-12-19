@@ -104,6 +104,9 @@ const css=document.createElement("style");css.textContent=`
 .jt-two{gap:16px}.jt-two .jt-card{margin:0}.jt-row{font-size:16px;gap:12px 24px;margin-bottom:16px}.jt .jt-row label{font-size:16px}
 .jt-lbl{font-size:16px;color:rgba(0,0,0,.87)}.jt-lbl small{font-size:11px}.jt-dd{font-size:16px}.jt-dd svg{width:14px;height:14px}
 .jt-in{border-color:#ccc}.jt-in em{font-size:14px;padding:4px 8px}.jt-in input{font-size:14px;padding:4px 8px;height:31px;box-sizing:border-box;width:150px}.jt-in.w input{width:150px}.jt-in.s input{width:80px}
+.jt-dd{color:rgba(0,0,0,.87)}.jt-dd svg{display:none}.jt-dd:hover{text-decoration:underline}
+.jt-in{border:0;border-radius:3px;background:#f2f2f2}.jt-in em{background:#f2f2f2;color:rgba(0,0,0,.64);padding:4px 0 4px 8px}.jt-in input{width:180px;background:#f2f2f2}.jt-in.w input{width:180px}
+.jt-cb .jt-lnk{font-size:16px}.jt [data-jt=stadddisc],.jt [data-jt=staddov]{color:rgba(0,0,0,.87)}
 .jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
