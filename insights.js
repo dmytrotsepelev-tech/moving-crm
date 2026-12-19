@@ -62,6 +62,8 @@ const R=[
   cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone","phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
  {k:"moves_sold",n:"Moves Sold",a:"Sales",d:"Moves grouped by origin or destination zip code.",per:"thisMonth",by:[["origin","By Origin"],["destination","By Destination"]],df:[["service","Service Date"],["booked","Booked Date"]],
   cols:[C("Zip Code"),C("# of Opportunities","int"),C("Total Amount","money"),C("Average Amount","money")]},
+ {k:"natexp",n:"NationalExpress Move Referral Details",a:"Sales",d:"Details of leads sent to NationalExpress Move.",per:"thisMonth",df:[["referral","Referral Date"]],none:true,nohelp:true,
+  cols:[C("Referral Date","date"),C("Referral #"),C("Customer Name"),C("Move Date","date"),C("Status"),C("Sent By Sales Person"),C("Completed Date","date"),C("Commission","money")]},
  {k:"lost_det",n:"Lost Leads & Opportunities Details",a:"Sales",d:"Details of leads / opportunities lost by date range.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
   cols:[C("Quote #","txt",{link:1}),C("Name"),C("Lost Date","date"),C("Move Date","date"),C("Reason"),C("Est. Dollar Amount","money"),C("Date Received","dt"),C("Time to First Contact","mins")]},
  {k:"lost_sum",n:"Lost Leads & Opportunities Summary",a:"Sales",d:"Summation of leads / opportunities lost by reason.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
@@ -198,6 +200,24 @@ const BOOKED_CARDS=[["Weight","sumavg","Weight","lbs"],["Volume","sumavg","Volum
 R.forEach(r=>{if(r.cols==="BOOKED")r.cols=BOOKED_COLS;if(r.cards==="BOOKED")r.cards=BOOKED_CARDS});
 const BYK=Object.fromEntries(R.map(r=>[r.k,r]));
 const AREAS=["Sales","Operations","Marketing","Accounting"];
+/* Smart Moving's own order on its All Reports tab (Dec 19, 2026); CRM-only reports follow */
+const SM_ORDER=["sales person performance","sales person activity summary","sales person activity details","revenue forecast","opportunities by move date","new leads","nationalexpress move referral details","moves sold","lost leads & opportunities details","lost leads & opportunities summary","lead status","cancellation summary","cancellation details","booking percent by survey type","booked opportunities by service date","booked opportunities by date booked","bad leads","task report","containers","storage accounts","profitability details","materials sold","login history","itemized profitability","estimate accuracy summary","estimate accuracy details","all employee data","customer service tickets","crew ratings","completed moves","claims management","additional services sold","marketing roi","lead source and conversion analysis","affiliates","all jobs","materials checklist","mover checklist","storage jobs","payroll","missing deposits","payment ratio","accounting storage revenue","unapplied storage payments","sales commission summary","sales commission details","refunds","payroll summary","payments","outstanding balances","accounting job revenue"];
+const smIdx=r=>{const i=SM_ORDER.indexOf(r.n.toLowerCase());return i<0?1000+AREAS.indexOf(r.a)*100+R.indexOf(r):i};
+const IC={
+ starOn:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.3l6.2 3.7-1.6-7 5.4-4.7-7.1-.6L12 2 9.1 8.7 2 9.3l5.4 4.7-1.6 7z"/></svg>',
+ starOff:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3.2l2.6 6 6.5.6-4.9 4.3 1.5 6.4L12 17.1l-5.7 3.4 1.5-6.4-4.9-4.3 6.5-.6z"/></svg>',
+ kebab:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg>',
+ sort:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 0L7 4H0zM3.5 10L0 6h7z" fill="currentColor"/></svg>',
+ sortUp:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 0L7 4H0z" fill="currentColor"/></svg>',
+ sortDn:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 10L0 6h7z" fill="currentColor"/></svg>',
+ cal:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+ filter:'<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
+ hist:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9.1.1L9 12H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></svg>',
+ help:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg>',
+ ext:'<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2L7.5 8.5M12 9.5V14H2V4h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ plus:'<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".25"/><path d="M8 4.5v7M4.5 8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ dl:'<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+const AREA_AB={Sales:"SA",Operations:"OP",Marketing:"MK",Accounting:"AC"};
 
 /* ---------- periods (same choices as Smart Moving's date button) ---------- */
 const PERIODS=[["today","Today"],["yesterday","Yesterday"],["tomorrow","Tomorrow"],["thisWeek","This Week"],["lastWeek","Last Week"],["thisMonth","This Month"],["lastMonth","Last Month"],["nextMonth","Next Month"],["last30","Last 30 Days"],["last90","Last 90 Days"],["thisYear","This Year"],["lastYear","Last Year"],["all","All Time"],["custom","Custom range"]];
@@ -324,37 +344,118 @@ const css=`
 .ins-pager .i-gap{padding:0 4px;color:var(--muted)}
 @media(max-width:720px){.ins-date{flex-direction:column;width:94vw}.ins-date .i-qp{width:auto;border-right:0;border-bottom:1px solid var(--line)}.ins-pop{position:fixed;left:3vw;right:3vw;top:120px}}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
-.ins-area{font-size:11.5px;font-weight:600;border-radius:10px;padding:2px 9px;background:var(--accent-soft);color:var(--link)}
+.ins-area{font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 6px;background:#b3d5ff;color:#306eba}
+.ins-area.a-Operations{background:#e37f46;color:#fff}.ins-area.a-Marketing{background:#9b59b6;color:#fff}.ins-area.a-Accounting{background:#65c87a;color:#fff}
+.ins-list th.i-s{cursor:pointer;white-space:nowrap;user-select:none}
+.ins-sa{display:inline-block;vertical-align:-1px;margin-left:3px;color:var(--muted)}
+.ins-tbl th .ins-sa{opacity:.75}
+.ins-kb{background:none;border:0;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:4px;line-height:0}
+.ins-kb:hover{background:var(--accent-soft)}
+.ins-rowm{position:relative}
+.ins-rowm .ins-menu{right:0;left:auto;top:26px;min-width:140px}
+.ins-hb{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;margin-left:8px}
+.ins-cr{display:inline-flex;align-items:center;gap:5px;margin-left:8px}
+.ins-star svg{display:block}
+.ins-star.on{color:#306eba}
+.ins-xl{display:inline-block;margin-left:5px;color:var(--link);vertical-align:-1px;line-height:0}
+.ins-help{display:inline-flex;vertical-align:1px;margin-left:4px;color:var(--muted);cursor:help}
+.ins-btni{display:inline-flex;align-items:center;gap:6px}
+.ins-head .btn:disabled{opacity:.5;cursor:default}
+.ins-ld .i-it{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.ins-ld .i-it .i-tx{flex:1;min-width:0}
+.ins-ld .i-it .i-k{font-size:10.5px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.ins-ld .i-it b{display:block;font-size:13px}
+.ins-ld .i-it a{color:var(--link);cursor:pointer}
+.ins-ld .i-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 30px;font-size:11px;font-weight:700;background:var(--accent-soft)}
+.ins-ld .i-av.a-Sales{color:#306eba}.ins-ld .i-av.a-Operations{color:#e37f46}.ins-ld .i-av.a-Marketing{color:#9b59b6}.ins-ld .i-av.a-Accounting{color:#4aa35f}
+.ins-ld .ins-rowm .ins-menu{top:24px}
+.ins-ld .i-grp{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
+.ins-ld .i-pk{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;font:inherit;color:var(--link)}
+.ins-ld .i-pk span{display:block;color:var(--muted);font-size:12px}
+
 `;
 if(!document.getElementById("ins-css")){const st=document.createElement("style");st.id="ins-css";st.textContent=css;document.head.appendChild(st)}
 
 /* ---------- list page ---------- */
 function listView(){
-  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase();
+  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase(),me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"";
+  const TABS=[["fav","Favorites"],["mine","My Insights"],["shared","Shared With Me"],["recent","Recent"],["all","All Reports"]];
+  const right=`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`+
+    `<button class="btn ins-hb" data-act="insld" data-d="exports" title="Recent Exports" aria-label="Recent Exports">${IC.hist}</button>`+
+    `<button class="btn ins-hb" data-act="insld" data-d="sched" title="Scheduled Reports" aria-label="Scheduled Reports">${IC.cal}</button>`+
+    `<button class="btn primary ins-cr" data-act="insld" data-d="create">Create Insight ${IC.plus}</button>`;
+  const top=ph("Reporting","Smart Insights",right)+subtabs("instab",IS.tab,TABS);
+  const drawer=IS.ldrawer?`<div class="ins-back-drop" data-act="insldclose"></div>`+listDrawer():"";
+  if(IS.tab==="mine"||IS.tab==="shared"){
+    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&(IS.tab==="mine"||IS.tab==="shared"))listView()});}
+    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(IS.tab==="shared"?(x.by&&me&&x.by!==me):(!x.by||!me||x.by===me))&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
+    $("#view").innerHTML=top+
+    `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>${IS.tab==="shared"?"Shared By":"Saved By"}</th><th></th></tr></thead><tbody>`+
+    (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area a-${BYK[x.k].a}">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r">${IS.tab==="mine"?`<button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button>`:""}</td></tr>`).join("")
+      :`<tr><td colspan="5" class="mut">${IS.tab==="shared"?"Nothing has been shared with you yet. Insights other CRM users save show here.":"No saved insights yet. Click Create Insight, or open any report, set it up the way you want, then click Filters and Save as New View."}</td></tr>`)+`</tbody></table></div>`+drawer;
+    return;
+  }
   let rows=R.slice();
   if(IS.tab==="fav")rows=f.map(k=>BYK[k]).filter(Boolean);
   if(IS.tab==="recent")rows=rows.filter(r=>rc[r.k]).sort((a,b)=>rc[b.k]-rc[a.k]);
-  if(IS.tab==="mine"){
-    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&IS.tab==="mine")listView()});}
-    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
-    $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
-    subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
-    `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>Saved By</th><th></th></tr></thead><tbody>`+
-    (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r"><button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button></td></tr>`).join("")
-      :`<tr><td colspan="5" class="mut">No saved insights yet. Open any report, set the dates, filters, sorting and columns the way you want, then click Filters → Save as My Insight.</td></tr>`)+`</tbody></table></div>`;
-    return;
-  }
   if(q)rows=rows.filter(r=>(r.n+" "+r.d+" "+r.a).toLowerCase().includes(q));
-  if(IS.tab==="all")rows.sort((a,b)=>AREAS.indexOf(a.a)-AREAS.indexOf(b.a));
-  const ago=t=>{if(!t)return"";const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?Math.round(s/60)+" minutes ago":s<86400?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
-  $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
-  subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
-  `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th><th>Insight Name</th><th>Business Area</th><th>Description</th><th>Last Viewed</th></tr></thead><tbody>`+
-  (rows.length?rows.map(r=>`<tr><td><button class="ins-star ${f.includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" title="Favorite" aria-label="Favorite">${f.includes(r.k)?"★":"☆"}</button></td>
-     <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area">${r.a}</span></td><td class="mut">${esc(r.d)}</td><td class="mut sml">${ago(rc[r.k])}</td></tr>`).join("")
-   :`<tr><td colspan="5" class="mut">${IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
-  `</tbody></table></div><p class="mut sml" style="margin-top:8px">${R.length} reports. Numbers come from your CRM plus the history copied from Smart Moving, and keep updating as you work in the CRM.</p>`;
+  if(IS.tab==="all")rows.sort((a,b)=>smIdx(a)-smIdx(b));
+  const ls=IS.lsort;
+  if(ls){const g={n:r=>r.n,a:r=>r.a,d:r=>r.d}[ls.k];rows.sort(ls.k==="v"?(a,b)=>(rc[a.k]||0)-(rc[b.k]||0):(a,b)=>String(g(a)).localeCompare(String(g(b))));if(!ls.asc)rows.reverse()}
+  const ago=t=>{if(!t)return"";const s=(Date.now()-t)/1000;return s<90?Math.max(1,Math.round(s))+" seconds ago":s<3600?Math.round(s/60)+" minutes ago":s<86400?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
+  const th=(k,l)=>`<th class="i-s" data-act="inslsort" data-k="${k}">${l}<span class="ins-sa">${ls&&ls.k===k?(ls.asc?IC.sortUp:IC.sortDn):IC.sort}</span></th>`;
+  $("#view").innerHTML=top+
+  `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th>${th("n","Insight Name")}${th("a","Business Area")}${th("d","Description")}${th("v","Last Viewed")}<th style="width:40px"></th></tr></thead><tbody>`+
+  (rows.length?rows.map(r=>{const on=f.includes(r.k);return `<tr><td><button class="ins-star ${on?"on":""}" data-act="insfav" data-k="${r.k}" title="${on?"Unfavorite":"Favorite"}" aria-label="${on?"Unfavorite":"Favorite"}">${on?IC.starOn:IC.starOff}</button></td>
+     <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area a-${r.a}">${r.a}</span></td><td>${esc(r.d)}</td><td class="sml">${ago(rc[r.k])}</td>
+     <td class="r"><span class="ins-rowm"><button class="ins-kb" data-act="insrowm" data-k="${r.k}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop===r.k?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insfav" data-k="${r.k}">${on?"☆ Unfavorite":"★ Favorite"}</button></div>`:""}</span></td></tr>`}).join("")
+   :`<tr><td colspan="6" class="mut">${IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
+  `</tbody></table></div>`+drawer;
 }
+/* list page side panels: Recent Exports, Scheduled Reports, Create Insight (same three buttons as Smart Moving) */
+function exportsLog(){return LS("exports")||[]}
+function logExport(r,kind,st){const l=exportsLog();l.unshift({k:r.k,at:Date.now(),kind,st});LSset("exports",l.slice(0,50))}
+function listDrawer(){
+  const head=t=>`<div class="i-dh"><b>${esc(t)}</b><button class="i-ib" data-act="insldclose" aria-label="Close">✕</button></div>`;
+  const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"long",month:"numeric",day:"numeric",year:"2-digit"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+  if(IS.ldrawer==="exports"){
+    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[]});
+    const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st,sid:x.id}));
+    const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),n=IS.lmore?50:10;
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Recent Exports">${head("Recent Exports")}<div class="i-db">`+
+      (items.length?items.slice(0,n).map((x,i)=>`<div class="i-it"><div class="i-tx"><div class="i-k">${esc(x.kind)}</div><b>${esc(BYK[x.k].n)}</b>${when(x.at)}<br><a data-act="insredl" data-i="${i}">Download Ready</a></div><button class="ins-kb" data-act="insredl" data-i="${i}" aria-label="Download">${IC.dl}</button></div>`).join("")+
+        (items.length>n?`<p><a class="nm" data-act="inslmore" style="cursor:pointer;color:var(--link)">View more</a></p>`:"")
+       :`<p class="mut">No exports yet. Exports you download or email from a report, and scheduled report emails, show here.</p>`)+`</div></div>`;
+  }
+  if(IS.ldrawer==="sched"){
+    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[];listView()});
+    const l=(IS.sched||[]).filter(x=>BYK[x.k]);
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Scheduled Reports">${head("Scheduled Reports")}<div class="i-db">`+
+      (!IS.sched?`<p class="mut">Loading…</p>`:l.length?l.map(x=>{const r=BYK[x.k];return `<div class="i-it"><span class="i-av a-${r.a}">${AREA_AB[r.a]||""}</span><div class="i-tx"><b>${esc(x.name||r.n)}</b>${x.start?esc(new Date(x.start+"T12:00").toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"}))+", ":""}${esc(x.time||"07:00")} - ${esc(x.freq||"")}<br><span class="mut">${esc(x.to||"")}</span></div>
+        <span class="ins-rowm"><button class="ins-kb" data-act="insschm" data-id="${esc(x.id)}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop==="s:"+x.id?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="preview">Preview</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="edit">Edit</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="delete">Delete</button></div>`:""}</span></div>`}).join("")
+       :`<p class="mut">No scheduled reports. Open a report, click the export button and pick Scheduled.</p>`)+`</div></div>`;
+  }
+  if(IS.ldrawer==="create"){
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Create Insight">${head("Create Insight")}<div class="i-db"><p class="mut sml" style="margin-top:0">Pick the report to start from. Set the dates, filters, sorting and columns, then save it under your own name in My Insights.</p>`+
+      AREAS.map(a=>{const l=R.filter(r=>r.a===a).sort((x,y)=>x.n.localeCompare(y.n));return l.length?`<div class="i-grp">${a.toUpperCase()}</div>`+l.map(r=>`<button class="i-pk" data-act="inscreate" data-k="${r.k}">${esc(r.n)}<span>${esc(r.d)}</span></button>`).join(""):""}).join("")+`</div></div>`;
+  }
+  return "";
+}
+ACT.insld=el=>{IS.ldrawer=el.dataset.d;IS.lpop=null;IS.lmore=false;if(el.dataset.d!=="create")IS.sched=null;listView()};
+ACT.insldclose=()=>{IS.ldrawer=null;IS.lpop=null;listView()};
+ACT.inslmore=()=>{IS.lmore=true;listView()};
+ACT.inslsort=el=>{const k=el.dataset.k;IS.lsort=IS.lsort&&IS.lsort.k===k?{k,asc:!IS.lsort.asc}:{k,asc:true};listView()};
+ACT.insrowm=el=>{IS.lpop=IS.lpop===el.dataset.k?null:el.dataset.k;listView()};
+ACT.insschm=el=>{const v="s:"+el.dataset.id;IS.lpop=IS.lpop===v?null:v;listView()};
+ACT.insschgo=async el=>{const x=(IS.sched||[]).find(y=>y.id===el.dataset.id),m=el.dataset.m;IS.lpop=null;if(!x||!BYK[x.k])return;
+  if(m==="delete"){if(!confirm(`Delete the scheduled "${x.name||BYK[x.k].n}" email to ${x.to}?`)){listView();return}
+    const list=IS.sched.filter(y=>y.id!==x.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule deleted")}catch(e){fail(e)}listView();return}
+  const r=BYK[x.k];IS.state[r.k]={...stFor(r),...(x.st||{}),f:x.f||{}};if(x.cols&&x.cols.length&&r.cols)IS.hide[r.k]=new Set((r.cols||[]).map(c=>c.l).filter(l=>!x.cols.includes(l)));
+  IS.ldrawer=null;IS.afterLoad=m==="edit"?"export":null;await openReport(r.k)};
+ACT.insredl=async el=>{const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st}));
+  const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),x=items[+el.dataset.i];if(!x)return;
+  const r=BYK[x.k];if(x.st)IS.state[r.k]={...stFor(r),...x.st};IS.ldrawer=null;IS.afterLoad="csv";await openReport(r.k)};
+ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;IS.mine=null;IS.afterLoad="create";await openReport(r.k)};
 
 /* ---------- report page ---------- */
 function stFor(r){
@@ -364,6 +465,7 @@ function stFor(r){
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
 async function load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
+  if(r.none)return {rows:[],cols:r.cols};
   const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
@@ -431,7 +533,7 @@ function cell(c,x,r){
   if(c.link&&v!=null&&v!==""){
     if(x._sid)h=`<a class="ql" data-act="insstor" data-id="${esc(x._sid)}">${h}</a>`;
     else if(x._cid)h=`<a class="ql" data-act="insclaim" data-id="${esc(x._cid)}">${h}</a>`;
-    else if(x._id)h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a>`;
+    else if(x._id)h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a><a class="ins-xl" href="?job=${encodeURIComponent(x._id)}&t=sales#opp" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab">${IC.ext}</a>`;
   }
   return h;
 }
@@ -445,7 +547,7 @@ function sorted(rows,cols){
   const body=out.filter(x=>!x._b),tot=rows.filter(x=>x._b);
   return (s.asc?body:body.reverse()).concat(tot);
 }
-const PAGE=100;
+const PAGE=50;
 /* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
 /* reports the database filters itself (opportunity-based); the rest are filtered here on the rows */
 const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum","src_funnel","src_trend","utm_rep","speed_lead"]);
@@ -604,6 +706,7 @@ function pager(total){
   [...n].sort((a,b)=>a-b).forEach(p=>{if(p-last>1)h+=`<span class="i-gap">…</span>`;h+=`<button class="${p===cur?"i-on":""}" data-act="inspgn" data-n="${p}" aria-label="Page ${p}">${p}</button>`;last=p});
   return `<div class="ins-pager"><button data-act="inspgn" data-n="${cur-1}" ${cur>1?"":"disabled"}>« Previous</button>${h}<button data-act="inspgn" data-n="${cur+1}" ${cur<pages?"":"disabled"}>Next »</button></div>`;
 }
+function hasFilters(r){if(r.none)return false;return !!((SMF[r.k]||[]).length||r.person||r.rate||(r.sm&&!r.exp))}
 function reportView(r){
   const s=stFor(r),d=IS.data,vrows=viewRows(r),rows=d?sorted(vrows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
   const [from,to]=range(s.per,s);
@@ -611,23 +714,22 @@ function reportView(r){
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
-  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.h||c.l)}</th>`).join("")}</tr></thead><tbody>`+
+  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.h||c.l)}${r.nosort?"":`<span class="ins-sa">${IS.sort&&IS.sort.k===c.l?(IS.sort.asc?IC.sortUp:IC.sortDn):IC.sort}</span>`}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
-    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total.toLocaleString()} Total ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span></div>`;
+    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
   const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
-    r.df&&r.df.length>1?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
-    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog"><span aria-hidden="true">📅</span> ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
-    `<button class="btn ${nf?"i-on":""}" data-act="insdrawer" data-d="filters">Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
-    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
+    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(r.n)} <span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">ⓘ</span></h1></div>
-    <button class="ins-star ${favs().includes(r.k)?"i-on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="i-sp"></span>${hdr}</div>
-    <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${r.nodate?"":from?` · ${fd(from)} – ${fd(to)}`:" · All time"}${IS.mine&&IS.mine.k===r.k?` · View: ${esc(IS.mine.name)}`:""}</p>`+body+
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
+    <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
@@ -642,7 +744,14 @@ async function openReport(k){
 async function refresh(){
   const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
   try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
-  if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights")reportView(r);
+  if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights"){
+    const a=IS.afterLoad;IS.afterLoad=null;
+    if(a==="export"){IS.drawer="export";IS.exm="sched";if(!IS.sched){try{IS.sched=((await iapi("sched_get"))||{}).list||[]}catch(_){IS.sched=[]}}}
+    if(a==="create"){IS.drawer="filters";IS.vmode="new";if(!IS.saved)loadSaved().then(()=>render());if(!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(()=>{IS.meta={}})}
+    reportView(r);
+    if(a==="csv")ACT.inscsv();
+    if(a==="create"){const n=$("#ins_savename");if(n)n.focus()}
+  }
 }
 function render(){ if(IS.cur&&BYK[IS.cur])reportView(BYK[IS.cur]); else listView(); }
 
@@ -658,7 +767,7 @@ ACT.insq=el=>{IS.q=el.value;listView()};
 CHG.insq=el=>{IS.q=el.value;listView()};
 ACT.insopen=el=>{openReport(el.dataset.k)};
 ACT.insback=()=>{IS.cur=null;IS.data=null;IS.drawer=null;IS.pop=null;IS.fcat=null;listView()};
-ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);render()};
+ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);IS.lpop=null;render()};
 ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.sort.asc}:{k,asc:false};IS.off=0;render()};
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
 ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
@@ -681,7 +790,8 @@ ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("
   const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  logExport(r,"MANUAL",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}})};
 
 /* header pop-ups and drawers */
 function openCal(r){const s=stFor(r);let[a,b]=range(s.per,s);if(!a){a=b=BOOT&&BOOT.today?BOOT.today:iso(new Date())}const dt=pd(a);IS.cal={y:dt.getFullYear(),m:dt.getMonth(),a,b};
@@ -738,11 +848,11 @@ ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=s
     try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
   if(!to){ACT.inscsv();IS.drawer=null;render();return}
   if(!rows.length){toast("Nothing to send");return}
-  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));IS.drawer=null;render()}catch(e){fail(e)}};
+  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));logExport(r,"EMAILED",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}});IS.drawer=null;render()}catch(e){fail(e)}};
 ACT.insschrm=async el=>{const list=(IS.sched||[]).filter(x=>x.id!==el.dataset.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule removed");render()}catch(e){fail(e)}};
 ACT.inspgn=el=>{const n=Number(el.dataset.n);if(!n)return;IS.off=(n-1)*PAGE;render();window.scrollTo(0,0)};
-document.addEventListener("click",e=>{if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
-document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
+document.addEventListener("click",e=>{if(IS.lpop&&!IS.cur&&!e.target.closest(".ins-rowm")&&(location.hash||"").slice(1)==="insights"){IS.lpop=null;listView();return}if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!IS.cur&&(IS.ldrawer||IS.lpop)&&(location.hash||"").slice(1)==="insights"){IS.ldrawer=null;IS.lpop=null;listView();return}if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
 
 /* a link from anywhere in the CRM can open a report: #insights then ST.ins.cur */
 window.openInsight=k=>openReport(k);
