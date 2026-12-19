@@ -19,7 +19,7 @@ const hlong=h=>{const hh=Math.floor(h),m=Math.round((h-hh)*60);return (hh%12||12
 const dk=k=>{const s=String(k);return s.length===8?s.slice(4,6).replace(/^0/,"")+"/"+s.slice(6).replace(/^0/,"")+"/"+s.slice(0,4):""};
 const shortName=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return "";return w[0]+(w.length>1?" "+w.slice(1).map(x=>x[0].toUpperCase()).join(" "):"")};
 const initials=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);return (w[0]?w[0][0]:"")+(w[1]?w[1][0]:"")};
-const PAL=["#f7d6e6","#eadcc9","#ddd8f5","#fbe9a8","#d5ecdf","#d6e6f7","#f6dccd"],PALI=["#b0336f","#7a5a32","#5b4bb5","#8a6d00","#2f7a4f","#2d6cc0","#a5502a"];
+const PAL=["#c7ddce","#d69ca5","#ddc3b0","#bdd99b","#d2ccf8","#9ad29a","#eba5d1","#a8d3f2","#f3d38f","#b9c7e8"],PALI=PAL.map(()=>"rgba(0,0,0,.87)"); /* Smart Moving profile-circle colours */
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h%PAL.length};
 const badge=(txt,seed)=>{const i=hue(seed);return `<span class="dx-av" style="background:${PAL[i]};color:${PALI[i]}">${esc(txt)}</span>`};
 const fmtPh=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
@@ -83,7 +83,7 @@ css.textContent=`
 .dx-rl{max-height:620px;overflow:auto;padding:8px}
 .dx-rc{border:1px solid var(--dxl);border-radius:4px;padding:6px 8px;margin-bottom:6px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center}
 .dx-rc b{font-size:12px}.dx-rc small{grid-column:2;font-size:9.5px;font-weight:700;color:var(--muted)}.dx-rc .a{grid-column:1/-1;font-size:11px;color:var(--text);opacity:.8}
-.dx-av{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 3px;border-radius:5px;font-size:9.5px;font-weight:700}
+.dx-av{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 2px;border-radius:12px;border:1.5px solid #fff;font-size:10px;font-weight:500;box-sizing:border-box;letter-spacing:-.2px}
 .dx-dot{width:8px;height:8px;border-radius:50%;background:var(--dxb);display:inline-block}
 .dx-addt{display:block;margin:6px auto 10px;color:var(--dxb);font-size:12.5px;text-align:center}
 .dx-tl{overflow-x:auto}.dx-tlin{min-width:calc(170px + var(--hrs) * 125px)}
@@ -124,7 +124,7 @@ css.textContent=`
 .dx-sn .dx-ln{margin:3px 0}.dx-sn{padding:10px 8px 8px 12px}
 .dx-j{padding:4px 8px;font-size:11px;line-height:1.38}
 .dx-rt .dx-bh{white-space:nowrap}.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
-.dx-pubd .btn{opacity:.55}.dx-more{padding:7px 10px}
+.dx-pubd .btn{opacity:.55}.dx-green{background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}.dx-green:disabled{opacity:.7}.dx-more{padding:7px 10px}
 .dx-board .dx-lane>i{border-right:0}
 .dx-tlin{position:relative}.dx-now{position:absolute;top:22px;bottom:0;width:2px;margin-left:-1px;background:#e8453c;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e8453c}
 .dx-mon .dx-tl{min-height:calc(100vh - 186px)}.dx-rowm .dx-sn{padding:8px 8px 6px 12px}.dx-mres{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11px;color:var(--muted)}.dx-mres span{display:inline-flex;gap:3px;align-items:center}
@@ -133,7 +133,7 @@ css.textContent=`
 .dx-dbox{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 4px 0 8px;height:32px}
 .dx-dbox input{border:0!important;background:none!important;padding:0!important;width:118px;font:inherit;font-size:13px;box-shadow:none!important}
 .dx-dbox button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 5px;line-height:1}
-.dx-rc{border:0!important;background:#f4f5f7;border-radius:3px}.dx-avw{position:relative;display:inline-flex}.dx-ok{position:absolute;top:-2px;right:-3px;width:6px;height:6px;border-radius:50%;background:#3cc27a;border:1px solid #fff}
+.dx-rc{border:0!important;background:#f6f8fa;border-radius:0;padding:8px 4px 8px 8px;margin-bottom:8px}.dx-rc b{font-size:13px}.dx-rc small{font-size:10px;font-weight:500;color:rgba(0,0,0,.87)}.dx-rc .a{font-size:12px;font-weight:500;color:rgba(0,0,0,.64);opacity:1}.dx-avw{position:relative;display:inline-flex}.dx-ok{position:absolute;top:-2px;right:-3px;width:6px;height:6px;border-radius:50%;background:#3cc27a;border:1px solid #fff}
 .dx-grp{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px}.dx-colb{width:18px;height:18px;border:0;background:#e9ebee;border-radius:2px;cursor:pointer;font-size:13px;line-height:1;color:var(--text)}
 .dx-menu button small.dx-md{display:block;font-size:11.5px;color:var(--muted);white-space:normal;margin-top:2px;max-width:260px}.dx-menu button{position:relative}.dx-mck{position:absolute;right:12px;top:8px;color:var(--dxb)}
 .dx-drop.over{outline:2px dashed var(--dxb);outline-offset:-2px;background:rgba(47,109,181,.06)}
@@ -282,7 +282,7 @@ async function confirm(){
   const rows=(r.jc||[]).map(j=>{const q=String(j.n||"").split("-")[0],o=crm[q]||crm[quoteOf((r.jobs||[]).find(x=>x.id===j.id)?.n)]||null,jb=(r.jobs||[]).find(x=>x.id===j.id)||{},st=j.stops||[],a=st[0]||[],b=st[st.length-1]||[];
     const lnk=t=>o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${t}</a>`:t,phn=fmtPh(o&&o.phone);
     return `<tr><td>${lnk(esc(jb.n||j.n||""))}</td><td>${esc(tName(j.t))}</td><td><span class="dx-st ${j.conf?"ok":"no"}">${j.conf?"Confirmed":"Not Confirmed"}</span></td><td>${lnk(esc(j.c||""))}</td><td class="nw">${phn?`<a href="tel:${esc(phn.replace(/\D/g,""))}">${esc(phn)}</a>`:""}</td><td>${esc(a[0]||"")} ${esc(a[1]||"")} → ${esc(b[0]||"")} ${esc(b[1]||"")}</td><td class="nw">${n0(j.h)} hours / ${cash(j.cost)}</td><td class="nw">${n0(j.nt)||n0(j.nc)?`${IC.truck} ${n0(j.nt)} &nbsp;${IC.user} ${n0(j.nc)}`:""}</td><td class="nw">${Math.round(n0(j.v))}cft / ${Math.round(n0(j.wt))}lb</td><td>${esc(j.src||"")}</td><td>${esc(j.sn||"")}</td></tr>`}).join("");
-  $("#view").innerHTML=header("Schedule",`<button class="btn sm" disabled title="Send reminders from Smart Moving">Send Reminders</button>`+dayNav(day),"confirm",d)+
+  $("#view").innerHTML=header("Schedule",brNav()+`<button class="btn pri sm" disabled title="Reminders are sent from Smart Moving while it is still in use">Send Reminders</button>`+dateBox(day),"confirm",d)+
    `<div class="dx dx-tbl"><div class="tw"><table><thead><tr><th>Job #</th><th>Job Type</th><th>Confirmation</th><th>Customer Name</th><th>Customer Phone</th><th>Location</th><th>Duration/Cost</th><th>Crew</th><th>Weight/Cubic Feet</th><th>Source</th><th>Assigned To</th></tr></thead><tbody>${rows||'<tr><td colspan="11" class="mut">No jobs to confirm on this day.</td></tr>'}</tbody></table></div></div>`;
   return true;
 }
@@ -290,7 +290,7 @@ async function crewc(){
   const day=ST.day||BOOT.today;ST.day=day;
   const {d,r,stat}=await dayData(day);if(!r)return false;
   const rows=(r.cc||[]).slice().sort((a,b)=>String(person(stat,a.id).n||a.n).localeCompare(String(person(stat,b.id).n||b.n))).map(c=>{const p=person(stat,c.id),f=c.first||{};return `<tr><td><span class="dx-st ${c.ok?"ok":"no"}">${c.ok?"Confirmed":"Not Confirmed"}</span></td><td>${esc(p.n||c.n||"")}</td><td class="nw">${esc(fmtPh(c.ph||p.ph||""))}</td><td>${n0(c.cnt)}</td><td class="nw">${f.startTime!=null?hlong(n0(f.startTime))+" - "+hlong(n0(f.endTime)):""}</td><td>${esc(c.as||"")}</td></tr>`}).join("");
-  $("#view").innerHTML=header("Crew Confirmations",`<button class="btn sm" disabled title="Resend from Smart Moving">Resend Confirmations</button>`+dayNav(day),"crewc",d)+
+  $("#view").innerHTML=header("Crew Confirmations",brNav()+`<button class="btn pri sm" disabled title="Use Publish to text the crew"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:5px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>Resend Confirmations</button>`+dateBox(day),"crewc",d)+
    `<div class="dx dx-tbl"><div class="tw"><table><thead><tr><th>Status</th><th>Name</th><th>Mobile</th><th>Number of Jobs/Crew Events</th><th>First Arrival Time</th><th>Assigned To</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="mut">No crew scheduled on this day.</td></tr>'}</tbody></table></div>${await heldTexts(day)}</div>`;
   return true;
 }
@@ -311,7 +311,7 @@ async function trips(){
   const ti=o=>o.tripInfo||{},dt=v=>v?esc(String(v).slice(0,10)):"Not Set",dash=v=>v?esc(v):"–";
   const orow=o=>`<tr><td>${esc(o.quoteNumber)}</td><td>${n0(o.opportunityBalance)?cash(o.opportunityBalance):"–"}</td><td class="nw">${n0(o.volume)} cuft</td><td class="nw">${n0(o.weight)} lbs</td><td>${esc(o.customerName||"")}</td><td>${esc(o.originCity||"")} ${esc(o.originState||"")} → ${esc(o.destinationCity||"")} ${esc(o.destinationState||"")}</td><td>${dash(ti(o).pickupWindowRangeShort||ti(o).pickupDateRangeShort)}</td><td style="color:var(--dxb)">${dt(ti(o).confirmedPickupDate)}</td><td>${dash(ti(o).deliveryWindowRangeShort||ti(o).deliveryDateRangeShort)}</td><td style="color:var(--dxb)">${dt(ti(o).confirmedDeliveryDate)}</td></tr>`;
   const pgs=[...Array(pages)].map((_,i)=>`<button class="btn sm ${i===p?"pri":""}" data-act="dxtp" data-d="${i-p}">${i+1}</button>`).join("");
-  $("#view").innerHTML=header("Trips",`<a class="dx-flt" style="color:#2f6db5">Active Trips</a><span class="mut sml">Branch: San Diego</span><button class="btn sm" disabled title="Create trips in Smart Moving">+ Create Trip</button>`,"trips",d)+
+  $("#view").innerHTML=header("Trips",`<a class="dx-flt" style="color:#2f6db5">Active Trips</a>`+brNav()+`<button class="btn sm dx-green" disabled title="Create trips in Smart Moving">+ Create Trip</button>`,"trips",d)+
    `<div class="dx dx-tbl"><div class="dx-sec"><h2>Trips</h2></div><div class="tw"><table><thead><tr><th>Name</th><th>Branch</th><th>Route</th><th>Capacity</th><th>Departure</th><th>Return</th><th>Notes</th></tr></thead><tbody>${list.map(trow).join("")||'<tr><td colspan="7" class="mut">No active trips.</td></tr>'}</tbody></table></div>
    <div class="dx-sec" style="margin-top:28px"><h2>Unassigned Long Distance Jobs</h2></div><div class="tw"><table><thead><tr><th>Quote #</th><th>Opportunity Balance</th><th>Volume</th><th>Weight</th><th>Customer Name</th><th>Route</th><th>Pick-up Window</th><th>Confirmed Pick-up Date</th><th>Delivery Window</th><th>Confirmed Delivery Date</th></tr></thead><tbody>${opps.slice(p*per,p*per+per).map(orow).join("")||'<tr><td colspan="10" class="mut">None.</td></tr>'}</tbody></table></div>
    <div class="dx-pg" style="justify-content:flex-start"><button class="btn sm" data-act="dxtp" data-d="-1" ${p?"":"disabled"}>« Previous</button>${pgs}<button class="btn sm" data-act="dxtp" data-d="1" ${p<pages-1?"":"disabled"}>Next »</button></div></div>`;
@@ -435,7 +435,7 @@ function fpass(r){const f=ST.dxf||{};if(f.q&&!r.name.toLowerCase().includes(f.q.
   if(f.tags&&f.tags.length){const t=[...((r.attrs||{}).att||[]),...((r.attrs||{}).tags||[])];if(!f.tags.some(x=>t.includes(x)))return false}return true}
 function rcard(r){
   const k=slotsWith(r.id).length,off=!!B.row.off[r.id],ed=canEdit();
-  const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):initials(r.name).toUpperCase();
+  const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):r.name.trim().split(/\s+/).slice(0,3).map(x=>x[0]).join("").toUpperCase(); /* Smart Moving: first letter of up to 3 words */
   const sub=r.kind==="truck"?((r.attrs||{}).att||[]).join(", "):"";
   return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE"):+resHours(r.id).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small>${sub?`<span class="a">${esc(sub)}</span>`:""}</div>`;
 }
@@ -702,7 +702,7 @@ Object.assign(ACT,{
   dxsyncon:async el=>{const on=el.dataset.v==="1";await metaSave("smsync",{...(B.meta.smsync||{}),on,by:BOOT.me.name,at:new Date().toISOString()},"Hourly Smart Moving copy turned "+(on?"on":"off"));if(on)smBridge();syncModal()},
   dxsyncopen:()=>{smBridge();const w=window.open("https://app.smartmoving.com/dispatch","smdcopy");if(!w)return toast("Allow pop-ups to open Smart Moving",true);toast("Smart Moving tab opened. Start the copy script in it.")},
   dxsdc:()=>{ST.dxsdc=!ST.dxsdc;bdraw()},
-  dxsdx:()=>{closeMenu();ST.dxsdx=!ST.dxsdx;bdraw()},
+  dxsdx:()=>{closeMenu();ST.dxsdx=!ST.dxsdx;try{localStorage.setItem("dx_sdx",ST.dxsdx?"1":"0")}catch(_){}bdraw()},
   dxcol:el=>{ST.dxcol=ST.dxcol||{};ST.dxcol[el.dataset.g]=!ST.dxcol[el.dataset.g];bdraw()},
   dxjt:el=>{ST.dxjt=el.dataset.v;bdraw()},
   dxfilt:()=>filtModal(),
@@ -762,6 +762,7 @@ VIEWS.dispatch=async()=>{
   /* the board needs only settings and who is signed in from boot (400 KB), so don't wait for a fresh copy each time */
   if(!BOOT)await reboot();else if(Date.now()-BOOT_AT>120000)reboot().catch(()=>{});
   const tab=ST.disp==="board"?"sched":ST.disp||"sched";ST.disp=tab;
+  if(ST.dxsdx===undefined){try{ST.dxsdx=localStorage.getItem("dx_sdx")!=="0"}catch(_){ST.dxsdx=true}} /* Smart Dispatch panel starts closed, as in Smart Moving; the choice is remembered */
   let ok=false;
   try{
     ok=tab==="rcal"?await rcal():tab==="confirm"?await confirm():tab==="crewc"?await crewc():tab==="trips"?await trips():await sched(tab==="monitor");
