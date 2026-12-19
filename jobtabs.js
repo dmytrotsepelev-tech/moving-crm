@@ -69,6 +69,10 @@ const css=document.createElement("style");css.textContent=`
 .jt-tile.doc .nm{font-size:14px;line-height:1.4;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;padding:8px;margin-top:0;color:rgba(0,0,0,.87)}
 .jt-tile .pdf{font-size:10px}.jt-tile .mn{top:4px;right:4px}
 .jt-add{width:117px;height:117px;border-radius:0}.jt-drop{font-size:16px;gap:8px}
+.jt-two{gap:16px}.jt-two .jt-card{margin:0}.jt-row{font-size:16px;gap:12px 24px;margin-bottom:16px}.jt .jt-row label{font-size:16px}
+.jt-lbl{font-size:16px;color:rgba(0,0,0,.87)}.jt-lbl small{font-size:11px}.jt-dd{font-size:16px}.jt-dd svg{width:14px;height:14px}
+.jt-in{border-color:#ccc}.jt-in em{font-size:14px;padding:4px 8px}.jt-in input{font-size:14px;padding:4px 8px;height:31px;box-sizing:border-box;width:150px}.jt-in.w input{width:150px}.jt-in.s input{width:80px}
+.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt-note{display:none}
 .jt-menu{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:4px 0;min-width:120px}
 .jt-menu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:7px 14px;font:inherit;font-size:13px;color:var(--link,#2f6fbd);cursor:pointer;text-align:left}.jt-menu button:hover{background:#f1f5fb}.jt-menu button.cur{font-weight:600}
 .jt-menu button.dang{color:var(--bad,#c0392b)}.jt-menu .hd{font-size:11px;color:var(--muted);padding:4px 14px}
