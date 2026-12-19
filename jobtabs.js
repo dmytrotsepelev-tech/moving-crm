@@ -58,6 +58,17 @@ const css=document.createElement("style");css.textContent=`
 .jt-man .jt-tile{opacity:.55}.jt-man .jt-tile.sel{opacity:1;outline:2px solid #2f6fbd}.jt-man .jt-tile.sel .ck{background:#2f6fbd;border-color:#2f6fbd}
 .jt-add{width:74px;height:74px;border:1px dashed #b9c0ca;border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;background:transparent}
 .jt-drop{display:flex;align-items:center;gap:6px;color:var(--text,#333);font-size:13px}.jt-drop.over .jt-add,.jt-tiles.over .jt-add{border-color:#2f6fbd;background:#eef4fc}
+/* Smart Moving sizes (measured on SM Files & Photos, Dec 19) */
+.jt{max-width:1452px}.jt-ph{margin:0;padding:24px 0}.jt-ph h2{font-size:24px;font-weight:400}
+.jt-cnt{min-width:64px}.jt-cnt b{font-size:24px;font-weight:400;line-height:36px}.jt-cnt span{font-size:10px;font-weight:500;letter-spacing:0;color:rgba(0,0,0,.64)}
+.jt-card{border:0;border-radius:4px;margin-bottom:24px;box-shadow:0 2px 2px 0 rgba(0,0,0,.2)}
+.jt-ch{padding:24px;gap:0}.jt-ch h3{font-size:20px;font-weight:400;gap:8px}.jt-ch h3 svg{width:21px;height:21px}
+.jt-ch .acc{font-size:12px;color:rgba(0,0,0,.64);margin-left:8px}.jt-ch .cnt{font-size:16px}.jt-ch .jt-lnk{font-size:16px;margin-right:16px}.jt-ch .jt-chev{margin-left:8px}
+.jt-cb{padding:24px 24px 16px}.jt-tiles{gap:0}.jt-tiles>*{margin:0 8px 8px 0}
+.jt-tile{width:117px;height:117px;border:0;border-radius:0}.jt-tile.doc{width:117px;padding-top:24px;border:1px solid #dcdcdc}
+.jt-tile.doc .nm{font-size:14px;line-height:1.4;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;padding:8px;margin-top:0;color:rgba(0,0,0,.87)}
+.jt-tile .pdf{font-size:10px}.jt-tile .mn{top:4px;right:4px}
+.jt-add{width:117px;height:117px;border-radius:0}.jt-drop{font-size:16px;gap:8px}
 .jt-menu{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:4px 0;min-width:120px}
 .jt-menu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:7px 14px;font:inherit;font-size:13px;color:var(--link,#2f6fbd);cursor:pointer;text-align:left}.jt-menu button:hover{background:#f1f5fb}.jt-menu button.cur{font-weight:600}
 .jt-menu button.dang{color:var(--bad,#c0392b)}.jt-menu .hd{font-size:11px;color:var(--muted);padding:4px 14px}
@@ -153,7 +164,7 @@ const FS={coll:{},man:null,sel:new Set(),lb:null};
 function drawFiles(b){
   const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
   if(FS.man&&FS.manOpp!==o.id){FS.man=null;FS.sel.clear()}
-  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span><div class="jt-cnt"><b>${ph}</b><span>PHOTOS</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>FILES</span></div></div>
+  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span><div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
    ${!ready()?'<p class="mut">Loading Smart Moving files…</p>':""}
    ${SECS.map(s=>secCard(s,all.filter(f=>f.cat===s.k))).join("")}
    ${ready()&&J.d.files&&J.d.files.synced?`<p class="jt-note">Smart Moving files copied ${e_(mdy(J.d.files.synced))}. Files you add here are stored privately in the CRM.</p>`:""}</div>`;
@@ -165,8 +176,8 @@ function secCard(s,list){
       <button class="jt-lnk" data-jt="fdelsel" ${nsel?"":"disabled"} title="Delete selected" style="color:${nsel?"var(--bad,#c0392b)":""}">${sv("trash",15)}</button>
       <button class="jt-lnk" data-jt="fselall" data-s="${s.k}">${nsel===list.length&&list.length?"Deselect All":"Select All"}</button>
       <button class="jt-lnk" data-jt="fmove" data-s="${s.k}" data-jtmenu ${nsel?"":"disabled"}>Move ${word}</button>
-      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download ${word}</button></div><span class="cnt">${list.length} ${word}</span>`
-    :`${list.length?`<button class="jt-lnk" data-jt="fman" data-s="${s.k}">Manage</button>`:""}<span class="cnt">${list.length} ${word}</span>`;
+      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download ${word}</button></div><span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`
+    :`${list.length?`<button class="jt-lnk" data-jt="fman" data-s="${s.k}">Manage</button>`:""}<span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`;
   const add=`<label class="jt-add" title="Add ${word.toLowerCase()}">${sv(s.doc?"copy":"addimg",20)}<input type="file" multiple accept="${s.doc?".doc,.docx,.xls,.xlsx,.pdf,.txt,.csv":".png,.jpeg,.jpg,.heic,.gif,.webp"}" data-jtc="fup" data-s="${s.k}" style="display:none"></label>`;
   return `<div class="jt-card ${man?"jt-man":""}"><div class="jt-ch"><h3>${sv(s.doc?"doc":"img",17)} ${e_(s.t)} <span class="acc">${e_(s.acc||IMGACC)}</span></h3><span class="sp"></span>${head}
     <button class="jt-chev ${coll?"c":""}" data-jt="fcoll" data-s="${s.k}" aria-label="${coll?"Expand":"Collapse"}">${sv("chev",16)}</button></div>
@@ -175,7 +186,7 @@ function secCard(s,list){
 function tile(f,s,man){
   const sel=FS.sel.has(f.id);
   if(!f.img){const e=(ext(f.name)||String(f.ft||"").toLowerCase()||"file").toUpperCase().slice(0,4);
-    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",24)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
+    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",40)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
   const im=f.thumb?`<img src="${e_(f.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;${f.url?`this.src='${e_(f.url)}'`:"this.remove()"}">`:f.path?(J.fx&&J.fx[f.path]?`<img src="${e_(J.fx[f.path])}" alt="">`:`<img data-jtsign="${e_(f.path)}" data-b="${e_(f.bucket||"crm-files")}" alt="">`):f.url?`<img src="${e_(f.url)}" loading="lazy" alt="">`:sv("img",22);
   return `<div class="jt-tile ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${im}${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="Photo menu">${sv("dots",13)}</button>`}</div>`}
 async function signThumbs(){const im=$$("img[data-jtsign]");if(!im.length||typeof SESS==="undefined"||!SESS||!SESS.access_token)return;const by={};im.forEach(i=>{(by[i.dataset.b]=by[i.dataset.b]||[]).push(i)});
