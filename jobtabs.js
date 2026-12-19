@@ -215,7 +215,10 @@ H.fopen=async(el,ev)=>{if(ev.target.closest(".mn"))return;const f=fById(el.datas
   if(FS.man){if(f.cat!==FS.man)return;FS.sel.has(f.id)?FS.sel.delete(f.id):FS.sel.add(f.id);draw();return}
   if(f.img){openLb(f);return}
   const w=window.open("","_blank");try{w.location.href=await fileUrl(f)}catch(e){if(w)w.close();fail(e)}};
-H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;openMenu(el,[{label:"Delete",icon:"trash",danger:1,go:()=>delFiles([f])},{label:"Details",icon:"doc",go:()=>fileDetails(f)}])};
+/* Smart Moving's tile menus: documents = Delete, Details; photos = Delete, Move Photo > (sections) */
+H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;const sec=SECS.find(s=>s.k===f.cat)||{};
+  if(sec.doc){openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Details",go:()=>fileDetails(f)}]);return}
+  openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Move Photo ›",go:()=>setTimeout(()=>openMenu(el,SECS.filter(s=>!s.doc&&s.k!==f.cat).map(s=>({label:s.t,go:()=>moveFiles([f],s.k)}))),0)}])};
 function fileDetails(f){const e=ext(f.name),base=e?f.name.slice(0,-(e.length+1)):f.name;
   side(f.img?"Photo Details":"Document Details",`<div class="jt-f"><span>File Name *</span><div class="grp"><input id="jt_fn" value="${e_(base)}" aria-label="File name">${e?`<em>.${e_(e)}</em>`:""}</div></div>
    <div class="jt-f"><span>Category</span><select id="jt_fc">${SECS.map(s=>`<option value="${s.k}" ${s.k===f.cat?"selected":""}>${e_(s.t)}</option>`).join("")}</select></div>
