@@ -55,7 +55,7 @@ const css=document.createElement("style");css.textContent=`
 .hm .smh{display:flex;align-items:center;gap:4px}.hm .smh .sp{flex:1}
 .hm .smact td{cursor:default}.hm .smact td.hm-n{cursor:pointer;color:var(--text)}.hm .smact td.hm-n:hover{color:#2d6cc0;text-decoration:underline}
 .hm .smact th:not(:first-child),.hm .smact td:not(:first-child){text-align:center}
-.hm .smo{cursor:pointer}.hm .smo b{min-width:40px;text-align:right}
+.hm .smo{cursor:pointer}.hm .smo b{min-width:40px;text-align:right}.hm .smog{gap:2px 12px;padding:12px}.hm .smog .smo{gap:7px;min-width:0}.hm .smog .smo-i{width:22px;height:22px}.hm .smog .smo-i svg{width:13px;height:13px}.hm .smog .smo-l{font-size:11.5px;line-height:1.3;min-width:0}.hm .smog .smo-l small{font-size:9px}.hm .smog .smo b{font-size:21px;min-width:28px}
 .hm .smb{cursor:pointer}.hm .smb:hover .smb-h span:first-child{text-decoration:underline}
 .hm-brw{position:relative}.hm-brb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#2d6cc0;font-size:13px;cursor:pointer;padding:6px 4px}.hm-brb svg{width:16px;height:16px}
 .hm-brm{position:absolute;right:0;top:32px;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);min-width:170px;padding:6px 0}
@@ -177,18 +177,19 @@ function render(d){
    </div></div>
    <div class="smcard"><div class="smh">Sales Leaders <small>This month</small><span class="sp"></span>${q("leaders")}</div><div class="smbars">${ld.map(x=>bar(x.name,x.n,x.amt,Number(x.amt||0)/tot,"leader")).join("")||'<p class="mut">No moves booked this month.</p>'}</div></div>
   </div>
-  <div class="smcard" style="margin-bottom:16px"><div class="smh">Needs Attention</div><div class="hm-na smog" id="hm_na"><p class="mut">Loading…</p></div></div>
   <div class="smrow smrow2">
    <div class="smcard"><div class="smh">Job Revenue${q("rev")}<span class="hm-tg"><button class="${H.rev==="12"?"on":""}" data-act="hmrev" data-r="12">12 Months</button><button class="${H.rev==="30"?"on":""}" data-act="hmrev" data-r="30">30 Days</button></span></div>${chart(d)}</div>
    <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small><span class="sp"></span>${q("sources")}</div><div class="smbars">${src.map(x=>bar(x.name,x.n,x.amt,Number(x.amt||0)/stot,"source")).join("")||'<p class="mut">No moves booked this month.</p>'}</div></div>
-  </div></div>`;
+  </div>
+  <div class="smcard" style="margin-top:16px"><div class="smh">Needs Attention</div><div class="hm-na smog" id="hm_na"><p class="mut">Loading…</p></div></div>
+  </div>`;
   if(H.na)drawNA();else loadNA();
 }
 function chart(d){
   const d30=H.rev==="30"&&d.rev30,rows=d30?d.rev30.map(x=>({k:x.d,amt:Number(x.amt||0),l:fd(x.d).replace(/\/\d{4}$/,"")})):(d.rev12||[]).map(x=>({k:x.ym,amt:Number(x.amt||0),l:new Date(x.ym+"-15T12:00:00").toLocaleDateString("en-US",{month:"long"})}));
   const mx=Math.max(1,...rows.map(x=>x.amt)),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),n=Math.round(ymax/step);
   const ticks=[...Array(n+1)].map((_,i)=>ymax-i*step);
-  return `<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot ${d30?"d30":""}">${ticks.slice(0,-1).map((_,i)=>`<span class="hm-grid" style="top:${i/n*100}%;position:absolute"></span>`).join("")}
+  return `<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot ${d30?"d30":""}">
   ${rows.map((x,i)=>`<div title="${e(x.l)}: ${money0(x.amt)}" data-act="hmdd" data-k="${d30?"rev_day":"rev_month"}" data-v="${e(x.k)}"><i style="height:${x.amt?Math.max(1,x.amt/ymax*100):0}%"></i><span>${d30?(i%3===0?e(x.l):""):e(x.l)}</span></div>`).join("")}</div></div>`;
 }
 
@@ -317,6 +318,52 @@ function topPatch(){
   flag.replaceWith(fw);fw.insertAdjacentElement("afterend",bell);
 }
 setInterval(topPatch,1600);
+
+/* ---------- main navigation like Smart Moving ----------
+   Left menu: Smart Moving's order (Home, Calendars, Tasks, Sales, Customers, Dispatch, Customer Service,
+   Smart Reputation, Storage, Accounting, Insights, Settings) with Smart Moving's icons; CRM-only sections
+   (Fleet & GPS, Crew App, Marketing) sit just above Settings. Top bar: Live / Dark / name / Password /
+   Sign out move into the avatar menu, as in Smart Moving. Other modules build these; this only reorders,
+   swaps icons and moves links. */
+const SMNAV=["home","calendars","tasks","sales","customers","dispatch","service","reputation","storage","accounting","insights","fleet","crewapp","marketing","settings"];
+const SMIC={home:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",calendars:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  tasks:"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",sales:"M4 20h16M7 17v-6M12 17V7M17 17v-9",
+  customers:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M21 20a6 6 0 0 0-4-5.7",
+  dispatch:"M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  service:"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
+  reputation:"M4 10v4h3l7 5V5L7 10H4zM17.5 9.5l2.5-1.5M17.5 14.5l2.5 1.5M18 12h3",
+  storage:"M3 21V9l9-5 9 5v12M7 21v-7h10v7M7 17.5h10",accounting:"M4 4h16v16H4zM4 9h16M4 14h16M10 4v16",
+  insights:"M3 17l5-5 4 3 8-8M15 7h5v5M3 21h18"};
+const railKey=el=>el.dataset.r||el.dataset.fold||"";
+function navPatch(){
+  const rail=document.getElementById("rail");
+  if(rail){
+    const kids=[...rail.children],keys=kids.map(railKey);
+    const want=keys.slice().sort((a,b)=>{const i=SMNAV.indexOf(a),j=SMNAV.indexOf(b);return (i<0?SMNAV.length-1:i)-(j<0?SMNAV.length-1:j)});
+    if(want.join()!==keys.join()){const byK={};kids.forEach(k=>byK[railKey(k)]=k);want.forEach(k=>rail.appendChild(byK[k]))}
+    kids.forEach(k=>{const key=railKey(k),a=k.tagName==="A"?k:k.firstElementChild;if(!a)return;
+      const lab=(a.textContent||"").trim();if(lab&&!a.title)a.title=lab;
+      if(SMIC[key]&&a.dataset.smic!=="1"){const old=a.querySelector("svg");const n=document.createElement("span");n.innerHTML=svg(SMIC[key]);const nv=n.firstElementChild;
+        if(old){nv.setAttribute("width",old.getAttribute("width")||"21");nv.setAttribute("height",old.getAttribute("height")||"21");old.replaceWith(nv)}else a.prepend(nv);a.dataset.smic="1"}});
+  }
+  const top=document.getElementById("top"),m=document.getElementById("x_acctmenu");
+  if(top&&m&&!m.dataset.hm){m.dataset.hm="1";top.classList.add("hm-top");
+    const so=m.querySelector('[data-act="signout"]');if(so)so.textContent="Log Out";
+    const set=m.querySelector('a[href="#settings"]');
+    const mk=(html)=>{const t=document.createElement("div");t.innerHTML=html;return t.firstElementChild};
+    const acct=(typeof MODE!=="undefined"&&MODE==="rest")?mk('<button class="btn link" style="display:block;width:100%;text-align:left" data-act="pwmodal">My Account</button>'):null;
+    const dark=document.documentElement.getAttribute("data-ui")==="dark";
+    const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme">${dark?"Light Mode":"Dark Mode"}</button>`);
+    const live=mk(`<div class="hm-live">${e((document.getElementById("mode")||{}).textContent||"Live")}</div>`);
+    const first=set||so;if(acct)m.insertBefore(acct,first);m.insertBefore(th,so||null);m.appendChild(live);
+  }
+}
+const navCss=document.createElement("style");navCss.textContent=`
+@media(min-width:901px){#top.hm-top>#mode,#top.hm-top>#themebtn,#top.hm-top>.mut.sml{display:none!important}}
+#x_acctmenu .hm-live{padding:6px 10px 2px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}`;
+document.head.appendChild(navCss);
+setInterval(navPatch,1500);setTimeout(navPatch,300);
+document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.textContent=d?"Light Mode":"Dark Mode"},50)});
 
 /* re-render if the home page is already showing when this file loads */
 if((location.hash||"#home").replace("#","").split("/")[0]==="home"&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{VIEWS.home()}catch(_){}},50);
