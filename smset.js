@@ -164,9 +164,10 @@ function groups(){if(MENU)return MENU;const flat=[];((SMS&&SMS.menu)||[]).forEac
  flat.forEach(i=>{const r=i.u.replace("/settings/","");const st=GSTART.find(x=>x[1]===r);if(st||!curg)out.push(curg={g:st?st[0]:"Company Settings",items:[]});curg.items.push(i)});return MENU=flat.length?out:[]}
 const groupOf=r=>{const g=groups().find(g=>g.items.some(i=>i.u==="/settings/"+r));return g?g.g:""};
 const labelOf=r=>{for(const g of groups())for(const i of g.items)if(i.u==="/settings/"+r)return i.l;return ""};
+const SXCHEV=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" fill="currentColor"/></svg>`;
 function menuHtml(sel){const m=groups();const q=SMQ.toLowerCase();if(ST.sxg===undefined||ST.sxgFor!==sel){ST.sxg=groupOf(sel);ST.sxgFor=sel}const open=ST.sxg;
  return `<div class="sx-menu">${m.map(g=>{const items=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||g.g.toLowerCase().includes(q));if(!items.length)return "";const isOpen=q||open===g.g;
-  return `<button class="sx-g1 ${isOpen?"open":""}" data-act="sxgrp" data-g="${esc(g.g)}"><span>${esc(g.g)}${g.g==="Workflow Automation"?' <em class="sx-new">NEW</em>':""}</span><i>${isOpen?"⌄":"›"}</i></button>${isOpen?`<div class="sx-g2">${items.map(i=>{const r=i.u.replace("/settings/","");return `<button class="${r===sel?"on":""}" data-act="sxgo" data-r="${esc(r)}">${esc(i.l)}</button>`}).join("")}</div>`:""}`}).join("")}</div>`}
+  return `<button class="sx-g1 ${isOpen?"open":""}" data-act="sxgrp" data-g="${esc(g.g)}"><span>${esc(g.g)}${g.g==="Workflow Automation"?' <em class="sx-new">NEW</em>':""}</span><i>${SXCHEV}</i></button>${isOpen?`<div class="sx-g2">${items.map(i=>{const r=i.u.replace("/settings/","");return `<button class="${r===sel?"on":""}" data-act="sxgo" data-r="${esc(r)}">${esc(i.l)}</button>`}).join("")}</div>`:""}`}).join("")}</div>`}
 async function body(r){const pg=pageOf(r);
  if(OWN[r])return OWN[r](r);
  return generic(r)}
@@ -187,7 +188,7 @@ const render=async function(){const my=++RENDER;
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=String(title0).replace(/\s+help$/,"");
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&!/^\+|^Add /.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
- const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
+ const shell=content=>`<div class="sx"><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-right"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-main">${content}</div></div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
   if(my!==RENDER||(ST.sxr||"company")!==r)return;
   const host=document.querySelector("#view .setm > .card:last-child");const html=host?host.innerHTML:"";
@@ -667,7 +668,7 @@ const tin=(k,p,v,o={})=>{const a=`data-k="${esc(k)}" data-p="${esc(p)}"`;
 const tfield=(label,html,req)=>`<label class="sx-f">${esc(label)}${req?" *":""}${html}</label>`;
 /* menu shown in place of the settings menu while a tariff is open */
 function tmenuHtml(){const id=ST.sxt,sub=ST.sxts||"common";const open=ST.sxtg||TSUB.find(g=>g[1].some(x=>x[0]===sub))[0];
- return `<div class="sx-menu"><button class="sx-tback" data-act="sxtback">‹&nbsp; BACK</button>${TSUB.map(([g,items])=>{const on=open===g;return `<button class="sx-g1 ${on?"open":""}" data-act="sxtgrp" data-g="${esc(g)}"><span>${esc(g)}</span><i>${on?"⌄":"›"}</i></button>${on?`<div class="sx-g2">${items.map(([s,l])=>`<button class="${s===sub?"on":""}" data-act="sxtsub" data-s="${s}">${esc(l)}</button>`).join("")}</div>`:""}`}).join("")}</div>`}
+ return `<div class="sx-menu"><button class="sx-tback" data-act="sxtback">‹&nbsp; BACK</button>${TSUB.map(([g,items])=>{const on=open===g;return `<button class="sx-g1 ${on?"open":""}" data-act="sxtgrp" data-g="${esc(g)}"><span>${esc(g)}</span><i>${SXCHEV}</i></button>${on?`<div class="sx-g2">${items.map(([s,l])=>`<button class="${s===sub?"on":""}" data-act="sxtsub" data-s="${s}">${esc(l)}</button>`).join("")}</div>`:""}`}).join("")}</div>`}
 /* Tariff Library */
 function tlib(){const L=tlist();const br=Object.fromEntries(tbranches().map(b=>[b.id,b.name]));
  return `<div class="sx-card sx-tlib"><div class="sx-ch"><b style="font-weight:500;font-size:16px">Tariff Library</b><span class="sp"></span><button class="btn pri" data-act="sxtadd">Add Tariff (${L.length}/50)</button></div>
@@ -2593,16 +2594,18 @@ Object.assign(ACT,{
 {const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y6d&&!confirm("Leave without saving your permission changes?"))return;ST.y6d=null;return g(el)}}
 
 const css=document.createElement("style");css.textContent=`
-.sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
-.sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
-.sx-menu{position:sticky;top:64px;max-height:calc(100vh - 120px);overflow:auto;padding-right:4px}
-.sx-g1{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);font-size:13.5px;padding:7px 4px;cursor:pointer;text-align:left}
-.sx-g1 i{font-style:normal;color:var(--muted);font-size:15px}.sx-g1.open i{font-size:13px}
+.sx-search{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}.sx-search input{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--line);border-radius:3px;background:var(--panel) no-repeat 10px center;font-size:13px}
+.sx-wrap{display:grid;grid-template-columns:212px minmax(0,1fr);gap:20px;align-items:start}
+.sx-right{min-width:0}
+.sx-menu{position:sticky;top:56px;max-height:calc(100vh - 70px);overflow:auto;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:20px 6px 12px 10px;border-radius:2px}
+.sx-g1{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);font-size:13.5px;font-weight:300;padding:4px 4px;min-height:30px;cursor:pointer;text-align:left}
+.sx-g1.open{font-weight:600}
+.sx-g1 i{font-style:normal;color:var(--text);display:flex;line-height:0;transition:transform .15s}.sx-g1.open i{transform:rotate(90deg)}
 .sx-new{font-style:normal;font-size:9px;font-weight:700;background:#d9f5e3;color:#1c7c3f;border-radius:3px;padding:1px 4px;margin-left:4px}
 .sx-g2{display:flex;flex-direction:column;padding:0 0 6px 6px}.sx-g2 button{border:0;background:none;text-align:left;padding:5px 6px;font-size:12px;color:var(--text);cursor:pointer;border-radius:3px}
-.sx-g2 button.on{background:rgba(120,130,145,.18);font-weight:600;border-radius:4px}.sx-g2 button:hover{background:var(--panel2)}
+.sx-g2 button.on{background:rgba(120,130,145,.12);font-weight:600;border-radius:2px}.sx-g2 button:hover{background:var(--panel2)}
 .sx-main .setm{display:block}.sx-main .setm>.card{background:none;box-shadow:none;border:0;padding:0}
-.sx-ph{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}.sx-h{font-size:20px!important;font-weight:600!important;margin:0 0 4px}.sx-d{color:var(--muted);font-size:13px;max-width:560px;margin:0}
+.sx-ph{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}.sx-h{font-size:20px!important;font-weight:500!important;margin:0 0 4px}.sx-d{color:var(--muted);font-size:13px;max-width:560px;margin:0}
 .sx-host>h2.sx-h{margin-bottom:12px}
 .sx-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:12px 14px;margin:0 0 14px}
 .sx-ch{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
