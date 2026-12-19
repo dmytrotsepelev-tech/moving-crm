@@ -562,3 +562,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Report page like SM: no star or description line under the title, ? help icon, calendar and filter icons, date-type button shown even with one choice, Filters greyed out when the report has none, sort arrows on headers, open-in-new-tab icon next to Quote #, 50 rows a page, "1 - 50 of N Total Results".
 - Added NationalExpress Move Referral Details (SM has 0 rows; same columns).
 - Exports are now logged in the browser (localStorage ins exports) for the Recent Exports panel; scheduled sends come from sched_get.
+
+## Dec 19, 2026 ~8:40 PM PT (Dec 18) — Settings look like Smart Moving (Settings thread, smset.js v23)
+- Menu: white side panel with shadow, search box beside it (not above), Smart Moving's chevron icon that turns when a group opens, light group names, softer selected item; NEW badge no longer wraps.
+- Icons: text glyphs (🗑 ⋮ ☰ ⊕ ✎ ⓘ ✕ ⧉ ⌄ ‹ ⟳) inside Settings are swapped for Smart Moving's Material icons on screen (MutationObserver on #view and #modal, only on #settings). Three-dot menus get Smart Moving's Edit/Delete icons and blue links.
+- Email / SMS Templates: "Search templates..." box like SM; wider cards.
+- Inventory: new page laid out like SM (Room Types with categories, category items, All Items with search and "Show Common Items only"); counts match SM (Bedroom › Beds 14, All Items 398). The old text editor is kept as "Inventory (edit as text)" behind the ⋮ / Add links.
