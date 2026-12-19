@@ -107,6 +107,10 @@ const css=document.createElement("style");css.textContent=`
 .jt-dd{color:rgba(0,0,0,.87)}.jt-dd svg{display:none}.jt-dd:hover{text-decoration:underline}
 .jt-in{border:0;border-radius:3px;background:#f2f2f2}.jt-in em{background:#f2f2f2;color:rgba(0,0,0,.64);padding:4px 0 4px 8px}.jt-in input{width:180px;background:#f2f2f2}.jt-in.w input{width:180px}
 .jt-cb .jt-lnk{font-size:16px}.jt [data-jt=stadddisc],.jt [data-jt=staddov]{color:rgba(0,0,0,.87)}
+.jt-cw .jt-dd{color:#306eba}.jt-cw .jt-dd svg{display:inline}
+.jt-tbl{font-size:14px}.jt-tbl th,.jt-cw .jt-tbl th{font-size:12px;font-weight:500;letter-spacing:0;padding:12px;background:#f6f8fa;border-bottom:1.5px solid #e6e6e6;white-space:nowrap;vertical-align:middle}
+.jt-tbl td,.jt-cw .jt-tbl td{padding:14px 12px;border-bottom:1.5px solid rgba(0,0,0,.1)}.jt-badge{font-size:14px;font-weight:400;padding:3px 8px;border-radius:4px}.jt-badge.New{background:#e37f46}
+.jt-btn{font-size:16px;padding:9px 10px}.jt-btn.o{color:#5c5c5c;border-color:#5c5c5c}
 .jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
@@ -418,8 +422,8 @@ function drawClaims(b){
    <div style="display:flex;gap:16px;margin-bottom:12px"><button class="jt-dd" data-jt="clflife" data-jtmenu>${e_(CF.life||"All Lifecycles")} ${sv("chev",12)}</button><button class="jt-dd" data-jt="clfstat" data-jtmenu>${e_(CF.status||"All Statuses")} ${sv("chev",12)}</button></div>
    <div class="jt-card" style="overflow-x:auto"><table class="jt-tbl"><thead><tr>${th("no","CLAIM NUMBER")}${th("","LIFECYCLE")}${th("status","STATUS")}${th("assigned","ASSIGNED TO")}${th("date","CLAIM RECEIVED DATE")}${th("","DAYS OPEN")}${th("ack","ACKNOWLEDGED")}${th("","CLAIM AMOUNT")}${th("","SETTLEMENT AMOUNT")}<th></th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td><a href="#" data-jt="clopen" data-id="${e_(r.id)}" data-src="${r.src}">${e_(r.no)}</a> <span style="color:#7b8794">${sv("ext",12)}</span></td><td><span class="jt-badge ${e_(r.life)}">${e_(r.life)}</span></td><td>${e_(r.status||"–")}</td><td>${e_(r.assigned||"–")}</td>
-      <td>${e_(mdy(r.received))}</td><td>${r.days!=null?e_(r.days):"–"}</td><td>${r.ack?`<span style="color:var(--accent,#2e9e5b)">${sv("check",14)}</span>`:'<span style="color:var(--bad,#c0392b)">✕</span>'}</td>
-      <td>${r.amount!=null&&r.amount!==""?m2(r.amount):"–"}</td><td>${r.settle!=null&&r.settle!==""?m2(r.settle):"–"}</td>
+      <td>${e_(mdy(r.received))}</td><td>${r.days!=null?e_(r.days):"–"}</td><td>${r.ack?`<span style="color:var(--accent,#2e9e5b)">${sv("check",14)}</span>`:'<span style="color:#e94b35">✕</span>'}</td>
+      <td>${r.amount!=null&&r.amount!==""&&Number(r.amount)!==0?m2(r.amount):"–"}</td><td>${r.settle!=null&&r.settle!==""&&Number(r.settle)!==0?m2(r.settle):"–"}</td>
       <td style="text-align:right"><button class="jt-x" style="color:#666" data-jt="clmenu" data-id="${e_(r.id)}" data-src="${r.src}" data-jtmenu aria-label="Claim menu">${sv("dots",15)}</button></td></tr>`).join("")||'<tr><td colspan="10" class="mut" style="text-align:center">No claims match these filters.</td></tr>'}</tbody></table></div>
    ${all.some(r=>r.src==="sm")?'<p class="jt-note">Claims marked from Smart Moving are read-only copies; claims created here open in Service.</p>':""}</div>`}
 H.clsort=el=>{const k=el.dataset.k;if(CF.sort===k)CF.dir=-CF.dir;else{CF.sort=k;CF.dir=k==="date"?-1:1}draw()};
