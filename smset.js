@@ -110,11 +110,12 @@ const CRM_EVENT={"New Estimate Received":"lead.created → sales users","New Est
 /* same name in two categories (Distribution Lists copies) */
 const CRM_EVENT_CAT={"Distribution Lists|Document Signed":"document.signed → distribution list","Distribution Lists|Estimate Accepted":"estimate.accepted → distribution list","Distribution Lists|Job Cancelled":"job.cancelled → distribution list","Distribution Lists|Opportunity Booked":"job.booked → distribution list","Storage|Payment Receipt":"button: Send storage receipt"};
 const evOf=t=>CRM_EVENT_CAT[t.categoryName+"|"+t.name]||CRM_EVENT[t.name]||(/crew|helper|foreman|dispatch/i.test(t.categoryName+" "+t.name)?"dispatch.crew_assigned / dispatch.published → crew member":(t.isAutomatic?"automatic: "+(t.description||""):"button: "+t.name));
+window.sxTplQ=v=>{const q=String(v||"").trim().toLowerCase();document.querySelectorAll("#view .sx-tc").forEach(c=>{let n=0;c.querySelectorAll(".sx-trow").forEach(t=>{const ok=!q||t.innerText.toLowerCase().includes(q);t.style.display=ok?"":"none";if(ok)n++});c.style.display=n?"":"none"})};
 OWN["email-and-sms-templates"]=async r=>{const T=TRIG();const list=T.list&&T.list.length?T.list:((mainData(pageOf(r))||{}).v||[]);
  if(ST.tplid){const t=list.find(x=>x.id===ST.tplid);if(t)return tplEditor(t)}
  const cats=[];list.forEach(t=>{let c=cats.find(x=>x.n===t.categoryName);if(!c)cats.push(c={n:t.categoryName,o:t.categoryOrder,items:[]});c.items.push(t)});cats.sort((a,b)=>(a.o||0)-(b.o||0));
  const on=list.filter(t=>tplOn(t.id)).length;
- return `<div class="sx-note">Smart Moving still sends these, so every switch here is <b>off</b> and the CRM sends nothing (${on} on). The grey line under each template says what action sends it; when Smart Moving is turned off, switch a template on here and the CRM will send it on that action.</div>`+
+ return `<div class="sx-tq"><input placeholder="Search templates..." oninput="sxTplQ(this.value)"></div><div class="sx-note">Smart Moving still sends these, so every switch here is <b>off</b> and the CRM sends nothing (${on} on). The grey line under each template says what action sends it; when Smart Moving is turned off, switch a template on here and the CRM will send it on that action.</div>`+
   cats.map(c=>`<div class="sx-card sx-tc"><div class="sx-cat">${esc(c.n)}</div>${c.items.map(t=>{const e=tplEdit(t.id);const kind=(t.emailEnabled&&t.smsEnabled?"Email and SMS":t.smsEnabled?"SMS only":"Email only");
    return `<div class="sx-trow"><div style="flex:1"><a class="sx-tn" data-act="sxtpl" data-id="${esc(t.id)}">${esc(t.name)}</a> ${t.isAutomatic?'<span class="sx-auto" title="Sent automatically">⟳</span>':""}<div class="sx-td">${esc(t.description||"")}</div>
     <div class="sx-tm">${esc(kind)}, ${e?"edited in the CRM "+esc(fd(e.at)):t.lastEditedByUserDisplayName?"edited by "+esc(t.lastEditedByUserDisplayName)+" "+esc(new Date(t.lastEditedAtUtc).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"})):"never edited"} · <span title="Smart Moving: ${t.isEnabled?"on":"off"}">Smart Moving ${t.isEnabled?"on":"off"}</span></div>
@@ -2593,13 +2594,32 @@ Object.assign(ACT,{
   if(!confirm(`Delete the role "${x.name}"? Smart Moving is not changed.`))return;roles.splice(i,1);try{await y6save(roles);toast("Deleted");route();setTimeout(()=>y6panel(),300)}catch(e){fail(e)}}});
 {const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y6d&&!confirm("Leave without saving your permission changes?"))return;ST.y6d=null;return g(el)}}
 
+/* Smart Moving's own (Material) icons in place of text glyphs, Settings only */
+{const P={
+"🗑":"M7 21q-.825 0-1.412-.587Q5 19.825 5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413Q17.825 21 17 21ZM17 6H7v13h10ZM9 17h2V8H9Zm4 0h2V8h-2ZM7 6v13Z",
+"⋮":"M12 20q-.825 0-1.412-.587Q10 18.825 10 18q0-.825.588-1.413Q11.175 16 12 16t1.413.587Q14 17.175 14 18q0 .825-.587 1.413Q12.825 20 12 20Zm0-6q-.825 0-1.412-.588Q10 12.825 10 12t.588-1.413Q11.175 10 12 10t1.413.587Q14 11.175 14 12q0 .825-.587 1.412Q12.825 14 12 14Zm0-6q-.825 0-1.412-.588Q10 6.825 10 6t.588-1.412Q11.175 4 12 4t1.413.588Q14 5.175 14 6t-.587 1.412Q12.825 8 12 8Z",
+"☰":"M4 15v-2h16v2Zm0-4V9h16v2Z",
+"⊕":"M11 17h2v-4h4v-2h-4V7h-2v4H7v2h4Zm1 5q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.137Q9.925 2 12 2t3.9.788q1.825.787 3.175 2.137 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Zm0-8Z",
+"✎":"M5 19h1.4l8.625-8.625-1.4-1.4L5 17.6ZM19.3 8.925l-4.25-4.2 1.4-1.4q.575-.575 1.413-.575.837 0 1.412.575l1.4 1.4q.575.575.6 1.388.025.812-.55 1.387ZM4 21q-.425 0-.712-.288Q3 20.425 3 20v-2.825q0-.2.075-.387.075-.188.225-.338l10.3-10.3 4.25 4.25-10.3 10.3q-.15.15-.337.225-.188.075-.388.075Z",
+"ⓘ":"M11 17h2v-6h-2Zm1-8q.425 0 .713-.288Q13 8.425 13 8t-.287-.713Q12.425 7 12 7t-.712.287Q11 7.575 11 8t.288.712Q11.575 9 12 9Zm0 13q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.137Q9.925 2 12 2t3.9.788q1.825.787 3.175 2.137 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Zm0-8Z",
+"✕":"M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z",
+"⧉":"M9 18q-.825 0-1.412-.587Q7 16.825 7 16V4q0-.825.588-1.413Q8.175 2 9 2h9q.825 0 1.413.587Q20 3.175 20 4v12q0 .825-.587 1.413Q18.825 18 18 18Zm0-2h9V4H9v12Zm-4 6q-.825 0-1.413-.587Q3 20.825 3 20V6h2v14h11v2Z",
+"⌄":"M12 15.4 6 9.4 7.4 8l4.6 4.6L16.6 8 18 9.4Z",
+"‹":"M14 18 8 12l6-6 1.4 1.4-4.6 4.6 4.6 4.6Z",
+"⟳":"M12 20q-3.35 0-5.675-2.325Q4 15.35 4 12q0-3.35 2.325-5.675Q8.65 4 12 4q1.725 0 3.3.713 1.575.712 2.7 2.037V4h2v7h-7V9h4.2q-.8-1.4-2.187-2.2Q13.625 6 12 6 9.5 6 7.75 7.75T6 12q0 2.5 1.75 4.25T12 18q1.925 0 3.475-1.1T17.65 14h2.1q-.7 2.65-2.85 4.325Q14.75 20 12 20Z"};
+const RE=new RegExp("["+Object.keys(P).join("")+"]","u");const SKIP=/^(TEXTAREA|OPTION|SELECT|SCRIPT|STYLE|INPUT|svg|path)$/;
+const svg=g=>`<svg class="sx-mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[g]}" fill="currentColor"/></svg>`;
+const run=root=>{if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||SKIP.test(p.nodeName)||p.closest("[contenteditable],.sx-noicon"))return NodeFilter.FILTER_REJECT;return RE.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});const L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const parts=Array.from(n.nodeValue);const f=document.createDocumentFragment();let buf="";parts.forEach(ch=>{if(P[ch]){if(buf){f.appendChild(document.createTextNode(buf));buf=""}const s=document.createElement("span");s.className="sx-mi-w";s.innerHTML=svg(ch);f.appendChild(s)}else buf+=ch});if(buf)f.appendChild(document.createTextNode(buf));n.parentNode.replaceChild(f,n)})};
+let q=0;const go=()=>{q=0;if(!/^#settings/.test(location.hash))return;run(document.querySelector("#view .sx"));const m=document.getElementById("modal");if(m&&m.classList.contains("open"))run(m)};
+const mo=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(go)});const start=()=>{const v=document.getElementById("view"),m=document.getElementById("modal");if(v)mo.observe(v,{childList:true,subtree:true,characterData:true});if(m)mo.observe(m,{childList:true,subtree:true})};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();window.sxIcons=go}
 const css=document.createElement("style");css.textContent=`
 .sx-search{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}.sx-search input{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--line);border-radius:3px;background:var(--panel) no-repeat 10px center;font-size:13px}
 .sx-wrap{display:grid;grid-template-columns:212px minmax(0,1fr);gap:20px;align-items:start}
 .sx-right{min-width:0}
-.sx-menu{position:sticky;top:56px;max-height:calc(100vh - 70px);overflow:auto;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:20px 6px 12px 10px;border-radius:2px}
+.sx-menu{position:sticky;top:0;max-height:calc(100vh - 76px);overflow:auto;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:20px 6px 12px 10px;border-radius:2px}
 .sx-g1{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);font-size:13.5px;font-weight:300;padding:4px 4px;min-height:30px;cursor:pointer;text-align:left}
-.sx-g1.open{font-weight:600}
+.sx-g1.open{font-weight:600}.sx-g1>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sx-g1 i{font-style:normal;color:var(--text);display:flex;line-height:0;transition:transform .15s}.sx-g1.open i{transform:rotate(90deg)}
 .sx-new{font-style:normal;font-size:9px;font-weight:700;background:#d9f5e3;color:#1c7c3f;border-radius:3px;padding:1px 4px;margin-left:4px}
 .sx-g2{display:flex;flex-direction:column;padding:0 0 6px 6px}.sx-g2 button{border:0;background:none;text-align:left;padding:5px 6px;font-size:12px;color:var(--text);cursor:pointer;border-radius:3px}
@@ -2625,7 +2645,9 @@ const css=document.createElement("style");css.textContent=`
 .sx-mrs td:nth-child(2){font-weight:500}.sx-mv{cursor:pointer}.sx-pt{padding:8px 14px}.sx-pt table{border-collapse:collapse;width:100%}.sx-pt th{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);text-align:left;padding:6px 6px}.sx-pt td{padding:6px;border-top:1px solid var(--line)}.sx-pt td:first-child{width:70px;white-space:nowrap}.sx-pt td:first-child input{margin-left:8px}.sx-pt input[data-t="s"]{width:240px;padding:6px 8px}
 .sx-save{background:#4cbb6c!important;border-color:#4cbb6c!important;color:#fff!important}
 .sx-note{background:var(--panel2);border-left:3px solid #f0a020;padding:9px 12px;font-size:12.5px;margin:0 0 14px;border-radius:3px;max-width:780px}
-.sx-tc{max-width:780px;padding:14px}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
+.sx-tc{max-width:900px;padding:14px}
+.sx-mi-w{display:inline-flex;vertical-align:middle;line-height:0}.sx-mi{width:1.3em;height:1.3em}.sx-kb .sx-mi,.sx-trash .sx-mi{width:18px;height:18px}
+.sx-tq{max-width:900px;display:flex;justify-content:flex-end;margin:0 0 10px}.sx-tq input{width:220px;padding:5px 10px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;background:var(--panel)}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
 .sx-trow{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:4px;padding:11px 14px;margin:0 0 10px}
 .sx-tn{font-weight:600;color:var(--text);cursor:pointer;font-size:13px}.sx-tn:hover{color:var(--link)}.sx-auto{color:#2d6cc0;font-size:12px}
 .sx-td{font-size:12px;margin-top:3px}.sx-tm{font-size:11px;color:var(--muted);font-style:italic;margin-top:4px}.sx-ev{font-size:11.5px;color:var(--muted);margin-top:3px}
