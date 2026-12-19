@@ -49,28 +49,32 @@ document.head.appendChild(css);
 /* ---------- left rail: folders ---------- */
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
-  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["tasksdone","Completed","doc"]]}
+  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["tasksdone","Completed","doc"]]},
+  marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"]]},
+  crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
-  const rail=document.getElementById("rail"); if(!rail||rail.dataset.cx)return; rail.dataset.cx="1";
+  const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{
-    const a=rail.querySelector(`a[data-r="${k}"]`); if(!a)return; const f=FOLDERS[k];
+    const a=rail.querySelector(`:scope > a[data-r="${k}"]`); if(!a)return; const f=FOLDERS[k];
     const w=document.createElement("div"); w.className="fold"; w.dataset.fold=k;
     w.innerHTML=`<a href="#" data-fold="${k}">${ic(f.icon)}<span>${f.label}</span></a><div class="sub">${f.items.map(i=>`<a href="#${i[0]}" data-r="${i[0]}">${ic(i[2])}<span>${i[1]}</span></a>`).join("")}</div>`;
     a.replaceWith(w);
   });
-  rail.addEventListener("click",e=>{const t=e.target.closest("[data-fold]");if(!t)return;e.preventDefault();const w=t.parentElement,open=!w.classList.contains("open");
+  if(!first){markRail();return}
+  rail.addEventListener("click",e=>{const t=e.target.closest("a[data-fold]");if(!t)return;e.preventDefault();const w=t.parentElement,open=!w.classList.contains("open");
     w.classList.toggle("open",open);if(open){const cur=(location.hash||"").slice(1);if(ROUTE_FOLDER[cur]!==w.dataset.fold)go(FOLDERS[w.dataset.fold].items[0][0])}});
   markRail();
 }
 function markRail(){
   const r=(location.hash||"#home").slice(1);
-  document.querySelectorAll("#rail .fold").forEach(w=>{const on=ROUTE_FOLDER[r]===w.dataset.fold;if(on)w.classList.add("open");w.firstElementChild.classList.toggle("on",on)});
+  document.querySelectorAll("#rail .fold").forEach(w=>{const on=ROUTE_FOLDER[r]===w.dataset.fold;w.classList.toggle("open",on);w.firstElementChild.classList.toggle("on",on)});
 }
 const _shell=shell;
 shell=function(){_shell.apply(this,arguments);folderRail()};
 window.addEventListener("hashchange",()=>setTimeout(markRail,0));
+window.cxFolderRail=folderRail;
 if(document.getElementById("rail"))folderRail();
 
 const calTabs=cur=>subtabs("cxtab",cur,[["calendars","Job calendar"],["officecal","Office calendar"],["rates","Rate overrides"]]);

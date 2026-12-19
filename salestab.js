@@ -14,6 +14,9 @@ const monthOf=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("e
 const ph=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
 const phd=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:String(n||"")};
 const words=s=>String(s||"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+/* call recording player (like Smart Moving): the audio loads from RingCentral on the first Play and is kept after that */
+function recPlayer(rec,dur){return rec?`<div class="st-recp"><button class="st-recb" data-act="strec" data-rec="${String(rec).replace(/[^0-9]/g,"")}" aria-label="Play call recording" title="Play call recording">&#9654;</button><div class="st-wave"></div><span class="st-rdur">${dur?mmss(dur):""}</span></div>`:""}
+function rcRecFor(it){try{const t=new Date((it.a&&(it.a.at||it.a.date))||it.at||it.t||0).getTime();if(!t)return null;return ((typeof P!=="undefined"&&P.comms)||[]).find(c=>c.channel==="call"&&c.rec&&Math.abs(new Date(c.at).getTime()-t)<4*60000)||null}catch(_){return null}}
 const mmss=s=>{s=Math.round(+s||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const isAdmin=()=>BOOT&&BOOT.me&&BOOT.me.role==="admin";
 const FUT=["CMET","Call","Email","Text","Other"];
@@ -36,6 +39,22 @@ const css=document.createElement("style");css.textContent=`
 .st-menu{position:absolute;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:170px;padding:4px 0;right:0;top:calc(100% + 4px)}
 .st-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 14px;cursor:pointer;color:var(--text);font-size:14px}.st-menu button:hover{background:var(--panel2)}
 .st-menu button.bad{color:var(--bad)}
+.sh-band{background:var(--panel);border-bottom:1px solid var(--line);margin:-4px 0 14px;border-radius:8px 8px 0 0}
+.sh-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:14px 18px 8px;flex-wrap:wrap}
+.sh-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-name>a{font-size:30px;line-height:1.15;color:#306eba;text-decoration:none;font-weight:400}
+.sh-ed{background:none;border:0;cursor:pointer;color:#306eba;padding:2px}.sh-ed svg,.sh-ed .ic{width:15px;height:15px}
+.sh-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text)}.sh-dot{width:9px;height:9px;border-radius:50%;background:#21b573;display:inline-block}.sh-dot.bad{background:#e5484d}.sh-dot.gray{background:#9aa1ab}
+.sh-ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13.5px}.sh-ct b{font-weight:700}
+.sh-ppl{background:none;border:0;cursor:pointer;color:#306eba;padding:0;display:inline-flex}.sh-ppl svg,.sh-ppl .ic{width:16px;height:16px}
+.sh-lnk{color:#306eba;text-decoration:none}.sh-lnk:hover{text-decoration:underline}
+.st-menu a.st-mi{display:block;padding:8px 14px;color:var(--text);text-decoration:none;font-size:14px}.st-menu a.st-mi:hover{background:var(--panel2)}
+.st-menu .ic,.st-menu svg{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
+.sh-nf{display:flex;gap:12px;align-items:flex-start;min-width:200px}.sh-nfi{color:#306eba;margin-top:12px}.sh-nfi svg,.sh-nfi .ic{width:20px;height:20px}
+.sh-nfl{font-size:12px;color:var(--muted)}.sh-nfw{color:#306eba;text-decoration:none;font-size:14px}.sh-nfw b{font-weight:700}.sh-nfp{font-size:13.5px;margin-top:2px}
+.sh-tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);overflow-x:auto}
+.sh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 9px 7px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
+.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
+@media(max-width:700px){.sh-name>a{font-size:24px}.sh-top{padding:10px 12px 6px}.sh-nf{min-width:0}}
 .btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
 .st-tabs{display:flex;border-bottom:1px solid var(--line)}.st-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 8px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center}
@@ -69,6 +88,12 @@ const css=document.createElement("style");css.textContent=`
 .st-ok{color:#27a35a;font-size:13px;margin-top:4px}.st-bad{color:var(--bad);font-size:13px;margin-top:4px}
 .st-subj{color:var(--muted);margin-top:4px;font-weight:600}
 .st-clamp{max-height:7.5em;overflow:hidden}
+.st-recp{display:flex;align-items:center;gap:10px;background:#f3f7fd;border-radius:6px;padding:6px 10px;margin-top:8px}
+.st-recb{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:11px;line-height:26px;padding:0 0 0 2px;cursor:pointer}
+.st-recb:disabled{opacity:.6;cursor:wait}
+.st-wave{flex:1;height:22px;background:repeating-linear-gradient(90deg,#b9d3f5 0 2px,transparent 2px 5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 35%,#000 65%,transparent 100%)}
+.st-rdur{font-size:11px;font-weight:600;color:#33475b;background:#fff;border-radius:4px;padding:1px 6px}
+.st-recp audio{flex:1;min-width:0;width:100%;height:34px}.st-spd{display:inline-flex;gap:2px;flex:none}.st-spd button{border:1px solid #c9d6e6;background:#fff;color:#1f2a37;border-radius:4px;padding:2px 6px;font:inherit;font-size:11.5px;cursor:pointer}.st-spd button.on{background:#2f6db5;border-color:#2f6db5;color:#fff}
 .st-rec{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 10px 3px 6px;font-size:13px;margin-top:8px;cursor:pointer;color:var(--text)}
 .st-over{color:var(--bad);font-weight:700}
 .st-fu .st-circ{background:none;border:0;cursor:pointer;color:var(--muted);padding:0;display:inline-flex;align-items:center;gap:6px;font-size:13px}
@@ -98,8 +123,8 @@ const css=document.createElement("style");css.textContent=`
 /* ---------- data ---------- */
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
-  try{const [sm,tb,xd]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null),sapi2("opp_extra",{id}).catch(()=>null)]);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||{};if(ST.otab==="sales"&&$("#st-root"))draw()}}
+  try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
@@ -137,7 +162,7 @@ function evHtml(it){
     }else if(it.k==="call"){av="call";title="Call";const by=a.by||uname(a.byid)||"API User";
       sub=a.ct==="Inbound"?`${esc2(by)} received a call from ${esc2(a.cust||cust)} ${esc2(ph(a.fno))}`:`${esc2(by)} made a phone call to ${esc2(a.cust||cust)} ${esc2(ph(a.tno))} via RingCentral`;
       const cn=mark(it.id,"callnote");body=cn?cn.value:a.body;
-      extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(a.rec?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
+      extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(rcRecFor(it)?recPlayer(rcRecFor(it).rec,rcRecFor(it).dur||a.rdur||a.dur):"")+(a.rec&&!rcRecFor(it)?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
       menu=[pinOpt,["callnote","Edit"]];
     }else if(it.k==="text"){av="text";const out=!/^in/i.test(a.dir||"");title=out?"Outgoing SMS":"Incoming SMS";
       sub=out?`${esc2(a.fn||a.by||"You")} sent SMS to ${esc2(a.tn||cust)} (${esc2(phd(a.to))})`:`${esc2(a.fn||cust)} sent SMS to ${esc2(a.tn||"you")} (${esc2(phd(a.to))})`;body=a.body;
@@ -147,6 +172,7 @@ function evHtml(it){
       extra=(a.bnc?`<div class="st-bad">Bounced at ${D(a.bnc)}</div>`:a.opn?`<div class="st-ok">Opened at ${D(a.opn)}</div>`:a.dlv?`<div class="st-ok">Delivered at ${D(a.dlv)}</div>`:"")+(a.sub?`<div class="st-subj">${esc2(a.sub)}</div>`:"");
       body=a.body||(a.html?a.html.replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim():"");
       if(a.files)extra+=`<div class="st-sub">${a.files.map(esc2).join(", ")}</div>`;menu=[pinOpt,["reply","Reply"]];
+      if(a.info){title='Email <span class="chip gray" style="font-size:11px;padding:1px 7px;margin-left:6px" title="This email came straight to info@elitefurnituremoving.com and is not in Smart Moving">Sent straight to info@ · not in SM</span>';sub=`${esc2(a.fn||a.f||cust)} (${esc2(a.f||"")}) emailed info@elitefurnituremoving.com`}
     }else if(it.k==="note"){av="note";title="Note";sub=`${esc2(a.by||uname(a.byid)||"System User")} updated a note.`;body=a.body;menu=[pinOpt];}
     else{title=esc2(words(it.k));body=a.body}
   }else if(it.src==="crm"){const c=it.c;av={note:"note",call:"call",text:"text",email:"email"}[it.k];
@@ -154,7 +180,7 @@ function evHtml(it){
     sub={note:`${esc2(c.created_by||"You")} added a note.`,call:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
     body=c.body;menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:[]),["del","Delete","bad"]];
   }else{const r=it.r,inb=/^in/i.test(r.direction||"");av=it.k;
-    if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"";}
+    if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
     body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
@@ -181,24 +207,30 @@ function fuHtml(f){
 /* ---------- composer ---------- */
 function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);const open=S.menu==="tpl";
   return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="left:0;right:auto;max-height:300px;overflow:auto;min-width:240px">${L.length?L.map(t=>`<button data-act="sttpl" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
+function mySig(){const m=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};return ((SET.signatures||{})[String(m.email||"admin").toLowerCase()])||{}}
+function sigText(k){const s=mySig(),t=(k==="email"?s.email_sig:s.text_sig)||"";if(!t.trim())return "";try{return fillTags(t,docContext(oppFull(),SET,portalLink()||""),false)}catch(_){return t}}
+function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
+  if(S.comp==="email"){const ed=$("#st_ed"),t=sigText("email");if(!ed||!t)return;if(!force&&ed.innerText.trim())return;if(force&&ed.innerText.includes(t.split("\n")[0]))return toast("The signature is already in this email");ed.innerText=(ed.innerText.trim()?ed.innerText.replace(/\s+$/,"")+"\n\n":"\n\n")+t}
+  else if(S.comp==="text"){const b=$("#st_body"),t=sigText("text");if(!b||!t)return;if(!force&&b.value.trim())return;if(force&&b.value.includes(t))return toast("The signature is already in this text");b.value=(b.value.trim()?b.value.replace(/\s+$/,"")+"\n":"\n")+t;seg()}}
+function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
 function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
 function composer(){
   const o=P.opp,t=S.comp;
   let c="";
-  if(t==="note") c=`<textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
+  if(t==="note") c=`<div class="st-to" style="border:0;padding-top:0"><span class="st-sp"></span>${tplMenu("note")}</div><textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
   if(t==="email"){const to=S.toEmail==null?(o.email||""):S.toEmail;
-    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
+    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${sigChip()}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
      ${S.cc?`<div class="st-to"><span>Cc:</span><input id="st_cc" placeholder="Type an email"></div>`:""}
      <div class="st-to"><input id="st_subj" placeholder="Subject" style="padding-left:0"></div>
      <div class="st-tool">${[["bold","bold"],["italic","ital"],["underline","und"],["insertUnorderedList","ul"],["insertOrderedList","ol"],["createLink","link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${words(b[0])}">${sv(b[1])}</button>`).join("")}</div>
      <div id="st_ed" class="st-ed" contenteditable="true" data-ph="Type something"></div>
-     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stmail" title="Opens your email program with this email filled in">Open in Email</button></div>`}
+     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stsendmail" title="Sends this email to the customer from info@elitefurnituremoving.com and saves it to the activity list">Send Email</button></div>`}
   if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button><span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">${S.logcall?"Hide call log":"Log a Call"}</button></div>
      ${S.dial?`<div class="st-row"><input id="st_dial" type="tel" placeholder="Phone number" style="max-width:220px"><button class="btn sm" data-act="stdialgo">Call</button></div>`:""}
      ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
      <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
      <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
-  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}</div>
+  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
@@ -217,7 +249,7 @@ function infoCard2(){
    <span>Service Type</span><span>${esc2(o.service_type||"Moving")}</span>
    <span>Service Date</span><span>${o.service_date?sdate(o.service_date):"--"}</span>
    <span>Move Size</span><span>${esc2(o.move_size||"--")}</span>
-   <span>Branch</span><span>${esc2(ex.branch||I.branch||"National City")}</span>
+   <span>Branch</span><span>${pop("branch","Branch",["San Diego (National City)","San Jose"],ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego (National City)"),"x:branch")}</span>
    <span>Opportunity Type</span><span>${typ}</span>
    <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
@@ -235,16 +267,34 @@ function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
 function detailsCard(){const c=CALC||{},o=P.opp;
   return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
-function mailCard(){const xd=S.xd,o=P.opp,m=xd&&xd.mailchimp;
+function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
-   <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div></div>`}
+   <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div>
+   ${o.email?`<button class="btn sm" data-act="mclog" style="margin-top:10px">View email log</button>`:""}</div>`}
+/* Mailchimp log: every email Mailchimp sent this customer, with opens and clicks; click a row to read that email */
+const MCL={opp:null,rows:null,note:"",open:{},mail:{}};
+const mcGet=async q=>{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();const r=await fetch(CFG.url+"/functions/v1/mc-activity?"+q,{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Mailchimp did not answer");return j};
+const MCT={sent:["Sent","#2f6db5"],open:["Opened","#2e9d48"],click:["Clicked","#7b4fc4"],bounce:["Bounced","#c8453a"],unsub:["Unsubscribed","#c8453a"],generic_signup:["Added to the list","#7a8594"],marketing_permission:["Permission changed","#7a8594"],note:["Note","#7a8594"],conversation:["Reply","#e8811d"],ecomm:["Order","#7a8594"],event:["Event","#7a8594"]};
+function mcDraw(){const o=P.opp,R=MCL.rows;
+  const cnt=t=>(R||[]).filter(x=>x.type===t).length;
+  const body=!R?'<p class="mut">Loading from Mailchimp…</p>':!R.length?`<p class="mut">${esc2(MCL.note||"Mailchimp has nothing for this email yet.")}</p>`
+   :`<div class="st-det" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px"><div><small>Emails sent</small><b>${cnt("sent")}</b></div><div><small>Opened</small><b>${cnt("open")}</b></div><div><small>Clicked</small><b>${cnt("click")}</b></div></div>
+     <div style="max-height:60vh;overflow:auto">${R.map((x,i)=>{const t=MCT[x.type]||[x.type,"#7a8594"],ml=x.campaign_id&&MCL.mail[x.campaign_id],op=MCL.open[i];
+      return `<div style="border-bottom:1px solid var(--line);padding:9px 2px"><div style="display:flex;gap:10px;align-items:baseline;${x.campaign_id?"cursor:pointer":""}" ${x.campaign_id?`data-act="mcmail" data-i="${i}"`:""}>
+        <span style="flex:none;min-width:92px;font-weight:600;color:${t[1]}">${esc2(t[0])}</span><span style="flex:1;min-width:0"><b>${esc2((ml&&ml.subject)||x.subject||x.title||"")}</b>${x.url?`<div class="sml mut" style="overflow-wrap:anywhere">Link: ${esc2(x.url)}</div>`:""}</span><span class="sml mut" style="flex:none">${esc2(D(x.at))}</span>${x.campaign_id?`<span class="sml" style="flex:none;color:var(--accent)">${op?"hide":"read"}</span>`:""}</div>
+        ${op?`<div style="margin:8px 0 2px;padding:10px 12px;background:var(--panel2);border-radius:6px;white-space:pre-wrap;font-size:12.5px;overflow-wrap:anywhere">${ml?(ml.error?esc2(ml.error):esc2(ml.body||"")):"Loading the email…"}</div>`:""}</div>`}).join("")}</div>`;
+  modal(`<h2>Mailchimp log</h2><p class="sml mut" style="margin:2px 0 12px">${esc2(o.customer_name||"")} · ${esc2(o.email||"")}. Emails are shown as Mailchimp sent them; names like *|FNAME|* are filled in with the customer's own details when it sends.</p>${body}<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)}
+ACT.mclog=async()=>{const o=P.opp;if(MCL.opp!==o.id)Object.assign(MCL,{opp:o.id,rows:null,note:"",open:{}});mcDraw();if(MCL.rows)return;
+  try{const j=await mcGet("opp="+encodeURIComponent(o.id));if(MCL.opp!==o.id)return;MCL.rows=j.activity||[];MCL.note=j.note||""}catch(e){MCL.rows=[];MCL.note=e.message}if($("#modal.open"))mcDraw()};
+ACT.mcmail=async el=>{const i=+el.dataset.i,x=(MCL.rows||[])[i];if(!x||!x.campaign_id)return;MCL.open[i]=!MCL.open[i];mcDraw();if(!MCL.open[i]||MCL.mail[x.campaign_id])return;
+  try{MCL.mail[x.campaign_id]=await mcGet("opp="+encodeURIComponent(P.opp.id)+"&mail="+encodeURIComponent(x.campaign_id))}catch(e){MCL.mail[x.campaign_id]={error:e.message}}if($("#modal.open"))mcDraw()};
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
 function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
   return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn" data-act="straw">View Inbound Lead Raw Body</button></div>`}
 
 /* ---------- the tab ---------- */
 function draw(){
-  const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
+  headRefresh();const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
   const all=items(),fus=followups();
   const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text"));
   let tl="";
@@ -261,7 +311,7 @@ function draw(){
    <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  </div><div>${infoCard2()}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${relCard()}</div></div>`;
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   seg();
   const pq=$(".st-pop input");if(pq)pq.focus();
@@ -276,6 +326,44 @@ window.smSalesTab=tab;
 window.tabSales=tab;
 const _render=window.renderOpp;
 window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="sales")tab()};
+
+/* ---------- job header like Smart Moving (name, status, phone, email, next follow-up, tabs) ---------- */
+const HTABS=[["sales","Sales"],["estimate","Estimate"],["storage","Storage"],["files","Files & Photos"],["accounting","Accounting"],["profit","Profitability"],["claims","Claims"]];
+const HSTAT={lead:["Lead","ok"],opportunity:["Opportunity","ok"],booked:["Scheduled","ok"],completed:["Completed","ok"],closed:["Closed","gray"],lost:["Lost","bad"],cancelled:["Cancelled","bad"],bad_lead:["Bad Lead","bad"]};
+const DT=t=>{if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleDateString("en-US",{timeZone:TZ,month:"2-digit",day:"2-digit",year:"numeric"})+" at "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
+function nextFollow(){
+  const o=P.opp;
+  if(S.id===o.id&&(S.sm||S.tab)){const f=followups().find(x=>!x.done);if(f)return {type:f.type,due:f.due,hasTime:f.hasTime,who:f.who};if(S.tab&&S.tab.tasks)return null}
+  const t=(P.activities||[]).filter(a=>a.kind==="task"&&!a.done&&!a.deleted).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)))[0];
+  if(t)return {type:words(t.task_type||"Call"),due:t.due_at,hasTime:/T\d/.test(String(t.due_at||"")),who:t.assigned_to||o.sales_rep};
+  return o.follow_up_at?{type:"Call",due:o.follow_up_at,hasTime:true,who:o.sales_rep}:null;
+}
+function nfHtml(){const n=nextFollow();if(!n)return `<div id="st-nf" class="sh-nf"></div>`;
+  const icn={Call:"phone",Email:"mail",Text:"sms"}[n.type]||"clock";
+  const when=n.hasTime?DT(n.due):(sdate?sdate(n.due):String(n.due).slice(0,10));
+  return `<div id="st-nf" class="sh-nf"><span class="sh-nfi">${ic(icn)}</span><div><div class="sh-nfl">Next Follow-up</div><a href="#" class="sh-nfw" data-act="otab" data-t="sales"><b>${esc2(n.type)}</b> ${esc2(when)}</a><div class="sh-nfp">${esc2(n.who||"")}</div></div></div>`}
+function phoneMenu(o){const open=S.menu==="hphone",r=(()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}})();
+  return `<span class="st-dd"><a href="#" class="sh-lnk" data-act="stmenu" data-id="hphone">${esc2(ph(o.phone))}</a>${open?`<div class="st-menu" style="left:0;right:auto;min-width:250px">
+   <button data-act="sxcall">${ic("phone")} Call ${esc2(ph(o.phone))}</button>
+   <button data-act="sxcallpick">${ic("gear")} ${(()=>{try{return (localStorage.getItem("crm_callmode")||"direct")==="direct"}catch(_){return true}})()?"Call settings (dials from your RingCentral app)":r?"Rings first: "+esc2(r.label):"Choose which of my phones rings"}</button>
+   <a class="st-mi" href="tel:${esc2(String(o.phone).replace(/[^\d+]/g,""))}">${ic("phone")} Dial on this device</a>
+   <button data-act="sttext">${ic("sms")} Text from the Sales tab</button></div>`:""}</span>`}
+window.oppHead=function(){
+  const o=P.opp,ex=o.extra||{},stt=HSTAT[o.status]||[words(o.status),"ok"];
+  if(ST.otab!=="profile"&&!HTABS.some(t=>t[0]===ST.otab))ST.otab="sales";
+  const ph2=ex.phone2||ex.alt_phone;
+  const lockAcc=!["booked","completed","closed"].includes(o.status);
+  return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
+    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(stt[0])}</span></div>
+    <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
+     ${o.phone?`<b>Phone</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Phone</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
+     ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
+   </div>${nfHtml()}</div>
+   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+};
+ACT.sttext=()=>{S.menu=null;ST.otab="sales";S.comp="text";renderOpp()};
+ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};
+function headRefresh(){if(!P||!P.opp)return;const n=$("#st-nf");if(n)n.outerHTML=nfHtml();const c=$("#sh-ct"),o=P.opp;if(c){const m=c.querySelector(".st-dd");if(m&&o.phone)m.outerHTML=phoneMenu(o)}}
 
 /* ---------- follow-up drawer ---------- */
 function drawer(f){
@@ -303,7 +391,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("
 const need=()=>P&&P.opp;
 Object.assign(ACT,{
  stmenu:el=>{const id=el.dataset.id;S.menu=S.menu===id?null:id;draw()},
- stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw()},
+ stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw();addSig(false)},
  stf:el=>{S.f=el.dataset.t;draw()},
  stexp:el=>{const p=el.previousElementSibling;if(!p)return;const c=p.classList.toggle("st-clamp");el.textContent=c?"Expand":"Collapse"},
  stcc:()=>{S.cc=true;draw()},
@@ -312,20 +400,44 @@ Object.assign(ACT,{
  stlogcall:()=>{S.logcall=!S.logcall;draw()},
  stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
- sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":"text"));S.menu=null;if(!t)return draw();
-   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(t.subject,ctx,false)}else{$("#st_body").value=body;seg()}},
+ sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
+   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}},
+ stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
+ stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
+   modal(`<h2>Your signature</h2><p class="mut sml">Added to the emails and texts you write from a job. Only you use it. Tags work here too, for example @CompanyPhone.</p>
+    <label style="display:block;margin-top:10px">Email signature<textarea id="sg_e" rows="5" placeholder="Eugene\nElite Furniture Moving\n(619) 731-0745">${esc2(s.email_sig||"")}</textarea></label>
+    <label style="display:block;margin-top:10px">Text signature<input id="sg_t" maxlength="300" placeholder="- Eugene, Elite Furniture Moving" value="${esc2(s.text_sig||"")}"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="sg_a" ${s.auto===false?"":"checked"}> Add it on its own when I start an email or text</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsigsave">Save</button></div>`)},
+ stsigsave:async el=>{el.disabled=true;try{const r=await restCall("crm_my_signature",{p:{email_sig:$("#sg_e").value,text_sig:$("#sg_t").value,auto:$("#sg_a").checked}},true);
+   const k=String((BOOT.me||{}).email||"admin").toLowerCase();SET.signatures=Object.assign({},SET.signatures||{},{[k]:r});closeModal();toast("Signature saved");addSig(false)}catch(e){el.disabled=false;fail(e)}},
  stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
    const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  stlog:async el=>{const s=$("#st_subj").value.trim(),b=$("#st_ed").innerText.trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
- stmail:()=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
-   const cc=($("#st_cc")||{}).value||"",u="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent($("#st_subj").value)+(cc?"&cc="+encodeURIComponent(cc):"")+"&body="+encodeURIComponent($("#st_ed").innerText);
-   const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();toast("After you send it, press Log as Sent")},
+ strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
+   try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
+    const r=await fetch(CFG.url+"/functions/v1/rc-rec?mode=url&id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});
+    if(!r.ok){let m="The recording could not be loaded";try{m=(await r.json()).error||m}catch(_){}throw new Error(m)}
+    /* the stored copy streams straight from storage: playback starts at once and you can jump around */
+    const ct=r.headers.get("content-type")||"",u=/json/i.test(ct)?(await r.json()).url:URL.createObjectURL(await r.blob());
+    let sp=1;try{sp=+localStorage.getItem("crm_rec_speed")||1}catch(_){}
+    const SPD=[1,1.25,1.5,1.75,2];
+    box.innerHTML=`<audio controls autoplay preload="auto" src="${u}"></audio><span class="st-spd">${SPD.map(x=>`<button type="button" data-sp="${x}" class="${x===sp?"on":""}" title="Playback speed ${x}x">${x}x</button>`).join("")}</span>`;
+    const au=box.querySelector("audio");au.playbackRate=sp;au.addEventListener("loadedmetadata",()=>{au.playbackRate=sp});
+    box.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();sp=+b.dataset.sp;au.playbackRate=sp;try{localStorage.setItem("crm_rec_speed",sp)}catch(_){}box.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b))}))}
+   catch(e){el.disabled=false;el.innerHTML="&#9654;";fail(e)}},
+ stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
+   const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
+   el.disabled=true;const was=el.textContent;el.textContent="Sending…";
+   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body}));BOOT_AT=0;$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   catch(e){el.disabled=false;el.textContent=was;fail(e)}},
+ stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
  streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id);subj=it&&it.a&&it.a.sub||""}draw();
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;

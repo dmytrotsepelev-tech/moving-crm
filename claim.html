@@ -46,12 +46,64 @@ const fdate=d=>d?new Date(String(d).length===10?d+"T12:00:00":d).toLocaleDateStr
 async function rpc(fn,p){const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({p})});
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us.");return j}
 const done=(title,msg)=>{$("#app").innerHTML=`<div class="card"><h1>${esc(title)}</h1><p>${msg}</p><p class="mut sml">Elite Furniture Moving · (619) 731-0745</p></div>`};
+async function rpc2(action,p){const r=await fetch(CFG.url+"/rest/v1/rpc/crm_claim_pub",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({action,p})});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us.");return j}
+async function uploadAll(b,label){const files=[];
+  for(let i=0;i<PH.length;i++){const f=PH[i];b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
+    const path="claim-form/"+T+"/"+Date.now()+"-"+i+"-"+f.name.replace(/[^A-Za-z0-9._-]/g,"_");
+    const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,"Content-Type":f.type||"application/octet-stream"},body:f});
+    if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push({name:f.name,path,size:f.size})}
+  b.textContent=label;return files}
+const photoBox=`<label class="drop" for="f_ph">Tap to add photos<input id="f_ph" type="file" accept="image/*,.heic,.pdf" multiple hidden></label><div class="thumbs" id="thumbs"></div>`;
+let G=null;
+
+/* ---------- Mover's side of the story ---------- */
+function mover(){
+  $("#app").innerHTML=`<div class="card"><h1>Tell us what happened on this job</h1>
+    <p class="mut">Job #${esc(G.job_no||"")}${G.move_date?" · "+fdate(G.move_date):""}${G.customer?" · customer "+esc(G.customer):""}${G.from_city||G.to_city?" · "+esc([G.from_city,G.to_city].filter(Boolean).join(" to ")):""}</p>
+    <p>The customer reported a problem. We want your side before we decide anything. Write what you saw and did, in your own words.</p>
+    ${(G.items||[]).length?`<table><thead><tr><th>Item</th><th>What the customer says</th></tr></thead><tbody>${G.items.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.damage)}</td></tr>`).join("")}</tbody></table>`:""}
+    ${G.sent?`<p class="ok sml" style="margin-top:10px">We already have ${G.sent} answer${G.sent>1?"s":""} from the crew. You can still add yours.</p>`:""}</div>
+  <div class="card"><label for="m_name">Your name *</label><input id="m_name" autocomplete="name">
+    <label for="m_text">What happened? *</label><textarea id="m_text" style="min-height:160px" placeholder="Was the item already damaged at pickup? Who carried it? Was it wrapped? Did the customer see it happen? Anything else we should know."></textarea>
+    <label>Pictures (if you took any at the job)</label>${photoBox}
+    <p id="msg" class="err" style="margin-top:10px"></p><button class="btn pri" id="send" style="width:100%">Send</button></div>`;
+  $("#f_ph").onchange=e=>addPhotos([...e.target.files]);
+  $("#send").onclick=async()=>{const name=$("#m_name").value.trim(),text=$("#m_text").value.trim(),msg=$("#msg");msg.textContent="";
+    if(!name||text.length<10){msg.textContent="Please add your name and write what happened.";return}
+    const b=$("#send");b.disabled=true;
+    try{const files=await uploadAll(b,"Sending…");await rpc2("mover_submit",{t:T,name,text,files});done("Thank you","We have your side of the story. The office will call you if we need anything else.");scrollTo(0,0)}
+    catch(e){msg.textContent=e.message;b.disabled=false;b.textContent="Send"}};
+}
+
+/* ---------- Customer claim page ---------- */
+function portal(){
+  const st=["","We received your claim","We are reviewing it","We made you an offer","Settled","Closed"], cur=G.stage||1;
+  const step=(n,l)=>`<div style="flex:1;text-align:center;font-size:13px;color:${n<=cur?"var(--g)":"var(--mut)"};font-weight:${n===cur?700:400}"><div style="width:28px;height:28px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;color:#fff;background:${n<=cur?"var(--g)":"var(--line)"}">${n<cur?"✓":n}</div>${l}</div>`;
+  $("#app").innerHTML=`<div class="card"><h1>${G.first_name?"Hi "+esc(G.first_name)+", here":"Here"} is your claim</h1>
+    <p class="mut">Claim ${esc(G.claim_no||"")} · Job #${esc(G.job_no||"")}${G.move_date?" · moved "+fdate(G.move_date):""}${G.received?" · received "+fdate(G.received):""}</p>
+    ${cur===5?`<p><b>This claim was closed.</b> Please call us at (619) 731-0745 with any questions.</p>`:`<div style="display:flex;gap:4px;margin:14px 0 6px">${step(1,"Received")}${step(2,"In review")}${step(3,"Offer")}${step(4,"Settled")}</div><p style="margin-top:10px"><b>${st[cur]}.</b>${G.waiting_on_you?" We are waiting for more information or pictures from you.":""}</p>`}
+    ${G.offer!=null&&cur>=3?`<p style="font-size:19px">Our offer: <b>${money(G.offer)}</b>${G.settlement_type?" ("+esc(G.settlement_type)+")":""}</p>`:""}</div>
+  ${(G.docs||[]).length?`<div class="card"><h2>Documents</h2>${G.docs.map(d=>`<p style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Settlement agreement${d.amount!=null?" · "+money(d.amount):""}</span>${d.signed_at?`<span class="ok">Signed ${fdate(d.signed_at)}</span>`:""}<a class="btn ${d.signed_at?"":"pri"}" style="text-decoration:none;display:inline-block;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);${d.signed_at?"color:inherit":"background:var(--g);color:#fff;border-color:var(--g)"}" href="claim.html?t=${encodeURIComponent(d.token)}">${d.signed_at?"View":"Read and sign"}</a></p>`).join("")}</div>`:""}
+  ${(G.items||[]).length?`<div class="card"><h2>Items on this claim</h2><table><thead><tr><th>Item</th><th>Problem</th><th>Resolution</th></tr></thead><tbody>${G.items.map(i=>`<tr><td>${esc(i.item)}${i.qty>1?" x"+esc(i.qty):""}</td><td>${esc(i.damage)}</td><td>${esc(i.settlement||"")}</td></tr>`).join("")}</tbody></table></div>`:""}
+  <div class="card"><h2>Your pictures</h2><p class="mut sml">${(G.files||[]).length?`We have ${G.files.length} file${G.files.length>1?"s":""} from you${G.files[G.files.length-1].at?", the last one sent "+fdate(G.files[G.files.length-1].at):""}.`:"We don't have any pictures from you yet."} Add clear pictures of each damage and of the whole item.</p>
+    ${cur>=4?"":`${photoBox}<label for="p_note">Note (optional)</label><textarea id="p_note" style="min-height:70px" placeholder="What do these pictures show?"></textarea>
+    <p id="msg" class="err" style="margin-top:10px"></p><button class="btn pri" id="send" style="width:100%">Send pictures</button>`}</div>
+  <div class="card"><p class="mut sml" style="margin:0">California law gives you 9 months from delivery to file a claim. We acknowledge a claim within 30 days and settle or deny it within 120 days. Questions: (619) 731-0745.</p></div>`;
+  if(cur>=4)return; $("#f_ph").onchange=e=>addPhotos([...e.target.files]);
+  $("#send").onclick=async()=>{const msg=$("#msg"),note=$("#p_note").value.trim();msg.textContent="";if(!PH.length&&!note){msg.textContent="Add a picture or a note first.";return}
+    const b=$("#send");b.disabled=true;
+    try{const files=await uploadAll(b,"Sending…");await rpc2("portal_add",{t:T,files,note});PH=[];G=await rpc2("get",{t:T});portal();const m=$("#msg");if(m){m.className="ok";m.textContent="Thank you, we got it."}}
+    catch(e){msg.textContent=e.message;b.disabled=false;b.textContent="Send pictures"}};
+}
 let H=null, PH=[], ITEMS=[{item:"",qty:1,damage:"",amount:""}];
 
 async function start(){
   if(!T)return done("Link not found","Please use the link we texted or emailed you, or call us at (619) 731-0745.");
   try{H=await rpc("crm_claim_form_get",{t:T})}catch(e){return done("Something went wrong",esc(e.message))}
   if(H.error)return done("This link has expired",esc(H.error));
+  if(H.kind==="mover"||H.kind==="portal"){try{G=await rpc2("get",{t:T})}catch(e){return done("Something went wrong",esc(e.message))}
+    if(G.error)return done("This link has expired",esc(G.error));return G.kind==="mover"?mover():portal()}
   if(H.kind==="release")return release();
   if(H.done)return done("We have your claim","Thank you. Your claim is with our customer service team and we will contact you soon.");
   form();

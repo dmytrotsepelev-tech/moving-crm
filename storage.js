@@ -44,14 +44,14 @@ const css=`
 .st-warn{color:var(--orange)} .st-pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 8px;color:#fff;white-space:nowrap}
 .st-pill.miss{background:var(--orange)} .st-pill.ok{background:var(--teal)} .st-pill.Active{background:var(--accent);color:var(--accent-ink)} .st-pill.Closed{background:#5b6672} .st-pill.Creating{background:var(--info)}
 .st-pill.Paid{background:#2c3a33} .st-pill.Unpaid{background:var(--warn)} .st-pill.Void{background:#7b8794} .st-pill.Overdue{background:var(--bad)}
-.st-acct{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.st-acct{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 .st-left{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .st-left .top{text-align:center;padding:14px 12px 12px;border-bottom:1px solid var(--line)}
-.st-av{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;margin:0 auto 8px}
+.st-avt{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;margin:0 auto 8px}
 .st-icons{display:flex;gap:6px;justify-content:center;margin-top:10px} .st-icons button{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 7px;cursor:pointer;color:var(--link)}
 .st-acc>button{width:100%;display:flex;align-items:center;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px;font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-align:left}
 .st-acc>button .sp{flex:1} .st-acc .bd{padding:0 14px 12px}
-.st-kv{display:flex;flex-direction:column;gap:9px} .st-kv .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.st-left{font-size:13px}.st-left .k{line-height:1.3;margin-bottom:1px}.st-kv{display:flex;flex-direction:column;gap:9px} .st-kv .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .st-sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
 .st-sec .hd{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:600} .st-sec .hd .sp{flex:1}
 .st-sec .bd{padding:10px 14px} .st-sec table th{background:var(--panel2)}
@@ -76,6 +76,7 @@ const css=`
 `;
 if(!document.getElementById("stcss")){const st=document.createElement("style");st.id="stcss";st.textContent=css;document.head.appendChild(st)}
 
+const fph=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const dt=d=>d?sdate(String(d).slice(0,10)):"--";
 const dts=d=>{if(!d)return"--";const x=pd(String(d).slice(0,10));return (x.getMonth()+1)+"/"+x.getDate()+"/"+String(x.getFullYear()).slice(2)};
 const dtt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"})+" "+new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"--";
@@ -84,7 +85,8 @@ const today=()=>BOOT.today||iso(new Date());
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<today()?"Overdue":i.status;
 const initials=n=>String(n||"?").split(/[\s,&]+/).filter(Boolean).slice(0,3).map(w=>w[0]).join("").toUpperCase();
 const head=(title,extra)=>ph("Storage",title,`${extra||""}<button class="btn pri" data-act="stnew">${ic("plus")}Create Account</button>`);
-const tabs=()=>subtabs("sttab",S.page,[["dash","Dashboard"],["accounts","Accounts"],["containers","Containers"],["aging","Aging"],["invoices","Invoices"]]);
+const isAdm=()=>((BOOT&&BOOT.me)||{}).role==="admin";
+const tabs=()=>subtabs("sttab",S.page,[["dash","Dashboard"],["accounts","Accounts"],["containers","Containers"],["aging","Aging"],["invoices","Invoices"],...(isAdm()?[["settings","Settings"]]:[])])+(["accounts","containers","aging","invoices"].includes(S.page)?`<div style="text-align:right;margin:-4px 0 8px"><a href="#" data-act="stexport" class="sml">Export this list (opens in Excel)</a></div>`:"");
 
 VIEWS.storage=async()=>{await reboot();
   if(S.page==="acct"&&S.acct)return renderAcct();
@@ -93,6 +95,7 @@ VIEWS.storage=async()=>{await reboot();
   if(S.page==="containers")return renderContainers();
   if(S.page==="aging")return renderAging();
   if(S.page==="invoices")return renderInvoices();
+  if(S.page==="settings"&&isAdm())return renderStSettings();
   S.page="dash";return renderDash();
 };
 ACT.sttab=el=>{S.page=el.dataset.t;go("storage");route()};
@@ -103,12 +106,13 @@ ACT.stacct=el=>openAcct(el.dataset.id);
 ACT.stjob=(el,e)=>{e.stopPropagation();openOpp(el.dataset.id)};
 
 /* ---------- tiny charts ---------- */
-function bars(pts,fmt){const max=Math.max(1,...pts.map(p=>num(p.v)));const W=300,H=130,b=18,w=W/pts.length;
-  return `<svg viewBox="0 0 ${W} ${H+b}" width="100%" role="img" aria-label="Revenue by month">${[0,.5,1].map(f=>`<line x1="0" x2="${W}" y1="${H-f*H*0.9}" y2="${H-f*H*0.9}" stroke="var(--line)"/>`).join("")}
-  ${pts.map((p,i)=>{const h=num(p.v)/max*H*0.9;return `<rect x="${i*w+w*0.3}" y="${H-h}" width="${w*0.4}" height="${h}" fill="var(--accent)" rx="2"><title>${fmt(p)}: ${money(p.v)}</title></rect><text x="${i*w+w/2}" y="${H+13}" font-size="10" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`}).join("")}</svg>`}
-function line(pts){const W=300,H=130,b=18,w=W/(pts.length-1||1);const y=v=>H-num(v)/100*H*0.9;
-  return `<svg viewBox="0 0 ${W} ${H+b}" width="100%" role="img" aria-label="Occupancy by month">${[0,50,100].map(v=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)-2}" font-size="9" fill="var(--muted)">${v}%</text>`).join("")}
-  <polyline fill="none" stroke="var(--info)" stroke-width="2" points="${pts.map((p,i)=>`${i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${i*w}" cy="${y(p.v)}" r="2.5" fill="var(--info)"><title>${p.v}%</title></circle><text x="${Math.min(Math.max(i*w,10),W-10)}" y="${H+13}" font-size="10" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
+function niceMax(v){if(v<=0)return 100;const p=Math.pow(10,Math.floor(Math.log10(v)));return [1,2,2.5,5,10].map(m=>m*p).find(x=>x>=v)||10*p}
+function bars(pts,fmt){const max=niceMax(Math.max(0,...pts.map(p=>num(p.v))));const W=360,H=120,L=38,T=8,b=18,w=(W-L)/Math.max(1,pts.length);const y=v=>T+H-v/max*H;
+  return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Revenue by month" style="max-height:190px">${[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W}" y1="${y(f*max)}" y2="${y(f*max)}" stroke="var(--line)"/><text x="${L-5}" y="${y(f*max)+3}" font-size="8" text-anchor="end" fill="var(--muted)">$${Math.round(f*max).toLocaleString()}</text>`).join("")}
+  ${pts.map((p,i)=>{const h=num(p.v)/max*H;return `<rect x="${L+i*w+w/2-3}" y="${y(num(p.v))}" width="6" height="${h}" fill="var(--accent)"><title>${fmt(p)}: ${money(p.v)}</title></rect><text x="${L+i*w+w/2}" y="${T+H+12}" font-size="8" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`}).join("")}</svg>`}
+function line(pts){const W=360,H=120,L=38,T=8,b=18,w=(W-L-8)/(pts.length-1||1);const y=v=>T+H-num(v)/100*H;
+  return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Occupancy by month" style="max-height:190px">${[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+3}" font-size="8" text-anchor="end" fill="var(--muted)">${v}%</text>`).join("")}
+  <polyline fill="none" stroke="var(--info)" stroke-width="1.5" points="${pts.map((p,i)=>`${L+i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${L+i*w}" cy="${y(p.v)}" r="2" fill="var(--info)"><title>${p.v}%</title></circle><text x="${L+i*w}" y="${T+H+12}" font-size="8" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
 function agingChart(a){const parts=[["0-30 days",a.b1,"#bfe3cc"],["31-60 days",a.b2,"#7cc49a"],["61-90 days",a.b3,"#2f8f5b"],["90+ days",a.b4,"#14532d"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
   return `<div style="display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:18px 0 14px">${tot?parts.map(p=>`<div style="width:${num(p[1])/tot*100}%;background:${p[2]}" title="${p[0]}: ${money(p[1])}"></div>`).join(""):""}</div>
   <div class="st-kv" style="gap:6px">${parts.map(p=>`<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span style="width:11px;height:11px;background:${p[2]};border-radius:2px"></span>${p[0]}<span class="sp" style="flex:1"></span>${money(p[1])}</div>`).join("")}</div>`}
@@ -137,7 +141,7 @@ async function renderDash(){
         <td>${m.acct_no?pill("Account "+m.acct_no,"ok"):pill("Missing Account","miss")}</td>
         <td class="nw">${m.acct_no?"":`<button class="btn sm" data-act="stfromjob" data-id="${m.id}">Create account</button> <button class="btn sm link" data-act="stunflag" data-id="${m.id}" title="Take this job off the list">Dismiss</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No upcoming move ins.</td></tr>'}
     </tbody></table></div></div>
-    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="btn sm" data-act="stpick">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
+    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="btn sm" data-act="stpicksheet">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
       ${(d.move_outs||[]).map(m=>`<tr class="row" data-act="stacct" data-id="${m.id}"><td>${dt(m.d)}</td><td>${esc(m.acct_no)} · ${esc(m.customer_name||"")}</td><td class="r">${m.conts}</td><td class="r">${money(m.bal)}</td><td>${m.outbound?`<a href="#" data-act="stjob" data-id="${m.outbound.id}">${esc(m.outbound.quote)}</a>`:"--"}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No upcoming move outs.</td></tr>'}
     </tbody></table></div></div>
   </div>`;
@@ -145,7 +149,7 @@ async function renderDash(){
 }
 ACT.streq=()=>{S.page="accounts";S.f.req="yes";S.f.status="Active";route()};
 ACT.stunflag=async el=>{try{await stc("unflag_job",{id:el.dataset.id});route()}catch(e){fail(e)}};
-ACT.stpick=()=>{const d=S.lastDash||{};const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print the pick sheet",true);return}
+ACT.stpicksheet=()=>{const d=S.lastDash||{};const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print the pick sheet",true);return}
   w.document.write(`<title>Pick sheet</title><body style="font-family:Arial;padding:24px"><h2>Storage pick sheet – ${esc(dt(today()))}</h2><table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>Date</th><th>Account</th><th>Containers</th><th>Balance</th></tr>${(d.move_outs||[]).map(m=>`<tr><td>${dt(m.d)}</td><td>${esc(m.acct_no)} ${esc(m.customer_name||"")}</td><td>${m.conts}</td><td>${money(m.bal)}</td></tr>`).join("")||'<tr><td colspan="4">No move outs in the next 7 days.</td></tr>'}</table></body>`);w.document.close();w.print()};
 
 /* ---------- Accounts ---------- */
@@ -261,8 +265,8 @@ async function renderAcct(){
   const items=[...d.invoices.map(i=>({t:"i",d:i.invoiced,i})),...d.payments.map(p=>({t:"p",d:p.paid_at,p}))].sort((x,y)=>String(y.d).localeCompare(String(x.d)));
   $("#view").innerHTML=`<div class="ph"><div><a href="#" data-act="stback" class="sml">‹ Back</a><div class="kick">Storage</div><h1>${esc(a.customer_name||"")} <span class="mut" style="font-weight:400">· ${esc(a.acct_no)}</span></h1></div><span class="sp"></span>${pill(a.status)}</div>
   <div class="st-acct"><div class="st-left">
-    <div class="top"><div class="st-av">${esc(initials(a.customer_name))}</div><b style="font-size:16px">${esc(a.customer_name||"")}</b> <a href="#" data-act="stedit_contact" title="Edit">${ic("edit")}</a>
-      ${ph1.map(p=>`<div class="sml">${esc(p.number)} (${esc(p.type||"Mobile")})</div>`).join("")||'<div class="mut sml">--</div>'}<div class="sml">${esc(a.email||"--")}</div>
+    <div class="top"><div class="st-avt">${esc(initials(a.customer_name))}</div><b style="font-size:16px">${esc(a.customer_name||"")}</b> <a href="#" data-act="stedit_contact" title="Edit">${ic("edit")}</a>
+      ${ph1.map(p=>`<div class="sml"><a href="tel:${esc(String(p.number||"").replace(/[^0-9+]/g,""))}">${esc(fph(p.number))}</a> (${esc(p.type||"Mobile")})</div>`).join("")||'<div class="mut sml">--</div>'}<div class="sml">${esc(a.email||"--")}</div>
       <div class="mut sml">Account | ${esc(a.acct_no)}</div>
       <div class="st-icons">
         <button data-act="stbillnow" title="Create the next invoice now">${ic("doc")}</button>
@@ -301,8 +305,8 @@ async function renderAcct(){
       </tbody></table>`:`<div style="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:14px">${ic("dollar")}<div><b>There are no unbilled charges.</b><div class="mut sml">If you add extra recurring charges or one time charges, they will appear here before going on the next invoice.</div></div></div>`}</div></div>
     <div class="st-sec"><div class="hd">Invoices, Credits, &amp; Payments<span class="sp"></span><span class="mut sml">Balance <b style="color:${num(d.balance)>0?"var(--warn)":"inherit"}">${money(d.balance)}</b></span><a href="#" data-act="stpaymodal" data-id="${a.id}" data-kind="Credit">Add Credit</a><a href="#" data-act="stpaymodal" data-id="${a.id}">Add Payment</a></div>
       <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Description</th><th>Status</th><th>Date</th><th>Late By</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
-      ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dts(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"&&x.i.due<today()?Math.round((pd(today())-pd(x.i.due))/864e5)+" days":""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
-        :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dts(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
+      ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dt(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"?`<span style="${x.i.due<today()?"color:var(--bad);font-weight:600":""}">${dt(x.i.due)}</span>`:""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
+        :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dt(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}${canRefund(x.p)?` <a href="#" data-act="strefund" data-id="${x.p.id}" class="sml">Refund</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
       </tbody></table></div></div>
     <div class="st-sec"><div class="hd">Payment Methods<span class="sp"></span><a href="#" data-act="stcardadd">${a.stripe_pm?"Replace card":"Add Payment Method"}</a></div><div class="bd">
       ${a.stripe_pm?`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${ic("dollar")}<b>${esc(a.card_on_file||"Card on file")}</b><span class="mut sml">saved in Stripe</span><span class="sp" style="flex:1"></span>
@@ -482,6 +486,7 @@ function renderWiz(){const w=S.w;
     const qty=m=>m==="By Cubic Foot"?` (${num(w.volume)}cuft)`:m==="By CWT"?` (${Math.round(num(w.weight))/100} CWT)`:m==="By Container"?` (${w.containers.length} containers)`:"";
     const amt=k=>t.L.filter(l=>l.item.endsWith(k)).reduce((s,l)=>s+l.amount,0);
     body=`<h2>Recurring Charges</h2><p class="mut sml">Select how the recurring charges are calculated.</p>
+    ${(BIG().rate_presets||[]).length?`<label style="display:block;max-width:300px;margin-bottom:10px">Storage Rate <span class="mut sml">(fills the rates below)</span><select data-chg="stwpreset">${opts([["","Choose a storage rate"],...BIG().rate_presets.map(r=>[r.id,r.name])],w.rate_id||"",false)}</select></label>`:""}
     <div style="display:flex;border-bottom:1px solid var(--line);padding-bottom:4px"><b>Storage${qty(w.storage_method)}</b><span class="sp" style="flex:1"></span>${money(amt("Storage"))}</div>
     <div class="g2"><label>Charge Method *<select id="sw_sm" data-chg="stwcalc">${opts(STORAGE_METHODS,w.storage_method,false)}</select></label>${fld(lab(w.storage_method)+" *","sw_sr",w.storage_rate,"number","",'data-chg="stwcalc"')}</div>
     <div style="display:flex;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:6px"><b>Valuation${w.valuation_method?qty(w.valuation_method):""}</b><span class="sp" style="flex:1"></span>${money(amt("Valuation"))}</div>
@@ -568,6 +573,15 @@ ACT.stwlot=()=>modal(`<h2>Add Lot Number</h2><div class="grid" style="margin-top
 ACT.stwlotsave=()=>{const n=$("#swl_n").value.trim();if(!n||!$("#swl_f").value||!$("#swl_t").value){toast("Fill in number, from and to",true);return}S.w.lots.push({number:n,color:$("#swl_c").value,from:$("#swl_f").value,to:$("#swl_t").value});closeModal();renderWiz()};
 ACT.stwlotdel=el=>{S.w.lots.splice(+el.dataset.i,1);renderWiz()};
 CHG.stwcalc=()=>{readStep();renderWiz();};
+const PM={ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
+function applyPreset(w,id){const r=(BIG().rate_presets||[]).find(x=>x.id===id);w.rate_id=id||"";if(!r)return;const perm=/perm/i.test(w.storage_type||""),pre=perm?"permanent":"sit";
+  const m=PM[r[pre+"DefaultMethod"]]||"By Flat Rate";w.storage_method=m;
+  w.storage_rate=m==="By CWT"?num(r[pre+"PerHundredWeightFirstDayAmount"]):m==="By Cubic Foot"?num(r[pre+"PerCubicFoot"]):num(r[pre+"PerContainer"]);
+  const vm=PM[r.storageValuationDefaultMethod]||"By Flat Rate";w.valuation_method=VAL_METHODS.includes(vm)?vm:"By Flat Rate";
+  w.valuation_rate=vm==="By Cubic Foot"?num(r.storageValuationPerCubicFoot):num(r.storageValuationPerHundredWeightAmount);
+  const hm=PM[r.warehouseDefaultMethod]||"By CWT";w.handling_method=HANDLING_METHODS.includes(hm)?hm:"By CWT";
+  w.handling_rate=hm==="By Container"?num(r.warehouseHandlingPerContainer):hm==="By Hour"?num(r.warehouseHandlingPerHour):hm==="By Cubic Foot"?num(r.warehouseHandlingPerCubicFoot):num(r.warehouseHandlingPerHundredWeightAmount)}
+CHG.stwpreset=el=>{readStep();applyPreset(S.w,el.value);renderWiz();toast(el.value?"Rates filled from the storage rate. Check them before continuing.":"")};
 ACT.stwcharge=el=>{const rec=el.dataset.kind==="recurring";
   modal(`<h2>${rec?"Add Recurring Charge":"Add One Time Charge"}</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr"><label>Charge Type *<select id="swch_t">${opts(rec?LIST("recurring_types"):LIST("one_time_types"),"",true)}</select></label>
   ${fld("Custom name","swch_n","","text","",'placeholder="Only for Custom"')}${fld("Units *","swch_u",1,"number")}${fld("Per Unit Amount *","swch_p","","number")}</div>
@@ -690,61 +704,109 @@ ACT.streldone=async el=>{if(!confirm("Mark this release completed? Its items cha
 ACT.strelcancel=async el=>{if(!confirm("Cancel this release request? Its items go back to In storage."))return;try{await inv("release_save",{release_id:el.dataset.id,status:"Cancelled"});renderAcct()}catch(e){fail(e)}};
 ACT.stitprint=()=>{const a=cur(),its=S.inv2.items,w=window.open("","_blank");if(!w){toast("Allow pop-ups to print",true);return}
   w.document.write(`<title>Inventory ${esc(a.acct_no)}</title><body style="font-family:Arial;padding:24px"><h2>Elite Furniture Moving – storage inventory</h2><p><b>${esc(a.customer_name||"")}</b> · account ${esc(a.acct_no)} · printed ${esc(dt(today()))}</p><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:13px"><tr><th>#</th><th>Item</th><th>Room</th><th>Qty</th><th>Condition</th><th>Container / location</th><th>Tag</th><th>Status</th></tr>${its.map(i=>`<tr><td>${i.item_no}</td><td>${esc(i.name)}</td><td>${esc(i.room||"")}</td><td>${num(i.qty)}</td><td>${esc([i.condition,i.condition_notes].filter(Boolean).join(": "))}</td><td>${esc([i.container,i.location].filter(Boolean).join(" · "))}</td><td>${esc(i.tag||"")}</td><td>${esc(i.status)}</td></tr>`).join("")}</table><p style="margin-top:40px">Customer signature: ______________________ &nbsp; Date: __________</p></body>`);w.document.close();setTimeout(()=>w.print(),300)};
+
+/* ---------- Export, storage settings, card refunds ---------- */
+ACT.stexport=()=>{const t=$("#view table");if(!t){toast("Nothing to export",true);return}
+  const rows=[...t.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>'"'+c.innerText.replace(/\s+/g," ").trim().replace(/"/g,'""')+'"').join(","));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv"}));a.download="storage-"+S.page+"-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+const HASMORE=()=>BIG().late_fee_days!==undefined;
+const canRefund=p=>HASMORE()&&isAdm()&&MODE==="rest"&&p.kind==="Payment"&&p.status==="Successful"&&/pi_[A-Za-z0-9]+/.test(p.description||"")&&p.id;
+const LISTS=[["warehouses","Warehouses"],["recurring_types","Monthly charge types"],["one_time_types","One-time charge types"],["discounts","Discounts"],["container_types","Container types"],["oversized_items","Oversized items"]];
+async function renderStSettings(){if(BIG().rate_presets!==undefined){$("#view").innerHTML=head("Storage Settings")+tabs()+`<div class="st-sec" style="max-width:720px"><div class="hd">Storage settings are in one place</div><div class="bd"><p>Warehouses (with the late fee and grace period), storage rates, zones, container types, oversized items, discounts, inventory tags, the card fee, the customer emails and the security code are all under <b>Settings › Storage</b>.</p><p style="margin-top:10px"><button class="btn pri" data-act="stgoset">Open Settings › Storage</button></p></div></div>`;return}const b=BIG(),ta=(k,l)=>`<label>${l} <span class="mut sml">(one per line)</span><textarea id="ss_${k}" rows="4">${esc((b[k]||[]).join("\n"))}</textarea></label>`;
+  $("#view").innerHTML=head("Storage Settings")+tabs()+`<div class="st-sec" style="max-width:820px"><div class="hd">Card payments</div><div class="bd"><div class="grid">${fld("Card fee % added to card payments","ss_fee",b.card_fee_pct??5,"number")}</div></div></div>
+  ${HASMORE()?`<div class="st-sec" style="max-width:820px"><div class="hd">Late fees</div><div class="bd"><div class="grid">${fld("Late fee $ (0 = off)","ss_lf",b.late_fee??0,"number")}${fld("Plus % of the unpaid balance","ss_lfp",b.late_fee_pct??0,"number")}${fld("Days after the due date","ss_lfd",b.late_fee_days??5,"number")}</div><p class="mut sml" style="margin-top:8px">Added once to an unpaid invoice on active accounts, unless the account is set to Waive Late Fees.</p></div></div>
+  <div class="st-sec" style="max-width:820px"><div class="hd">Emails to the customer</div><div class="bd"><label class="chk"><input type="checkbox" id="ss_rc" ${b.send_receipts!==false?"checked":""}> Email a receipt after every card payment</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_pc" ${b.portal_code?"checked":""}> Ask customers for an emailed security code before showing their storage page</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="ss_dc" ${b.send_declined!==false?"checked":""}> Email the customer when the automatic monthly charge is declined, with a link to pay</label></div></div>`:""}
+  <div class="st-sec" style="max-width:820px"><div class="hd">Lists used when creating accounts</div><div class="bd"><div class="grid">${LISTS.map(x=>ta(x[0],x[1])).join("")}</div></div></div>
+  <button class="btn pri" data-act="stsetsave">Save settings</button>`}
+ACT.stgoset=()=>{location.hash="settings";setTimeout(()=>{const b=document.createElement("a");b.dataset.r="storage/common";try{ACT.sxgo(b)}catch(_){}},400)};
+ACT.stsetsave=async()=>{const patch={card_fee_pct:num($("#ss_fee").value)};LISTS.forEach(x=>{patch[x[0]]=$("#ss_"+x[0]).value.split("\n").map(v=>v.trim()).filter(Boolean)});
+  if(!patch.warehouses.length){toast("Keep at least one warehouse",true);return}
+  if($("#ss_lf")){patch.late_fee=Math.max(0,num($("#ss_lf").value));patch.late_fee_pct=Math.max(0,num($("#ss_lfp").value));patch.late_fee_days=Math.max(0,Math.round(num($("#ss_lfd").value)));patch.send_receipts=$("#ss_rc").checked;patch.send_declined=$("#ss_dc").checked;if($("#ss_pc"))patch.portal_code=$("#ss_pc").checked}
+  try{await stc("settings_save",{patch});BOOT.settings.storage={...BIG(),...patch};toast("Storage settings saved")}catch(e){fail(e)}};
+ACT.strefund=el=>{const d=S.cur||{},pay=((d.payments)||[]).find(x=>x.id===el.dataset.id);if(!pay)return;const mx=Math.round((num(pay.amount)+num(pay.fee)-num(pay.refunded))*100)/100;
+  modal(`<h2>Refund to the card</h2><p class="mut sml">${esc(pay.description||"")}</p><div class="grid" style="margin-top:8px">${fld("Amount to send back (up to "+money(mx)+")","rf_amt",mx,"number")}</div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="rf_open"> Put this amount back on the invoice as still owed</label>
+  <p class="mut sml" style="margin-top:8px">This sends real money back to the customer's card through Stripe. It cannot be undone.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="strefundgo" data-id="${pay.id}">Refund</button></div>`)};
+ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("Enter an amount",true);return}if(!confirm("Send "+money(amt)+" back to the customer's card?"))return;el.disabled=true;
+  try{setBusy(1);await restCall("crm_storage_more",{action:"refund",p:{payment_id:el.dataset.id,amount:amt,reopen:$("#rf_open").checked}},true);closeModal();toast(money(amt)+" refunded");renderAcct()}catch(e){el.disabled=false;fail(e)}finally{setBusy(-1)}};
+/* the page shell can be drawn before this file loads: add the menu link then, and draw Storage if it is the page being opened */
+(function(){const r=document.getElementById("rail");if(!r||r.querySelector('[data-r="storage"]'))return;const a=document.createElement("a");a.href="#storage";a.dataset.r="storage";a.innerHTML=ic("box")+"<span>Storage</span>";
+  const b=r.querySelector('[data-r="accounting"]');r.insertBefore(a,b?(b.closest(".fold")||b):null);if((location.hash||"").slice(1)==="storage"&&document.getElementById("view")){try{route()}catch(_){}}})();
 })();
 
 
 /* ============ Customer's private storage page (opened with ?s=<token>, no sign-in) ============ */
 (function(){const tok=window.__storagePortal;if(!tok)return;
-const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:p||{}},false);
-const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n;
-const P={d:null,tab:"items",sel:new Set(),busy:false};
+const SKEY="sp_sess_"+tok;let SESSN=null;try{SESSN=localStorage.getItem(SKEY)}catch(_){}
+const call=(action,p)=>restCall("crm_storage_portal",{token:tok,action,p:{...(p||{}),session:SESSN||""}},false);
+const auth=(action,p)=>restCall("crm_storage_portal_auth",{token:tok,action,p:p||{}},false);
+const photo=(id,n)=>CFG.url+"/functions/v1/crm-storage-photo?t="+tok+"&i="+id+"&n="+n+(SESSN?"&s="+SESSN:"");
+const P={d:null,x:{},tab:"overview",sel:new Set(),busy:false};
 const root=()=>$("#root");
 if(!$("#modal")){const m=document.createElement("div");m.id="modal";document.body.appendChild(m)}
 if(!$("#toast")){const t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
 const st=document.createElement("style");st.textContent=`
-.spw{max-width:980px;margin:0 auto;padding:18px 14px 60px}.sph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.spc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.spc .card h4{margin-bottom:6px}.spc .big{font-size:20px;font-weight:600}
-.spt{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}.spt button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer}.spt button.on{border-color:var(--accent);font-weight:700}
-.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.spi{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.spi.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.spi .ph0{height:150px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px}.spi img{width:100%;height:150px;object-fit:cover;display:block;cursor:pointer}
-.spi .bd{padding:10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}.spp{display:inline-block;font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 8px;color:#fff}
-.spbar{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
-@media (max-width:760px){.spc{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);
-const dt=d=>d?sdate(String(d).slice(0,10)):"—";
+body{background:#fff}.spin{max-width:1040px;margin:0 auto;padding:0 14px}
+.sptop{background:#fff}.sptop .spin{display:flex;gap:10px;align-items:center;padding-top:6px;padding-bottom:6px;font-size:12.5px;line-height:1.25}.sptop svg{color:#7fdf7f;width:18px;height:18px}
+.sphero{background:#7fdf7f;color:#0b1f10;padding:22px 0 86px}.sphd{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.sphd img{height:96px;display:block;margin-bottom:10px;filter:brightness(0)}
+.sphd h1{margin:2px 0;font-size:28px;font-weight:500;color:#0b1f10}.spbal{text-align:right;align-self:center}.spbal .amt{font-size:34px;font-weight:300;line-height:1.2}.spbal a{color:#0b1f10;display:inline-block;margin-top:14px;font-weight:500}
+.spcard{background:var(--panel2,#f3f6f9);box-shadow:0 1px 6px rgba(0,0,0,.12);margin-top:-86px;position:relative;padding-bottom:14px}
+.spt{display:flex;gap:6px;align-items:center;background:var(--panel);padding:0 14px;flex-wrap:wrap}.spt button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 16px;font:inherit;color:var(--muted);cursor:pointer}.spt button.on{border-color:#14532d;color:var(--text);font-weight:600}.sprl{color:var(--text);font-weight:600}
+.spbody{background:var(--panel);margin:14px 14px 0;padding:18px}.spbx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.spbx>div{background:var(--panel2,#f3f6f9);padding:12px 8px;line-height:1.5;overflow-wrap:anywhere}.spbx h4{margin:0 0 4px;font-size:13px;font-weight:600}.spbx b{font-size:17px;font-weight:500;display:block}
+.spsec{display:flex;align-items:center;margin:18px 0 10px}.spsec h3{margin:0;font-size:17px;font-weight:500}.spsec a{color:#4fbf4f;font-weight:600}.sppm{border:1px solid #8a8f96;padding:14px;margin-bottom:18px;padding-bottom:14px}
+.spsec+.tw,.sppm{border-radius:0}.sprq{font-size:15px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:8px}.sprq a{font-size:20px;text-decoration:none;color:var(--text);padding-right:6px}
+.spv{text-align:center;padding:44px 18px 30px!important;border:1px solid var(--line)}.spv h3{font-size:19px;font-weight:500;margin:0 0 12px}.spv .vq{font-size:16px;color:var(--muted);margin:0 0 22px}.spv input{text-align:left}
+.vopt{display:flex;gap:14px;align-items:center;width:100%;max-width:290px;margin:0 auto 12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;font:inherit;color:var(--text);cursor:pointer}.vopt:hover{border-color:#7fdf7f}
+.spempty{border:1px solid #8a8f96;padding:28px;display:flex;gap:14px;align-items:center}.spempty .bx{background:var(--panel2,#f3f6f9);padding:14px;display:flex}
+.spg{border:1px solid var(--line)}.spi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line)}.spi:first-child{border-top:0}
+.spi.on{background:var(--accent-soft)}.spi .ph0,.spi img{width:44px;height:44px;border-radius:6px;flex:0 0 44px;background:var(--panel2);object-fit:cover;display:block}.spi img{cursor:pointer}
+.spi .bd{flex:1;min-width:0;line-height:1.35}.spi .bd b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spp{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:1px 8px;color:#fff;white-space:nowrap}
+.spbar{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+@media (max-width:700px){.spbx{grid-template-columns:1fr}.sphd img{height:64px}.sphd h1{font-size:22px}.spbal{text-align:left}.spbal .amt{font-size:26px}}`;document.head.appendChild(st);
+const dt=d=>{if(!d)return "—";const t=String(d);return sdate(t.length>10?iso(new Date(t)):t)};
+const fphp=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const pillc=s=>({"In storage":"var(--accent)","Release requested":"var(--warn)","Released":"#5b6672","Paid":"#2c3a33","Unpaid":"var(--warn)","Overdue":"var(--bad)","New":"var(--warn)","Scheduled":"var(--accent)","Completed":"#2c3a33","Cancelled":"#7b8794"}[s]||"#5b6672");
 const pill=s=>`<span class="spp" style="background:${pillc(s)}">${esc(s)}</span>`;
 const withFee=v=>Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<iso(new Date())?"Overdue":i.status;
-function err(e){toast(String(e&&e.message||e),true)}
-async function load(){P.d=await call("get");draw()}
-function draw(){const d=P.d,a=d.account,co=d.company||{},avail=d.items.filter(i=>i.status==="In storage"),due=Number(d.balance||0);
-  document.title="Storage "+a.acct_no+" – "+(co.name||"Elite Furniture Moving");
-  const tabs=[["items","My items ("+d.items.length+")"],["invoices","Invoices"+(due>0?" · "+money(due)+" due":"")],["requests","Requests"+(d.releases.length?" ("+d.releases.length+")":"")]];
+function err(e){if(/VERIFY_REQUIRED/.test(e&&e.message||"")){needVerify().catch(()=>{});return}toast(String(e&&e.message||e),true)}
+async function load(){const [d,x]=await Promise.all([call("get"),restCall("crm_storage_portal_info",{token:tok,session:SESSN||null},false).catch(()=>({}))]);P.d=d;P.x=x||{};draw()}
+function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items.filter(i=>i.status==="In storage"),due=Number(d.balance||0);
+  document.title="Storage Account "+a.acct_no+" – "+(co.name||"Elite Furniture Moving");
   let body="";
   if(P.tab==="items"){
-    body=d.items.length?`<p class="mut sml" style="margin:0 0 10px">${a.status==="Active"&&avail.length?"Tap “Select” on the items you want back, then press Request these items.":""}</p><div class="spg">${d.items.map(i=>`<div class="spi ${P.sel.has(i.id)?"on":""}">
-      ${i.photos?`<img src="${photo(i.id,0)}" loading="lazy" alt="${esc(i.name)}" data-act="spphotos" data-id="${i.id}">`:`<div class="ph0">No photo yet</div>`}
-      <div class="bd"><b>${esc(i.name)}</b><span class="mut sml">#${i.item_no}${i.room?" · "+esc(i.room):""} · Qty ${i.qty}${i.photos>1?" · "+i.photos+" photos":""}</span>
-        <span class="sml">Condition: ${esc(i.condition||"Good")}${i.condition_notes?" – "+esc(i.condition_notes):""}</span><span>${pill(i.status)}${i.released_at?` <span class="mut sml">${dt(i.released_at)}</span>`:""}</span>
-        ${a.status==="Active"&&i.status==="In storage"?`<button class="btn sm ${P.sel.has(i.id)?"pri":""}" data-act="spsel" data-id="${i.id}" style="margin-top:auto;justify-content:center">${P.sel.has(i.id)?"✓ Selected":"Select"}</button>`:""}</div></div>`).join("")}</div>
+    body=d.items.length?`<p class="mut sml" style="margin:0 0 8px">${a.status==="Active"&&avail.length?"Press Select on the items you want back, then Request these items.":""}</p><div class="spg">${d.items.map(i=>`<div class="spi ${P.sel.has(i.id)?"on":""}">
+      ${i.photos?`<img src="${photo(i.id,0)}" loading="lazy" alt="${esc(i.name)}" title="See photos" data-act="spphotos" data-id="${i.id}">`:`<div class="ph0"></div>`}
+      <div class="bd"><b>${esc(i.name)}</b><span class="mut sml">#${i.item_no}${i.room?" · "+esc(i.room):""} · Qty ${i.qty} · ${esc(i.condition||"Good")}${i.condition_notes?" – "+esc(i.condition_notes):""}${i.photos>1?" · "+i.photos+" photos":""}</span></div>
+      ${i.status!=="In storage"||a.status!=="Active"?pill(i.status):""}
+      ${a.status==="Active"&&i.status==="In storage"?`<button class="btn sm ${P.sel.has(i.id)?"pri":""}" data-act="spsel" data-id="${i.id}">${P.sel.has(i.id)?"✓ Selected":"Select"}</button>`:""}</div>`).join("")}</div>
       ${a.status==="Active"&&avail.length?`<div class="spbar"><b>${P.sel.size} selected</b><span style="flex:1"></span><button class="btn" data-act="spreq" data-all="1">Request everything back</button><button class="btn pri" data-act="spreq" ${P.sel.size?"":"disabled"}>Request these items</button></div>`:""}`
-      :`<div class="card"><b>Your item list is not ready yet.</b><div class="mut sml">We add each item with photos when it arrives at the warehouse. Check back soon, or call ${esc(co.phone||"")}.</div></div>`;
-  }else if(P.tab==="invoices"){
-    body=`${due>0?`<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Balance due: <b>${money(due)}</b></span><span style="flex:1"></span><button class="btn pri" data-act="sppay">Pay ${money(withFee(due))} by card</button>${Number(d.fee_pct)?`<span class="mut sml">includes ${d.fee_pct}% card fee</span>`:""}</div>`:""}
-    <div class="tw"><table class="tight"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th>Status</th><th class="r">Amount</th><th class="r">Balance</th><th></th></tr></thead><tbody>${d.invoices.map(i=>`<tr><td><a href="#" data-act="spinv" data-id="${i.id}"><b>${esc(i.inv_no)}</b></a></td><td>${dt(i.invoiced)}</td><td>${dt(i.due)}</td><td>${pill(invState(i))}</td><td class="r">${money(i.amount)}</td><td class="r">${Number(i.balance)?money(i.balance):"—"}</td><td><a href="#" data-act="spinv" data-id="${i.id}">View</a></td></tr>`).join("")||'<tr><td colspan="7" class="mut">No invoices yet.</td></tr>'}</tbody></table></div>`;
+      :`<div class="spempty"><div class="bx">${ic("box")}</div><div><b>No inventory items yet</b><div class="mut sml">Items will appear here once they've been checked in to the warehouse.</div></div></div>`;
+  }else if(P.tab==="requests"){
+    const F=P.rq||(P.rq={q:"",st:"",ty:""}),q=F.q.trim().toLowerCase(),all=d.releases.map((r,k)=>({...r,no:d.releases.length-k}));
+    const rows=all.filter(r=>(!F.st||r.status===F.st)&&(!F.ty||(r.delivery||"Deliver")===F.ty)&&(!q||[r.no,r.status,r.delivery,r.wanted_date?dt(r.wanted_date):"",dt(r.created_at)].join(" ").toLowerCase().includes(q)));
+    const sopt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?"selected":""}>${esc(l||v)}</option>`;
+    body=`<div class="sprq"><a href="#" data-act="sptab" data-t="overview">‹</a> <b>Storage Requests</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input data-chg="sprqf" data-k="q" value="${esc(F.q)}" placeholder="Search requests" style="max-width:220px"><select data-chg="sprqf" data-k="st" style="max-width:160px">${sopt("",F.st,"All Statuses")}${["New","Scheduled","Completed","Cancelled"].map(v=>sopt(v,F.st)).join("")}</select><select data-chg="sprqf" data-k="ty" style="max-width:200px">${sopt("",F.ty,"All Types")}${["Deliver","Pick up at warehouse"].map(v=>sopt(v,F.ty)).join("")}</select></div>
+    <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Request #</th><th>Type</th><th>Status</th><th># of items</th><th>Preferred date</th><th>Requested on</th><th>Scheduled</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.no}</td><td>${esc(r.delivery||"Deliver")}</td><td>${pill(r.status)}</td><td>${r.all_items?"All":r.count}</td><td>${r.wanted_date?dt(r.wanted_date):"—"}</td><td>${dt(r.created_at)}</td><td>${r.scheduled_date?dt(r.scheduled_date):"—"}</td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">No storage requests found.</td></tr>'}</tbody></table></div>`;
   }else{
-    body=d.releases.length?d.releases.map(r=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${pill(r.status)}<b>${r.all_items?"All items":r.count+" item"+(r.count===1?"":"s")}</b><span class="mut sml">asked ${dt(r.created_at)}</span></div>
-      <div class="sml" style="margin-top:6px">Wanted: ${r.wanted_date?dt(r.wanted_date):"no date given"} · ${esc(r.delivery||"Deliver")}${r.scheduled_date?` · <b>Scheduled for ${dt(r.scheduled_date)}</b>`:r.status==="New"?" · We will call you to confirm the date.":""}</div></div>`).join("")
-      :`<div class="card mut">No requests yet. To get items back, go to My items, select them, and press Request these items.</div>`;
+    body=`<div class="spbx"><div><h4>Billing Contact</h4><b>${esc(co.name||"")}</b><div>${esc(co.email||"")}</div><div>${esc(co.phone||"")}</div></div>
+      <div><h4>My Info</h4><b>${esc(a.customer_name||"")}</b><div>${esc(x.email||"")}</div><div>${esc(fphp(x.phone))}</div></div>
+      <div><h4>Storage Details</h4><b>${num(x.volume)} cuft / ${num(x.weight)} lbs</b><div>${num(x.containers)} Containers</div><div class="mut sml">${money(a.monthly_total)} a month${a.next_invoice?" · next invoice "+dt(a.next_invoice):""}</div></div></div>
+    <div class="spsec"><h3>Your Payment Method</h3><span style="flex:1"></span>${a.status==="Active"?`<a href="#" data-act="spcard">${a.card_on_file?"Change Payment Method":"Add Payment Method"}</a>`:""}</div>
+    <div class="sppm">${a.card_on_file?`<b>${esc(a.card_on_file)}</b>${a.auto_collect?' <span class="mut sml">· charged automatically each month</span>':""}`:"No payment method has been set."}</div>
+    <div class="spsec"><h3>${d.invoices.length>1?"Invoices":"Recent Invoice"}</h3></div>
+    <div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>Invoice number</th><th>Status</th><th>Bill date</th><th>Paid on</th><th class="r">Amount</th></tr></thead><tbody>${d.invoices.map(i=>`<tr class="row" data-act="spinv" data-id="${i.id}"><td><a href="#" data-act="spinv" data-id="${i.id}"><b>${esc(i.inv_no)}</b></a></td><td>${pill(invState(i))}</td><td>${dt(i.invoiced)}</td><td>${i.paid_on?dt(i.paid_on):"--"}</td><td class="r">${money(i.amount)}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No invoices yet.</td></tr>'}</tbody></table></div>`;
   }
-  root().innerHTML=`<div class="spw"><div class="sph"><img src="${LOGO}" alt="${esc(co.name||"")}" style="height:54px;background:#fff;border-radius:6px;padding:3px 8px"><div><h1 style="margin:0;font-size:22px">Your storage</h1><div class="mut sml">${esc(a.customer_name||"")} · account ${esc(a.acct_no)}${a.status!=="Active"?" · "+esc(a.status):""}</div></div><span style="flex:1"></span><a class="btn" href="tel:${esc(String(co.phone||"").replace(/[^0-9+]/g,""))}">Call ${esc(co.phone||"")}</a></div>
-    ${P.note?`<div class="banner" style="border-left-color:var(--accent)">${esc(P.note)}</div>`:""}
-    <div class="spc"><div class="card"><h4>Monthly storage</h4><div class="big">${money(a.monthly_total)}</div><div class="mut sml">In storage since ${dt(a.date_in)}</div></div>
-      <div class="card"><h4>Next invoice</h4><div class="big">${a.next_invoice?dt(a.next_invoice):"—"}</div></div>
-      <div class="card"><h4>Balance due</h4><div class="big" style="${due>0?"color:var(--warn)":""}">${money(due)}</div>${due>0?`<a href="#" data-act="sppay" class="sml">Pay now</a>`:'<div class="mut sml">Nothing due</div>'}</div>
-      <div class="card"><h4>Card on file</h4><div style="font-weight:600">${esc(a.card_on_file||"None")}</div>${a.status==="Active"?`<a href="#" data-act="spcard" class="sml">${a.card_on_file?"Change card":"Add a card"}</a>`:""}${a.card_on_file&&a.auto_collect?'<div class="mut sml">Charged automatically each month</div>':""}</div></div>
-    <div class="spt" role="tablist">${tabs.map(t=>`<button data-act="sptab" data-t="${t[0]}" class="${P.tab===t[0]?"on":""}" role="tab" aria-selected="${P.tab===t[0]}">${t[1]}</button>`).join("")}</div>${body}
-    <p class="mut sml" style="margin-top:26px;text-align:center">${esc(co.name||"")} · ${esc(co.address||"")} · ${esc(co.phone||"")} · ${esc(co.email||"")}<br>This page is private to you. Please don't share the link.</p></div>`}
+  root().innerHTML=`<div class="sptop"><div class="spin">${ic("phone")}<div>Call us anytime<br><b>${esc(co.phone||"")}</b></div></div></div>
+  <div class="sphero"><div class="spin sphd"><div><img src="${LOGO}" alt="${esc(co.name||"")}"><div class="sml">Storage Account #${esc(a.acct_no)} <span class="spp" style="background:${a.status==="Active"?"#22c55e":"#5b6672"}">${esc(a.status)}</span></div><h1>Your Storage Account</h1><div class="sml">Move In Date: <b>${dt(a.date_in)}</b></div></div>
+    <div class="spbal"><div class="sml">Balance Due</div><div class="amt">${money(due)}</div>${due>0?`${x.due?`<div class="sml">Payment Due: ${dt(x.due)}</div>`:""}<a href="#" data-act="sppay">Make a payment</a>${Number(d.fee_pct)?`<div class="sml">${d.fee_pct}% card fee applies</div>`:""}`:""}</div></div></div>
+  <div class="spin"><div class="spcard">${P.tab==="requests"?"":`<div class="spt" role="tablist"><button data-act="sptab" data-t="overview" class="${P.tab==="overview"?"on":""}" role="tab">Overview</button><button data-act="sptab" data-t="items" class="${P.tab==="items"?"on":""}" role="tab">Inventory (${d.items.length})</button><span style="flex:1"></span><a href="#" data-act="sptab" data-t="requests" class="sprl">View Storage Requests (${d.releases.length})</a></div>`}
+    ${P.note?`<div class="banner" style="border-left-color:var(--accent);margin:10px 12px 0">${esc(P.note)}</div>`:""}<div class="spbody">${body}</div></div>
+    <p class="mut sml" style="margin:18px 0 40px;text-align:center">${esc(co.name||"")} · ${esc(co.address||"")} · ${esc(co.phone||"")}<br>This page is private to you. Please don't share the link.</p></div>`}
+CHG.sprqf=el=>{(P.rq||(P.rq={q:"",st:"",ty:""}))[el.dataset.k]=el.value;draw()};
 ACT.sptab=el=>{P.tab=el.dataset.t;P.note="";draw()};
 ACT.spsel=el=>{P.sel.has(el.dataset.id)?P.sel.delete(el.dataset.id):P.sel.add(el.dataset.id);draw()};
 ACT.spphotos=el=>{const i=P.d.items.find(x=>x.id===el.dataset.id);if(!i)return;
@@ -758,15 +820,34 @@ async function toStripe(action,p){if(P.busy)return;P.busy=true;toast("Opening th
 ACT.sppay=el=>toStripe("pay",{invoice_id:el.dataset.id||null});
 ACT.spcard=()=>toStripe("card",{});
 ACT.spreq=el=>{const all=!!el.dataset.all;if(!all&&!P.sel.size)return;const names=all?"All items in storage":P.d.items.filter(i=>P.sel.has(i.id)).map(i=>i.name).join(", ");const tm=new Date(Date.now()+2*864e5);
-  modal(`<h2>Request items back</h2><p class="sml" style="margin:6px 0 10px"><b>${all?"Everything":P.sel.size+" item"+(P.sel.size===1?"":"s")}</b>: ${esc(names)}</p><div class="grid">
+  modal(`<h2>Ask us to call you about getting items back</h2><p class="sml" style="margin:6px 0 10px"><b>${all?"Everything":P.sel.size+" item"+(P.sel.size===1?"":"s")}</b>: ${esc(names)}</p><div class="grid">
     ${fld("Date you would like them","rq_d","","date","",'min="'+iso(tm)+'"')}${sel("How","rq_h","Deliver",["Deliver","Pick up at warehouse"])}${fld("Delivery address","rq_a","","text","w2")}${fld("Your name","rq_n",P.d.account.customer_name||"")}${fld("Best phone number","rq_p","","tel")}${fld("Anything we should know","rq_t","","text","w2")}</div>
-    <p class="mut sml" style="margin-top:8px">This sends a request, not a confirmed booking. We will call you to confirm the date and the delivery price.</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="spreqsend" data-all="${all?1:""}">Send request</button></div>`)};
+    <p class="mut sml" style="margin-top:8px">This is a request for a call, not a booking. Getting items out of storage takes our crew a few hours of loading, so we will call you to pick a date and give you the price.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="spreqsend" data-all="${all?1:""}">Request a call</button></div>`)};
 ACT.spreqsend=async el=>{if(P.busy)return;const all=!!el.dataset.all;if($("#rq_h").value==="Deliver"&&!$("#rq_a").value.trim()){toast("Please enter the delivery address",true);return}P.busy=true;
   try{await call("release",{all_items:all,item_ids:[...P.sel],wanted_date:$("#rq_d").value,delivery:$("#rq_h").value,address:$("#rq_a").value,contact_name:$("#rq_n").value,contact_phone:$("#rq_p").value,notes:$("#rq_t").value});
-    closeModal();P.sel=new Set();P.tab="requests";P.note="Request sent. We will call you to confirm the date.";await load()}catch(e){err(e)}finally{P.busy=false}};
+    closeModal();P.sel=new Set();P.tab="requests";P.note="Thanks. We will call you to pick a date and give you the price.";await load()}catch(e){err(e)}finally{P.busy=false}};
+const V={info:null,step:"pick",msg:"",email:""};
+function drawVerify(){const i=V.info||{},co=i.company||{};document.title="Verify Identity";
+  const inner=V.step==="pick"?`<p class="vq">Where would you like to receive your security code?</p>
+      ${i.email?`<button class="vopt" data-act="spvsend" data-via="email">${ic("mail")}<span><b>Email</b><br><span class="mut sml">${esc(i.email)}</span></span><span style="flex:1"></span>→</button>`:""}${i.phone?`<button class="vopt" data-act="spvsend" data-via="sms">${ic("phone")}<span><b>Text Message</b><br><span class="mut sml">${esc(i.phone)}</span></span><span style="flex:1"></span>→</button>`:""}${!i.email&&!i.phone?`<div class="banner bad">We have no email address or mobile number on file for this account. Please call us.</div>`:""}`
+    :`<p class="vq">We've sent a security code to ${esc(V.email||i.email||"")}</p>
+      <label style="display:block;max-width:260px;margin:0 auto;text-align:left">Enter code *<input id="spv_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code"></label>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn" data-act="spvback">Cancel</button><button class="btn pri" data-act="spvgo">Verify</button></div>
+      <p class="sml" style="margin-top:18px">Didn't get a code?<br><a href="#" data-act="spvsend">Resend Code</a></p>`;
+  root().innerHTML=`<div class="sptop"><div class="spin">${ic("phone")}<div>Call us anytime<br><b>${esc(co.phone||"")}</b></div></div></div>
+  <div class="sphero"><div class="spin sphd"><div><img src="${LOGO}" alt="${esc(co.name||"")}"><div class="sml">Storage Account #${esc(i.acct_no||"")}</div><h1>Your Storage Account</h1><div class="sml">Move In Date: <b>${dt(i.date_in)}</b></div></div></div></div>
+  <div class="spin"><div class="spcard"><div class="spbody spv"><h3>Verify your identity</h3>${V.msg?`<div class="banner bad" style="max-width:420px;margin:10px auto">${esc(V.msg)}</div>`:""}${inner}
+    <p style="margin-top:34px">Need help? Contact: <a href="tel:${esc(String(co.phone||"").replace(/[^0-9+]/g,""))}">${esc(co.phone||"")}</a></p></div></div></div>`;
+  const c=$("#spv_code");if(c){c.focus();c.addEventListener("keydown",e=>{if(e.key==="Enter")ACT.spvgo()})}}
+ACT.spvsend=async el=>{if(P.busy)return;const via=(el&&el.dataset&&el.dataset.via)||V.via||"email";V.via=via;P.busy=true;V.msg="";try{const r=await auth("send",{via});V.email=r.to||r.email;V.step="code";toast("Code sent")}catch(e){V.msg=e.message||String(e)}finally{P.busy=false;drawVerify()}};
+ACT.spvback=()=>{V.step="pick";V.msg="";drawVerify()};
+ACT.spvgo=async()=>{if(P.busy)return;const code=($("#spv_code")||{}).value||"";if(code.replace(/\D/g,"").length<6){V.msg="Enter the 6-digit code from the email.";drawVerify();return}P.busy=true;V.msg="";
+  try{const r=await auth("verify",{code});if(r.wrong){V.msg="That code is not right. Please try again.";P.busy=false;drawVerify();return}
+    SESSN=r.session;try{localStorage.setItem(SKEY,SESSN)}catch(_){}P.busy=false;await load()}catch(e){P.busy=false;V.msg=e.message||String(e);drawVerify()}};
+async function needVerify(){SESSN=null;try{localStorage.removeItem(SKEY)}catch(_){}V.info=await auth("info");V.step="pick";V.msg="";drawVerify()}
 (async()=>{try{let back=null;try{back=sessionStorage.getItem("sp_back");sessionStorage.removeItem("sp_back")}catch(_){}
-  if(back){P.tab=back==="pay"?"invoices":P.tab;P.note=back==="pay"?"Thank you. If you just paid, it can take a minute to show here.":"Thank you. If you just saved a card, it can take a minute to show here."}
+  if(back){P.note=back==="pay"?"Thank you. If you just paid, it can take a minute to show here.":"Thank you. If you just saved a card, it can take a minute to show here."}
   await load();if(back)setTimeout(()=>load().catch(()=>{}),70000)}
- catch(e){root().innerHTML=`<div class="center"><h1>Storage</h1><div class="banner bad" style="margin-top:12px">${esc(e.message||e)}</div></div>`}})();
+ catch(e){if(/VERIFY_REQUIRED/.test(e&&e.message||"")){try{await needVerify();return}catch(e2){e=e2}}root().innerHTML=`<div class="center"><h1>Storage</h1><div class="banner bad" style="margin-top:12px">${esc(e.message||e)}</div></div>`}})();
 })();

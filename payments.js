@@ -18,11 +18,12 @@ function drawBox(){const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT
       <span><b>${money(Number(h.amount)+Number(h.fee||0))}</b> <a href="#" class="sml" data-act="pchcap" data-id="${esc(h.id)}">charge</a> · <a href="#" class="sml" data-act="pchrel" data-id="${esc(h.id)}">release</a></span></div>`).join("")}`:""}
    <div class="sml mut" style="margin:10px 0 6px">Cards on file</div>
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
-     :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}`}
+     :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}
+   <div style="margin-top:8px"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
-  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button></div></div>`)}}
+  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div></div>`)}}
 
 /* payment options panel: add "Pre-authorize Payment" on top */
 const origPay=ACT.sxpay;
@@ -46,7 +47,7 @@ ACT.sxpayform=el=>{const hold=!!PC.hold;PC.hold=false;origForm(el);const m=el.da
 /* Charge card: saved card goes straight through; a new card opens Stripe's page (the card is saved for next time) */
 ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),kind=$("#pp_kind").value,hold=!!($("#pp_hold")&&$("#pp_hold").checked),
   rcpt=!!($("#pp_rcpt")&&$("#pp_rcpt").checked),cardId=($("#pp_card")||{}).value||"",fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
-  if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("Refunds are done in Stripe, then recorded here with “Record only”",true);
+  if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
   const tot=amt+(fee?Math.round(amt*fee)/100:0);
   if(cardId){const c=PC.cards.find(x=>x.id===cardId);
     modal(`<h2>${hold?"Pre-authorize":"Charge"} ${money(tot)}?</h2><p>${hold?"Hold":"Charge"} <b>${money(tot)}</b> on ${esc(c?cardTxt(c):"the saved card")} for move #${esc(P.opp.quote_number)}${fee?` (includes the ${fee}% card fee)`:""}.${hold?" Nothing is charged until you press “charge” on the hold.":""}</p>
@@ -60,7 +61,17 @@ ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),k
     pollAfter()}
   catch(e){if(w)w.close();el.disabled=false;el.textContent=hold?"Pre-authorize card":"Charge card";fail(e)}};
 ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
-  try{const r=await pay("charge_saved",PC.pending);closeModal();const pn=$("#sxpanel");if(pn)pn.remove();if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);
+  try{const r=await pay("charge_saved",PC.pending);
+    if(r&&r.status==="needs_link"){el.disabled=false;el.textContent="Charge card";const pn=$("#sxpanel");if(pn)pn.remove();
+      modal(`<h2>Customer confirms with their bank</h2><p class="sml">Card payments of $1,000 or more are confirmed by the customer, so the bank verifies the cardholder. Send this link. Their saved card is offered on the page; they tap Pay and enter the code from their bank. Nothing is charged until they do.</p>
+      <label>Payment link (${money(r.amount)})<input id="pc_url" readonly value="${esc(r.url)}"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end"><button class="btn" data-act="copyfrom" data-src="pc_url">Copy link</button><button class="btn pri" data-act="closemodal">Done</button></div>`);
+      try{pollAfter()}catch(_){}
+      return}
+    if(r&&r.status==="declined"){el.disabled=false;el.textContent="Try again";
+      modal(`<h2 style="color:var(--bad,#c62828)">Declined</h2><p><b>${esc(r.card||"The saved card")}</b> was declined by the bank for <b>${money(r.amount)}</b>.</p><p class="sml">Bank answer: ${esc(r.message||"Declined")}</p><p class="sml mut">The customer was not charged. This is saved in the job's activity. Ask for another card or another way to pay.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" data-act="closemodal">OK</button></div>`);
+      try{if(typeof P!=="undefined"&&P&&P.opp&&typeof openOpp==="function")openOpp(P.opp.id)}catch(_){}
+      return}
+    closeModal();const pn=$("#sxpanel");if(pn)pn.remove();if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);
     toast(r.status==="authorized"?"Card pre-authorized (held)":"Card charged");PC.opp=null;renderOpp()}catch(e){el.disabled=false;el.textContent="Try again";fail(e)}};
 function pollAfter(){let n=0;const t=setInterval(()=>{n++;if(n>24||typeof P==="undefined"||!P||(location.hash||"")!=="#opp"){clearInterval(t);return}loadCards(true)},15000)}
 
@@ -81,4 +92,43 @@ const origSave=ACT.sxpaysave;
 ACT.sxpaysave=async el=>{const rc=$("#pp_rcpt"),want=rc&&rc.checked,amt=Number($("#pp_amt").value)||0,kind=$("#pp_kind").value,m=el.dataset.m,id=P.opp.id;
   await origSave(el);
   if(want&&amt>0&&kind!=="refund"&&!$("#sxpanel")){try{await pay("receipt",{opp_id:id,amount:amt,kind,card:m,ref:"Recorded in CRM"});toast("Receipt emailed")}catch(e){fail(e)}}};
+
+/* ---------- Pay link: the customer pays the remaining balance online (pay.html) ---------- */
+const payUrl=()=>{const b=((SET.company&&SET.company.portal_base)||(location.origin+location.pathname)).replace(/[^/]*$/,"");return b+"pay.html?t="+P.opp.portal_token};
+const pcDep=()=>{const o=P.opp,D=SET.deposits||{},c=(typeof CALC!=="undefined"&&CALC)||{};let d=Number(c.deposit)||Number(D[o.move_type||"Local"])||Number(D.Local)||300;const t=Number(o.est_total)||0;return t>0?Math.min(d,t):d};
+const pcDepDue=()=>{const o=P.opp;return o.actual_total==null&&["lead","opportunity","booked"].includes(o.status)&&(Number(o.payments_total)||0)<pcDep()};
+const pcLinkOf=k=>payUrl()+(k==="deposit"?"&k=deposit":"");
+const pcMsgOf=k=>{const o=P.opp,fn=(String(o.customer_name||"").trim().split(/\s+/)[0])||"there",m=n=>"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+  return k==="deposit"?`Hi ${fn}, this is Elite Furniture Moving. To reserve your move date for move #${o.quote_number}, please pay the ${m(pcDep())} deposit here: ${pcLinkOf(k)}`
+   :`Hi ${fn}, this is Elite Furniture Moving. Thank you for moving with us! You can pay your balance for move #${o.quote_number} by card here: ${pcLinkOf(k)}`};
+ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no customer link yet",true);
+  const k=(el&&el.dataset&&el.dataset.k)||(pcDepDue()?"deposit":"balance"),url=pcLinkOf(k),m=n=>"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+  modal(`<h2>Pay link</h2>
+   <div class="subtabs" role="tablist" style="margin:6px 0 10px"><button role="tab" class="${k==="deposit"?"on":""}" data-act="pclink" data-k="deposit">Deposit · ${m(pcDep())}</button><button role="tab" class="${k==="balance"?"on":""}" data-act="pclink" data-k="balance">Balance / total bill</button></div>
+   <p class="sml">${k==="deposit"?`The customer pays the ${m(pcDep())} deposit by card to reserve the move date. No card fee on the deposit. It can be paid any day before the move, records itself here and saves the card on file.${pcDepDue()?"":" <b>This job already has its deposit (or is past the deposit stage), so the customer will not be asked for one.</b>"}`
+     :"The customer sees the balance, the 5% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid."}</p>
+   <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
+   <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(pcMsgOf(k))}</textarea></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
+   ${o.phone?`<button class="btn pri" data-act="pclinksms">Send text</button>`:""}<button class="btn" data-act="closemodal">Close</button></div>`)};
+ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_id:P.opp.id,body:$("#pc_pm").value});if(typeof setBundle==="function")setBundle(b);closeModal();toast("Pay link texted")}catch(e){el.disabled=false;fail(e)}};
+
+/* the Payments card is drawn by smx.js now: fill #pc_box whenever it appears empty */
+new MutationObserver(()=>{const hd=document.querySelector(".pc2 .ch");if(hd&&!hd.querySelector('[data-act="pclink"]'))hd.insertAdjacentHTML("beforeend",'<button class="btn sm" data-act="pclink" style="margin-left:6px" title="Link where the customer pays the balance by card">Pay link</button>');const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- crew-recorded cash / Zelle / check wait for the office to confirm the money ---------- */
+const CREWP={opp:null,rows:[],busy:false};
+async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id))return drawCrew();
+  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
+function drawCrew(){const card=document.querySelector(".pc2");if(!card)return;let b=card.querySelector("#pc_crew");
+  if(!CREWP.rows.length){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="pc_crew";const hd=card.querySelector(".ch");(hd?hd.nextSibling?card.insertBefore(b,hd.nextSibling):card.appendChild(b):card.prepend(b))}
+  b.innerHTML=`<div class="banner warn" style="margin:8px 0;padding:8px 10px"><b>Crew says they collected money. Confirm it came in:</b>
+   ${CREWP.rows.map(r=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span>${money(r.amount)} ${esc(r.method)} · ${esc(String(r.note||"").replace(/ · waiting for the office to confirm/,""))}</span><span style="flex:1"></span>
+   <button class="btn sm pri" data-act="pccrewok" data-id="${r.id}">Confirm</button><button class="btn sm" data-act="pccrewno" data-id="${r.id}">Not received</button></div>`).join("")}
+   <div class="mut sml" style="margin-top:6px">It is not counted in the balance until you confirm.</div></div>`}
+async function crewAct(el,action){el.disabled=true;try{const r=await pay(action,{id:el.dataset.id});if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);toast(action==="confirm_crew"?"Payment confirmed":"Marked as not received");CREWP.opp=null;if(typeof renderOpp==="function")renderOpp()}catch(e){el.disabled=false;fail(e)}}
+ACT.pccrewok=el=>crewAct(el,"confirm_crew");
+ACT.pccrewno=el=>crewAct(el,"reject_crew");
+new MutationObserver(()=>{const c=document.querySelector(".pc2");if(c&&!c.dataset.cw){c.dataset.cw="1";crewPend(false)}}).observe(document.body,{childList:true,subtree:true});
 })();

@@ -20,7 +20,8 @@ const X={id:null,data:null,loading:false};           // extra data for the open 
 const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";
 const fire=`<span title="Hot lead" style="color:var(--orange)">●</span>`;
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
-const addrOf=(o,p)=>o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ");
+/* street + city + ZIP: a street alone can be found in another state (wrong miles) */
+const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city"],z=o[p+"_zip"];if(c&&!a.toLowerCase().includes(String(c).toLowerCase()))a+=(a?", ":"")+c;if(z&&!a.includes(String(z)))a+=(a?" ":"")+z;return a};
 const zlink=a=>a?`<a href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open this address on Zillow">${esc(a)}</a>`:'<span class="mut">not entered</span>';
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 const DEFAULT_GOALS={revenue:60000,bookings:40,hot_days:14,review_url:"https://g.page/r/CfHBZLkNrD3OEBM/review",rates:{"Quote Runner":5,"Facebook":20,"Postcards":50,"Your Website":25,"Web site number":25,"_other":20}};
@@ -179,6 +180,35 @@ Object.assign(ACT,{sxtrack:el=>{SS.fu.track=el.dataset.t;route()}});
 CHG.sxfurep=el=>{SS.fu.rep=el.value;route()};
 
 /* ---------- Sales Goals ---------- */
+
+/* ---------- Smart Moving style KPI goals per salesperson ---------- */
+const KPI={BookedRevenue:{l:"Booked Revenue $",u:"$"},BookingRatePercent:{l:"Booking Rate %",u:"%"},SentEstimatePercent:{l:"Sent Estimate %",u:"%"},SpeedToLead:{l:"Speed to Lead",u:"min",low:1},SpeedToQuote:{l:"Speed to Quote",u:"min",low:1}};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const kpiFmt=(k,v)=>v==null||v===""?"—":KPI[k].u==="$"?money0(v):KPI[k].u==="%"?(Math.round(num(v)*10)/10)+"%":(Math.round(num(v)*10)/10)+" min";
+function kpiActual(k,a){if(!a)return k==="SpeedToLead"||k==="SpeedToQuote"?null:0;
+  if(k==="BookedRevenue")return num(a.sm_rev!=null?a.sm_rev:a.booked_amt);if(k==="BookingRatePercent")return a.leads?Math.round(a.leads_booked/a.leads*1000)/10:0;
+  if(k==="SentEstimatePercent")return a.leads?Math.round(a.sent/a.leads*1000)/10:0;if(k==="SpeedToLead")return a.stl_avg!=null?a.stl_avg:a.stl;return a.stq_avg!=null?a.stq_avg:a.stq}
+const kpiMonthOk=(it,yy,mm)=>num(it.year)===yy&&(it.months==="all"||!it.months||(Array.isArray(it.months)?it.months.map(Number).includes(mm):Number(it.months)===mm));
+function kpiRows(G,act,yy,mm){const by={},order=[];(G.kpi||[]).forEach(g=>(g.people||[]).forEach(person=>(g.items||[]).forEach(it=>{if(!KPI[it.kpi]||!kpiMonthOk(it,yy,mm))return;
+  if(!by[person]){by[person]=[];order.push(person)}by[person].push({kpi:it.kpi,goal:num(it.value),act:kpiActual(it.kpi,act[person])})})));return order.map(p=>({person:p,rows:by[p],a:act[p]}))}
+function kpiProg(r){const k=KPI[r.kpi];if(r.act==null)return {w:0,cls:"",txt:"No data yet"};
+  if(k.low){const ok=r.act<=r.goal;return {w:ok?100:Math.round(r.goal/Math.max(r.act,.01)*100),cls:ok?"sx-good":"sx-badc",txt:ok?"On goal":"Over goal"}}
+  const w=r.goal?Math.round(r.act/r.goal*100):0;return {w:Math.min(100,w),cls:w>=100?"sx-good":w>=50?"sx-warnc":"sx-badc",txt:w+"% of goal"}}
+let KE=[];   // goals being edited
+function kpiReadForm(){document.querySelectorAll("[data-kg]").forEach(el=>{const g=KE[+el.dataset.kg];if(!g)return;const f=el.dataset.kf;
+  if(f==="person"){g.people=g.people||[];const n=el.value;if(el.checked&&!g.people.includes(n))g.people.push(n);if(!el.checked)g.people=g.people.filter(x=>x!==n);return}
+  const it=g.items[+el.dataset.ki];if(!it)return;if(f==="kpi")it.kpi=el.value;else if(f==="value")it.value=el.value===""?"":num(el.value);else if(f==="months")it.months=el.value==="all"?"all":[+el.value];else if(f==="year")it.year=num(el.value)})}
+function kpiEditorHtml(){const names=[...new Set([...repNames(),...KE.flatMap(g=>g.people||[])])];
+  return KE.map((g,gi)=>`<div class="card" style="margin:0 0 10px;padding:10px"><div style="display:flex;gap:8px;align-items:center"><b>Sales person(s)</b><span class="sp"></span><button class="btn sm" data-act="sxkpigdel" data-g="${gi}">Remove</button></div>
+   <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 8px">${names.map(n=>`<label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" data-kg="${gi}" data-kf="person" value="${esc(n)}"${(g.people||[]).includes(n)?" checked":""}>${esc(n)}</label>`).join("")}</div>
+   <table class="tight"><thead><tr><th>KPI</th><th>Goal</th><th>Month</th><th>Year</th><th></th></tr></thead><tbody>${(g.items||[]).map((it,ii)=>`<tr>
+    <td><select data-kg="${gi}" data-ki="${ii}" data-kf="kpi">${Object.entries(KPI).map(([k,v])=>`<option value="${k}"${it.kpi===k?" selected":""}>${v.l}</option>`).join("")}</select></td>
+    <td><input type="number" step="any" style="width:100px" data-kg="${gi}" data-ki="${ii}" data-kf="value" value="${esc(it.value??"")}"> <span class="mut sml">${KPI[it.kpi]?KPI[it.kpi].u:""}</span></td>
+    <td><select data-kg="${gi}" data-ki="${ii}" data-kf="months"><option value="all">All months</option>${MON.map((m,i)=>`<option value="${i+1}"${Array.isArray(it.months)&&+it.months[0]===i+1?" selected":""}>${m}</option>`).join("")}</select></td>
+    <td><input type="number" style="width:80px" data-kg="${gi}" data-ki="${ii}" data-kf="year" value="${esc(it.year||"")}"></td>
+    <td><button class="btn sm" data-act="sxkpidel" data-g="${gi}" data-i="${ii}" title="Delete goal">✕</button></td></tr>`).join("")}</tbody></table>
+   <button class="btn sm" data-act="sxkpiadd" data-g="${gi}" style="margin-top:6px">+ Add Goal</button></div>`).join("")+`<button class="btn" data-act="sxkpinew">+ Add New Goal</button>`}
+const kpiRedraw=()=>{kpiReadForm();const b=document.getElementById("kpi_ed");if(b)b.innerHTML=kpiEditorHtml()};
 async function sxGoals(head){
   const g=SS.goals, d=await sapi("goals",{month:g.month}), G=goalsOf(d.goals), t=d.totals, adm=BOOT.me.role==="admin";
   let dash={}; try{dash=await api("sales_dash")}catch(_){}
@@ -193,14 +223,18 @@ async function sxGoals(head){
   const mx=Math.max(1,...(d.daily||[]).map(x=>num(x.amt)));
   const byDay=Object.fromEntries((d.daily||[]).map(x=>[x.d,x]));
   const bars=Array.from({length:dim},(_,i)=>{const k=d.month+"-"+String(i+1).padStart(2,"0"),x=byDay[k];return `<div title="${k}: ${x?x.n+" booked, "+money0(x.amt):"nothing booked"}"><i style="height:${x?Math.max(4,Math.round(num(x.amt)/mx*100)):0}%"></i><span>${(i+1)%5===0||i===0?i+1:""}</span></div>`}).join("");
+  let act={}; try{const ga=await restCall("crm_sales_goal_actuals",{p_month:d.month},true);(ga&&ga.reps||[]).forEach(r=>act[r.rep]=r)}catch(_){}
+  const kr=kpiRows(G,act,yy,mm);
+  const kpiHtml=kr.length?`<div class="card" style="grid-column:1/-1"><h3>Goals by salesperson</h3><div class="tw"><table class="tight"><thead><tr><th>Salesperson</th><th>KPI</th><th class="r">Goal</th><th class="r">Actual</th><th style="width:30%">Progress</th></tr></thead><tbody>${kr.map(p=>p.rows.map((r,i)=>{const pr=kpiProg(r);return `<tr>${i?"<td></td>":`<td><b>${esc(p.person)}</b>${p.a?`<div class="mut sml">${p.a.leads} leads · ${p.a.sent} estimates sent · ${p.a.booked} booked</div>`:'<div class="mut sml">No leads this month</div>'}</td>`}<td>${KPI[r.kpi].l}</td><td class="r">${KPI[r.kpi].low?"≤ ":""}${kpiFmt(r.kpi,r.goal)}</td><td class="r"><span class="${pr.cls}">${kpiFmt(r.kpi,r.act)}</span></td><td><div class="sx-bar"><i style="width:${pr.w}%"></i></div><span class="mut sml">${pr.txt}</span></td></tr>`}).join("")).join("")}</tbody></table></div>
+   <p class="mut sml" style="margin:8px 0 0">Same goals as Smart Moving's Sales Goals. Booking rate = leads from this month that booked. Sent estimate = leads that got an estimate. Speed to lead and to quote are median minutes from the lead coming in to the first call, text or email, and to the first estimate.</p></div>`:"";
   const arow=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td class="r">${v[0]}</td><td class="r">${v[1]}</td><td class="r">${v[2]}</td></tr>`};
-  $("#view").innerHTML=head+`<div class="filters"><button class="btn sm" data-act="sxmonth" data-m="${mkey(prev)}">‹</button><b style="font-size:16px">${mname}</b><button class="btn sm" data-act="sxmonth" data-m="${mkey(next)}">›</button><span class="sp"></span>${adm?`<button class="btn sm" data-act="sxgoaledit">${ic("edit")}Edit goals</button>`:""}</div>
+  $("#view").innerHTML=head+`<div class="filters"><button class="btn sm" data-act="sxmonth" data-m="${mkey(prev)}">‹</button><b style="font-size:16px">${mname}</b><button class="btn sm" data-act="sxmonth" data-m="${mkey(next)}">›</button><span class="sp"></span>${adm?`<button class="btn sm" data-act="sxgoaledit">${ic("edit")}Setup Sales Goals</button>`:""}</div>
   <div class="cards">
    <div class="card stat"><span class="l">Booked revenue vs goal</span><b>${money0(t.booked_amt)} <span class="mut sml">/ ${money0(G.revenue)}</span></b>${bar(t.booked_amt,G.revenue)}<span class="s">${pct(t.booked_amt,G.revenue)}% of goal${isNow?` · on pace for ${money0(pace?t.booked_amt/pace:0)}`:""}</span></div>
    <div class="card stat"><span class="l">Jobs booked vs goal</span><b>${t.booked} <span class="mut sml">/ ${G.bookings}</span></b>${bar(t.booked,G.bookings)}<span class="s">${pct(t.booked,G.bookings)}% of goal</span></div>
    <div class="card stat"><span class="l">Leads this month</span><b>${t.leads}</b><span class="s">${t.lost} lost or bad · booking rate ${rate}%</span></div>
    <div class="card stat"><span class="l">Moves this month</span><b>${t.moves} / ${money0(t.moves_amt)}</b><span class="s">jobs with a move date in ${esc(mname.split(" ")[0])}</span></div></div>
-  <div class="cols">
+  <div class="cols">${kpiHtml}
    <div class="card" style="grid-column:1/-1"><h3>Booked by day</h3><div class="bars">${bars}</div></div>
    <div class="card"><h3>Booking rate by source</h3><div class="tw"><table class="tight"><thead><tr><th>Source</th><th class="r">Leads</th><th class="r">Quoted</th><th class="r">Booked</th><th class="r">Lost</th><th class="r">Booked $</th><th class="r">Rate</th><th class="r">Goal</th></tr></thead><tbody>${srcRows||'<tr><td colspan="8" class="mut">No leads this month.</td></tr>'}</tbody></table></div></div>
    <div class="card"><h3>Salespeople</h3><div class="tw"><table class="tight"><thead><tr><th>Salesperson</th><th class="r">Leads</th><th class="r">Quotes</th><th class="r">Booked</th><th class="r">Booked $</th><th class="r">Rate</th><th class="r">Commission*</th></tr></thead><tbody>${repRows||'<tr><td colspan="7" class="mut">Nothing yet.</td></tr>'}</tbody></table></div>
@@ -212,12 +246,19 @@ async function sxGoals(head){
 Object.assign(ACT,{
  sxmonth:el=>{SS.goals.month=el.dataset.m;route()},
  sxgoaledit:async()=>{let d;try{d=await sapi("goals",{month:SS.goals.month})}catch(e){return fail(e)}const G=goalsOf(d.goals);
+   KE=JSON.parse(JSON.stringify(G.kpi||[]));
    const srcs=[...new Set([...Object.keys(G.rates).filter(k=>k!=="_other"),...(BOOT.sources||[]).slice(0,10)])];
-   modal(`<h2>Sales goals</h2><div class="grid" style="margin-top:8px">${fld("Booked revenue goal per month $","g_rev",G.revenue,"number")}${fld("Jobs booked goal per month","g_book",G.bookings,"number")}${fld("Hot lead = move within (days)","g_hot",G.hot_days,"number")}${fld("Google review link (for review requests)","g_rev_url",G.review_url,"text","w2")}</div>
-    <h3 style="margin:12px 0 6px">Booking-rate goal by source (%)</h3><div class="grid">${srcs.map((s,i)=>fld(s,"g_src_"+i,G.rates[s]??"","number")).join("")}${fld("All other sources","g_src_other",G.rates._other,"number")}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxgoalsave" data-n="${srcs.length}" data-srcs="${esc(JSON.stringify(srcs))}">Save goals</button></div>`,true)},
- sxgoalsave:async el=>{const srcs=JSON.parse(el.dataset.srcs),rates={_other:num($("#g_src_other").value)};srcs.forEach((s,i)=>{const v=$("#g_src_"+i).value;if(v!=="")rates[s]=num(v)});
-   const goals={revenue:num($("#g_rev").value),bookings:num($("#g_book").value),hot_days:Math.max(1,num($("#g_hot").value)||14),review_url:$("#g_rev_url").value.trim(),rates};
+   modal(`<h2>Setup Sales Goals</h2><h3 style="margin:10px 0 6px">Goals by salesperson</h3><p class="mut sml" style="margin:0 0 8px">Pick one or more salespeople, then add their goals. Speed to lead and to quote are in minutes, and lower is better.</p><div id="kpi_ed">${kpiEditorHtml()}</div>
+    <details style="margin-top:14px"><summary><b>Team goals</b></summary><div class="grid" style="margin-top:8px">${fld("Booked revenue goal per month $","g_rev",G.revenue,"number")}${fld("Jobs booked goal per month","g_book",G.bookings,"number")}${fld("Hot lead = move within (days)","g_hot",G.hot_days,"number")}${fld("Google review link (for review requests)","g_rev_url",G.review_url,"text","w2")}</div>
+    <h3 style="margin:12px 0 6px">Booking-rate goal by source (%)</h3><div class="grid">${srcs.map((s,i)=>fld(s,"g_src_"+i,G.rates[s]??"","number")).join("")}${fld("All other sources","g_src_other",G.rates._other,"number")}</div></details>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxgoalsave" data-n="${srcs.length}" data-srcs="${esc(JSON.stringify(srcs))}">Save</button></div>`,true)},
+ sxkpiadd:el=>{kpiReadForm();const g=KE[+el.dataset.g];g.items=g.items||[];g.items.push({kpi:"BookedRevenue",value:"",months:"all",year:+BOOT.today.slice(0,4)});kpiRedraw()},
+ sxkpinew:()=>{kpiReadForm();KE.push({people:[],items:[{kpi:"BookedRevenue",value:"",months:"all",year:+BOOT.today.slice(0,4)}]});kpiRedraw()},
+ sxkpidel:el=>{kpiReadForm();KE[+el.dataset.g].items.splice(+el.dataset.i,1);kpiRedraw()},
+ sxkpigdel:el=>{kpiReadForm();KE.splice(+el.dataset.g,1);kpiRedraw()},
+ sxgoalsave:async el=>{kpiReadForm();const srcs=JSON.parse(el.dataset.srcs),rates={_other:num($("#g_src_other").value)};srcs.forEach((s,i)=>{const v=$("#g_src_"+i).value;if(v!=="")rates[s]=num(v)});
+   const kpi=KE.map(g=>({people:(g.people||[]).filter(Boolean),items:(g.items||[]).filter(it=>KPI[it.kpi]&&it.value!==""&&!isNaN(num(it.value))).map(it=>({kpi:it.kpi,value:num(it.value),months:it.months||"all",year:num(it.year)||+BOOT.today.slice(0,4)}))})).filter(g=>g.people.length&&g.items.length);
+   const goals={revenue:num($("#g_rev").value),bookings:num($("#g_book").value),hot_days:Math.max(1,num($("#g_hot").value)||14),review_url:$("#g_rev_url").value.trim(),rates,kpi};
    try{await sapi("goals_save",{goals});closeModal();toast("Goals saved");route()}catch(e){fail(e)}}
 });
 
@@ -236,11 +277,17 @@ async function loadX(force){
   if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===id) renderOpp();
 }
 const XD=()=>X.id===(P&&P.opp.id)&&X.data?X.data:null;
+window.salesXD=XD;
 
 function progress(o){
   const steps=[["new","New Lead"],["lead","Lead In Progress"],["opportunity","Opportunity"],["booked","Booked"],["completed","Completed"],["closed","Closed"]];
   const lostish=["lost","cancelled","bad_lead"].includes(o.status);
-  let cur=o.status==="lead"&&(!o.lead_status||/new lead/i.test(o.lead_status))&&daysSince(o.created_at)<1?"new":o.status;
+  // New until a person reaches out; automatic thank-you texts/emails don't count (same rule as the leads list)
+  const autoMsg=t=>/thank you for thinking of us for your upcoming move|relocation specialist will contact you asap/i.test(String(t||""));
+  const touched=((P&&P.opp&&P.opp.id===o.id&&P.activities)||[]).some(a=>["call","text","email"].includes(a.kind)&&!a.deleted&&!a.auto_rule&&!["","Stripe","System","system"].includes(String(a.created_by||""))&&!autoMsg(a.body))
+    ||((P&&P.opp&&P.opp.id===o.id&&P.comms)||[]).some(c=>{const d=String(c.direction||"").toLowerCase();return c.channel==="call"?(d==="outbound"&&c.rep&&c.result!=="Call Failed")||(d==="inbound"&&c.result==="Accepted"&&c.dur>0):c.channel==="sms"&&d==="outbound"&&!/fail/i.test(c.result||"")&&!autoMsg(c.text)})
+    ||((P&&P.opp&&P.opp.id===o.id&&P.sm)||[]).some(x=>["call","text","email"].includes(x.kind)&&String(x.direction||"").toLowerCase()==="outbound"&&x.author&&!autoMsg(x.body));
+  let cur=o.status==="lead"&&/^(|new lead|haven.?t spoken day 1)$/i.test(String(o.lead_status||"").trim())&&!touched?"new":o.status;
   const idx=steps.findIndex(s=>s[0]===cur);
   return `<div class="sx-steps" aria-label="Progress">${steps.map((s,i)=>`<div class="${lostish?"":i<idx?"done":i===idx?"cur s-"+s[0]:""}">${s[1]}</div>`).join("")}${lostish?`<div class="lost">${esc(STAT[o.status]||o.status)}</div>`:""}</div>`;
 }
@@ -250,7 +297,7 @@ window.oppHead=function(){
   if(!OTABS.some(t=>t[0]===ST.otab)) ST.otab="sales";
   return `<a href="#" class="kick" data-act="backsales">‹ Back to Sales</a>
   <div class="ohead"><div><h1>${who(o)} <button class="btn link sml" data-act="editcust" title="Edit customer">${ic("edit")}</button></h1>
-    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <button class="btn pri sm" style="padding:2px 10px" data-act="sxcall">${ic("phone")}Call</button> <a href="#" class="sml mut" data-act="sxcallpick" title="Choose which of your phones rings first">${esc(ringLabel())}</a>`:'<span class="mut">no phone</span>'} &nbsp; ${ic("mail")} ${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}
+    <div style="margin-top:4px">${ic("phone")} ${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> <button class="btn pri sm" style="padding:2px 10px" data-act="sxcall">${ic("phone")}Call</button> <a href="#" class="sml mut" data-act="sxcallpick" title="Choose which of your phones rings first">${esc(ringLabel())}</a>`:'<span class="mut">no phone</span>'} &nbsp; ${ic("mail")} ${o.email?`<a href="#" data-act="stmailto">${esc(o.email)}</a>`:'<span class="mut">no email</span>'}
      ${xd&&xd.lead_price?` &nbsp; <span class="chip gray">Lead price $${esc(xd.lead_price)}</span>`:""}</div></div><span class="sp"></span>
     <div style="text-align:right"><div class="sml mut">Quote #</div><div style="font-size:20px;font-weight:700">${o.quote_number}</div></div>
     <div class="sml" style="min-width:150px;padding-left:14px;border-left:1px solid var(--line)"><div class="mut">Next follow-up</div>${nt?`<b style="color:${nt.due_at<=BOOT.today?"var(--bad)":"var(--link)"}">${esc(cap(nt.task_type||"Follow up"))} ${sdate(nt.due_at)}</b>`:(smNextFollow()||'<span class="mut">none scheduled</span>')}
@@ -260,6 +307,7 @@ window.oppHead=function(){
 };
 window.renderOpp=function(){
   $("#view").innerHTML=`<div class="owrap">`+oppHead()+`<div id="obody"></div></div>`;
+  if(ST.otab==="sales"&&window.smSalesTab){/* salestab.js draws the Sales tab; skip the old one */}else
   ({profile:tabProfile,sales:origTabSales,estimate:sxEstimate,storage:tabStorage,files:tabFiles,accounting:window.tabAccounting,profit:window.tabProfit||tabProfit,claims:tabClaims})[ST.otab]();
   if(!XD()) loadX();
   autoLegs();
@@ -281,14 +329,51 @@ window.infoCard=function(){
   const o=P.opp,ex=o.extra||{},xd=XD();
   const txt=(k,v,ph)=>`<input data-chg="sxextra" data-k="${k}" value="${esc(v||"")}" placeholder="${esc(ph||"")}" aria-label="${esc(k)}">`;
   let h=origInfoCard();
+  const cm=ex.card_mismatch;
+  const cu=ex.card_unverified;
+  const ld=/inter|intra|long/i.test(o.move_type||""),w=ex.windows||{};
+  const wd=(k,l)=>`<label style="flex:1;min-width:120px">${l}<input type="date" data-chg="sxwin" data-k="${k}" value="${esc(w[k]||"")}"></label>`;
+  if(ld) h+=`<div class="card" style="margin-top:10px"><div class="ch"><h3>Pick-up and delivery windows</h3></div><div class="sml mut" style="margin-bottom:6px">Printed on the long distance estimate and contract.</div><div style="display:flex;gap:8px;flex-wrap:wrap">${wd("pu_from","Pick-up from")}${wd("pu_to","Pick-up to")}${wd("de_from","Delivery from")}${wd("de_to","Delivery to")}</div></div>`;
+  if(ex.lost_reason&&["lost","bad_lead"].includes(o.status)) h=`<div class="banner" style="background:var(--panel2,#2a2a2a);border:1px solid var(--line,#444);border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>${o.status==="lost"?"Lost":"Bad lead"}:</b> ${esc(ex.lost_reason)}${ex.lost_by?` <span class="sml mut">· ${esc(ex.lost_by)}</span>`:""}</div>`+h;
+  const cr=ex.card_reject;
+  if(o.service_date&&!/inter|intra|long/i.test(o.move_type||"")&&!["lost","bad_lead","completed","closed"].includes(o.status)){h=`<div id="sx_dayload" class="sml mut" style="border:1px solid var(--line,#444);border-radius:10px;padding:8px 12px;margin-bottom:10px">Checking how full the move date is…</div>`+h;setTimeout(()=>sxDayLoad(o),0)}
+  if(cr) h=`<div class="banner" style="background:#7f0000;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px"><b>DO NOT ACCEPT THIS CHARGE</b><div class="sml" style="margin-top:4px">The ID says <b>${esc(cr.id_name||"")}</b> but the card says <b>${esc(cr.card_name||"")}</b>.</div></div>`+h;
+  if(cu&&!cu.cleared) h=`<div class="banner" style="background:#b71c1c;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px"><b>Payment pending verification</b> · the bank did not verify the cardholder<div class="sml" style="margin-top:4px">${money(cu.amount)} on ${esc(cu.card||"")} · name on card: <b>${esc(cu.holder||"")}</b><br>Get a photo of the card's last 4 and name, and a photo ID.</div>${BOOT.me.role==="admin"?`<div style="margin-top:8px"><button class="btn sm" data-act="sxidcheck">ID + selfie link</button> <button class="btn sm" data-act="sxcardok">Checked by hand, clear warning</button></div>`:""}</div>`+h;
+  if(cm&&!cm.cleared) h=`<div class="banner" style="background:#b71c1c;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px"><b>Card name does not match</b><div class="sml" style="margin-top:4px">Card: ${esc(cm.card||"")} · name on card: <b>${esc(cm.holder||"")}</b> · ZIP ${esc(cm.zip||"")}<br>Customer on the job: <b>${esc(cm.customer||"")}</b></div>${BOOT.me.role==="admin"?`<div style="margin-top:8px"><button class="btn sm" data-act="sxidcheck">ID + selfie link</button> <button class="btn sm" data-act="sxcardok">Cardholder confirmed, clear warning</button></div>`:""}</div>`+h;
   const add=`<span>Branch</span>${txt("branch",ex.branch||"National City (San Diego)")}
    <span>Assigned estimator</span><select data-chg="sxextra" data-k="estimator" aria-label="Estimator">${opts(repNames(),ex.estimator||o.sales_rep)}</select>
    <span>Referral</span>${txt("referral",ex.referral,"Who referred them")}
    ${xd&&xd.routed_to?`<span>Lead routed to</span><span>${esc(xd.routed_to)}</span>`:""}
    ${xd&&xd.lead_price?`<span>Lead price</span><span>$${esc(xd.lead_price)}</span>`:""}
+   <span>Items to take apart / assemble</span><span>${txt("items_to_assemble",ex.items_to_assemble,"0")}</span>
+   <span>Glass, marble or granite items</span><span>${txt("glass_items",ex.glass_items,"0")}</span>
    <span>Created</span><span>${fts(o.created_at)}</span>`;
   return h.replace(/<\/div>\s*(<p class="mut sml"[^>]*>Copied from Smart Moving<\/p>)?\s*<\/div>\s*$/,m=>add+m);
 };
+ACT.sxidcheck=async el=>{el.disabled=true;try{const r=await sapi("id_check",{id:P.opp.id});
+  modal(`<h2>ID and selfie check</h2><p class="sml">Send this link to the cardholder. They photograph their ID and take a selfie on their phone (about 2 minutes). The result shows on this job by itself. If they cannot finish it, have the driver photograph the ID in the movers portal and clear the warning by hand.</p><label>Link<input id="pc_url" readonly value="${esc(r.url)}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_url">Copy link</button><button class="btn pri" data-act="closemodal">Done</button></div>`)}catch(e){fail(e)}el.disabled=false};
+CHG.sxwin=async el=>{const w=Object.assign({},(P.opp.extra||{}).windows||{});w[el.dataset.k]=el.value;if(w.pu_from&&w.pu_to&&w.pu_to<w.pu_from)return toast("Pick-up 'to' is before 'from'",true);if(w.de_from&&w.de_to&&w.de_to<w.de_from)return toast("Delivery 'to' is before 'from'",true);try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"windows",value:w}));toast("Saved")}catch(e){fail(e)}};
+ACT.sxrefund=el=>{const amt=Number(el.dataset.amt)||0;modal(`<h2>Refund to card</h2><p class="sml">The money goes back to the card the customer paid with. This cannot be undone. Stripe keeps its processing fee.</p><label>Amount (up to ${money(amt)})<input id="rf_amt" type="number" step="0.01" min="0.01" max="${amt}" value="${amt}"></label><label>Reason (for the record)<input id="rf_why" maxlength="200"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="sxrefundgo" data-id="${esc(el.dataset.id)}">Refund</button></div>`)};
+ACT.sxrefundgo=async el=>{const a=Number($("#rf_amt").value);if(!(a>0))return toast("Enter the amount",true);if(el.dataset.sure!=="1"){el.dataset.sure="1";el.textContent="Click again: refund "+money(a);return}el.disabled=true;try{const r=await restCall("crm_pay",{action:"refund_card",p:{id:el.dataset.id,amount:a,reason:$("#rf_why").value}},true);if(r&&r.bundle)setBundle(r.bundle);closeModal();renderOpp();toast("Refunded "+money(a)+" to the card")}catch(e){el.disabled=false;fail(e)}};
+let LOSTR=null;
+ACT.mllostgo=async el=>{const k=el.dataset.k,v=$("#ml_reason").value;if(!v)return toast("Pick a reason",true);el.disabled=true;try{const r=await sapi("bulk",{ids:[...ML.sel],status:k,reason:v});ML.sel.clear();BOOT_AT=0;closeModal();toast(r.changed+" lead"+(r.changed===1?"":"s")+" updated");route()}catch(e){el.disabled=false;fail(e)}};
+/* dispatch calendar: CRM load and the "locked for another crew" mark on each day (cells are drawn by dispatch.js) */
+(function(){let busy=false,tm=null;const run=async()=>{const cells=[...document.querySelectorAll(".dx-c[data-d]:not([data-sxl])")];if(!cells.length||busy)return;busy=true;cells.forEach(c=>c.dataset.sxl="1");
+  try{const ds=cells.map(c=>c.dataset.d).sort(),today=new Date(Date.now()-8*36e5).toISOString().slice(0,10),r=await sapi("days_load",{from:ds[0],to:ds[ds.length-1]});
+    cells.forEach(c=>{const l=r&&r[c.dataset.d];if(!l||c.dataset.d<today)return;const d=document.createElement("div");d.className="dx-r";
+      d.title=`CRM: ${l.jobs} local job${l.jobs===1?"":"s"}, ${sxMH(l.man_hours)} of ${sxMH(l.capacity_man_hours)} man-hours (${l.crews_used} of ${l.crews} crews)${l.locked?". Locked for another crew until the empty day next to it has a job.":""}`;
+      d.innerHTML=l.locked?`<span style="color:#ff6b6b;font-weight:700">LOCKED</span><span>${l.pct||0}%</span>`:`<span>CRM load</span><span>${l.pct||0}%</span>`;
+      const pb=c.querySelector(".dx-pb");if(pb)c.insertBefore(d,pb);else c.appendChild(d);if(l.locked)c.style.outline="2px solid #d33"})}catch(e){}busy=false};
+  new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(run,400)}).observe(document.documentElement,{childList:true,subtree:true})})();
+/* day box on the lead page: one short line (how full the day is) and, when the day is locked, one short line saying which day to book first.
+   The lock rule itself is on the server (crm_book_check); this only shows its answer. */
+const sxMH=n=>{const x=Number(n)||0;return String(Math.round(x*10)/10)};
+async function sxDayLoad(o){const el=document.getElementById("sx_dayload");if(!el)return;try{const r=await sapi("day_load",{date:o.service_date,id:o.id});const el2=document.getElementById("sx_dayload");if(!el2)return;
+  const d=new Date(o.service_date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}),pct=Number(r.pct)||0;
+  const first=r.block&&(String(r.block).match(/Book (.+?) first/)||[])[1];
+  el2.title=`${r.jobs} local job${r.jobs===1?"":"s"}, ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours, ${r.crews_used} of ${r.crews} crew${r.crews===1?"":"s"}${o.status==="booked"?", not counting this job":""}${r.block?". A day can't take another crew while the day next to it is empty.":""}`;
+  el2.innerHTML=`<b style="color:${pct>=100?"#d33":pct>=75?"#c77700":"inherit"}">${esc(d)}: ${pct}% booked</b> · ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours${r.block?`<div style="margin-top:4px;color:#d33"><b>Locked:</b> book ${esc(first||"the empty day next to it")} first</div>`:""}`}catch(e){const el3=document.getElementById("sx_dayload");if(el3)el3.remove()}}
+ACT.sxcardok=async()=>{const note=prompt("How did the cardholder confirm? (for the record)","Cardholder confirmed by phone");if(note===null)return;try{setBundle(await sapi("card_ok",{id:P.opp.id,note}));renderOpp();toast("Warning cleared")}catch(e){fail(e)}};
 CHG.sxextra=async el=>{try{setBundle(await sapi("extra_save",{id:P.opp.id,key:el.dataset.k,value:el.value}));toast("Saved")}catch(e){fail(e)}};
 
 function mailchimpCard(){
@@ -392,8 +477,8 @@ async function logReview(channel){try{setBundle(await sapi("extra_save",{id:P.op
 ACT.sxrevtext=async el=>{const body=$("#rv_msg").value.trim();el.disabled=true;el.textContent="Sending…";
   try{setBundle(await api("sms_send",{opp_id:P.opp.id,body}));await logReview("text");closeModal();toast("Review request texted");renderOpp()}catch(e){el.disabled=false;el.textContent="Send text from (619) 731-0745";fail(e)}};
 ACT.sxrevmail=async()=>{const body=$("#rv_msg").value.trim(),o=P.opp;
-  window.open("mailto:"+encodeURIComponent(o.email)+"?subject="+encodeURIComponent("How did your move go?")+"&body="+encodeURIComponent(body),"_blank");
-  await logReview("email");closeModal();toast("Email opened and logged");renderOpp()};
+  if(!o.email)return toast("This customer has no email address",true);
+  try{setBundle(await api("mail_send",{opp_id:o.id,mail_to:o.email,subject:"How did your move go?",body}));await logReview("email");closeModal();toast("Review request emailed from info@elitefurnituremoving.com");renderOpp()}catch(e){fail(e)}};
 
 /* =====================================================================
    ESTIMATE TAB additions: route legs, Zillow, survey, box delivery, tasks, payment options
@@ -413,9 +498,34 @@ function legsHtml(){
    ${L?`<p class="mut sml" style="margin:6px 0 0">Calculated ${fts(L.at)}. Driving miles from OpenStreetMap; check against Google Maps for long trips.</p>`:""}</div>`;
 }
 async function geocode(q){
-  const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
-  const j=await r.json(); if(!j[0]) throw new Error("Couldn't find this address on the map: "+q); return [num(j[0].lon),num(j[0].lat)];
+  const N="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&",H={headers:{"Accept-Language":"en"}},wait=()=>new Promise(r=>setTimeout(r,1100));
+  const zm=[...String(q).matchAll(/\b\d{5}\b/g)].filter(x=>x.index>0||!/[A-Za-z]/.test(q)),zip=zm.length?zm[zm.length-1][0]:"";
+  /* Dec 17, 2026: "la grange 95329" was found as La Grange, Texas, and OpenStreetMap's own ZIP search put 92092 in Mississippi,
+     so trips showed 1,700+ miles. Now the ZIP decides: it is looked up in a US ZIP list (town, state, point), and a street or town
+     answer is used only when it is in that state and within 50 miles of the ZIP. */
+  const SN={california:"ca",nevada:"nv",arizona:"az",oregon:"or",texas:"tx",washington:"wa",utah:"ut","new york":"ny",florida:"fl",idaho:"id",colorado:"co","new mexico":"nm"};
+  const stOf=t=>{const m=String(t||"").match(/\b(california|nevada|arizona|oregon|texas|washington|utah|new york|florida|idaho|colorado|new mexico)\b/i)||String(t||"").match(/,\s*(ca|nv|az|or|tx|wa|ut|ny|fl|id|co|nm)\b/i);return m?(SN[m[1].toLowerCase()]||m[1].toLowerCase()):""};
+  const hSt=h=>{const a=(h&&h.address)||{};const c=String(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"").toLowerCase();return c||stOf(a.state)};
+  const mi=(a,b)=>{const R=3958.8,t=x=>x*Math.PI/180,dl=t(num(b.lat)-num(a.lat)),dn=t(num(b.lon)-num(a.lon)),x=Math.sin(dl/2)**2+Math.cos(t(num(a.lat)))*Math.cos(t(num(b.lat)))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+  const ok=h=>h&&(!st||!hSt(h)||hSt(h)===st)&&(!z||mi(h,z)<=50);
+  let z=null;
+  if(zip){try{const r=await fetch("https://api.zippopotam.us/us/"+zip);if(r.ok){const p=((await r.json()).places||[])[0];if(p)z={lat:p.latitude,lon:p.longitude,town:p["place name"],st:String(p["state abbreviation"]||"").toLowerCase()}}}catch(_){}}
+  const st=stOf(q.replace(/\b\d{5}\b.*$/,""))||(z&&z.st)||"";
+  let h=null;
+  if(/[A-Za-z]/.test(q)){try{const j=await (await fetch(N+"q="+encodeURIComponent(q),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  /* PO-box ZIPs (92092 La Jolla, 91976 Spring Valley) have only a county point in the list, so look up the ZIP's own town too */
+  if(!h&&z&&z.town){try{const j=await (await fetch(N+"city="+encodeURIComponent(z.town)+"&state="+z.st,H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  if(!h&&zip&&/[A-Za-z]/.test(q.replace(/\b\d{5}\b/g,""))){const q2=q.replace(/\b\d{5}(-\d{4})?\b/g,"").replace(/[\s,]+$/,"");try{const j=await (await fetch(N+"q="+encodeURIComponent(q2),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  if(!h&&!z&&zip){try{const j=await (await fetch(N+"postalcode="+zip+(st?"&state="+st:""),H)).json();h=j&&j[0]||null}catch(_){}await wait();if(!ok(h))h=null}
+  if(!h)h=z;
+  if(!h) throw new Error("Couldn't find this address on the map: "+q); return [num(h.lon),num(h.lat)];
 }
+/* job type from the addresses, Smart Moving's rule: another state = Interstate; same state and over 250 miles origin to destination = Intrastate; otherwise Local */
+async function autoMoveType(od){const o=P.opp;if(!["lead","opportunity"].includes(o.status)||!(od>0))return;
+  const SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],stn=k=>{const x=SL.find(s=>s.k===k)||{};const v=String(x.state||"").trim().toLowerCase();return v==="california"?"ca":v};
+  const a=stn("origin"),b=stn("dest"),t=a&&b&&a!==b?"Interstate":od>250?"Intrastate":"Local";
+  if((o.move_type||"Local")===t)return;
+  try{setBundle(await api("save_opp",{id:o.id,patch:{move_type:t}}));CALC=calcEstimate(EST,P.opp);toast("Job type set to "+t+" ("+od+" miles origin to destination)")}catch(e){console.warn(e)}}
 ACT.sxlegs=async el=>{
   const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
   if(!a1||!a2) return toast("Enter the pick-up and delivery addresses first (Edit stops)",true);
@@ -461,7 +571,7 @@ function tasksCard(){
 function payOptionsHtml(){
   const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total-paid);
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payment options</h3></div>
-   <div class="line"><span>Deposit to reserve the date<small>card, no card fee · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
+   <div class="line"><span>Deposit to reserve the date<small>card · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
    <div class="line"><span>Balance on move day by card<small>includes the 5% card fee</small></span><b>${money(bal*1.05)}</b></div>
    <div class="line"><span>Balance on move day by cash, Zelle or check<small>no fee</small></span><b>${money(bal)}</b></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
@@ -476,7 +586,7 @@ ACT.sxaddpay=()=>{const el=$("#p_amount");if(el){el.scrollIntoView({behavior:"sm
 function sxEstimate(){
   origTabEstimate();
   const ob=$("#obody"); if(!ob) return;
-  const T=SET.tariff||{}, m=EST.method, tname=m==="guaranteed"?(T.name||"Guaranteed price"):m==="hourly"?"Hourly":EST.ld==="shared"?"Shared truck":EST.ld==="dedicated"?"Dedicated truck":EST.ld==="mile"?"$5 per mile":"Flat price";
+  const T=SET.tariff||{}, m=EST.method, tname=m==="guaranteed"?(T.name||"Guaranteed price"):m==="hourly"?"Hourly":EST.ld==="shared"?"Shared truck":EST.ld==="dedicated"?"Expedited truck":EST.ld==="mile"?"$5 per mile":"Flat price";
   const head=$(".ph h2",ob); if(head) head.insertAdjacentHTML("afterend",`<span class="chip" title="The tariff decides how this job is priced">${esc(tname)}</span><span class="chip gray">${esc(P.opp.move_type||"Local")}</span>`);
   const stacks=$$(".two > .stack",ob);
   if(stacks[1]){
@@ -495,7 +605,7 @@ function bookMenu(){
    ${next?`<button class="btn pri" data-act="book" data-s="${next[0]}" style="border-radius:6px 0 0 6px">${next[1]}</button>`:bdg(o.status)}
    <button class="btn pri" data-act="sxbm" aria-label="More actions" style="border-radius:0 6px 6px 0;margin-left:1px;padding:7px 9px">▾</button>
    <div id="sxbm" class="card" style="display:none;position:absolute;right:0;top:110%;z-index:30;min-width:220px;padding:6px">
-    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxclose","Mark closed"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
+    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxmarkclosed","Mark closed"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
       .map(a=>`<div class="line" style="cursor:pointer;padding:7px 8px" data-act="${a[0]}">${a[1]}</div>`).join("")}</div></span>
    ${hold&&hold.on?`<span class="chip" title="Held by ${esc(hold.by||"")}">Spot held ${sdate(hold.date)}</span>`:""}`;
 }
@@ -505,7 +615,7 @@ ACT.sxhold=async()=>{const o=P.opp,h=(o.extra||{}).hold||{};
   if(h.on){try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:false},log:"Held spot released"}));renderOpp();toast("Spot released")}catch(e){fail(e)}return}
   if(!o.service_date) return toast("Set the move date first",true);
   try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:true,date:o.service_date,by:meRep(),at:new Date().toISOString()},log:"Spot held for "+o.service_date+" (not booked yet)"}));renderOpp();toast("Spot held for "+sdate(o.service_date))}catch(e){fail(e)}};
-ACT.sxclose=()=>modal(`<h2>Mark closed?</h2><p>This closes quote #${P.opp.quote_number}. Use it when the job is done and paid.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcloseyes">Mark closed</button></div>`);
+ACT.sxmarkclosed=()=>modal(`<h2>Mark closed?</h2><p>This closes quote #${P.opp.quote_number}. Use it when the job is done and paid.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcloseyes">Mark closed</button></div>`);
 ACT.sxcloseyes=()=>{closeModal();patchOpp({status:"closed"},"Marked closed")};
 ACT.sxdup=async()=>{try{const r=await sapi("duplicate",{id:P.opp.id});toast("Copied to a new quote");openOpp(r.id,"estimate")}catch(e){fail(e)}};
 
@@ -567,7 +677,7 @@ ACT.sxinvoice=async()=>{
   modal(`<h2>Send invoice</h2><p class="mut sml">Smart Moving's "Send Invoice" wording. The invoice PDF opens in a new tab so you can save or attach it.</p><label>Message<textarea id="iv_msg">${esc(body)}</textarea></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="sxdoc" data-k="invoice">Open invoice PDF</button>${o.email?`<button class="btn" data-act="sxinvmail">Send by email</button>`:""}${o.phone?`<button class="btn pri" data-act="sxinvtext">Send text</button>`:""}</div>`);
 };
-ACT.sxinvmail=async()=>{const o=P.opp;window.open("mailto:"+encodeURIComponent(o.email)+"?subject="+encodeURIComponent("Invoice For Your Move")+"&body="+encodeURIComponent($("#iv_msg").value),"_blank");
+ACT.sxinvmail=async()=>{const o=P.opp;if(!o.email)return toast("This customer has no email address",true);try{setBundle(await api("mail_send",{opp_id:o.id,mail_to:o.email,subject:"Invoice For Your Move",body:$("#iv_msg").value}));toast("Invoice email sent from info@elitefurnituremoving.com")}catch(e){return fail(e)}
   try{await api("activity_add",{opp_id:o.id,kind:"email",body:"Invoice sent by email"})}catch(_){};closeModal()};
 ACT.sxinvtext=async el=>{el.disabled=true;try{setBundle(await api("sms_send",{opp_id:P.opp.id,body:$("#iv_msg").value}));closeModal();toast("Invoice texted");renderOpp()}catch(e){el.disabled=false;fail(e)}};
 
@@ -606,25 +716,32 @@ window.stopsCard=function(){
 };
 ACT.sxcopystops=async()=>{const o=P.opp,t=["Dispatch: "+OFFICE(),"Pick-up: "+addrOf(o,"origin"),"Drop-off: "+addrOf(o,"dest")].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}};
 async function calcLegs(silent){
-  const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+  const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest"),SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],mids=SL.filter(x=>x.k==="mid").map(x=>window.crmStopAddress(x)).filter(Boolean),mk=SL.map(x=>window.crmStopAddress(x)).join(" | ");
   if(!a1||!a2){if(!silent)toast("Enter the pick-up and delivery addresses first (Add / edit stops)",true);return}
   try{
-    const pts=[]; for(const a of [OFFICE(),a1,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
-    const seq=[pts[0],pts[1],pts[2],pts[0]];
+    const pts=[]; for(const a of [OFFICE(),a1,...mids,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
+    const seq=[...pts,pts[0]];
     const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.join(",")).join(";")+"?overview=false");
     const j=await r.json(); if(j.code!=="Ok") throw new Error("The route service didn't answer. Try again in a minute.");
-    const legs=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
+    const raw=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
+    /* office → origin, origin → (extra stops) → destination, destination → office */
+    const midL=raw.slice(1,-1),legs=[raw[0],{mi:r2(midL.reduce((s,l)=>s+l.mi,0)),min:midL.reduce((s,l)=>s+l.min,0)},raw[raw.length-1]];
     const rt=Math.round(legs.reduce((s,l)=>s+l.mi,0)), od=Math.round(legs[1].mi);
     if(P.opp.id!==o.id) return;
-    setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2}}));
+    setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2,m:mk}}));
     if(!num(EST.rt_miles)||!silent){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
-    if(!silent)toast(`Round trip ${rt} miles saved`); if((location.hash||"").slice(1)==="opp")renderOpp();
+    if(!silent)toast(`Round trip ${rt} miles saved`); if(P.opp.id===o.id)await autoMoveType(num(EST.od_miles)||od); if((location.hash||"").slice(1)==="opp")renderOpp();
   }catch(e){if(!silent)fail(e);else console.warn(e)}
 }
 ACT.sxlegs=async el=>{el.disabled=true;el.textContent="Calculating…";await calcLegs(false);if(el.isConnected){el.disabled=false;el.textContent="Calculate miles"}};
 const triedLegs=new Set();
 function autoLegs(){const o=P&&P.opp;if(!o||ST.otab!=="estimate")return;const L=(o.extra||{}).legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
-  if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return; if(L&&L.a1===a1&&L.a2===a2)return; const k=o.id+a1+a2; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+  if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return;
+  /* Smart Moving's own miles (copied with the estimate) and miles typed in Change Distance are kept */
+  if(L&&(L.src==="sm"||L.src==="manual"))return;
+  const mk=typeof window.crmStopList==="function"?window.crmStopList(o).map(x=>window.crmStopAddress(x)).join(" | "):"";
+  if(L&&L.a1===a1&&L.a2===a2&&(L.m==null||L.m===mk))return; const k=o.id+a1+a2+mk; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+window.crmCalcLegs=calcLegs;
 
 /* ---- Survey and Box delivery: small widgets with "+ Schedule", like Smart Moving ---- */
 surveyCard=function(){const s=((P.opp.extra||{}).survey)||{};
@@ -646,7 +763,7 @@ const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp
 window.payCard=function(){const adm=BOOT.me.role==="admin";
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><button class="btn link sml" data-act="sxpay">${ic("plus")}Payment</button></div>
    <div class="sml mut" style="margin-bottom:6px">Transactions</div>
-   ${P.payments.map(p=>`<div class="line"><span>${esc(p.method||"Payment")} <span class="chip gray">${esc(cap(p.kind))}</span><small>${sdate(p.paid_at)}${p.note?" · "+esc(p.note):""}</small></span><span><b>${money(p.amount)}</b>${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}">remove</a>`:""}</span></div>`).join("")||`<p class="mut sml" style="margin:0">No payments yet.${num(P.opp.payments_total)?" "+money(P.opp.payments_total)+" was paid in Smart Moving.":""}</p>`}</div>`};
+   ${P.payments.map(p=>`<div class="line"><span>${esc(p.method||"Payment")} <span class="chip gray">${esc(cap(p.kind))}</span><small>${sdate(p.paid_at)}${p.note?" · "+esc(p.note):""}</small></span><span><b>${money(p.amount)}</b>${adm&&Number(p.amount)>0&&/stripe/i.test(p.method||"")&&/(cs_|pi_)/.test(p.note||"")?` <a href="#" class="sml" data-act="sxrefund" data-id="${p.id}" data-amt="${p.amount}">refund to card</a>`:""}${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}">remove</a>`:""}</span></div>`).join("")||`<p class="mut sml" style="margin:0">No payments yet.${num(P.opp.payments_total)?" "+money(P.opp.payments_total)+" was paid in Smart Moving.":""}</p>`}</div>`};
 const PAYOPT=[["Credit Card","mail"],["Debit Card","mail"],["Cash","dollar"],["Zelle","dollar"],["Check","doc"]];
 function panel(html){let d=$("#sxpanel");if(!d){d=document.createElement("div");d.id="sxpanel";document.body.appendChild(d)}
   d.innerHTML=`<div data-act="sxpanelclose" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60"></div><div style="position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);z-index:61;display:flex;flex-direction:column;box-shadow:-4px 0 18px rgba(0,0,0,.25)"><div style="background:var(--accent);color:var(--accent-ink);padding:14px 16px;font-weight:700;font-size:16px;display:flex"><span>Customer Payments</span><span class="sp"></span><a href="#" data-act="sxpanelclose" style="color:inherit;font-size:20px;line-height:1">×</a></div>${html}</div>`}
@@ -664,7 +781,7 @@ CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.datas
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
 let sxCo=null;
 ACT.sxpaycard=async el=>{const amt=num($("#pp_amt").value),kind=$("#pp_kind").value,fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
-  if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("Refunds are done in Stripe, then recorded here with “Record only”",true);
+  if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
   const tot=money(r2(amt*(1+fee/100)));
   panel(`<div style="padding:14px 16px;overflow:auto;flex:1"><b>Card payment · ${tot}</b>${fee?`<div class="sml mut">${money(amt)} + ${money(r2(amt*fee/100))} card fee</div>`:""}<div id="sx_co" style="margin-top:10px;min-height:260px"><p class="mut">Loading the secure card form…</p></div></div>
    <div style="padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button><button class="btn sm" data-act="sxpaylink" data-a="${amt}" data-k="${kind}" data-f="${fee}">Text a payment link instead</button></div>`);
@@ -751,13 +868,20 @@ document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest(
 
 /* ---- Click to call through RingCentral: your phone rings first, then it dials the customer ---- */
 const ringGet=()=>{try{return JSON.parse(localStorage.getItem("crm_ring")||"null")}catch(_){return null}};
-function ringLabel(){const r=ringGet();return r?"rings "+r.label:"choose my phone"}
+function ringLabel(){const r=ringGet();try{if((localStorage.getItem("crm_callmode")||"direct")==="direct")return "dials from your RingCentral app"}catch(_){}return r?"rings "+r.label:"choose my phone"}
 ACT.sxcallpick=async(el,e,then)=>{let L;try{L=await sapi("call_lines")}catch(x){return fail(x)}const cur=ringGet();
   modal(`<h2>Which phone should ring?</h2><p class="mut sml" style="margin:4px 0 10px">When you press Call, RingCentral rings this phone first (your RingCentral app or desk phone rings if it's your RingCentral number). When you pick up, it dials the customer, and the customer sees (619) 731-0745. Saved on this computer.</p>
    <label>My phone<select id="rg_sel">${L.map(l=>`<option value="${esc(l.phone)}" ${cur&&cur.phone===l.phone?"selected":""}>${esc(l.label)} · ${esc(l.phone)}</option>`).join("")}</select></label>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rg_mode" ${callMode()==="ringout"?"checked":""}> Ring my phone first (slower). Leave it off to dial straight from your RingCentral app.</label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcallsave" data-then="${then?1:""}">Save${then?" and call":""}</button></div>`)};
-ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.setItem("crm_ring",JSON.stringify({phone:o.value,label:o.textContent.split(" · ")[0]}))}catch(_){}closeModal();if(el.dataset.then)ACT.sxcall();else renderOpp()};
-ACT.sxcall=async()=>{const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
+ACT.sxcallsave=el=>{const o=$("#rg_sel").selectedOptions[0];try{localStorage.setItem("crm_ring",JSON.stringify({phone:o.value,label:o.textContent.split(" · ")[0]}))}catch(_){}try{localStorage.setItem("crm_callmode",$("#rg_mode")&&$("#rg_mode").checked?"ringout":"direct")}catch(_){}closeModal();if(el.dataset.then)ACT.sxcall();else renderOpp()};
+/* Dec 16, 2026: Call dials straight from the salesperson's RingCentral app (no ring-me-first wait). The old ring-me-first way stays under "Ring my phone first". */
+const callMode=()=>{try{return localStorage.getItem("crm_callmode")||"direct"}catch(_){return "direct"}};
+function rcDial(phone){const d=String(phone||"").replace(/\D/g,"").slice(-10);if(d.length!==10)return toast("This phone number doesn't look right",true);
+  const a=document.createElement("a");a.href="rcapp://r/call?number=%2B1"+d;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+  toast("Calling "+d.replace(/(\d{3})(\d{3})(\d{4})/,"($1) $2-$3")+" from your RingCentral app. If nothing opens, open the RingCentral app and sign in once.")}
+ACT.sxcall=async()=>{if(callMode()==="direct"){if(!P.opp.phone)return toast("This lead has no phone number",true);return rcDial(P.opp.phone)}
+  const r=ringGet();if(!r)return ACT.sxcallpick(null,null,true);if(!P.opp.phone)return toast("This lead has no phone number",true);
   toast("Calling: your phone ("+r.label+") will ring first…");
   try{await sapi("call",{id:P.opp.id,ring:r.phone});toast("Pick up your phone. It connects you to "+(P.opp.customer_name||"the customer")+".")}catch(e){fail(e)}};
 
@@ -795,7 +919,8 @@ Object.assign(ACT,{
  mlbulk:async el=>{const k=el.dataset.k,ids=[...ML.sel];let p={ids};
    if(k==="sales_rep"){const v=$("#mlb_rep").value;if(!v)return toast("Pick who to assign to",true);p.sales_rep=v}
    else if(k==="lead_status"){const v=$("#mlb_ls").value;if(!v)return toast("Pick a lead status",true);p.lead_status=v}
-   else{if(el.dataset.sure!=="1"){el.dataset.sure="1";el.textContent="Click again: "+(k==="lost"?"mark ":"bad lead ")+ids.length+(k==="lost"?" lost":"");return}p.status=k}
+   else{try{LOSTR=LOSTR||await sapi("lost_reasons",{})}catch(e){return fail(e)}const L=(k==="lost"?LOSTR.lost:LOSTR.bad)||[];
+     return modal(`<h2>${k==="lost"?"Mark lost":"Mark bad lead"}: ${ids.length} lead${ids.length===1?"":"s"}</h2><label>Reason<select id="ml_reason"><option value="">Pick a reason…</option>${L.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="mllostgo" data-k="${k}">${k==="lost"?"Mark lost":"Mark bad lead"}</button></div>`)}
    try{const r=await sapi("bulk",p);ML.sel.clear();BOOT_AT=0;toast(r.changed+" lead"+(r.changed===1?"":"s")+" updated");route()}catch(e){fail(e)}}
 });
 CHG.mlf=el=>{ML[el.dataset.f]=el.value.trim();ML.off=0;route()};
@@ -808,7 +933,12 @@ document.addEventListener("click",e=>{if(e.target.matches&&e.target.matches('inp
 let DOCAP=null, DOCAP_P=null;
 const AP_TYPES=["Local","Intrastate","Interstate"];
 const oppType=o=>{const m=String((o&&o.move_type)||"");return /inter/i.test(m)?"Interstate":/intra|long/i.test(m)?"Intrastate":"Local"};
-const docFits=(d,typ)=>{const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};
+/* which documents fit this job is decided by the database (opportunity type + tariff + binding, and any Applies To edit made in Settings, Document Library) */
+let DOCFIT={key:"",ids:null,busy:""};
+function docFitKey(){const o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};return [o.id,o.move_type||"",E.method||"",E.tariff_id||""].join("|")}
+function docFitLoad(){const k=docFitKey(),o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};if(!o.id||DOCFIT.key===k||DOCFIT.busy===k)return;DOCFIT.busy=k;
+  sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}}).catch(()=>{DOCFIT.busy=""})}
+const docFits=(d,typ)=>{docFitLoad();if(DOCFIT.ids&&DOCFIT.key===docFitKey())return DOCFIT.ids.has(d.id);const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};
 function apLoad(){return DOCAP_P||(DOCAP_P=sapi("doc_applies").then(r=>{DOCAP=r||{}}).catch(()=>{DOCAP={};DOCAP_P=null}))}
 /* Settings, Document library: an "Applies To" row on every document, saved on its own */
 function apRow(card){
@@ -827,6 +957,16 @@ document.addEventListener("change",async e=>{
 });
 new MutationObserver(()=>{const box=document.getElementById("docbox"); if(!box||!box.querySelector("[data-doc]:not(:has(.sx-ap))")) return;
   apLoad().then(()=>box.querySelectorAll("[data-doc]").forEach(apRow))}).observe(document.body,{childList:true,subtree:true});
+/* the CRM documents as data, for the Smart Moving-style Documents drawer (smx.js) */
+window.crmDocsData=function(){
+  if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
+  const typ=oppType(P.opp),all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],o=P.opp;
+  const rows=all.map(x=>{const job=x.stage==="job",s=job?sigs.filter(g=>g.doc_id===x.id):[];
+    const cur=job?!!(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
+    const state=cur?"g":(job?s[0]:o.signed_at)?"y":"n";
+    const by=job?(s[0]?s[0].signed_name+" · "+fts(s[0].signed_at):""):(o.signed_at?(o.signed_name||"")+" · "+fts(o.signed_at):"");
+    return {id:x.id,title:x.title,job,state,by,sig:s[0]?s[0].id:null,signedOpp:!job&&!!o.signed_at}});
+  return {typ,rows,extra:EXTRA_DOCS.filter(d=>d[0]!=="estimate"),link:!!portalLink(),adm:BOOT.me.role==="admin"}};
 window.docsCard=function(){
   if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
   const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
@@ -844,16 +984,16 @@ window.docsCard=function(){
 
 /* ---- Long-distance (interstate / intrastate) jobs: truck tariff, never the guaranteed per-cu-ft price ---- */
 const isLD=o=>/inter|intra|long/i.test(o.move_type||"");
-const LDT=[["shared","Shared truck",1750,"half truck, under about 750 cu ft, 3-day pick-up and delivery windows"],["dedicated","Dedicated truck",2750,"full truck, pick-up one day and delivery the next"]];
+const LDT=[["shared","Shared truck",1750,"half truck, under about 750 cu ft, 3-day pick-up and delivery windows"],["dedicated","Expedited truck",2750,"full truck, pick-up one day and delivery the next"]];
 function ldCard(ob){
   const o=P.opp; if(!isLD(o)) return;
   const sel=$('select[data-f="method"]',ob); if(sel){const g=sel.querySelector('option[value="guaranteed"]');if(g&&EST.method!=="guaranteed")g.remove()}
-  const od=num(EST.od_miles), far=od>500, cur=EST.ld||"";
+  const od=num(EST.od_miles), far=od>550, cur=EST.ld||"";
   const html=`<div class="card" style="border-left:4px solid var(--info)"><div class="ch"><h3>${ic("truck")} ${esc(o.move_type)} tariff</h3><span class="sp"></span>${cur&&EST.method==="flat"?`<span class="chip">${esc(cur==="mile"?"$5 per mile":(LDT.find(t=>t[0]===cur)||[])[1]||"")} · ${money(EST.flat)}</span>`:""}</div>
    ${EST.method==="guaranteed"||!EST.method?`<div class="banner warn" style="margin:0 0 10px">This is ${/^i/i.test(o.move_type)?"an":"a"} ${esc(String(o.move_type).toLowerCase())} job, so the guaranteed per-cu-ft price doesn't apply. Pick the truck below.</div>`:""}
    <div style="display:flex;gap:8px;flex-wrap:wrap">${LDT.map(t=>`<button class="btn ${cur===t[0]&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="${t[0]}" title="${esc(t[3])}">${t[1]} · ${money0(t[2])}</button>`).join("")}
-    <button class="btn ${cur==="mile"&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="mile" title="Farther than the Bay Area (over about 500 miles): dedicated truck at $5 per mile">Over 500 miles · $5 per mile${od?" × "+od+" mi = "+money0(od*5):""}</button></div>
-   <p class="mut sml" style="margin:8px 0 0">Shared truck: ${LDT[0][3]}. Dedicated truck: ${LDT[1][3]}.${far?" This trip is over 500 miles, so use $5 per mile.":""} You can still change the price in “Flat price”.</p></div>`;
+    <button class="btn ${cur==="mile"&&EST.method==="flat"?"pri":""}" data-act="sxld" data-t="mile" title="Farther than the Bay Area (over about 550 miles): expedited truck at $5 per mile">Over 500 miles · $5 per mile${od?" × "+od+" mi = "+money0(od*5):""}</button></div>
+   <p class="mut sml" style="margin:8px 0 0">Shared truck: ${LDT[0][3]}. Expedited truck: ${LDT[1][3]}.${far?" This trip is over 550 miles, so use $5 per mile.":""} You can still change the price in “Flat price”.</p></div>`;
   const cards=$("#es_cards",ob); if(cards) cards.insertAdjacentHTML("afterend",html);
 }
 ACT.sxld=async el=>{const t=el.dataset.t,od=num(EST.od_miles);let amt;
@@ -890,6 +1030,110 @@ addForgot();
 function smNextFollow(){const I=((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{}),n=I.next;if(!n||!n.due)return "";const d=new Date(n.due);if(isNaN(d))return "";
   const tz="America/Los_Angeles",dt=d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:tz})+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz});
   return `<b style="color:var(--link)" title="${esc(n.title||"")} · from Smart Moving${d<new Date()?" · overdue":""}">${esc(n.type||"Follow-up")} ${esc(dt)}</b><div>${esc(n.who||"")}</div>`}
+/* ---------- Create Opportunity (3 steps) and Create New Lead, laid out like Smart Moving's ---------- */
+const WZ={step:1,v:{},load:null};
+const WZ_STAIRS=["No Stairs","1 Flight","2 Flights","3 Flights","4 Flights","5 Flights"],WZ_WALK=["Less than 100 feet","100 to 200 feet","200 to 300 feet","More than 300 feet"],WZ_PHONE=["Mobile","Home","Office","Other"];
+const wzSizes=()=>plist(SET.sizes).map(a=>a[0]),wzToday=()=>(BOOT&&BOOT.today)||new Date().toISOString().slice(0,10);
+function wzKeep(){document.querySelectorAll("#modal [data-wz]").forEach(e=>{WZ.v[e.dataset.wz]=e.type==="checkbox"?e.checked:e.value})}
+(function(){const s=document.createElement("style");s.textContent="#x_topbar .xib{position:relative}.hm-flagm{min-width:230px}.hm-flagm a{white-space:nowrap}";document.head.appendChild(s)})();
+
+function wzLoadHtml(){const v=WZ.v,L=WZ.load;if(v.tbd)return '<span class="mut sml">Move date to be decided</span>';if(!v.date)return '<span class="mut sml"><i>Choose a move date to see availability</i></span>';
+  if(!L||L.date!==v.date||(!L.r&&!L.err))return '<span class="mut sml">Checking the day…</span>';if(L.err)return '<span class="mut sml">Day load not available</span>';
+  const r=L.r,pct=Number(r.pct)||0,col=r.block?"var(--bad)":pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--link)";
+  return `<span style="color:${col};font-weight:600">${pct}% Booked${r.block?" · LOCKED":""}</span> <a href="#" data-act="wzmore" class="sml" style="margin-left:10px">See More</a>`}
+function wzMoreHtml(){const L=WZ.load;if(!WZ.more||!L||L.err||!L.days)return "";const f=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  return `<div class="sml" style="grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><b>Availability</b>${L.days.map(d=>`<div style="display:flex;gap:10px;justify-content:space-between;padding:3px 0;${d.date===WZ.v.date?"font-weight:600":""}"><span>${esc(f(d.date))}</span><span>${d.jobs} local job${d.jobs===1?"":"s"} · ${d.man_hours} of ${d.capacity_man_hours} man-hours · ${d.crews_used} of ${d.crews} crews</span><span style="color:${d.locked?"var(--bad)":"inherit"}">${d.pct}%${d.locked?" · LOCKED":""}</span></div>`).join("")}${L.r.block?`<div style="color:var(--bad);margin-top:6px">${esc(L.r.block)}</div>`:""}</div>`}
+async function wzLoad(){const d=WZ.v.date;if(!d||WZ.v.tbd){WZ.load=null;return wzPaint()}WZ.load={date:d};wzPaint();
+  try{const a=new Date(d+"T12:00:00"),iso=n=>{const x=new Date(a);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+    const [r,days]=await Promise.all([sapi("day_load",{date:d}),sapi("days_load",{from:iso(-1),to:iso(1)}).catch(()=>null)]);
+    if(WZ.v.date!==d)return;const dl=days&&!Array.isArray(days)?Object.values(days.days||days).filter(x=>x&&x.date).sort((a,b)=>a.date<b.date?-1:1):days;const me=(dl||[]).find(x=>x.date===d);if(me&&me.locked&&!r.block)r.block="Two crews are already booked on this day while the day before or after is still empty. Offer the customer the day before or after; this day opens again once that day has a job.";WZ.load={date:d,r,days:dl&&dl.length?dl:null}}catch(e){if(WZ.v.date===d)WZ.load={date:d,err:1}}wzPaint()}
+function wzPaint(){const a=document.getElementById("wz_load"),b=document.getElementById("wz_more");if(a)a.innerHTML=wzLoadHtml();if(b)b.innerHTML=wzMoreHtml()}
+function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+   <label class="w2" style="grid-column:1/-1"><span style="display:flex;justify-content:space-between">Address<a href="#" data-act="wzcustom" data-p="${p}" class="sml">${custom?"Search Address":"Custom Address"}</a></span>
+   ${custom?"":`<input data-wz="${k("addr")}" value="${esc(v[k("addr")]||"")}" placeholder="Enter a location" autocomplete="off">`}</label>
+   ${custom?`<label style="grid-column:1/-1">Street<input data-wz="${k("street")}" value="${esc(v[k("street")]||"")}" placeholder="Street"></label>${wzf("City",k("city"))}${wzf("State",k("state"))}${wzf("Zip Code",k("zip"))}`:""}
+   ${wzf("Property Name",k("pname"))}${wzf("Unit Number",k("unit"))}
+   ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),lines(SET.parking),"Private Driveway")}
+   <label style="grid-column:1/-1">Stairs<select data-wz="${k("stairs")}">${opts(WZ_STAIRS,v[k("stairs")]||"No Stairs",false)}</select></label>
+   ${wzs("Walk Distance",k("walk"),WZ_WALK,"Less than 100 feet")}${wzs("Elevator(s)",k("elev"),["No","Yes"],"No")}</div>`}
+const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input ${key==="phone"||key==="email"?`id="n_${key}" autocomplete="off"`:""} data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
+const wzs=(label,key,list,def,blank)=>`<label>${label}<select data-wz="${key}">${opts(list,WZ.v[key]||def||"",!!blank)}</select></label>`;
+function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-n="${n}" style="display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer;opacity:${s===n?1:.75};font-weight:${s===n?600:400}"><span style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-grid;place-items:center;font-size:10px">${s>n?"✓":s===n?"●":""}</span><span><b>Step ${n}</b> &nbsp;${t}</span></div>`;
+  let body;
+  if(s===1) body=`<div class="sml mut" style="margin-bottom:8px">${esc((SET.company&&SET.company.city)||"San Diego")} · Opportunity</div><div class="grid" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Name *<input id="n_name" autocomplete="off" data-wz="name" value="${esc(v.name||"")}" placeholder="Name"></label>
+    ${wzf("Phone Number","phone","","tel","(###) ###-####")}<label>Phone Type<span style="display:flex;gap:6px"><select data-wz="ptype" style="flex:1">${opts(WZ_PHONE,v.ptype||"Mobile",false)}</select>${v.more_phone?"":`<button class="btn sm" data-act="wzphone" title="Add another phone number">+</button>`}</span></label>
+    ${v.more_phone?`${wzf("Phone Number 2","phone2","","tel","(###) ###-####")}${wzs("Phone Type","ptype2",WZ_PHONE,"Home")}`:""}
+    <label style="grid-column:1/-1">Email<input id="n_email" autocomplete="off" data-wz="email" type="email" value="${esc(v.email||"")}" placeholder="example@email.com"></label>
+    <label>Move Date *<input data-wz="date" data-chg="wzdate" type="date" value="${esc(v.date||"")}" ${v.tbd?"disabled":""}></label><div id="wz_load" style="align-self:end;padding-bottom:8px">${wzLoadHtml()}</div>
+    <div id="wz_more" style="grid-column:1/-1;display:contents">${wzMoreHtml()}</div>
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-wz="tbd" data-chg="wztbd" ${v.tbd?"checked":""}> Set Move Date to TBD</label>
+    ${wzs("Type of Service *","service",lines(SET.service_types),"",true)}${wzs("Move Size *","size",wzSizes(),"",true)}
+    <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source">${opts(BOOT.sources,v.source||"",true)}</select></label>
+    ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}${wzs("Assigned To","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}</div>`;
+  else body=wzStop(s===2?"o":"d");
+  const foot=s===1?`<button class="btn" data-act="closemodal">Cancel</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
+    :s===2?`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
+    :`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn pri" data-act="wzsave">Save &amp; Close</button>`;
+  const m=modal(`<div style="display:flex;margin:-18px -20px;min-height:430px"><div style="background:var(--rail);color:#fff;width:190px;padding:20px 16px;border-radius:10px 0 0 10px;flex:none"><div class="sml" style="opacity:.7;letter-spacing:.08em">CREATE</div><h2 style="color:#fff;margin:2px 0 18px">Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}</div>
+   <div style="flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0"><div style="flex:1">${body}</div><div style="display:flex;gap:8px;align-items:center;margin-top:16px">${foot}</div></div></div>`);
+  const f=m.querySelector(s===1?'[data-wz="name"]':'[data-wz$="_addr"],[data-wz$="_street"]');if(f)f.focus()}
+function wzNeed(){const v=WZ.v,miss=[];if(!String(v.name||"").trim())miss.push("Name");if(!v.tbd&&!v.date)miss.push("Move Date");if(!v.service)miss.push("Type of Service");if(!v.size)miss.push("Move Size");if(!v.source)miss.push("Referral Source");return miss}
+function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+"_custom"])return{street:g("street"),city:g("city"),state:g("state"),zip:g("zip")};
+  const a=g("addr");if(!a)return{};const zm=a.match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/),parts=a.replace(/,?\s*(USA|United States)\s*$/i,"").split(",").map(x=>x.trim()).filter(Boolean);
+  const stm=a.match(/,\s*([A-Z]{2})\b(?:\s+\d{5})?/);return{street:parts[0]||a,city:parts.length>1?parts[1].replace(/\s+[A-Z]{2}(\s+\d{5}.*)?$/,"").replace(/\s*\d{5}.*$/,"").trim()||null:null,state:stm?stm[1]:null,zip:zm?zm[1]:null}}
+const wzStopExtra=p=>{const v=WZ.v,g=k=>v[p+"_"+k];return{unit:String(g("unit")||"").trim()||null,property_name:String(g("pname")||"").trim()||null,parking:g("parking")||"Private Driveway",flights:Math.max(0,WZ_STAIRS.indexOf(g("stairs")||"No Stairs")),walk:Math.max(0,WZ_WALK.indexOf(g("walk")||WZ_WALK[0])),walk_label:g("walk")||WZ_WALK[0],elevator:g("elev")==="Yes",state:wzAddr(p).state||null}};
+Object.assign(ACT,{
+  newlead:()=>{const w=WZ.want;WZ.want=null;if(w&&Date.now()-w.at<1500){if(w.w==="opp"||w.w==="opportunity")return ACT.sxnewopp();if(w.w==="lead")return ACT.sxnewlead()}modal(`<h2>Create</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn pri" style="padding:22px 10px;font-size:15px" data-act="sxnewopp">New Opportunity</button><button class="btn" style="padding:22px 10px;font-size:15px" data-act="sxnewlead">New Lead</button></div><p class="mut sml" style="margin:10px 0 0">Opportunity: you have the move details (3 steps). Lead: just the contact, to qualify later.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Cancel</button></div>`)},
+  sxnewopp:()=>{WZ.step=1;WZ.v={ptype:"Mobile"};WZ.load=null;WZ.more=false;wzRender()},
+  wzgo:el=>{wzKeep();const n=Number(el.dataset.n);if(n>1){const m=wzNeed();if(m.length)return toast("Fill in: "+m.join(", "),true)}WZ.step=n;wzRender()},
+  wznext:()=>{wzKeep();const m=wzNeed();if(m.length)return toast("Fill in: "+m.join(", "),true);WZ.step=Math.min(3,WZ.step+1);wzRender()},
+  wzback:()=>{wzKeep();WZ.step=Math.max(1,WZ.step-1);wzRender()},
+  wzphone:()=>{wzKeep();WZ.v.more_phone=true;wzRender()},
+  wzcustom:el=>{wzKeep();const k=el.dataset.p+"_custom";WZ.v[k]=!WZ.v[k];wzRender()},
+  wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
+  wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
+    const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
+        origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
+        extra:{created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phone2:t(v.phone2),phone2_type:t(v.phone2)?v.ptype2||"Home":null,stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
+      closeModal();BOOT_AT=0;showOpp(b,"sales");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
+  sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div style="margin:-18px -20px 14px;background:var(--rail);color:#fff;padding:12px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center"><b>Create New Lead</b><a href="#" data-act="closemodal" style="color:#fff;font-size:18px;text-decoration:none">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
+    ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source">${opts(BOOT.sources,"",true)}</select></label>
+    ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
+    <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
+    <div id="wz_load" style="grid-column:1/-1">${wzLoadHtml()}</div><div id="wz_more" style="grid-column:1/-1;display:contents"></div>
+    ${wzs("Sales Person","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}${wzs("Service Type","service",lines(SET.service_types),"",true)}
+    ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}
+    <label class="w2" style="grid-column:1/-1">Branch<select disabled><option>${esc((SET.company&&SET.company.city)||"San Diego")}</option></select></label>
+    <label class="w2" style="grid-column:1/-1">Origin Address<input data-wz="o_addr" placeholder="Enter a location" autocomplete="off"></label>
+    <label class="w2" style="grid-column:1/-1">Destination Address<input data-wz="d_addr" placeholder="Enter a location" autocomplete="off"></label>
+    <label class="w2" style="grid-column:1/-1">Notes<textarea data-wz="note" placeholder="Notes"></textarea></label></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="wzleadsave">Save</button></div>`);
+    const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.style.cssText+=";position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);border-radius:0;overflow:auto"},
+  wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
+    const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
+        origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,extra:{created_as:"lead",phone_type:t(v.ptype)}}});
+      let B=b;if(t(v.note))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:t(v.note)});
+      closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){if(el)el.disabled=false;fail(e)}}
+});
+document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-act="xnewgo"]');if(el)WZ.want={w:el.dataset.w,at:Date.now()}},true);
+Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();WZ.v.tbd=el.checked;WZ.load=null;wzRender();if(!el.checked)wzLoad()}});
+/* dispatch board: the "% Booked" over the Jobs list shows the CRM day load (man-hours) and LOCKED; lead page (new layout): day load box on top of Information */
+(function(){let tm=null;
+  const board=async()=>{const sp=document.querySelector('.dx-jb .dx-bh span.l[title^="Booked job hours"]:not([data-sxl])'),di=document.querySelector('.dx-dbox input[type="date"]');if(!sp||!di||!di.value)return;sp.dataset.sxl=di.value;
+    try{const [r,ds]=await Promise.all([sapi("day_load",{date:di.value}),sapi("days_load",{from:di.value,to:di.value}).catch(()=>null)]);if(!sp.isConnected||!r)return;const l=(ds&&ds[di.value])||{},pct=Number(r.pct)||0,ic=sp.querySelector(".dx-ii");
+      sp.title=`All booked local jobs this day: ${r.jobs} job${r.jobs===1?"":"s"}, ${sxMH(r.man_hours)} of ${sxMH(r.capacity_man_hours)} man-hours (${r.crews_used} of ${r.crews} crews)${l.locked?". LOCKED for another crew: the day before or after has no job yet. It opens by itself once that day has one.":""}`;
+      sp.textContent="";const b=document.createElement("b");b.textContent=pct+"% Booked ";b.style.color=l.locked||pct>=100?"#d33":pct>=75?"#c77700":"";sp.appendChild(b);
+      if(l.locked){const k=document.createElement("b");k.textContent="LOCKED ";k.style.cssText="color:#fff;background:#d33;border-radius:4px;padding:1px 6px;font-size:11px;margin-right:4px";sp.appendChild(k)}if(ic)sp.appendChild(ic)}catch(e){}};
+  const lead=()=>{if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp||document.getElementById("sx_dayload"))return;const o=P.opp;
+    if(!o.service_date||/inter|intra|long/i.test(o.move_type||"")||["lost","bad_lead","completed","closed"].includes(o.status))return;
+    const h=[...document.querySelectorAll(".st-card>h3")].find(x=>x.textContent.trim()==="Information");if(!h)return;
+    const d=document.createElement("div");d.id="sx_dayload";d.className="sml mut";d.style.cssText="border:1px solid var(--line,#444);border-radius:10px;padding:8px 12px;margin:0 0 10px";d.textContent="Checking how full the move date is…";h.after(d);sxDayLoad(o)};
+  new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{board();lead()},250)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>{board();lead()},600)})();
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 window.tabProfitBasic=tabProfit;
 /* make sure an open lead re-renders with the new tabs once this file loads */

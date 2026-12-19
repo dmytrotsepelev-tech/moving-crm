@@ -176,9 +176,9 @@ function tile(f,s,man){
   const sel=FS.sel.has(f.id);
   if(!f.img){const e=(ext(f.name)||String(f.ft||"").toLowerCase()||"file").toUpperCase().slice(0,4);
     return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",24)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
-  const im=f.thumb?`<img src="${e_(f.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;${f.url?`this.src='${e_(f.url)}'`:"this.remove()"}">`:f.path?`<img data-jtsign="${e_(f.path)}" data-b="${e_(f.bucket||"crm-files")}" alt="">`:f.url?`<img src="${e_(f.url)}" loading="lazy" alt="">`:sv("img",22);
+  const im=f.thumb?`<img src="${e_(f.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;${f.url?`this.src='${e_(f.url)}'`:"this.remove()"}">`:f.path?(J.fx&&J.fx[f.path]?`<img src="${e_(J.fx[f.path])}" alt="">`:`<img data-jtsign="${e_(f.path)}" data-b="${e_(f.bucket||"crm-files")}" alt="">`):f.url?`<img src="${e_(f.url)}" loading="lazy" alt="">`:sv("img",22);
   return `<div class="jt-tile ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${im}${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="Photo menu">${sv("dots",13)}</button>`}</div>`}
-async function signThumbs(){const im=$$("img[data-jtsign]");if(!im.length||!window.SESS)return;const by={};im.forEach(i=>{(by[i.dataset.b]=by[i.dataset.b]||[]).push(i)});
+async function signThumbs(){const im=$$("img[data-jtsign]");if(!im.length||typeof SESS==="undefined"||!SESS||!SESS.access_token)return;const by={};im.forEach(i=>{(by[i.dataset.b]=by[i.dataset.b]||[]).push(i)});
   for(const b in by){try{const r=await stg("object/sign/"+b,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths:by[b].map(i=>i.dataset.jtsign)})});const j=await r.json();
     (j||[]).forEach(x=>{by[b].filter(i=>i.dataset.jtsign===x.path).forEach(el=>{if(x.signedURL){el.src=CFG.url+"/storage/v1"+x.signedURL;J.fx[x.path]=el.src}})})}catch(e){console.warn(e)}}}
 async function fileUrl(f){if(f.url)return f.url;if(!f.path)return "";if(J.fx[f.path])return J.fx[f.path];

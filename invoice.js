@@ -83,14 +83,14 @@ function invHtml(D){
   const pays=D.pays.map(p=>p.refund?`<div><b>${M(Math.abs(p.amount))}</b> was refunded${p.at?" on "+day(p.at):""}.</div>`:`<div><b>${M(p.amount)}</b> was paid${p.at?" on "+day(p.at):""}${p.how?" by "+esc(p.how):""}.</div>`).join("");
   const paid=D.grand>0&&D.bal<=0.004;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ${esc(D.quote)}</title><style>
-@page{size:letter;margin:0}
+@page{size:A4;margin:0}
 *{box-sizing:border-box}
 html{background:#525659}
 body{margin:0;font:13px/1.25 Arial,Helvetica,sans-serif;color:#333;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;justify-content:center;background:#323639;color:#e8eaed;padding:8px 12px;font-size:13px}
 .bar button{font:600 13px Arial,sans-serif;background:#1a73e8;color:#fff;border:0;border-radius:4px;padding:7px 16px;cursor:pointer}
 .bar .src{color:#9aa0a6;font-size:12px}
-.page{background:#fff;width:8.5in;min-height:11in;margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5);padding:10px 0 30px}
+.page{background:#fff;width:210mm;min-height:297mm;margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5);padding:10px 0 30px}
 header{border-bottom:1px solid #c6c6c6}
 header>table{width:100%;border-collapse:collapse}
 header>table>tbody>tr>td{vertical-align:top;padding:0 18px}

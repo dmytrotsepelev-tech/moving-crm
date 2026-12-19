@@ -94,6 +94,11 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
 .cp-link{background:none;border:0;color:var(--g);font-weight:600;font-size:14px;cursor:pointer;padding:6px 0;font-family:inherit}
 .cp-err{background:#fdecec;border:1px solid #f3c1c1;color:#8c1d1d;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.cp-hub{padding-bottom:6px}.cp-hub h2{margin:4px 0 2px}.cp-hub .cp-cd{font-size:13px;color:var(--mut);margin:0 0 6px}
+.cp-row2{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--ln);color:inherit;text-decoration:none;min-height:48px}
+.cp-row2:first-of-type{border-top:0}.cp-row2 .ic{width:34px;height:34px;border-radius:10px;background:var(--gs);color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.cp-row2 .tx{flex:1;min-width:0}.cp-row2 .tx b{display:block;font-size:15px}.cp-row2 .tx small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.cp-row2 .go{color:var(--mut);font-size:20px;flex:none}.cp-row2 .st{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#f1f4f2;color:#46544b;flex:none}.cp-row2 .st.ok{background:var(--gs);color:var(--g)}.cp-row2 .st.due{background:#fff3df;color:#8a5a00}
 .cp-ok{background:var(--gs);border:1px solid #b9dfc8;color:#0f4a25;border-radius:12px;padding:14px;margin:0 0 12px}
 .cp-prog{font-size:13px;color:var(--mut);margin:0 0 8px}
 .cp label.cp-agree{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer;color:var(--ink);font-weight:400}
@@ -141,7 +146,8 @@ const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 const telOf=p=>String(p||"").replace(/[^0-9+]/g,"");
 const shortAddr=(d,p)=>{const a=d[p+"_address"]||"",c=d[p+"_city"]||"",z=d[p+"_zip"]||"";return [a,c&&a.indexOf(c)<0?c:"",z&&a.indexOf(z)<0?z:""].filter(Boolean).join(", ")||"To be confirmed"};
 
-function clampify(box){$$(".cp-clampme",box).forEach(el=>{if(el.scrollHeight<=380)return;el.classList.add("cp-clamp");const b=document.createElement("button");b.type="button";b.className="cp-more noprint";b.textContent="Read more";
+/* Daniel, Dec 14: the price intro, what is included / not included and the extra services always show in full, nothing behind "Read more" */
+function clampify(box){return;$$(".cp-clampme",box).forEach(el=>{if(el.scrollHeight<=380)return;el.classList.add("cp-clamp");const b=document.createElement("button");b.type="button";b.className="cp-more noprint";b.textContent="Read more";
  b.onclick=()=>{const on=el.classList.toggle("cp-clamp");b.textContent=on?"Read more":"Show less";if(on)el.scrollIntoView({block:"nearest"})};el.after(b)})}
 
 function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.name,items:(r.items||[]).filter(i=>num(i.q)>0)})).filter(r=>r.items.length);
@@ -152,11 +158,12 @@ function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.nam
 function render(box,d,opt,T){
  opt=opt||{};T=T||{};
  const S=applySettings({company:d.company,portal:d.portal,tariff:d.tariff,docs:d.docs,services:d.services,valuation:d.valuation},JSON.parse(JSON.stringify(DEF)));
- const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=docContext(o,S,""), signed=jd?!!sg:!!d.signed_at;
+ const jd=opt.doc||null, sg=jd?docSig(d,jd):null, C=S.company, PT=S.portal, o=jd?{...d,est_total:d.est_total??d.total}:{...d,est_total:d.total}, ctx=Object.assign(docContext(o,S,""),{OriginFormatted:fmtStop(o,"origin",true),DestinationFormatted:fmtStop(o,"dest",true)}), signed=jd?!!sg:!!d.signed_at;
  const docs=jd?[sg&&sg.doc&&sg.doc.body?{...jd,title:sg.doc_title||jd.title,body:sg.doc.body}:jd]:(S.docs||[]).filter(x=>x&&x.active!==false&&x.body&&x.stage!=="job"), note=jd?"":((d.estimate||{}).notes||{}).customer;
  const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
- const parts=docs.map((x,i)=>renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+ const htmlDoc=jd&&/^\s*<(h\d|p|div)\b/i.test(jd.body||"");
+ const parts=docs.map((x,i)=>htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
  const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
  const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
@@ -166,19 +173,22 @@ function render(box,d,opt,T){
  const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
  const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
- const priceLabel=hourly?"Estimated total (non-binding)":"Your guaranteed price";
+ const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&T.pricing_display==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const priceLabel=hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
  const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 
+ /* access details the price is based on, shown under each address: stairs, elevator, walk to the truck */
+ const hcP=k=>{const x=(((d.extra||{}).stops||{})[k])||{},n=v=>Number(v)||0,w=n(x.walk);
+  return `<small style="display:block;font-weight:400;opacity:.8;margin-top:2px">Stairs: ${["none","1 flight","2 flights","3 flights","4 flights","5 flights","6 flights"][Math.min(6,n(x.flights))]} · Elevator: ${x.elevator?"yes":"no"} · Walk to the truck: ${w<=0?"under 100 ft":w>=10?"over 1000 ft":(w*100)+" to "+((w+1)*100-1)+" ft"}</small>`};
  const facts=`<div class="cp-facts">
    ${hideDates?"":`<div><small>Move date</small><b>${esc(ctx.JobDate)}</b></div><div><small>Arrival</small><b>${esc(ctx.ArrivalWindow)}</b></div>`}
    ${T.show_crew===false||jd?"":`<div><small>Crew</small><b>${esc(ctx.NumberOfCrew||"—")} movers · ${esc(ctx.NumberOfTrucks||"—")} truck${num(ctx.NumberOfTrucks)===1?"":"s"}</b></div>`}
    ${jd?"":`<div><small>Volume</small><b>${esc(ctx.Volume)}</b></div>`}
-   <div class="cp-route"><i></i><span>${esc(shortAddr(d,"origin"))}</span><i class="e"></i><span>${esc(shortAddr(d,"dest"))}</span></div></div>`;
+   <div class="cp-route"><i></i><span>${esc(shortAddr(d,"origin"))}${hcP("origin")}</span><i class="e"></i><span>${esc(shortAddr(d,"dest"))}${hcP("dest")}</span></div></div>`;
 
  const hero=jd?`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+",":"Hello,"} please review and sign</div><div class="cp-price" style="font-size:26px;margin-top:6px">${esc(jd.title)} ${status}</div><div class="cp-sub">Estimate #${esc(d.quote_number)}</div>${facts}</div>`
   :`<div class="cp-card cp-hero"><div class="cp-hi">${fn?"Hi "+esc(fn)+", your":"Your"} moving estimate is ready ${status}</div>
-   <div class="cp-lbl">${priceLabel}</div><div class="cp-price">${money(total)}</div>
+   <div class="cp-lbl">${showRange?"Estimated price range":priceLabel}</div><div class="cp-price">${showRange?money(c.range[0])+" – "+money(c.range[1]):money(total)}</div>${showRange?`<div class="cp-sub">Estimated total ${money(total)}</div>`:""}
    <div class="cp-sub">Estimate #${esc(d.quote_number)} · ${esc(ctx.EstimateCreatedDate)}${hourly?"":" · Binding"}</div>
    ${facts}
    ${!signed&&dep?`<div class="cp-dep">Reserve your date with a ${money(dep)} deposit after you sign. It goes toward your total.</div>`:""}</div>`;
@@ -193,7 +203,15 @@ function render(box,d,opt,T){
    ${num(c.discount)?`<div class="cp-ch"><div>Discount</div><b>-${money(c.discount)}</b></div>`:""}
    <div class="cp-tot"><span>${hourly?"Estimated total":"Total"}</span><span>${money(total)}</span></div>
    ${dep&&!jd?`<div class="cp-sm" style="margin-top:6px">Deposit to reserve: ${money(dep)} (goes toward your total)</div>`:""}</div>`;
- const valH=topParts.map(t=>`<div class="cp-card cp-docbody">${t.html}</div>`).join("");
+ /* valuation: the option on the estimate (60 cents per pound per article unless the office set another) is already chosen, initialed and dated; the others sit folded underneath */
+ const valH=jd?"":(()=>{const vals=(typeof plist==="function"?plist(S.valuation):[]).filter(a=>a&&a[0]);if(!vals.length)return topParts.map(t=>`<div class="cp-card cp-docbody">${t.html}</div>`).join("");
+  const cur=vals.find(a=>a[0]===c.valuation)||vals[0],rest=vals.filter(a=>a!==cur),pr=a=>num(a[1])>0?money(a[1]):"Free";
+  const dt=new Date(signed&&d.signed_at?d.signed_at:Date.now()).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"long",day:"numeric",year:"numeric"});
+  return `<div class="cp-card cp-docbody" id="cp-val"><h2 style="margin-top:0">Valuation (protection for your goods)</h2>
+   <label class="chk need"><input type="checkbox" class="needbox" checked ${signed?"disabled":""}> <span><b>${esc(cur[0])}</b> · ${pr(cur)}<br>${esc(cur[2]||"")}</span></label>
+   <label class="chk need"><input type="text" class="initbox" maxlength="5" placeholder="Initials" style="width:80px" value="${signed?"✓":""}" ${signed?"disabled":""}> <span><b>Customer initials</b> · Date: ${esc(dt)}<br><small>I choose the valuation option above. My signature at the end of this estimate confirms it.</small></span></label>
+   <p>If you need additional valuation protection, you can purchase it at <a href="https://www.movinginsurance.com/" target="_blank" rel="noopener">movinginsurance.com</a>. The coverage can be purchased no later than 48 hours before the job start.</p>
+   ${rest.length?`<details style="margin-top:8px"><summary class="cp-link" style="cursor:pointer">Other valuation options (not chosen)</summary>${rest.map(a=>`<div style="border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"><b>${esc(a[0])}</b> · ${pr(a)}<br>${esc(a[2]||"")}</div>`).join("")}<p class="cp-sm">To choose one of these instead, call us${phone?" at "+esc(phone):""} before you sign.</p></details>`:""}</div>`})();
  const invC=jd||T.show_inventory===false?"":`<details class="cp-sec"><summary>Inventory <small>${inv.n?inv.n+" items · ":""}${esc(ctx.Volume)}</small></summary><div class="cp-in">${inv.html||`<p class="cp-sm">Volume included: ${esc(c.vol??"")} cubic feet.</p>`}</div></details>`;
  const noteC=note?`<div class="cp-card"><h2>Notes from your moving consultant</h2><p style="white-space:pre-wrap;margin:0">${esc(note)}</p></div>`:"";
 
@@ -202,10 +220,11 @@ function render(box,d,opt,T){
    ||(jd?"":"");
 
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
- const signC=signed?`<div class="cp-card" id="cp-sign"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%"><p class="cp-sm">${esc(who.signed_name||"")} · ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US"):""}${jd?"":" · "+money(total)}</p></div>`
+ const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p style="margin:8px 0 0"><b>Signed by:</b> ${esc(who.signed_name||"")}</p><p style="margin:2px 0 0"><b>Date and time:</b> ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"short",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"}):""}</p>${jd?"":`<p class="cp-sm" style="margin:2px 0 0">Estimate total when signed: ${money(total)}</p>`}</div>`
   :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
    ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
+   ${PT.require_consent?`<label class="cp-agree"><input type="checkbox" id="g_econsent"><span>I agree to use electronic records and signatures.</span></label>`:""}
    ${consent}
    <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}">
    <label class="cp-lab">Signature</label><div class="cp-pad" id="cp-pad"><canvas id="sig"></canvas><div class="cp-x"></div><div class="cp-hint">Sign here with your finger</div></div>
@@ -214,17 +233,32 @@ function render(box,d,opt,T){
    <p class="cp-sm" style="margin:10px 0 0">${dep&&!jd?`Next: reserve your date with a ${money(dep)} deposit.`:""} Questions? Call ${esc(phone)}.</p></div>`;
 
  const okC=signed&&!jd?(reserved?`<div class="cp-ok"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Your moving consultant will contact you about booking details and packing.</div>`
-   :canReserve?`<div class="cp-card" id="cp-res" style="border:2px solid var(--g)"><div style="font-size:12px;font-weight:800;letter-spacing:.07em;color:var(--g);text-transform:uppercase">Reserve your spot</div><h2 style="margin-top:4px">Thank you${fn?", "+esc(fn):""}! Your estimate is signed.</h2><p style="margin:0 0 12px">Place your ${money(dep)} deposit to lock in your date. It goes toward your total, and there is no card fee on the deposit.</p><div id="g_checkout"></div><div id="g_rerr"></div></div>`
+   :canReserve?`<div class="cp-card" id="cp-res" style="border:2px solid var(--g)"><div style="font-size:12px;font-weight:800;letter-spacing:.07em;color:var(--g);text-transform:uppercase">Reserve your spot</div><h2 style="margin-top:4px">Thank you${fn?", "+esc(fn):""}! Your estimate is signed.</h2><p style="margin:0 0 12px">Place your ${money(dep)} deposit to lock in your date. It goes toward your total. Card payments have a 5% credit card fee. Your deposit is charged at exactly ${money(dep)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee.</p><div style="border:1px solid var(--ln);border-radius:10px;padding:4px 14px 10px;margin:0 0 14px;background:#fff"><div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:10px 0 2px">${isLDp?"Your long-distance moving price":"Your guaranteed price"}</div>${(c.lines||[]).map(l=>`<div class="cp-ch"><div>${esc(l.label)}${l.detail?`<small>${esc(l.detail)}</small>`:""}</div><b>${money(l.amount)}</b></div>`).join("")}<div class="cp-ch" style="border-top:2px solid #1c2b22;margin-top:4px"><div><b>Total</b></div><b>${money(total)}</b></div><div class="cp-ch"><div>Deposit due today<small>goes toward your total</small></div><b>${money(dep)}</b></div><div class="cp-ch"><div>Balance due on move day</div><b>${money(Math.max(0,total-dep))}</b></div></div><div id="g_checkout"></div><div id="g_rerr"></div></div>`
    :`<div class="cp-ok"><b>Signed. ${esc(PT.thanks||"")}</b></div>`):(jd&&signed?`<div class="cp-ok"><b>Signed by ${esc(who.signed_name||"")}</b> on ${new Date(who.signed_at).toLocaleString("en-US")}.</div>`:"");
 
  const rep=jd||T.hide_rep||!d.sales_rep?"":`<div class="cp-card noprint"><div class="cp-rep"><div class="cp-av">${esc(String(d.sales_rep).split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(d.sales_rep)}</b><div class="cp-sm">Your moving consultant</div></div>${tel?`<a class="cp-btn ghost" href="tel:${esc(tel)}">Call</a><a class="cp-btn ghost" href="sms:${esc(tel)}">Text</a>`:""}</div></div>`;
  const fin=jd?"":`<p class="noprint" style="margin:6px 0 0">Prefer to pay over time? <a href="${esc((C&&C.financing_link)||(SET.company&&SET.company.financing_link)||"https://wisetack.us/#/5yzromv/prequalify")}" target="_blank" rel="noopener">See monthly payment options</a> (financing by Wisetack; checking won't affect your credit score)</p>`;
  const foot=`<div class="cp-foot">${esc(C.name)} · ${esc(C.address||"")}<br>${esc(phone)}${C.license?" · License "+esc(C.license):""}${fin}<p class="noprint" style="margin:8px 0 0"><button class="cp-link" type="button" data-cp="print">Download or print a copy</button></p></div>`;
+ /* after signing, the same link works as the customer's portal: what's next, move-day documents, inventory, deposit */
+ const tokE=window.__estPortal||"", base=location.pathname+"?e="+encodeURIComponent(tokE);
+ const daysTo=(()=>{if(!d.service_date)return null;const t=new Date(String(d.service_date).slice(0,10)+"T12:00:00"),n=new Date();n.setHours(12,0,0,0);return Math.round((t-n)/864e5)})();
+ const sigOf=id=>(d.signatures||[]).find(g=>g.doc_id===id);
+ const row=(ic,title,sub,href,st,stc)=>`<a class="cp-row2" ${href?`href="${esc(href)}"`:""}><span class="ic">${ic}</span><span class="tx"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${st?`<span class="st ${stc||""}">${esc(st)}</span>`:""}${href?'<span class="go">›</span>':""}</a>`;
+ const hubRows=[];
+ if(!jd&&signed){
+   if(canReserve)hubRows.push(row("$","Deposit","Place "+money(dep)+" to lock in your date","#cp-res","Due","due"));
+   else if(reserved)hubRows.push(row("$","Deposit","Received, it goes toward your total","", "Paid","ok"));
+   hubRows.push(row("✓","Your signed estimate",money(total)+(d.signed_at?" · signed "+new Date(d.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""),"#cp-est","Signed","ok"));
+   (d.job_docs||[]).forEach(x=>{const g=sigOf(x.id);hubRows.push(row("✎",g?(g.doc_title||x.title):x.title,g?"Signed "+new Date(g.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):(x.multi||x.id==="change-order")?"Only needed if something is different from what you listed":"Your foreman goes over this with you on move day",tokE?base+"&d="+encodeURIComponent(x.id)+"&v=1":"",g?"Signed":"Move day",g?"ok":""))});
+   if(T.show_inventory!==false&&tokE)hubRows.push(row("▦","Your inventory",(inv.n?inv.n+" items · ":"")+"add or change items before move day","?i="+encodeURIComponent(tokE),"",""));
+ }
+ const hub=hubRows.length?`<div class="cp-card cp-hub noprint"><h2>${booked?"Your move is booked":reserved?"Your date is reserved":"Your estimate is signed"}</h2>
+   <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
 
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
-   <div id="pdocs">${hero}${steps}${jd?"":terms+incl+charges+valH+invC+noteC}</div>
+   <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
  /* the hero button sits right under the hero on phones */
@@ -237,11 +271,14 @@ function render(box,d,opt,T){
  const st=$("#cp-sticky",box),sc=$("#cp-sign",box);if(st&&sc&&"IntersectionObserver" in window){new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle("hide",e.isIntersecting))).observe(sc)}
 
  if(canReserve)reserveUI(box,d,opt,dep);
+ /* a signed estimate shows the customer's real initials, not a tick */
+ {const nm=String(d.signed_name||d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),si=Array.isArray(d.signed_inits)?d.signed_inits:[];
+  $$(".initbox",box).forEach((b,i)=>{if(b.disabled&&(b.value==="✓"||!b.value))b.value=si[i]||nm||"✓"})}
  if(signed)return;
  if(opt.viewOnly)return;
 
  /* initials prefilled, progress on boxes that must be ticked */
- const ini=String(d.customer_name||"").trim().split(/\s+/).map(w=>w[0]||"").join("").toUpperCase().slice(0,5);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+ const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
  const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni;
    if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
    $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
@@ -266,7 +303,8 @@ function render(box,d,opt,T){
   if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked)};
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked)};
+  {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
   if(!ink){pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
@@ -283,6 +321,17 @@ function render(box,d,opt,T){
 
 function reserveUI(box,d,opt,dep){
  const card=$("#cp-res",box),slot=$("#g_checkout",box),rerr=m=>{$("#g_rerr",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+ /* like Smart Moving: the customer accepts the Payment Authorization and Card-on-File Terms before the card form opens;
+    the server files the accepted terms on the job (crm_pay_auth) when the payment form is requested */
+ const pt=d.pay_terms;
+ if((d.signatures||[]).some(g=>g.doc_id==="payment-authorization"))window.__cpAuth=true;
+ if(pt&&pt.body&&!window.__cpAuth){
+  const safe=String(pt.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,"");
+  slot.innerHTML=`<details class="cp-sec" style="margin:0 0 10px"><summary>${esc(pt.title)}<small style="margin-left:auto">Tap to read</small></summary><div class="cp-in cp-docbody" style="font-size:13px">${safe}</div></details>
+   <label class="cp-agree"><input type="checkbox" id="g_payauth"><span>I have read and accept the ${esc(pt.title)}, and I authorize ${esc((d.company||{}).name||"the company")} to charge my card for the ${money(dep)} deposit.</span></label>
+   <button class="cp-btn pri full" id="g_paygo" type="button" style="margin-top:12px" disabled>Continue to payment</button>`;
+  const cb=$("#g_payauth",box),gb=$("#g_paygo",box);cb.onchange=()=>{gb.disabled=!cb.checked};
+  gb.onclick=()=>{if(!cb.checked)return;window.__cpAuth=true;reserveUI(box,d,opt,dep)};return}
  if(!(opt.reserveEmbed&&d.stripe_pk)){slot.innerHTML=`<button class="cp-btn pri full" id="g_reserve" type="button">Pay the ${money(dep)} deposit</button><p class="cp-sm" style="margin:8px 0 0">Secure card payment by Stripe.</p>`;
   const rb=$("#g_reserve",box);rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
    try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
@@ -302,17 +351,19 @@ async function start(token){
  if(window.__cpStarted)return;window.__cpStarted=true;skeleton();
  const call=async(action,p)=>{const go=()=>restCall("crm_portal",{token,action,p:p||{}},false);
   /* a busy moment on the server can cancel the request (3 s limit for visitors); a cancelled sign rolled back, so try once more */
-  try{return await go()}catch(e){if(!/statement timeout|Failed to fetch|NetworkError|timed? ?out/i.test(String(e&&e.message||e)))throw e;await new Promise(r=>setTimeout(r,800));
-   try{return await go()}catch(e2){if(/sign/.test(action)&&/already signed/i.test(String(e2&&e2.message||e2)))return await restCall("crm_portal",{token,action:"get",p:{}},false);throw e2}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
+  const busy=e=>/statement timeout|Failed to fetch|NetworkError|timed? ?out|schema cache/i.test(String(e&&e.message||e));
+  for(let i=0;;i++){try{return await go()}catch(e){
+   if(/sign/.test(action)&&/already signed/i.test(String(e&&e.message||e)))return await restCall("crm_portal",{token,action:"get",p:{}},false);
+   if(i>=3||!busy(e))throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
  const tp=(window.__estType||restCall("crm_portal_type",{token},false)).catch(()=>({}));
- try{d=await (window.__estGet||call("get"))}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
+ try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
  try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
  const draw=()=>{
   if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
    document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:vo,sign:async payload=>{d=await call("doc_sign",payload);draw()}});return}
   document.title="Estimate #"+d.quote_number+" · "+((d.company||{}).name||"");
-  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true"});return x.client_secret},reserve:async()=>{const x=await call("reserve");return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
+  renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true",auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.client_secret},reserve:async()=>{const x=await call("reserve",{auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
  draw();
  /* print the whole thing: open folded sections first */
  window.addEventListener("beforeprint",()=>$$(".cp details").forEach(x=>{x.dataset.wasOpen=x.open?"1":"";x.open=true}));

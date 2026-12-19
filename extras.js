@@ -111,15 +111,30 @@ function drawInbox(){const d=IB.d||{rows:[],unread:0},rows=d.rows.filter(r=>!IB.
    <div class="tw" style="max-height:64vh;overflow:auto"><table class="tight"><thead><tr><th>When</th><th>Customer</th><th>Message</th><th>Lead</th><th>Salesperson</th><th></th></tr></thead><tbody>`+
    (rows.length?rows.map(r=>`<tr class="row" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" style="cursor:pointer;${r.unread?"font-weight:600":"opacity:.8"}"><td class="nw sml">${fd(r.at)}</td><td>${esc(r.name||"Unknown")}<div class="mut sml">${esc(fphone(r.phone))}</div></td><td>${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?" ("+r.secs+"s)":""}</span> `:""}${esc(r.text||"")}${r.n>1?` <span class="mut sml">(${r.n} messages)</span>`:""}</td><td class="nw">${r.quote?"#"+esc(r.quote):`<span class="mut sml">no lead</span>`}</td><td>${esc(r.rep||"")}<div class="mut sml">${esc(r.line||"")}</div></td><td class="nw sml">${r.answered?`<span class="mut">answered</span>`:r.unread?`<span style="color:#e0a02e">needs reply</span>`:`<span class="mut">read</span>`}</td></tr>`).join(""):`<tr><td colspan="6" class="mut">No messages.</td></tr>`)+`</tbody></table></div>`;
   const ex=document.getElementById("xib_wrap");if(ex){ex.innerHTML=html}else modal(`<div id="xib_wrap">${html}</div>`,true);badge(d.unread)}
-ACT.xinbox=async()=>{try{IB.d=await rpc("crm_inbox","list");drawInbox()}catch(e){fail(e)}};
-ACT.xibopen=async el=>{const id=el.dataset.id,ph=el.dataset.ph;try{IB.d=await rpc("crm_inbox","read",{phone:ph});badge(IB.d.unread)}catch(_){}
-  if(id){closeModal();openOpp(id)}else{drawInbox();toast("No lead with this phone number yet: "+fphone(ph))}};
+ACT.xinboxall=async()=>{ddClose();try{IB.d=await rpc("crm_inbox","list");drawInbox()}catch(e){fail(e)}};
+/* Smart Moving style: the inbox icon opens a small "Inbox" dropdown of unread customer messages; "See all" opens the full list */
+const ddClose=()=>{const d=document.getElementById("xib_dd");if(d)d.remove()};
+function drawDD(){const top=document.getElementById("x_topbar"),a=document.getElementById("x_inbox");if(!top||!a)return;
+  let d=document.getElementById("xib_dd");if(!d){d=document.createElement("div");d.id="xib_dd";top.appendChild(d)}
+  d.style.cssText="position:absolute;top:36px;z-index:60;width:min(360px,92vw);max-height:70vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);color:var(--text)";
+  d.style.left=Math.max(0,a.offsetLeft+a.offsetWidth-360)+"px";
+  const D=IB.d,un=D?(D.rows||[]).filter(r=>r.unread):[];
+  const row=r=>`<button class="xib-r" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}"><span class="xib-a">${fd(r.at)}</span><b>${esc(r.name||fphone(r.phone)||"Unknown")}</b>${r.quote?` <span class="mut sml">#${esc(r.quote)}</span>`:""}<div class="xib-t">${r.channel==="voicemail"?"Voicemail: ":""}${esc(r.text||"")}${r.n>1?` (${r.n})`:""}</div></button>`;
+  d.innerHTML=`<div class="xib-h"><span>Inbox ${D&&D.unread?`<b class="xib-n">${D.unread>99?"99+":D.unread}</b>`:""}</span>${un.length?`<button data-act="xibreadall2">Mark all read</button>`:""}</div>
+   <div style="overflow:auto;flex:1">${D?(un.length?un.slice(0,12).map(row).join(""):`<div class="xib-e">You have no unread messages</div>`):`<div class="xib-e">Loading…</div>`}</div>
+   <div class="xib-f"><button data-act="xinboxall">See all messages</button></div>`}
+ACT.xinbox=async()=>{if(document.getElementById("xib_dd")){ddClose();return}drawDD();try{IB.d=await rpc("crm_inbox","list");badge(IB.d.unread);drawDD()}catch(e){ddClose();fail(e)}};
+ACT.xibreadall2=async()=>{try{IB.d=await rpc("crm_inbox","read_all");badge(IB.d.unread);drawDD()}catch(e){fail(e)}};
+document.addEventListener("click",ev=>{const d=document.getElementById("xib_dd");if(d&&!ev.target.closest("#xib_dd,#x_inbox"))d.remove()},true);
+(function(){const s=document.createElement("style");s.textContent="#xib_dd .xib-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:700;font-size:13.5px}#xib_dd .xib-h button,#xib_dd .xib-f button{border:0;background:none;color:var(--link);cursor:pointer;font-size:12px}#xib_dd .xib-n{background:#2d6cc0;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}#xib_dd .xib-r{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;padding:9px 12px;cursor:pointer;font:inherit;font-size:13px}#xib_dd .xib-r:hover{background:var(--panel2)}#xib_dd .xib-a{float:right;font-size:11px;color:var(--muted)}#xib_dd .xib-t{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}#xib_dd .xib-e{padding:22px 12px;text-align:center;color:var(--muted);font-size:13px}#xib_dd .xib-f{padding:8px 12px;border-top:1px solid var(--line);text-align:center}";document.head.appendChild(s)})();
+ACT.xibopen=async el=>{const id=el.dataset.id,ph=el.dataset.ph,inDD=!!el.closest("#xib_dd");if(inDD)ddClose();try{IB.d=await rpc("crm_inbox","read",{phone:ph});badge(IB.d.unread)}catch(_){}
+  if(id){if(!inDD)closeModal();openOpp(id)}else{if(!inDD)drawInbox();toast("No lead with this phone number yet: "+fphone(ph))}};
 ACT.xibreadall=async()=>{try{IB.d=await rpc("crm_inbox","read_all");drawInbox()}catch(e){fail(e)}};
 if(typeof CHG!=="undefined")CHG.xibonly=el=>{IB.only=el.checked;drawInbox()};
 function badge(n){const a=document.getElementById("x_inbox");if(!a)return;let b=a.querySelector("b");if(n>0){if(!b){b=document.createElement("b");a.appendChild(b)}b.textContent=n>99?"99+":n;b.style.background="#d9463c"}else if(b)b.remove()}
 let last=0,cnt=null;
 async function tick(){const top=document.getElementById("x_topbar");if(!top)return;let a=document.getElementById("x_inbox");
-  if(!a){const old=top.querySelector('a[href="#tasks"]');if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
+  if(!a){const old=[...top.querySelectorAll('a[href="#tasks"]')].find(x=>!x.closest(".hm-flagm,#hm_flagm,#nt_p,[hidden]"));if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
   if(Date.now()-last>(MODE==="mcp"?600000:180000)&&document.visibilityState==="visible"){last=Date.now();try{const d=await rpc("crm_inbox","count");cnt=d.unread;badge(cnt)}catch(_){}}}
 setInterval(tick,2000);
 })();

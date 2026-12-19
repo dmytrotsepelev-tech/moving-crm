@@ -39,6 +39,13 @@ css.textContent=`
 .pc2 .tx b{font-weight:600}.pc2 .tx .c{font-size:10.5px;background:#e1efff;color:#306eba;border-radius:3px;padding:1px 6px;margin-left:6px;font-weight:600}
 .pc2 .tx .c.crm{background:#fff3e0;color:#b45309}.pc2 .tx small{display:block;color:rgba(0,0,0,.55);font-size:12px;margin-top:2px}
 .pc2 .tx.void{opacity:.55;text-decoration:line-through}
+.pc2 .tx .amt{display:flex;align-items:flex-start;gap:4px}.pc2 .tx .rf{color:#b91c1c;font-size:12px;display:block;text-align:right;font-weight:500}
+.pc2 .tx .c.rfd{background:#fde8e8;color:#b91c1c}.pc2 .tx .c.gray{background:#eef1f4;color:#555}
+.pc2 .kb{position:relative}.pc2 .kb>button{border:0;background:none;cursor:pointer;padding:0 4px;font-size:18px;line-height:18px;color:rgba(0,0,0,.55);border-radius:4px}.pc2 .kb>button:hover{background:#eef1f4}
+.pc2 .kmenu{position:absolute;right:0;top:22px;background:#fff;border:1px solid #dfe3e8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);min-width:170px;z-index:50;padding:4px 0}
+.pc2 .kmenu a{display:block;padding:8px 14px;font-size:13px;color:#1f2933;cursor:pointer;white-space:nowrap}.pc2 .kmenu a:hover{background:#f3f6f9}.pc2 .kmenu a.bad{color:#b91c1c}.pc2 .kmenu a.off{color:#9aa3ad;cursor:default}
+.rfm .rrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eef1f4;font-size:14px}.rfm .rrow span{color:rgba(0,0,0,.6)}
+.rfm .opts{display:flex;gap:14px;margin:12px 0 6px}.rfm .opts label{display:flex;flex-direction:row;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin:0}.rfm .opts input{width:auto;height:auto;margin:0;flex:none}
 /* documents drawer */
 #smxdoc{position:fixed;inset:0;z-index:70}
 #smxdoc .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
@@ -56,6 +63,10 @@ css.textContent=`
 #smxdoc .st.ok{background:#4caf50;color:#fff}#smxdoc .st.req{background:#fff0e8;color:#b4501e}
 #smxdoc .note{font-size:12px;color:rgba(0,0,0,.55);margin:10px 4px}
 #smxdoc .crm{border-top:1px solid #e3e7ec;margin-top:16px;padding-top:6px}
+#smxdoc .sub{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(0,0,0,.45);margin:12px 4px 2px}
+#smxdoc .dk{position:relative;flex:none}#smxdoc .dk .kb{background:none;border:0;cursor:pointer;color:rgba(0,0,0,.5);font-size:17px;line-height:1;padding:2px 6px;border-radius:3px}#smxdoc .dk .kb:hover{background:#eef1f4}
+#smxdoc .dkm{position:absolute;right:0;top:100%;z-index:5;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);border-radius:4px;min-width:170px;padding:4px 0}
+#smxdoc .dkm div{padding:8px 14px;font-size:13px;cursor:pointer;white-space:nowrap}#smxdoc .dkm div:hover{background:#f6f8fa}
 #smxdoc .st{display:table}
 #smxdoc .crm .card{box-shadow:none;padding:0;border:0}
 #smxdoc .smdocs .line{padding:8px 0;font-size:13px}
@@ -89,8 +100,14 @@ window.payCard=function(){
   const crm=((typeof P!=="undefined"&&P&&P.payments)||[]);
   const smRow=p=>`<div class="tx ${p.voided||p.fullyRefunded?"void":""}"><span><b>${esc(p.method||"Payment")}</b>${p.cat?`<span class="c">${esc(catName(p.cat))}</span>`:""}${p.brand||p.last4?` <span class="muted sml">${esc(p.brand||"Card")}${p.last4?" •••• "+esc(p.last4):""}</span>`:""}
      <small>${esc(dateOf(p.at))}</small>${p.by?`<small>Taken by ${esc(p.by)}</small>`:""}${p.refunded?`<small>Refunded ${money(p.refunded)}</small>`:""}${p.fee?`<small>Card fee ${money(p.fee)}</small>`:""}</span><span><b>${money(p.amount)}</b></span></div>`;
-  const crmRow=p=>`<div class="tx"><span><b>${esc(p.method||"Payment")}</b><span class="c crm">${esc(catName(p.kind==="payment"?"BalanceDue":p.kind==="deposit"?"Deposit":p.kind))}</span><span class="c crm">CRM</span>
-     <small>${esc(sdate(p.paid_at))}${p.note?" · "+esc(p.note):""}</small></span><span><b>${money(p.amount)}</b>${adm?` <a href="#" class="sml" data-act="delpay" data-id="${p.id}" title="Remove this CRM payment record">remove</a>`:""}</span></div>`;
+  const crmRow=p=>{const a=num(p.amount),isRef=a<0||/^refund/i.test(p.note||""),stripe=/(cs_|pi_)[A-Za-z0-9_]+/.test(p.note||""),ci=PCARD[p.id]||{},
+      ref0=(String(p.note||"").match(/(cs_|pi_)[A-Za-z0-9_]+/)||[""])[0],rfd=Math.max(num(ci.refunded),ref0&&!/^refund/i.test(p.note||"")?-(P.payments||[]).filter(r=>num(r.amount)<0&&!r.voided&&String(r.note||"").includes(ref0)).reduce((t,r)=>t+num(r.amount),0):0),kd=String(ci.kind||"").toLowerCase(),meth=stripe?(kd&&kd!=="card"?cap(kd.replace(/_/g," ")):ci.brand||ci.last4||kd==="card"?"Credit Card":"Online"):String(p.method||"Payment").replace(/\s*\(stripe\)/i,""),
+      tag=isRef?"Refund":catName(p.kind==="payment"?"BalanceDue":p.kind==="deposit"?"Deposit":p.kind==="tip"?"Tip":p.kind),
+      card=ci.brand||ci.last4?`${cap(ci.brand||"Card")}${ci.last4?" •••• "+ci.last4:""}`:"",
+      can=adm&&!isRef&&!p.voided&&stripe&&a-rfd>0;
+    const why=String(p.note||"").replace(/stripe\s*/i,"").replace(/(refund\s+)?(pyr_|re_|cs_|pi_)[A-Za-z0-9_]+(\s+of\s+(cs_|pi_)[A-Za-z0-9_]+)?/ig,"").replace(/^[\s·]+|[\s·]+$/g,"");
+    return `<div class="tx ${p.voided?"void":""}"><span><b>${esc(meth)}</b><span class="c ${isRef?"rfd":""}">${esc(tag)}</span>${p.voided?'<span class="c gray">Voided</span>':""}${rfd>0&&!isRef?`<span class="c rfd">${rfd>=a?"Refunded":"Partly refunded"}</span>`:""}${card?` <span class="muted sml">${esc(card)}</span>`:""}
+     <small>${esc(sdate(p.paid_at))}${stripe?(isRef?" · Sent back online":" · Paid online"):""}${why?" · "+esc(why):""}</small></span><span class="amt"><span><b>${money(a)}</b>${rfd>0&&!isRef?`<span class="rf">−${money(rfd)} refunded</span>`:""}</span>${adm&&!p.voided?`<span class="kb"><button data-act="pykb" data-id="${p.id}" title="Actions">⋮</button>${PMENU===p.id?`<div class="kmenu">${can?`<a data-act="pyrefund" data-id="${p.id}">Refund</a>`:stripe&&!isRef?`<a class="off">Fully refunded</a>`:""}${!stripe||isRef?`<a class="bad" data-act="pyvoid" data-id="${p.id}">Void entry</a>`:""}</div>`:""}</span>`:""}</span></div>`};
   const cards=SMX().cards||[];
   const body=PTAB==="cards"?`${cards.length?`<div class="sml muted" style="margin:6px 0">Saved in Smart Moving</div>${cards.map(c=>`<div class="tx"><span><b>${esc(c.brand||"Card")}</b> •••• ${esc(c.last4||"----")}${c.isDefault?'<span class="c">Default</span>':""}</span><span></span></div>`).join("")}`:""}
        <div id="pc_box"></div><div style="margin-top:8px"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button></div>`
@@ -102,6 +119,37 @@ window.payCard=function(){
    <div class="ptabs"><a class="${PTAB==="tx"?"on":""}" data-act="smxptab" data-t="tx">${I.rcpt}Transactions</a><a class="${PTAB==="cards"?"on":""}" data-act="smxptab" data-t="cards">${I.card}Cards</a><a class="${PTAB==="echeck"?"on":""}" data-act="smxptab" data-t="echeck">${I.bank}E-Check</a></div>
    ${body}</div>`};
 ACT.smxptab=el=>{PTAB=el.dataset.t;if(typeof renderOpp==="function")renderOpp()};
+let PCARD={},PMENU=null,PASK=new Set();const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";
+function pcardLoad(){try{const ids=((typeof P!=="undefined"&&P&&P.payments)||[]).filter(p=>/(cs_|pi_)/.test(p.note||"")&&!PASK.has(p.id)).map(p=>p.id);if(!ids.length)return;ids.forEach(i=>PASK.add(i));
+  restCall("crm_pay_cardinfo",{p_ids:ids},true).then(r=>{let ch=false;for(const k in (r||{})){PCARD[k]=r[k];ch=true}if(ch&&typeof renderOpp==="function")renderOpp()}).catch(()=>{})}catch(_){}}
+const _pcWrap=window.payCard;window.payCard=function(){setTimeout(pcardLoad,0);return _pcWrap.apply(this,arguments)};
+ACT.pykb=el=>{PMENU=PMENU===el.dataset.id?null:el.dataset.id;renderOpp()};
+document.addEventListener("click",e=>{if(PMENU&&!e.target.closest(".kb")){PMENU=null;if(typeof renderOpp==="function")renderOpp()}},true);
+ACT.pyvoid=el=>{PMENU=null;const p=(P.payments||[]).find(x=>x.id===el.dataset.id);if(!p)return;
+  modal(`<div class="rfm"><h2>Void this entry?</h2><p class="sml">This only marks a payment entry that was recorded by mistake. No money moves. The entry stays in the history, crossed out.</p><div class="rrow"><span>Entry</span><b>${esc(p.method||"Payment")} · ${money(p.amount)}</b></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="pyvoidgo" data-id="${p.id}">Void entry</button></div></div>`)};
+ACT.pyvoidgo=async el=>{el.disabled=true;try{setBundle(await api("payment_del",{id:el.dataset.id}));closeModal();renderOpp();toast("Entry voided")}catch(e){el.disabled=false;fail(e)}};
+ACT.pyrefund=el=>{PMENU=null;const p=(P.payments||[]).find(x=>x.id===el.dataset.id);if(!p)return;const ci=PCARD[p.id]||{},max=Math.round((num(p.amount)-num(ci.refunded))*100)/100,
+   kd=String(ci.kind||"").toLowerCase(),card=ci.brand||ci.last4?`${cap(ci.brand||"Card")}${ci.last4?" •••• "+ci.last4:""}`:kd&&kd!=="card"?cap(kd.replace(/_/g," ")):"The way the customer paid";
+  modal(`<div class="rfm"><h2>Refund payment</h2>
+   <div class="rrow"><span>Customer</span><b>${esc(P.opp.customer_name||"")}</b></div>
+   <div class="rrow"><span>Job</span><b>#${esc(String(P.opp.quote_number||""))}</b></div>
+   <div class="rrow"><span>Payment</span><b>${money(p.amount)} · ${esc(sdate(p.paid_at))}</b></div>
+   <div class="rrow"><span>Refund to</span><b>${esc(card)}</b></div>
+   <div class="opts"><label><input type="radio" name="rf_k" value="full" checked data-chg="pyrfk"> Full refund (${money(max)})</label><label><input type="radio" name="rf_k" value="part" data-chg="pyrfk"> Partial refund</label></div>
+   <label id="rf_amt_w" style="display:none">Amount to refund (up to ${money(max)})<input id="rf_amt" type="number" step="0.01" min="0.01" max="${max}" value="${max}"></label>
+   <label>Reason<input id="rf_why" maxlength="200" placeholder="For the record"></label>
+   <p class="sml muted" style="margin:10px 0 0">The money goes back the way the customer paid, through Stripe. It can't be undone, and Stripe keeps its fee.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" id="rf_go" data-act="pyrefundgo" data-id="${p.id}" data-max="${max}">Refund ${money(max)}</button></div></div>`)};
+CHG.pyrfk=()=>{const part=(document.querySelector('input[name=rf_k]:checked')||{}).value==="part",w=document.getElementById("rf_amt_w"),b=document.getElementById("rf_go");w.style.display=part?"":"none";if(!part)document.getElementById("rf_amt").value=b.dataset.max;b.dataset.sure="";b.textContent="Refund "+money(Number(document.getElementById("rf_amt").value)||0)};
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="rf_amt"){const b=document.getElementById("rf_go");if(b){b.dataset.sure="";b.textContent="Refund "+money(Number(e.target.value)||0)}}});
+ACT.pyrefundgo=el=>{const a=Math.round(Number(document.getElementById("rf_amt").value)*100)/100,max=Number(el.dataset.max);if(!(a>0))return toast("Enter the amount",true);if(a>max)return toast("The refund can't be more than "+money(max),true);
+  const p=(P.payments||[]).find(x=>x.id===el.dataset.id);
+  modal(`<div class="rfm"><h2>Confirm refund</h2><p style="font-size:15px;margin:8px 0 14px">Refund <b>${money(a)}</b> to <b>${esc(P.opp.customer_name||"the customer")}</b>?</p>
+   <div class="rrow"><span>From payment</span><b>${money(p?p.amount:0)} · ${esc(p?sdate(p.paid_at):"")}</b></div>
+   <p class="sml muted" style="margin:10px 0 0">This sends the money back the way the customer paid, right now. It can't be undone.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="pyrefundok" data-id="${esc(el.dataset.id)}" data-amt="${a}" data-why="${esc((document.getElementById("rf_why")||{}).value||"")}">Confirm refund</button></div></div>`)};
+ACT.pyrefundok=async el=>{if(el.disabled)return;el.disabled=true;el.textContent="Refunding…";const a=Number(el.dataset.amt);
+  try{const r=await restCall("crm_pay",{action:"refund_card",p:{id:el.dataset.id,amount:a,reason:el.dataset.why||""}},true);delete PCARD[el.dataset.id];PASK.delete(el.dataset.id);if(r&&r.bundle)setBundle(r.bundle);closeModal();renderOpp();toast("Refunded "+money(a)+" to "+(P.opp.customer_name||"the customer"))}catch(e){el.disabled=false;el.textContent="Confirm refund";fail(e)}};
 
 /* ======================= DOCUMENTS ======================= */
 const docIco=`<svg class="ico" viewBox="0 0 26 32"><path d="M3 1h13l7 7v22a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#eef1f4" stroke="#c3c9d1"/><path d="M16 1v7h7" fill="none" stroke="#c3c9d1"/><path d="M7 15h12M7 19h12M7 23h8" stroke="#c3c9d1"/></svg>`;
@@ -114,18 +162,44 @@ function docsDrawer(){const D=SMX().docs;let h="";
     (D.jobs||[]).forEach(j=>{if((j.docs||[]).length)h+=`<div class="sec">Job ${esc(j.number||"")}</div>${j.docs.map(docRow).join("")}`});
     h+=`<p class="note">Copied from Smart Moving${SMX().synced_at?" "+esc(fts(SMX().synced_at)):""}. Signed documents open as the PDF signed in Smart Moving. To send or re-send a signature request, use Smart Moving.</p>`}
   else h+=`<p class="note">No Smart Moving documents copied for this job yet.</p>`;
-  const crm=typeof docsCard==="function"?docsCard():"";
-  return `<div id="smxdoc"><div class="bg" data-act="smxdocclose"></div><div class="pn"><div class="ph">Documents<a data-act="smxdocclose" aria-label="Close">×</a></div><div class="bd">${h}${crm?`<div class="crm"><div class="sec">CRM documents</div>${crm}</div>`:""}</div></div></div>`}
+  const crm=crmDocsHtml();
+  return `<div id="smxdoc"><div class="bg" data-act="smxdocclose"></div><div class="pn"><div class="ph">Documents<a data-act="smxdocclose" aria-label="Close">×</a></div><div class="bd">${h}${crm?`<div class="crm">${crm}</div>`:""}</div></div></div>`}
+/* CRM documents in Smart Moving's drawer style: icon, title, status badge, ⋮ menu */
+let DKM=null;
+function crmDocsHtml(){
+  if(typeof window.crmDocsData!=="function")return typeof docsCard==="function"?`<div class="sec">CRM documents</div>${docsCard()}`:"";
+  const D=window.crmDocsData(),q=P.opp.quote_number;
+  const word=r=>r.state==="g"?(r.job?"Completed":"Accepted"):r.state==="y"?"Needs new signature":(r.job?"Not Started":"Pending Acceptance");
+  const menu=(k,items)=>`<div class="dk"><button class="kb" data-act="smxdkm" data-k="${esc(k)}" aria-label="Document options">⋮</button>${DKM===k?`<div class="dkm">${items.filter(Boolean).join("")}</div>`:""}</div>`;
+  const row=r=>`<div class="dr">${docIco}<div style="flex:1;min-width:0"><a class="t" data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">${esc(r.title)}</a>${r.by?`<small>Signed by ${esc(r.by)}</small>`:""}<span class="st ${r.state==="g"?"ok":r.state==="y"?"req":""}">${esc(word(r))}</span></div>
+    ${menu(r.id,[`<div data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">View document</div>`,
+      r.job&&r.state!=="g"?`<div data-act="smxdkgo" data-a="docsign" data-doc="${esc(r.id)}">Sign in person</div>`:"",
+      r.job&&r.state!=="g"&&D.link?`<div data-act="smxdkgo" data-a="doclink" data-doc="${esc(r.id)}">Copy customer link</div>`:"",
+      r.sig?`<div data-act="smxdkgo" data-a="docview" data-sig="${esc(r.sig)}">View signed copy</div>`:r.signedOpp?`<div data-act="smxdkgo" data-a="signedview">View signed copy</div>`:"",
+      r.sig&&D.adm?`<div data-act="smxdkgo" data-a="docunsign" data-sig="${esc(r.sig)}" style="color:#c5221f">Clear signature</div>`:""])}</div>`;
+  const opp=D.rows.filter(r=>!r.job),job=D.rows.filter(r=>r.job);
+  const other=D.extra.map(d=>`<div class="dr">${docIco}<div style="flex:1;min-width:0"><a class="t" data-act="smxdkgo" data-a="sxdoc" data-k="${esc(d[0])}">${esc(d[1])}</a><span class="st">Auto-generated</span></div>${menu("x:"+d[0],[`<div data-act="smxdkgo" data-a="sxdoc" data-k="${esc(d[0])}">View document</div>`])}</div>`).join("");
+  return `<div class="sec" style="display:flex;align-items:baseline;gap:8px">CRM documents<span class="sml" style="font-weight:400;color:rgba(0,0,0,.5)" title="Only the documents set to apply to this kind of job are listed (Settings → Document Library → Applies To).">${esc(D.typ)} job</span></div>
+   ${opp.length?`<div class="sub">Opportunity</div>${opp.map(row).join("")}`:""}${job.length?`<div class="sub">Job ${esc(q)}-1</div>${job.map(row).join("")}`:""}
+   ${!D.rows.length?`<p class="note">No document is set to apply to this kind of job (Settings → Document Library → Applies To).</p>`:""}
+   ${other?`<div class="sub">Other documents</div>${other}`:""}`}
+ACT.smxdkm=el=>{const k=el.dataset.k;DKM=DKM===k?null:k;ACT.smxdocopen()};
+document.addEventListener("click",e=>{if(DKM!=null&&document.getElementById("smxdoc")&&!e.target.closest("#smxdoc .dk")&&!e.target.closest("[data-act=smxdkgo]")){DKM=null;ACT.smxdocopen()}});
+/* run the document action, then close the menu (the drawer stays open unless the action opens a pop-up) */
+ACT.smxdkgo=(el,e)=>{const a=el.dataset.a,f=ACT[a];DKM=null;if(a!=="sxdoc"&&a!=="doclink")ACT.smxdocclose();else ACT.smxdocopen();if(typeof f==="function")f(el,e)};
 ACT.smxdocopen=()=>{const old=document.getElementById("smxdoc");if(old)old.remove();document.body.insertAdjacentHTML("beforeend",docsDrawer())};
 ACT.smxdocclose=(el,e)=>{const d=document.getElementById("smxdoc");if(d)d.remove()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const d=document.getElementById("smxdoc");if(d)d.remove()}});
 /* side card on the estimate page: Smart Moving's documents at a glance */
-window.smxDocsCard=function(){const D=SMX().docs,all=(D&&D.all)||[],sg=all.filter(d=>d.status==="Completed").length,req=all.filter(d=>d.status==="Signature Requested").length;
+window.smxDocsCard=function(){const D=SMX().docs,all=((D&&D.all)||[]).map(d=>Object.assign({},d,{title:String(d.title||"").replace(/\s*\((migrated|imported)\)\s*$/i,"")}));
+  /* one list and one summary that counts the same rows; the CRM's own documents are in the Open drawer */
+  const MAX=8,shown=all.slice(0,MAX),sg=all.filter(d=>d.status==="Completed").length,req=all.filter(d=>d.status==="Signature Requested").length;
   const crmh=typeof docsCard==="function"?docsCard():"",ct=(crmh.match(/class="pill /g)||[]).length,cs=(crmh.match(/class="pill g"/g)||[]).length;
+  const col=st=>st==="Completed"?"#1e7a37":st==="Signature Requested"?"#b4501e":"rgba(0,0,0,.5)";
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" data-act="smxdocopen"><h3 class="ct" style="margin:0;display:flex;gap:6px;align-items:center">${ic("doc")} Documents</h3><span class="lnk" style="color:#306eba">Open ›</span></div>
-   ${all.length?`<div style="margin-top:8px;display:grid;gap:6px">${all.slice(0,6).map(d=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.path?`<a href="#" data-act="sxfileopen" data-b="sm-takeout" data-p="${esc(d.path)}">${esc(d.title)}</a>`:esc(d.title)}</span><span class="sml" style="white-space:nowrap;color:${d.status==="Completed"?"#1e7a37":d.status==="Signature Requested"?"#b4501e":"rgba(0,0,0,.5)"}">${esc(d.status||"")}</span></div>`).join("")}</div>
-     <div class="sml mut" style="margin-top:8px">Smart Moving: ${sg} of ${all.filter(d=>d.status).length} signed${req?` · ${req} waiting for signature`:""}${ct?` · CRM: ${cs} of ${ct} signed`:""}</div>`
-    :`<div class="sml mut" style="margin-top:6px">${ct?`CRM: ${cs} of ${ct} signed`:"No documents yet"} · <a href="#" data-act="smxdocopen">open</a></div>`}</div>`};
+   ${all.length?`<div style="margin-top:8px;display:grid;gap:6px">${shown.map(d=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.path?`<a href="#" data-act="sxfileopen" data-b="sm-takeout" data-p="${esc(d.path)}">${esc(d.title)}</a>`:esc(d.title)}</span><span class="sml" style="white-space:nowrap;color:${col(d.status)}">${esc(d.status||"Not Started")}</span></div>`).join("")}${all.length>MAX?`<div class="sml mut">and ${all.length-MAX} more</div>`:""}</div>
+     <div class="sml mut" style="margin-top:8px">${sg} of ${all.length} signed${req?` · ${req} waiting for signature`:""}</div>`
+    :`<div class="sml mut" style="margin-top:6px">${ct?`${cs} of ${ct} signed`:"No documents yet"} · <a href="#" data-act="smxdocopen">open</a></div>`}</div>`};
 
 /* ======================= ACCOUNTING TAB ======================= */
 let AJOB=0;

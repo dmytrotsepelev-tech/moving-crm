@@ -55,8 +55,8 @@ begin
           coalesce(s.svc_type, o.service_type, 'Moving') typ, coalesce(s.move_size, o.move_size) move_size, o.service_date,
           coalesce(s.est_revenue, o.est_total) est_rev, s.est_profit, coalesce(s.o_city,o.origin_city) o_city, coalesce(s.o_zip,o.origin_zip) o_zip,
           coalesce(s.d_city,o.dest_city) d_city, coalesce(s.d_zip,o.dest_zip) d_zip, coalesce(s.unread_text,false) ut, coalesce(s.unread_email,false) ue,
-          coalesce(s.created_at,o.created_at) created, s.last_comm, case when s.sm_id is null or o.updated_at > s.synced_at then o.source else coalesce(s.source,o.source) end source, s.branch, coalesce(s.opp_type,o.move_type) opp_type,
-          case when s.sm_id is null or o.updated_at > s.synced_at then o.sales_rep else s.sales_person end rep,
+          coalesce(s.created_at,o.created_at) created, s.last_comm, case when (s.sm_id is null or (o.updated_at > s.synced_at and (o.sm_synced_at is null or o.updated_at > o.sm_synced_at + interval '2 minutes'))) then o.source else coalesce(s.source,o.source) end source, s.branch, coalesce(s.opp_type,o.move_type) opp_type,
+          trim(case when (s.sm_id is null or (o.updated_at > s.synced_at and (o.sm_synced_at is null or o.updated_at > o.sm_synced_at + interval '2 minutes'))) then o.sales_rep else s.sales_person end) rep,
           coalesce(s.is_hot,false) hot, coalesce(s.flags,'{}') flags, o.phone, o.email
         from crm_opportunities o left join sm_opp_list s on s.quote_number = o.quote_number),
       f as (select * from b where (quote < 900000 or coalesce(name,'') !~* '\mtest\M') and (case $1
@@ -66,7 +66,7 @@ begin
           when 'booked' then st='Booked' when 'closed' then st in ('Completed','Closed','Cancelled','Lost','BadLead')
           when 'unassigned' then st in ('NewLead','LeadInProgress','Opportunity','Booked','Completed') and coalesce(rep,'')=''
           else true end)
-        and ($2 is null or $1 in ('unassigned','new','hot') or coalesce(rep,'')=$2)
+        and ($2 is null or $1 in ('unassigned','new','hot') or coalesce(rep,'')=trim($2))
         and ($3 is null or st=$3) and ($4 is null or coalesce(lead_status,'')=$4)
         and ($5 is null or coalesce(source,'')=$5) and ($6 is null or coalesce(branch,'')=$6)
         and ($9 is null or lower(coalesce(name,'')) like $7 or lower(coalesce(email,'')) like $7 or quote::text=$9
@@ -86,10 +86,10 @@ begin
         select c.sm_id id, c.name, c.email, c.phone, c.source, c.created_at, c.has_storage, c.active_storage, c.balance,
           o.id::text opp_id, coalesce(o.quote_number, c.cur_quote) quote,
           case when o.id is not null then crm_ll_status(o.status, c.cur_status) else c.cur_status end st,
-          coalesce(c.cur_type, case when o.id is not null then 'Moving' end) cur_type, coalesce(o.sales_rep, c.cur_sales) rep
+          coalesce(c.cur_type, case when o.id is not null then 'Moving' end) cur_type, trim(coalesce(c.cur_sales, o.sales_rep)) rep
         from sm_cust_list c left join crm_opportunities o on o.quote_number = c.cur_quote),
       f as (select * from b where (case $1 when 'opportunities' then st in ('Opportunity','Booked') when 'storage' then active_storage else true end)
-        and ($3 is null or coalesce(st,'')=$3) and ($2 is null or coalesce(rep,'')=$2)
+        and ($3 is null or coalesce(st,'')=$3) and ($2 is null or coalesce(rep,'')=trim($2))
         and ($9 is null or lower(coalesce(name,'')) like $7 or lower(coalesce(email,'')) like $7
              or ($8 is not null and regexp_replace(coalesce(phone,''),'\D','','g') like '%%'||$8||'%%')))
       select (select count(*) from f)::int,

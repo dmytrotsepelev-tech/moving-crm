@@ -151,6 +151,13 @@ css.textContent=`
 .smx .job .meta{color:rgba(0,0,0,.87);font-size:13px;gap:18px;margin:10px 0 10px}.smx .job .meta span{cursor:pointer}
 .smx .job .meta svg{color:rgba(0,0,0,.6)}
 .smx .job .jedit{margin-top:12px;background:#f6f8fa;border-radius:4px;padding:12px}
+.smx .trip2{padding:18px 16px}.smx .trip2 .hd h3{font-weight:600}
+.smx .trip2 .sph{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;font-size:13px;color:rgba(0,0,0,.87)}
+.smx .trip2 .sprow{display:grid;grid-template-columns:90px repeat(4,1fr);gap:8px 14px;align-items:end;padding:8px 0;border-top:1px solid #f0f2f5}
+.smx .trip2 .spk{font-size:13px;font-weight:500;align-self:center}.smx .trip2 small{display:block;font-size:10.5px;font-weight:500;color:rgba(0,0,0,.5);margin-bottom:2px}
+.smx .trip2 .spd,.smx .trip2 .spsel{border:0;background:transparent;color:#306eba;font-size:13px;padding:2px 0;max-width:100%;cursor:pointer;font-family:inherit}
+.smx .trip2 .spdw{position:relative;display:inline-block}.smx .trip2 .spdw.ns::before{content:"Not Set";position:absolute;left:0;top:3px;color:#306eba;font-size:13px;pointer-events:none}.smx .trip2 .spdw.ns .spd::-webkit-datetime-edit{color:transparent}
+@media(max-width:800px){.smx .trip2 .sprow{grid-template-columns:1fr 1fr}.smx .trip2 .spk{grid-column:1/-1}}
 .smx .stops2{background:#f6f8fa;padding:16px}
 .smx .stops2 .sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}.smx .stops2 .sh h3{margin:0;font-size:16px;font-weight:400}
 .smx .stops2 .leg{font-size:12px;color:rgba(0,0,0,.87);white-space:nowrap}.smx .stops2 .leg b{font-weight:600;margin-right:4px}
@@ -172,7 +179,10 @@ css.textContent=`
 .smx table.ch td.rt{color:rgba(0,0,0,.87);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smx table.ch tr.tot td{background:#f6f8fa;font-weight:600;font-size:14px;padding:14px 8px}
 .smx .notes .subtabs button{font-size:13px}
-.smx .info .kv2{font-size:14px;gap:9px 12px}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
+.smx .info .kv2{font-size:12.5px;line-height:1.35;gap:5px 10px;grid-template-columns:minmax(0,38%) minmax(0,1fr);align-items:start}
+.kv2>*{min-width:0}.kv2 select{text-overflow:ellipsis;font-size:12.5px!important}.kv2>b{font-weight:600}
+.smx .info .infolinks{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.smx .info .infolinks a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}.smx .info .kv2>span:nth-child(odd){color:rgba(0,0,0,.64)}
 .smx .info .kv2 select,.smx .info .kv2 input{justify-self:start;font-size:14px;color:#306eba;appearance:none;-webkit-appearance:none;width:auto;max-width:100%;padding-right:14px;
  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right center}
 .smx .ct{font-size:16px;font-weight:500}.smx .ct svg{width:15px;height:15px;color:rgba(0,0,0,.6)}
@@ -210,10 +220,11 @@ function hourlyFor(crew){const T=SET.tariff||{},b=num(T.hourly_rate)||150;return
 /* the facts a charge can be priced from */
 function ctxOf(est,opp,base){
   const o=opp||{},st=(o.extra&&o.extra.stops)||{},so=st.origin||{},sd=st.dest||{},T=SET.tariff||{};
+  const MID=Array.isArray(st.mid)?st.mid:[];
   const L=(o.extra&&o.extra.legs&&o.extra.legs.legs)||null;
   const vol=num(base&&base.vol), weight=Math.round(vol*num(T.lb_per_cuft||7));
   return {vol,weight,cwt:weight/100,rt:num(est.rt_miles)||(L?r2(L.reduce((a,l)=>a+num(l.mi),0)):0),od:num(est.od_miles)||(L&&L[1]?num(L[1].mi):0),
-   flights:num(so.flights)+num(sd.flights),elev:(so.elevator?1:0)+(sd.elevator?1:0),walks:num(so.walk)+num(sd.walk),
+   flights:num(so.flights)+num(sd.flights)+MID.reduce((a,x)=>a+num(x.flights),0),elev:(so.elevator?1:0)+(sd.elevator?1:0)+MID.filter(x=>x.elevator).length,walks:num(so.walk)+num(sd.walk)+MID.reduce((a,x)=>a+num(x.walk),0),xstops:MID.length,
    up:base&&base.inv?num(base.inv.up):0,men:num(base&&base.men)||2,trucks:num(base&&base.trucks)||1,hours:num(base&&base.hours),
    rate:(est.method||"guaranteed")==="guaranteed"&&num(base&&base.rate)?num(base.rate):(vol>=num(T.large_threshold||750)?num(T.rate_large||1.5):num(T.rate_small||1.25)),min_cuft:num(T.min_cuft)||0,
    upDefault:num(T.stairs_default_cuft)||250}
@@ -226,7 +237,7 @@ function priceCharge(ch,c){
   if(t==="Guaranteed"){const rate=N(q.rate)??c.rate??1.25,min=N(q.min)??c.min_cuft,vol=N(q.vol)??c.vol,bill=Math.max(vol,min);sub=bill*rate;detail=`${r1(bill)} cuft @ $${fx(rate)} / cuft`+(min&&vol<min?` (${min} cuft minimum)`:"")}
   else if(t==="FlatFee"){const p=N(q.price)??num(s.amount),n=N(q.qty)??1;sub=p*n;detail=`${n} @ $${fx(p)}`}
   else if(t==="FlatFeeTwoFactor"){const cf=N(q.cost)??num(s.costFactor),mf=N(q.mult)??(/upstairs/i.test(ch.name)?(c.up||c.upDefault):num(s.multiplierFactor));sub=cf*mf;detail=`${r1(mf)} ${s.multiplierLabel||""} @ $${fx(cf,cf<1?3:2)} ${s.costLabel||""}`.replace(/\s+/g," ").trim()}
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
+  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     const n=N(q.units)??(auto||(ch.manual?1:0)),cost=N(q.cost)??num(s.cost),cwt=N(q.cwt)??c.cwt,mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost*cwt):0;
     detail=`${n} ${unitName(s.unit)}${n===1?"":"s"} @ $${fx(cost)} per cwt and per ${unitName(s.unit)} (${r1(cwt)} cwt${mn?", $"+fx(mn)+" min":""})`}
   else if(t==="PerItem"){const n=N(q.units)??1,cost=N(q.cost)??num(s.cost),mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost):0;detail=`${n} @ $${fx(cost)}${mn?" ($"+fx(mn)+" min)":""}`}
@@ -288,11 +299,16 @@ const SX=()=>window.SX||{};
 let MENU=null;
 /* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
+const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(!EST.ld||EST.ld==="shared"?2:1))):1;
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
   if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
-  const comp=[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
-  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.truck_mile)*T),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}`,job,total:r2(mi*num(R.fuel_mile)*T),auto:true}];
+  /* long-distance crew pay, Daniel's rule: $24 an hour for loading and unloading, and $24 an hour for the round-trip drive (map time + 10% for traffic), the drive split between the jobs on the truck */
+  const LD=isLD(P.opp),lg=((P.opp.extra||{}).legs||{}).legs||[],driveH=LD?r2((lg.length?lg.reduce((a,l)=>a+num(l.min),0)/60:mi/50)*1.1):0,ldRate=num(R.ld_crew_rate)||24;
+  const comp=LD?[{role:"Crew, loading and unloading",job,total:r2(men*hrs*ldRate),auto:true},{role:`Crew, driving ${fx(driveH,1)} h round trip incl. 10% traffic${truckJobs()>1?", split across "+truckJobs()+" jobs":""}`,job,total:r2(men*driveH*ldRate/truckJobs()),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}]:[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
+  /* long-distance trips carry more than one job on the truck: the truck and fuel cost of the trip is split between them (shared truck: 2 unless changed) */
+  const nj=truckJobs(),sh=nj>1?`, split across ${nj} jobs on the truck`:"";
+  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
 function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
@@ -303,13 +319,19 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
     <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot"><div class="in"><div class="lbl">Estimated total</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew labor ${fx(c.laborPct,0)}% of moving charge</div></div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
-function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.values(sp).some(Boolean),open=TRIPOPEN||has;
-  return `<div class="card" style="padding:18px 16px"><div class="hd"><h3 class="ct" style="font-weight:600">Trip Info</h3><span class="sp"></span>${open?`<span class="sml mut">${ld?esc(o.move_type)+" · ":""}pick-up and delivery spread</span>`:`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
-   ${open?`<div class="grid" style="margin-top:10px"><label>Pick-up from<input type="date" data-chg="smxsp" data-f="pu_from" value="${esc(sp.pu_from||o.service_date||"")}"></label><label>Pick-up to<input type="date" data-chg="smxsp" data-f="pu_to" value="${esc(sp.pu_to||"")}"></label>
-    <label>Delivery from<input type="date" data-chg="smxsp" data-f="de_from" value="${esc(sp.de_from||"")}"></label><label>Delivery to<input type="date" data-chg="smxsp" data-f="de_to" value="${esc(sp.de_to||"")}"></label></div>`:""}</div>`}
+/* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
+   (extra.spread {pu_from,pu_to,pu_time,pu_win,de_from,de_to,de_time,de_win,on}) */
+const SP_TIMES=(()=>{const a=[];for(let m=6*60;m<=20*60;m+=30){const h=Math.floor(m/60),mm=m%60;a.push([`${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")}`,`${h%12||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`])}return a})();
+const SP_WINS=[[60,"1 hour"],[120,"2 hours"],[180,"3 hours"],[240,"4 hours"],[300,"5 hours"],[360,"6 hours"]];
+function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has=Object.keys(sp).some(k=>k!=="on"&&sp[k]),open=TRIPOPEN||has||sp.on||ld;
+  const sel=(f,list,v)=>`<select class="spsel ${v?"":"ns"}" data-chg="smxsp" data-f="${f}"><option value="">Not Set</option>${list.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${n}</option>`).join("")}</select>`;
+  const day=(f,v)=>`<span class="spdw ${v?"":"ns"}"><input type="date" class="spd" data-chg="smxsp" data-f="${f}" value="${esc(v||"")}" aria-label="${v?"":"Not Set"}"></span>`;
+  const row=(t,k)=>`<div class="sprow"><div class="spk">${t}</div><div><small>First Available</small>${day(k+"_from",sp[k+"_from"])}</div><div><small>Last Available</small>${day(k+"_to",sp[k+"_to"])}</div><div><small>Preferred Time</small>${sel(k+"_time",SP_TIMES,sp[k+"_time"])}</div><div><small>Window</small>${sel(k+"_win",SP_WINS,sp[k+"_win"])}</div></div>`;
+  return `<div class="card trip2"><div class="hd"><h3 class="ct">Trip Info</h3><span class="sp"></span>${open?(ld?`<span class="sml mut">${esc(o.move_type)}</span>`:""):`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
+   ${open?`<div class="sph"><span>Pick-up / Delivery Spread</span><button class="kb" data-act="smxspdel" title="Remove the spread" aria-label="Remove the spread"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#c5221f" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>${row("Pick-up","pu")}${row("Delivery","de")}`:""}</div>`}
 
 /* Documents: one compact line until opened (Smart Moving keeps them behind a Docs button) */
 function docsCompact(){if(typeof window.smxDocsCard==="function")return window.smxDocsCard();if(typeof docsCard!=="function")return "";const h=docsCard();
@@ -336,7 +358,7 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff
   <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
     <span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span><span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span>${inprog?`<span class="chipg st-ok">In Progress</span>`:""}<button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
    <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${c.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${c.men}</span><span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${c.hours?hfmt(c.hours):"--"} (Min. Hrs. ${num((SET.tariff||{}).min_hours)?hfmt(num(SET.tariff.min_hours)):"--"})</span></div>
-   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this move date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
    ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>End date (multi-day)<input type="date" data-chg="estx" data-f="end_date" value="${esc(ex.end_date||"")}"></label>
@@ -354,23 +376,161 @@ const addrOf=(o,p)=>{let a=String(o[p+"_address"]||"").trim();const c=o[p+"_city
 const OFFICE=()=>(SET.company||{}).address||"1720 Cleveland Ave, National City, CA 91950";
 const zurl=a=>"https://www.zillow.com/homes/"+encodeURIComponent(String(a||"").trim())+"_rb/";
 const hm=m=>{m=Math.round(num(m));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"};
-const stopDetail=(o,p)=>{const e=(((o.extra||{}).stops)||{})[p]||{};return [o[p+"_type"],e.unit?"Unit "+e.unit:"",e.parking?"Parking: "+e.parking:"",num(e.flights)?"Stairs: "+num(e.flights):"",e.elevator?"Elevator(s): Yes":"",num(e.walk)?"Long walk":""].filter(Boolean).join(" | ")};
+/* ---------- Stops like Smart Moving: Dispatch start/end, every stop (origin, extra stops, destination),
+   Add Stop / Edit Stop pop-up (type, address or Custom Address, property name, unit, property type, parking,
+   stairs, walk distance, elevator, handicaps), Notes, Remove Stop, Clear Stops, drag to reorder, Change Distance.
+   Storage: first stop = origin_* columns + extra.stops.origin, last stop = dest_* + extra.stops.dest,
+   stops in between = extra.stops.mid[] (same fields plus address/city/state/zip/ptype). ---------- */
+const ST_PT=[["House","House"],["Apartment","Apartment"],["Commercial","Commercial"],["Storage","Storage"],["Warehouse","Warehouse"],["AssistedLiving","Assisted Living"],["HighRise","High Rise"],["TownHouse","Town House"],["Other","Other"]];
+const ST_PK=["Private Driveway","Garage","Street","Other","Parking Lot"];
+const ST_FL=["No Stairs","One Flight","Two Flights","Three Flights","Four Flights","Five Flights","Six Flights"];
+const walkLabel=i=>{i=Math.round(num(i));return i<=0?"Less than 100 feet":i>=10?"More than 1000 feet":`${i*100} to ${(i+1)*100-1} feet`};
+const ptName=v=>{const f=ST_PT.find(x=>x[0]===v||x[1]===v);return f?f[1]:(v||"")};
+const hasAddr=(o,p)=>!!(o[p+"_address"]||o[p+"_city"]||o[p+"_zip"]);
+const inStr=(hay,needle)=>new RegExp("(^|[^a-z0-9])"+String(needle).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9]|$)","i").test(hay);
+const caZip=z=>/^9[0-6]\d{3}/.test(String(z||"").trim());
+const fullAddr=s=>{const a=String(s.address||"").trim(),parts=[a],st=s.state||(caZip(s.zip)?"California":"");if(s.city&&!inStr(a,s.city))parts.push(s.city);const sz=[st&&!inStr(a,st)&&!(st==="California"&&inStr(a,"CA"))?st:"",s.zip&&!inStr(a,s.zip)?s.zip:""].filter(Boolean).join(" ");if(sz)parts.push(sz);return parts.filter(Boolean).join(", ")};
+function stopList(o){const x=((o.extra||{}).stops)||{};
+  const end=(k,p)=>{const e=x[k]||{};return {k,type:e.type||(k==="origin"?"PickUp":"DropOff"),address:o[p+"_address"]||"",city:o[p+"_city"]||"",state:e.state||"",zip:o[p+"_zip"]||"",ptype:o[p+"_type"]||"",unit:e.unit||"",name:e.name||"",parking:e.parking||"",flights:num(e.flights),walk:num(e.walk),elevator:!!e.elevator,notes:e.notes||""}};
+  const L=[];if(hasAddr(o,"origin"))L.push(end("origin","origin"));
+  (Array.isArray(x.mid)?x.mid:[]).forEach(s=>{if(s&&(s.address||s.city||s.zip))L.push({...s,k:"mid",flights:num(s.flights),walk:num(s.walk),elevator:!!s.elevator})});
+  if(hasAddr(o,"dest"))L.push(end("dest","dest"));return L}
+window.crmStopList=stopList;window.crmStopAddress=fullAddr;window.crmWalkLabel=walkLabel;
+const routeKey=o=>stopList(o).map(fullAddr).join(" | ");
+const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"","Stairs: "+(ST_FL[Math.min(6,num(s.flights))]||"No Stairs"),"Elevator: "+(s.elevator?"Yes":"No"),"Walk: "+walkLabel(num(s.walk))].filter(Boolean).join(" | ");
+let STMENU=null,STDRAG=null,STF=null,ST_PEND=null;
 function stopsBox(){
-  const o=P.opp,L=((o.extra||{}).legs)||null,g=L&&L.legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
-  const H=hm;
-  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l.min),0),mi:r2(x.reduce((s,l)=>s+num(l.mi),0))});
-  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?H(l.min)+" / "+l.mi+"mi":"—"}</span>`;
-  const det=p=>stopDetail(o,p);
+  const o=P.opp,L=(o.extra||{}).legs||null,g=L&&L.legs,S=stopList(o);
+  const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l&&l.min),0),mi:r2(x.reduce((s,l)=>s+num(l&&l.mi),0))});
+  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
-  const row=(cls,k,a,d,right)=>`<div class="stop ${cls}"><span class="hnd">${cls?"=":""}</span>${pin}<div style="flex:1;min-width:0"><div class="k">${k}</div><div class="a">${a?esc(a):'<span class="mut">Not entered · <a href="#" data-act="editstops">add address</a></span>'}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${right||""}</div>`;
-  const z=a=>a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a><button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`:`<button class="kb" data-act="editstops" aria-label="Edit stop">⋮</button>`;
-  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}</div>
-   <div class="acts"><button class="chipb" data-act="editstops">${ic("plus")}Add Stop</button><a class="chipb" href="${esc(typeof mapsUrl==="function"?mapsUrl():"#")}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button><button class="chipb" data-act="smxacc">${ic("edit")}Stairs / elevator / long walk</button></div>
-   ${ACCOPEN?accessMini():""}
-   ${row("","Dispatch",OFFICE(),"")}
-   ${row("o",'Pick-up · <i>Origin</i>',a1,det("origin"),z(a1))}
-   ${row("o",'Drop-off · <i>Destination</i>',a2,det("dest"),z(a2))}
-   ${row("","Dispatch",OFFICE(),"")}</div>`}
+  const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch · <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
+  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=fullAddr(s),d=stopDetail(s);
+    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
+     ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
+     <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
+  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}${S.length?`<button class="lnk sml" data-act="stdist" style="margin-left:auto">Change Distance</button>`:""}</div>
+   <div class="acts"><button class="chipb" data-act="stadd">${ic("plus")}Add Stop</button>${S.length?`<a class="chipb" href="${esc(window.mapsUrl())}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="stclear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6"/></svg>Clear Stops</button>`:""}${S.length>1?`<button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button>`:""}</div>
+   ${S.length?disp("Start")+S.map(row).join("")+disp("End"):`<div class="stempty">Add stops to this opportunity to calculate costs.</div>`}</div>`}
+window.mapsUrl=function(){const C=(SET.company||{}).address||"",S=stopList(P.opp);return "https://www.google.com/maps/dir/"+[C,...S.map(fullAddr),C].filter(Boolean).map(encodeURIComponent).join("/")};
+function stAsk(title,html,ok,fn){ST_PEND=fn;modal(`<div class="stm"><h2>${esc(title)}</h2><p style="margin:0">${html}</p><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staskgo">${esc(ok)}</button></div></div>`)}
+async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
+  let first=null,last=null,mid=[];
+  if(S.length===1){if(S[0].k==="dest"||(S[0].k!=="origin"&&S[0].type==="DropOff"))last=S[0];else first=S[0]}
+  else if(S.length>1){first=S[0];last=S[S.length-1];mid=S.slice(1,-1)}
+  const det=s=>({type:s.type||"PickUp",unit:s.unit||"",name:s.name||"",state:s.state||"",parking:s.parking||"",flights:num(s.flights)||"",walk:num(s.walk)||"",elevator:!!s.elevator,notes:s.notes||""});
+  const patch={},put=(p,s)=>{patch[p+"_address"]=(s&&s.address)||null;patch[p+"_city"]=(s&&s.city)||null;patch[p+"_zip"]=(s&&s.zip)||null;patch[p+"_type"]=(s&&s.ptype)||null};
+  put("origin",first);put("dest",last);
+  x.origin=first?{...(x.origin||{}),...det(first)}:{};x.dest=last?{...(x.dest||{}),...det(last)}:{};
+  x.mid=mid.map(s=>({address:s.address||"",city:s.city||"",zip:s.zip||"",ptype:s.ptype||"",...det(s)}));if(!x.mid.length)delete x.mid;
+  ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
+  if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
+  patch.extra=ex;STMENU=null;
+  try{setBundle(await api("save_opp",{id:o.id,patch}));hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+    if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
+/* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */
+function hcEnsure(){if(!Array.isArray(EST.charges))return;const c=ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices";
+  [[c.flights,"PerFlightOfStairs",/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
+   [c.elev,"PerElevator",/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
+   [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
+  .forEach(([n,unit,re,std])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
+    const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
+async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
+  const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
+  if(!road&&!a.postcode)return null;const street=[a.house_number||hn,road].filter(Boolean).join(" ")||q.split(",")[0].trim();
+  return {address:street,city:a.city||a.town||a.village||a.hamlet||a.suburb||"",state:a.state||(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"")||"",zip:String(a.postcode||"").slice(0,5)}}
+function stCustom(on){STF.custom=on;$("#stm_custom").style.display=on?"":"none";$("#stm_search").style.display=on?"none":"";$("#stm_cl").textContent=on?"Search Address":"Custom Address";
+  if(on&&STF.verified){const v=STF.verified;$("#stm_st").value=v.address||"";$("#stm_city").value=v.city||"";$("#stm_state").value=v.state||"California";$("#stm_zip").value=v.zip||""}}
+function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)return;
+  const d=s||{type:S.some(x=>x.k==="origin")?"DropOff":"PickUp",flights:0,walk:0,elevator:false};
+  STF={i,custom:false,verified:s?{address:s.address,city:s.city,state:s.state,zip:s.zip}:null,q:s?fullAddr(s):""};
+  const op=(arr,v,blank)=>(blank!=null?`<option value="">${blank}</option>`:"")+arr.map(a=>{const [id,nm]=Array.isArray(a)?a:[a,a];return `<option value="${esc(id)}" ${String(v)===String(id)?"selected":""}>${esc(nm)}</option>`}).join("");
+  const pts=ST_PT.slice();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(ST_PT.find(x=>x[1]===d.ptype)||[d.ptype])[0];
+  const pks=ST_PK.slice();if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
+  modal(`<div class="stm"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
+   <div class="stmrow"><label for="stm_q">Address</label><a href="#" class="lnk sml" data-act="stcustom" id="stm_cl">Custom Address</a></div>
+   <div id="stm_search"><input id="stm_q" data-chg="stq" placeholder="Search Address" autocomplete="off" value="${esc(STF.q)}"><div id="stm_hint" class="sml mut">${s?"":"Start typing, then pick the address from the list."}</div></div>
+   <div id="stm_custom" style="display:none"><div class="stmg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div class="stmg2"><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
+   <div class="stmg"><div><label>Property Name</label><input id="stm_name" value="${esc(d.name||"")}"></div><div><label>Unit Number</label><input id="stm_unit" value="${esc(d.unit||"")}"></div>
+    <div><label>Property Type</label><select id="stm_pt">${op(pts,ptv,"Choose one")}</select></div><div><label>Parking Type</label><select id="stm_pk">${op(pks,d.parking,"Not set")}</select></div></div>
+   <div class="stmg g3"><div><label>Stairs</label><select id="stm_fl">${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div><div><label>Walk Distance</label><select id="stm_wk">${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><label>Elevator(s)</label><select id="stm_el">${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
+   <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
+   <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stopsave">Save</button></div></div>`);
+  setTimeout(()=>{const q=$("#stm_q");if(q){q.focus();if(s)q.setSelectionRange(q.value.length,q.value.length)}},50)}
+CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;if(STF.verified&&STF.q===q)return Promise.resolve();STF.q=q;STF.verified=null;
+  const run=async()=>{const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
+  if(h){h.className="sml mut";h.textContent="Checking the address…"}
+  let p=null;try{p=await geoParts(q)}catch(_){}
+  if(!STF||STF.q!==q)return;
+  if(p&&(p.zip||p.city)){STF.verified=p;if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc(fullAddr(p))}`}}
+  else{if(h){h.className="sml";h.innerHTML=`<span style="color:#c5221f">Pick the address from the list, add the ZIP code, or use Custom Address.</span>`}}};
+  STF.pend=run().finally(()=>{if(STF&&STF.q===q)STF.pend=null});return STF.pend};
+Object.assign(ACT,{
+ stopmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
+ stadd:()=>{STMENU=null;openStop(null)},
+ stedit:el=>{STMENU=null;if($("#obody .smx"))refreshEst();openStop(+el.dataset.i)},
+ stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
+ sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
+ stopsave:async el=>{if(!STF)return;let A;
+   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!/^\d{5}/.test(A.zip||""))return toast("Add the ZIP code",true)}
+   else{const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF)return;
+     /* Dec 16, 2026 (Eugene: "it doesn't change address"): when the map lookup can't confirm the address, save it as typed instead of stopping */
+     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/\b(\d{5})\b/)||[])[1]||"";
+       if(!zm){stCustom(true);$("#stm_st").value=q.split(",")[0].trim();$("#stm_city").value="";$("#stm_zip").value="";return toast("Add the city and ZIP code",true)}
+       const t=q.replace(/\b\d{5}(?:-\d{4})?\b/,"").split(",").map(x=>x.trim().replace(/\s+[A-Z]{2}$/,"")).filter(x=>x&&!/^[A-Z]{2}$/.test(x)),sm=(q.match(/\b([A-Z]{2})\s+\d{5}/)||[])[1]||"";
+       STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"CA",zip:zm};STF.custom=false}}A=STF.verified}
+   const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
+   const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
+   if(prev)S[STF.i]=s;
+   else if(!S.length)S.push(s);
+   else if(S.length===1){if(S[0].k==="dest")S.unshift(s);else S.push(s)}
+   else if(s.type==="PickUp"){let at=1;for(let k=0;k<S.length-1;k++)if(S[k].type!=="DropOff")at=k+1;S.splice(at,0,s)}
+   else S.splice(S.length-1,0,s);
+   const isNew=!prev;STF=null;closeModal();await saveStops(S,isNew?"Stop successfully created.":"Stop successfully updated.")},
+ stnotes:el=>{STMENU=null;const i=+el.dataset.i,s=stopList(P.opp)[i];if(!s)return;refreshEst();
+   modal(`<div class="stm"><h2>Stop Notes</h2><textarea id="stn" rows="5" placeholder="Add a comment" style="width:100%">${esc(s.notes||"")}</textarea><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesgo" data-i="${i}">Save</button></div></div>`)},
+ stnotesgo:el=>{const S=stopList(P.opp),i=+el.dataset.i;if(!S[i])return;S[i].notes=$("#stn").value.trim();closeModal();saveStops(S,"Changes saved!")},
+ stdel:el=>{STMENU=null;const i=+el.dataset.i;refreshEst();stAsk("Delete Stop?","Are you sure you want to permanently delete this stop?  You cannot undo this action.","Delete",()=>{const S=stopList(P.opp);if(!S[i])return;S.splice(i,1);saveStops(S,"Stop deleted.")})},
+ stclear:()=>{STMENU=null;stAsk("Clear stops?","Are you sure you wish to remove all stops from this job?","Clear Stops",()=>saveStops([],"Stops cleared."))},
+ staskgo:()=>{const f=ST_PEND;ST_PEND=null;closeModal();if(f)f()},
+ sxcopystops:async()=>{const t=["Dispatch: "+OFFICE(),...stopList(P.opp).map(s=>`${s.type==="DropOff"?"Drop-off":"Pick-up"}: ${fullAddr(s)}`)].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}},
+ stdist:()=>{STMENU=null;const L=(((P.opp.extra||{}).legs)||{}).legs||[],v=k=>L[k]?r2(num(L[k].mi)):"";
+   window.__stdsum=()=>{const a=num($("#sd0").value),b=num($("#sd1").value),c=num($("#sd2").value),el=$("#sdsum");if(el)el.textContent=`Travel ${r2(a+c)} mi · Round-Trip ${r2(a+b+c)} mi`};
+   modal(`<div class="stm"><h2>Change Distance</h2><div class="stmg g3"><div><label>Office to Origin</label><input id="sd0" type="number" min="0" step="0.1" value="${v(0)}" oninput="__stdsum()"></div><div><label>Origin to Destination</label><input id="sd1" type="number" min="0" step="0.1" value="${v(1)}" oninput="__stdsum()"></div><div><label>Destination to Office</label><input id="sd2" type="number" min="0" step="0.1" value="${v(2)}" oninput="__stdsum()"></div></div><div class="sml mut" id="sdsum" style="margin-top:8px"></div><div class="sml mut" style="margin-top:4px">Miles; the drive times stay as calculated.</div>
+    <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stdistgo">Save Changes</button></div></div>`);window.__stdsum()},
+ stdistgo:async()=>{const a=num($("#sd0").value),b=num($("#sd1").value),c=num($("#sd2").value),o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),old=((ex.legs||{}).legs)||[];
+   ex.legs={legs:[{min:num((old[0]||{}).min),mi:r2(a)},{min:num((old[1]||{}).min),mi:r2(b)},{min:num((old[2]||{}).min),mi:r2(c)}],at:new Date().toISOString(),src:"manual",a1:addrOf(o,"origin"),a2:addrOf(o,"dest"),m:routeKey(o)};
+   EST.rt_miles=String(r2(a+b+c));EST.od_miles=String(r2(b));closeModal();
+   try{setBundle(await api("save_opp",{id:o.id,patch:{extra:ex}}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast("The distance has been updated.")}catch(e){fail(e)}},
+ /* the old two-stop editor (Sales tab) now keeps the stop fields it doesn't show (name, state, notes, type) */
+ savestops:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v},o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{}));ex.stops=ex.stops||{};
+   const patch={};[["origin","origin"],["dest","dest"]].forEach(([p,k])=>{["address","city","zip","type"].forEach(f=>patch[p+"_"+f]=g("st_"+p+"_"+f));
+     ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
+   EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
+   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
+});
+document.addEventListener("click",e=>{if(STMENU!=null&&!e.target.closest(".smx .stmn")){STMENU=null;if($("#obody .smx"))refreshEst()}});
+/* While the CRM runs next to Smart Moving, customer emails and texts go out from Smart Moving only (Daniel's rule),
+   so the CRM's "Email it to the customer" button does not send. */
+ACT.emailest=()=>toast("Send the estimate from Smart Moving for now (Sales tab). Copy the link or the message here if you need them.",true);
+document.addEventListener("dragstart",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(!r||r.getAttribute("draggable")!=="true")return;STDRAG=+r.dataset.si;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(STDRAG))}catch(_){}});
+document.addEventListener("dragover",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(r&&STDRAG!=null){e.preventDefault();document.querySelectorAll(".smx .stop.dov").forEach(x=>x!==r&&x.classList.remove("dov"));r.classList.add("dov")}});
+document.addEventListener("dragend",()=>{STDRAG=null;document.querySelectorAll(".smx .stop.dov").forEach(x=>x.classList.remove("dov"))});
+document.addEventListener("drop",e=>{const r=e.target.closest&&e.target.closest(".smx .stop[data-si]");if(!r||STDRAG==null)return;e.preventDefault();const from=STDRAG,to=+r.dataset.si;STDRAG=null;document.querySelectorAll(".smx .stop.dov").forEach(x=>x.classList.remove("dov"));if(from===to)return;
+  stAsk("Reorder Stops?","Are you sure you wish to proceed?","Reorder",()=>{const S=stopList(P.opp);const [m]=S.splice(from,1);S.splice(to,0,m);saveStops(S,"Stops reordered.")})});
+const stcss=document.createElement("style");stcss.textContent=`
+.smx .stops2 .sh .lnk{background:none;border:0;color:#306eba;cursor:pointer;font-size:12px;font-weight:600;padding:0}
+.smx .stop .stmn .menu{min-width:150px}.smx .stop.dov{outline:2px dashed #306eba;outline-offset:-2px}.smx .stop[draggable=true] .hnd{cursor:grab}
+.smx .stempty{background:#fff;border-radius:4px;padding:18px;margin-top:8px;text-align:center;color:rgba(0,0,0,.55);font-size:13px}
+.stm{max-width:35rem}.stm h2{margin:0;font-size:20px;font-weight:500}.stm label{display:block;font-size:12px;color:rgba(0,0,0,.6);margin:0 0 4px}
+.stm input,.stm select,.stm textarea{width:100%;box-sizing:border-box;border:1px solid #d5dbe2;border-radius:4px;padding:8px 10px;font-size:14px;background:#fff;color:inherit}
+.stm .stmh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.stm .stmpop{width:auto;border:0;color:#306eba;font-weight:600;padding:2px 4px;cursor:pointer;background:transparent;box-shadow:none}.stm .stmpop:focus{outline:none;box-shadow:none;background:#e1efff;border-radius:4px}
+.stm .stmrow{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}.stm .stmrow label{margin:0 0 4px}.stm .lnk{color:#306eba;font-weight:600;text-decoration:none;cursor:pointer}
+.stm .stmg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:14px}.stm .stmg.g3{grid-template-columns:1fr 1fr 1fr}.stm .stmg .w2{grid-column:1/-1}.stm .stmg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stm #stm_hint{margin-top:5px;min-height:16px}.stm .stmhc{margin-top:16px;border-top:1px solid #eef1f4;padding-top:12px}
+.stm .stmf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media(max-width:600px){.stm .stmg,.stm .stmg.g3{grid-template-columns:1fr}}`;document.head.appendChild(stcss);
 
 function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   const r=(k,t)=>{const e=x[k]||{};return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:70px;font-size:12px">${t}</b><label class="chk">Stairs (flights) <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label class="chk"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label><label class="chk">Long walk <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label></div>`};
@@ -379,27 +539,30 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove</div></div>`:""}</td></tr>`).join("");
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
-   ${!manual&&isLD(P.opp)?ldStart():""}
+   ${isLD(P.opp)?ldStart():""}
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
-    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">No charges yet. Use Add Charge.</td></tr>`}${extraDisc}
+    <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
-   ${(c.warnings||[]).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
+   ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
 
-function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||"");
-  return `<div class="warn" style="margin-top:10px">This is ${inter?"an interstate":"an intrastate"} job, so the per-cu-ft local price does not apply. Start the charges from the ${esc((tariffOf(o)||{}).name||"long-distance")} tariff:
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${inter?"":`<button class="btn sm" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm" data-act="smxld" data-t="dedicated">Dedicated truck · $2,750</button>`}
-   <button class="btn sm ${inter?"pri":""}" data-act="smxld" data-t="mile">$5 per mile${od?" × "+r1(od)+" mi = "+money0(Math.max(2750,od*5)):" (calculate miles first)"}</button></div>
-   <div class="sml mut" style="margin-top:6px">Each start adds the truck fee plus loading/unloading labor at $149 per hour for 2 movers. Change anything after with Add Charge.</div></div>`}
-ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];
-  if(t==="mile"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee 500+ ($5 per mile, origin to destination)",type:"PerMile",s:{costPerMile:5,minimumCost:2750,includedMiles:0},q:{miles:c.od||null}})}
+/* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
+   over 550 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
+const LDAUTO={};
+function ldPick(){const o=P.opp,c=ctxOf(EST,o,CALC);return /^inter/i.test(o.move_type||"")||c.od>550?"mile":c.vol>=750?"dedicated":"shared"}
+function ldStart(){const o=P.opp,od=ctxOf(EST,o,CALC).od,inter=/^inter/i.test(o.move_type||""),cur=EST.ld||"",on=t=>cur===t?"pri":"";
+  if(!Array.isArray(EST.charges)&&od>0&&["lead","opportunity"].includes(o.status)&&!LDAUTO[o.id]){LDAUTO[o.id]=1;setTimeout(()=>{if(P.opp&&P.opp.id===o.id&&!Array.isArray(EST.charges))ACT.smxld({dataset:{t:ldPick(),auto:"1"}})},0)}
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="sml mut">${inter?"Interstate":"Long distance"}${od?" · "+r1(od)+" mi":""}:</span>${inter?"":`<button class="btn sm ${on("shared")}" data-act="smxld" data-t="shared">Shared truck · $1,750</button><button class="btn sm ${on("dedicated")}" data-act="smxld" data-t="dedicated">Expedited truck · $2,750</button>`}
+   <button class="btn sm ${on("mile")}" data-act="smxld" data-t="mile">$5 per mile${od?" × "+r1(od)+" mi = "+money0(Math.max(2750,od*5)):" (calculate miles first)"}</button></div>`}
+ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];EST.ld=t;delete EST.truck_jobs;
+  if(t==="mile"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee 500+ ($5 per mile, origin to destination)",type:"PerMile",s:{costPerMile:5,minimumCost:2750,includedMiles:0},q:{}})}
   else if(t==="shared"){EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Shared Truck (1 hour loading 1 hour unloading included after $199 per hour for 2 movers)",type:"FlatFee",s:{amount:1750},q:{}})}
   else{EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee (covers driving between origin and destination)",type:"Flat",s:{amount:2750},q:{}})}
   if(t!=="shared")EST.charges.push({id:uid(),cat:"MovingLabor",name:"Moving Labor - Hourly (loading and unloading)",type:"Hourly",q:{crew:2,rate:149,hours:Math.max(2,Math.ceil(num(c.hours)||3))}});
-  save();toast("Charges started from the long-distance tariff")};
+  save();toast(el.dataset.auto?"Long-distance price set from the tariff":"Charges started from the long-distance tariff")};
 function notesCard(){const nt=EST.notes||{},k=COMP.ntab||"internal";
   return `<div class="card notes"><div class="hd"><h3 class="ct">Job Notes</h3></div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
    <textarea data-chg="estnote" data-f="${k}" placeholder="Please click to edit">${esc(nt[k]||"")}</textarea>
@@ -415,10 +578,10 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("flag")} Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
    <span>Binding Type</span><span style="color:var(--link)">${EST.method==="hourly"?"Non-Binding":"Binding"}</span>
+   ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
-   ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
    ${P.smx?`<span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>`:""}
    <span>Source</span>${s("source",BOOT.sources,o.source)}
@@ -426,9 +589,9 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    ${o.signed_at?`<span>Signed at</span><span>${fts(o.signed_at)}</span>`:I.signedAt?`<span>Signed at</span><span>${esc(smTs(I.signedAt))}</span>`:""}
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
-   ${(I.custom||[]).map(c=>`<span>${esc(c.label)}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
+   ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
-   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a>${o.imported?'<span class="mut sml" style="margin-left:auto">Copied from Smart Moving</span>':""}</div></div>`}
+   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
 function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
   if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
@@ -451,9 +614,9 @@ function invSide(){const c=CALC,i=c.inv||{};
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
-  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span>${EST.src==="sm"?`<span class="synced" title="Copied from Smart Moving${se&&se.synced_at?" "+esc(fts(se.synced_at)):""}. It keeps following Smart Moving until someone changes it here.">✓ Same as Smart Moving</span>`:""}<span id="es_ind" class="mut sml"></span><span class="sp"></span>
+  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span><span id="es_ind" class="mut sml"></span><span class="sp"></span>
    <button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>${sx.bookMenu?sx.bookMenu():""}</div>`;
-  const syn=EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
+  const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
   ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}</div>${notesCard()}</div>
    <div class="col">${signedBanner()}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${docsCompact()}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
@@ -505,6 +668,10 @@ Object.assign(ACT,{
  smxacc:()=>{ACCOPEN=!ACCOPEN;refreshEst()},
  smxdocs:()=>{DOCSOPEN=!DOCSOPEN;refreshEst()},
  smxtrip:()=>{TRIPOPEN=!TRIPOPEN;refreshEst()},
+ smxspdel:()=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));const had=ex.spread&&Object.keys(ex.spread).some(k=>k!=="on"&&ex.spread[k]);TRIPOPEN=false;
+   const go=()=>{delete ex.spread;patchOpp({extra:ex},"Spread removed")};if(!had){if(ex.spread){go()}else refreshEst();return}
+   modal(`<h2>Remove the spread?</h2><p style="margin:0">The pick-up and delivery dates, preferred times and windows will be cleared.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxspdelgo">Remove</button></div>`)},
+ smxspdelgo:()=>{closeModal();const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));delete ex.spread;TRIPOPEN=false;patchOpp({extra:ex},"Spread removed")},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
  smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
@@ -524,8 +691,9 @@ Object.assign(ACT,{
 });
 Object.assign(CHG,{
  smxjobf:el=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB);if(!cur||cur.main)return;cur[el.dataset.f]=el.value;EST.jobs=J.filter(j=>!j.main);save()},
+ smxtruckjobs:el=>{EST.truck_jobs=+el.value||1;save()},
  smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
- smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Saved")}
+ smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
 
@@ -552,6 +720,13 @@ function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
   if(cat==="Custom") return [{name:"",type:"Custom",cat}];
   let list=((t&&t.fees)||[]).filter(f=>f.cat===cat).map(f=>({...f,s:f.s||{}}));
   if(cat==="AdditionalServices"&&!list.length) list=plist(SET.services).map(a=>({name:a[0],type:"FlatFee",cat,s:{amount:num(a[1])}}));
+  /* Stairs, Elevator and Long Walk can always be added, like on Smart Moving's Guaranteed Local tariff:
+     if this job's tariff has none, take them from the Guaranteed Local tariff, or from the CRM tariff numbers */
+  if(cat==="AdditionalServices"){const G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{};
+    [[/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
+     [/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
+     [/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
+    .forEach(([re,std])=>{if(list.some(f=>re.test(f.name)))return;const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name));list.push(g?{...g,s:g.s||{}}:std)})}
   /* the per-cu-ft guaranteed price is a distance-rate fee in Smart Moving: price it from the CRM tariff */
   return list.map(f=>/Guaranteed Price \(per cu ft\)/i.test(f.name)?{...f,type:"Guaranteed"}:f.type==="DistanceRate"?{...f,type:"Flat",s:{amount:/shared/i.test(f.name)?1750:/500|5\/mile/i.test(f.name)?2750:0}}:f);
 }
@@ -596,7 +771,7 @@ function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;l
   if(t==="Guaranteed")h+=`<div class="g3">${inp("Volume (cu ft)","vol",q.vol,r1(c.vol))}${inp("Rate $ / cu ft","rate",q.rate,fx(c.rate||1.25))}${inp("Minimum cu ft","min",q.min,c.min_cuft)}</div><div class="hint">Blank fields follow the inventory and the tariff rate automatically.</div>`;
   else if(t==="FlatFee")h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,fx(s.amount))}</div>`;
   else if(t==="FlatFeeTwoFactor")h+=`<div class="g2">${inp(esc(s.multiplierLabel||"Quantity"),"mult",q.mult,/upstairs/i.test(ch.name)?(c.up||c.upDefault):s.multiplierFactor)}${inp("$ "+esc(s.costLabel||"each"),"cost",q.cost,s.costFactor)}</div>`;
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:1;
+  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
   else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
   else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
@@ -725,4 +900,49 @@ const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 /* re-draw an open estimate / inventory with the new look */
 if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
+})();
+
+/* ============ Address suggestions as you type (like Smart Moving's stop window, Dec 17, 2026).
+   Edit Stop / Add Stop: type part of the address, pick it from the list, and street, city, state and ZIP are set.
+   The old two-stop editor (Sales tab pencil) gets the same list on its street boxes. Escape closes only the list. */
+(function(){
+"use strict";
+const css=document.createElement("style");
+css.textContent=".stac{position:absolute;left:0;right:0;z-index:5;background:var(--panel,#fff);color:var(--text,#111);border:1px solid var(--line,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);max-height:250px;overflow:auto;font-size:13px;margin-top:2px}.stac div{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--line,#eee)}.stac div:last-child{border-bottom:0}.stac div:hover,.stac div.on{background:rgba(45,108,192,.14)}.stac small{display:block;opacity:.7}.stac .stac-n{cursor:default;opacity:.7}";
+document.head.appendChild(css);
+const OLD={st_origin_address:["st_origin_city","st_origin_zip"],st_dest_address:["st_dest_city","st_dest_zip"]};
+const own=inp=>inp&&(inp.id==="stm_q"||OLD[inp.id]);
+let box=null,cur=null,items=[],timer=null,seq=0;
+const close=()=>{if(box){box.remove();box=null}items=[];cur=null};
+const esc_=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const line=it=>[it.address,[it.city,[it.stateAb||it.state,it.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+function pick(i){const it=items[i],inp=cur;if(!it||!inp)return;close();
+  if(inp.id==="stm_q"){if(typeof STF==="undefined"||!STF)return;const v={address:it.address,city:it.city,state:it.state,zip:it.zip};
+    inp.value=fullAddr(v);STF.q=inp.value.trim();STF.verified=v;STF.pend=null;
+    const h=document.getElementById("stm_hint");if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc_(fullAddr(v))}`+(it.zip?"":` <span style="color:#c5221f">· no ZIP code found, use Custom Address to add it</span>`)}}
+  else{const [c,z]=OLD[inp.id];inp.value=it.address;const ce=document.getElementById(c),ze=document.getElementById(z);if(ce&&it.city)ce.value=it.city;if(ze&&it.zip)ze.value=it.zip}
+  const nx=document.getElementById(inp.id==="stm_q"?"stm_name":OLD[inp.id][0]);if(nx)nx.focus()}
+function show(inp,msg){if(box)box.remove();box=null;cur=inp;const host=inp.parentElement;if(!host)return;if(getComputedStyle(host).position==="static")host.style.position="relative";
+  box=document.createElement("div");box.className="stac";box.style.top=(inp.offsetTop+inp.offsetHeight)+"px";box.style.left=inp.offsetLeft+"px";box.style.right="auto";box.style.width=Math.max(inp.offsetWidth,300)+"px";
+  box.innerHTML=items.length?items.map((it,k)=>`<div data-k="${k}">${esc_(it.address||it.city)}<small>${esc_([it.city,it.stateAb||it.state,it.zip].filter(Boolean).join(", "))}</small></div>`).join(""):`<div class="stac-n">${esc_(msg||"No matches")}</div>`;
+  box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-k]");e.preventDefault();if(d)pick(+d.dataset.k)});host.appendChild(box)}
+const SAB={California:"CA",Nevada:"NV",Arizona:"AZ",Oregon:"OR",Texas:"TX",Washington:"WA",Utah:"UT",Colorado:"CO",Florida:"FL","New York":"NY",Idaho:"ID","New Mexico":"NM"};
+async function lookup(inp){const q=inp.value.trim();if(q.length<4){close();return}const my=++seq;
+  let j=null;try{const r=await fetch("https://photon.komoot.io/api/?limit=8&lang=en&lat=32.72&lon=-117.16&q="+encodeURIComponent(q));if(r.ok)j=await r.json()}catch(_){}
+  if(my!==seq||document.activeElement!==inp)return;
+  const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"",seen=new Set();items=[];
+  ((j&&j.features)||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode&&p.countrycode!=="US")return;
+    const road=p.street||(["street","house"].includes(p.type)?p.name:"");const city=p.city||p.town||p.village||p.locality||p.district||"";
+    const address=road?((p.housenumber||hn)?(p.housenumber||hn)+" ":"")+road:(p.type==="city"||p.type==="district"?"":(p.name||""));
+    if(!address&&!city)return;const key=address+"|"+city+"|"+(p.postcode||"");if(seen.has(key))return;seen.add(key);
+    items.push({address,city,state:p.state||"",stateAb:SAB[p.state]||"",zip:String(p.postcode||"").slice(0,5)})});
+  items=items.slice(0,6);show(inp,j?"No matches. Keep typing, or use Custom Address.":"Address suggestions can't be reached right now. Type the full address with the ZIP code.")}
+document.addEventListener("input",e=>{const t=e.target;if(!own(t))return;if(t.id==="stm_q"&&typeof STF!=="undefined"&&STF&&STF.q!==t.value.trim()){STF.verified=null;const h=document.getElementById("stm_hint");if(h){h.className="sml mut";h.textContent="Pick the address from the list."}}
+  clearTimeout(timer);timer=setTimeout(()=>lookup(t),250)});
+document.addEventListener("keydown",e=>{if(!box||!cur||e.target!==cur)return;const els=[...box.querySelectorAll("[data-k]")];let i=els.findIndex(x=>x.classList.contains("on"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!els.length)return;i=e.key==="ArrowDown"?Math.min(i+1,els.length-1):Math.max(i-1,0);els.forEach((x,k)=>x.classList.toggle("on",k===i))}
+  else if(e.key==="Enter"){e.preventDefault();e.stopPropagation();pick(i>=0?i:0)}
+  else if(e.key==="Tab"&&els.length&&i>=0){pick(i)}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close()}},true);
+document.addEventListener("focusout",e=>{if(own(e.target))setTimeout(()=>{if(cur===e.target&&document.activeElement!==e.target)close()},150)});
 })();

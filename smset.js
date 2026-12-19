@@ -9,7 +9,17 @@
 if(typeof VIEWS==="undefined")return;
 const PREV=VIEWS.settings; /* settings.js page (working editors) */
 let SMS=null,SMS_AT=0,SMQ="";
-const load=async force=>{if(SMS&&!force&&Date.now()-SMS_AT<30*60e3)return SMS;try{SMS=await restCall("crm_sm_settings",{keys:null},true)}catch(e){SMS=SMS||{}}SMS_AT=Date.now();return SMS};
+/* the copy is kept in this browser too (IndexedDB), so Settings opens at once and still works when the database is busy */
+const IDB=(mode,fn)=>new Promise((ok,no)=>{try{const q=indexedDB.open("crm_smset",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onerror=()=>no(q.error);q.onsuccess=()=>{try{const tx=q.result.transaction("kv",mode);const r=fn(tx.objectStore("kv"));tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)}catch(e){no(e)}}}catch(e){no(e)}});
+let LOADERR=null,LOADING=null;
+const fetchSms=async()=>{let err;for(let i=0;i<3;i++){try{const d=await restCall("crm_sm_settings",{keys:null},true);if(d&&typeof d==="object"&&Object.keys(d).length){SMS=d;SMS_AT=Date.now();LOADERR=null;IDB("readwrite",st=>st.put({at:SMS_AT,d},"sms")).catch(()=>{});return SMS}err=new Error("empty")}catch(e){err=e}await new Promise(r=>setTimeout(r,800*(i+1)))}LOADERR=err;throw err};
+const load=async force=>{
+ if(!SMS){try{const c=await IDB("readonly",st=>st.get("sms"));if(c&&c.d&&Object.keys(c.d).length){SMS=c.d;SMS_AT=c.at||0}}catch(_){}}
+ const stale=!SMS||force||Date.now()-SMS_AT>=30*60e3;
+ if(!stale)return SMS;
+ if(!LOADING)LOADING=fetchSms().catch(()=>null).finally(()=>{LOADING=null});
+ if(SMS&&!force)return SMS; /* show the kept copy now; the fresh one is used on the next page */
+ await LOADING;return SMS};
 const pageOf=r=>(SMS&&SMS["page:"+r])||null;
 /* Smart Moving route -> settings.js key for pages that already work in the CRM */
 const WORKING={"payment-gateways":"payments","roles-permissions":"roles","automation-rules":"automation",
@@ -100,11 +110,12 @@ const CRM_EVENT={"New Estimate Received":"lead.created → sales users","New Est
 /* same name in two categories (Distribution Lists copies) */
 const CRM_EVENT_CAT={"Distribution Lists|Document Signed":"document.signed → distribution list","Distribution Lists|Estimate Accepted":"estimate.accepted → distribution list","Distribution Lists|Job Cancelled":"job.cancelled → distribution list","Distribution Lists|Opportunity Booked":"job.booked → distribution list","Storage|Payment Receipt":"button: Send storage receipt"};
 const evOf=t=>CRM_EVENT_CAT[t.categoryName+"|"+t.name]||CRM_EVENT[t.name]||(/crew|helper|foreman|dispatch/i.test(t.categoryName+" "+t.name)?"dispatch.crew_assigned / dispatch.published → crew member":(t.isAutomatic?"automatic: "+(t.description||""):"button: "+t.name));
+window.sxTplQ=v=>{const q=String(v||"").trim().toLowerCase();document.querySelectorAll("#view .sx-tc").forEach(c=>{let n=0;c.querySelectorAll(".sx-trow").forEach(t=>{const ok=!q||t.innerText.toLowerCase().includes(q);t.style.display=ok?"":"none";if(ok)n++});c.style.display=n?"":"none"})};
 OWN["email-and-sms-templates"]=async r=>{const T=TRIG();const list=T.list&&T.list.length?T.list:((mainData(pageOf(r))||{}).v||[]);
  if(ST.tplid){const t=list.find(x=>x.id===ST.tplid);if(t)return tplEditor(t)}
  const cats=[];list.forEach(t=>{let c=cats.find(x=>x.n===t.categoryName);if(!c)cats.push(c={n:t.categoryName,o:t.categoryOrder,items:[]});c.items.push(t)});cats.sort((a,b)=>(a.o||0)-(b.o||0));
  const on=list.filter(t=>tplOn(t.id)).length;
- return `<div class="sx-note">Smart Moving still sends these, so every switch here is <b>off</b> and the CRM sends nothing (${on} on). The grey line under each template says what action sends it; when Smart Moving is turned off, switch a template on here and the CRM will send it on that action.</div>`+
+ return `<div class="sx-tq"><input placeholder="Search templates..." oninput="sxTplQ(this.value)"></div><div class="sx-note">Smart Moving still sends these, so every switch here is <b>off</b> and the CRM sends nothing (${on} on). The grey line under each template says what action sends it; when Smart Moving is turned off, switch a template on here and the CRM will send it on that action.</div>`+
   cats.map(c=>`<div class="sx-card sx-tc"><div class="sx-cat">${esc(c.n)}</div>${c.items.map(t=>{const e=tplEdit(t.id);const kind=(t.emailEnabled&&t.smsEnabled?"Email and SMS":t.smsEnabled?"SMS only":"Email only");
    return `<div class="sx-trow"><div style="flex:1"><a class="sx-tn" data-act="sxtpl" data-id="${esc(t.id)}">${esc(t.name)}</a> ${t.isAutomatic?'<span class="sx-auto" title="Sent automatically">⟳</span>':""}<div class="sx-td">${esc(t.description||"")}</div>
     <div class="sx-tm">${esc(kind)}, ${e?"edited in the CRM "+esc(fd(e.at)):t.lastEditedByUserDisplayName?"edited by "+esc(t.lastEditedByUserDisplayName)+" "+esc(new Date(t.lastEditedAtUtc).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"})):"never edited"} · <span title="Smart Moving: ${t.isEnabled?"on":"off"}">Smart Moving ${t.isEnabled?"on":"off"}</span></div>
@@ -136,7 +147,7 @@ OWN["company"]=async r=>{const pg=pageOf("company");const v=cur("company")||{};c
   ${inp("stateLicenseNumber","State License Number (optionally incl. label)",v.stateLicenseNumber||C.license,{req:1,hint:"Example: 'DMV: 123456789'"})}<label class="sx-f">Time Zone *<select data-p="ianaTzdbTimeZone">${(tz.length?tz:[{id:v.ianaTzdbTimeZone,name:v.ianaTzdbTimeZone}]).map(z=>`<option value="${esc(z.id)}" ${z.id===v.ianaTzdbTimeZone?"selected":""}>${esc(z.name)}</option>`).join("")}</select></label></div>
   <div class="sx-addr">Address :</div><div class="sx-grid2">${inp("address.street","Street",a.street)}${inp("address.city","City",a.city)}${inp("address.state","State",a.state)}${inp("address.zipCode","Zip Code",a.zipCode)}${inp("websiteAddress","Website Address",v.websiteAddress||C.website,{req:1,w:1})}</div>
   <div class="sx-sep"></div><div class="sx-subh">Hours of Operation</div><div class="sx-hours">${DAYS.map(d=>{const k=d.toLowerCase()+"Settings";const x=bh[k]||{};const p="businessHours."+k;
-   return `<div class="sx-hr"><b>${d}</b><label class="sx-chk"><input type="checkbox" data-p="${p}.isClosed" ${x.isClosed?"checked":""}> Closed</label>${tsel(p+".openingTime",x.openingTime||"08:00:00")}<span>-</span>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</div>`}).join("")}</div>
+   return `<div class="sx-hrs"><b>${d}</b><label class="sx-chk"><input type="checkbox" data-p="${p}.isClosed" ${x.isClosed?"checked":""}> Closed</label>${tsel(p+".openingTime",x.openingTime||"08:00:00")}<span>-</span>${tsel(p+".closingTime",x.closingTime||"20:00:00")}</div>`}).join("")}</div>
   <div class="sx-subh" style="margin-top:14px">Holidays</div><div class="mut sml" style="margin-bottom:8px">Automatically adjust hours of operation for the following holidays:</div>
   <div class="sx-hol1"><label class="sx-chk"><input type="checkbox" data-act="sxholall" ${hol.length&&hol.every(h=>picked.has(h.id))?"checked":""}> Select All Holidays</label>${hol.map(h=>`<label class="sx-chk"><input type="checkbox" data-hol="${esc(h.id)}" ${picked.has(h.id)?"checked":""}> ${esc(h.name)}</label>`).join("")}</div></div>
   <div class="sx-card sx-co sx-cod"><div class="sx-ch"><b>CRM only</b><span class="mut sml" style="margin-left:6px">Smart Moving has no such fields</span></div><div class="sx-grid2">
@@ -149,13 +160,15 @@ const GSTART=[["Company Settings","company"],["Estimates","estimate-common"],["T
 let MENU=null;
 function groups(){if(MENU)return MENU;const flat=[];((SMS&&SMS.menu)||[]).forEach(g=>g.items.forEach(i=>flat.push(i)));const out=[];let curg=null;
  flat.splice(Math.max(0,flat.findIndex(i=>i.u==="/settings/email-and-sms-templates")+1),0,{u:"/settings/crm-email",l:"Email (info@ mailbox)"});
+ {const v=flat.findIndex(i=>i.u==="/settings/sales-common");flat.splice(v>=0?v+1:flat.length,0,{u:"/settings/voicemail-drop",l:"Voicemail Drop"})}
  {const a=flat.findIndex(i=>i.u==="/settings/smart-reputation-settings/crew-review-bonuses");if(a>=0)flat.splice(a+1,0,{u:"/settings/smart-reputation/manage-accounts",l:"Manage Accounts"});const b=flat.findIndex(i=>i.u==="/settings/smart-reputation/marketing-spend");if(b>=0)flat.splice(b+1,0,{u:"/settings/smart-reputation/reply-settings",l:"Reply Settings"})}
  flat.forEach(i=>{const r=i.u.replace("/settings/","");const st=GSTART.find(x=>x[1]===r);if(st||!curg)out.push(curg={g:st?st[0]:"Company Settings",items:[]});curg.items.push(i)});return MENU=flat.length?out:[]}
 const groupOf=r=>{const g=groups().find(g=>g.items.some(i=>i.u==="/settings/"+r));return g?g.g:""};
 const labelOf=r=>{for(const g of groups())for(const i of g.items)if(i.u==="/settings/"+r)return i.l;return ""};
-function menuHtml(sel){const m=groups();const q=SMQ.toLowerCase();const open=ST.sxg;
- return `<div class="sx-menu">${m.map(g=>{const items=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||g.g.toLowerCase().includes(q));if(!items.length)return "";const isOpen=q||open===g.g||items.some(i=>i.u.replace("/settings/","")===sel);
-  return `<button class="sx-g1 ${isOpen?"open":""}" data-act="sxgrp" data-g="${esc(g.g)}"><span>${esc(g.g)}${g.g==="Workflow Automation"?' <em class="sx-new">NEW</em>':""}</span><i>${isOpen?"⌄":"›"}</i></button>${isOpen?`<div class="sx-g2">${items.map(i=>{const r=i.u.replace("/settings/","");return `<button class="${r===sel?"on":""}" data-act="sxgo" data-r="${esc(r)}">${esc(i.l)}</button>`}).join("")}</div>`:""}`}).join("")}</div>`}
+const SXCHEV=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" fill="currentColor"/></svg>`;
+function menuHtml(sel){const m=groups();const q=SMQ.toLowerCase();if(ST.sxg===undefined||ST.sxgFor!==sel){ST.sxg=groupOf(sel);ST.sxgFor=sel}const open=ST.sxg;
+ return `<div class="sx-menu">${m.map(g=>{const items=g.items.filter(i=>!q||i.l.toLowerCase().includes(q)||g.g.toLowerCase().includes(q));if(!items.length)return "";const isOpen=q||open===g.g;
+  return `<button class="sx-g1 ${isOpen?"open":""}" data-act="sxgrp" data-g="${esc(g.g)}"><span>${esc(g.g)}${g.g==="Workflow Automation"?' <em class="sx-new">NEW</em>':""}</span><i>${SXCHEV}</i></button>${isOpen?`<div class="sx-g2">${items.map(i=>{const r=i.u.replace("/settings/","");return `<button class="${r===sel?"on":""}" data-act="sxgo" data-r="${esc(r)}">${esc(i.l)}</button>`}).join("")}</div>`:""}`}).join("")}</div>`}
 async function body(r){const pg=pageOf(r);
  if(OWN[r])return OWN[r](r);
  return generic(r)}
@@ -164,13 +177,19 @@ function strip(host){/* drop the old raw copies from working pages */
  host.querySelectorAll("h3").forEach(h=>{if(/^Inside this page in Smart Moving/.test(h.textContent)){const p=h.nextElementSibling;if(p&&p.tagName==="P")p.remove();h.remove()}});
  const x=host.querySelector("#x_extra");if(x){const box=x.closest("div[style*='dashed']");(box||x.parentElement).remove()}
  host.querySelectorAll("p.mut.sml").forEach(p=>{if(/Copied from Smart Moving|keeps what you had in Smart Moving|Click a row to open its settings/.test(p.textContent))p.remove()});}
-let RENDER=0;
-VIEWS.settings=async function(){const my=++RENDER;
+let RENDER=0,INFLIGHT=0;
+/* never leave settings.js's old page or old menu on screen: a late, superseded render can write it after the newest one finished */
+const oldOnScreen=()=>location.hash==="#settings"&&!!document.querySelector("#view .xacc, #view > .setm");
+let FIXAT=0;const fixOld=()=>{if(INFLIGHT||!oldOnScreen()||Date.now()-FIXAT<2500)return;FIXAT=Date.now();Promise.resolve(VIEWS.settings()).catch(()=>{})};
+setInterval(fixOld,800);
+VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT)setTimeout(fixOld,0)}};
+const render=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
+ if(!SMS||!Object.keys(SMS).length){$("#view").innerHTML=`<div class="banner bad" style="margin:16px">The Settings pages could not load just now because the database is busy. <button class="btn sm" data-act="sxretry">Try again</button></div>`;return}
  let r=ST.sxr||"company";const work=WORKING[r];
  const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=String(title0).replace(/\s+help$/,"");
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&!/^\+|^Add /.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
- const shell=content=>`<div class="sx"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-main">${content}</div></div></div>`;
+ const shell=content=>`<div class="sx"><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-right"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-main">${content}</div></div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
   if(my!==RENDER||(ST.sxr||"company")!==r)return;
   const host=document.querySelector("#view .setm > .card:last-child");const html=host?host.innerHTML:"";
@@ -201,9 +220,10 @@ function panel(r,i){if(typeof SIMPLE!=="undefined"&&SIMPLE[r]){const c=SIMPLE[r]
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
 const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved");route()};
 Object.assign(ACT,{
+ sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
  sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;ST.sxcamp=null;route()},
- sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
+ sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;ST.sxgFor=ST.sxr||"company";const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
  sxrow:el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);panel(el.dataset.r,+el.dataset.i)},
  sxkb:el=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-130}px`;
   m.innerHTML=`<button data-act="sxrow" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}">Edit</button>${el.dataset.r==="lead-statuses"?`<button data-act="sxdefault" data-i="${el.dataset.i}">Make Default</button>`:""}<button data-act="sxdel" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},
@@ -400,36 +420,22 @@ PRE["payment-gateways"]=async()=>{const pg=pageOf("payment-gateways");const d=(p
 Object.assign(ACT,{sxpgb:async el=>{const id=el.dataset.b;const sel=document.getElementById("sx_pgb_"+id);const x=JSON.parse(JSON.stringify(SET["smx:payment-gateways"]||{}));x.branches=x.branches||{};x.branches[id]=sel?sel.value:"";try{await api("setting_save",{key:"smx:payment-gateways",value:x});SET["smx:payment-gateways"]=x;toast("Branch gateway saved in the CRM (Smart Moving is not changed)")}catch(e){fail(e)}}});
 /* ---- Text Message Usage: SM's month card (segments used, forecast, projected cost) above the CRM's RingCentral counts ---- */
 PRET["text-message-usage"]="Texts on your RingCentral numbers (CRM)";
-PRE["text-message-usage"]=async()=>{const pg=pageOf("text-message-usage");const d=pg&&pg.data?Object.values(pg.data)[0]||{}:{};const n=x=>Number(x||0).toLocaleString("en-US");
- const max=d.maximumForecastUsage||Math.max(d.forecastUsage||0,d.totalMessages||0,1);const used=Math.min(100,100*(d.totalMessages||0)/max),fc=Math.min(100,100*(d.forecastUsage||0)/max);
- const sk=String(d.lastSyncDateKey||"");const synced=sk.length===8?`${+sk.slice(4,6)}/${+sk.slice(6,8)}/${sk.slice(0,4)}`:"";
- const mo=sk.length===8?new Date(+sk.slice(0,4),+sk.slice(4,6)-1,1):new Date();const prev=new Date(mo.getFullYear(),mo.getMonth()-1,1).toLocaleString("en-US",{month:"long"});
- return `<div class="card sx-host"><div class="sx-ph"><div><div class="mut" style="font-size:10px;letter-spacing:.04em">TEXT MESSAGE USAGE</div><h2 class="sx-h">${esc(mo.toLocaleString("en-US",{month:"long",year:"numeric"}))}</h2></div><span class="sp"></span><span style="font-size:12.5px">Last synced: <b>${esc(synced)}</b></span></div>
- <div class="sx-tip">ⓘ SMS Segments are 160 characters. Messages are purchased in 1000 segment increments with your first 1000 included free. Track your usage with the chart below.</div>
- <div class="sx-grid2" style="align-items:start"><div class="sx-card"><div class="sx-bt">SMS Segments Used</div><div class="sx-bar"><i style="width:${fc}%" class="fc"></i><i style="width:${used}%"></i></div><div class="sx-barl"><span>0</span><span>${n(max)}</span></div>
-  <div style="display:flex;gap:30px;margin:8px 0 14px"><div class="sx-leg"><i></i><div><small>CURRENT USAGE</small><b>${n(d.totalMessages)}</b></div></div><div class="sx-leg"><i class="fc"></i><div><small>FORECAST <span class="sx-i" title="Where usage ends up at this month's pace">ⓘ</span></small><b>${n(d.forecastUsage)}</b></div></div></div>
-  <div class="mut sml" style="margin-bottom:10px">${n(d.outboundMessages)} sent · ${n(d.inboundMessages)} received</div><button class="btn" data-act="sxgo" data-r="email-and-sms-templates">View SMS Templates</button></div>
- <div class="sx-card sx-sum">${[["Projected Segments",n(d.forecastUsage)],["Free Segments",n(d.includedSegments)],[prev+" Segment Rollover",n(d.additionalRolloverSegmentsFromPreviousMonth)],["Additional 1,000 Segment Add-ons",n(d.additionalSMSAddons)],["Price Per Segment Add-on","$"+n(d.costPerAdditionalSegment)]].map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("")}<hr><div class="tot"><span>Projected Cost</span><span>$${n(d.additionalSegmentCost)}</span></div></div></div>
- <p class="mut sml">These are Smart Moving's numbers, copied ${esc(synced||"earlier")}. Smart Moving bills them; nothing here changes billing.</p></div>`};
+PRE["text-message-usage"]=async()=>{ /* Daniel, Dec 13: show RingCentral's numbers only, not Smart Moving's texting bill */
+ let u=[];try{u=await api("sms_usage")}catch(_){}
+ const now=new Date(),key=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),m=u.find(x=>x.m===key)||{},n=x=>Number(x||0).toLocaleString("en-US");
+ return `<div class="card sx-host"><div class="sx-ph"><div><div class="mut" style="font-size:10px;letter-spacing:.04em">TEXT MESSAGE USAGE · RINGCENTRAL</div><h2 class="sx-h">${esc(now.toLocaleString("en-US",{month:"long",year:"numeric"}))}</h2></div></div>
+ <div style="display:flex;gap:34px;margin:6px 0 4px"><div class="sx-leg"><i></i><div><small>SENT</small><b>${n(m.sent)}</b></div></div><div class="sx-leg"><i class="fc"></i><div><small>RECEIVED</small><b>${n(m.received)}</b></div></div><div class="sx-leg"><div><small>PEOPLE TEXTED</small><b>${n(m.people)}</b></div></div></div>
+ <p class="mut sml">Counted from your RingCentral numbers (texts are read every 15 minutes). The CRM sends its texts from (619) 731-0745 through RingCentral.</p></div>`};
 /* ---- Social Media: SM's one card of links ---- */
 OWN["social-media"]=async r=>{const v=cur("social-media")||{};const F=[["googleUrl","Google Url","G"],["yelpUrl","Yelp Url","✱"],["facebookUrl","Facebook Url","f"],["angiesListUrl","Angie's List Url","⌂"],["bbbUrl","BBB Url","B"]];
  return `<div class="sx-card sx-bc" style="max-width:440px;padding:0"><div class="sx-bt" style="padding:12px 14px;margin:0;border-bottom:1px solid #eef0f3">Social Media Links</div><div style="padding:6px 22px 14px;background:#f7f8fa">${F.map(([k,l,ic])=>`<label class="sx-f">${esc(l)}<span class="sx-ico"><input data-p="${k}" value="${esc(v[k]||"")}" placeholder="${esc(l)}"><i>${ic}</i></span></label>`).join("")}</div>
  <div style="padding:10px 12px;text-align:right"><button class="btn sx-save" data-act="sxsoc">Save Changes</button></div></div>`};
 HEAD["social-media"]=()=>" ";
 /* ---- SMS Campaigns: Registered Phone Numbers, and the registration page (read-only; the tax number stays in Smart Moving) ---- */
-OWN["sms-campaign"]=async r=>{const pg=pageOf("sms-campaign");const list=(pg&&pg.data&&pg.data["/twilio/sms-campaign"])||[];const st=x=>({ReadyForUse:"Ready for use",Pending:"Pending",Rejected:"Rejected"}[x]||String(x||"").replace(/([a-z])([A-Z])/g,"$1 $2"));
- if(ST.sxcamp!=null){const c=list[ST.sxcamp]||{};const C=SET.company||{};const ro=(l,v,h)=>`<label class="sx-f">${esc(l)}<input value="${esc(v||"")}" disabled>${h?`<span class="sx-hint">${esc(h)}</span>`:""}</label>`;
-  const step=(t,d,body)=>`<div class="sx-step"><div><b>${esc(t)}</b><p>${d}</p></div><div>${body}</div></div>`;
-  return `<a class="sx-lnk" data-act="sxcampback" style="font-size:11px;font-weight:600">‹ BACK</a><h2 class="sx-h" style="margin:4px 0 12px">${esc(fmtVal(c.phoneNumber||""))} Campaign Registration</h2>
-  <div class="sx-card" style="max-width:620px"><b style="font-size:13px">SMS Campaign Registration</b><p style="font-size:12.5px;margin:2px 0 10px">To send SMS messages, you will need to review and submit the following details to our messaging provider.</p>
-  ${c.status==="ReadyForUse"?'<div class="sx-ok">Your campaign has been approved! You can now send SMS messages.</div>':`<div class="sx-warn">Status: ${esc(st(c.status))}</div>`}
-  ${step("Step 1: Business Information","EIN/CBN is your business' tax identifier (most businesses have one). This basic information is needed to know what further information may be required to submit your SMS campaign.<br><br><b>All information should exactly match your corresponding tax identifier registration.</b>",`<div class="sx-f">Does your business have an EIN ?<label class="sx-chk"><input type="radio" checked disabled> Yes</label><label class="sx-chk"><input type="radio" disabled> No</label></div>${ro("Business Name *",C.name,"This must match your EIN registration exactly.")}${ro("Business Registration Number (EIN)","Kept in Smart Moving","Only enter digits please.")}${ro("Business Type","Limited Liability Corporation")}`)}
-  ${step("Step 2: Business Address","The address you use as your business' official address.<br><br><b>This should match the address on your tax registration.</b>",`${ro("Street Address *","Kept in Smart Moving")}<div class="sx-grid2">${ro("City *","")}${ro("State","California")}</div>${ro("Postal Code *","")}`)}
-  ${step("Step 3: Business Profile","Your business' official website and email address.",`${ro("Website",C.website)}${ro("Email *",C.email)}`)}
-  ${step("Step 4: 10DLC Compliance Links","These URLs will be included in your SMS campaign registration and displayed in your embedded quote form for opt-in consent.",`${ro("Privacy Policy URL *","")}${ro("Terms of Service URL *","")}`)}
-  ${step("Step 5: Point of Contact","Information of someone that can represent your business and respond to questions.",`${ro("Job Position","CEO","Pick which one is the closest match.")}<div class="sx-grid2">${ro("First Name","")}${ro("Last Name","")}</div>${ro("Email","")}${ro("Title","")}${ro("Phone Number","")}`)}
-  <p class="mut sml">This registration belongs to Smart Moving's texting provider and can only be changed there. Texts sent from the CRM go through RingCentral.</p></div>`}
- return `<div class="sx-card" style="max-width:410px"><b style="font-size:13px">Registered Phone Numbers</b>${list.map((c,i)=>`<a class="sx-camp" data-act="sxcamp" data-i="${i}"><div><b>${esc(fmtVal(c.phoneNumber||""))}</b><div style="font-size:11.5px">${c.relatedBranchNames?esc(c.relatedBranchNames):"Default SMS number"}</div><div class="${c.status==="ReadyForUse"?"ok":"mut"}" style="font-size:12px">${esc(st(c.status))}</div></div><span>›</span></a>`).join("")||'<p class="mut sml">No registered numbers</p>'}</div>`};
+OWN["sms-campaign"]=async r=>{ /* Daniel, Dec 13: this is the CRM's own texting number (RingCentral), not Smart Moving's */
+ const C=SET.company||{};
+ return `<div class="sx-card" style="max-width:410px"><b style="font-size:13px">Registered Phone Numbers</b><div class="sx-camp" style="cursor:default"><div><b>(619) 731-0745</b><div style="font-size:11.5px">Default SMS number · ${esc(C.name||"Elite Furniture Moving")} main line</div><div class="ok" style="font-size:12px">Sending through RingCentral</div></div></div>
+ <p class="mut sml" style="margin-top:10px">Every text the CRM sends (customers, crew job texts, alerts) goes out from this RingCentral number. Texting registration for it is managed in your RingCentral account.</p></div>`};
 Object.assign(ACT,{
  sxsoc:async()=>{const o=JSON.parse(JSON.stringify(cur("social-media")||{}));document.querySelectorAll('#view [data-p]').forEach(el=>{const v=el.value.trim();if(v&&!/^https?:\/\//i.test(v)){toast("Links must start with https://");throw 0}o[el.dataset.p]=v||null});await store("social-media",o)},
  sxcamp:el=>{ST.sxcamp=+el.dataset.i;route()},sxcampback:()=>{ST.sxcamp=null;route()}
@@ -530,8 +536,8 @@ const DR={};const draft=r=>DR[r]||(DR[r]=JSON.parse(JSON.stringify(cur(r)||{})))
 const pullDraft=r=>{const host=document.querySelector("#view .sx-host");if(host&&DR[r])DR[r]=readFields(host,DR[r]);return DR[r]};
 const money2=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 OWN["range-tables"]=async r=>{const d=draft(r);const e=d.entries||(d.entries=[]);
- return `<div class="sx-card sx-pr" style="max-width:440px;padding:0"><table class="sx-t"><thead><tr><th>COST RANGE</th><th style="text-align:right">DISPLAY AS</th></tr></thead><tbody>
- ${e.map((x,i)=>`<tr><td>${money2(i?e[i-1].value:0)} - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.value" data-t="n" value="${esc(x.value)}"></span></td><td style="text-align:right"><span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.lowValue" data-t="n" value="${esc(x.lowValue)}"></span> - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.highValue" data-t="n" value="${esc(x.highValue)}"></span> <button class="sx-trash" data-act="sxdr" data-r="${r}" data-op="del" data-i="${i}" title="Delete">🗑</button></td></tr>`).join("")||`<tr><td colspan="2" class="mut" style="text-align:center;padding:16px">No ranges yet.</td></tr>`}
+ return `<div class="sx-card sx-pr sx-pr2" style="max-width:440px;padding:0"><table class="sx-t"><thead><tr><th>COST RANGE</th><th style="text-align:right">DISPLAY AS</th></tr></thead><tbody>
+ ${e.map((x,i)=>`<tr><td>${money2(i?e[i-1].value:0)} - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.value" data-t="n" value="${x.value==null||x.value===""?"":esc((+x.value).toFixed(2))}"></span></td><td style="text-align:right"><span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.lowValue" data-t="n" value="${x.lowValue==null||x.lowValue===""?"":esc((+x.lowValue).toFixed(2))}"></span> - <span class="sx-inl">$<input type="number" step="any" data-p="entries.${i}.highValue" data-t="n" value="${x.highValue==null||x.highValue===""?"":esc((+x.highValue).toFixed(2))}"></span> <button class="sx-trash" data-act="sxdr" data-r="${r}" data-op="del" data-i="${i}" title="Delete">🗑</button></td></tr>`).join("")||`<tr><td colspan="2" class="mut" style="text-align:center;padding:16px">No ranges yet.</td></tr>`}
  </tbody></table><div class="sx-prf"><a class="sx-lnk" data-act="sxdr" data-r="${r}" data-op="add">⊕ Add Range</a><span class="sp"></span><button class="btn" data-act="sxdr" data-r="${r}" data-op="clear" style="color:var(--bad)">Clear</button><button class="btn pri" data-act="sxdr" data-r="${r}" data-op="sample">Apply Sample Price Range Table</button></div></div>`};
 const RSAMPLE={"range-tables":()=>{const m=mainData(pageOf("range-tables"));return JSON.parse(JSON.stringify((m&&m.v&&m.v.entries)||[]))},
  "hourly-ranges":()=>[{volume:0,low:0,lowDirection:"above",high:1,highDirection:"above"},{volume:500,low:0,lowDirection:"above",high:1.5,highDirection:"above"},{volume:1000,low:0.5,lowDirection:"below",high:2,highDirection:"above"},{volume:2000,low:1,lowDirection:"below",high:3,highDirection:"above"}]};
@@ -663,7 +669,7 @@ const tin=(k,p,v,o={})=>{const a=`data-k="${esc(k)}" data-p="${esc(p)}"`;
 const tfield=(label,html,req)=>`<label class="sx-f">${esc(label)}${req?" *":""}${html}</label>`;
 /* menu shown in place of the settings menu while a tariff is open */
 function tmenuHtml(){const id=ST.sxt,sub=ST.sxts||"common";const open=ST.sxtg||TSUB.find(g=>g[1].some(x=>x[0]===sub))[0];
- return `<div class="sx-menu"><button class="sx-tback" data-act="sxtback">‹&nbsp; BACK</button>${TSUB.map(([g,items])=>{const on=open===g;return `<button class="sx-g1 ${on?"open":""}" data-act="sxtgrp" data-g="${esc(g)}"><span>${esc(g)}</span><i>${on?"⌄":"›"}</i></button>${on?`<div class="sx-g2">${items.map(([s,l])=>`<button class="${s===sub?"on":""}" data-act="sxtsub" data-s="${s}">${esc(l)}</button>`).join("")}</div>`:""}`}).join("")}</div>`}
+ return `<div class="sx-menu"><button class="sx-tback" data-act="sxtback">‹&nbsp; BACK</button>${TSUB.map(([g,items])=>{const on=open===g;return `<button class="sx-g1 ${on?"open":""}" data-act="sxtgrp" data-g="${esc(g)}"><span>${esc(g)}</span><i>${SXCHEV}</i></button>${on?`<div class="sx-g2">${items.map(([s,l])=>`<button class="${s===sub?"on":""}" data-act="sxtsub" data-s="${s}">${esc(l)}</button>`).join("")}</div>`:""}`}).join("")}</div>`}
 /* Tariff Library */
 function tlib(){const L=tlist();const br=Object.fromEntries(tbranches().map(b=>[b.id,b.name]));
  return `<div class="sx-card sx-tlib"><div class="sx-ch"><b style="font-weight:500;font-size:16px">Tariff Library</b><span class="sp"></span><button class="btn pri" data-act="sxtadd">Add Tariff (${L.length}/50)</button></div>
@@ -1338,7 +1344,7 @@ const d7Pull=()=>{if(!D7D)return null;const ed=d7BodyEl(),code=document.getEleme
  const html=code&&!code.hidden?code.value:ed?ed.innerHTML:null;if(html!=null){D7D.sections=D7D.sections&&D7D.sections.length?D7D.sections:[{id:s5id(),body:""}];D7D.sections[0].body=d7c(html)}if(t)D7D.title=t.value;return D7D};
 const d7Ins=html=>{const ed=d7BodyEl();if(!ed||ed.getAttribute("contenteditable")!=="true")return;ed.focus();const s=getSelection();if(S6R&&S6R.id==="sx7_body"){s.removeAllRanges();s.addRange(S6R.range)}else{const rg=document.createRange();rg.selectNodeContents(ed);rg.collapse(false);s.removeAllRanges();s.addRange(rg)}document.execCommand("insertHTML",false,html);ACT.sx7mark()};
 const d7Prev=d=>{const m={None:"0.2in",Thin:"0.4in",Normal:"0.75in"}[d.margins]||"0.2in";const w=open("","_blank");if(!w)return toast("Allow pop-ups to see the preview.",true);
- w.document.write(`<!doctype html><html><head><title>${esc(d.title)}</title><style>@page{size:${d.pageSize==="Legal"?"8.5in 14in":"8.5in 11in"};margin:${m}}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0}.bar{position:sticky;top:0;background:#f3f4f6;border-bottom:1px solid #ddd;padding:8px 12px;font:13px Arial;display:flex;gap:10px;align-items:center}.bar button{padding:5px 12px}.pg{max-width:${d.pageSize==="Legal"?"8.5in":"8.5in"};margin:12px auto;background:#fff;padding:${m};box-shadow:0 0 6px rgba(0,0,0,.2)}@media print{.bar{display:none}.pg{box-shadow:none;margin:0;padding:0;max-width:none}}
+ w.document.write(`<!doctype html><html><head><title>${esc(d.title)}</title><style>@page{size:A4;margin:${m}}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0}.bar{position:sticky;top:0;background:#f3f4f6;border-bottom:1px solid #ddd;padding:8px 12px;font:13px Arial;display:flex;gap:10px;align-items:center}.bar button{padding:5px 12px}.pg{max-width:${d.pageSize==="Legal"?"8.5in":"8.5in"};margin:12px auto;background:#fff;padding:${m};box-shadow:0 0 6px rgba(0,0,0,.2)}@media print{.bar{display:none}.pg{box-shadow:none;margin:0;padding:0;max-width:none}}
  .table{width:100%;border-collapse:collapse}.table td,.table th{padding:4px 6px;vertical-align:top}.table-bordered td,.table-bordered th{border:1px solid #000}.email-trigger-special-token{background:#eef2ff;border-radius:3px;padding:0 2px}.signature{border-bottom:1px solid #000;height:44px;width:260px;position:relative}.initials{border-bottom:1px solid #000;height:30px;width:90px}.layout-helper{color:#9ca3af;font-size:10px}.page-break-after{page-break-after:always;border-top:1px dashed #bbb;margin:10px 0;text-align:center}input.textbox{border:0;border-bottom:1px solid #000;min-width:120px}textarea.textbox{width:100%;min-height:50px}img{max-width:100%}${String(d.additionalStyles||"").replace(/<\/style/gi,"")}</style></head><body><div class="bar"><b>${esc(d.title)}</b><span style="flex:1"></span><span>${esc(d.pageSize||"Letter")} · ${esc(d.margins||"None")} margins · tags show as names until the document is made for a job</span><button onclick="print()">Print / Save as PDF</button></div><div class="pg">${d7c(((d.sections||[])[0]||{}).body||"")}</div></body></html>`);w.document.close()};
 const d7Set=(fs,cmd,val)=>{const ed=d7BodyEl();if(!ed)return;ed.focus();const s=getSelection();if(S6R&&S6R.id==="sx7_body"){s.removeAllRanges();s.addRange(S6R.range)}document.execCommand("styleWithCSS",false,true);document.execCommand(cmd,false,val);ACT.sx7mark()};
 const _sxgo7=ACT.sxgo;ACT.sxgo=el=>{if(ST.dlid&&ST.dldirty&&!confirm("Leave without saving your changes?"))return;ST.dlid=null;ST.dlnew=null;ST.dldirty=false;D7D=null;return _sxgo7(el)};
@@ -1888,8 +1894,19 @@ document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("
 document.addEventListener("drop",async e=>{const tr=e.target.closest&&e.target.closest("tr.y2-row");if(!tr)return;const from=e.dataTransfer.getData("text/y2");if(!from||from===tr.dataset.id)return;e.preventDefault();if(!s5gate())return;
  const r=tr.dataset.r;const L=y2list(r).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));const a=L.findIndex(z=>z.id===from),b=L.findIndex(z=>z.id===tr.dataset.id);if(a<0||b<0)return;const [m]=L.splice(a,1);L.splice(b,0,m);try{await y2save(r,L)}catch(err){fail(err)}},true);
 /* Common */
-OWN["storage/common"]=async r=>{const v=edited(r)??y2c(y2pd(r,"/settings/storage/common")||{});const dis=isAdm()?"":"disabled";
- return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">${hsec("Common",hbox("Auto-Apply Storage Payments to New Invoices","When a storage account has unused payments, apply them to each new storage invoice automatically.",tog(v.autoApplyStoragePaymentsToNewInvoices,`data-p="autoApplyStoragePaymentsToNewInvoices" data-t="b" ${dis}`)))}</div>`};
+const Y2EM=[["invoice","Storage invoice","{first_name} {account_no} {invoice_no} {amount} {due_date} {period} {company} {phone}","Storage invoice {invoice_no} – {amount}","Hi {first_name}, here is your storage invoice for {period}."],
+ ["receipt","Payment receipt","{first_name} {account_no} {invoice_no} {amount} {company} {phone}","Payment receipt – storage account {account_no}","Hi {first_name}, thank you. We received your storage payment."],
+ ["declined","Card declined","{first_name} {account_no} {invoice_no} {amount} {company} {phone}","Your storage payment did not go through – account {account_no}","Hi {first_name}, we tried to charge the card on file for your storage invoice {invoice_no} and it did not go through."],
+ ["code","Security code","{code} {first_name} {account_no} {company} {phone}","Security Code to View Your Storage Account Online","Here's your security code: {code}\nIt works for 15 minutes. If you received this email in error, please disregard and delete it."]];
+OWN["storage/common"]=async r=>{const v=edited(r)??y2c(y2pd(r,"/settings/storage/common")||{});const dis=isAdm()?"":"disabled";const em=v.emails||{};
+ return `<div class="sx-secs" data-chg="sxauto" data-r="${esc(r)}">${hsec("Common",hbox("Auto-Apply Storage Payments to New Invoices","When a storage account has unused payments, apply them to each new storage invoice automatically.",tog(v.autoApplyStoragePaymentsToNewInvoices,`data-p="autoApplyStoragePaymentsToNewInvoices" data-t="b" ${dis}`))
+  +hbox("Credit Card Fee (%)","Added to every storage card payment. 0 turns it off.",`<input type="number" step="any" min="0" max="20" style="width:80px" data-p="cardFeePct" data-t="n" value="${esc(v.cardFeePct??5)}" ${dis}>`))}
+ ${hsec("Customer Storage Page",hbox("Ask for a Security Code","The customer gets a 6-digit code by email or text before their storage page opens.",tog(v.portalCode!==false,`data-p="portalCode" data-t="b" ${dis}`)))}
+ ${hsec("Storage Emails",hbox("Payment Receipts","Email a receipt after every card payment.",tog(v.sendReceipts!==false,`data-p="sendReceipts" data-t="b" ${dis}`))
+  +hbox("Declined Card Notice","Email the customer, with a link to pay, when the automatic monthly charge is declined.",tog(v.sendDeclined!==false,`data-p="sendDeclined" data-t="b" ${dis}`))
+  +Y2EM.map(([k,t,tags,ds,dt])=>{const e=em[k]||{};return `<div class="sx-box" style="display:block"><b>${esc(t)}</b><p class="mut sml">Tags you can use: ${esc(tags)}. Leave blank to use the standard wording.</p>
+   <label class="sx-f">Subject<input data-p="emails.${k}.subject" value="${esc(e.subject||"")}" placeholder="${esc(ds)}" ${dis}></label>
+   <label class="sx-f">Message<textarea rows="3" data-p="emails.${k}.text" placeholder="${esc(dt.replace(/\\n/g," "))}" ${dis}>${esc(e.text||"")}</textarea></label></div>`}).join(""))}</div>`};
 HEAD["storage/common"]=()=>" ";
 /* Containers: location labels + list (needs container types and zones first) */
 OWN["storage/containers"]=async r=>{const lab=edited("storage/container-labels")??y2c(y2pd(r,"/settings/storage-common")||{xLabel:"Aisle",yLabel:"Row",zLabel:"Shelf"});const e=edited(r);const L=(Array.isArray(e)?e:y2pd(r,"/settings/containers")||[]).filter(x=>!x.crmDeleted);
@@ -2120,8 +2137,22 @@ OWN["integrations"]=async()=>{const s=Y4S();
  const card=([k,n,lg,bg,fg,d,on,tg])=>`<div class="y4-card"><div class="y4-ch"><span class="y4-logo" style="background:${bg};color:${fg}">${esc(lg)}</span><b>${esc(n)}</b><span class="sp"></span>${tg?y4tog(on(s)):y4pill(on(s))}</div><p>${esc(d)}</p><div class="y4-cf"><a class="sx-lnk" data-act="sxgo" data-r="integrations/${k}">Manage</a></div></div>`;
  return `<h2 class="sx-h" style="margin:0 0 12px">Integration Library</h2>${y4banner()}<div class="y4-grid">${Y4INT.map(card).join("")}
  <div class="y4-card y4-crm"><div class="y4-ch"><span class="y4-logo" style="background:var(--panel2);color:var(--text)">CRM</span><b>CRM Connections</b></div><p>The CRM's own connections: card payments (Stripe) and the info@ mailbox. These work without Smart Moving.</p><div class="y4-cf"><a class="sx-lnk" data-act="sxgo" data-r="crm-integrations">Manage</a></div></div></div>
+ ${await y4own()}
  ${s.copiedAt?`<p class="mut sml">Status copied from Smart Moving on ${esc(new Date(s.copiedAt+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}.</p>`:""}`};
 HEAD["integrations"]=()=>false;
+OWN["voicemail-drop"]=async()=>window.VMD?window.VMD.render():"<p>Loading…</p>";HEAD["voicemail-drop"]=()=>" ";PRET["voicemail-drop"]="Voicemail Drop";
+/* Add an integration: name it, paste its key. The key is stored privately in the database and never shown again (only its last 4 characters). */
+async function y4own(){if(String(((typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{}).role||"").toLowerCase()!=="admin")return "";let rows=[];try{rows=(await restCall("crm_integrations_api",{action:"list",p:{}},true)).rows||[]}catch(_){}
+ return `<h2 class="sx-h" style="margin:22px 0 10px">Your integrations</h2><div class="sx-card" style="max-width:720px">
+  ${rows.length?`<table class="sx-t"><thead><tr><th>NAME</th><th>KEY</th><th>NOTE</th><th>ADDED</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>••••${esc(r.ending||"")}</td><td>${esc(r.note||"")}</td><td class="nw">${esc(new Date(r.at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))} · ${esc(r.by||"")}</td><td><a class="sx-lnk" data-act="y4intdel" data-id="${esc(r.id)}" data-n="${esc(r.name)}">Remove</a></td></tr>`).join("")}</tbody></table>`:'<p class="mut sml" style="margin:0 0 8px">No integrations added yet.</p>'}
+  <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px"><label class="sx-f">Integration name<input id="y4i_name" placeholder="e.g. Thumbtack, Yelp, Mailchimp" autocomplete="off"></label><label class="sx-f">API key or token<input id="y4i_key" type="password" placeholder="Paste the key from that service" autocomplete="new-password"></label></div>
+  <label class="sx-f">Note (what it is for)<input id="y4i_note" placeholder="Optional" autocomplete="off"></label>
+  <div style="text-align:right;margin-top:8px"><button class="btn sx-save" data-act="y4intadd">Add integration</button></div>
+  <p class="mut sml" style="margin-top:8px">The key is saved privately and is never shown again, only its last 4 characters. After you add one, tell Claude what the integration should do and it gets wired to this key.</p></div>`}
+Object.assign(ACT,{
+ y4intadd:async()=>{const g=i=>(document.getElementById(i)||{}).value||"";try{await restCall("crm_integrations_api",{action:"save",p:{name:g("y4i_name").trim(),key:g("y4i_key").trim(),note:g("y4i_note").trim()}},true);toast("Integration added");route()}catch(e){fail(e)}},
+ y4intdel:async el=>{if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Click again to remove "+el.dataset.n;return}try{await restCall("crm_integrations_api",{action:"remove",p:{id:el.dataset.id}},true);toast("Integration removed");route()}catch(e){fail(e)}}
+});
 const Y4IP={
  "mail-chimp":s=>{const m=s.mailchimp||{};const t=ST.y4mt||"setup";return `${y4tabs("y4mt",[["setup","Setup"],["errors","Errors"]])}${t==="errors"?`<div class="sx-card"><p class="mut">Sync errors are listed in Smart Moving. The CRM doesn't send customers to Mailchimp.</p></div>`:`<div class="sx-card"><div class="y4-ok">✓ <b>${m.setUp?"You're set up!":"Not set up"}</b><span class="sp"></span>${y4btn("Revoke Access","link")}</div>
   <div class="y4-step"><em>1</em><div><b>Enter your API Key</b><p>${m.apiKeySet?"Your API key is saved in Smart Moving.":"No API key yet."}</p></div>${y4btn("Update")}</div>
@@ -2563,17 +2594,61 @@ Object.assign(ACT,{
   if(!confirm(`Delete the role "${x.name}"? Smart Moving is not changed.`))return;roles.splice(i,1);try{await y6save(roles);toast("Deleted");route();setTimeout(()=>y6panel(),300)}catch(e){fail(e)}}});
 {const g=ACT.sxgo;ACT.sxgo=el=>{if(ST.y6d&&!confirm("Leave without saving your permission changes?"))return;ST.y6d=null;return g(el)}}
 
+/* Inventory like Smart Moving: Room Types | Category | All Items (old text editor kept as "Edit as text") */
+delete WORKING["inventory"];WORKING["crm-inventory-text"]="inventory";PRET["crm-inventory-text"]="Inventory (edit as text)";
+DESC["inventory"]="Control which inventory items are available, how they are organized and their sizes";
+const INV=()=>{const d=pdata("inventory");const rooms=d["/settings/inventory/room-types"]||[];const sm=d["/settings/inventory/items"]||[];
+ let items=sm.map(x=>({n:x.name,d:x.description||"",c:+x.volume||0,lb:x.weight!=null&&x.overrideDefaultWeight?+x.weight:Math.round((+x.volume||0)*7),code:x.shortCode,common:!!x.isCommonItem}));
+ try{if(typeof catalog==="function"){const cat=catalog();if(cat.length)items=cat.map(x=>{const m=/^(.*?)\s+(approx.*)$/i.exec(x.n);return {n:m?m[1]:x.n,d:m?m[2]:"",c:x.c,lb:x.lb||Math.round(x.c*7),code:x.code,common:x.common}})}}catch(_){}
+ return {rooms,items}};
+const invCard=(x,cb)=>`<div class="inv-it">${cb?`<input type="checkbox" disabled>`:""}<div class="inv-n"><a class="sx-name">${esc(x.n)}</a>${x.d?`<div class="mut sml">${esc(x.d)}</div>`:""}</div><div class="inv-sz">${esc(x.c)} cuft ${esc(x.lb)} lbs${x.code!=null&&x.code!==""?`<div>Short Code ${esc(x.code)}</div>`:""}</div><div class="inv-ic"><span class="inv-star ${x.common?"on":""}" title="Starred items will show in the &quot;Common Items&quot; list for inventory.">${x.common?"★":"☆"}</span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text" title="Edit">⋮</button></div></div>`;
+OWN["inventory"]=async r=>{const {rooms,items}=INV();const s=ST.inv||(ST.inv={room:null,cat:null,q:"",common:false});
+ const room=rooms.find(x=>x.id===s.room);const cat=room&&(room.categories||[]).find(c=>c.id===s.cat);
+ const inCat=new Set(cat?(cat.items||[]).map(i=>String(i.shortCode)):[]);
+ const q=s.q.toLowerCase();let all=items.filter(x=>!inCat.has(String(x.code)));if(s.common)all=all.filter(x=>x.common);if(q)all=all.filter(x=>(x.n+" "+x.d).toLowerCase().includes(q));
+ const left=`<div class="inv-col"><div class="inv-h"><b>Room Types (${rooms.length})</b><span class="sp"></span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text" title="Edit as text">⋮</button></div><div class="inv-b">${rooms.map(x=>{const open=x.id===s.room;return `<div class="inv-room ${open?"open":""}"><input type="checkbox" ${x.addToInventoryByDefault?"checked":""} disabled><a class="sx-name inv-rn" data-act="invroom" data-id="${esc(x.id)}">${esc(x.name)}</a>${x.addToInventoryByDefault?'<span class="inv-ok" title="Added to inventory by default">✓</span>':""}<span class="sp"></span><button class="inv-chev" data-act="invroom" data-id="${esc(x.id)}">‹</button></div>${open?(x.categories||[]).map(c=>`<div class="inv-cat ${c.id===s.cat?"on":""}" data-act="invcat" data-id="${esc(c.id)}"><a class="sx-name">${esc(c.name)}</a><span class="sp"></span><span class="inv-cnt">🗑 ${(c.items||[]).length}</span></div>`).join(""):""}`}).join("")}<a class="sx-lnk inv-add" data-act="sxgo" data-r="crm-inventory-text">⊕ Add Room</a></div></div>`;
+ const midItems=cat?(cat.items||[]).map(i=>({n:i.name,d:i.description||"",c:+i.volume||0,lb:i.weight!=null&&i.overrideDefaultWeight?+i.weight:Math.round((+i.volume||0)*7),code:i.shortCode,common:!!i.isCommonItem})):[];
+ const mid=`<div class="inv-col"><div class="inv-h"><b>${cat?`${esc(cat.name)} (${midItems.length})`:"Select Category"}</b><span class="sp"></span><button class="sx-kb" data-act="sxgo" data-r="crm-inventory-text">⋮</button></div><div class="inv-b">${cat?midItems.map(x=>invCard(x,true)).join(""):`<p class="inv-empty">Choose a room and category to add items to.</p>`}</div></div>`;
+ const right=`<div class="inv-col inv-all"><div class="inv-h"><b>All Items (${all.length})</b><span class="sp"></span><a class="sx-lnk" data-act="sxgo" data-r="crm-inventory-text">+ Add New Item</a></div><div class="inv-tools"><input id="inv_q" placeholder="Search..." value="${esc(s.q)}" oninput="clearTimeout(window.__invt);window.__invt=setTimeout(()=>{ST.inv.q=this.value;route()},350)"><label class="sml"><input type="checkbox" ${s.common?"checked":""} data-chg="invcommon"> Show Common Items only</label></div><div class="inv-b">${all.map(x=>invCard(x,false)).join("")||'<p class="inv-empty">No items match.</p>'}</div></div>`;
+ return `<div class="inv-grid">${left}${mid}${right}</div>`};
+Object.assign(ACT,{invroom:el=>{const s=ST.inv||(ST.inv={room:null,cat:null,q:"",common:false});s.room=s.room===el.dataset.id?null:el.dataset.id;s.cat=null;route()},invcat:el=>{ST.inv.cat=el.dataset.id;route()}});
+Object.assign(CHG,{invcommon:el=>{ST.inv.common=el.checked;route()}});
+/* Smart Moving's own (Material) icons in place of text glyphs, Settings only */
+{const P={
+"🗑":"M7 21q-.825 0-1.412-.587Q5 19.825 5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413Q17.825 21 17 21ZM17 6H7v13h10ZM9 17h2V8H9Zm4 0h2V8h-2ZM7 6v13Z",
+"⋮":"M12 20q-.825 0-1.412-.587Q10 18.825 10 18q0-.825.588-1.413Q11.175 16 12 16t1.413.587Q14 17.175 14 18q0 .825-.587 1.413Q12.825 20 12 20Zm0-6q-.825 0-1.412-.588Q10 12.825 10 12t.588-1.413Q11.175 10 12 10t1.413.587Q14 11.175 14 12q0 .825-.587 1.412Q12.825 14 12 14Zm0-6q-.825 0-1.412-.588Q10 6.825 10 6t.588-1.412Q11.175 4 12 4t1.413.588Q14 5.175 14 6t-.587 1.412Q12.825 8 12 8Z",
+"☰":"M4 15v-2h16v2Zm0-4V9h16v2Z",
+"⊕":"M11 17h2v-4h4v-2h-4V7h-2v4H7v2h4Zm1 5q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.137Q9.925 2 12 2t3.9.788q1.825.787 3.175 2.137 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Zm0-8Z",
+"✎":"M5 19h1.4l8.625-8.625-1.4-1.4L5 17.6ZM19.3 8.925l-4.25-4.2 1.4-1.4q.575-.575 1.413-.575.837 0 1.412.575l1.4 1.4q.575.575.6 1.388.025.812-.55 1.387ZM4 21q-.425 0-.712-.288Q3 20.425 3 20v-2.825q0-.2.075-.387.075-.188.225-.338l10.3-10.3 4.25 4.25-10.3 10.3q-.15.15-.337.225-.188.075-.388.075Z",
+"ⓘ":"M11 17h2v-6h-2Zm1-8q.425 0 .713-.288Q13 8.425 13 8t-.287-.713Q12.425 7 12 7t-.712.287Q11 7.575 11 8t.288.712Q11.575 9 12 9Zm0 13q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.137Q9.925 2 12 2t3.9.788q1.825.787 3.175 2.137 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-2q3.35 0 5.675-2.325Q20 15.35 20 12q0-3.35-2.325-5.675Q15.35 4 12 4 8.65 4 6.325 6.325 4 8.65 4 12q0 3.35 2.325 5.675Q8.65 20 12 20Zm0-8Z",
+"✕":"M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z",
+"⧉":"M9 18q-.825 0-1.412-.587Q7 16.825 7 16V4q0-.825.588-1.413Q8.175 2 9 2h9q.825 0 1.413.587Q20 3.175 20 4v12q0 .825-.587 1.413Q18.825 18 18 18Zm0-2h9V4H9v12Zm-4 6q-.825 0-1.413-.587Q3 20.825 3 20V6h2v14h11v2Z",
+"⌄":"M12 15.4 6 9.4 7.4 8l4.6 4.6L16.6 8 18 9.4Z",
+"‹":"M14 18 8 12l6-6 1.4 1.4-4.6 4.6 4.6 4.6Z",
+"⟳":"M12 20q-3.35 0-5.675-2.325Q4 15.35 4 12q0-3.35 2.325-5.675Q8.65 4 12 4q1.725 0 3.3.713 1.575.712 2.7 2.037V4h2v7h-7V9h4.2q-.8-1.4-2.187-2.2Q13.625 6 12 6 9.5 6 7.75 7.75T6 12q0 2.5 1.75 4.25T12 18q1.925 0 3.475-1.1T17.65 14h2.1q-.7 2.65-2.85 4.325Q14.75 20 12 20Z"};
+const RE=new RegExp("["+Object.keys(P).join("")+"]","u");const SKIP=/^(TEXTAREA|OPTION|SELECT|SCRIPT|STYLE|INPUT|svg|path)$/;
+const svg=g=>`<svg class="sx-mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[g]}" fill="currentColor"/></svg>`;
+const run=root=>{if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||SKIP.test(p.nodeName)||p.closest("[contenteditable],.sx-noicon"))return NodeFilter.FILTER_REJECT;return RE.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});const L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const parts=Array.from(n.nodeValue);const f=document.createDocumentFragment();let buf="";parts.forEach(ch=>{if(P[ch]){if(buf){f.appendChild(document.createTextNode(buf));buf=""}const s=document.createElement("span");s.className="sx-mi-w";s.innerHTML=svg(ch);f.appendChild(s)}else buf+=ch});if(buf)f.appendChild(document.createTextNode(buf));n.parentNode.replaceChild(f,n)})};
+let q=0;const go=()=>{q=0;if(!/^#settings/.test(location.hash))return;run(document.querySelector("#view .sx"));const m=document.getElementById("modal");if(m&&m.classList.contains("open"))run(m)};
+const mo=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(go)});const start=()=>{const v=document.getElementById("view"),m=document.getElementById("modal");if(v)mo.observe(v,{childList:true,subtree:true,characterData:true});if(m)mo.observe(m,{childList:true,subtree:true})};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();window.sxIcons=go;
+ const K={edit:"M5 19h1.4l8.625-8.625-1.4-1.4L5 17.6ZM19.3 8.925l-4.25-4.2 1.4-1.4q.575-.575 1.413-.575.837 0 1.412.575l1.4 1.4q.575.575.6 1.388.025.812-.55 1.387ZM4 21q-.425 0-.712-.288Q3 20.425 3 20v-2.825q0-.2.075-.387.075-.188.225-.338l10.3-10.3 4.25 4.25-10.3 10.3q-.15.15-.337.225-.188.075-.388.075Z",del:P["🗑"],copy:P["⧉"],up:"M11 20V7.825l-5.6 5.6L4 12l8-8 8 8-1.4 1.425-5.6-5.6V20Z",down:"M12 20 4 12l1.4-1.425 5.6 5.6V4h2v12.175l5.6-5.6L20 12Z",star:"m8.85 16.825 3.15-1.9 3.15 1.925-.825-3.6 2.775-2.4-3.65-.325-1.45-3.4-1.45 3.375-3.65.325 2.775 2.425ZM5.825 21l1.625-7.025L2 9.25l7.2-.625L12 2l2.8 6.625 7.2.625-5.45 4.725L18.175 21 12 17.275ZM12 13.25Z"};
+ const kind=t=>/^delete|^remove/i.test(t)?"del":/^edit/i.test(t)?"edit":/^(copy|duplicate|clone)/i.test(t)?"copy":/move up/i.test(t)?"up":/move down/i.test(t)?"down":/default/i.test(t)?"star":"";
+ const deco=m=>{if(!/^#settings/.test(location.hash)||!m||m.dataset.sxi)return;m.dataset.sxi=1;m.querySelectorAll("button,a").forEach(b=>{const t=b.textContent.trim();const k=kind(t);b.style.color="";if(!k)return;b.insertAdjacentHTML("afterbegin",`<svg class="sx-mi sx-km-${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${K[k]}" fill="currentColor"/></svg>`)})};
+ new MutationObserver(ms=>ms.forEach(x=>x.addedNodes.forEach(n=>{if(n.id==="sx_kbm")deco(n)}))).observe(document.body,{childList:true})}
 const css=document.createElement("style");css.textContent=`
-.sx-search{margin:-4px 0 12px}.sx-search input{width:100%;padding:8px 12px 8px 30px;border:1px solid var(--line);border-radius:4px;background:var(--panel) no-repeat 10px center;font-size:13px}
-.sx-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
-.sx-menu{position:sticky;top:64px;max-height:calc(100vh - 120px);overflow:auto;padding-right:4px}
-.sx-g1{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);font-size:13.5px;padding:7px 4px;cursor:pointer;text-align:left}
-.sx-g1 i{font-style:normal;color:var(--muted);font-size:15px}.sx-g1.open i{font-size:13px}
+.sx-search{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}.sx-search input{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--line);border-radius:3px;background:var(--panel) no-repeat 10px center;font-size:13px}
+.sx-wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.sx-right{min-width:0}
+.sx-menu{position:sticky;top:0;max-height:calc(100vh - 76px);overflow:auto;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:20px 6px 12px 10px;border-radius:2px}
+.sx-g1{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--text);font-size:13.5px;font-weight:300;padding:4px 4px;min-height:30px;cursor:pointer;text-align:left}
+.sx-g1.open{font-weight:600}.sx-g1>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-g1 i{font-style:normal;color:var(--text);display:flex;line-height:0;transition:transform .15s}.sx-g1.open i{transform:rotate(90deg)}
 .sx-new{font-style:normal;font-size:9px;font-weight:700;background:#d9f5e3;color:#1c7c3f;border-radius:3px;padding:1px 4px;margin-left:4px}
 .sx-g2{display:flex;flex-direction:column;padding:0 0 6px 6px}.sx-g2 button{border:0;background:none;text-align:left;padding:5px 6px;font-size:12px;color:var(--text);cursor:pointer;border-radius:3px}
-.sx-g2 button.on{background:var(--panel2);font-weight:600}.sx-g2 button:hover{background:var(--panel2)}
+.sx-g2 button.on{background:rgba(120,130,145,.12);font-weight:600;border-radius:2px}.sx-g2 button:hover{background:var(--panel2)}
 .sx-main .setm{display:block}.sx-main .setm>.card{background:none;box-shadow:none;border:0;padding:0}
-.sx-ph{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}.sx-h{font-size:20px!important;font-weight:600!important;margin:0 0 4px}.sx-d{color:var(--muted);font-size:13px;max-width:560px;margin:0}
+.sx-ph{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px}.sx-h{font-size:20px!important;font-weight:500!important;margin:0 0 4px}.sx-d{color:var(--muted);font-size:13px;max-width:560px;margin:0}
 .sx-host>h2.sx-h{margin-bottom:12px}
 .sx-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:12px 14px;margin:0 0 14px}
 .sx-ch{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -2582,7 +2657,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-t td{padding:10px 8px;border-top:1px solid var(--line);font-size:12.5px}.sx-t tr:hover td{background:var(--panel2)}
 .sx-g{color:var(--muted);font-size:11px;text-align:center;cursor:grab}.sx-name{color:var(--link);cursor:pointer}.sx-ck{color:#3fba6c;font-weight:700}
 .sx-kb{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
-#sx_kbm{z-index:95;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:130px;padding:4px 0;display:flex;flex-direction:column}#sx_kbm button{border:0;background:none;text-align:left;padding:7px 12px;cursor:pointer;color:var(--text);font-size:13px}#sx_kbm button:hover{background:var(--panel2)}
+#sx_kbm{z-index:95;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:130px;padding:4px 0;display:flex;flex-direction:column}#sx_kbm button{border:0;background:none;text-align:left;padding:7px 12px;cursor:pointer;color:var(--link,#2563eb);font-size:13px;display:flex;align-items:center;gap:6px}#sx_kbm .sx-mi{width:17px;height:17px;flex:none}#sx_kbm .sx-km-del{color:#f0782a}#sx_kbm button:hover{background:var(--panel2)}
 .sx-tog{position:relative;display:inline-block;width:36px;height:20px;flex:none}.sx-tog input{opacity:0;width:0;height:0;position:absolute}.sx-tog i{position:absolute;inset:0;background:#d6d9de;border-radius:20px;transition:.15s;cursor:pointer}
 .sx-tog i:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}.sx-tog input:checked+i{background:#4cbb6c}.sx-tog input:checked+i:before{transform:translateX(16px)}.sx-tog input:disabled+i{opacity:.5;cursor:default}
 .sx-form{max-width:520px}.sx-form .sx-f{margin-bottom:4px}.sx-form .sx-fr{border-bottom:0}
@@ -2593,7 +2668,19 @@ const css=document.createElement("style");css.textContent=`
 .sx-mrs td:nth-child(2){font-weight:500}.sx-mv{cursor:pointer}.sx-pt{padding:8px 14px}.sx-pt table{border-collapse:collapse;width:100%}.sx-pt th{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);text-align:left;padding:6px 6px}.sx-pt td{padding:6px;border-top:1px solid var(--line)}.sx-pt td:first-child{width:70px;white-space:nowrap}.sx-pt td:first-child input{margin-left:8px}.sx-pt input[data-t="s"]{width:240px;padding:6px 8px}
 .sx-save{background:#4cbb6c!important;border-color:#4cbb6c!important;color:#fff!important}
 .sx-note{background:var(--panel2);border-left:3px solid #f0a020;padding:9px 12px;font-size:12.5px;margin:0 0 14px;border-radius:3px;max-width:780px}
-.sx-tc{max-width:780px;padding:14px}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
+.sx-tc{max-width:900px;padding:14px}
+.sx-mi-w{display:inline-flex;vertical-align:middle;line-height:0}.sx-mi{width:1.3em;height:1.3em}.sx-kb .sx-mi,.sx-trash .sx-mi{width:18px;height:18px}
+.inv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.inv-col{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.inv-h{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}.inv-h b{font-weight:500}
+.inv-b{max-height:calc(100vh - 230px);overflow:auto;padding:6px 8px}.inv-room{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line)}.inv-rn{border-bottom:1px dashed currentColor;cursor:pointer}
+.inv-ok{color:#2e9e5b;font-size:12px}.inv-chev{border:0;background:none;cursor:pointer;color:var(--text);transition:transform .15s}.inv-room.open .inv-chev{transform:rotate(-90deg)}
+.inv-cat{display:flex;align-items:center;padding:9px 8px;margin:4px 0 4px 6px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--panel2)}.inv-cat.on{border-color:var(--link,#2563eb);background:var(--panel)}.inv-cat .sx-name{border-bottom:1px dashed currentColor}.inv-cnt{color:var(--muted);font-size:12px}.inv-cnt .sx-mi-w{color:#f0782a}
+.inv-add{display:inline-block;margin:10px 4px}.inv-empty{font-style:italic;color:var(--muted);padding:14px 8px;margin:0}
+.inv-tools{padding:8px 12px 0}.inv-tools input[type=text],.inv-tools #inv_q{width:100%;padding:5px 9px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;margin-bottom:6px}.inv-tools label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;color:var(--muted);margin:0 0 4px}.inv-tools label input{width:auto!important;margin:0}
+.inv-it{display:flex;align-items:flex-start;gap:10px;padding:10px 8px;margin:6px 0;background:var(--panel2);border-radius:3px}.inv-n{flex:1;min-width:0}.inv-sz{font-size:11.5px;color:var(--muted);text-align:left;min-width:90px}.inv-ic{display:flex;flex-direction:column;align-items:center;gap:2px}.inv-star{color:var(--muted);font-size:15px;line-height:1}.inv-star.on{color:var(--link,#2563eb)}
+@media (max-width:1100px){.inv-grid{grid-template-columns:1fr}}
+.sx-pr2 .sx-inl input{width:70px!important;border-bottom-color:transparent!important}.sx-pr2 .sx-inl input:hover,.sx-pr2 .sx-inl input:focus{border-bottom-color:#9db5e6!important}
+.sx-tq{max-width:900px;display:flex;justify-content:flex-end;margin:0 0 10px}.sx-tq input{width:220px;padding:5px 10px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;background:var(--panel)}.sx-cat{font-weight:600;font-size:14px;margin:2px 0 12px}
 .sx-trow{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:4px;padding:11px 14px;margin:0 0 10px}
 .sx-tn{font-weight:600;color:var(--text);cursor:pointer;font-size:13px}.sx-tn:hover{color:var(--link)}.sx-auto{color:#2d6cc0;font-size:12px}
 .sx-td{font-size:12px;margin-top:3px}.sx-tm{font-size:11px;color:var(--muted);font-style:italic;margin-top:4px}.sx-ev{font-size:11.5px;color:var(--muted);margin-top:3px}
@@ -2604,7 +2691,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-bh select{padding:4px 6px;font-size:12.5px;width:auto;min-width:120px}.sx-hol input{width:auto!important;margin:0}.sx-hol{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;font-size:12.5px}.sx-hol label{display:flex;gap:6px;align-items:center}
 .sx-cod{max-width:520px}.sx-lock{position:relative;display:block}.sx-lock i{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;opacity:.6}.sx-lock input{padding-left:26px!important;width:100%;background:var(--panel2)}
 .sx-hint{font-size:10.5px;color:var(--muted)}.sx-addr{font-size:14px;color:var(--text);margin:4px 0 8px}.sx-sep{border-top:1px solid var(--line);margin:6px -14px 12px}
-.sx-hours{display:flex;flex-direction:column;gap:8px}.sx-hr{display:grid;grid-template-columns:96px 70px 1fr 10px 1fr;align-items:center;gap:8px;font-size:12.5px}.sx-hr select{font-size:12.5px;padding:6px}
+.sx-hours{display:flex;flex-direction:column;gap:8px}.sx-hrs{display:grid;grid-template-columns:96px 70px 1fr 10px 1fr;align-items:center;gap:8px;font-size:12.5px}.sx-hr select,.sx-hrs select{font-size:12.5px;padding:6px}
 .sx-hol1{display:flex;flex-direction:column;gap:9px}.sx-hol1 input{accent-color:#2d6cc0}
 .sx-bc{max-width:690px;padding:14px}.sx-bt{display:flex;align-items:center;gap:4px;font-size:15px;margin-bottom:14px}.sx-i{color:var(--muted);font-size:11px;cursor:help}
 .sx-logo{border:1px dashed #6b9bd6;width:246px;padding:10px;border-radius:2px}.sx-logo img{width:100%;display:block;background:#fff}.sx-logob{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.sx-logob .btn{font-size:11.5px;padding:5px 8px}

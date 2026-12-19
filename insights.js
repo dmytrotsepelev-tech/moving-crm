@@ -23,14 +23,16 @@ async function iapi(action,p={}){
 
 /* ---------- column types ---------- */
 const $m=v=>v==null||v===""?"--":money(v);
-const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(m<0)return"--";if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
+const fmtMins=v=>{if(v==null||v==="")return"--";let m=Math.round(Number(v));if(!isFinite(m))return"--";if(m<0)return"-"+fmtMins(-m);if(m<60)return m+"m";const d=Math.floor(m/1440);m-=d*1440;const h=Math.floor(m/60);m-=h*60;return(d?d+"d ":"")+(h?h+"h ":"")+(m&&!d?m+"m":"").trim()||"0m"};
 const fmtHrs=v=>{if(v==null||v==="")return"--";const neg=v<0;let m=Math.round(Math.abs(Number(v))*60);const h=Math.floor(m/60);m-=h*60;return(neg?"-":"")+(h?h+"h ":"")+(m?m+"m":"")||"0h"};
 const fdt=v=>{if(!v)return"--";const d=new Date(String(v).replace(" ","T"));if(isNaN(d))return esc(v);return d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})};
 const fd=v=>{if(!v)return"--";const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return esc(v);const[y,m,d]=s.split("-").map(Number);return m+"/"+d+"/"+y};
 const fnum=(v,dp=0)=>v==null||v===""?"--":Number(v).toLocaleString("en-US",{maximumFractionDigits:dp});
 const FMT={
   txt:v=>v==null||v===""?"--":esc(v), money:$m, int:v=>fnum(v), num:v=>fnum(v,2), pct:v=>v==null?"--":fnum(v,2)+"%",
-  date:fd, dt:fdt, mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No"
+  date:fd, dt:fdt, ago:v=>{if(!v)return"--";const t=new Date(v).getTime();if(isNaN(t))return esc(v);const s=Math.max(0,(Date.now()-t)/1000),m=s/60,h=m/60,d=h/24;return s<45?"a few seconds ago":s<90?"a minute ago":m<45?Math.round(m)+" minutes ago":m<90?"an hour ago":h<22?Math.round(h)+" hours ago":h<36?"a day ago":d<26?Math.round(d)+" days ago":d<45?"a month ago":d<320?Math.round(d/30.44)+" months ago":d<548?"a year ago":Math.round(d/365.25)+" years ago"},// SM shows Last Activity as time ago
+  mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No",
+  phone:v=>{if(v==null||v==="")return"--";let d=String(v).replace(/\D/g,"");if(d.length===11&&d[0]==="1")d=d.slice(1);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:esc(v)}
 };
 /* a column: [label, type, extra]; "of" = also show the share of another column, like Smart Moving's "8 (4%)" */
 const C=(l,t="txt",x={})=>({l,t,...x});
@@ -51,15 +53,17 @@ const R=[
   drill:"sp_act_det"},
  {k:"sp_act_det",n:"Sales Person Activity Details",a:"Sales",d:"Detailed timeline of a sales person for a day.",per:"yesterday",person:true,
   cols:[C("Activity Time","dt"),C("Details")]},
- {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,
+ {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,by:[["","By Opportunity"],["job","By Job"]],
   cols:[C("Date"),C("# Not Booked","int"),C("Unbooked Revenue","money"),C("# Booked","int"),C("Booked Revenue","money"),C("# Completed","int"),C("Completed Revenue","money"),C("Committed Revenue","money"),C("Total Taxes","money"),C("Total Tips","money")]},
  {k:"opp_move",n:"Opportunities by Move Date",a:"Sales",d:"Opportunities by the date of the move.",per:"thisMonth",
-  cols:[C("Customer"),C("Email"),C("Phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
+  cols:[C("Customer"),C("Email"),C("Phone","phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
   cards:[["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"],["Estimated Amount","sumavg","Total Estimated Cost","money"]]},
  {k:"new_leads",n:"New Leads",a:"Sales",d:"Leads received by referral source.",per:"yesterday",
-  cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
+  cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone","phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
  {k:"moves_sold",n:"Moves Sold",a:"Sales",d:"Moves grouped by origin or destination zip code.",per:"thisMonth",by:[["origin","By Origin"],["destination","By Destination"]],df:[["service","Service Date"],["booked","Booked Date"]],
   cols:[C("Zip Code"),C("# of Opportunities","int"),C("Total Amount","money"),C("Average Amount","money")]},
+ {k:"natexp",n:"NationalExpress Move Referral Details",a:"Sales",d:"Details of leads sent to NationalExpress Move.",per:"thisMonth",df:[["referral","Referral Date"]],none:true,nohelp:true,
+  cols:[C("Referral Date","date"),C("Referral #"),C("Customer Name"),C("Move Date","date"),C("Status"),C("Sent By Sales Person"),C("Completed Date","date"),C("Commission","money")]},
  {k:"lost_det",n:"Lost Leads & Opportunities Details",a:"Sales",d:"Details of leads / opportunities lost by date range.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
   cols:[C("Quote #","txt",{link:1}),C("Name"),C("Lost Date","date"),C("Move Date","date"),C("Reason"),C("Est. Dollar Amount","money"),C("Date Received","dt"),C("Time to First Contact","mins")]},
  {k:"lost_sum",n:"Lost Leads & Opportunities Summary",a:"Sales",d:"Summation of leads / opportunities lost by reason.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
@@ -69,46 +73,46 @@ const R=[
   cards:[["Time to Contact (Avg)","avg","Time to Contact","mins"],["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"]]},
  {k:"canc_sum",n:"Cancellation Summary",a:"Sales",d:"Overview of cancelled jobs.",per:"thisMonth",cols:[C("Reason"),C("Count","int"),C("Percentage","pct")]},
  {k:"canc_det",n:"Cancellation Details",a:"Sales",d:"Detailed listing of cancelled jobs.",per:"thisMonth",
-  cols:[C("Quote #","txt",{link:1}),C("Name"),C("Amount","money"),C("Reason"),C("Cancelled Date","date"),C("Service Type"),C("Move Date","date"),C("Phone"),C("Email")]},
+  cols:[C("Quote #","txt",{link:1}),C("Name"),C("Amount","money"),C("Reason"),C("Cancelled Date","date"),C("Service Type"),C("Move Date","date"),C("Phone","phone"),C("Email")]},
  {k:"survey_pct",n:"Booking Percent by Survey Type",a:"Sales",d:"Booking percentages by the type of survey performed.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Type"),C("Total Opportunities","int"),C("Total Booked","int"),C("Total Booked (%)","pct"),C("Total Booked ($)","money"),C("Avg. Job Value","money"),C("Avg. Volume","num"),C("Avg. Weight","num")]},
  {k:"booked_svc",n:"Booked Opportunities by Service Date",a:"Sales",d:"This report shows all booked opportunities by service date.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
  {k:"booked_bk",n:"Booked Opportunities by Date Booked",a:"Sales",d:"This report shows all booked opportunities by date booked.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
  {k:"bad_leads",n:"Bad Leads",a:"Sales",d:"This report shows bad leads by date lead received.",per:"thisMonth",
-  cols:[C("Provider"),C("Customer Name","txt",{link:1}),C("Customer Email"),C("Customer Phone"),C("Move Date","date"),C("Date Lead Received","date"),C("Lead Bad Reason")]},
+  cols:[C("Provider"),C("Customer Name","txt",{link:1}),C("Customer Email"),C("Customer Phone","phone"),C("Move Date","date"),C("Date Lead Received","date"),C("Lead Bad Reason")]},
 
- {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"]],
+ {k:"tasks",n:"Task Report",a:"Operations",d:"A list of each task added into SmartMoving with details on completion, assignment, and due dates.",per:"thisMonth",df:[["due","Due Date"],["created","Created Date"],["completed","Completed Date"]],
   cols:[C("Task Name"),C("Status"),C("Created Date","date"),C("Due Date","date"),C("Completed Date","date"),C("Assigned"),C("Priority"),C("Customer Name","txt",{link:1}),C("Quote Number"),C("Claim Number"),C("Type")],sm:"Task Report",smd:"Due Date"},
  {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",nodate:true,by:[["","All"],["used","In Use"],["empty","Empty"]],go:["storage","Open Storage"],
-  cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Accounts"),C("Zone"),C("Location"),C("Status")],
+  cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Volume Capacity (CUFT)","int"),C("Weight Capacity (LBS)","int"),C("Accounts"),C("Zone"),C("Aisle"),C("Row"),C("Shelf"),C("Status")],
   cards:[["Total Containers","count"]],empty:"No containers yet. Add containers on a storage account in the Storage tab and they show up here."},
  {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["","All Accounts"],["active","Active"],["closed","Closed"]],go:["storage","Open Storage"],
-  cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number"),C("Status"),C("Warehouse"),C("Type"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
+  cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number","phone"),C("Status"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
   cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Recurring Storage","sum","$ Recurring Storage","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
  {k:"profit_det",n:"Profitability Details",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
-  cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To"),C("Weight (lbs)","int"),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
+  cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To","txt",{h:"Moving to"}),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
   cards:[["Overall Average Profitability","pctratio","Profit Amount","pct","Revenue"],["Revenue","sumavg","Revenue","money"],["Profit","sumavg","Profit Amount","money"]]},
- {k:"materials_sold",n:"Materials Sold",a:"Operations",d:"Materials sold on completed jobs.",per:"thisMonth",exp:"Materials Sold"},
+ {k:"materials_sold",n:"Materials Sold",a:"Operations",d:"Materials sold on completed jobs.",per:"thisMonth",exp:"Materials Sold",expd:"Job Date",agg:1},
  {k:"login",n:"Login History",a:"Operations",d:"See a detailed list of users who have recently logged into your SmartMoving instance.",per:"thisMonth",exp:"Login History",expd:"Login Time Stamp"},
- {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials.",per:"thisMonth",exp:"Itemized Profitability",expd:"Service Date"},
+ {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials.",per:"thisMonth",exp:"Itemized Profitability",expd:"_day"},
  {k:"acc_sum",n:"Estimate Accuracy Summary",a:"Operations",d:"View your accuracy by sales person, foreman, or estimator.",per:"lastWeek",by:[["","By Sales Person"],["foreman","By Foreman"],["estimator","By Estimator"]],
   cols:[C("Name"),C("Total $ Over/Under","money"),C("Average $ Over/Under","money"),C("Average $ Over/Under (%)","pct"),C("Total Time Over/Under","hrs"),C("Total Time Over/Under (%)","pct")]},
  {k:"acc_det",n:"Estimate Accuracy Details",a:"Operations",d:"See accuracy information per job.",per:"lastWeek",
-  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int"),C("Volume (cuft)","int"),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Crew Members")],
+  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Volume (cuft)","int",{h:"Volume (CUFT)"}),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Crew Members")],
   cards:[["Billed Variance","sumavg","Total Billed Variance","money"],["Hours Variance","sumavg","Total Hours Variance","hrs"],["Total Estimated","sumavg","Total Estimated","money"],["Total Billed","sumavg","Total Billed","money"],["Estimated Hours","sumavg","Estimated Hours","hrs"],["Actual Hours","sumavg","Actual Hours","hrs"]]},
  {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
-  cols:[C("Name"),C("Title"),C("Email"),C("Phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
+  cols:[C("Name"),C("Title"),C("Email"),C("Phone","phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
  {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",go:["service","Open Customer Service"],
-  cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","dt"),C("Priority"),C("Assigned"),C("Last Activity","dt"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
- {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"thisYear",go:["service","Open Customer Service"],
+  cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","date"),C("Priority"),C("Assigned"),C("Last Activity","ago"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
+ {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"lastMonth",go:["service","Open Customer Service"],
   cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],cards:[["Ratings","count"],["Average Rating","avg","Rating","num"]]},
  {k:"completed",n:"Completed Moves",a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
-  cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
+  cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
   cards:[["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]]},
- {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"thisYear",go:["service","Open Customer Service"],
+ {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"last90",go:["service","Open Customer Service"],
   cols:[C("Claim Number","txt",{link:1}),C("Life Cycle"),C("Status"),C("Customer"),C("Complaint Type"),C("Agency"),C("Assigned To"),C("Claim Received Date","date"),C("Acknowledge Date","date"),C("Closed Date","date"),C("Days Open","int"),C("Items"),C("Weight (lbs)","int"),C("Claim Amount","money"),C("Settlement Amount","money"),C("Branch")],
   cards:[["Total Claims","count"],["Claim Amount","sum","Claim Amount","money"],["Claims Paid","sum","Settlement Amount","money"]]},
- {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold"},
+ {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold",expd:"Job Date",agg:1},
  {k:"all_jobs",n:"All Jobs",a:"Operations",d:"All of your jobs by job date.",per:"thisMonth",
   cols:[C("Job Number","txt",{link:1}),C("Opportunity Status"),C("Job Date","date"),C("Customer Name"),C("Sales Person"),C("Opportunity Type"),C("Job Type"),C("Referral Source"),C("Volume","int"),C("Weight","int"),C("Round Trip Mileage","num"),C("Hourly Rate Billed","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Estimated Cost","money"),C("Total Actual Cost","money"),C("Tip Amount","money"),C("Wages","money"),C("Crew Member Names"),C("Truck Names"),C("Job Rating","int")],
   cards:[["Jobs","count"],["Total Estimated","sum","Total Estimated Cost","money"],["Total Actual","sum","Total Actual Cost","money"],["Wages","sum","Wages","money"]]},
@@ -117,7 +121,7 @@ const R=[
  {k:"mover_check",n:"Mover Checklist",a:"Operations",d:"Crew members per dispatch slot.",per:"tomorrow",
   cols:[C("Job Date","date"),C("Job Number","txt",{link:1}),C("Customer Name"),C("Status"),C("Job Type"),C("Crew Members"),C("Trucks"),C("# Crew","int"),C("# Trucks","int"),C("Origin")]},
  {k:"storage_jobs",n:"Storage Jobs",a:"Operations",d:"Your booked inbound and outbound storage jobs.",per:"thisMonth",
-  cols:[C("Job Number","txt",{link:1}),C("Type"),C("Job Date","date"),C("Opportunity Status"),C("Customer Name"),C("Email"),C("Phone"),C("Volume","int"),C("Weight","int"),C("Account"),C("Account Status"),C("# Containers","int")]},
+  cols:[C("Job Number","txt",{link:1}),C("Type"),C("Job Date","date"),C("Opportunity Status"),C("Customer Name"),C("Email"),C("Phone","phone"),C("Volume","int"),C("Weight","int"),C("Account"),C("Account Status"),C("# Containers","int")]},
 
  {k:"mkt_roi",n:"Marketing ROI",a:"Marketing",d:"ROI-related statistics across your referral sources.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Source"),C("Potential Opportunities","int"),C("Booked","int",{of:"Potential Opportunities"}),C("Completed","int",{of:"Potential Opportunities"}),C("Lost","int",{of:"Potential Opportunities"}),C("Cancelled","int",{of:"Potential Opportunities"}),C("Bad","int",{of:"Potential Opportunities"}),
@@ -126,7 +130,38 @@ const R=[
          ["ROI","roi","Actual Revenue","pct","Marketing Spent"],["Marketing Spend %","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
  {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
-   .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",l==="Quote #"?{link:1}:{}))},
+   .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",Object.assign(l==="Quote #"?{link:1}:{},{h:l.replace(/^UTM /,"Utm ").replace("Received At","Received at")})))},
+ {k:"src_funnel",n:"Lead Source Funnel",a:"Marketing",d:"Each lead source from lead to booked: bad leads, estimates sent, booked, lost, booking rate and speed of first contact.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"],["booked","Booked Date"]],
+  cols:[C("Source"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Estimates Sent","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Lost","int",{of:"Leads"}),C("Cancelled","int",{of:"Leads"}),C("Still Open","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money"),C("Average Booked Move","money"),C("Minutes to First Contact","int")],
+  cards:[["Leads","sum","Leads","int"],["Bad Leads","sum","Bad","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"src_trend",n:"Lead Source by Month",a:"Marketing",d:"Leads, bookings and revenue for every lead source, month by month.",per:"thisYear",df:[["received","Received Date"],["service","Service Date"],["booked","Booked Date"]],
+  cols:[C("Month"),C("Source"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money"),C("Completed Revenue","money")],
+  cards:[["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"],["Completed Revenue","sum","Completed Revenue","money"]]},
+ {k:"utm_rep",n:"UTM Report",a:"Marketing",d:"Leads grouped by the UTM tags on the link they came in through (source, medium, campaign, content), with bookings.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"]],
+  empty:"No lead in this period came in with UTM tags. The website form does not pass UTM tags to the CRM or Smart Moving yet.",
+  cols:[C("Lead Source"),C("UTM Source"),C("UTM Medium"),C("UTM Campaign"),C("UTM Content"),C("Leads","int"),C("Bad","int",{of:"Leads"}),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money")],
+  cards:[["Leads with UTM tags","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"calls_line",n:"Calls by Tracking Number",a:"Marketing",d:"Incoming RingCentral calls for each company number: unique callers, new callers, answered or not, and how many became leads and booked jobs.",per:"thisMonth",
+  cols:[C("Line"),C("Incoming Calls","int"),C("Incoming Unique Callers","int"),C("New Callers","int",{of:"Incoming Unique Callers"}),C("Answered","int",{of:"Incoming Unique Callers"}),C("Never Answered","int",{of:"Incoming Unique Callers"}),C("Answer Rate","pct"),C("Callers With a Lead","int",{of:"Incoming Unique Callers"}),C("Booked","int",{of:"Incoming Unique Callers"}),C("Booked Amount","money")],
+  cards:[["Incoming Calls","sum","Incoming Calls","int"],["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Never Answered","sum","Never Answered","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"missed_calls",n:"Missed Calls and Callbacks",a:"Sales",d:"Every caller we did not answer (RingCentral): when they called, on which number, whether and how fast we called or texted back, whether we ever spoke with them, and whether they booked. A call picked up within 90 seconds on another line is not counted as missed.",per:"last30",
+  cols:[C("Date","date"),C("Time"),C("Line"),C("Caller"),C("Customer","txt",{link:1}),C("Missed Calls","int"),C("Left Voicemail"),C("Called or Texted Back"),C("Minutes to Call Back","int"),C("Spoke With Them"),C("Lead Status"),C("Booked Amount","money")],
+  cards:[["Missed Callers","count"],["Missed Calls","sum","Missed Calls","int"],["Average Minutes to Call Back","avg","Minutes to Call Back","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"missed_hours",n:"Missed Calls by Hour",a:"Sales",d:"Incoming RingCentral calls by hour of the day: answered, missed, and missed calls where nobody called back or reached the caller within 24 hours.",per:"last30",
+  cols:[C("Hour"),C("Incoming Calls","int"),C("Answered","int",{of:"Incoming Calls"}),C("Missed","int",{of:"Incoming Calls"}),C("Missed %","pct"),C("Missed, No Contact in 24 Hours","int",{of:"Incoming Calls"})],
+  cards:[["Incoming Calls","sum","Incoming Calls","int"],["Missed","sum","Missed","int"],["Missed, No Contact in 24 Hours","sum","Missed, No Contact in 24 Hours","int"]]},
+ {k:"speed_lead",n:"Speed to Lead",a:"Sales",d:"How fast each new lead got its first outgoing call (RingCentral call log, automatic call-outs included) and how each speed group books. Leads from before Oct 19, 2025 are left out because the call log starts there.",per:"last30",
+  cols:[C("First Call to the Lead"),C("Leads","int"),C("% of Leads","pct"),C("Booked","int",{of:"Leads"}),C("Booking Rate","pct"),C("Booked Amount","money")],
+  cards:[["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
+ {k:"repeat_value",n:"Repeat and Referral Customers",a:"Marketing",d:"Year by year: customers, completed moves and revenue, how much came from customers who had moved with us before (same phone number), and moves from referral sources.",per:"all",
+  cols:[C("Year"),C("Customers","int"),C("Completed Moves","int"),C("Revenue","money"),C("Returning Customers","int",{of:"Customers"}),C("Moves by Returning Customers","int",{of:"Completed Moves"}),C("Revenue From Returning Customers","money"),C("Returning Share of Revenue %","pct"),C("Referral Moves","int"),C("Referral Revenue","money"),C("Average Revenue per Customer","money")],
+  cards:[["Revenue","sum","Revenue","money"],["Revenue From Returning Customers","sum","Revenue From Returning Customers","money"],["Referral Revenue","sum","Referral Revenue","money"]]},
+ {k:"reviews",n:"Google and Yelp Reviews",a:"Marketing",d:"Every Google and Yelp review with its rating, whether it was answered, and the job it belongs to when known.",per:"last90",
+  cols:[C("Date","date"),C("Platform"),C("Location"),C("Rating","int"),C("Reviewer"),C("Review"),C("Replied"),C("Quote #","txt",{link:1})],
+  cards:[["Reviews","count"],["Average Rating","avg","Rating","int"]]},
+ {k:"direct_mail",n:"Direct Mail",a:"Marketing",d:"Mailers month by month: cards prepared, printed and sent, calls to the mailer numbers, website visits from the QR code, leads and booked jobs. Attribution is approximate.",per:"thisYear",
+  cols:[C("Month"),C("Cards Prepared","int"),C("Printed and Sent","int"),C("Incoming Calls","int"),C("Incoming Unique Callers","int"),C("New Callers","int",{of:"Incoming Unique Callers"}),C("Website Visits","int"),C("Leads","int"),C("Booked","int",{of:"Leads"}),C("Booked Amount","money")],
+  cards:[["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
  {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
@@ -160,16 +195,34 @@ const R=[
  {k:"job_rev",n:"Accounting Job Revenue",a:"Accounting",d:"Revenue breakdown for jobs by move date or close date.",per:"thisMonth",df:[["service","Job Date"],["closed","Close Date"],["completed","Completed Date"]],nosort:true,
   cols:[C("Category"),C("Amount","money")]}
 ];
-const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
+const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
 const BOOKED_CARDS=[["Weight","sumavg","Weight","lbs"],["Volume","sumavg","Volume","cuft"],["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]];
 R.forEach(r=>{if(r.cols==="BOOKED")r.cols=BOOKED_COLS;if(r.cards==="BOOKED")r.cards=BOOKED_CARDS});
 const BYK=Object.fromEntries(R.map(r=>[r.k,r]));
 const AREAS=["Sales","Operations","Marketing","Accounting"];
+/* Smart Moving's own order on its All Reports tab (Dec 19, 2026); CRM-only reports follow */
+const SM_ORDER=["sales person performance","sales person activity summary","sales person activity details","revenue forecast","opportunities by move date","new leads","nationalexpress move referral details","moves sold","lost leads & opportunities details","lost leads & opportunities summary","lead status","cancellation summary","cancellation details","booking percent by survey type","booked opportunities by service date","booked opportunities by date booked","bad leads","task report","containers","storage accounts","profitability details","materials sold","login history","itemized profitability","estimate accuracy summary","estimate accuracy details","all employee data","customer service tickets","crew ratings","completed moves","claims management","additional services sold","marketing roi","lead source and conversion analysis","affiliates","all jobs","materials checklist","mover checklist","storage jobs","payroll","missing deposits","payment ratio","accounting storage revenue","unapplied storage payments","sales commission summary","sales commission details","refunds","payroll summary","payments","outstanding balances","accounting job revenue"];
+const smIdx=r=>{const i=SM_ORDER.indexOf(r.n.toLowerCase());return i<0?1000+AREAS.indexOf(r.a)*100+R.indexOf(r):i};
+const IC={
+ starOn:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.3l6.2 3.7-1.6-7 5.4-4.7-7.1-.6L12 2 9.1 8.7 2 9.3l5.4 4.7-1.6 7z"/></svg>',
+ starOff:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3.2l2.6 6 6.5.6-4.9 4.3 1.5 6.4L12 17.1l-5.7 3.4 1.5-6.4-4.9-4.3 6.5-.6z"/></svg>',
+ kebab:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg>',
+ sort:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 0L7 4H0zM3.5 10L0 6h7z" fill="currentColor"/></svg>',
+ sortUp:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 0L7 4H0z" fill="currentColor"/></svg>',
+ sortDn:'<svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M3.5 10L0 6h7z" fill="currentColor"/></svg>',
+ cal:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+ filter:'<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
+ hist:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9.1.1L9 12H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></svg>',
+ help:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg>',
+ ext:'<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2L7.5 8.5M12 9.5V14H2V4h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ plus:'<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".25"/><path d="M8 4.5v7M4.5 8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ dl:'<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+const AREA_AB={Sales:"SA",Operations:"OP",Marketing:"MK",Accounting:"AC"};
 
 /* ---------- periods (same choices as Smart Moving's date button) ---------- */
 const PERIODS=[["today","Today"],["yesterday","Yesterday"],["tomorrow","Tomorrow"],["thisWeek","This Week"],["lastWeek","Last Week"],["thisMonth","This Month"],["lastMonth","Last Month"],["nextMonth","Next Month"],["last30","Last 30 Days"],["last90","Last 90 Days"],["thisYear","This Year"],["lastYear","Last Year"],["all","All Time"],["custom","Custom range"]];
 function range(per,c){
-  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=t.getDay();
+  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=(t.getDay()+6)%7;// SM weeks run Monday to Sunday
   const d=(y,m,x)=>iso(new Date(y,m,x));
   switch(per){
     case"today":return[iso(t),iso(t)];case"yesterday":return[d(Y,M,D-1),d(Y,M,D-1)];case"tomorrow":return[d(Y,M,D+1),d(Y,M,D+1)];
@@ -291,37 +344,120 @@ const css=`
 .ins-pager .i-gap{padding:0 4px;color:var(--muted)}
 @media(max-width:720px){.ins-date{flex-direction:column;width:94vw}.ins-date .i-qp{width:auto;border-right:0;border-bottom:1px solid var(--line)}.ins-pop{position:fixed;left:3vw;right:3vw;top:120px}}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
-.ins-area{font-size:11.5px;font-weight:600;border-radius:10px;padding:2px 9px;background:var(--accent-soft);color:var(--link)}
+.ins-area{font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 6px;background:#b3d5ff;color:#306eba}
+.ins-area.a-Operations{background:#e37f46;color:#fff}.ins-area.a-Marketing{background:#9b59b6;color:#fff}.ins-area.a-Accounting{background:#65c87a;color:#fff}
+.ins-list th.i-s{cursor:pointer;white-space:nowrap;user-select:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ins-list td a.nm{white-space:nowrap}
+.ins-sa{display:inline-block;vertical-align:-1px;margin-left:3px;color:var(--muted)}
+.ins-tbl th .ins-sa{opacity:.75}
+.ins-kb{background:none;border:0;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:4px;line-height:0}
+.ins-kb:hover{background:var(--accent-soft)}
+.ins-rowm{position:relative}
+.ins-rowm .ins-menu{right:0;left:auto;top:26px;min-width:140px}
+.ins-hb{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;margin-left:8px}
+.ins-cr{display:inline-flex;align-items:center;gap:5px;margin-left:8px}
+.ins-star svg{display:block}
+.ins-star.on{color:#306eba}
+.ins-xl{display:inline-block;margin-left:5px;color:var(--link);vertical-align:-1px;line-height:0}
+.ins-help{display:inline-flex;vertical-align:1px;margin-left:4px;color:var(--muted);cursor:help}
+.ins-btni{display:inline-flex;align-items:center;gap:6px}
+.ins-head .btn:disabled{opacity:.5;cursor:default}
+.ins-ld .i-it{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.ins-ld .i-it .i-tx{flex:1;min-width:0}
+.ins-ld .i-it .i-k{font-size:10.5px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.ins-ld .i-it b{display:block;font-size:13px}
+.ins-ld .i-it a{color:var(--link);cursor:pointer}
+.ins-ld .i-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 30px;font-size:11px;font-weight:700;background:var(--accent-soft)}
+.ins-ld .i-av.a-Sales{color:#306eba}.ins-ld .i-av.a-Operations{color:#e37f46}.ins-ld .i-av.a-Marketing{color:#9b59b6}.ins-ld .i-av.a-Accounting{color:#4aa35f}
+.ins-ld .ins-rowm .ins-menu{top:24px}
+.ins-ld .i-grp{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
+.ins-ld .i-pk{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;font:inherit;color:var(--link)}
+.ins-ld .i-pk span{display:block;color:var(--muted);font-size:12px}
+
 `;
 if(!document.getElementById("ins-css")){const st=document.createElement("style");st.id="ins-css";st.textContent=css;document.head.appendChild(st)}
 
 /* ---------- list page ---------- */
 function listView(){
-  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase();
+  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase(),me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"";
+  const TABS=[["fav","Favorites"],["mine","My Insights"],["shared","Shared With Me"],["recent","Recent"],["all","All Reports"]];
+  const right=`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`+
+    `<button class="btn ins-hb" data-act="insld" data-d="exports" title="Recent Exports" aria-label="Recent Exports">${IC.hist}</button>`+
+    `<button class="btn ins-hb" data-act="insld" data-d="sched" title="Scheduled Reports" aria-label="Scheduled Reports">${IC.cal}</button>`+
+    `<button class="btn primary ins-cr" data-act="insld" data-d="create">Create Insight ${IC.plus}</button>`;
+  const top=ph("Reporting","Smart Insights",right)+subtabs("instab",IS.tab,TABS);
+  const drawer=IS.ldrawer?`<div class="ins-back-drop" data-act="insldclose"></div>`+listDrawer():"";
+  if(IS.tab==="mine"||IS.tab==="shared"){
+    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&(IS.tab==="mine"||IS.tab==="shared"))listView()});}
+    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(IS.tab==="shared"?(x.by&&me&&x.by!==me):(!x.by||!me||x.by===me))&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
+    $("#view").innerHTML=top+
+    `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>${IS.tab==="shared"?"Shared By":"Saved By"}</th><th></th></tr></thead><tbody>`+
+    (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area a-${BYK[x.k].a}">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r">${IS.tab==="mine"?`<button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button>`:""}</td></tr>`).join("")
+      :`<tr><td colspan="5" class="mut">${IS.tab==="shared"?"Nothing has been shared with you yet. Insights other CRM users save show here.":"No saved insights yet. Click Create Insight, or open any report, set it up the way you want, then click Filters and Save as New View."}</td></tr>`)+`</tbody></table></div>`+drawer;
+    return;
+  }
   let rows=R.slice();
   if(IS.tab==="fav")rows=f.map(k=>BYK[k]).filter(Boolean);
   if(IS.tab==="recent")rows=rows.filter(r=>rc[r.k]).sort((a,b)=>rc[b.k]-rc[a.k]);
-  if(IS.tab==="mine"){
-    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&IS.tab==="mine")listView()});}
-    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
-    $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
-    subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
-    `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>Saved By</th><th></th></tr></thead><tbody>`+
-    (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r"><button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button></td></tr>`).join("")
-      :`<tr><td colspan="5" class="mut">No saved insights yet. Open any report, set the dates, filters, sorting and columns the way you want, then click Filters → Save as My Insight.</td></tr>`)+`</tbody></table></div>`;
-    return;
-  }
   if(q)rows=rows.filter(r=>(r.n+" "+r.d+" "+r.a).toLowerCase().includes(q));
-  if(IS.tab==="all")rows.sort((a,b)=>AREAS.indexOf(a.a)-AREAS.indexOf(b.a));
-  const ago=t=>{if(!t)return"";const s=(Date.now()-t)/1000;return s<90?"just now":s<3600?Math.round(s/60)+" minutes ago":s<86400?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
-  $("#view").innerHTML=ph("Reporting","Smart Insights",`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" style="width:300px" aria-label="Search reports">`)+
-  subtabs("instab",IS.tab,[["fav","Favorites"],["mine","My Insights"],["recent","Recent"],["all","All Reports"]])+
-  `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th><th>Insight Name</th><th>Business Area</th><th>Description</th><th>Last Viewed</th></tr></thead><tbody>`+
-  (rows.length?rows.map(r=>`<tr><td><button class="ins-star ${f.includes(r.k)?"on":""}" data-act="insfav" data-k="${r.k}" title="Favorite" aria-label="Favorite">${f.includes(r.k)?"★":"☆"}</button></td>
-     <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area">${r.a}</span></td><td class="mut">${esc(r.d)}</td><td class="mut sml">${ago(rc[r.k])}</td></tr>`).join("")
-   :`<tr><td colspan="5" class="mut">${IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
-  `</tbody></table></div><p class="mut sml" style="margin-top:8px">${R.length} reports. Numbers come from your CRM plus the history copied from Smart Moving, and keep updating as you work in the CRM.</p>`;
+  if(IS.tab==="all")rows.sort((a,b)=>smIdx(a)-smIdx(b));
+  const ls=IS.lsort;
+  if(ls){const g={n:r=>r.n,a:r=>r.a,d:r=>r.d}[ls.k];rows.sort(ls.k==="v"?(a,b)=>(rc[a.k]||0)-(rc[b.k]||0):(a,b)=>String(g(a)).localeCompare(String(g(b))));if(!ls.asc)rows.reverse()}
+  const ago=t=>{if(!t)return"";const s=(Date.now()-t)/1000;return s<90?Math.max(1,Math.round(s))+" seconds ago":s<3600?Math.round(s/60)+" minutes ago":s<86400?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
+  const th=(k,l)=>`<th class="i-s" data-act="inslsort" data-k="${k}">${l}<span class="ins-sa">${ls&&ls.k===k?(ls.asc?IC.sortUp:IC.sortDn):IC.sort}</span></th>`;
+  $("#view").innerHTML=top+
+  `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th>${th("n","Insight Name")}${th("a","Business Area")}${th("d","Description")}${th("v","Last Viewed")}<th style="width:40px"></th></tr></thead><tbody>`+
+  (rows.length?rows.map(r=>{const on=f.includes(r.k);return `<tr><td><button class="ins-star ${on?"on":""}" data-act="insfav" data-k="${r.k}" title="${on?"Unfavorite":"Favorite"}" aria-label="${on?"Unfavorite":"Favorite"}">${on?IC.starOn:IC.starOff}</button></td>
+     <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area a-${r.a}">${r.a}</span></td><td>${esc(r.d)}</td><td class="sml">${ago(rc[r.k])}</td>
+     <td class="r"><span class="ins-rowm"><button class="ins-kb" data-act="insrowm" data-k="${r.k}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop===r.k?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insfav" data-k="${r.k}">${on?"☆ Unfavorite":"★ Favorite"}</button></div>`:""}</span></td></tr>`}).join("")
+   :`<tr><td colspan="6" class="mut">${IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
+  `</tbody></table></div>`+drawer;
 }
+/* list page side panels: Recent Exports, Scheduled Reports, Create Insight (same three buttons as Smart Moving) */
+function exportsLog(){return LS("exports")||[]}
+function logExport(r,kind,st){const l=exportsLog();l.unshift({k:r.k,at:Date.now(),kind,st});LSset("exports",l.slice(0,50))}
+function listDrawer(){
+  const head=t=>`<div class="i-dh"><b>${esc(t)}</b><button class="i-ib" data-act="insldclose" aria-label="Close">✕</button></div>`;
+  const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"long",month:"numeric",day:"numeric",year:"2-digit"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+  if(IS.ldrawer==="exports"){
+    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[]});
+    const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st,sid:x.id}));
+    const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),n=IS.lmore?50:10;
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Recent Exports">${head("Recent Exports")}<div class="i-db">`+
+      (items.length?items.slice(0,n).map((x,i)=>`<div class="i-it"><div class="i-tx"><div class="i-k">${esc(x.kind)}</div><b>${esc(BYK[x.k].n)}</b>${when(x.at)}<br><a data-act="insredl" data-i="${i}">Download Ready</a></div><button class="ins-kb" data-act="insredl" data-i="${i}" aria-label="Download">${IC.dl}</button></div>`).join("")+
+        (items.length>n?`<p><a class="nm" data-act="inslmore" style="cursor:pointer;color:var(--link)">View more</a></p>`:"")
+       :`<p class="mut">No exports yet. Exports you download or email from a report, and scheduled report emails, show here.</p>`)+`</div></div>`;
+  }
+  if(IS.ldrawer==="sched"){
+    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[];listView()});
+    const l=(IS.sched||[]).filter(x=>BYK[x.k]);
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Scheduled Reports">${head("Scheduled Reports")}<div class="i-db">`+
+      (!IS.sched?`<p class="mut">Loading…</p>`:l.length?l.map(x=>{const r=BYK[x.k];return `<div class="i-it"><span class="i-av a-${r.a}">${AREA_AB[r.a]||""}</span><div class="i-tx"><b>${esc(x.name||r.n)}</b>${x.start?esc(new Date(x.start+"T12:00").toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"}))+", ":""}${esc(x.time||"07:00")} - ${esc(x.freq||"")}<br><span class="mut">${esc(x.to||"")}</span></div>
+        <span class="ins-rowm"><button class="ins-kb" data-act="insschm" data-id="${esc(x.id)}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop==="s:"+x.id?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="preview">Preview</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="edit">Edit</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="delete">Delete</button></div>`:""}</span></div>`}).join("")
+       :`<p class="mut">No scheduled reports. Open a report, click the export button and pick Scheduled.</p>`)+`</div></div>`;
+  }
+  if(IS.ldrawer==="create"){
+    return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Create Insight">${head("Create Insight")}<div class="i-db"><p class="mut sml" style="margin-top:0">Pick the report to start from. Set the dates, filters, sorting and columns, then save it under your own name in My Insights.</p>`+
+      AREAS.map(a=>{const l=R.filter(r=>r.a===a).sort((x,y)=>x.n.localeCompare(y.n));return l.length?`<div class="i-grp">${a.toUpperCase()}</div>`+l.map(r=>`<button class="i-pk" data-act="inscreate" data-k="${r.k}">${esc(r.n)}<span>${esc(r.d)}</span></button>`).join(""):""}).join("")+`</div></div>`;
+  }
+  return "";
+}
+ACT.insld=el=>{IS.ldrawer=el.dataset.d;IS.lpop=null;IS.lmore=false;if(el.dataset.d!=="create")IS.sched=null;listView()};
+ACT.insldclose=()=>{IS.ldrawer=null;IS.lpop=null;listView()};
+ACT.inslmore=()=>{IS.lmore=true;listView()};
+ACT.inslsort=el=>{const k=el.dataset.k;IS.lsort=IS.lsort&&IS.lsort.k===k?{k,asc:!IS.lsort.asc}:{k,asc:true};listView()};
+ACT.insrowm=el=>{IS.lpop=IS.lpop===el.dataset.k?null:el.dataset.k;listView()};
+ACT.insschm=el=>{const v="s:"+el.dataset.id;IS.lpop=IS.lpop===v?null:v;listView()};
+ACT.insschgo=async el=>{const x=(IS.sched||[]).find(y=>y.id===el.dataset.id),m=el.dataset.m;IS.lpop=null;if(!x||!BYK[x.k])return;
+  if(m==="delete"){if(!confirm(`Delete the scheduled "${x.name||BYK[x.k].n}" email to ${x.to}?`)){listView();return}
+    const list=IS.sched.filter(y=>y.id!==x.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule deleted")}catch(e){fail(e)}listView();return}
+  const r=BYK[x.k];IS.state[r.k]={...stFor(r),...(x.st||{}),f:x.f||{}};if(x.cols&&x.cols.length&&r.cols)IS.hide[r.k]=new Set((r.cols||[]).map(c=>c.l).filter(l=>!x.cols.includes(l)));
+  IS.ldrawer=null;IS.afterLoad=m==="edit"?"export":null;await openReport(r.k)};
+ACT.insredl=async el=>{const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st}));
+  const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),x=items[+el.dataset.i];if(!x)return;
+  const r=BYK[x.k];if(x.st)IS.state[r.k]={...stFor(r),...x.st};IS.ldrawer=null;IS.afterLoad="csv";await openReport(r.k)};
+ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;IS.mine=null;IS.afterLoad="create";await openReport(r.k)};
 
 /* ---------- report page ---------- */
 function stFor(r){
@@ -331,11 +467,13 @@ function stFor(r){
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
 async function load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
+  if(r.none)return {rows:[],cols:r.cols};
   const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
     const d=await iapi("export",{slug:name,dkey,from:dkey?from:"",to:dkey?to:""});
-    const rows=(d&&d.rows)||[];
+    let rows=(d&&d.rows)||[];
+    if(r.agg)rows=aggSold(rows);
     let cols=(d&&d.columns)||[]; if(!cols.length&&rows.length)cols=Object.keys(rows[0]);
     return {rows,cols:cols.map(l=>C(l,guessType(l,rows))),export:true,has:!!(d&&d.columns)||rows.length>0};
   }
@@ -344,6 +482,16 @@ async function load(r){
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
   return {rows,cols:r.cols};
+}
+/* Materials / Additional Services Sold: Smart Moving's daily rows summed by name, then Subtotal, Line-item discounts, Total */
+function aggSold(rows){
+  if(!rows.some(x=>x["Job Date"]!==undefined))return rows;
+  const g=new Map();let sub=0,disc=0,q=0;
+  rows.forEach(x=>{const t=+x.Total||0,qq=+x.Quantity||0;if(x._s==="disc"){disc+=t;return}
+    const o=g.get(x.Name)||{Name:x.Name,Quantity:0,Total:0,q:false};o.Total+=t;if(x.Quantity!==""&&x.Quantity!=null){o.Quantity+=qq;o.q=true}g.set(x.Name,o);sub+=t;q+=qq});
+  const out=[...g.values()].sort((a,b)=>String(a.Name).localeCompare(String(b.Name))).map(o=>({Name:o.Name,Quantity:o.q?o.Quantity:"",Total:Math.round(o.Total*100)/100}));
+  if(out.length)out.push({Name:"Subtotal",Quantity:"",Total:Math.round(sub*100)/100,_b:1},{Name:"Line-item discounts",Quantity:"",Total:Math.round(disc*100)/100,_b:1},{Name:"Total",Quantity:q,Total:Math.round((sub-disc)*100)/100,_b:1});
+  return out;
 }
 function guessType(l,rows){
   const v=rows.slice(0,30).map(x=>x[l]).filter(x=>x!=null&&x!=="");
@@ -387,7 +535,7 @@ function cell(c,x,r){
   if(c.link&&v!=null&&v!==""){
     if(x._sid)h=`<a class="ql" data-act="insstor" data-id="${esc(x._sid)}">${h}</a>`;
     else if(x._cid)h=`<a class="ql" data-act="insclaim" data-id="${esc(x._cid)}">${h}</a>`;
-    else if(x._id)h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a>`;
+    else if(x._id)h=`<a class="ql" data-act="insopp" data-id="${esc(x._id)}">${h}</a><a class="ins-xl" href="?job=${encodeURIComponent(x._id)}&t=sales#opp" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab">${IC.ext}</a>`;
   }
   return h;
 }
@@ -398,12 +546,13 @@ function sorted(rows,cols){
   const out=rows.slice().sort((a,b)=>{let x=a[s.k],y=b[s.k];
     if(numt){x=val(a,s.k);y=val(b,s.k);x=x==null?-Infinity:x;y=y==null?-Infinity:y;return x-y}
     return String(x??"").localeCompare(String(y??""),undefined,{numeric:true})});
-  return s.asc?out:out.reverse();
+  const body=out.filter(x=>!x._b),tot=rows.filter(x=>x._b);
+  return (s.asc?body:body.reverse()).concat(tot);
 }
-const PAGE=100;
+const PAGE=50;
 /* ---------- Smart Moving's header choices and filter lists, report by report ---------- */
 /* reports the database filters itself (opportunity-based); the rest are filtered here on the rows */
-const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum"]);
+const SERVER_F=new Set(["sp_perf","opp_move","new_leads","moves_sold","lost_det","lost_sum","lead_status","canc_sum","canc_det","survey_pct","booked_svc","booked_bk","bad_leads","profit_det","completed","mkt_roi","lead_src_conv","missing_dep","outstanding","rev_fcst","acc_sum","job_rev","comm_det","comm_sum","src_funnel","src_trend","utm_rep","speed_lead"]);
 /* filter type: [label, list in meta, row columns to match when filtering on the page] */
 const FT={
   Branch:["Branch","branches",["Branch","Branch Name"]],SalesPerson:["Sales Person","reps",["Sales Person","Salesperson","Sales Rep"]],
@@ -433,8 +582,8 @@ const SMF={
   acc_sum:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator"],acc_det:["ServiceType","SurveyType","InventoryCreated","SalesPerson","Estimator","ReferralSource"],
   employees:["Branch","Role","EmploymentType","EmploymentSchedule"],tickets:["Branch","SalesPerson","TicketType","TicketStatus","TicketPriority"],
   crew_ratings:["CrewMember","Branch","ReferralSource"],completed:["ReferralSource","SalesPerson","Branch","Estimator","OpportunityTags","Affiliate"],
-  claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["SalesPerson","Branch"],
-  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],
+  claims:["Branch","SalesPerson","ClaimStatus","ClaimLifecycle"],addl_sold:["SalesPerson","Branch"],mkt_roi:["ReferralSource","SalesPerson","Branch"],
+  lead_src_conv:["Branch","ReferralSource","OpportunityTags","Affiliate","ServiceType","Estimator","SalesPerson"],affiliates:["Branch"],src_funnel:["ReferralSource","SalesPerson"],src_trend:["ReferralSource","SalesPerson"],utm_rep:["ReferralSource","SalesPerson"],speed_lead:["ReferralSource","SalesPerson"],
   comm_sum:["ReferralSource","SalesPerson","Branch","ServiceType"],comm_det:["ReferralSource","SalesPerson","Branch","ServiceType"],
   refunds:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType"],payroll_sum:["Branch"],
   payments:["PaymentType","Branch","SalesPerson","Estimator","ReferralSource","ServiceType","PaymentCategory"],
@@ -559,6 +708,7 @@ function pager(total){
   [...n].sort((a,b)=>a-b).forEach(p=>{if(p-last>1)h+=`<span class="i-gap">…</span>`;h+=`<button class="${p===cur?"i-on":""}" data-act="inspgn" data-n="${p}" aria-label="Page ${p}">${p}</button>`;last=p});
   return `<div class="ins-pager"><button data-act="inspgn" data-n="${cur-1}" ${cur>1?"":"disabled"}>« Previous</button>${h}<button data-act="inspgn" data-n="${cur+1}" ${cur<pages?"":"disabled"}>Next »</button></div>`;
 }
+function hasFilters(r){if(r.none)return false;return !!((SMF[r.k]||[]).length||r.person||r.rate||(r.sm&&!r.exp))}
 function reportView(r){
   const s=stFor(r),d=IS.data,vrows=viewRows(r),rows=d?sorted(vrows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
   const [from,to]=range(s.per,s);
@@ -566,23 +716,22 @@ function reportView(r){
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
-  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.l)}</th>`).join("")}</tr></thead><tbody>`+
+  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.h||c.l)}${r.nosort?"":`<span class="ins-sa">${IS.sort&&IS.sort.k===c.l?(IS.sort.asc?IC.sortUp:IC.sortDn):IC.sort}</span>`}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
-    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total.toLocaleString()} Total ${total===1?"Result":"Results"}${d.export?" · copied from Smart Moving":""}</span></div>`;
+    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
   const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
+    r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
-    r.df&&r.df.length>1?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
-    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog"><span aria-hidden="true">📅</span> ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
-    `<button class="btn ${nf?"i-on":""}" data-act="insdrawer" data-d="filters">Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
-    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
+    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(r.n)} <span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">ⓘ</span></h1></div>
-    <button class="ins-star ${favs().includes(r.k)?"i-on":""}" data-act="insfav" data-k="${r.k}" aria-label="Favorite">${favs().includes(r.k)?"★":"☆"}</button><span class="i-sp"></span>${hdr}</div>
-    <p class="mut sml" style="margin:-8px 0 12px">${esc(r.d)}${r.nodate?"":from?` · ${fd(from)} – ${fd(to)}`:" · All time"}${IS.mine&&IS.mine.k===r.k?` · View: ${esc(IS.mine.name)}`:""}</p>`+body+
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
+    <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
@@ -597,7 +746,14 @@ async function openReport(k){
 async function refresh(){
   const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
   try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
-  if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights")reportView(r);
+  if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights"){
+    const a=IS.afterLoad;IS.afterLoad=null;
+    if(a==="export"){IS.drawer="export";IS.exm="sched";if(!IS.sched){try{IS.sched=((await iapi("sched_get"))||{}).list||[]}catch(_){IS.sched=[]}}}
+    if(a==="create"){IS.drawer="filters";IS.vmode="new";if(!IS.saved)loadSaved().then(()=>render());if(!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(()=>{IS.meta={}})}
+    reportView(r);
+    if(a==="csv")ACT.inscsv();
+    if(a==="create"){const n=$("#ins_savename");if(n)n.focus()}
+  }
 }
 function render(){ if(IS.cur&&BYK[IS.cur])reportView(BYK[IS.cur]); else listView(); }
 
@@ -613,7 +769,7 @@ ACT.insq=el=>{IS.q=el.value;listView()};
 CHG.insq=el=>{IS.q=el.value;listView()};
 ACT.insopen=el=>{openReport(el.dataset.k)};
 ACT.insback=()=>{IS.cur=null;IS.data=null;IS.drawer=null;IS.pop=null;IS.fcat=null;listView()};
-ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);render()};
+ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);IS.lpop=null;render()};
 ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.sort.asc}:{k,asc:false};IS.off=0;render()};
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
 ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
@@ -633,10 +789,11 @@ CHG.insf=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),f=el.dataset.f;
   saveSt(r); refresh()};
 ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("Nothing to export");return}
   const cols=vis(r,d.cols),q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const lines=[cols.map(c=>q(c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
+  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  logExport(r,"MANUAL",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}})};
 
 /* header pop-ups and drawers */
 function openCal(r){const s=stFor(r);let[a,b]=range(s.per,s);if(!a){a=b=BOOT&&BOOT.today?BOOT.today:iso(new Date())}const dt=pd(a);IS.cal={y:dt.getFullYear(),m:dt.getMonth(),a,b};
@@ -693,11 +850,11 @@ ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=s
     try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
   if(!to){ACT.inscsv();IS.drawer=null;render();return}
   if(!rows.length){toast("Nothing to send");return}
-  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));IS.drawer=null;render()}catch(e){fail(e)}};
+  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));logExport(r,"EMAILED",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}});IS.drawer=null;render()}catch(e){fail(e)}};
 ACT.insschrm=async el=>{const list=(IS.sched||[]).filter(x=>x.id!==el.dataset.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule removed");render()}catch(e){fail(e)}};
 ACT.inspgn=el=>{const n=Number(el.dataset.n);if(!n)return;IS.off=(n-1)*PAGE;render();window.scrollTo(0,0)};
-document.addEventListener("click",e=>{if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
-document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
+document.addEventListener("click",e=>{if(IS.lpop&&!IS.cur&&!e.target.closest(".ins-rowm")&&(location.hash||"").slice(1)==="insights"){IS.lpop=null;listView();return}if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!IS.cur&&(IS.ldrawer||IS.lpop)&&(location.hash||"").slice(1)==="insights"){IS.ldrawer=null;IS.lpop=null;listView();return}if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
 
 /* a link from anywhere in the CRM can open a report: #insights then ST.ins.cur */
 window.openInsight=k=>openReport(k);

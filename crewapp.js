@@ -25,6 +25,9 @@ function draw(){
   const d=CA.d||{crew:[],log:[]};
   $("#view").innerHTML=ph("Dispatch","Crew App",`<button class="btn" data-act="carefresh">Refresh</button>`)+
   `<p class="mut" style="max-width:820px">Each mover gets a private link. On their phone it shows only the jobs they are assigned to in Dispatch (yesterday through the next 7 days): addresses with directions, customer call and text buttons, inventory, charges and the balance to collect. They tap On the way, Arrived, Start, Break and Finish, record cash or check payments, materials and notes, and the customer signs off on the phone. Everything they do shows below and on the lead's activity.</p>
+  ${(()=>{const t=new Date();t.setDate(t.getDate()-7);const wk=t.toISOString();const L=d.crew.filter(c=>c.token&&c.active).length,O=d.crew.filter(c=>c.last_seen&&c.last_seen>=wk).length,J=d.crew.filter(c=>c.next_job).length,A=(d.log||[]).length;
+   const T=(c,l,v)=>`<div class="smt smt-${c}"><div><div class="smt-l">${l}</div><div class="smt-v">${v}</div></div></div>`;
+   return `<div class="smtiles" style="margin:6px 0 18px">${T("b","Crew with a working link",L+" of "+d.crew.length)}${T("g","Opened the app this week",O)}${T("t","Have a job in the next 7 days",J)}${T("p","Crew updates, last 14 days",A)}</div>`})()}
   <h3>Crew links</h3><div class="tw"><table><thead><tr><th>Crew member</th><th>Link</th><th>Last opened</th><th>Next job</th><th></th></tr></thead><tbody>`+
   (d.crew.length?d.crew.map(c=>`<tr><td><b>${esc(c.name)}</b></td>
      <td>${c.token?(c.active?`<span class="sml mut">${esc(link(c.token).replace(/^https?:\/\//,"").slice(0,46))}…</span>`:`<span class="sml" style="color:var(--warn)">Turned off</span>`):`<span class="sml mut">No link yet</span>`}</td>
