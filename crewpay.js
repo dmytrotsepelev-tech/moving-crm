@@ -69,7 +69,7 @@ const CSS=`<style id="cp-css">
 .cp-sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 22px;margin-top:12px;font-size:13px}.cp-sums div{display:flex;justify-content:space-between;border-bottom:1px dotted #ccc;padding:3px 0}.cp-sums i{color:#666;font-style:normal}
 .cp-job{border:1px solid var(--line,#ddd);border-radius:6px;padding:10px 12px;margin:0 0 12px}.cp-job h3{margin:0 0 6px;font-size:15px}
 .cp-calc table{width:100%;border-collapse:collapse}.cp-calc td,.cp-calc th{padding:5px 6px;border-bottom:1px solid #eee;text-align:left}
-@media print{.cp-stub{border:0;padding:0;margin:0}.cp-hide{display:none!important}}
+@media print{.cp-stub{border:0;padding:0;margin:0}.cp-stub:last-child{page-break-after:auto;break-after:auto}.cp-hide{display:none!important}}
 </style>`;
 
 VIEWS.crewpay=async()=>{$$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r==="accounting"));
