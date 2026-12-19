@@ -55,15 +55,15 @@ css.textContent=`
 /* Laid out with Smart Moving's own sizes and colors (measured from its My Leads page, Dec 2026) */
 .ll-ttl{font-size:32px;font-weight:300;line-height:42px;letter-spacing:0}
 .ll-tot{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--text);margin-left:10px;vertical-align:middle;text-transform:uppercase}
-.ll-wrap{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;min-height:420px;padding-top:6px}
-.ll-side{padding:42px 0 0}
-.ll-side button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 10px;font-size:16px;line-height:24px;color:var(--muted);cursor:pointer;border-radius:3px}
+.ll-wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;min-height:420px;padding-top:6px;border:0;background:none}
+.ll-side{padding:42px 0 0;border:0}
+.ll-side button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 10px;font-size:16px;line-height:24px;color:var(--muted);cursor:pointer;border-radius:3px;white-space:nowrap}
 .ll-side button:hover{color:var(--text)} .ll-side button.on{color:var(--text);font-weight:600;background:var(--panel2)}
 .ll-main{min-width:0}
 .ll-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:4px 0 12px;min-height:56px}
 .ll-dd{border:0;background:none;color:#306eba;font-size:16px;line-height:24px;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.ll-dd:hover{text-decoration:underline} .ll-dd i{font-style:normal;font-size:9px;transform:scaleX(1.3)}
-.ll-sb{margin-left:auto;position:relative} .ll-sb input{width:140px;height:44px;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px;background:var(--panel)}
+.ll-dd:hover{text-decoration:underline} .ll-dd i{font-style:normal;display:inline-flex}
+.ll-sb{margin-left:auto;position:relative} .ll-sb input{width:170px;height:44px;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px;background:var(--panel)}
 .ll-sb span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex}
 .ll-menu{position:absolute;z-index:80;background:var(--panel);border:0;border-radius:4.8px;box-shadow:0 2px 2px rgba(0,0,0,.2),0 0 2px rgba(0,0,0,.15);min-width:150px;max-height:330px;overflow:auto;padding:4px 0;margin-top:8px}
 .ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 12px;font-size:14px;line-height:21px;color:var(--text);cursor:pointer;white-space:nowrap}
@@ -75,7 +75,7 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-t td{padding:14px;border-bottom:1.5px solid var(--line);white-space:nowrap;vertical-align:middle;color:var(--text)}
 .ll-t tbody tr:last-child td{border-bottom:0} .ll-t tr:hover td{background:var(--panel2)} .ll-t td.w{white-space:normal;min-width:180px}
 .ll-t .ck{width:30px;text-align:center;padding-right:4px} .ll-t input[type=checkbox]{width:16px;height:16px;margin:0;cursor:pointer;accent-color:#306eba}
-.ll-t a{color:#306eba;cursor:pointer} .ll-t a.q{display:inline-flex;align-items:center;gap:5px} .ll-ar{margin:0 6px;vertical-align:-1px}
+.ll-t a{color:#306eba;cursor:pointer} .ll-t a.nm{color:var(--text)} .ll-t a.q{display:inline-flex;align-items:center;gap:5px} .ll-ar{margin:0 6px;vertical-align:-1px}
 .ll-b{display:inline-block;color:#fff;font-size:14px;font-weight:400;line-height:14px;padding:5px 8px;border-radius:4px;white-space:nowrap}
 .ll-b.lt{background:var(--panel2);color:var(--text)}
 .ll-up{color:#65c87a} .ll-dn{color:#e94b35} .ll-un{color:#306eba} .ll-mu{color:var(--text)}
@@ -137,7 +137,7 @@ const typL=t=>{if(t==null||t===""||t==="0"||t===0)return "--";return TYPL[t]||St
 const JOB_ST=[["Booked","Booked"],["Scheduled","Scheduled"],["Confirmed","Confirmed"],["InProgress","In Progress"]];
 const stBadge=r=>{if(r.hot)return badge("Hot","Hot");if(r.st!=="Booked"||!r.job_st)return badge(r.st);const j=JOB_ST.find(x=>x[0]===r.job_st);return badge("Booked",j?j[1]:"Booked")};
 const VIEW_DD={active:["user","opp","lead","src","br"],closed:["user","opp","lead","src","br"],inv:["user","lead","job","src","br"],acc:["user","lead","job","src","br"],booked:["user","lead","job","src","br"],msgs:["user","lead"],tbd:["user","lead","src","br"],unassigned:["opp","lead","src","br"]};
-const dd=(id,label)=>`<button class="ll-dd" data-act="lldd" data-k="${id}">${E(label)} <i>▼</i></button>`;
+const dd=(id,label)=>`<button class="ll-dd" data-act="lldd" data-k="${id}">${E(label)} <i><svg viewBox="0 0 448 512" width="8" height="8" aria-hidden="true"><path fill="currentColor" d="M207 381.5L12.7 187.1c-9.4-9.4-9.4-24.6 0-33.9l22.7-22.7c9.4-9.4 24.5-9.4 33.9 0L224 284.5l154.7-154c9.4-9.3 24.5-9.3 33.9 0l22.7 22.7c9.4 9.4 9.4 24.6 0 33.9L241 381.5c-9.4 9.4-24.6 9.4-34 0z"/></svg></i></button>`;
 
 /* ---------- Sales: New Leads + My Leads ---------- */
 const SALES_TABS=[["dashboard","Dashboard"],["new","New Leads"],["my","My Leads"],["followups","Follow-ups"],["goals","Sales Goals"]];
@@ -184,7 +184,7 @@ function drawLeads(){
         :`<button data-act="llbulk" data-k="status">${IC.retweet}Change Status</button><button data-act="llbulk" data-k="nem">${IC.share}Send to NationalExpress Move</button>`})()}</div></th></tr>`
     :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
   const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
-    const st=`<td>${stBadge(r)}</td>`,nm=`<td><a data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
+    const st=`<td>${stBadge(r)}</td>`,nm=`<td><a class="nm" data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
     if(tab==="new")return `<tr>${c}${st}<td>${E(typL(r.typ))}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size||"--")}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
     const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${(Number(r.est_profit)*100).toFixed(2)}%</span>`;
     const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
