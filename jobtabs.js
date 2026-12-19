@@ -18,7 +18,7 @@ const SVG={
   addimg:'<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="m21 15-5-5L5 21M16 5h6M19 2v6"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   dots:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
-  chev:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', xc:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>', trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', left:'<path d="m15 18-6-6 6-6"/>', right:'<path d="m9 18 6-6-6-6"/>',
   ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>', box:'<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
   dollar:'<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8M12 6v12"/>', walk:'<circle cx="13" cy="4" r="2"/><path d="m9 20 3-6 3 3v4M6 12l3-4 4 1 3 3h3M9 8l-2 6"/>',
@@ -90,13 +90,36 @@ const css=document.createElement("style");css.textContent=`
 .jt-modal-bg{position:fixed;inset:0;background:rgba(30,30,30,.45);z-index:9992;display:flex;align-items:center;justify-content:center}.jt-modal{background:#fff;border-radius:4px;padding:20px;width:min(320px,92vw);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .jt-modal h3{margin:0 0 14px;font-size:16px}.jt-modal .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .jt-note{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+/* Smart Moving sizes (measured on SM Files & Photos, Dec 19) */
+.jt{max-width:1452px}.jt-ph{margin:0;padding:24px 0}.jt-ph h2{font-size:24px;font-weight:400}
+.jt-cnt{min-width:64px}.jt-cnt b{font-size:24px;font-weight:400;line-height:36px}.jt-cnt span{font-size:10px;font-weight:500;letter-spacing:0;color:rgba(0,0,0,.64)}
+.jt-card{border:0;border-radius:4px;margin-bottom:24px;box-shadow:0 2px 2px 0 rgba(0,0,0,.2)}
+.jt-ch{padding:24px;gap:0}.jt-ch h3{font-size:20px;font-weight:400;gap:8px}.jt-ch h3 svg{width:21px;height:21px}
+.jt-ch .acc{font-size:12px;color:rgba(0,0,0,.64);margin-left:8px}.jt-ch .cnt{font-size:16px}.jt-ch .jt-lnk{font-size:16px;margin-right:16px}.jt-ch .jt-chev{margin-left:8px}
+.jt-cb{padding:24px 24px 16px}.jt-tiles{gap:0}.jt-tiles>*{margin:0 8px 8px 0}
+.jt-tile{width:117px;height:117px;border:0;border-radius:0}.jt-tile.doc{width:117px;padding-top:24px;border:1px solid #dcdcdc}
+.jt-tile.doc .nm{font-size:14px;line-height:1.4;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;padding:8px;margin-top:0;color:rgba(0,0,0,.87)}
+.jt-tile .pdf{font-size:10px}.jt-tile .mn{top:4px;right:4px}
+.jt-add{width:117px;height:117px;border-radius:0}.jt-drop{font-size:16px;gap:8px}
+.jt-two{gap:16px}.jt-two .jt-card{margin:0}.jt-row{font-size:16px;gap:12px 24px;margin-bottom:16px}.jt .jt-row label{font-size:16px}
+.jt-lbl{font-size:16px;color:rgba(0,0,0,.87)}.jt-lbl small{font-size:11px}.jt-dd{font-size:16px}.jt-dd svg{width:14px;height:14px}
+.jt-in{border-color:#ccc}.jt-in em{font-size:14px;padding:4px 8px}.jt-in input{font-size:14px;padding:4px 8px;height:31px;box-sizing:border-box;width:150px}.jt-in.w input{width:150px}.jt-in.s input{width:80px}
+.jt-dd{color:rgba(0,0,0,.87)}.jt-dd svg{display:none}.jt-dd:hover{text-decoration:underline}
+.jt-in{border:0;border-radius:3px;background:#f2f2f2}.jt-in em{background:#f2f2f2;color:rgba(0,0,0,.64);padding:4px 0 4px 8px}.jt-in input{width:180px;background:#f2f2f2}.jt-in.w input{width:180px}
+.jt-cb .jt-lnk{font-size:16px}.jt [data-jt=stadddisc],.jt [data-jt=staddov]{color:rgba(0,0,0,.87)}
+.jt-cw .jt-dd{color:#306eba}.jt-cw .jt-dd svg{display:inline}
+.jt-tbl{font-size:14px}.jt-tbl th,.jt-cw .jt-tbl th{font-size:12px;font-weight:500;letter-spacing:0;padding:12px;background:#f6f8fa;border-bottom:1.5px solid #e6e6e6;white-space:nowrap;vertical-align:middle}
+.jt-tbl td,.jt-cw .jt-tbl td{padding:14px 12px;border-bottom:1.5px solid rgba(0,0,0,.1)}.jt-badge{font-size:14px;font-weight:400;padding:3px 8px;border-radius:4px}.jt-badge.New{background:#e37f46}
+.jt-btn{font-size:16px;padding:9px 10px}.jt-btn.o{color:#5c5c5c;border-color:#5c5c5c}
+.jt-menu button{font-size:14px;color:#306eba}.jt-menu button.dang svg{color:#e94b35}.jt-menu button.dang{color:#306eba}.jt-menu button[disabled]{opacity:.5;cursor:default;background:none}
+.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
 /* ---------- small popover menu ---------- */
 let MENU=null;
 function closeMenu(){if(MENU){MENU.remove();MENU=null}}
 function openMenu(anchor,items){closeMenu();const r=anchor.getBoundingClientRect(),m=document.createElement("div");m.className="jt-menu";
-  m.innerHTML=items.map((it,i)=>it.hd?`<div class="hd">${e_(it.hd)}</div>`:`<button data-i="${i}" class="${it.cur?"cur ":""}${it.danger?"dang":""}">${it.icon?sv(it.icon,14):""}${e_(it.label)}</button>`).join("");
+  m.innerHTML=items.map((it,i)=>it.hd?`<div class="hd">${e_(it.hd)}</div>`:`<button data-i="${i}" class="${it.cur?"cur ":""}${it.danger?"dang":""}" ${it.dis?`disabled title="${e_(it.dis)}"`:""}>${it.icon?sv(it.icon,14):""}${e_(it.label)}</button>`).join("");
   document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;let left=r.left,top=r.bottom+2;if(left+w>innerWidth-8)left=Math.max(8,r.right-w);if(top+h>innerHeight-8)top=Math.max(8,r.top-h-2);
   m.style.left=left+"px";m.style.top=top+"px";m.addEventListener("click",ev=>{const b=ev.target.closest("button[data-i]");if(!b)return;const it=items[+b.dataset.i];closeMenu();it.go&&it.go()});MENU=m}
 document.addEventListener("click",ev=>{if(MENU&&!MENU.contains(ev.target)&&!ev.target.closest("[data-jtmenu]"))closeMenu()},true);
@@ -153,7 +176,7 @@ const FS={coll:{},man:null,sel:new Set(),lb:null};
 function drawFiles(b){
   const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
   if(FS.man&&FS.manOpp!==o.id){FS.man=null;FS.sel.clear()}
-  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span><div class="jt-cnt"><b>${ph}</b><span>PHOTOS</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>FILES</span></div></div>
+  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span><div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
    ${!ready()?'<p class="mut">Loading Smart Moving files…</p>':""}
    ${SECS.map(s=>secCard(s,all.filter(f=>f.cat===s.k))).join("")}
    ${ready()&&J.d.files&&J.d.files.synced?`<p class="jt-note">Smart Moving files copied ${e_(mdy(J.d.files.synced))}. Files you add here are stored privately in the CRM.</p>`:""}</div>`;
@@ -165,8 +188,8 @@ function secCard(s,list){
       <button class="jt-lnk" data-jt="fdelsel" ${nsel?"":"disabled"} title="Delete selected" style="color:${nsel?"var(--bad,#c0392b)":""}">${sv("trash",15)}</button>
       <button class="jt-lnk" data-jt="fselall" data-s="${s.k}">${nsel===list.length&&list.length?"Deselect All":"Select All"}</button>
       <button class="jt-lnk" data-jt="fmove" data-s="${s.k}" data-jtmenu ${nsel?"":"disabled"}>Move ${word}</button>
-      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download ${word}</button></div><span class="cnt">${list.length} ${word}</span>`
-    :`${list.length?`<button class="jt-lnk" data-jt="fman" data-s="${s.k}">Manage</button>`:""}<span class="cnt">${list.length} ${word}</span>`;
+      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download ${word}</button></div><span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`
+    :`${list.length?`<button class="jt-lnk" data-jt="fman" data-s="${s.k}">Manage</button>`:""}<span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`;
   const add=`<label class="jt-add" title="Add ${word.toLowerCase()}">${sv(s.doc?"copy":"addimg",20)}<input type="file" multiple accept="${s.doc?".doc,.docx,.xls,.xlsx,.pdf,.txt,.csv":".png,.jpeg,.jpg,.heic,.gif,.webp"}" data-jtc="fup" data-s="${s.k}" style="display:none"></label>`;
   return `<div class="jt-card ${man?"jt-man":""}"><div class="jt-ch"><h3>${sv(s.doc?"doc":"img",17)} ${e_(s.t)} <span class="acc">${e_(s.acc||IMGACC)}</span></h3><span class="sp"></span>${head}
     <button class="jt-chev ${coll?"c":""}" data-jt="fcoll" data-s="${s.k}" aria-label="${coll?"Expand":"Collapse"}">${sv("chev",16)}</button></div>
@@ -175,7 +198,7 @@ function secCard(s,list){
 function tile(f,s,man){
   const sel=FS.sel.has(f.id);
   if(!f.img){const e=(ext(f.name)||String(f.ft||"").toLowerCase()||"file").toUpperCase().slice(0,4);
-    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",24)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
+    return `<div class="jt-tile doc ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${sv("doc",40)}<span class="pdf">${e_(e)}</span><span class="nm">${e_(f.name)}</span>${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="File menu">${sv("dots",13)}</button>`}</div>`}
   const im=f.thumb?`<img src="${e_(f.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;${f.url?`this.src='${e_(f.url)}'`:"this.remove()"}">`:f.path?(J.fx&&J.fx[f.path]?`<img src="${e_(J.fx[f.path])}" alt="">`:`<img data-jtsign="${e_(f.path)}" data-b="${e_(f.bucket||"crm-files")}" alt="">`):f.url?`<img src="${e_(f.url)}" loading="lazy" alt="">`:sv("img",22);
   return `<div class="jt-tile ${sel?"sel":""}" data-jt="fopen" data-id="${e_(f.id)}" title="${e_(f.name)}">${im}${man?'<span class="ck"></span>':`<button class="mn" data-jt="fmenu" data-id="${e_(f.id)}" data-jtmenu aria-label="Photo menu">${sv("dots",13)}</button>`}</div>`}
 async function signThumbs(){const im=$$("img[data-jtsign]");if(!im.length||typeof SESS==="undefined"||!SESS||!SESS.access_token)return;const by={};im.forEach(i=>{(by[i.dataset.b]=by[i.dataset.b]||[]).push(i)});
@@ -192,7 +215,10 @@ H.fopen=async(el,ev)=>{if(ev.target.closest(".mn"))return;const f=fById(el.datas
   if(FS.man){if(f.cat!==FS.man)return;FS.sel.has(f.id)?FS.sel.delete(f.id):FS.sel.add(f.id);draw();return}
   if(f.img){openLb(f);return}
   const w=window.open("","_blank");try{w.location.href=await fileUrl(f)}catch(e){if(w)w.close();fail(e)}};
-H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;openMenu(el,[{label:"Delete",icon:"trash",danger:1,go:()=>delFiles([f])},{label:"Details",icon:"doc",go:()=>fileDetails(f)}])};
+/* Smart Moving's tile menus: documents = Delete, Details; photos = Delete, Move Photo > (sections) */
+H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;const sec=SECS.find(s=>s.k===f.cat)||{};
+  if(sec.doc){openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Details",go:()=>fileDetails(f)}]);return}
+  openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Move Photo ›",go:()=>setTimeout(()=>openMenu(el,SECS.filter(s=>!s.doc&&s.k!==f.cat).map(s=>({label:s.t,go:()=>moveFiles([f],s.k)}))),0)}])};
 function fileDetails(f){const e=ext(f.name),base=e?f.name.slice(0,-(e.length+1)):f.name;
   side(f.img?"Photo Details":"Document Details",`<div class="jt-f"><span>File Name *</span><div class="grp"><input id="jt_fn" value="${e_(base)}" aria-label="File name">${e?`<em>.${e_(e)}</em>`:""}</div></div>
    <div class="jt-f"><span>Category</span><select id="jt_fc">${SECS.map(s=>`<option value="${s.k}" ${s.k===f.cat?"selected":""}>${e_(s.t)}</option>`).join("")}</select></div>
@@ -400,8 +426,8 @@ function drawClaims(b){
    <div style="display:flex;gap:16px;margin-bottom:12px"><button class="jt-dd" data-jt="clflife" data-jtmenu>${e_(CF.life||"All Lifecycles")} ${sv("chev",12)}</button><button class="jt-dd" data-jt="clfstat" data-jtmenu>${e_(CF.status||"All Statuses")} ${sv("chev",12)}</button></div>
    <div class="jt-card" style="overflow-x:auto"><table class="jt-tbl"><thead><tr>${th("no","CLAIM NUMBER")}${th("","LIFECYCLE")}${th("status","STATUS")}${th("assigned","ASSIGNED TO")}${th("date","CLAIM RECEIVED DATE")}${th("","DAYS OPEN")}${th("ack","ACKNOWLEDGED")}${th("","CLAIM AMOUNT")}${th("","SETTLEMENT AMOUNT")}<th></th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td><a href="#" data-jt="clopen" data-id="${e_(r.id)}" data-src="${r.src}">${e_(r.no)}</a> <span style="color:#7b8794">${sv("ext",12)}</span></td><td><span class="jt-badge ${e_(r.life)}">${e_(r.life)}</span></td><td>${e_(r.status||"–")}</td><td>${e_(r.assigned||"–")}</td>
-      <td>${e_(mdy(r.received))}</td><td>${r.days!=null?e_(r.days):"–"}</td><td>${r.ack?`<span style="color:var(--accent,#2e9e5b)">${sv("check",14)}</span>`:'<span style="color:var(--bad,#c0392b)">✕</span>'}</td>
-      <td>${r.amount!=null&&r.amount!==""?m2(r.amount):"–"}</td><td>${r.settle!=null&&r.settle!==""?m2(r.settle):"–"}</td>
+      <td>${e_(mdy(r.received))}</td><td>${r.days!=null?e_(r.days):"–"}</td><td>${r.ack?`<span style="color:var(--accent,#2e9e5b)">${sv("check",14)}</span>`:'<span style="color:#e94b35">✕</span>'}</td>
+      <td>${r.amount!=null&&r.amount!==""&&Number(r.amount)!==0?m2(r.amount):"–"}</td><td>${r.settle!=null&&r.settle!==""&&Number(r.settle)!==0?m2(r.settle):"–"}</td>
       <td style="text-align:right"><button class="jt-x" style="color:#666" data-jt="clmenu" data-id="${e_(r.id)}" data-src="${r.src}" data-jtmenu aria-label="Claim menu">${sv("dots",15)}</button></td></tr>`).join("")||'<tr><td colspan="10" class="mut" style="text-align:center">No claims match these filters.</td></tr>'}</tbody></table></div>
    ${all.some(r=>r.src==="sm")?'<p class="jt-note">Claims marked from Smart Moving are read-only copies; claims created here open in Service.</p>':""}</div>`}
 H.clsort=el=>{const k=el.dataset.k;if(CF.sort===k)CF.dir=-CF.dir;else{CF.sort=k;CF.dir=k==="date"?-1:1}draw()};
@@ -413,9 +439,11 @@ function smClaimView(id){const m=((J.d&&J.d.claims)||[]).find(x=>x.id===id);if(!
   side("Claim "+m.claimNumber,f("Complaint Type",m.complaintTypeName)+f("Status",m.statusName)+f("Lifecycle",m.lifeCycle)+f("Claim Received Date",mdy(m.claimReceivedDate))+f("Agency",m.agency)+f("Assigned To",m.assignedToDisplayName)
     +f("Acknowledged",m.acknowledgedAtUtc?mdy(m.acknowledgedAtUtc):"No")+f("Days Open",dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen))+f("Claim Amount",r.claimAmount!=null?m2(r.claimAmount):"")+f("Settlement Amount",r.settlementAmount!=null?m2(r.settlementAmount):"")+f("Valuation",m.valuationType)+f("Deductible",m.deductible!=null?m2(m.deductible):"")
     +'<p class="jt-note">Copied from Smart Moving (read only).</p>',`<button class="jt-btn o" data-jt="sideclose">Close</button>`)}
-H.clmenu=el=>{const id=el.dataset.id;if(el.dataset.src!=="crm"){openMenu(el,[{label:"View details",icon:"doc",go:()=>smClaimView(id)}]);return}
-  const r=claimRows().find(x=>x.id===id);const items=[{label:"Open claim",icon:"ext",go:()=>ACT.clopen&&ACT.clopen({dataset:{id}})}];
-  if(r&&r.life!=="Closed")items.push({label:"Close",icon:"x",go:()=>closeClaim(id)});openMenu(el,items)};
+H.clmenu=el=>{const id=el.dataset.id,ro="Smart Moving copy (read only). Open it from the claim number.";
+  /* Smart Moving's row menu: Close and Delete */
+  if(el.dataset.src!=="crm"){openMenu(el,[{label:"Close",icon:"xc",dis:ro},{label:"Delete",icon:"trash",danger:true,dis:ro}]);return}
+  const r=claimRows().find(x=>x.id===id);const open=r&&r.life!=="Closed";
+  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,dis:"Claims are kept; close the claim instead"}])};
 function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Service.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
 H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
