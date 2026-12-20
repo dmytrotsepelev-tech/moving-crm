@@ -640,3 +640,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Daniel: every lead must be able to get its estimate portal link from the company email (info@), since that's how customers book.
 - Cause: estimate.js overrode ACT.emailest with a toast "Send the estimate from Smart Moving for now", so "Email it to the customer" in the Send Estimate dialog never sent, for any lead. 0 "Estimate emailed to" activities ever.
 - Fix: removed that override (estimate.js?v=23, only that block; ESTIMATE OWNERS FYI). index.html's ACT.emailest -> crm_api mail_estimate -> crm_mail_estimate now runs (sent by the signed-in user, so the sm_in_use hold for automatic mail does not apply). No DB change.
+
+## 2026-12-20 ~23:45 UTC — Booked jobs: inventory and price changes (thread "Let booked jobs change inventory and price like SmartMoving")
+- Checked: nothing in the CRM blocks inventory or price edits after booking (inventory.js, estimate.js, crm_api save_opp have no status lock; no SM copy job overwrites crm_opportunities.estimate). Charges recalculate from the new volume unless a number was typed into the charge.
+- estimate.js v24 (small edit, estimate tab owners FYI): signedBanner now also shows SM's "Estimate has changed since signed" for jobs signed in the CRM (o.signed_at, uses signState, so change orders count), and for SM-signed jobs after a CRM edit (EST.crm_edited_at) it compares the CRM total. Before, the banner only showed for SM-signed jobs and only against SM's own total.
+- Test: TEST lead #17350 reopened, booked, inventory added (new custom item, qty change), rate and discount changed through crm_api save_opp as Daniel; saved $503.00 / 312 cu ft / 3.25 h with status still booked. Then marked Lost again (Test Lead). Not deleted.

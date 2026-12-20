@@ -570,7 +570,13 @@ function notesCard(){const nt=EST.notes||{},k=COMP.ntab||"internal";
 
 const SMI=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{});
 const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:"America/Los_Angeles"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"})};
-function signedBanner(){const I=SMI();if(!I.signedAt||I.accepted==null)return "";const cur=EST.src==="sm"?CALC.total:num(I.total);
+/* "Estimate has changed since signed" (SM's banner). Uses the newest signature: the CRM's own (o.signed_at, change orders
+   counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
+function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,crm=!!o.signed_at;
+  const useCrm=crm&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt));
+  if(useCrm){if(typeof signState!=="function"||signState()!=="changed")return "";
+    return `<div class="sgb" title="Signed ${esc(fts(o.signed_at))} at ${money(o.signed_total)}; the estimate is now ${money(CALC.total)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
+  if(!sm)return "";const cur=EST.src==="sm"||EST.crm_edited_at?CALC.total:num(I.total);
   if(Math.abs(num(I.accepted)-num(cur))<0.01)return "";
   return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
