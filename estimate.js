@@ -23,7 +23,7 @@ css.textContent=`
 .smx .hd .sp{flex:1}
 .smx .ct{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;margin:0}
 .smx .lbl{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.smx .kpi.tot.out{background:#fdf0ea}.smx .kpi.tot.out .ft{background:#fad9c8}.smx .kpi .ood{color:#e8590c;cursor:help;font-size:13px}.smx .ovd{color:#e03131;font-size:8px;margin-left:5px;vertical-align:middle;cursor:help}
+.smx .kpi .ood{color:#e8590c;cursor:help;font-size:13px}.smx .ovd{color:#e03131;font-size:8px;margin-left:5px;vertical-align:middle;cursor:help}
 .smx .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media(max-width:900px){.smx .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .smx .kpi{padding:0;display:flex;flex-direction:column;min-height:104px}
@@ -33,7 +33,7 @@ css.textContent=`
 .smx .kpi .v select{border:0;padding:0;font-size:17px;background:transparent;width:auto;max-width:100%;cursor:pointer}
 .smx .kpi .ft{border-top:1px solid var(--line);padding:7px 14px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--link);display:flex;gap:6px;align-items:center}
 .smx .kpi .ft a{color:inherit}
-.smx .kpi.tot{background:#fff0e8}.smx .kpi.tot .ft{background:#ffdcc8;color:#b4501e;border-top:0}
+.smx .kpi.tot.out{background:#fff0e8}.smx .kpi.tot.out .ft{background:#ffdcc8;color:#b4501e;border-top:0}
 .smx .kpi.pr .v{color:#1e8e3e}.smx .kpi.pr .v.bad{color:#c9392f}
 .smx .lnk{color:var(--link);font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;background:none;border:0;padding:0}
 .smx .lnk svg{width:14px;height:14px}
@@ -132,7 +132,7 @@ css.textContent=`
 .smx .kpi .v{font-size:19.2px;font-weight:400;margin-top:8px}.smx .kpi .v small{font-size:19.2px;color:rgba(0,0,0,.87)}
 .smx .kpi .v select{font-size:19.2px;color:#306eba;font-weight:400}
 .smx .kpi .ft{border-top:0;padding:10px 14px;font-size:10px;font-weight:500;letter-spacing:1.6px;background:transparent}
-.smx .kpi.tot .ft{background:#ffdcc8;color:#b4501e}
+.smx .kpi.tot.out .ft{background:#ffdcc8;color:#b4501e}
 .smx .kpi .sub{font-size:12px;color:rgba(0,0,0,.6);margin-top:2px}
 .smx .chipb{background:#e1efff;color:#306eba;border-radius:3px;padding:4px 7px;font-size:12px;font-weight:500}
 .smx .chipg{background:rgba(0,0,0,.05);color:rgba(0,0,0,.64);border-radius:3px;padding:4px 7px;font-size:12px;font-weight:500}
