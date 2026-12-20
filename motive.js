@@ -816,36 +816,160 @@ ACT.movp=el=>{FL.vid=Number(el.dataset.id);FL.vtab=el.dataset.t||"history";if(el
 ACT.movtab=el=>{FL.vtab=el.dataset.t;$$(".mo-tab").forEach(b=>b.classList.toggle("on",b.dataset.t===FL.vtab));vpBody().catch(fail)};
 ACT.movlive=()=>{FL.lsel=FL.vid;FL.vid=null;FL.sec="fleet";FL.tab="map";VIEWS.fleet().catch(fail)};
 async function vpBody(){const b=$("#flbody");if(!b)return;FL.tmap=null;try{await ({history:vpHistory,summary:vpSummary,health:vpHealth}[FL.vtab||"history"]||vpHistory)(b)}catch(e){b.innerHTML=`<div class="banner bad" style="margin:20px">${esc(e.message||String(e))}</div>`}}
-async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;
+/* ---------- Truck page > History: Motive's day timeline (drives and stops), route map with arrows, stops, safety and idle marks, and the day bar ---------- */
+const H_CSS=`<style id="mohcss">
+.mo-ht{flex:1;overflow:auto;padding:4px 0 8px}
+.mo-hr{display:grid;grid-template-columns:62px 22px 1fr 22px;padding:0 14px 0 8px;cursor:pointer;position:relative;font-size:13px}
+.mo-hr:hover{background:#f7f8fa}.mo-hr.on{background:#f3f4f6}
+.mo-hr .tt{color:#4b5563;font-size:12px;text-align:right;padding:12px 6px 0 0;white-space:nowrap}
+.mo-hr .ln{position:relative}.mo-hr .ln:before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:#d1d5db}
+.mo-hr.dr .ln:before{background:#16a34a}.mo-hr.first .ln:before{top:16px}.mo-hr.last .ln:before{bottom:calc(100% - 18px)}
+.mo-hr .mk{position:absolute;left:6px;top:13px;width:10px;height:10px;border-radius:50%;background:#16a34a}
+.mo-hr.st .mk{left:7px;width:8px;height:8px;border-radius:1px;background:#6b7280}
+.mo-hr .bd{padding:10px 0 12px 4px;border-bottom:1px solid #eef0f3;min-width:0}
+.mo-hr .gr{color:#16a34a;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mo-hr .sub{color:#4b5563;font-size:12px;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mo-hr .cv{padding-top:11px;color:#6b7280}.mo-hr .cv svg{width:14px;height:14px}
+.mo-hic{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#4b5563;color:#fff}.mo-hic svg{width:9px;height:9px}
+.mo-hx .cap{font-size:10px;letter-spacing:.05em;color:#6b7280;text-transform:uppercase;margin-top:2px}
+.mo-hx .ad{margin-bottom:8px}.mo-hx .dl{display:flex;gap:8px;font-size:12px;margin-top:6px}.mo-hx .dl b{font-weight:500;color:#1b6fd8}
+.mo-htot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ml);padding:10px 18px;font-size:12px;gap:8px}
+.mo-htot small{display:block;color:#6b7280;text-transform:uppercase;font-size:10px;letter-spacing:.04em}
+.mo-hm{position:relative;flex:1;min-height:420px}.mo-hm .fl-map{position:absolute;inset:0;height:auto!important}
+.mo-hcam{position:absolute;left:18px;bottom:18px;width:178px;z-index:500;background:#2b2d31;color:#fff;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px #0004}
+.mo-hcam .h{display:flex;justify-content:space-between;align-items:center;background:#fff;color:#111;font-size:12.5px;padding:5px 8px;font-weight:500}.mo-hcam .h span{font-size:10px;color:#4b5563}
+.mo-hcam .i{height:96px;display:grid;place-items:center;font-size:11.5px;font-weight:600}.mo-hcam img{width:100%;height:96px;object-fit:cover;display:block}
+.mo-hleg{position:absolute;right:12px;bottom:14px;z-index:500}
+.mo-hlay{position:absolute;right:12px;top:12px;z-index:500;display:flex;flex-direction:column;gap:6px}
+.mo-hlay button{width:32px;height:32px;border-radius:4px;border:0;background:#fff;box-shadow:0 1px 4px #0003;display:grid;place-items:center;cursor:pointer;font-size:12px}
+.mo-hbar{border-top:1px solid var(--ml);padding:6px 18px 0;position:relative}
+.mo-hseg{position:relative;height:30px;margin:0 6px}
+.mo-hseg .tr{position:absolute;left:0;right:0;top:19px;height:4px;background:#d1d5db;border-radius:2px}
+.mo-hseg .s{position:absolute;top:19px;height:4px;background:#16a34a}.mo-hseg .s.i{background:#f5b301}
+.mo-hseg .e{position:absolute;top:0;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#fff;border:1px solid #9ca3af;display:grid;place-items:center;color:#4b5563}.mo-hseg .e svg{width:9px;height:9px}
+.mo-hseg input{position:absolute;left:-6px;right:-6px;top:11px;width:calc(100% + 12px);margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:20px}
+.mo-hseg input::-webkit-slider-runnable-track{background:transparent;height:20px}
+.mo-hseg input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#111;border:2px solid #fff;box-shadow:0 0 0 1px #111;margin-top:2px;cursor:pointer}
+.mo-hseg input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#111;border:2px solid #fff}
+.mo-hseg input::-moz-range-track{background:transparent}
+.mo-hticks{display:flex;justify-content:space-between;font-size:10.5px;color:#4b5563;margin:2px 6px 0}
+.mo-hpr{display:grid;grid-template-columns:44px 130px 1fr 90px;gap:16px;align-items:center;border-top:1px solid var(--ml);margin-top:8px;padding:8px 0 10px;font-size:12px}
+.mo-hpr small{display:block;font-size:9.5px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em}
+.mo-hpr .pb{width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#111}.mo-hpr .pb svg{width:18px;height:18px;fill:#111}
+.mo-ha{color:#16a34a;font-size:13px;line-height:1;text-shadow:0 0 2px #fff;font-weight:900}
+.mo-hsq{width:12px;height:12px;background:#fff;border:2px solid #4b5563;border-radius:2px;box-sizing:border-box}
+.mo-hev{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid #6b7280;display:grid;place-items:center;color:#374151;box-shadow:0 1px 3px #0005}.mo-hev svg{width:11px;height:11px}
+.mo-hid{width:20px;height:20px;border-radius:4px;background:#fff;border:1.5px solid #6b7280;display:grid;place-items:center;color:#374151;box-shadow:0 1px 3px #0005}.mo-hid svg{width:11px;height:11px}
+.mo-hcur{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #16a34a;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+.mo-hst{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #16a34a;box-sizing:border-box}
+</style>`;
+const HSHIELD='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></svg>';
+const HIDLE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 8h3l2 3v7a2 2 0 01-4 0v-4h-1"/></svg>';
+const HPLAY='<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',HPAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+/* Motive writes 53m 47s, 2h 15m 18s; miles under 1 with two decimals */
+const hdur=s=>{s=Math.max(0,Math.round(Number(s)||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+"h ":"")+(h||m?m+"m ":"")+x+"s"};
+const hmi=m=>{m=Number(m)||0;return(m<1?m.toFixed(2).replace(/0$/,""):Math.round(m))+" mi"};
+const hhm=s=>{s=Math.round((Number(s)||0)/60);const h=Math.floor(s/60),m=s%60;return(h?h+" hr ":"")+m+" min"+(m===1?"":"s")};
+const hsplit=a=>{a=String(a||"");const i=a.indexOf(",");return i<0?[a,""]:[a.slice(0,i),a.slice(i+1).trim()]};
+/* GPS points Motive sends as 0,0 or as a single jump hundreds of miles away are dropped, so the route only shows where the truck really was */
+const hkm=(a,b)=>{const r=Math.PI/180,x=(b[2]-a[2])*r*Math.cos((a[1]+b[1])/2*r),y=(b[1]-a[1])*r;return Math.sqrt(x*x+y*y)*6371};
+function hclean(pts){const ok=pts.filter(p=>p&&isFinite(p[1])&&isFinite(p[2])&&Math.abs(p[1])>1&&Math.abs(p[2])>1&&Math.abs(p[1])<=90&&Math.abs(p[2])<=180);
+  return ok.filter((p,i)=>{const a=ok[i-1],c=ok[i+1];if(!a||!c)return true;const da=hkm(a,p),dc=hkm(p,c),dt=Math.max(1,p[0]-a[0]);return!(da>50&&dc>50&&hkm(a,c)<50)&&!(da/dt*3600>200&&da>20)})}
+const hep=t=>new Date(t).getTime()/1000;
+const hday0=d=>{const d0=new Date(d+"T00:00:00Z");const off=new Date(d0.toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))-new Date(d0.toLocaleString("en-US",{timeZone:"UTC"}));return(d0.getTime()-off)/1000};
+const hclock=e=>new Date(e*1000).toLocaleTimeString("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit"});
+function hbear(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return(Math.atan2(y,x)/r+360)%360}
+
+async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;if(!$("#mohcss"))document.head.insertAdjacentHTML("beforeend",H_CSS);
   /* like Motive, a trip that started the evening before and ended on this day belongs to this day too, with its whole route */
   const pday=dshift(FL.vday,-1),ld=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
-  const [all,pts0]=await Promise.all([M2("trips",{from:pday,to:FL.vday,vehicle_id:id}),M("track",{vehicle_id:id,day:FL.vday})]);
+  const [all,pts0,rr]=await Promise.all([M2("trips",{from:pday,to:FL.vday,vehicle_id:id}),M("track",{vehicle_id:id,day:FL.vday}),R(["idle_events","driver_performance_events"],pday,FL.vday).catch(()=>({}))]);
   const trips=(all||[]).filter(r=>ld(r.start)===FL.vday||(r.end&&ld(r.end)===FL.vday));trips.sort((a,c)=>new Date(a.start)-new Date(c.start));
-  let pts=pts0||[];const early=trips.filter(r=>ld(r.start)<FL.vday);if(early.length){const t0=Math.min(...early.map(r=>new Date(r.start)/1000));try{const pv=await M("track",{vehicle_id:id,day:pday});pts=(pv||[]).filter(p=>p[0]>=t0).concat(pts)}catch(_){}}
-  const tot=trips.reduce((a,r)=>a+Number(r.dur||0),0),mi2=trips.reduce((a,r)=>a+Number(r.miles||0),0);
+  let pts=hclean(pts0||[]);const early=trips.filter(r=>ld(r.start)<FL.vday);if(early.length){const t0=Math.min(...early.map(r=>hep(r.start)));try{const pv=await M("track",{vehicle_id:id,day:pday});pts=hclean((pv||[]).filter(p=>p[0]>=t0)).concat(pts)}catch(_){}}
+  const D0=hday0(FL.vday),D1=D0+86400,NOW=Date.now()/1000,mine=x=>String(x.vehicle_id)===String(id);
+  const idl=(rr.idle_events||[]).filter(mine).map(x=>({s:hep(x.d.start_time),e:hep(x.d.end_time||x.d.start_time),lat:x.d.lat,lon:x.d.lon})).filter(x=>x.e>x.s);
+  const evs=(rr.driver_performance_events||[]).filter(mine).map(x=>({t:hep(x.d.start_time||x.at),lat:x.d.lat,lon:x.d.lon,x})).filter(x=>x.t>=Math.min(D0,...trips.map(r=>hep(r.start)))&&x.t<D1);
+  /* timeline: each drive, then the stop after it (until the next drive, or the end of the day) */
+  const items=[];trips.forEach((r,i)=>{const s=hep(r.start),e=hep(r.end||r.start);items.push({k:"d",i,s,e,r,ev:evs.filter(v=>v.t>=s&&v.t<=e).length});
+    const nx=trips[i+1],se=nx?hep(nx.start):Math.min(D1,NOW);if(e<D1&&se>e){const idle=idl.reduce((a,x)=>a+Math.max(0,Math.min(x.e,se)-Math.max(x.s,e)),0);items.push({k:"s",i,s:e,e:se,r,idle,open:!nx})}});
+  const drv=trips.reduce((a,r)=>a+Number(r.dur||0),0),mi2=trips.reduce((a,r)=>a+Number(r.miles||0),0),stops=items.filter(x=>x.k==="s"),stT=stops.reduce((a,x)=>a+(x.e-x.s),0);
+  FL.hitems=items;FL.vtrips=trips;FL.vpts=pts;FL.hidl=idl;FL.hevs=evs;FL.hD0=D0;FL.hsel=null;
+  const row=(x,n)=>{const cls=`mo-hr ${x.k==="d"?"dr":"st"}${n===0?" first":""}${n===items.length-1?" last":""}`;
+    if(x.k==="d")return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="tt">${hclock(x.s)}</div><div class="ln"><i class="mk"></i></div><div class="bd" id="mohb${n}"><div class="gr">${hdur(x.r.dur)} · ${hmi(x.r.miles)}${x.ev?` · <span class="mo-hic" title="${x.ev} safety event${x.ev>1?"s":""}">${HSHIELD}</span>`:""}</div></div><div class="cv">${moI("chev")}</div></div>`;
+    const[a1,a2]=hsplit(x.r.destination);return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="tt">${hclock(x.s)}</div><div class="ln"><i class="mk"></i></div><div class="bd"><div>${esc(a1)}</div><div>${esc(a2)}</div>${x.open&&x.e>=NOW-120?"":`<div class="sub">${hdur(x.e-x.s)}${x.idle>=60?` · ${Math.round(x.idle/60)}m idle · <span class="mo-hic">${HIDLE}</span>`:""}</div>`}</div><div></div></div>`};
   b.innerHTML=`<div class="mo-vp"><div class="mo-vpl"><div class="dt"><input type="date" value="${FL.vday}" data-chg="movday"><button class="mo-hb icon" data-act="movdn" data-n="-1">${moI("left")}</button><button class="mo-hb icon" data-act="movdn" data-n="1" ${FL.vday>=today()?"disabled":""}>${moI("right")}</button></div>
-    <div class="mo-tlw">${trips.map((r,i)=>`<div class="mo-tli" data-act="movtrip" data-i="${i}"><span class="tt">${tm(r.start)}</span><i class="dot"></i><span class="gr">${hms(r.dur).replace(/^00h /,"").replace(/^0/,"")} · ${Math.round(r.miles||0)} mi</span></div>
-       <div class="mo-tli" data-act="movtrip" data-i="${i}" data-end="1"><span class="tt">${tm(r.end)}</span><i class="sq"></i><span>${esc(r.destination||"")}</span></div>`).join("")||'<p class="mut" style="padding:14px 18px;font-size:13px">No trips this day.</p>'}</div>
-    <div class="mo-tlt"><small>Total driving</small>${hmS(tot).replace("h"," hr").replace("m"," min")}<br>${Math.round(mi2)} mi</div></div>
-   <div class="mo-vpm"><div id="fltmap" class="fl-map"></div><div class="mo-play"><input type="range" min="0" max="1440" value="1440" id="mo_pr"><div class="mo-ticks"><span>12</span><span>6</span><span>12</span><span>6</span><span>12</span></div>
-    <div class="mo-pr"><button class="mo-pb" data-act="moplay">${moI("play")}</button><div><small>Date / time</small><span id="mo_pt">${dOnly(FL.vday)}</span></div><div><small>Location</small><span id="mo_pl">—</span></div><div><small>Speed</small><span id="mo_ps">0 mph</span></div></div></div></div></div>`;
-  FL.vtrips=trips;FL.vpts=pts;
+    <div class="mo-ht">${items.map(row).join("")||'<p class="mut" style="padding:14px 18px;font-size:13px">No trips this day.</p>'}</div>
+    <div class="mo-htot"><div><small>Total driving</small>${hhm(drv)}<br>${Math.round(mi2)} mi</div><div><small>Total stops</small>${hhm(stT)}<br>${stops.length} stop${stops.length===1?"":"s"}</div></div></div>
+   <div class="mo-vpm"><div class="mo-hm"><div id="fltmap" class="fl-map"></div>
+     <div class="mo-hlay"><button title="Map or satellite" data-act="mohlay">${moI("fleet")}</button><button title="Full screen" data-act="mohfs">⤢</button></div>
+     <div class="mo-hcam"><div class="h">Cameras <span>ROAD</span></div><div class="i" id="mo_hcam">No image available</div></div>
+     <div class="mo-hleg"><button class="mo-hb" data-act="mohleg">Legend</button></div></div>
+    <div class="mo-hbar"><div class="mo-hseg" id="mo_hseg"></div><div class="mo-hticks" id="mo_hticks"></div>
+     <div class="mo-hpr"><button class="pb" data-act="moplay">${HPLAY}</button><div><small>Date / time</small><span id="mo_pt">—</span></div><div><small>Location</small><span id="mo_pl">—</span></div><div style="text-align:right"><small>Speed</small><span id="mo_ps">0 mph</span></div></div></div></div></div>`;
   try{await leaflet()}catch(e){return}
-  const m=FL.tmap=L.map("fltmap");L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"}).addTo(m);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}).addTo(m);
-  let ll=pts.map(p=>[p[1],p[2]]);if(ll.length<2)trips.forEach(r=>{if(r.olat!=null)ll.push([r.olat,r.olon]);if(r.dlat!=null)ll.push([r.dlat,r.dlon])});
-  const v=vehOf(id);if(!ll.length&&v&&v.last_lat!=null)ll=[[v.last_lat,v.last_lon]];
-  if(ll.length>1){const line=L.polyline(ll,{color:"#22c55e",weight:5,opacity:.95}).addTo(m);m.fitBounds(line.getBounds(),{padding:[40,40]})}else if(ll.length)m.setView(ll[0],15);else m.setView([32.68,-117.1],10);
-  setTimeout(()=>{try{m.invalidateSize();if(ll.length>1)m.fitBounds(L.latLngBounds(ll),{padding:[40,40]})}catch(_){}},250);
-  (FL.vev||[]).length;FL.pm=ll.length?L.circleMarker(ll[ll.length-1],{radius:9,color:"#fff",weight:3,fillColor:"#111",fillOpacity:1}).addTo(m):null;
-  const sl=$("#mo_pr");if(sl)sl.oninput=()=>moScrub(Number(sl.value));if(pts.length)moScrub(1440)}
-function moScrub(min){const pts=FL.vpts||[];if(!pts.length)return;const d0=new Date(FL.vday+"T00:00:00");const off=new Date(d0.toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))-d0;const t=(d0.getTime()-off)/1000+min*60;
-  let p=pts[0];for(const q of pts){if(q[0]<=t)p=q;else break}if(FL.pm)FL.pm.setLatLng([p[1],p[2]]);
-  const a=$("#mo_pt"),bb=$("#mo_pl"),c=$("#mo_ps");if(a)a.textContent=dOnly(FL.vday)+" "+tm(new Date(p[0]*1000).toISOString())+" PST";if(bb)bb.innerHTML=esc(String(p[6]||"").toUpperCase())+`<br><span class="mut sml">${Number(p[1]).toFixed(4)}, ${Number(p[2]).toFixed(5)}</span>`;if(c)c.textContent=Math.round(Number(p[3]||0))+" mph"}
-ACT.moplay=el=>{const sl=$("#mo_pr");if(!sl)return;if(FL.ptimer){clearInterval(FL.ptimer);FL.ptimer=null;el.innerHTML=moI("play");return}if(Number(sl.value)>=1440)sl.value=0;el.innerHTML=moI("pause");
-  FL.ptimer=setInterval(()=>{const s=$("#mo_pr");if(!s){clearInterval(FL.ptimer);FL.ptimer=null;return}s.value=Math.min(1440,Number(s.value)+4);moScrub(Number(s.value));if(Number(s.value)>=1440){clearInterval(FL.ptimer);FL.ptimer=null;const b2=$(".mo-pb");if(b2)b2.innerHTML=moI("play")}},60)};
-ACT.movtrip=el=>{const r=(FL.vtrips||[])[Number(el.dataset.i)];if(!r)return;const t=new Date(el.dataset.end?r.end:r.start),d=new Date(t.toLocaleString("en-US",{timeZone:"America/Los_Angeles"}));const min=d.getHours()*60+d.getMinutes();const s=$("#mo_pr");if(s){s.value=min;moScrub(min)}
-  if(FL.tmap&&r.olat!=null&&!el.dataset.end)FL.tmap.setView([r.olat,r.olon],13);if(FL.tmap&&el.dataset.end&&r.dlat!=null)FL.tmap.setView([r.dlat,r.dlon],15)};
+  const m=FL.tmap=L.map("fltmap",{zoomControl:false});L.control.zoom({position:"topright"}).addTo(m);
+  FL.hsat=L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"}),L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}),L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:.7})]).addTo(m);
+  FL.hroad=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"});
+  /* .mo-hlay sits under the zoom buttons */const zc=m.getContainer().querySelector(".leaflet-top.leaflet-right");if(zc)zc.style.marginTop="44px";
+  const ll=pts.map(p=>[p[1],p[2]]);FL.hlayer=L.layerGroup().addTo(m);
+  if(ll.length>1){L.polyline(ll,{color:"#22c55e",weight:5,opacity:.95}).addTo(FL.hlayer);
+    /* direction arrows along the route, like Motive */let acc=0,last=ll[0];const step=Math.max(1,Math.floor(ll.length/28));for(let i=step;i<ll.length;i+=step){const a=ll[i-step],c=ll[i];if(Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])<1e-4)continue;
+      L.marker(c,{interactive:false,icon:L.divIcon({className:"",html:`<div class="mo-ha" style="transform:rotate(${hbear(a,c)-90}deg)">›</div>`,iconSize:[12,12],iconAnchor:[6,6]})}).addTo(FL.hlayer)}}
+  const okp=(a,b)=>a!=null&&b!=null&&Math.abs(a)>1&&Math.abs(b)>1;trips.forEach((r,i)=>{if(i===0&&okp(r.olat,r.olon))L.marker([r.olat,r.olon],{icon:L.divIcon({className:"",html:'<div class="mo-hst"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).bindTooltip("Start "+hclock(hep(r.start))).addTo(FL.hlayer);
+    if(okp(r.dlat,r.dlon))L.marker([r.dlat,r.dlon],{icon:L.divIcon({className:"",html:'<div class="mo-hsq"></div>',iconSize:[12,12],iconAnchor:[6,6]})}).bindTooltip(esc(r.destination||"Stop")+"<br>"+hclock(hep(r.end))).addTo(FL.hlayer)});
+  evs.filter(v=>okp(v.lat,v.lon)).forEach(v=>L.marker([v.lat,v.lon],{icon:L.divIcon({className:"",html:`<div class="mo-hev">${HSHIELD}</div>`,iconSize:[20,20],iconAnchor:[10,10]})}).bindTooltip(esc(behName(v.x))+" · "+hclock(v.t)).addTo(FL.hlayer));
+  idl.filter(x=>okp(x.lat,x.lon)&&x.e-x.s>=300&&x.e>D0-6*3600).forEach(x=>L.marker([x.lat,x.lon],{icon:L.divIcon({className:"",html:`<div class="mo-hid">${HIDLE}</div>`,iconSize:[20,20],iconAnchor:[10,10]})}).bindTooltip("Idle "+hdur(x.e-x.s)+" · "+hclock(x.s)).addTo(FL.hlayer));
+  const v=vehOf(id);FL.pm=L.marker(ll.length?ll[ll.length-1]:v&&v.last_lat!=null?[v.last_lat,v.last_lon]:[32.68,-117.1],{icon:L.divIcon({className:"",html:'<div class="mo-hcur" id="mo_hcur"></div>',iconSize:[16,16],iconAnchor:[8,10]}),zIndexOffset:1000}).addTo(m);
+  const fit=()=>{try{m.invalidateSize();if(ll.length>1)m.fitBounds(L.latLngBounds(ll),{padding:[50,50]});else m.setView(FL.pm.getLatLng(),ll.length?15:12)}catch(_){}};fit();setTimeout(fit,250);
+  hBar(D0,Math.min(D1,Math.max(NOW,D0+60)),true);moScrub(1e9);
+  /* no stored route for a day with drives: ask Motive for that day's GPS points, then draw again */
+  const inDay=pts.filter(p=>p[0]>=D0&&p[0]<D1).length,key=id+":"+FL.vday;FL.hreq=FL.hreq||{};
+  if(trips.length&&inDay<trips.length*8&&!FL.hreq[key]){FL.hreq[key]=1;const note=document.createElement("div");note.className="mo-hcam";note.style.cssText="left:50%;bottom:auto;top:12px;transform:translateX(-50%);width:auto;padding:8px 12px;font-size:12.5px;background:#111";note.textContent="Loading this day's route from Motive…";$(".mo-hm").appendChild(note);
+    try{await restCall("crm_motive_fetch_day",{p:{vehicle_id:id,day:FL.vday}},true)}catch(_){}
+    setTimeout(()=>{if(FL.vid===id&&key===id+":"+FL.vday&&(FL.vtab||"history")==="history"&&$("#fltmap"))vpBody().catch(fail)},9000)}
+  else if(trips.length&&inDay<trips.length*8){const note=document.createElement("div");note.className="mo-hcam";note.style.cssText="left:50%;bottom:auto;top:12px;transform:translateX(-50%);width:auto;padding:8px 12px;font-size:12.5px;background:#111";note.textContent="Motive has no GPS route stored for part of this day.";$(".mo-hm").appendChild(note)}}
+
+/* the bar under the map: driving in green, idling in yellow, safety events above it; a whole day, or one drive once picked */
+function hBar(s,e,day){FL.hw=[s,e];const w=e-s||1,P=t=>Math.max(0,Math.min(100,(t-s)/w*100)),el=$("#mo_hseg"),tk=$("#mo_hticks");if(!el)return;
+  const segs=(FL.vtrips||[]).map(r=>[hep(r.start),hep(r.end||r.start)]).filter(x=>x[1]>s&&x[0]<e).map(x=>`<i class="s" style="left:${P(x[0])}%;width:${Math.max(.3,P(x[1])-P(x[0]))}%"></i>`).join("");
+  const id=(FL.hidl||[]).filter(x=>x.e>s&&x.s<e).map(x=>`<i class="s i" style="left:${P(x.s)}%;width:${Math.max(.3,P(x.e)-P(x.s))}%"></i>`).join("");
+  const ev=(FL.hevs||[]).filter(x=>x.t>=s&&x.t<=e).map(x=>`<i class="e" style="left:${P(x.t)}%" title="${esc(behName(x.x))} · ${hclock(x.t)}">${HSHIELD}</i>`).join("");
+  el.innerHTML=`<div class="tr"></div>${segs}${id}${ev}<input type="range" id="mo_pr" min="0" max="1000" value="1000">`;
+  tk.innerHTML=day?"<span>12</span><span>6</span><span>12</span><span>6</span><span>12</span>":`<span>${hclock(s)}</span><span>${hclock(e)}</span>`;
+  if(day){const dw=86400,f=(e-s)/dw;el.style.marginRight=`calc(6px + ${(1-Math.min(1,f))*100}% * 0)`}
+  const sl=$("#mo_pr");sl.oninput=()=>moScrub(Number(sl.value))}
+
+function moScrub(v){const pts=FL.vpts||[],[s,e]=FL.hw||[0,0];v=Math.min(1000,v);const t=s+(e-s)*v/1000;let p=null;for(const q of pts){if(q[0]<=t)p=q;else break}if(!p&&pts.length)p=pts[0];
+  const sl=$("#mo_pr");if(sl&&Number(sl.value)!==v)sl.value=v;
+  const a=$("#mo_pt"),bb=$("#mo_pl"),c=$("#mo_ps");
+  if(a)a.innerHTML=new Date(Math.min(t,Date.now()/1000)*1000).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric"})+"<br>"+hclock(Math.min(t,Date.now()/1000))+" PST";
+  if(!p){if(bb)bb.textContent="—";return}
+  const i=pts.indexOf(p),nx=pts[i+1]||p,moving=Number(p[3]||0)>2&&nx!==p;
+  if(FL.pm){FL.pm.setLatLng([p[1],p[2]]);const ic=document.getElementById("mo_hcur");if(ic){ic.style.transform=`rotate(${moving?hbear([p[1],p[2]],[nx[1],nx[2]]):0}deg)`;ic.style.borderBottomColor=moving?"#16a34a":"#111"}}
+  if(bb)bb.innerHTML=esc(String(p[6]||"").toUpperCase())+`<br>${Number(p[1]).toFixed(5)}, ${Number(p[2]).toFixed(5)}`;if(c)c.textContent=Math.round(Number(p[3]||0))+" mph";
+  /* the camera box shows the dashcam picture of a safety event within 2 minutes, when Motive sent one */
+  const cam=$("#mo_hcam");if(cam){const ev=(FL.hevs||[]).find(x=>Math.abs(x.t-t)<=120),im=ev&&ev.x.d.camera_media&&ev.x.d.camera_media.downloadable_images;const u=im&&(im.front_facing_jpg_url||im.driver_facing_jpg_url);
+    const k=u||"none";if(cam.dataset.k!==k){cam.dataset.k=k;cam.innerHTML=u?`<img src="${esc(u)}" alt="" onerror="this.parentNode.textContent='No image available'">`:"No image available"}}}
+
+ACT.moplay=el=>{const sl=$("#mo_pr");if(!sl)return;if(FL.ptimer){clearInterval(FL.ptimer);FL.ptimer=null;el.innerHTML=HPLAY;return}if(Number(sl.value)>=1000)sl.value=0;el.innerHTML=HPAUSE;
+  FL.ptimer=setInterval(()=>{const s=$("#mo_pr");if(!s){clearInterval(FL.ptimer);FL.ptimer=null;return}const v=Math.min(1000,Number(s.value)+3);s.value=v;moScrub(v);if(v>=1000){clearInterval(FL.ptimer);FL.ptimer=null;const b2=$(".mo-hpr .pb");if(b2)b2.innerHTML=HPLAY}},60)};
+
+/* picking a drive opens its origin, destination and driver, zooms the map to it and narrows the bar to it, like Motive; picking a stop zooms to the stop */
+ACT.mohsel=el=>{const n=Number(el.dataset.n),x=(FL.hitems||[])[n];if(!x)return;const was=FL.hsel;
+  $$(".mo-hr").forEach(r=>r.classList.remove("on"));$$(".mo-hx").forEach(z=>z.remove());$$(".mo-hr .bd").forEach(z=>z.style.display="");
+  if(FL.hseg){FL.hseg.remove();FL.hseg=null}
+  if(was===n){FL.hsel=null;const D0=FL.hD0;hBar(D0,Math.min(D0+86400,Math.max(Date.now()/1000,D0+60)),true);moScrub(1000);try{const ll=(FL.vpts||[]).map(p=>[p[1],p[2]]);if(ll.length>1)FL.tmap.fitBounds(L.latLngBounds(ll),{padding:[50,50]})}catch(_){}return}
+  FL.hsel=n;el.classList.add("on");
+  if(x.k==="d"){const r=x.r,[o1,o2]=hsplit(r.origin),[d1,d2]=hsplit(r.destination),bd=el.querySelector(".bd");bd.style.display="none";
+    bd.insertAdjacentHTML("afterend",`<div class="bd mo-hx"><div class="cap">Origin</div><div class="ad">${esc(o1)}<br>${esc(o2)}</div><div class="cap">Destination</div><div class="ad">${esc(d1)}<br>${esc(d2)}</div><div class="sub" style="color:#111">${hdur(r.dur)} · ${hmi(r.miles)}${x.ev?` · <span class="mo-hic">${HSHIELD}</span>`:""}</div><div class="dl"><b>Driver</b>${r.driver?esc(r.driver):unid()}</div></div>`);
+    const seg=(FL.vpts||[]).filter(p=>p[0]>=x.s&&p[0]<=x.e).map(p=>[p[1],p[2]]);
+    if(FL.tmap&&seg.length>1){FL.hseg=L.polyline(seg,{color:"#15803d",weight:7,opacity:1}).addTo(FL.tmap);FL.tmap.fitBounds(FL.hseg.getBounds(),{padding:[60,60]})}else if(FL.tmap&&Math.abs(r.olat||0)>1&&Math.abs(r.dlat||0)>1)FL.tmap.fitBounds([[r.olat,r.olon],[r.dlat,r.dlon]],{padding:[60,60]});
+    hBar(x.s,x.e,false);moScrub(0)}
+  else{const r=x.r;if(FL.tmap&&Math.abs(r.dlat||0)>1)FL.tmap.setView([r.dlat,r.dlon],16);const D0=FL.hD0;hBar(D0,Math.min(D0+86400,Math.max(Date.now()/1000,D0+60)),true);const [s,e]=FL.hw;moScrub(Math.round((x.s-s)/(e-s)*1000)+1)}};
+ACT.movtrip=el=>ACT.mohsel(el);
+ACT.mohlay=()=>{const m=FL.tmap;if(!m)return;if(m.hasLayer(FL.hsat)){m.removeLayer(FL.hsat);FL.hroad.addTo(m)}else{m.removeLayer(FL.hroad);FL.hsat.addTo(m)}};
+ACT.mohfs=()=>{const w=$(".mo-hm");if(!w)return;if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen().then(()=>setTimeout(()=>FL.tmap&&FL.tmap.invalidateSize(),200)).catch(()=>{})};
+ACT.mohleg=el=>{const h=el.parentNode,ex=h.querySelector(".mo-legbox");if(ex){ex.remove();return}h.insertAdjacentHTML("beforeend",`<div class="mo-legbox" style="bottom:36px;right:0"><b>History</b><div><i style="background:#22c55e"></i>Route (arrows show direction)</div><div><i style="background:#fff;border:2px solid #16a34a;border-radius:50%"></i>Start of day</div><div><i style="background:#fff;border:2px solid #4b5563"></i>Stop</div><div><i style="background:#fff;border:1px solid #6b7280;border-radius:50%"></i>Safety event</div><div><i style="background:#fff;border:1px solid #6b7280"></i>Idling 5 min or more</div><div><i style="background:#f5b301"></i>Idling on the bar</div></div>`)};
 CHG.movday=el=>{FL.vday=el.value||today();vpBody().catch(fail)};ACT.movdn=el=>{FL.vday=dshift(FL.vday||today(),Number(el.dataset.n));vpBody().catch(fail)};
 async function vpSummary(b){const id=FL.vid,t=today(),from=dshift(t,-29);
   const [r,trips,fl]=await Promise.all([R(["vutil_day","driver_performance_events","inspection_reports"],from,t),M2("trips",{from,to:t,vehicle_id:id}),M("faults")]);

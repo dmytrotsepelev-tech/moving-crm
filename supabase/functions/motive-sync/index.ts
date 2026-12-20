@@ -5,6 +5,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 //  history  -> every GPS point of today and yesterday per truck: moving, stopped, engine on/off (every 15 minutes)
 //  faults   -> engine fault codes / check engine (every 15 minutes)
 //  hos      -> driver HOS logs, last 14 days (every hour)
+//  backfill -> past GPS breadcrumbs (see below)
 //  extra    -> drivers, HOS clocks, trips (driving periods), idling, fuel purchases, safety events, inspections, IFTA trips, geofences
 //              + speeding events, vehicles, ELD devices, dispatches, documents, forms, per-day fuel/idle (vutil_day), safety score (scorecard_4w / scorecard_wk)
 //              into motive_records (kind,id). Each endpoint is optional: one the plan/key doesn't allow is noted in counts.skipped.
@@ -81,6 +82,52 @@ Deno.serve(async (req: Request) => {
           n += ps.length;
         }
         counts.history_points = n;
+      }
+    }
+    // backfill -> past GPS breadcrumbs from Motive, one truck-day per call to Motive, thinned to one point every 20 s (plus every stop/start), no raw copy.
+    //   ?mode=backfill&vid=..&from=YYYY-MM-DD&to=YYYY-MM-DD  -> those days for one truck (used by the History page when a day has no route yet)
+    //   ?mode=backfill (no vid)                               -> walks every truck back to the day it joined Motive (motive_backfill keeps the place)
+    if (modes.includes("backfill")) {
+      const u = new URL(req.url), t0 = Date.now(), per: Record<string, number> = {};
+      const fetchDay = async (vid: number, day: string) => {
+        const j = await get(`/v3/vehicle_locations/${vid}?start_date=${day}&end_date=${day}`);
+        const list = (j.vehicle_locations || j.locations || []).map((x: any) => unwrap(x, "vehicle_location"))
+          .filter((l: any) => l && l.located_at && num(l.lat) != null && num(l.lon) != null && Math.abs(Number(l.lat)) > 1 && Math.abs(Number(l.lon)) > 1 && Math.abs(Number(l.lat)) <= 90 && Math.abs(Number(l.lon)) <= 180)
+          .sort((a: any, b: any) => new Date(a.located_at).getTime() - new Date(b.located_at).getTime());
+        const keep: any[] = []; let lastT = 0;
+        list.forEach((l: any, i: number) => { const t = new Date(l.located_at).getTime();
+          if (i === 0 || i === list.length - 1 || l.type !== "breadcrumb" || t - lastT >= 20000) { keep.push(l); lastT = t; } });
+        const rows = keep.map((l: any) => ({ vehicle_id: vid, located_at: l.located_at, lat: num(l.lat), lon: num(l.lon), speed: num(l.speed), bearing: num(l.bearing),
+          odometer: num(l.odometer ?? l.true_odometer), engine_hours: num(l.engine_hours ?? l.true_engine_hours), type: l.type ?? null, description: l.description ?? null, driver_name: nm(l.driver), raw: null }));
+        for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from("motive_locations").upsert(rows.slice(i, i + 500), { ignoreDuplicates: true }); if (error) throw new Error(error.message); }
+        return rows.length;
+      };
+      const vid = num(u.searchParams.get("vid"));
+      if (vid) {
+        const from = u.searchParams.get("from") || ymd(yest), to = u.searchParams.get("to") || from;
+        for (let d = new Date(from + "T12:00:00Z"); ymd(d) <= to && Date.now() - t0 < 120000; d = new Date(d.getTime() + 86400000)) {
+          try { per[ymd(d)] = await fetchDay(vid, ymd(d)); } catch (e) { per[ymd(d)] = -1; errors.push(String((e as Error).message).slice(0, 160)); }
+        }
+        counts.backfill = per;
+      } else {
+        let { data: st } = await sb.from("motive_backfill").select("*");
+        if (!st || !st.length) {
+          const { data: vs } = await sb.from("motive_records").select("id,data").eq("kind", "vehicles");
+          const init = (vs || []).map((v: any) => ({ vehicle_id: Number(v.id), cursor_day: ymd(new Date(today.getTime() - 2 * 86400000)), floor_day: String(v.data?.created_at || "2025-01-01").slice(0, 10) }));
+          if (init.length) await sb.from("motive_backfill").upsert(init);
+          st = init as any;
+        }
+        let n = 0;
+        for (const r of (st || []).filter((x: any) => !x.done)) {
+          let cur = String(r.cursor_day), pts = 0, days = 0, err: string | null = null;
+          while (cur >= String(r.floor_day) && Date.now() - t0 < 110000) {
+            try { pts += await fetchDay(Number(r.vehicle_id), cur); days++; } catch (e) { err = String((e as Error).message).slice(0, 200); break; }
+            cur = ymd(new Date(new Date(cur + "T12:00:00Z").getTime() - 86400000));
+          }
+          await sb.from("motive_backfill").update({ cursor_day: cur, points: Number(r.points || 0) + pts, days_done: Number(r.days_done || 0) + days, done: cur < String(r.floor_day), last_error: err, updated_at: new Date().toISOString() }).eq("vehicle_id", r.vehicle_id);
+          n += days; if (Date.now() - t0 >= 110000) break;
+        }
+        counts.backfill_days = n;
       }
     }
     if (modes.includes("faults")) {
