@@ -7,7 +7,9 @@
    Also live from Motive webhooks (all 21 event types): the motive-webhook Edge Function writes truck positions into
    motive_vehicles / motive_locations / motive_faults and keeps every event in motive_webhook_events; the "events" action
    of crm_motive feeds Safety, Inspections, HOS violations, Geofences, Engine on/off, Devices, Drivers and Forms (WH below).
-   This file is owned by the "Moving CRM to match Smart Moving" thread. ============ */
+   This file is owned by the "Moving CRM to match Smart Moving" thread; Dec 20 the "Motive truck tracking" thread made the menu and
+   screens match Motive's own app (Live cards, History search, Trips, Drivers with HOS clocks, Safety overview, Idle, IFTA, Geofences,
+   Maintenance overview) from motive_records via crm_motive2. ============ */
 (function(){
 if(typeof NAV==="undefined"||typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
 if(!NAV.some(n=>n[0]==="fleet")){const i=NAV.findIndex(n=>n[0]==="dispatch");NAV.splice(i<0?NAV.length-1:i+1,0,["fleet","Fleet & GPS","pin"]);}
@@ -42,17 +44,24 @@ const css=`<style id="flcss">.fl-wrap{display:grid;grid-template-columns:1fr 330
 .fl-nav a.on{border-left-color:var(--acc,#2f7de1);background:var(--panel2);font-weight:600}.fl-nav a small{margin-left:auto;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .fl-soon{border:1px solid var(--line);border-radius:8px;padding:22px 24px;background:var(--panel)}.fl-soon h3{margin:0 0 6px;font-size:18px}.fl-soon ul{margin:12px 0 0;padding-left:18px;line-height:1.8;font-size:14px}
 .fl-soon .fl-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px}.fl-soon .fl-c{border:1px dashed var(--line);border-radius:8px;padding:12px}.fl-soon .fl-c b{display:block;font-size:13px}.fl-soon .fl-c span{font-size:22px;font-weight:700;color:var(--muted)}
-@media(max-width:900px){.fl-wrap{grid-template-columns:1fr}.fl-map{height:420px}.fl-page{grid-template-columns:1fr}.fl-nav{position:static;display:flex;flex-wrap:wrap}.fl-nav a{border-left:0;border-bottom:3px solid transparent}.fl-nav a.on{border-bottom-color:var(--acc,#2f7de1)}}</style>`;
+.fl-live{grid-template-columns:300px 1fr}.fl-card{border-left:3px solid #8a94a6;margin:8px;border-radius:6px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)!important;background:var(--panel)}
+.fl-c-mv{border-left-color:#3fba6c}.fl-c-id{border-left-color:#f0a020}.fl-c-st{border-left-color:#c3c8d2;opacity:.8}.fl-crow{display:flex;justify-content:space-between;gap:8px}.fl-cfoot{display:flex;gap:10px;align-items:center;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.fl-tk{color:var(--acc,#2f7de1);font-weight:600;font-size:13px;display:inline-flex;gap:4px;align-items:center}.fl-tk svg{width:15px;height:15px}.fl-stale{text-decoration:underline dotted}
+.fl-chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:700;border:1px solid var(--line)}.fl-on{background:#2f7de1;color:#fff;border-color:#2f7de1}.fl-insvc{background:rgba(63,186,108,.15);color:#2b9a55;border-color:transparent}
+.fl-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#23262d;color:#fff;border-radius:8px;overflow:hidden;margin-bottom:12px}.fl-tiles>div{padding:12px 14px;border-right:1px solid rgba(255,255,255,.12)}.fl-tiles small{display:block;font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.03em}.fl-tiles b{font-size:20px}
+.fl-bars div{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.fl-bars i{display:block;height:14px;background:#2f4fa0;border-radius:2px}
+.fl-ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;margin:8px auto;font-size:24px;font-weight:700}.fl-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+@media(max-width:900px){.fl-live{grid-template-columns:1fr}.fl-wrap{grid-template-columns:1fr}.fl-map{height:420px}.fl-page{grid-template-columns:1fr}.fl-nav{position:static;display:flex;flex-wrap:wrap}.fl-nav a{border-left:0;border-bottom:3px solid transparent}.fl-nav a.on{border-bottom-color:var(--acc,#2f7de1)}}</style>`;
 
 /* Motive's own left menu, section by section. Built tabs sit under their section; the rest show what will fill in once Motive sends that data. */
 const SECS=[
- ["fleet","Fleet View",[["map","Live Map"],["vehicles","Vehicles"],["trips","Trips & GPS History"],["geo","Geofence Visits"],["engine","Engine On/Off"]]],
- ["safety","Safety",[["safety","Safety Events"],["scores","Driver Scores"],["cams","Dash Cam Videos"]]],
- ["compliance","Compliance",[["hos","Driver Hours"],["hosv","HOS Violations"],["dvir","Inspections (DVIR)"],["ifta","IFTA Mileage"]]],
- ["fuel","Fuel",[["fuel","Fuel Purchases"],["idle","Idle Time & MPG"]]],
+ ["fleet","Fleet View",[["map","Live"],["history","History"],["vehicles","Vehicles"],["drv","Drivers"],["mtrips","Trips"],["geo","Geofences"],["trips","GPS by Day"],["engine","Engine On/Off"]]],
+ ["safety","Safety",[["sover","Overview"],["sevents","Events"],["speeding","Speeding"],["cams","Video Requests"]]],
+ ["compliance","Compliance",[["hos","Logs"],["hosv","HOS Violations"],["dvir","Inspections (DVIR)"],["ifta","IFTA Mileage"]]],
+ ["fuel","Fuel",[["idle","Idle Time"],["ifta","IFTA Summary"],["fuel","Fuel Purchases"]]],
  ["cards","Cards",[["cards","Fuel Card Spend"]]],
- ["maint","Maintenance",[["maint","Maintenance"],["faults","Engine Faults"]]],
- ["workforce","Workforce",[["drivers","Drivers"],["timecards","Time Cards"]]],
+ ["maint","Maintenance",[["mover","Overview"],["faults","Fault Codes"],["maint","Services"],["dvir","Inspections"]]],
+ ["workforce","Workforce",[["drv","Drivers"],["drivers","Driver Changes"],["timecards","Time Cards"]]],
  ["perf","Performance",[["perf","Driver Performance"],["jobs","GPS vs Billed Hours",1]]],
  ["messages","Messages",[["messages","Messages"]]],
  ["documents","Documents",[["documents","Documents"]]],
@@ -80,7 +89,7 @@ const WH={
  cams:["Dash Cam Videos","Video clips requested from the dash cams, with links once Motive finishes them.",["video_recall%"]],
  hosv:["HOS Violations","Hours-of-service violations from the drivers' Motive logs.",["hos_violation%"]],
  dvir:["Inspections (DVIR)","Pre-trip and post-trip inspection reports, with any defects the driver marked.",["inspection_report%"]],
- drivers:["Drivers","Drivers and users added or changed in Motive.",["user_upserted%"]],
+ drivers:["Driver Changes","Drivers and users added or changed in Motive.",["user_upserted%"]],
  perf:["Driver Performance","Driver performance events and Motive's AI coaching recaps.",["driver_performance_event%","ai_recap%"]],
  documents:["Documents & Forms","Forms drivers fill in the Motive app (dispatch forms) and their answers.",["form_entry%"]],
  devices:["Devices","Vehicle gateways and dash cams going offline and coming back.",["vehicle_gateway%","dashcam%"]]};
@@ -126,6 +135,8 @@ const state=v=>{const sp=Number(v.last_speed||0);if(sp>3)return["mv","Moving "+M
 
 async function loadStatus(){FL.st=await M("status");return FL.st}
 async function loadVehicles(){FL.vs=await M("vehicles");return FL.vs}
+const M2=(action,p)=>restCall("crm_motive2",{action,p:p||{}},true);
+async function loadLive(){try{const r=await M2("live");FL.live={};(r||[]).forEach(x=>FL.live[x.vehicle_id]=x)}catch(_){FL.live=FL.live||{}}}
 function stopTimer(){if(FL.timer){clearInterval(FL.timer);FL.timer=null}}
 window.addEventListener("hashchange",()=>{if((location.hash||"").slice(1)!=="fleet")stopTimer()});
 
@@ -138,11 +149,11 @@ function topBanner(){const s=FL.st||{};
   return"";}
 function friendlyErr(m){m=String(m||"");if(/\b401\b|unauthori/i.test(m))return"Motive did not accept the API key.";if(/\b403\b/.test(m))return"Motive says this key is not allowed to read that data.";if(/\b429\b/.test(m))return"Motive asked us to slow down; the next update will try again.";return m.slice(0,220)}
 
-VIEWS.fleet=async()=>{stopTimer();await Promise.all([loadStatus(),loadVehicles()]);
+VIEWS.fleet=async()=>{stopTimer();await Promise.all([loadStatus(),loadVehicles(),loadLive()]);
   const s=FL.st,vs=FL.vs.vehicles||[],moving=vs.filter(v=>state(v)[0]==="mv").length,faults=vs.reduce((a,v)=>a+Number(v.open_faults||0),0);
   const sec=SECS.find(x=>x[0]===FL.sec)||SECS[0],tabs=sec[2].filter(t=>!t[2]||s.admin).map(t=>[t[0],t[1]]);
   if(!tabs.some(t=>t[0]===FL.tab))FL.tab=tabs[0][0];
-  const nav=`<nav class="fl-nav">${SECS.map(x=>`<a data-act="flsec" data-s="${x[0]}" class="${x[0]===sec[0]?"on":""}">${esc(x[1])}${x[2].some(t=>!SOON[t[0]]||WH[t[0]])?"":"<small>soon</small>"}</a>`).join("")}</nav>`;
+  const nav=`<nav class="fl-nav">${SECS.map(x=>`<a data-act="flsec" data-s="${x[0]}" class="${x[0]===sec[0]?"on":""}">${esc(x[1])}${x[2].some(t=>!SOON[t[0]]||WH[t[0]]||NEWT[t[0]])?"":"<small>soon</small>"}</a>`).join("")}</nav>`;
   const right=s.admin?`<a class="btn" href="#motivesetup">Motive key</a> <button class="btn" data-act="flsync">Update now</button>`:"";
   $("#view").innerHTML=css+ph("Fleet","Fleet &amp; GPS",right)+topBanner()+
    `<div class="smtiles"><div class="smt smt-b"><div class="smt-i">${ic("truck")}</div><div><div class="smt-l">Trucks in Motive</div><div class="smt-v">${vs.length}</div></div></div>
@@ -155,23 +166,41 @@ ACT.flsec=el=>{FL.sec=el.dataset.s;const x=SECS.find(z=>z[0]===FL.sec);FL.tab=x?
 ACT.fltab=el=>{FL.tab=el.dataset.t;$$('[data-act="fltab"]').forEach(b=>b.classList.toggle("on",b.dataset.t===FL.tab));stopTimer();body().catch(fail)};
 ACT.flsync=async el=>{el.disabled=true;try{await M("sync_now");toast("Asked Motive for fresh data. It shows here in about a minute.")}catch(e){fail(e)}el.disabled=false};
 async function body(){const b=$("#flbody");if(!b)return;FL.map=null;FL.tmap=null;
-  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs}[FL.tab]||(WH[FL.tab]?tabWh:SOON[FL.tab]?tabSoon:tabMap))(b)}
+  try{await ({map:tabMap,vehicles:tabVehicles,trips:tabTrips,hos:tabHos,maint:tabMaint,faults:tabFaults,jobs:tabJobs,...NEWT}[FL.tab]||(WH[FL.tab]?tabWh:SOON[FL.tab]?tabSoon:tabMap))(b)}
   catch(e){b.innerHTML=`<div class="banner bad">${esc(e.message||String(e))}</div>`}}
 
 /* ---------- Live Map ---------- */
 async function tabMap(b){const vs=(FL.vs.vehicles||[]);
-  b.innerHTML=`<div class="fl-wrap"><div id="flmap" class="fl-map"></div><div class="card fl-list" id="fllist"></div></div><p class="mut sml">Updates every minute while this page is open. Green is moving, orange is idling, gray is stopped.</p>`;
+  b.innerHTML=`<div class="fl-bar"><input id="fllq" placeholder="Search by driver, vehicle, place" value="${esc(FL.lq||"")}" style="min-width:240px">
+     <select data-chg="fllf"><option value="">Status: all</option>${[["mv","Moving"],["id","Idling"],["sp","Stationary"],["st","Stale"]].map(o=>`<option value="${o[0]}" ${FL.lf===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+     <span id="flcount" class="mut sml" style="margin-left:auto"></span></div>
+   <div class="fl-wrap fl-live"><div class="card fl-list" id="fllist"></div><div id="flmap" class="fl-map"></div></div><p class="mut sml">Updates every minute while this page is open. Green is moving, orange is idling, gray is stationary, faded is stale (no update for a day and a half).</p>`;
   drawList(vs);
   try{await leaflet()}catch(e){$("#flmap").innerHTML=`<p class="mut" style="padding:20px">${esc(e.message)}</p>`;return}
   const m=FL.map=L.map("flmap",{zoomControl:true}).setView([32.68,-117.1],10);tiles(m);FL.layer=L.layerGroup().addTo(m);drawPins(vs,true);
   FL.timer=setInterval(async()=>{if((location.hash||"").slice(1)!=="fleet"||FL.tab!=="map"){stopTimer();return}
-    try{await loadVehicles();drawList(FL.vs.vehicles||[]);drawPins(FL.vs.vehicles||[],false)}catch(_){}},60000)}
-function drawList(vs){const l=$("#fllist");if(!l)return;
-  l.innerHTML=vs.length?vs.map(v=>{const [k,t]=state(v);return`<div class="fl-v" data-act="flfocus" data-id="${v.id}"><b><span class="fl-dot fl-${k}"></span>${esc(vname(v))}</b>
-    <small>${esc(t)}${v.driver_name?" · "+esc(v.driver_name):""}</small><small>${esc(v.last_description||"")}</small><small>${ago(v.last_located_at)}${Number(v.open_faults)?` · <span class="fl-bad">${v.open_faults} fault${v.open_faults>1?"s":""}</span>`:""}</small></div>`}).join("")
-   :`<p class="mut" style="padding:14px">No trucks yet. They appear after the first update from Motive.</p>`}
+    try{await Promise.all([loadVehicles(),loadLive()]);drawList(FL.vs.vehicles||[]);drawPins(FL.vs.vehicles||[],false)}catch(_){}},60000)}
+/* Motive's Live cards: street, city, how long in this state, truck number. Stale = no update for a day. */
+function liveOf(v){const lv=(FL.live||{})[v.id]||{},sp=Number(v.last_speed||0),last=v.last_located_at?new Date(v.last_located_at):null;
+  if(!last||Date.now()-last>36*3600e3)return{k:"st",txt:"Stale",since:last};
+  if(sp>3)return{k:"mv",txt:"Moving "+Math.round(sp)+" mph",since:lv.move_start?new Date(lv.move_start):null};
+  const t=String(v.last_type||"").toLowerCase();if(t.includes("idle")||t.includes("engine_on")||t.includes("ignition_on"))return{k:"id",txt:"Idling",since:lv.stop_since?new Date(lv.stop_since):null};
+  const ss=lv.stop_since?new Date(lv.stop_since):null;return{k:"sp",txt:ss?"Stationary for "+dur(Date.now()-ss):"Stationary",since:ss}}
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));if(m<60)return m+"m";const h=Math.floor(m/60);if(h<24)return h+"h "+(m%60)+"m";const d=Math.floor(h/24);return d+"d"+(d<3&&h%24?" "+(h%24)+"h":"")};
+function cardTime(t){if(!t)return"—";const ms=Date.now()-new Date(t);if(ms<86400e3)return dur(ms);return new Date(t).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric"})}
+function addr(v){const d=String(v.last_description||"").trim(),m=d.match(/^(.*?),\s*(.*)$/);return m?[m[1],m[2]]:[d||((v.last_lat!=null)?Number(v.last_lat).toFixed(4)+", "+Number(v.last_lon).toFixed(4):"No location yet"),""]}
+function drawList(vs){const l=$("#fllist");if(!l)return;const q=(FL.lq||"").toLowerCase(),f=FL.lf||"";
+  const rows=vs.filter(v=>{const st=liveOf(v);if(f&&st.k!==f)return false;if(!q)return true;return [v.number,v.driver_name,v.last_description,v.truck,v.make,v.model].join(" ").toLowerCase().includes(q)});
+  const c=$("#flcount");if(c)c.textContent="Showing "+rows.length+" vehicle"+(rows.length===1?"":"s");
+  l.innerHTML=rows.length?rows.map(v=>{const st=liveOf(v),[a1,a2]=addr(v);return`<div class="fl-v fl-card fl-c-${st.k}" data-act="flfocus" data-id="${v.id}">
+    <div class="fl-crow"><b>${esc(a1)}</b><span class="mut sml">${cardTime(v.last_located_at)}</span></div><small>${esc(a2)}</small>
+    <small class="${st.k==="st"?"fl-stale":""}">${esc(st.txt)}${v.driver_name?" · "+esc(v.driver_name):""}</small>
+    <div class="fl-cfoot"><span class="fl-tk">${ic("truck")} ${esc(String(v.number||v.id))}</span>${v.truck?`<span class="mut sml">${esc(v.truck)}</span>`:""}${Number(v.open_faults)?`<span class="fl-bad sml">${v.open_faults} fault${v.open_faults>1?"s":""}</span>`:""}</div></div>`}).join("")
+   :`<p class="mut" style="padding:14px">${vs.length?"No vehicles match.":"No trucks yet. They appear after the first update from Motive."}</p>`}
+CHG.fllf=el=>{FL.lf=el.value;drawList(FL.vs.vehicles||[])};
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="fllq"){FL.lq=e.target.value;drawList((FL.vs&&FL.vs.vehicles)||[])}});
 function drawPins(vs,fit){if(!FL.map)return;FL.layer.clearLayers();const pts=[];
-  vs.filter(v=>v.last_lat!=null&&v.last_lon!=null).forEach(v=>{const [k,t]=state(v),c=k==="mv"?"#3fba6c":k==="id"?"#f0a020":"#8a94a6";
+  vs.filter(v=>v.last_lat!=null&&v.last_lon!=null).forEach(v=>{const L2=liveOf(v),k=L2.k,t=L2.txt,c=k==="mv"?"#3fba6c":k==="id"?"#f0a020":k==="st"?"#c3c8d2":"#8a94a6";
     const icon=L.divIcon({className:"",html:`<div class="fl-pin" style="background:${c}">${esc(String(v.number||"").slice(0,4))}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
     L.marker([v.last_lat,v.last_lon],{icon}).bindPopup(`<b>${esc(vname(v))}</b><br>${esc(t)}${v.driver_name?"<br>Driver: "+esc(v.driver_name):""}<br>${esc(v.last_description||"")}<br><small>${dt(v.last_located_at)}</small>`).addTo(FL.layer);pts.push([v.last_lat,v.last_lon])});
   if(fit&&pts.length)FL.map.fitBounds(pts,{padding:[40,40],maxZoom:13})}
@@ -180,12 +209,15 @@ ACT.flfocus=el=>{const v=(FL.vs.vehicles||[]).find(x=>String(x.id)===el.dataset.
 
 /* ---------- Vehicles ---------- */
 async function tabVehicles(b){const vs=FL.vs.vehicles||[],tr=FL.vs.trucks||[],ad=isAdmin();
-  b.innerHTML=`<div class="card"><table class="tight"><thead><tr><th>Vehicle</th><th>CRM truck</th><th>Year / make / model</th><th>VIN</th><th>Plate</th><th>Odometer</th><th>Engine hours</th><th>Fuel</th><th>Driver</th><th>Last seen</th></tr></thead><tbody>
-   ${vs.map(v=>`<tr><td><b>${esc(v.number?"#"+v.number:String(v.id))}</b></td>
+  b.innerHTML=`<div class="card" style="padding:0"><table class="tight"><thead><tr><th>Vehicle ID / YMM</th><th>Driver</th><th>Location / updated</th><th>Availability</th><th>Defects / faults</th><th>CRM truck</th><th>Odometer</th><th>Engine hours</th><th>Fuel</th><th>VIN / plate</th></tr></thead><tbody>
+   ${vs.map(v=>{const[a1,a2]=addr(v);return`<tr><td><b class="fl-tk">${esc(String(v.number||v.id))}</b><br><span class="mut sml">${esc([v.make,v.model].filter(Boolean).join(" ")+(v.year?" "+v.year:"")||"—")}</span></td>
+     <td>${esc(v.driver_name||"Unidentified driver")}</td><td>${esc(a1)}${a2?", "+esc(a2):""}<br><span class="mut sml">${dt(v.last_located_at)}</span></td>
+     <td><span class="fl-chip ${String(v.status||"active")==="active"?"fl-insvc":""}">${String(v.status||"active")==="active"?"In service":esc(v.status)}</span></td>
+     <td>${Number(v.open_faults)?`<a data-act="flgo" data-s="maint" data-t="faults" class="fl-bad">${v.open_faults} fault${v.open_faults>1?"s":""}</a>`:'<span class="mut">—</span>'}</td>
      <td>${ad?`<select data-chg="flmap" data-id="${v.id}" style="width:auto"><option value="">Not linked</option>${tr.map(t=>`<option value="${esc(t.id)}" ${t.id===v.resource_id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>`:esc(v.truck||"—")}</td>
-     <td>${esc([v.year,v.make,v.model].filter(Boolean).join(" ")||"—")}</td><td>${esc(v.vin||"—")}</td><td>${esc(v.plate||"—")}</td>
-     <td>${num(v.odometer)}</td><td>${num(v.engine_hours)}</td><td>${v.fuel_pct!=null?Math.round(v.fuel_pct)+"%":"—"}</td><td>${esc(v.driver_name||"—")}</td><td>${ago(v.last_located_at)}</td></tr>`).join("")||`<tr><td colspan="10" class="mut">No trucks yet.</td></tr>`}
-   </tbody></table></div>${ad?`<p class="mut sml">Link each Motive vehicle to its truck in Dispatch. GPS vs Billed Hours uses this link to find which truck did which job.</p>`:""}`}
+     <td>${num(v.odometer)}</td><td>${num(v.engine_hours)}</td><td>${v.fuel_pct!=null?Math.round(v.fuel_pct)+"%":"—"}</td><td class="sml">${esc(v.vin||"—")}<br>${esc(v.plate||"")}</td></tr>`}).join("")||`<tr><td colspan="10" class="mut">No trucks yet.</td></tr>`}
+   </tbody></table></div><p class="mut sml">Showing ${vs.length} of ${vs.length}.${ad?" Link each Motive vehicle to its truck in Dispatch; GPS vs Billed Hours uses this link to find which truck did which job.":""}</p>`}
+ACT.flgo=el=>{FL.sec=el.dataset.s;FL.tab=el.dataset.t;stopTimer();VIEWS.fleet().catch(fail)};
 CHG.flmap=async el=>{try{await M("map_save",{vehicle_id:el.dataset.id,resource_id:el.value});toast("Saved");await loadVehicles()}catch(e){fail(e)}};
 
 /* ---------- Trips & GPS History ---------- */
@@ -314,6 +346,130 @@ ACT.flcsv=()=>{const q=s=>`"${String(s==null?"":s).replace(/"/g,'""')}"`,L2=[["D
   (FL.jobrows||[]).forEach(r=>{const g=hrs(r.gps_from,r.gps_to),c=hrs(r.clock_in,r.clock_out),bl=r.billed!=null?Number(r.billed)+Number(r.travel||0):null;
     L2.push([r.day,r.job,r.customer,r.team,r.trucks,r.gps_from?tm(r.gps_from):"",r.gps_to?tm(r.gps_to):"",g!=null?h2(g):"",c!=null?h2(c):"",bl!=null?h2(bl):"",g!=null&&bl!=null?h2(bl-g):"",r.miles!=null?Math.round(r.miles):""].map(q).join(","))});
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L2.join("\n")],{type:"text/csv"}));a.download=`gps-vs-billed-${FL.from}-to-${FL.to}.csv`;a.click()};
+
+/* ============ Screens that copy Motive's own app (data from motive_records via crm_motive2; motive-sync mode=extra every 30 min) ============ */
+const mi=n=>n==null||isNaN(n)?"—":(Math.round(Number(n)*10)/10).toLocaleString("en-US",{maximumFractionDigits:1});
+const mph=k=>k==null||isNaN(k)?"—":Math.round(Number(k)*0.621371);
+const nice=t=>String(t||"").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+function range(key,days){FL[key+"to"]=FL[key+"to"]||today();FL[key+"from"]=FL[key+"from"]||dshift(FL[key+"to"],-(days-1));
+  return`From <input type="date" value="${FL[key+"from"]}" data-chg="flrg" data-k="${key}from"> to <input type="date" value="${FL[key+"to"]}" data-chg="flrg" data-k="${key}to">`}
+CHG.flrg=el=>{FL[el.dataset.k]=el.value;body().catch(fail)};
+function vSel(){const vs=FL.vs.vehicles||[];return`<select data-chg="flmv"><option value="">Vehicle: all</option>${vs.map(v=>`<option value="${v.id}" ${String(FL.mv||"")===String(v.id)?"selected":""}>${esc(String(v.number||v.id))}</option>`).join("")}</select>`}
+CHG.flmv=el=>{FL.mv=el.value;body().catch(fail)};
+
+/* Trips: Motive's Fleet View > Trips list */
+async function tabMTrips(b){const head=range("tr",8);
+  const rows=FL.trows=await M2("trips",{from:FL.trfrom,to:FL.trto,vehicle_id:FL.mv||""});
+  const tot=rows.reduce((a,r)=>a+Number(r.miles||0),0),secs=rows.reduce((a,r)=>a+Number(r.dur||0),0);
+  b.innerHTML=`<div class="fl-bar">${head}${vSel()}<span class="mut sml" style="margin-left:auto">${rows.length} trips · ${mi(tot)} mi · ${hm(secs)} driving</span></div>
+   <div class="card" style="padding:0"><table class="tight"><thead><tr><th>Origin (PST)</th><th>Destination (PST)</th><th>Dist (mi) / duration</th><th>Vehicle ID / mode</th><th>Driver</th><th>Notes</th><th></th></tr></thead><tbody>
+   ${rows.map((r,i)=>`<tr><td><b>${dt(r.start)}</b><br><span class="mut sml clip">${esc(r.origin||"—")}</span></td><td><b>${dt(r.end)}</b><br><span class="mut sml clip">${esc(r.destination||"—")}</span></td>
+     <td><b>${mi(r.miles)}</b><br><span class="mut sml">${hm(r.dur)}</span></td><td><b class="fl-tk">${esc(r.number||"—")}</b><br><span class="mut sml">${r.type==="driving"?"Regulated":esc(nice(r.type))}</span></td>
+     <td>${r.driver?esc(r.driver):'<span class="fl-warn">Unidentified driver</span>'}</td><td class="sml">${esc(r.notes||"")}</td><td><button class="btn sm" data-act="fltrip" data-i="${i}">Map</button></td></tr>`).join("")
+     ||`<tr><td colspan="7" class="mut" style="text-align:center;padding:22px">No trips in these days.</td></tr>`}</tbody></table></div>`}
+ACT.fltrip=async el=>{const r=(FL.trows||[])[Number(el.dataset.i)];if(!r)return;
+  modal(`<h2>Truck ${esc(r.number||"")} · ${dt(r.start)} to ${tm(r.end)}</h2><p class="mut">${esc(r.origin||"")} → ${esc(r.destination||"")} · ${mi(r.miles)} mi · ${hm(r.dur)}</p><div id="fltripmap" class="fl-map" style="height:420px"></div>
+   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true);
+  try{const [pts]=await Promise.all([M2("trip_track",{vehicle_id:r.vehicle_id,start:r.start,end:r.end}),leaflet()]);const host=$("#fltripmap");if(!host)return;
+    const m=L.map(host);tiles(m);const ll=pts.map(p=>[p[1],p[2]]);if(r.olat!=null)ll.unshift([r.olat,r.olon]);if(r.dlat!=null)ll.push([r.dlat,r.dlon]);
+    if(!ll.length){host.innerHTML='<p class="mut" style="padding:20px">No GPS points for this trip.</p>';return}
+    const line=L.polyline(ll,{color:"#2d6cc0",weight:4}).addTo(m);m.fitBounds(line.getBounds(),{padding:[30,30]});
+    L.circleMarker(ll[0],{radius:8,color:"#fff",weight:2,fillColor:"#3fba6c",fillOpacity:1}).bindPopup("Start "+tm(r.start)).addTo(m);
+    L.circleMarker(ll[ll.length-1],{radius:8,color:"#fff",weight:2,fillColor:"#d9534f",fillOpacity:1}).bindPopup("End "+tm(r.end)).addTo(m);
+    if(pts.length<3)host.insertAdjacentHTML("afterend",'<p class="mut sml">Only the start and end are shown; Motive keeps the detailed GPS trail for the last two days here.</p>')}
+  catch(e){fail(e)}};
+
+/* History: Motive's "who was near this place" search. Click the map to drop the point. */
+async function tabHistory(b){FL.hday=FL.hday||today();
+  b.innerHTML=`<div class="fl-bar">Within <select id="flhr">${[0.1,0.25,0.5,1,2,5].map(n=>`<option value="${n}" ${Number(FL.hr||0.25)===n?"selected":""}>${n} miles</option>`).join("")}</select>
+    on <input type="date" id="flhd" value="${FL.hday}"> from <input type="time" id="flhf" value="${FL.hf||"00:00"}"> to <input type="time" id="flht" value="${FL.ht||"23:59"}">
+    <button class="btn pri" data-act="flnear">Search</button><span class="mut sml">Click the map to pick the place (yard, customer address, storage).</span></div>
+   <div class="fl-wrap"><div id="flhmap" class="fl-map"></div><div class="card fl-list" id="flhres"><p class="mut" style="padding:14px">Pick a place on the map, then Search.</p></div></div>`;
+  try{await leaflet()}catch(e){$("#flhmap").innerHTML=`<p class="mut" style="padding:20px">${esc(e.message)}</p>`;return}
+  const m=FL.hmap=L.map("flhmap").setView(FL.hpt||[32.6655,-117.1119],FL.hpt?14:11);tiles(m);FL.hlayer=L.layerGroup().addTo(m);
+  const put=()=>{FL.hlayer.clearLayers();if(!FL.hpt)return;L.marker(FL.hpt).addTo(FL.hlayer);L.circle(FL.hpt,{radius:Number($("#flhr").value||0.25)*1609.34,color:"#2f7de1",weight:1,fillOpacity:.1}).addTo(FL.hlayer)};
+  m.on("click",e=>{FL.hpt=[e.latlng.lat,e.latlng.lng];put()});$("#flhr").onchange=put;put()}
+ACT.flnear=async()=>{if(!FL.hpt){toast("Click the map to pick the place first",true);return}
+  FL.hr=Number($("#flhr").value);FL.hday=$("#flhd").value||today();FL.hf=$("#flhf").value||"00:00";FL.ht=$("#flht").value||"23:59";
+  const z=d=>{const x=new Date(d+"T12:00:00Z"),u=new Date(x.toLocaleString("en-US",{timeZone:"America/Los_Angeles"}));const off=Math.round((x-u)/3600000);return(off>=0?"-":"+")+String(Math.abs(off)).padStart(2,"0")+":00"};
+  const tz=z(FL.hday),host=$("#flhres");host.innerHTML='<p class="mut" style="padding:14px">Searching…</p>';
+  try{const rows=await M2("near",{lat:FL.hpt[0],lon:FL.hpt[1],mi:FL.hr,from_ts:FL.hday+"T"+FL.hf+":00"+tz,to_ts:FL.hday+"T"+FL.ht+":59"+tz});
+    host.innerHTML=`<div style="padding:10px 12px"><b>${rows.length} vehicle${rows.length===1?"":"s"}</b> <span class="mut sml">within ${FL.hr} mi</span></div>`+
+     (rows.map(r=>`<div class="fl-v"><b class="fl-tk">${ic("truck")} ${esc(r.number||String(r.vehicle_id))}</b><small>First there ${tm(r.first)} · last ${tm(r.last)}</small><small>Closest ${r.closest_mi} mi${r.driver?" · "+esc(r.driver):""}</small></div>`).join("")||'<p class="mut" style="padding:12px">No trucks were there in that time.</p>')}
+  catch(e){host.innerHTML=`<p class="fl-bad" style="padding:12px">${esc(e.message)}</p>`}};
+
+/* Drivers: Motive's Fleet View > Drivers (duty status + HOS clocks) */
+async function tabDrv(b){const rows=await M2("drivers");
+  const clk=s=>s==null?"—":`<span class="${Number(s)<=0?"fl-bad":""}">${hm(s)}</span>`;
+  const wk=r=>{const a=(r.recap&&r.recap.on_duty_duration)||[],d=(r.recap&&r.recap.driving_duration)||[],t0=today();let td=0,w=0;
+    a.concat(d).forEach(x=>{w+=Number(x.duration||0);if(x.date===t0)td+=Number(x.duration||0)});return[td,w]};
+  b.innerHTML=`<div class="card" style="padding:0"><table class="tight"><thead><tr><th></th><th>Driver name / ID</th><th>Vehicle ID</th><th>Last trip ended</th><th>Break</th><th>Drive</th><th>Shift</th><th>Cycle</th><th>Hrs today</th><th>Hrs this wk</th></tr></thead><tbody>
+   ${rows.map(r=>{const c=r.clocks||{},[td,w]=wk(r),on=/on_duty|driving/.test(String(r.duty||""));return`<tr><td><span class="fl-chip ${on?"fl-on":""}">${on?"ON":String(r.duty||"").includes("driving")?"D":"OFF"}</span></td>
+     <td><b>${esc(r.name||"—")}</b><br><span class="mut sml">${esc(r.company_id||"")}</span></td><td>${esc(r.vehicle||(r.last_trip&&r.last_trip.number)||"—")}</td>
+     <td>${r.last_trip?esc(r.last_trip.where||"")+`<br><span class="mut sml">${dt(r.last_trip.at)}</span>`:"—"}</td>
+     <td>${clk(c.break)}</td><td>${clk(c.drive)}</td><td>${clk(c.shift)}</td><td>${clk(c.cycle)}</td><td>${hm(td)}</td><td>${hm(w)}</td></tr>`}).join("")||'<tr><td colspan="10" class="mut">No drivers copied from Motive yet.</td></tr>'}
+   </tbody></table></div><p class="mut sml">Time left on each hours-of-service clock, from Motive. Red means none left. Phones and license numbers stay in Motive.</p>`}
+
+/* Safety: Motive's Overview, Events and Speeding */
+const STY={hard_brake:"Hard braking",hard_accel:"Hard acceleration",hard_corner:"Hard cornering",crash:"Collision",close_following:"Close following",stop_sign_violation:"Stop sign violation",speeding:"Speeding",cell_phone:"Phone use",seat_belt_violation:"Seat belt"};
+async function tabSafetyOver(b){const d=FL.sdata=await M2("safety",{});
+  const ev=d.events||[],sp=d.speeding||[],n=ev.length+sp.length,per=d.miles?(n/(d.miles/1000)):0,by={};
+  ev.forEach(e=>{const k=STY[e.type]||nice(e.type);by[k]=(by[k]||0)+1});if(sp.length)by.Speeding=(by.Speeding||0)+sp.length;
+  const mx=Math.max(1,...Object.values(by)),wk=d.weekly||[],wmx=Math.max(1,...wk.map(w=>w.n));
+  b.innerHTML=`<div class="fl-tiles"><div><small>Period</small><b style="font-size:14px">${sdate(d.from)} – ${sdate(d.to)}</b></div><div><small>Distance driven (mi)</small><b>${num(d.miles)}</b></div>
+    <div><small>Events</small><b>${n}</b></div><div><small>Events / 1K mi</small><b>${per.toFixed(1)}</b></div><div><small>Speeding</small><b>${sp.length}</b></div><div><small>Collisions</small><b>${ev.filter(e=>e.type==="crash").length}</b></div></div>
+   <div class="fl-3"><div class="card"><h3 style="margin:0 0 8px">Safety factors</h3><p class="mut sml" style="margin:0 0 8px">What drove events in the last 4 weeks.</p>
+     <div class="fl-bars">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${(v/mx*100).toFixed(0)}%"></i><b>${v}</b></div>`).join("")||'<p class="mut">No events. Nice.</p>'}</div></div>
+    <div class="card"><h3 style="margin:0 0 8px">Events per week</h3><div style="display:flex;align-items:flex-end;gap:6px;height:130px">${wk.map(w=>`<div title="${sdate(w.wk)}: ${w.n}" style="flex:1;background:#2f7de1;height:${(w.n/wmx*100).toFixed(0)}%;min-height:3px;border-radius:2px"></div>`).join("")||'<p class="mut">No events in 12 weeks.</p>'}</div><p class="mut sml">Last 12 weeks, harsh-driving events.</p></div></div>
+   <p class="mut sml">Motive's own safety score (it showed 80 on Dec 19) is worked out inside Motive and isn't sent through its API, so this page shows the events behind it.</p>`}
+async function tabSafetyEv(b){const d=await M2("safety",{from:dshift(today(),-89)}),ev=d.events||[];
+  b.innerHTML=`<div class="card" style="padding:0"><table class="tight"><thead><tr><th>When</th><th>Event</th><th>Vehicle</th><th>Driver</th><th>Where</th><th>Speed</th><th>Intensity</th></tr></thead><tbody>
+   ${ev.map(e=>`<tr><td>${dt(e.at)}</td><td><b>${esc(STY[e.type]||nice(e.type))}</b></td><td>${esc(e.number||"—")}</td><td>${esc(e.driver||"Unidentified driver")}</td><td>${esc(e.where||"—")}</td>
+     <td>${e.start_speed!=null?mph(e.start_speed)+" → "+mph(e.end_speed)+" mph":"—"}</td><td>${esc(e.intensity||"")}</td></tr>`).join("")||'<tr><td colspan="7" class="mut" style="text-align:center;padding:22px">No safety events in the last 90 days.</td></tr>'}
+   </tbody></table></div><p class="mut sml">Last 90 days from Motive. Video clips, when a dash cam saved one, are under Video Requests.</p>`}
+async function tabSpeeding(b){const d=await M2("safety",{from:dshift(today(),-89)}),sp=d.speeding||[];
+  b.innerHTML=`<div class="card" style="padding:0"><table class="tight"><thead><tr><th>When</th><th>Vehicle</th><th>Top speed</th><th>Posted limit</th><th>Over by</th><th>Where</th></tr></thead><tbody>
+   ${sp.map(e=>`<tr><td>${dt(e.at)}</td><td>${esc(e.number||"—")}</td><td><b>${mph(e.max)} mph</b></td><td>${mph(e.limit)} mph</td><td class="fl-bad">${e.max!=null&&e.limit!=null?mph(e.max-e.limit)+" mph":"—"}</td><td>${esc(e.where||"—")}</td></tr>`).join("")
+     ||'<tr><td colspan="6" class="mut" style="text-align:center;padding:22px">No speeding in the last 90 days.</td></tr>'}</tbody></table></div><p class="mut sml">From Motive's speeding alerts as they come in.</p>`}
+
+/* Fuel: idle time, IFTA miles by state, fuel purchases */
+async function tabIdle(b){const head=range("id",7),d=await M2("idle",{from:FL.idfrom,to:FL.idto}),bt=d.by_truck||[];
+  b.innerHTML=`<div class="fl-bar">${head}</div><div class="card" style="padding:0;margin-bottom:12px"><table class="tight"><thead><tr><th>Vehicle</th><th>Idle events</th><th>Idle time</th><th>Driving time</th><th>Idle %</th><th>Miles</th></tr></thead><tbody>
+   ${bt.map(r=>{const pc=r.drive_sec?Number(r.idle_sec)/(Number(r.idle_sec)+Number(r.drive_sec))*100:null;return`<tr><td><b class="fl-tk">${esc(r.number||"—")}</b></td><td>${r.events}</td><td>${hm(r.idle_sec)}</td><td>${hm(r.drive_sec)}</td><td class="${pc>20?"fl-bad":pc>10?"fl-warn":""}">${pc==null?"—":pc.toFixed(1)+"%"}</td><td>${mi(r.miles)}</td></tr>`}).join("")
+     ||'<tr><td colspan="6" class="mut">No idling in these days.</td></tr>'}</tbody></table></div>
+   <div class="card" style="padding:0"><table class="tight"><thead><tr><th>Started</th><th>Ended</th><th>Length</th><th>Vehicle</th><th>Where</th></tr></thead><tbody>
+   ${(d.events||[]).map(e=>`<tr><td>${dt(e.at)}</td><td>${tm(e.end)}</td><td>${hm((new Date(e.end)-new Date(e.at))/1000)}</td><td>${esc(e.number||"—")}</td><td>${esc(e.where||"—")}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No idle events.</td></tr>'}</tbody></table></div>`}
+async function tabIfta(b){if(!FL.iffrom){const t=today(),q=Math.floor((Number(t.slice(5,7))-1)/3)*3+1;FL.iffrom=t.slice(0,4)+"-"+String(q).padStart(2,"0")+"-01";FL.ifto=t}
+  const head=range("if",90),rows=await M2("ifta",{from:FL.iffrom,to:FL.ifto}),st={};rows.forEach(r=>st[r.state]=(st[r.state]||0)+Number(r.miles||0));
+  b.innerHTML=`<div class="fl-bar">${head}<span class="mut sml">Miles driven in each state, for the IFTA filing (Motive keeps the last 30 days here; older quarters are in Motive).</span></div>
+   <div class="fl-tiles">${Object.entries(st).map(([k,v])=>`<div><small>${esc(k)}</small><b>${mi(v)} mi</b></div>`).join("")||"<div><small>Total</small><b>0 mi</b></div>"}</div>
+   <div class="card" style="padding:0"><table class="tight"><thead><tr><th>Vehicle</th><th>State</th><th>Trips</th><th>Miles</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td><b class="fl-tk">${esc(r.number||"—")}</b></td><td>${esc(r.state||"—")}</td><td>${r.trips}</td><td>${mi(r.miles)}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">No miles in these days.</td></tr>'}</tbody></table></div>`}
+async function tabFuel(b){const head=range("fu",30),rows=await M2("fuel",{from:FL.fufrom,to:FL.futo});
+  b.innerHTML=`<div class="fl-bar">${head}</div><div class="card" style="padding:0"><table class="tight"><thead><tr><th>When</th><th>Vehicle</th><th>Driver</th><th>Gallons</th><th>Amount</th><th>Vendor</th><th>Where</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td>${dt(r.at)}</td><td>${esc(r.number||"—")}</td><td>${esc(r.driver||"—")}</td><td>${mi(r.gallons)}</td><td>${r.amount!=null?"$"+Number(r.amount).toFixed(2):"—"}</td><td>${esc(r.vendor||"—")}</td><td>${esc(r.where||"—")}</td></tr>`).join("")
+     ||'<tr><td colspan="7" class="mut" style="text-align:center;padding:22px">No fuel purchases entered in Motive for these days. Motive shows purchases added with its Add fuel purchase button or a Motive Card.</td></tr>'}</tbody></table></div>`}
+
+/* Maintenance overview like Motive's: availability, vehicles with defects, vehicles with fault codes */
+async function tabMOver(b){const vs=FL.vs.vehicles||[],fl=await M("faults"),open=fl.filter(f=>!/closed|inactive|resolved/i.test(String(f.status||"open")));
+  const vf=new Set(open.map(f=>f.vehicle_id)),ins=vs.filter(v=>String(v.status||"active")==="active").length;
+  const ring=(n,t,c)=>`<div class="fl-ring" style="border:10px solid ${c}">${n}</div><p class="mut sml" style="text-align:center;margin:0">${t}</p>`;
+  b.innerHTML=`<div class="fl-3"><div class="card"><h3 style="margin:0">Availability</h3>${ring(vs.length,"Total vehicles","#3fba6c")}<table class="tight"><tbody><tr><td>In service</td><td>${ins}</td></tr><tr><td>In shop</td><td>0</td></tr><tr><td>Out of service</td><td>${vs.length-ins}</td></tr></tbody></table></div>
+    <div class="card"><h3 style="margin:0">Vehicles with defects</h3>${ring(0,"From driver inspections","#c3c8d2")}<p class="mut sml">Drivers aren't filing inspections (DVIR) in Motive yet, so there are no defects to show.</p></div>
+    <div class="card"><h3 style="margin:0">Vehicles with fault codes</h3>${ring(vf.size,open.length+" open fault"+(open.length===1?"":"s"),vf.size?"#d9534f":"#c3c8d2")}
+     <table class="tight"><tbody>${[...vf].map(id=>{const v=vs.find(x=>x.id===id);return`<tr><td>Truck ${esc(v?String(v.number):String(id))}</td><td>${open.filter(f=>f.vehicle_id===id).length}</td></tr>`}).join("")}</tbody></table>
+     <button class="btn sm" data-act="flgo" data-s="maint" data-t="faults">See fault codes</button></div></div>`}
+
+/* Geofences: Motive's geofences on the map, then visits from Motive's alerts */
+async function tabGeo(b){const g=await M2("geofences");
+  b.innerHTML=`<div class="fl-wrap"><div id="flgmap" class="fl-map" style="height:420px"></div><div class="card fl-list">${g.map(x=>`<div class="fl-v"><b>${esc(x.name||"Geofence")}</b><small>${esc(x.category||"")}</small><small>${esc(x.address||"")}</small></div>`).join("")||'<p class="mut" style="padding:12px">No geofences in Motive.</p>'}</div></div><div id="flgvis" style="margin-top:12px"></div>`;
+  const vis=$("#flgvis");const saveTab=FL.tab;FL.tab="geo";await tabWh(vis);FL.tab=saveTab;
+  try{await leaflet();const m=L.map("flgmap").setView([32.6655,-117.1119],12);tiles(m);const all=[];
+    g.forEach(x=>{if(x.points&&x.points.length){const ll=x.points.map(p=>[p.lat,p.lon]);L.polygon(ll,{color:"#2f7de1",weight:2,fillOpacity:.15}).bindPopup(esc(x.name||"")).addTo(m);all.push(...ll)}
+      else if(x.lat!=null){L.circle([x.lat,x.lon],{radius:Number(x.radius||100),color:"#2f7de1"}).bindPopup(esc(x.name||"")).addTo(m);all.push([x.lat,x.lon])}});
+    if(all.length)m.fitBounds(all,{padding:[40,40],maxZoom:16})}catch(e){}}
+
+const NEWT={mtrips:tabMTrips,history:tabHistory,drv:tabDrv,sover:tabSafetyOver,sevents:tabSafetyEv,speeding:tabSpeeding,idle:tabIdle,ifta:tabIfta,fuel:tabFuel,mover:tabMOver,geo:tabGeo};
 
 /* ---------- #motivesetup: paste the Motive API key (admin) ---------- */
 VIEWS.motivesetup=async()=>{let s;try{s=await loadStatus()}catch(e){$("#view").innerHTML=`<div class="card" style="padding:20px;max-width:640px"><p>${esc(e.message)}</p></div>`;return}
