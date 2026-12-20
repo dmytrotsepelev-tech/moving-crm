@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
       const list = j[listKey] || [];
       all.push(...list);
       const pg = j.pagination;
-      if (!pg || list.length < 100 || p * 100 >= Number(pg.total || 0)) break;
+      if (list.length < 100 || (pg && p * 100 >= Number(pg.total || 0))) break; // a full page with no paging info: ask for the next one
     }
     return all;
   };
@@ -102,14 +102,15 @@ Deno.serve(async (req: Request) => {
     if (modes.includes("extra")) {
       const s = ymd(new Date(today.getTime() - 30 * 86400000)), s88 = ymd(new Date(today.getTime() - 88 * 86400000)), e = ymd(today), skipped: Record<string, string> = {};
       const full = new URL(req.url).searchParams.get("full") === "1" || (today.getHours() === 3 && today.getMinutes() < 30);
+      const sl = full ? ymd(new Date(today.getTime() - 90 * 86400000)) : s; // the nightly full run reaches 90 days back (Motive's coaching list goes back that far); trips allow 30 days at most
       const pick = (o: any, ...ks: string[]) => { for (const k of ks) { const v = k.split(".").reduce((a: any, p) => (a == null ? a : a[p]), o); if (v != null && v !== "") return v; } return null; };
       const SRC: [string, string, string, string, number][] = [
         ["users", "/v1/users?status=active", "users", "user", 5],
         ["driving_periods", `/v1/driving_periods?start_date=${s}&end_date=${e}`, "driving_periods", "driving_period", 20],
-        ["idle_events", `/v1/idle_events?start_date=${s}&end_date=${e}`, "idle_events", "idle_event", 20],
+        ["idle_events", `/v1/idle_events?start_date=${sl}&end_date=${e}`, "idle_events", "idle_event", 20],
         ["fuel_purchases", `/v1/fuel_purchases?start_date=${s}&end_date=${e}`, "fuel_purchases", "fuel_purchase", 10],
-        ["driver_performance_events", `/v2/driver_performance_events?start_date=${s}&end_date=${e}`, "driver_performance_events", "driver_performance_event", 10],
-        ["speeding_events", `/v1/speeding_events?start_date=${s}&end_date=${e}`, "speeding_events", "speeding_event", 10],
+        ["driver_performance_events", `/v2/driver_performance_events?start_date=${sl}&end_date=${e}`, "driver_performance_events", "driver_performance_event", 10],
+        ["speeding_events", `/v1/speeding_events?start_date=${sl}&end_date=${e}`, "speeding_events", "speeding_event", 10],
         ["vehicles", "/v1/vehicles", "vehicles", "vehicle", 5],
         ["eld_devices", "/v1/eld_devices", "eld_devices", "eld_device", 5],
         ["dispatches", `/v1/dispatches`, "dispatches", "dispatch", 5],
@@ -155,7 +156,6 @@ Deno.serve(async (req: Request) => {
           const list = (await pages(`/v1/scorecard_summary?start_date=${a}&end_date=${b}`, "driver_performance_rollups", 3)).map((x: any) => unwrap(x, "driver_performance_rollup"));
           const rows = list.map((x: any) => ({ kind, id: (kind === "scorecard_4w" ? "" : a + ":") + String(x.driver?.id ?? "unidentified"), at: a + "T12:00:00-08:00", vehicle_id: null,
             driver_name: nm(x.driver) ?? "Unidentified", data: { ...x, driver: x.driver ? { id: x.driver.id, first_name: x.driver.first_name, last_name: x.driver.last_name } : null, start: a, end: b }, updated_at: new Date().toISOString() }));
-          if (kind === "scorecard_4w") await sb.from("motive_records").delete().eq("kind", "scorecard_4w");
           if (rows.length) { const { error } = await sb.from("motive_records").upsert(rows); if (error) errors.push("score: " + error.message); }
           ns += rows.length;
         } catch (er) { skipped.scorecard = String((er as Error).message).slice(0, 120); break; }
