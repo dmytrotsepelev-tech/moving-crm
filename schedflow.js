@@ -34,9 +34,9 @@ css.textContent=`
 .sf-dlg .sf-p{font-size:16px;color:rgba(0,0,0,.64);margin:0 0 14px}
 .sf-dlg .sf-g{font-size:16px;color:#5c5c5c;margin:0 0 8px}
 .sf-dlg .sf-l{font-size:16px;margin:8px 0 4px}
-.sf-ct{display:flex;align-items:center;gap:8px;border:1.5px solid #999;border-radius:3px;background:rgba(0,0,0,.05);padding:10px 11px;font-size:13px;margin-bottom:6px}
-.sf-ct span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sf-ct input{width:17px;height:17px;accent-color:${BLUE};margin:0}
+.sf-dlg .sf-ct{display:flex!important;flex-direction:row!important;text-align:left!important;font-weight:400!important;color:rgba(0,0,0,.87)!important;align-items:center;gap:8px;border:1.5px solid #999;border-radius:3px;background:rgba(0,0,0,.05);padding:10px 11px;font-size:13px;margin-bottom:6px}
+.sf-dlg .sf-ct span{text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-dlg .sf-ct input{width:17px!important;height:17px;min-width:17px;padding:0!important;flex:none;accent-color:${BLUE};margin:0}
 .sf-ft{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:22px}
 .sf-b{height:45px;padding:9px 10.4px;font-size:16px;border-radius:3px;border:1.5px solid transparent;background:transparent;color:${BLUE};cursor:pointer;font-family:inherit}
 .sf-b.pri{background:${BLUE};border-color:${BLUE};color:#fff}
@@ -57,7 +57,7 @@ css.textContent=`
 .sf-dt input{flex:1;border:0!important;height:44px;font-size:16px;padding:0 12px;background:transparent;color:#495057;outline:none;box-shadow:none!important}
 .sf-av{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .sf-av b{font-size:14px;font-weight:700}
-.sf-av button{background:none;border:0;cursor:pointer;font-size:18px;color:rgba(0,0,0,.64);padding:0 6px}
+.sf-av button{background:none;border:0;cursor:pointer;font-size:24px;line-height:1;color:rgba(0,0,0,.64);padding:0 6px}
 .sf-days{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
 .sf-day{border:1.5px solid rgba(0,0,0,.1);margin-left:-1.5px;padding:8px 9px 8px;display:flex;flex-direction:column;gap:6px;min-height:290px}
 .sf-day:first-child{margin-left:0}
@@ -114,7 +114,7 @@ function smartAction(){
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
   return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
-   <div id="sxbm" class="sf-menu">${items.map(a=>a[0]?`<div data-act="${a[0]}" ${a[0]==="book"?'data-s="booked"':""}>${a[1]}</div>`:`<div class="off">${a[1]}</div>`).join("")}</div></span>
+   <div id="sxbm" class="sf-menu" style="display:none">${items.map(a=>a[0]?`<div data-act="${a[0]}" ${a[0]==="book"?'data-s="booked"':""}>${a[1]}</div>`:`<div class="off">${a[1]}</div>`).join("")}</div></span>
    ${hold&&hold.on?`<span class="sf-held" title="Held by ${e(hold.by||"")}">Slot held ${typeof sdate==="function"?sdate(hold.date):hold.date}</span>`:""}`;
 }
 window.SX=Object.assign(window.SX||{},{bookMenu:smartAction,smartAction});
