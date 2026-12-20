@@ -258,12 +258,23 @@ ACT.ttcsv=()=>{const rows=T.repRows||[];const lines=[["User","Day","Tracked hour
   rows.forEach(r=>lines.push([JSON.stringify(uName(r.email)),r.day,(r.secs/3600).toFixed(2),(r.offline_secs/3600).toFixed(2),pctOf(r.active,r.secs),pctOf(r.kb,r.secs),pctOf(r.mouse,r.secs)].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download=`time-tracker_${T.rfrom}_${T.rto}.csv`;a.click()};
 
-/* ================= the timer square (people with tracking on) ================= */
-const W={st:null,run:false,stream:null,video:null,slots:{},kbAt:0,msAt:0,ticker:null,beatT:null,nextShot:0,lastShot:0,owner:false,proj:localStorage.getItem("tt_proj")||""};
+/* ================= the timer square (people with tracking on) =================
+   v5 (Daniel, Dec 20: "make sure it's not paused unless the mouse stops moving for 15 minutes"):
+   - time is counted by the clock, not by timer ticks, so a background tab (Chrome slows its timers) keeps full time;
+   - a running timer keeps running when the CRM page reloads or moves to another page (screenshots need one click to come back,
+     because the browser only shares the screen after a click);
+   - it pauses by itself only after 15 minutes with no keyboard or mouse anywhere on the computer (Chrome's idle detection,
+     asked once on Start), when the screen is locked for 15 minutes, or when the computer slept; the idle minutes are taken back off. */
+const IDLE_MIN=15;
+const W={st:null,run:false,stream:null,video:null,slots:{},kbAt:0,msAt:0,ticker:null,beatT:null,nextShot:0,lastShot:0,owner:false,proj:localStorage.getItem("tt_proj")||"",
+  lastTick:0,sysActive:false,sysAt:0,idleDet:null,idleOk:false,resumed:false};
 const TAB=Math.random().toString(36).slice(2);
 const slotStart=t=>Math.floor(t/600000)*600000;
-function cur(){const k=slotStart(Date.now());return W.slots[k]=W.slots[k]||{secs:0,active:0,kb:0,mouse:0,dirty:true}}
+function slotAt(t){const k=slotStart(t);return W.slots[k]=W.slots[k]||{secs:0,active:0,kb:0,mouse:0,dirty:true}}
+function cur(){return slotAt(Date.now())}
 function todaySecs(){const t=today();let s=W.baseToday||0;for(const [k,v] of Object.entries(W.slots))if(ymd(new Date(+k))===t)s+=v.secs-(v.base||0);return s}
+const lastInput=()=>Math.max(W.kbAt,W.msAt,W.sysActive?Date.now():W.sysAt);
+const saveRun=()=>{try{localStorage.setItem("tt_run",JSON.stringify({at:Date.now(),tab:TAB}))}catch(_){}};
 
 async function widgetBoot(){
   if(W.booted)return;if(typeof MODE==="undefined"||MODE!=="rest"||typeof BOOT==="undefined"||!BOOT||!SESS)return;W.booted=true;
@@ -272,11 +283,13 @@ async function widgetBoot(){
   (W.st.slots||[]).forEach(s=>{const k=new Date(s.slot).getTime();W.slots[k]={secs:s.secs,active:s.active,kb:s.kb,mouse:s.mouse,base:s.secs,dirty:false}});
   W.baseToday=(W.st.today_secs||0);
   /* today's total from the server already includes this source's slots, so count only what is added from now on */
-  draw();
   document.addEventListener("keydown",()=>{W.kbAt=Date.now()},true);
   ["mousemove","mousedown","wheel","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{W.msAt=Date.now()},{capture:true,passive:true}));
-  window.addEventListener("beforeunload",()=>{if(W.run){beat(true);localStorage.removeItem("tt_owner")}});
+  window.addEventListener("beforeunload",()=>{if(W.run){beat(true);saveRun();localStorage.removeItem("tt_owner")}});
   setInterval(()=>{if(!W.run)draw()},5000);
+  /* the timer was running a moment ago (page reloaded or reopened): keep it running */
+  try{const r=JSON.parse(localStorage.getItem("tt_run")||"null");if(r&&Date.now()-r.at<3*60000&&!otherTabRunning()){W.resumed=true;await run(false)}}catch(_){}
+  draw();
 }
 function otherTabRunning(){try{const o=JSON.parse(localStorage.getItem("tt_owner")||"null");return o&&o.tab!==TAB&&Date.now()-o.at<15000}catch(_){return false}}
 function draw(){
@@ -284,51 +297,82 @@ function draw(){
   if(!w){w=document.createElement("div");w.id="ttw";if(localStorage.getItem("tt_min")==="1")w.classList.add("min");document.body.appendChild(w);
     w.addEventListener("click",onW);w.addEventListener("change",e=>{if(e.target.id==="ttw_p"){W.proj=e.target.value;localStorage.setItem("tt_proj",W.proj)}});dragW(w)}
   const busyElse=!W.run&&otherTabRunning(),noShot=W.run&&!W.stream;
-  const recent=Date.now()-Math.max(W.kbAt,W.msAt)<60000;
+  const recent=Date.now()-lastInput()<60000;
   w.innerHTML=`<div class="hd"><b>Time tracker</b><span class="mini">${hm(todaySecs())}</span><button data-w="min" title="${w.classList.contains("min")?"Show":"Hide"}">${w.classList.contains("min")?"▴":"▾"}</button></div>
    <div class="bd"><div class="tm">${hms(todaySecs())}</div>
    <div class="st${noShot||W.err?" bad":""}">${W.err?esc(W.err):busyElse?"Running in another CRM tab":W.run?(noShot?"Running · no screenshots":"Running · screenshots on"):"Paused"}</div>
    ${busyElse?"":`<button class="go${W.run?" pause":""}" data-w="go">${W.run?"Pause":"Start"}</button>`}
+   ${noShot?`<button class="go" data-w="shots" style="margin-top:6px;background:#2d6cc0;font-size:12.5px;padding:6px 0">Turn screenshots on</button>`:""}
    ${(W.st.projects||[]).length?`<select id="ttw_p" aria-label="Project"><option value="">No project</option>${W.st.projects.map(p=>`<option${p===W.proj?" selected":""}>${esc(p)}</option>`).join("")}</select>`:""}
    ${W.run?`<div class="act"><span class="${recent?"on":""}"><span class="dot"></span>activity</span></div>`:""}
-   <div class="act" style="display:block">This tracks this CRM tab only. The office may ask you to use the Elite Time Tracker app, which tracks the whole computer.</div></div>`}
+   <div class="act" style="display:block">${W.run&&!W.idleOk?"Pauses by itself only if the computer sleeps. ":W.run?`Pauses by itself after ${IDLE_MIN} min with no keyboard or mouse. `:""}This tracks from this CRM tab. The office may ask you to use the Elite Time Tracker app, which tracks the whole computer.</div></div>`}
 function onW(e){const b=e.target.closest("[data-w]");if(!b)return;
   if(b.dataset.w==="min"){const w=document.getElementById("ttw");w.classList.toggle("min");localStorage.setItem("tt_min",w.classList.contains("min")?"1":"0");draw()}
-  if(b.dataset.w==="go")W.run?pause():start()}
+  if(b.dataset.w==="go")W.run?pause():start();
+  if(b.dataset.w==="shots")shareScreen().then(draw)}
 function dragW(w){let sx,sy,ox,oy,on=false;w.addEventListener("mousedown",e=>{if(!e.target.closest(".hd")||e.target.closest("button"))return;on=true;sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();ox=r.left;oy=r.top;e.preventDefault()});
   document.addEventListener("mousemove",e=>{if(!on)return;w.style.left=Math.max(0,ox+e.clientX-sx)+"px";w.style.top=Math.max(0,oy+e.clientY-sy)+"px";w.style.right="auto";w.style.bottom="auto"});
   document.addEventListener("mouseup",()=>{on=false})}
 
-async function start(){
+/* the browser asks which screen to share; "Entire screen" lets the tracker see everything like Tahometer */
+async function shareScreen(){
   W.err="";
-  if(otherTabRunning()){draw();return}
-  /* the browser asks which screen to share; "Entire screen" lets the tracker see everything like Tahometer */
-  if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){
-    try{W.stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",frameRate:1},audio:false,selfBrowserSurface:"include",surfaceSwitching:"exclude",monitorTypeSurfaces:"include"});
-      const tr=W.stream.getVideoTracks()[0],surf=tr.getSettings&&tr.getSettings().displaySurface;
-      if(surf&&surf!=="monitor")W.err="Share \"Entire screen\" next time";
-      tr.addEventListener("ended",()=>{W.stream=null;W.err="Screen sharing stopped";draw()});
-      W.video=document.createElement("video");W.video.muted=true;W.video.srcObject=W.stream;await W.video.play().catch(()=>{});
-    }catch(_){W.stream=null;W.err="No screenshots: screen sharing was not allowed"}
-  }else W.err="This browser can't take screenshots";
-  W.run=true;planShot();
-  W.ticker=setInterval(tick,1000);W.beatT=setInterval(()=>beat(false),60000);
-  localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:Date.now()}));draw();
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){W.err="This browser can't take screenshots";return}
+  try{W.stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",frameRate:1},audio:false,selfBrowserSurface:"include",surfaceSwitching:"exclude",monitorTypeSurfaces:"include"});
+    const tr=W.stream.getVideoTracks()[0],surf=tr.getSettings&&tr.getSettings().displaySurface;
+    if(surf&&surf!=="monitor")W.err="Share \"Entire screen\" next time";
+    /* stopping the share only stops screenshots; the timer keeps running */
+    tr.addEventListener("ended",()=>{W.stream=null;W.video=null;draw()});
+    W.video=document.createElement("video");W.video.muted=true;W.video.srcObject=W.stream;await W.video.play().catch(()=>{});
+  }catch(_){W.stream=null;W.err="No screenshots: screen sharing was not allowed"}
 }
-function pause(){W.run=false;clearInterval(W.ticker);clearInterval(W.beatT);beat(false);
-  if(W.stream){W.stream.getTracks().forEach(t=>t.stop());W.stream=null}W.video=null;W.err="";localStorage.removeItem("tt_owner");draw()}
-function tick(){const s=cur(),now=Date.now();if(s.secs>=600)return;s.secs++;s.dirty=true;
-  const k=now-W.kbAt<1500,m=now-W.msAt<1500;if(k)s.kb++;if(m)s.mouse++;if(k||m)s.active++;
+/* Chrome's idle detection sees keyboard and mouse on the whole computer (it asks once, on the Start click) */
+async function idleWatch(ask){
+  if(W.idleDet||typeof IdleDetector==="undefined")return;
+  try{let ok=false;if(ask&&IdleDetector.requestPermission)ok=(await IdleDetector.requestPermission())==="granted";
+    else if(navigator.permissions){try{ok=(await navigator.permissions.query({name:"idle-detection"})).state==="granted"}catch(_){ok=false}}
+    if(!ok)return;
+    const d=new IdleDetector();d.addEventListener("change",()=>{const a=d.userState==="active"&&d.screenState==="unlocked";
+      if(a){W.sysActive=true;W.sysAt=Date.now()}else{if(W.sysActive)W.sysAt=Date.now()-60000;W.sysActive=false}});
+    await d.start({threshold:60000});W.idleDet=d;W.idleOk=true;W.sysActive=d.userState==="active"&&d.screenState==="unlocked";W.sysAt=Date.now()-(W.sysActive?0:60000);
+  }catch(e){console.warn("tracker: idle detection",e)}
+}
+async function start(){
+  if(otherTabRunning()){draw();return}
+  await idleWatch(true);
+  await shareScreen();
+  await run(true);
+}
+async function run(fresh){
+  if(!W.idleDet)await idleWatch(false);
+  W.run=true;W.lastTick=Date.now();if(fresh)W.kbAt=Math.max(W.kbAt,Date.now());planShot();
+  clearInterval(W.ticker);clearInterval(W.beatT);
+  W.ticker=setInterval(tick,1000);W.beatT=setInterval(()=>beat(false),60000);
+  localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:Date.now()}));saveRun();draw();
+}
+function pause(msg){W.run=false;clearInterval(W.ticker);clearInterval(W.beatT);beat(false,!!msg);
+  if(W.stream){W.stream.getTracks().forEach(t=>t.stop());W.stream=null}W.video=null;W.err=msg||"";localStorage.removeItem("tt_owner");localStorage.removeItem("tt_run");draw()}
+/* take back the seconds counted after the last keyboard or mouse use */
+function takeBack(from){for(const [k,v] of Object.entries(W.slots)){const a=Math.max(+k,from),b=Math.min(+k+600000,Date.now());if(b<=a)continue;
+  const n=Math.min(Math.round((b-a)/1000),v.secs-(v.base||0));if(n>0){v.secs-=n;v.dirty=true}}}
+function tick(){
+  const now=Date.now(),d=Math.round((now-W.lastTick)/1000);if(d<1)return;W.lastTick=now;
+  /* a gap this long means the computer slept or the browser stopped the page: don't count it */
+  if(d>IDLE_MIN*60){pause("Paused: the computer was asleep");return}
+  if(W.idleOk&&now-lastInput()>=IDLE_MIN*60000){takeBack(lastInput());pause(`Paused: no keyboard or mouse for ${IDLE_MIN} minutes`);return}
+  const sys=W.idleOk&&W.sysActive;
+  for(let i=d-1;i>=0;i--){const t=now-i*1000,s=slotAt(t);if(s.secs>=600)continue;s.secs++;s.dirty=true;
+    const k=t-W.kbAt<1500,m=t-W.msAt<1500;if(k)s.kb++;if(m)s.mouse++;if(k||m||sys)s.active++}
   if(W.nextShot&&now>=W.nextShot)shot();
-  if(now%5000<1000)localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:now}));
+  localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:now}));saveRun();
   const w=document.getElementById("ttw");if(w){const tm=w.querySelector(".tm");if(tm)tm.textContent=hms(todaySecs());const mi=w.querySelector(".mini");if(mi)mi.textContent=hm(todaySecs());if(now%5000<1000)draw()}}
 /* one screenshot at a random moment inside each N-minute window, like Tahometer */
 function planShot(){const n=(W.st.shot_min||10)*60000,win=Math.floor(Date.now()/n)*n;let at=win+Math.floor(Math.random()*n);if(at<=Date.now()+5000||at-W.lastShot<n/2)at=win+n+Math.floor(Math.random()*n);W.nextShot=at}
-async function beat(unload){
-  const list=Object.entries(W.slots).filter(([,v])=>v.dirty).map(([k,v])=>({slot:new Date(+k).toISOString(),secs:v.secs,active:v.active,kb:v.kb,mouse:v.mouse,project:W.proj||null}));
-  if(!list.length)return;
-  try{if(unload){fetch(CFG.url+"/rest/v1/rpc/tt_api",{method:"POST",keepalive:true,headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/json"},body:JSON.stringify({op:"beat",p:{source:"web",slots:list}})});return}
-    await quiet("beat",{source:"web",slots:list});Object.values(W.slots).forEach(v=>v.dirty=false);
+async function beat(unload,exact){
+  const list=Object.entries(W.slots).filter(([,v])=>v.dirty).map(([k,v])=>({slot:new Date(+k).toISOString(),secs:v.secs,active:Math.min(v.active,v.secs),kb:Math.min(v.kb,v.secs),mouse:Math.min(v.mouse,v.secs),project:W.proj||null}));
+  if(!list.length)return;const p={source:"web",slots:list};if(exact)p.exact=true;
+  try{if(unload){fetch(CFG.url+"/rest/v1/rpc/tt_api",{method:"POST",keepalive:true,headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/json"},body:JSON.stringify({op:"beat",p})});return}
+    await quiet("beat",p);Object.values(W.slots).forEach(v=>v.dirty=false);
     for(const k of Object.keys(W.slots))if(+k<Date.now()-4*3600000)delete W.slots[k]}catch(e){console.warn("tracker: beat",e)}}
 async function shot(){
   W.lastShot=Date.now();planShot();

@@ -75,7 +75,7 @@ function cur() { const k = slotStart(Date.now()); return S.slots[k] = S.slots[k]
 function tick() {
   if (!S.run) return;
   const idle = powerMonitor.getSystemIdleTime();
-  if (idle >= CFG.idlePauseMin * 60) { pause(`Paused: no keyboard or mouse for ${CFG.idlePauseMin} minutes`); notify("Timer paused", "No activity for " + CFG.idlePauseMin + " minutes. Press Start when you're back."); return; }
+  if (idle >= CFG.idlePauseMin * 60) { takeBack(Date.now() - idle * 1000); pause(`Paused: no keyboard or mouse for ${CFG.idlePauseMin} minutes`, true); notify("Timer paused", "No activity for " + CFG.idlePauseMin + " minutes. Press Start when you're back."); return; }
   const s = cur(); if (s.secs >= 600) return;
   s.secs++; s.dirty = true;
   const p = screen.getCursorScreenPoint(), moved = S.lastCursor && (p.x !== S.lastCursor.x || p.y !== S.lastCursor.y); S.lastCursor = p;
@@ -83,16 +83,23 @@ function tick() {
   if (S.nextShot && Date.now() >= S.nextShot) shot();
   if (Date.now() % 5000 < 1000) push();
 }
+/* idle pause: take back the seconds counted after the last keyboard or mouse use (the idle minutes) */
+function takeBack(from) {
+  for (const [k, v] of Object.entries(S.slots)) {
+    const a = Math.max(+k, from), b = Math.min(+k + 600000, Date.now()); if (b <= a) continue;
+    const n = Math.min(Math.round((b - a) / 1000), v.secs - (v.base || 0)); if (n > 0) { v.secs -= n; v.active = Math.min(v.active, v.secs); v.kb = Math.min(v.kb, v.secs); v.mouse = Math.min(v.mouse, v.secs); v.dirty = true; }
+  }
+}
 function planShot() {
   const n = ((S.st && S.st.shot_min) || 10) * 60000, w = Math.floor(Date.now() / n) * n;
   let at = w + Math.floor(Math.random() * n);
   if (at <= Date.now() + 5000 || at - S.lastShot < n / 2) at = w + n + Math.floor(Math.random() * n);
   S.nextShot = at;
 }
-async function beat() {
+async function beat(exact) {
   const list = Object.entries(S.slots).filter(([, v]) => v.dirty).map(([k, v]) => ({ slot: new Date(+k).toISOString(), secs: v.secs, active: v.active, kb: v.kb, mouse: v.mouse, project: S.proj || null }));
   if (!list.length) return;
-  try { await rpc("beat", { source: "desktop", slots: list }); list.forEach((x) => { const v = S.slots[new Date(x.slot).getTime()]; if (v) v.dirty = false; }); S.err = ""; }
+  try { await rpc("beat", exact ? { source: "desktop", slots: list, exact: true } : { source: "desktop", slots: list }); list.forEach((x) => { const v = S.slots[new Date(x.slot).getTime()]; if (v) v.dirty = false; }); S.err = ""; }
   catch (e) { S.err = "Offline, will retry"; }
   for (const k of Object.keys(S.slots)) if (+k < Date.now() - 4 * 3600000 && !S.slots[k].dirty) delete S.slots[k];
 }
@@ -128,7 +135,7 @@ function start() {
   S.run = true; S.err = ""; S.lastCursor = screen.getCursorScreenPoint(); planShot();
   T1 = setInterval(tick, 1000); T2 = setInterval(() => { beat(); sendQueue(); }, 60000); push();
 }
-function pause(msg) { S.run = false; clearInterval(T1); clearInterval(T2); S.err = msg || ""; beat(); push(); }
+function pause(msg, exact) { S.run = false; clearInterval(T1); clearInterval(T2); S.err = msg || ""; beat(exact); push(); }
 function notify(title, body) { try { new Notification({ title, body }).show(); } catch (_) {} }
 
 /* ---------- window and tray ---------- */

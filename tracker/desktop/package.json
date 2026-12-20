@@ -1,7 +1,7 @@
 {
   "name": "elite-time-tracker",
   "productName": "Elite Time Tracker",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Start/Pause time tracker with screenshots for the Elite Furniture Moving CRM",
   "main": "main.js",
   "author": "Elite Furniture Moving",
