@@ -818,7 +818,7 @@ ACT.movlive=()=>{FL.lsel=FL.vid;FL.vid=null;FL.sec="fleet";FL.tab="map";VIEWS.fl
 async function vpBody(){const b=$("#flbody");if(!b)return;FL.tmap=null;try{await ({history:vpHistory,summary:vpSummary,health:vpHealth}[FL.vtab||"history"]||vpHistory)(b)}catch(e){b.innerHTML=`<div class="banner bad" style="margin:20px">${esc(e.message||String(e))}</div>`}}
 /* ---------- Truck page > History: Motive's day timeline (drives and stops), route map with arrows, stops, safety and idle marks, and the day bar ---------- */
 const H_CSS=`<style id="mohcss">
-.mo-vp{height:calc(100vh - 150px);min-height:560px}.mo-vpl{min-height:0;overflow:hidden}.mo-vpm{min-height:0}.mo-ht{flex:1;min-height:0;overflow:auto;padding:4px 0 8px}
+.mo-vp{height:calc(100vh - 150px)!important;max-height:calc(100vh - 150px);flex:none!important;min-height:520px!important;grid-template-rows:100%}.mo-vpl{min-height:0;overflow:hidden}.mo-vpm{min-height:0}.mo-ht{flex:1;min-height:0;overflow:auto;padding:4px 0 8px}
 .mo-hr{display:grid;grid-template-columns:62px 22px 1fr 22px;padding:0 14px 0 8px;cursor:pointer;position:relative;font-size:13px}
 .mo-hr:hover{background:#f7f8fa}.mo-hr.on{background:#f3f4f6}
 .mo-hr .htt{color:#4b5563;font-size:12px;text-align:right;padding:12px 6px 0 0;white-space:nowrap}
