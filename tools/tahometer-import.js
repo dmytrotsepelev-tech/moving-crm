@@ -22,12 +22,16 @@ window.__ttRecs=function(res, tid){
   return {out, other, offline:(res.offline||[]).length, comments:(res.comments||[]).length};
 };
 window.__ttPrev=function(curDay){
+  // one click on the page's own "previous day" arrow, then wait for that day's answer (no second click, so no day is skipped;
+  // if Tahometer still jumps, the skipped range is kept in __imp.gaps)
   const want=new Date(curDay+'T12:00:00Z'); want.setUTCDate(want.getUTCDate()-1); const w=want.toISOString().slice(0,10);
   return new Promise((res,rej)=>{
-    let tries=0, t2=null; const b=()=>document.querySelector('[class*="ActivityFilters_left_button"]');
-    const to=()=>{t2=setTimeout(()=>{ if(window.__ttNotify!==fn) return; if(++tries>4){window.__ttNotify=null; rej(new Error('no answer after '+curDay));} else { b()&&b().click(); to(); } }, 6000)};
-    const fn=(L)=>{ if(L.req.date<=w){ window.__ttNotify=null; clearTimeout(t2); res({day:L.req.date,res:L.res}); } };
-    window.__ttNotify=fn; setTimeout(()=>{ if(!b()) return rej(new Error('no arrow')); b().click(); to(); }, 500);
+    const b=()=>document.querySelector('[class*="ActivityFilters_left_button"]'); let t2=null;
+    const fn=(L)=>{ if(L.req.date<=w){ window.__ttNotify=null; clearTimeout(t2);
+        if(L.req.date<w){ const st=window.__imp; st.gaps=st.gaps||[]; st.gaps.push(L.req.date+'..'+w); }
+        res({day:L.req.date,res:L.res}); } };
+    window.__ttNotify=fn;
+    setTimeout(()=>{ if(!b()) return rej(new Error('no arrow')); b().click(); t2=setTimeout(()=>{ if(window.__ttNotify===fn){ window.__ttNotify=null; rej(new Error('no answer after '+curDay)); } }, 60000); }, 500);
   });
 };
 window.ttWalk=async function(o){

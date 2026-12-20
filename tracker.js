@@ -43,7 +43,7 @@ css.textContent=`
 .tt .tt-tabs{grid-column:1/-1;display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line)}.tt .tt-tabs a{padding:14px 14px;color:var(--muted);text-decoration:none;font-size:13.5px;border-bottom:2px solid transparent}.tt .tt-tabs a.on{color:#2a9fd6;border-bottom-color:#2a9fd6}
 .tt .tt-main{min-width:0;border-right:1px solid var(--line)}.tt .tt-ban{background:#43bfe9;color:#fff;font-size:21px;font-weight:600;padding:20px 26px}
 .tt .tt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 26px;border-bottom:1px solid var(--line)}.tt .tt-bar .tt-nv{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
-.tt .tt-bar .tt-nv button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text,#222);padding:0 4px}.tt .tt-bar select,.tt .tt-bar input{width:auto;padding:4px 6px;font-size:13px}
+.tt .tt-bar .tt-nv button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text,#222);padding:0 4px}.tt .tt-bar select,.tt .tt-bar input{width:auto;max-width:280px;padding:4px 6px;font-size:13px}
 .tt .tt-sum{font-size:12.5px;color:var(--muted);line-height:1.6}.tt .tt-sum b{color:var(--text,#222);font-weight:500}
 .tt .tt-side{padding:18px}.tt .tt-side .tt-me{display:flex;gap:10px;align-items:center;margin-bottom:16px}.tt .tt-side .tt-av{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
 .tt .tt-side .tt-pill{display:block;width:100%;margin:0 0 10px;padding:7px 0;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600;cursor:pointer;color:inherit}
@@ -79,8 +79,8 @@ const today=()=>ymd(new Date());
 async function users(force){if(!T.users||force)T.users=await api("users");return T.users}
 const uName=e=>{const u=(T.users||[]).find(x=>x.email===e);return u?(u.demo?u.name:u.name+(dupName(u)?" ("+e+")":"")):e};
 const dupName=u=>(T.users||[]).filter(x=>x.name===u.name).length>1;
-const hasData=u=>u.active||u.tracked||u.role==="tahometer";
-const userOpts=(sel,all)=>(all?`<option value="">All</option>`:"")+(T.users||[]).filter(hasData).map(u=>`<option value="${esc(u.email)}"${u.email===sel?" selected":""}>${esc(uName(u.email))}${u.tracked||u.role==="tahometer"?"":" (not tracked)"}</option>`).join("");
+const hasData=u=>u.active||u.tracked||u.taho||u.role==="tahometer";
+const userOpts=(sel,all)=>(all?`<option value="">All</option>`:"")+(T.users||[]).filter(hasData).map(u=>`<option value="${esc(u.email)}"${u.email===sel?" selected":""}>${esc(uName(u.email))}${u.tracked||u.taho||u.role==="tahometer"?"":" (not tracked)"}</option>`).join("");
 const APP_LINK="https://github.com/dmytrotsepelev-tech/moving-crm/actions/workflows/time-tracker-desktop.yml";
 
 function frame(title,bar,body){
