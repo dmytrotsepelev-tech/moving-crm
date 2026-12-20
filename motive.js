@@ -506,9 +506,9 @@ const MOI={search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',fleet
  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',sort:'<path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3"/>',dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M8 5v14M16 5v14"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
  empty:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 14h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',cam:'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>'};
-const moI=(n,c)=>`<svg class="${c||""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${MOI[n]||""}</svg>`;
+const moI=(n,c)=>`<svg class="mi ${c||""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${MOI[n]||""}</svg>`;
 const MOCSS=`<style id="mocss">
-.mo svg{width:16px;height:16px;flex:none}.mo{--mb:#1b6fd8;--ml:#e6e8eb;--mt:#16181d;--mm:#6b7280;display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 60px);background:#fff;color:var(--mt);font:14px/1.4 Inter,"Segoe UI",Roboto,Arial,sans-serif;margin:-18px -22px -40px;border-top:1px solid var(--ml)}
+:where(.mo) svg.mi{width:16px;height:16px;flex:none}.mo{--mb:#1b6fd8;--ml:#e6e8eb;--mt:#16181d;--mm:#6b7280;display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 60px);background:#fff;color:var(--mt);font:14px/1.4 Inter,"Segoe UI",Roboto,Arial,sans-serif;margin:-18px -22px -40px;border-top:1px solid var(--ml)}
 .mo *{box-sizing:border-box}.mo a{color:inherit}
 .mo-nav{background:#000;color:#e5e5e5;display:flex;flex-direction:column;padding:10px 0;position:sticky;top:0;max-height:100vh;overflow:auto}
 .mo-brand{font:800 17px/1 Inter,Arial;color:#fff;padding:6px 18px 14px;letter-spacing:-.2px}.mo-brand small{display:block;font:500 10px/1.6 Inter,Arial;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase}
