@@ -79,7 +79,9 @@ const today=()=>ymd(new Date());
 async function users(force){if(!T.users||force)T.users=await api("users");return T.users}
 const uName=e=>{const u=(T.users||[]).find(x=>x.email===e);return u?(u.demo?u.name:u.name+(dupName(u)?" ("+e+")":"")):e};
 const dupName=u=>(T.users||[]).filter(x=>x.name===u.name).length>1;
-const userOpts=(sel,all)=>(all?`<option value="">All</option>`:"")+(T.users||[]).filter(u=>u.active||u.tracked).map(u=>`<option value="${esc(u.email)}"${u.email===sel?" selected":""}>${esc(uName(u.email))}${u.tracked?"":" (not tracked)"}</option>`).join("");
+const hasData=u=>u.active||u.tracked||u.role==="tahometer";
+const userOpts=(sel,all)=>(all?`<option value="">All</option>`:"")+(T.users||[]).filter(hasData).map(u=>`<option value="${esc(u.email)}"${u.email===sel?" selected":""}>${esc(uName(u.email))}${u.tracked||u.role==="tahometer"?"":" (not tracked)"}</option>`).join("");
+const APP_LINK="https://github.com/dmytrotsepelev-tech/moving-crm/actions/workflows/time-tracker-desktop.yml";
 
 function frame(title,bar,body){
   const tabs=[["summary","Summary"],["activity","Activity"],["projects","Projects"],["users","Users"],["reports","Reports"]];
@@ -87,10 +89,11 @@ function frame(title,bar,body){
   <div class="main"><div class="ban">${esc(title)}</div>${bar?`<div class="bar">${bar}</div>`:""}${body}</div>
   <aside class="side"><div class="me"><div class="av">${ic("users")}</div><div><b>${esc(BOOT.me.name||"")}</b><div class="mut sml">administrator</div></div></div>
    <button class="pill" data-act="ttoffline">Add offline time</button>
-   <h4>Track time</h4><p>Staff you turn on in Users get a Start / Pause square at the bottom right of the CRM. It takes a screenshot of the screen they share.</p>
-   <p>For screenshots of the whole computer without a prompt, they use the desktop app:</p>
-   <p>${ic("box")} <a href="https://github.com/dmytrotsepelev-tech/moving-crm/tree/claude/project-thread-k0vc06/tracker/desktop" target="_blank" rel="noopener">Windows app (being built)</a></p>
-   <h4>Screenshots</h4><p>Saved to your Google Drive folder "Time Tracker Screenshots (CRM)" once its uploader is set up; until then in the CRM's private file storage.</p></aside></div>`}
+   <h4>Track time</h4><p>To keep track of time, staff need the desktop app. It tracks the whole computer: every screen, keyboard and mouse activity and the window in front.</p>
+   <p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Windows app (installer)</a></p><p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Mac app (disk image)</a></p>
+   <p class="sml">Open the latest run and download it under Artifacts. Staff sign in with their CRM email and password.</p>
+   <h4>Screenshots</h4><p>Kept in the CRM's private file storage. Only admins can open them.</p>
+   <h4>Tahometer history</h4><p>Days tracked in Tahometer were copied in with their screenshots and show here like any other day.</p></aside></div>`}
 
 VIEWS.tracker=async()=>{
   const v=$("#view");
@@ -127,8 +130,10 @@ async function activity(){
   const day=T.day||today();T.day=day;
   if(!T.user)return frame("Online activity","",`<div class="empty">Nobody is tracked yet. Turn tracking on for someone in Users.</div>`);
   const d=await api("activity",{day,email:T.user});
-  const slots=d.slots||[],shots=d.shots||[],off=d.offline||[];
+  let slots=d.slots||[],shots=d.shots||[],off=d.offline||[];
   const tot=slots.reduce((a,s)=>a+s.secs,0),act=slots.reduce((a,s)=>a+s.active,0),kb=slots.reduce((a,s)=>a+s.kb,0),ms=slots.reduce((a,s)=>a+s.mouse,0),offS=off.reduce((a,o)=>a+o.minutes*60,0);
+  const mons=[...new Set(shots.map(s=>s.monitor||"A"))].sort();if(!mons.includes(T.mon))T.mon=mons[0]||"A";
+  const allShots=shots;shots=mons.length>1?shots.filter(s=>(s.monitor||"A")===T.mon):shots;
   await signShots(shots);SHOTS=shots;
   const bySlot={};slots.forEach(s=>{const k=ptKey(new Date(s.slot));bySlot[k]=s});
   const shotBy={};shots.forEach((s,i)=>{const t=new Date(s.taken_at),p=ptParts(t),k=p.h*6+Math.floor(p.m/10);(shotBy[k]=shotBy[k]||[]).push(i)});
@@ -146,12 +151,14 @@ async function activity(){
       rows+=`<div class="hr"><div class="lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i><div>⌨ ${pctOf(hk,hs)}%</div><div>🖱 ${pctOf(hmo,hs)}%</div></div>${cells}</div>`}}
   const bar=`<div class="nv"><button data-act="ttdaynav" data-n="-1" aria-label="Previous day">←</button>${dayLabel(day)}<button data-act="ttdaynav" data-n="1" aria-label="Next day">→</button></div>
    <div class="sum">Total day time: <b>${hmin(tot+offS)}</b>${offS?` (offline ${hmin(offS)})`:""}<br>Active: <b>${hmin(act)} (${pctOf(act,tot)}%)</b><br>Productivity: keyboard <b>${pctOf(kb,tot)}%</b> · mouse <b>${pctOf(ms,tot)}%</b></div>
-   <label class="sml mut">User: <select data-chg="ttuser">${userOpts(T.user,false)}</select></label>`;
+   <label class="sml mut">User: <select data-chg="ttuser">${userOpts(T.user,false)}</select></label>
+   ${mons.length>1?`<label class="sml mut">Monitor: <select data-chg="ttmon2">${mons.map(m=>`<option${m===T.mon?" selected":""}>${esc(m)}</option>`).join("")}</select></label>`:""}`;
   const offHtml=off.length?`<div class="list"><b class="sml">Offline time</b>${off.map(o=>`<div class="mut sml">${hmin(o.minutes*60)} · ${esc(o.note||"")} · added by ${esc(o.added_by||"")} <a href="#" data-act="ttoffdel" data-id="${o.id}">Remove</a></div>`).join("")}</div>`:"";
   return frame("Online activity",bar,(rows?`<div class="hrs">${rows}</div>`:`<div class="empty">No time tracked on this day.</div>`)+offHtml)}
 const ptKey=d=>{const p=ptParts(d);return p.h*6+Math.floor(p.m/10)};
 ACT.ttdaynav=el=>{T.day=addDays(T.day||today(),+el.dataset.n);route()};
 CHG.ttuser=el=>{T.user=el.value;route()};
+CHG.ttmon2=el=>{T.mon=el.value;route()};
 ACT.ttoffdel=async el=>{if(!confirm("Remove this offline time?"))return;try{await api("offline_remove",{id:+el.dataset.id});route()}catch(e){fail(e)}};
 
 /* screenshot pictures: sb:<path> = private storage (signed link for 1 hour), gdrive:<id> = Google Drive (opens for the signed-in Google account) */
@@ -202,15 +209,20 @@ ACT.ttparch=async el=>{try{await api("project_save",{id:el.dataset.id,name:el.da
 /* ---- Users ---- */
 async function usersPage(){
   const list=await users(true);
-  const shown=list.filter(u=>u.active||u.tracked);
+  const arch=T.uArch===true;
+  const shown=list.filter(u=>arch?!(u.active||u.tracked):(u.active||u.tracked));
   const body=`<div class="list">${shown.map(u=>{const seen=u.last_seen?new Date(u.last_seen).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
     return `<div class="urow"><div class="av">${ic("users")}</div><div><div class="nm">${esc(uName(u.email))}</div>
-      <div class="mut">${u.demo?"Test data":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}</div></div>
-      <div class="ctl"><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
+      <div class="mut">${u.demo?"Test data":u.role==="tahometer"?"Tahometer history (no CRM sign-in)":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}</div></div>
+      ${u.role==="tahometer"?`<div class="ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
        <label>Screenshot every <select data-chg="ttushot" data-e="${esc(u.email)}">${[10,30,60,120].map(n=>`<option value="${n}"${+u.shot_min===n?" selected":""}>${n<60?n+" min":n/60+" h"}</option>`).join("")}</select></label>
-       <label>Hourly rate $<input type="number" step="0.5" value="${u.hourly_rate??""}" data-chg="tturate" data-e="${esc(u.email)}"></label></div></div>`}).join("")}
+       <label>Hourly rate $<input type="number" step="0.5" value="${u.hourly_rate??""}" data-chg="tturate" data-e="${esc(u.email)}"></label></div>`}</div>`}).join("")||`<p class="mut">Nobody here.</p>`}
     <p class="mut sml">Turning Tracked on shows that person the Start / Pause square in the CRM the next time they open it. Nobody is tracked until you turn it on.</p></div>`;
-  return frame(`Users ${shown.filter(u=>u.tracked).length}/${shown.length}`,"",body)}
+  const all=list.filter(u=>u.active||u.tracked);
+  const bar=`<span class="sml"><a href="#" data-act="ttuarch" data-a="0" style="${arch?"":"color:inherit;font-weight:600"}">Active</a> · <a href="#" data-act="ttuarch" data-a="1" style="${arch?"color:inherit;font-weight:600":""}">Archive</a></span>`;
+  return frame(`Users ${all.filter(u=>u.tracked).length}/${all.length}`,bar,body)}
+ACT.ttuarch=el=>{T.uArch=el.dataset.a==="1";route()};
+ACT.ttuopen=el=>{T.user=el.dataset.e;T.tab="activity";route()};
 CHG.ttutrack=async el=>{if(el.checked&&!confirm("Turn time tracking on for "+uName(el.dataset.e)+"? They will see the Start / Pause square and screenshots will be taken while their timer runs.")){el.checked=false;return}
   try{await api("user_save",{email:el.dataset.e,tracked:el.checked});T.users=null;toast(el.checked?"Tracking on":"Tracking off")}catch(e){el.checked=!el.checked;fail(e)}};
 CHG.ttushot=async el=>{try{await api("user_save",{email:el.dataset.e,shot_min:+el.value});T.users=null;toast("Saved")}catch(e){fail(e)}};
@@ -275,7 +287,8 @@ function draw(){
    <div class="st${noShot||W.err?" bad":""}">${W.err?esc(W.err):busyElse?"Running in another CRM tab":W.run?(noShot?"Running · no screenshots":"Running · screenshots on"):"Paused"}</div>
    ${busyElse?"":`<button class="go${W.run?" pause":""}" data-w="go">${W.run?"Pause":"Start"}</button>`}
    ${(W.st.projects||[]).length?`<select id="ttw_p" aria-label="Project"><option value="">No project</option>${W.st.projects.map(p=>`<option${p===W.proj?" selected":""}>${esc(p)}</option>`).join("")}</select>`:""}
-   ${W.run?`<div class="act"><span class="${recent?"on":""}"><span class="dot"></span>activity</span></div>`:""}</div>`}
+   ${W.run?`<div class="act"><span class="${recent?"on":""}"><span class="dot"></span>activity</span></div>`:""}
+   <div class="act" style="display:block">This tracks this CRM tab only. The office may ask you to use the Elite Time Tracker app, which tracks the whole computer.</div></div>`}
 function onW(e){const b=e.target.closest("[data-w]");if(!b)return;
   if(b.dataset.w==="min"){const w=document.getElementById("ttw");w.classList.toggle("min");localStorage.setItem("tt_min",w.classList.contains("min")?"1":"0");draw()}
   if(b.dataset.w==="go")W.run?pause():start()}

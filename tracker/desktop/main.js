@@ -11,6 +11,22 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 let win = null, tray = null;
 const S = { sess: null, st: null, run: false, slots: {}, proj: "", lastCursor: null, nextShot: 0, lastShot: 0, err: "", idleSince: 0, queue: [] };
 const store = path.join(app.getPath("userData"), "session.bin");
+const ackFile = path.join(app.getPath("userData"), "notice-ok.json");
+const NOTICE_V = 1; // bump when the notice text changes, so everyone sees it again
+function ackOk() { try { const j = JSON.parse(fs.readFileSync(ackFile, "utf8")); return j.v === NOTICE_V && j.email === (S.sess && S.sess.email); } catch (_) { return false; } }
+function saveAck() { try { fs.writeFileSync(ackFile, JSON.stringify({ v: NOTICE_V, email: S.sess && S.sess.email, at: new Date().toISOString() })); } catch (_) {} }
+/* title of the window in front (what Tahometer shows under each screenshot). Windows: a short PowerShell call; Mac: AppleScript
+   (asks once for permission); otherwise blank. */
+const { execFile } = require("child_process");
+const PS_TITLE = `Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'; $h=[U.W]::GetForegroundWindow(); $b=New-Object System.Text.StringBuilder 512; [void][U.W]::GetWindowText($h,$b,512); $p=0; [void][U.W]::GetWindowThreadProcessId($h,[ref]$p); $n=''; try{$n=(Get-Process -Id $p).ProcessName}catch{}; Write-Output ($n + ' | ' + $b.ToString())`;
+function frontTitle() {
+  return new Promise((res) => {
+    const done = (e, out) => res(e ? "" : String(out || "").trim().slice(0, 200));
+    if (process.platform === "win32") execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", PS_TITLE], { timeout: 4000, windowsHide: true }, done);
+    else if (process.platform === "darwin") execFile("osascript", ["-e", 'tell application "System Events" to set p to first application process whose frontmost is true', "-e", 'set n to name of p', "-e", 'try', "-e", 'set t to name of front window of p', "-e", 'on error', "-e", 'set t to ""', "-e", 'end try', "-e", 'return n & " | " & t'], { timeout: 4000 }, done);
+    else res("");
+  });
+}
 const slotStart = (t) => Math.floor(t / 600000) * 600000;
 
 /* ---------- sign-in (kept encrypted on this computer with the system's own key) ---------- */
@@ -43,7 +59,7 @@ function todaySecs() {
   return s;
 }
 function view() {
-  return { signedIn: !!S.sess, name: S.st && S.st.name, tracked: S.st && S.st.tracked, run: S.run, today: todaySecs(), err: S.err,
+  return { signedIn: !!S.sess, needAck: !!S.sess && !ackOk(), shotMinutes: (S.st && S.st.shot_min) || 10, name: S.st && S.st.name, tracked: S.st && S.st.tracked, run: S.run, today: todaySecs(), err: S.err,
     projects: (S.st && S.st.projects) || [], proj: S.proj, shotMin: (S.st && S.st.shot_min) || 10, active: powerMonitor.getSystemIdleTime() < 60 };
 }
 const push = () => { if (win && !win.isDestroyed()) win.webContents.send("state", view()); updateTray(); };
@@ -86,11 +102,11 @@ async function shot() {
     const displays = screen.getAllDisplays();
     const big = displays.reduce((m, d) => Math.max(m, d.size.width * d.scaleFactor), 0);
     const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: Math.min(1600, big), height: Math.round(Math.min(1600, big) * 0.75) } });
-    const s = cur(), act = s.secs ? Math.round(s.active * 100 / s.secs) : 0;
+    const s = cur(), act = s.secs ? Math.round(s.active * 100 / s.secs) : 0, title = await frontTitle();
     for (let i = 0; i < sources.length; i++) {
       const img = sources[i].thumbnail; if (img.isEmpty()) continue;
       const data = img.toJPEG(60).toString("base64");
-      S.queue.push({ data, taken_at: new Date().toISOString(), monitor: String.fromCharCode(65 + i), title: "", activity: act, source: "desktop" });
+      S.queue.push({ data, taken_at: new Date().toISOString(), monitor: String.fromCharCode(65 + i), title, activity: act, source: "desktop" });
     }
     await sendQueue();
   } catch (e) { console.error("screenshot", e); }
@@ -107,6 +123,7 @@ let sendQueue = async function () {
 };
 let T1 = null, T2 = null;
 function start() {
+  if (!ackOk()) { S.err = ""; push(); return; } // the notice must be read first
   if (!S.st || !S.st.tracked) { S.err = "Time tracking is not turned on for you. Ask the office."; push(); return; }
   S.run = true; S.err = ""; S.lastCursor = screen.getCursorScreenPoint(); planShot();
   T1 = setInterval(tick, 1000); T2 = setInterval(() => { beat(); sendQueue(); }, 60000); push();
@@ -151,6 +168,9 @@ ipcMain.handle("signin", async (_e, { email, password }) => {
   try { await auth("password", { email, password }); await loadState(); S.err = ""; } catch (e) { S.sess = null; return { error: String(e.message || e) }; }
   push(); return { ok: true };
 });
+ipcMain.handle("big", (_e, on) => { if (!win) return; const wa = screen.getPrimaryDisplay().workArea, w = on ? 360 : 210, h = on ? 430 : 236;
+  win.setResizable(true); win.setBounds({ x: wa.x + wa.width - w - 16, y: wa.y + wa.height - h - 16, width: w, height: h }); win.setResizable(false); win.show(); });
+ipcMain.handle("ack", () => { saveAck(); push(); return view(); });
 ipcMain.handle("toggle", () => { S.run ? pause() : start(); return view(); });
 ipcMain.handle("project", (_e, p) => { S.proj = p || ""; return view(); });
 ipcMain.handle("view", () => view());

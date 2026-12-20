@@ -12,6 +12,17 @@ function render() {
     document.getElementById("pw").onkeydown = (e) => { if (e.key === "Enter") document.getElementById("si").click(); };
     return;
   }
+  if (V.needAck) {
+    window.tt.big && window.tt.big(true);
+    bd.innerHTML = `<div class="nt"><b>This computer is tracked while the timer runs</b>
+      <p>When you press Start, Elite Furniture Moving records:</p>
+      <ul><li>your work time</li><li>keyboard and mouse activity (how much, not what you type)</li><li>the name of the window you are using</li>
+      <li>a screenshot of <b>all your screens</b> about every ${+V.shotMinutes || 10} minutes</li></ul>
+      <p>Your manager sees this in the company CRM. Nothing is recorded while the timer is paused. Use this computer only for work while the timer runs.</p></div>
+      <button class="go" id="ok">I understand</button>`;
+    document.getElementById("ok").onclick = async () => { window.tt.big && window.tt.big(false); set(await window.tt.ack()); };
+    return;
+  }
   const secs = V.run ? base + Math.floor((Date.now() - at) / 1000) : V.today;
   bd.innerHTML = `<div class="tm" id="tm">${hms(secs)}</div><div class="st${V.err ? " bad" : ""}">${esc(V.err || (V.run ? "Running · screenshots on" : "Paused"))}</div>
     <button class="go${V.run ? " pause" : ""}" id="go">${V.run ? "Pause" : "Start"}</button>

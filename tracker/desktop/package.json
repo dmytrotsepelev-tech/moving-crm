@@ -1,18 +1,28 @@
 {
   "name": "elite-time-tracker",
   "productName": "Elite Time Tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Start/Pause time tracker with screenshots for the Elite Furniture Moving CRM",
   "main": "main.js",
   "author": "Elite Furniture Moving",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "pack-win": "electron-packager . \"Elite Time Tracker\" --platform=win32 --arch=x64 --out=dist --overwrite --asar",
-    "pack-mac": "electron-packager . \"Elite Time Tracker\" --platform=darwin --arch=universal --out=dist --overwrite --asar"
+    "dist-win": "electron-builder --win nsis --x64 --publish never",
+    "dist-mac": "electron-builder --mac dmg --universal --publish never"
+  },
+  "build": {
+    "appId": "com.elitefurnituremoving.timetracker",
+    "productName": "Elite Time Tracker",
+    "files": ["main.js", "preload.js", "ui.js", "index.html", "config.js", "icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "icon": "icon.png", "artifactName": "Elite-Time-Tracker-Setup-${version}.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "shortcutName": "Elite Time Tracker" },
+    "mac": { "icon": "icon.png", "category": "public.app-category.productivity", "identity": null, "artifactName": "Elite-Time-Tracker-${version}.dmg",
+             "extendInfo": { "NSScreenCaptureUsageDescription": "Takes screenshots of your screens while the timer runs, for your employer's time records." } }
   },
   "devDependencies": {
     "electron": "^37.0.0",
-    "@electron/packager": "^18.3.0"
+    "electron-builder": "^25.1.8"
   }
 }

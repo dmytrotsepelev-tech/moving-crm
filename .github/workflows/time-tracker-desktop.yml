@@ -1,5 +1,5 @@
-# Builds the Elite Time Tracker desktop app (tracker/desktop) for Windows and keeps the zip as a download on the run's page
-# (Actions > "Time Tracker desktop app" > latest run > Artifacts). Runs when the app's files change, or by hand.
+# Builds the Elite Time Tracker desktop app (tracker/desktop): a Windows installer (.exe) and a Mac disk image (.dmg).
+# Downloads: Actions > "Time Tracker desktop app" > latest run > Artifacts (sign in to GitHub). Nothing is published anywhere.
 name: Time Tracker desktop app
 on:
   push:
@@ -9,18 +9,36 @@ permissions:
   contents: read
 jobs:
   windows:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Build Windows app
+      - name: Build Windows installer
         working-directory: tracker/desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
         run: |
           npm install --no-audit --no-fund
-          npx electron-packager . "Elite Time Tracker" --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore="^/dist" --ignore="README.md"
+          npm run dist-win
       - uses: actions/upload-artifact@v4
         with:
-          name: Elite-Time-Tracker-Windows
-          path: tracker/desktop/dist/Elite Time Tracker-win32-x64
+          name: Elite-Time-Tracker-Windows-Setup
+          path: tracker/desktop/dist/*.exe
+          retention-days: 90
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build Mac disk image
+        working-directory: tracker/desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist-mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elite-Time-Tracker-Mac
+          path: tracker/desktop/dist/*.dmg
           retention-days: 90

@@ -10,5 +10,5 @@ A small always-on-top square with Start / Pause, like Tahometer, for the Elite F
   Google Drive folder "Time Tracker Screenshots (CRM)" (or the CRM's private storage until the Drive uploader is set up).
 - Closing the window hides it; the tray icon has Show, Start/Pause, "Open when the computer starts", Sign out and Quit.
 
-Build: `npm install`, then `npm run pack-win` (Windows zip in `dist/`) or `npm run pack-mac`. `npm start` runs it from source.
+Build: `npm install`, then `npm run dist-win` (Windows installer .exe in `dist/`) or `npm run dist-mac` (Mac .dmg). GitHub builds both on every change (Actions > "Time Tracker desktop app").
 On a Mac the first screenshot asks for Screen Recording permission (System Settings > Privacy & Security).
