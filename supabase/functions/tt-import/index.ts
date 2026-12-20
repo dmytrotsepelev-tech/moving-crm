@@ -90,7 +90,11 @@ Deno.serve(async (req) => {
     const okShots = shots.filter((s) => !failed.has(s.path.split("/").pop()));
     for (let i = 0; i < slots.length; i += 200) await rpc("tt_import", { k, kind: "slots", items: slots.slice(i, i + 200) });
     for (let i = 0; i < okShots.length; i += 200) await rpc("tt_import", { k, kind: "shots", items: okShots.slice(i, i + 200) });
+    // Tahometer "offline time" entries (added by hand, e.g. "Lunch time") -> tracker.tt_offline
+    const off = (Array.isArray(b.offline) ? b.offline : []).filter((o: any) => o && o.id && o.start_at && +o.duration > 0)
+      .map((o: any) => ({ email, day: pt(o.start_at).day, minutes: Math.round(+o.duration), note: String(o.description || "").slice(0, 300), ext_id: "taho-off:" + o.id }));
+    if (off.length) await rpc("tt_import", { k, kind: "offline", items: off });
     await rpc("tt_import", { k, kind: "day", items: [{ tid, day, slots: slots.length, shots: shots.length, copied: okShots.length }] });
-    return J({ ok: true, day, slots: slots.length, shots: shots.length, saved: okShots.length, copied, had, fails: fails.slice(0, 5) });
+    return J({ ok: true, day, slots: slots.length, shots: shots.length, saved: okShots.length, offline: off.length, copied, had, fails: fails.slice(0, 5) });
   } catch (e) { return J({ ok: false, error: (e as Error).message }, 500); }
 });

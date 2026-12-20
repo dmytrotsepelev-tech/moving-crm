@@ -14,12 +14,12 @@ if(!P.__ttHook){ P.__ttHook=1; const oo=P.open, so=P.send;
 window.__ttRecs=function(res, tid){
   const out=[]; let other=0;
   for(const blk of (res.activity||[])) for(const h of Object.keys(blk)) for(const el of blk[h]) for(const k of Object.keys(el)){
-    const s=el[k]; if(!s||s.type!=='activity'||!s.activity) continue; const a=s.activity;
+    const s=el[k]; if(!s||(s.type!=='activity'&&s.type!=='no_screen')||!s.activity) continue; const a=s.activity; // no_screen = time tracked without a picture
     if(a.is_deleted) continue; if(+a.user_id!==+tid){other++;continue;}
     out.push({id:a.id, at:a.activity_at, screen_at:a.screen_at, mins:a.tracked_minutes, title:a.window_title||'', mc:a.monitor_count||1,
-      img:s.image||'', k:[1,2,3,4,5,6,7,8,9,10].map(i=>a['k'+i]||0), m:[1,2,3,4,5,6,7,8,9,10].map(i=>a['m'+i]||0)});
+      img:s.type==='activity'?(s.image||''):'', k:[1,2,3,4,5,6,7,8,9,10].map(i=>a['k'+i]||0), m:[1,2,3,4,5,6,7,8,9,10].map(i=>a['m'+i]||0)});
   }
-  return {out, other, offline:(res.offline||[]).length, comments:(res.comments||[]).length};
+  return {out, other, off:(res.offline||[]).map(o=>({id:o.id,start_at:o.start_at,duration:o.duration,description:o.description})), offline:(res.offline||[]).length, comments:(res.comments||[]).length};
 };
 window.__ttPrev=function(curDay){
   // one click on the page's own "previous day" arrow, then wait for that day's answer (no second click, so no day is skipped;
@@ -45,10 +45,10 @@ window.ttWalk=async function(o){
     let got; try{ got=await window.__ttPrev(day); }catch(e){ st.err.push(o.tid+' '+day+' '+e.message); break; }
     day=got.day; st.cur=o.tid+' '+day; if(day<o.from) break; st.seen++;
     const r=window.__ttRecs(got.res,o.tid); st.other+=r.other; st.offline+=r.offline; st.comments+=r.comments;
-    if(!r.out.length) continue;
+    if(!r.out.length&&!r.off.length) continue;
     if(!pu.last)pu.last=day; pu.first=day;
     while(inflight.size>=(o.par||3)) await Promise.race(inflight);
-    const d=day, p=send({kind:'day',tid:o.tid,email:o.email,day:d,recs:r.out}).then(j=>{st.days++;pu.days++;st.slots+=j.slots;pu.slots+=j.slots;st.shots+=j.shots;st.saved+=j.saved;pu.shots+=j.saved; if(j.fails&&j.fails.length)st.err.push(d+' '+j.fails[0]);})
+    const d=day, p=send({kind:'day',tid:o.tid,email:o.email,day:d,recs:r.out,offline:r.off}).then(j=>{st.days++;pu.days++;st.slots+=j.slots;pu.slots+=j.slots;st.shots+=j.shots;st.saved+=j.saved;pu.shots+=j.saved; if(j.fails&&j.fails.length)st.err.push(d+' '+j.fails[0]);})
       .catch(e=>st.err.push(o.tid+' '+d+' '+e.message)).finally(()=>inflight.delete(p));
     inflight.add(p);
   }
