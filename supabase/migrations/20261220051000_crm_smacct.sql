@@ -11,7 +11,7 @@ with sm as (
   from sm_acct_jobs j, jsonb_array_elements(case when jsonb_typeof(j.detail->'salesPeople')='array' then j.detail->'salesPeople' else '[]' end) c
 ),
 pj as (  -- older payroll-sheet and dispatch copies, only where the SM accounting copy has nobody for that job
-  select pc.job_number, pj.quote_number, pj.job_date, pj.customer_name, pm.id::text person_id, coalesce(pm.sm_name, pm.name) name,
+  select pc.job_number, pj.quote_number, pj.job_date, coalesce(nullif(pj.customer_name,''), (select x.customer_name from sm_acct_jobs x where x.job_number = pc.job_number limit 1)) customer_name, pm.id::text person_id, coalesce(pm.sm_name, pm.name) name,
          pm.role, case when pm.kind='sales' then 'sales' else 'crew' end kind, null::numeric wages, null::text time_on_job,
          case pc.source when 'sm_dispatch' then 'SmartMoving dispatch' else 'Payroll sheet' end source,
          pm.phone pm_phone
