@@ -165,7 +165,7 @@ function menuItems(r){
 }
 function primary(r){/* what a click on the row opens, like SM opening the document */
   const a=n=>r.acts.find(x=>x.act===n);
-  if(r.st==="signed"){if(a("docview"))return ["docview",a("docview").data];if(a("signedview"))return ["signedview",{}]}
+  if(r.st==="signed"){if(a("docview"))return ["docview",a("docview").data];if(a("signedview"))return ["signedview",r.k?{k:r.k}:{}]}
   if(r.sm&&r.sm.path&&(!a("sxdoc")||r.sm.status==="Completed"||r.sm.status==="Accepted"))return ["sxfileopen",{b:"sm-takeout",p:r.sm.path}];
   if(a("sxdoc"))return ["sxdoc",a("sxdoc").data];
   if(r.sm&&r.sm.path)return ["sxfileopen",{b:"sm-takeout",p:r.sm.path}];

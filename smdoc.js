@@ -17,6 +17,11 @@ const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-co
   "local-estimate":"1d2484de-231c-4d36-81cd-b3c20149cc06","local-contract":"8bda95f0-3aa1-4425-bc77-b3e50064f192","change-order-form":"b1997619-1f2f-490b-bdd6-b4f50029fb2c","release-of-liability-form":"9db44ec5-e6a3-4570-bbf7-b4df016433e0","full-final-compensation":"93c03a71-a6a1-4b74-9ec3-b3020126fbd3","box-delivery":"7df60e73-5549-4cfa-8409-b46e00173466","phone-estimate-waiver":"19e3793d-3e55-4808-b72b-b4f50025e432","inventory-sheet":"333bb31f-71f9-4df2-90eb-b417002388bf","storage-contract":"b95d42e8-5f41-43a5-b851-b43c017c819d",
   "estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
 const CACHE={};
+/* CTX = what is being drawn: null = the job as it is now; a signed copy passes its own estimate snapshot
+   {est, calc, sig:{img,name,at,inits[]}, valuation} so the PDF shows exactly what the customer signed. */
+let CTX=null;
+const curEst=()=>(CTX&&CTX.est)||((typeof EST!=="undefined"&&EST)||{});
+const curCalc=()=>(CTX&&CTX.calc)||((typeof CALC!=="undefined"&&CALC)||{lines:[],total:0});
 async function tpl(id){
   /* a copy edited in Settings → Document Library (smset.js saves crm_settings "smx:doc:<id>") wins over the Smart Moving copy */
   const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
@@ -38,7 +43,7 @@ function midLines(s){const state=s.state||"California";const l3=[s.city,(STATE[s
   return [s.address||"",s.unit?"Unit #"+String(s.unit).replace(/^#/,""):"",l3.trim()].filter(Boolean)}
 
 /* ---------- inventory: Smart Moving's @InventoryTable (room header + two columns of items) ---------- */
-function invRows(){const E=(typeof EST!=="undefined"&&EST)||{};return (E.rooms||[]).map(r=>({name:r.name||"Room",items:(r.items||[]).map(it=>{const q=N(it.q),c=N(it.c),lb=N(it.lb);
+function invRows(){const E=curEst();return (E.rooms||[]).map(r=>({name:r.name||"Room",items:(r.items||[]).map(it=>{const q=N(it.q),c=N(it.c),lb=N(it.lb);
   return {n:it.n||"Item",q,ng:N(it.ng),vol:R2(q*c),wt:R2(q*(lb>0?lb:c*7))}})}))}
 function inventoryTable(){
   const rooms=invRows();if(!rooms.length)return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#555">No inventory entered.</p>`;
@@ -63,7 +68,7 @@ function inventoryTable(){
 function paidTotal(){const X=P.smx||{};const sm=(X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
   const crm=(P.payments||[]).reduce((t,p)=>t+(/refund/i.test(p.kind||"")?-Math.abs(N(p.amount)):N(p.amount)),0);return R2(sm+crm)}
 function chargesNarrow(){
-  const c=(typeof CALC!=="undefined"&&CALC)||{lines:[],total:0},paid=paidTotal();
+  const c=curCalc(),paid=paidTotal();
   const b=`border:1px solid #b5b5b5;padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;vertical-align:top`;
   const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
@@ -71,14 +76,36 @@ function chargesNarrow(){
   return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};font-weight:bold;text-align:center">Cost</th></tr>${rows}
     ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
 }
-function chargesWide(){const c=(typeof CALC!=="undefined"&&CALC)||{lines:[]};const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
+function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
   return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr></table>`}
 function paymentsList(){const X=P.smx||{},L=[];(X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
   (P.payments||[]).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.paid_at)}${p.method?" by "+esc(p.method):""}.</div>`));return L.join("")}
 
+
+/* ---------- valuation, materials, additional services (Smart Moving's @Valuation…, @MaterialsTableAll, @AdditionalServicesTable05) ---------- */
+const FONT="font-family:Arial,Helvetica,sans-serif";
+function valOptions(){const raw=(CTX&&CTX.valuation!=null)?CTX.valuation:((typeof SET!=="undefined"&&SET&&SET.valuation)||"");
+  return String(raw||"").split(/\n/).map(l=>l.split("|").map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],fee:N(a[1]),text:a[2]||""}))}
+function valChosen(){const c=curCalc(),L=valOptions(),n=String(c.valuation||"").trim();
+  const hit=n?L.find(v=>v.name===n)||L.find(v=>v.name.toLowerCase()===n.toLowerCase()):null;
+  return hit?{...hit,text:c.valuationText||hit.text}:(n?{name:n,fee:0,text:c.valuationText||""}:null)}
+function valuationTable(){const v=valChosen();
+  if(v)return `<div style="${FONT};font-size:12px;font-weight:bold;color:#000;margin:8px 0 6px">${esc(v.name)}</div><div style="${FONT};font-size:11px;color:#333;line-height:1.35">${esc(v.text)}</div>`;
+  return valOptions().map(x=>`<div style="${FONT};font-size:11px;margin:4px 0"><span style="display:inline-block;width:10px;height:10px;border:1px solid #777;margin-right:6px;vertical-align:-1px"></span><b>${esc(x.name)}</b>${x.fee?" · "+money(x.fee):""}</div>`).join("")}
+function valuationValue(){const o=P.opp,ex=o.extra||{},c=curCalc(),v=valChosen(),n=String((v&&(v.name+" "+v.text))||"");
+  if(N(ex.declared_value))return money(N(ex.declared_value));if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(R2(N(c.weight)*0.6))}
+const valuationFee=()=>{const v=valChosen();return money(v?R2(v.fee):0)};
+function materialsTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/material/i.test(l.cat||"")||/^(box|tape|bubble|shrink|wardrobe|paper|blanket|mattress bag)/i.test(l.label||""));
+  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:8.5px;color:#000`,h=b+";font-weight:bold;text-align:center";
+  const rows=L.map(l=>{const m=String(l.detail||"").match(/^([\d.]+)\s*@\s*\$?([\d,.]+)/);return `<tr><td style="${b}">${esc(l.label)}</td><td style="${b};text-align:center">${m?m[1]:"--"}</td><td style="${b};text-align:right">${m?"$"+m[2]:"--"}</td><td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td><td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`}).join("");
+  return `<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${h}" rowspan="2">Description</th><th style="${h}" colspan="2">Materials</th><th style="${h}" colspan="2">Packing</th><th style="${h}" colspan="2">Unpacking</th><th style="${h}" rowspan="2">Total</th></tr><tr><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th></tr>${rows||`<tr><td style="${b};color:#555" colspan="8">No materials on this estimate</td></tr>`}</table>`}
+function addServicesTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/additional|service/i.test(l.cat||""));
+  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:9px;color:#000`,h=b+";font-weight:bold;text-align:center";
+  return `<table style="width:100%;border-collapse:collapse;margin:4px 0 8px"><tr><th style="${h};width:40%">Name</th><th style="${h}">Rate</th><th style="${h}">Subtotal</th></tr>${L.map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}</table>`}
+
 /* ---------- all tokens ---------- */
 function tokens(){
-  const o=P.opp,ex=o.extra||{},C=(typeof SET!=="undefined"&&SET.company)||{},c=(typeof CALC!=="undefined"&&CALC)||{},E=(typeof EST!=="undefined"&&EST)||{};
+  const o=P.opp,ex=o.extra||{},C=(typeof SET!=="undefined"&&SET.company)||{},c=curCalc(),E=curEst();
   const I=((P.smx||{}).info)||{},sj=(I.jobs||[])[0]||{},so=(ex.stops||{}).origin||{},sd=(ex.stops||{}).dest||{};const MID=Array.isArray((ex.stops||{}).mid)?ex.stops.mid:[];
   const cust=(P.smx&&P.smx.cust)||o.customer_name||"";
   const addr=String(C.address||"").split(/,\s*/);const caddr=addr.length>=3?addr.slice(0,-2).join(" ")+" "+addr[addr.length-2]+", "+addr[addr.length-1].replace(/^California\b/,"CA"):(C.address||"");
@@ -90,7 +117,7 @@ function tokens(){
     CustomerName:esc(cust),CustomerAndContactNames:esc([cust].concat((P.smx&&P.smx.contacts)||[]).filter(Boolean).join(", ")),CustomerPhoneNumber:esc(phone(o.phone)),CustomerPhoneWithType:esc(phone(o.phone)),CustomerEmail:esc(o.email||""),
     ConsigneePhoneNumber:esc(phone(o.phone)),BilledAddressFormatted:fmt(ol),
     JobNumber:esc(o.quote_number+"-1"),QuoteNumber:esc(o.quote_number),JobDate:dt(o.service_date),EstimateCreatedDate:dt(o.created_at),InvoiceDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),DueDate:dt(o.service_date),
-    ArrivalWindow:esc(ex.arrival_window||sj.arrival||""),PickupSpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),PickupWindow:(w=>w&&w.pu_from?dt(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+dt(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?dt(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+dt(w.de_to):""):"to be confirmed")(ex.windows),PricingType:hourly?"Hourly":"Flat Rate",Binding:hourly?"Non-Binding":"Binding",
+    ArrivalWindow:esc(ex.arrival_window||sj.arrival||""),PickupSpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?dt(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),PickupWindow:(w=>w&&w.pu_from?dt(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+dt(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?dt(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+dt(w.de_to):""):"to be confirmed")(ex.windows),PricingType:hourly?"Hourly":"Flat Rate",Binding:(ex.sm_is_binding!=null?!!ex.sm_is_binding:!hourly&&!/inter|intra|long/i.test(o.move_type||""))?"Binding":"Non-Binding",
     OriginFormatted:fmt(ol)+hcLine(so),DestinationFormatted:fmt(dl)+hcLine(sd),StopsFormatted:MID.length?MID.map(m=>`<b>${m.type==="DropOff"?"Drop-off":"Pick-up"}:</b> `+midLines(m).map(esc).join(", ")).join("<br>"):"<i>None planned</i>",
     StopsStairs:MID.map(m=>"Stairs: "+(FLIGHTS[Math.min(6,N(m.flights))]||"No Stairs")).join("<br>"),StopsElevator:MID.map(m=>"Elevator: "+(m.elevator?"Yes":"No")).join("<br>"),StopsWalkDistance:MID.map(m=>"Walk distance: "+walkTxt(m.walk)).join("<br>"),
     OriginStreet:esc(o.origin_address||""),OriginCity:esc(o.origin_city||""),OriginState:esc(so.state||"California"),OriginZip:esc(o.origin_zip||""),
@@ -104,16 +131,28 @@ function tokens(){
     EstimatedJobTotal:money(R2(c.total)),JobTotal:money(R2(c.total)),EstimatedTotal:money(R2(c.total)),Discounts:N(c.discount)?money(R2(c.discount)):"$0.00",
     InventoryTable:inventoryTable(),PaymentDetailsList:paymentsList(),IsPaid:"",
     EstimatedTotalTimeFormatted:c.hours?R2(c.hours)+" hours":"",CostForMinHours:"",DoubleDriveTimeFormatted:"",EstimatedTravelTimeFormatted:"",FuelSurchargeFee:"",
-    DeliverySpreadFirstAvailableDate:"",DeliverySpreadLastAvailableDate:"",AdditionalServicesTable:"",AdditionalServicesTable05:"",EstimatedMaterialsTableAll:"",FeesTableWide:"",
+    AdditionalServicesTable:addServicesTable(),AdditionalServicesTable05:addServicesTable(),EstimatedMaterialsTableAll:materialsTable(),MaterialsTableAll:materialsTable(),FeesTableWide:"",
+    ValuationOptionsTable:valuationTable(),ValuationValue:valuationValue(),ValuationFee:valuationFee(),ValuationName:esc((valChosen()||{}).name||""),ValuationDescription:esc((valChosen()||{}).text||""),
     TodaysDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),
   };
   return T;
 }
+function stamp(v,long){const d=new Date(v);if(isNaN(d))return "";const o={timeZone:TZ,month:"numeric",day:"numeric",year:long?"numeric":"2-digit",hour:"numeric",minute:"2-digit"};
+  const s=d.toLocaleString("en-US",o).replace(",","");return long?s:s.replace(/\s?([AP])M$/,"$1")}
 function fill(body){const T=tokens();
   let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>k in T?T[k]:"");
   h=h.replace(/@([A-Z][A-Za-z0-9]+)\b/g,(m,k)=>k in T?T[k]:m);
-  /* signature boxes: a clean line to sign on (signing itself stays in the CRM signing flow) */
-  h=h.replace(/<div class="signature fr-deletable"[^>]*>[\s\S]*?<\/div>/g,`<div style="height:42px;border-bottom:1px solid #000;margin-top:6px"></div>`);
+  /* signature and initials boxes drawn the way Smart Moving's PDF does: the signature (or initials) on the left,
+     the signing time centred just above a thin grey line, the template's own label under the line.
+     Unsigned copies get the empty box and line. Initials come in order from what the customer typed (answers.inits). */
+  let ini=0;
+  h=h.replace(/<div class="(signature|initials) fr-deletable"[^>]*>\s*(?:<div class="layout-helper">[^<]*<\/div>\s*)?<\/div>/g,(m,kind)=>{
+    const S=CTX&&CTX.sig,isSig=kind==="signature";const t=S&&S.at?(isSig?stamp(S.at,true):stamp(S.at,false)):"";
+    let mark="";
+    if(S&&isSig&&S.img)mark=`<img src="${esc(S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:240px">`;
+    else if(S&&!isSig){const v=(S.inits||[])[ini++]||"";if(v)mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
+    return `<div class="smsig" style="position:relative;height:${isSig?64:52}px;border-bottom:1px solid #b5b5b5;margin-top:4px">${mark}${t?`<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;${FONT};font-size:10px;color:#444">${t}</span>`:""}</div>`});
+  h=h.replace(/<div class="initial-label">/g,`<div class="initial-label" style="${FONT};font-size:10px;color:#444">`);
   /* Smart Moving page breaks: a new page when printing, a page gap in the viewer */
   h=h.replace(/<div class="layout-helper page-break-after[^"]*"[^>]*>[\s\S]*?<\/div>/g,`<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>`);
   h=h.replace(/<div class="layout-helper[^"]*"[^>]*>[\s\S]*?<\/div>/g,"");
@@ -121,27 +160,43 @@ function fill(body){const T=tokens();
 }
 
 /* ---------- viewer ---------- */
+/* One set of page rules for the viewer and for Print / Save PDF, so both look like Smart Moving's PDF:
+   US Letter, Arial, narrow margins, borderless template tables, blue headings from the template itself. */
+const PAGE_RULES=S=>`${S}{color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
+${S} table{border-collapse:collapse}${S} td,${S} th{vertical-align:top;text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}
+${S} h1,${S} h2,${S} h3{text-transform:none;letter-spacing:normal;margin:4px 0;font-weight:bold}${S} h2{font-size:18px}${S} h3{font-size:14px}
+${S} img{max-width:100%}${S} p{margin:0 0 6px}${S} ul,${S} ol{margin:2px 0 6px;padding-left:22px}${S} li{margin:0}
+${S} header table td{vertical-align:middle}${S} .signature-wrapper,${S} .initials-wrapper{margin:6px 0 10px;page-break-inside:avoid}
+${S} [data-required]:not(.smsig){display:none}`;
 const css=document.createElement("style");
 css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#525659;display:flex;flex-direction:column}
 #smdocv .bar{display:flex;align-items:center;gap:12px;background:#323639;color:#e8eaed;padding:8px 14px;font:13px Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 #smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
 #smdocv .bar button{font:600 13px Arial,sans-serif;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;background:#1a73e8;color:#fff}#smdocv .bar button.x{background:transparent;border:1px solid #777;color:#eee;font-weight:400}
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
-#smdocv .page{background:#fff;width:210mm;max-width:calc(100vw - 24px);min-height:297mm;margin:0 auto;padding:.35in .4in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5);color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
-#smdocv .page .smpb{display:block;height:22px!important;margin:24px -.4in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}#smdocv .page table{border-collapse:collapse}#smdocv .page th,#smdocv .page td{text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}#smdocv .page h1,#smdocv .page h2,#smdocv .page h3{text-transform:none;letter-spacing:normal}#smdocv .page img{max-width:100%}#smdocv .page p{margin:0 0 6px}`;
+#smdocv .note{width:8.5in;max-width:calc(100vw - 24px);margin:0 auto 10px;background:#fff3cd;color:#5c4400;border-radius:4px;padding:8px 12px;font:13px Arial,sans-serif;box-sizing:border-box}
+#smdocv .page{background:#fff;width:8.5in;max-width:calc(100vw - 24px);min-height:11in;margin:0 auto;padding:.3in .3in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#smdocv .page .smpb{display:block;height:22px!important;margin:24px -.3in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}
+${PAGE_RULES("#smdocv .page")}`;
 document.head.appendChild(css);
 let CUR=null;
-async function openDoc(key,title){
+/* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
+async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await tpl(id)}catch(e){return false}
-  const html=fill(t.body);CUR={title:title||t.title,html};
+  CTX=opts||null;let html;try{html=fill(t.body)}finally{CTX=null}
+  CUR={title:title||t.title,html,opts:opts||null};
+  const signed=opts&&opts.sig;
   let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b><span class="muted">#${esc(P.opp.quote_number)} · ${esc((P.smx&&P.smx.cust)||P.opp.customer_name||"")}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span><button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr"><div class="page">${html}</div></div>`;
+  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b><span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
   document.body.appendChild(v);return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
+/* the CRM's own e-signature record (IP, device, fingerprint, the text as signed) stays one click away */
+ACT.smdocrec=()=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r)return;ACT.smdocclose();
+  if(r==="signedview")return PREV_SIGNED&&PREV_SIGNED();const b=document.createElement("button");b.dataset.sig=r.sig;return PREV_DOCVIEW&&PREV_DOCVIEW(b)};
 ACT.smdocprint=()=>{if(!CUR)return;const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:A4;margin:.35in .4in}body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{border-collapse:collapse}p{margin:0 0 6px}img{max-width:100%}</style></head><body>${CUR.html}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("smdocv"))ACT.smdocclose()});
 
 /* open documents through Smart Moving's templates; anything without a template keeps the old way */
@@ -151,6 +206,52 @@ ACT.sxdoc=async(el,...a)=>{
   if(k&&MAP[k]&&typeof P!=="undefined"&&P&&P.opp){const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x.id===k);
     try{if(await openDoc(k,d&&d.title))return}catch(e){console.warn("smdoc",e)}}
   return prevDoc?prevDoc(el,...a):undefined;
+};
+
+/* ---------- signed copies (Dec 20, 2026): open in Smart Moving's template with the signature where SM puts it ----------
+   Estimate (signed online or in person on the opportunity): the estimate exactly as signed (signed_doc snapshot via RPC
+   crm_signed_estimate), the drawn signature on every signature box, the typed initials on the initials boxes in order,
+   and SM's time stamps. Job documents (crm_signatures): the same, from doc_signed_view. The CRM's e-signature record
+   (IP, device, fingerprint, text as signed) is behind "Signature record" in the viewer bar. Anything without an SM
+   template, or any error, falls back to the old pop-up. Read only: nothing is signed, changed or sent from here. */
+const PREV_SIGNED=ACT.signedview,PREV_DOCVIEW=ACT.docview;
+const asArr=v=>{if(Array.isArray(v))return v;if(typeof v==="string"){try{const x=JSON.parse(v);return Array.isArray(x)?x:[]}catch(_){return []}}return []};
+function estimateKey(el,ids){
+  const k=el&&el.dataset&&el.dataset.k;if(k&&MAP[k])return k;
+  const inMap=(ids||[]).filter(id=>MAP[id]&&/estimate/.test(id));if(inMap.length)return inMap[0];
+  const fit=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(d=>d&&d.active!==false&&/estimate/.test(d.id||"")&&MAP[d.id]&&d.stage!=="job"&&(typeof docFits!=="function"||typeof oppType!=="function"||docFits(d,oppType(P.opp))));
+  if(fit)return fit.id;
+  return /inter|intra|long/i.test(P.opp.move_type||"")?"ld-estimate":(curEst().method==="hourly"?"local-estimate":"binding-estimate");
+}
+ACT.signedview=async(el,...a)=>{
+  try{
+    if(typeof P!=="undefined"&&P&&P.opp&&P.opp.signed_at){
+      const d=await restCall("crm_signed_estimate",{p:{id:P.opp.id}},true);
+      if(d&&d.signed_at){
+        const key=estimateKey(el,d.doc_ids),est=d.estimate&&typeof d.estimate==="object"?d.estimate:null;
+        const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
+        const changed=typeof signState==="function"&&signState()!=="ok";
+        const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
+          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits)},
+          record:"signedview",note:changed?"This is the estimate as the customer signed it. The estimate has changed since then, so it needs a new signature.":""};
+        if(await openDoc(key,def&&def.title,opts))return;
+      }
+    }
+  }catch(e){console.warn("smdoc signed",e)}
+  return PREV_SIGNED?PREV_SIGNED(el,...a):undefined;
+};
+ACT.docview=async(el,...a)=>{
+  try{
+    const id=el&&el.dataset&&el.dataset.sig;
+    if(id&&typeof api==="function"){
+      const d=await api("doc_signed_view",{sig_id:id});
+      if(d&&d.doc_id&&MAP[d.doc_id]){
+        const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits)},record:{sig:id}};
+        if(await openDoc(d.doc_id,d.doc_title,opts))return;
+      }
+    }
+  }catch(e){console.warn("smdoc docview",e)}
+  return PREV_DOCVIEW?PREV_DOCVIEW(el,...a):undefined;
 };
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();
