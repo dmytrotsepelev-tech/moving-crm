@@ -635,3 +635,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-20 ~07:30 UTC — Time Tracker (thread "Tahometer time tracking in the CRM")
 - tt-import v4 also copies Tahometer "no screenshot" minutes and manual offline time (migration 20261220070000_tt_import_offline.sql, applied: tt_offline.ext_id). Re-walked Emanuel (Sep 29 – Dec 19) and Eugene (Oct 9 – Dec 17). Dmytro's 2025 rows (Mar 25 – Jun 21) have time only, Tahometer's 2025 screenshots are expired. Run the importer once more on the day Tahometer is switched off.
+
+## 2026-12-20 ~23:30 UTC — Estimate emails from the CRM (thread "Let every lead get an estimate link from the CRM")
+- Daniel: every lead must be able to get its estimate portal link from the company email (info@), since that's how customers book.
+- Cause: estimate.js overrode ACT.emailest with a toast "Send the estimate from Smart Moving for now", so "Email it to the customer" in the Send Estimate dialog never sent, for any lead. 0 "Estimate emailed to" activities ever.
+- Fix: removed that override (estimate.js?v=23, only that block; ESTIMATE OWNERS FYI). index.html's ACT.emailest -> crm_api mail_estimate -> crm_mail_estimate now runs (sent by the signed-in user, so the sm_in_use hold for automatic mail does not apply). No DB change.
