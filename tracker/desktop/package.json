@@ -1,0 +1,18 @@
+{
+  "name": "elite-time-tracker",
+  "productName": "Elite Time Tracker",
+  "version": "1.0.0",
+  "description": "Start/Pause time tracker with screenshots for the Elite Furniture Moving CRM",
+  "main": "main.js",
+  "author": "Elite Furniture Moving",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "pack-win": "electron-packager . \"Elite Time Tracker\" --platform=win32 --arch=x64 --out=dist --overwrite --asar",
+    "pack-mac": "electron-packager . \"Elite Time Tracker\" --platform=darwin --arch=universal --out=dist --overwrite --asar"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "@electron/packager": "^18.3.0"
+  }
+}
