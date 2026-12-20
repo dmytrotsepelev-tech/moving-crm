@@ -632,4 +632,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - motive-sync v10: paging no longer stops at 100 rows; nightly full run reaches 90 days for safety/speeding/idle (trips stay 30 days, Motive's limit); score rows are overwritten, not deleted.
 - vutil_day rows shaped like Motive's v2 API (rolling 7-day totals, wrong per day) are hidden in the UI; nothing was deleted.
 - Owner of motive.js and supabase/functions/motive-sync: this thread. Others: please don't edit them.
-- 2026-12-20 ~07:30 UTC: tt-import v4 also copies Tahometer "no screenshot" minutes and manual offline time (migration 20261220070000_tt_import_offline.sql, applied: tt_offline.ext_id). Re-walked Emanuel (Sep 29 – Dec 19) and Eugene (Oct 9 – Dec 17). Dmytro's 2025 rows (Mar 25 – Jun 21) have time only, Tahometer's 2025 screenshots are expired. Run the importer once more on the day Tahometer is switched off.
+
+## 2026-12-20 ~07:30 UTC — Time Tracker (thread "Tahometer time tracking in the CRM")
+- tt-import v4 also copies Tahometer "no screenshot" minutes and manual offline time (migration 20261220070000_tt_import_offline.sql, applied: tt_offline.ext_id). Re-walked Emanuel (Sep 29 – Dec 19) and Eugene (Oct 9 – Dec 17). Dmytro's 2025 rows (Mar 25 – Jun 21) have time only, Tahometer's 2025 screenshots are expired. Run the importer once more on the day Tahometer is switched off.
