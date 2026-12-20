@@ -700,7 +700,7 @@ async function tabLive(b){const vs=FL.vs.vehicles||[],f=F();
    <div class="mo-live"><div class="mo-llist" id="fllist">${FL.lsel?"":rows.map(liveCard).join("")||`<p class="mut" style="padding:12px">No vehicles match.</p>`}</div>
     <div class="mo-lmap"><div id="flmap" class="fl-map"></div><div class="mo-locs"><input id="mo_loc" placeholder="Location"></div>
      <div class="mo-legend"><button class="mo-hb" data-act="moleg">Legend</button></div><div class="mo-mapbar">Showing <b>${rows.length}</b> vehicle${rows.length===1?"":"s"}</div></div></div>`;
-  FL.lrows=rows;if(FL.lsel)livePanel(FL.lsel);geoNeed(vs);
+  FL.lrows=rows;if(FL.lsel)livePanel(FL.lsel);geoNeed(vs);loadVInfo().then(()=>{if(FL.lsel)livePanel(FL.lsel)}).catch(()=>{});
   try{await leaflet()}catch(e){$("#flmap").innerHTML=`<p class="mut" style="padding:20px">${esc(e.message)}</p>`;return}
   const m=FL.map=L.map("flmap",{zoomControl:true}).setView([32.68,-117.1],10);tiles(m);FL.layer=L.layerGroup().addTo(m);moPins(rows,true);
   FL.timer=setInterval(async()=>{if((location.hash||"").slice(1)!=="fleet"||FL.tab!=="map"||FL.vid){stopTimer();return}

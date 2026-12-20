@@ -625,3 +625,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Email mapping: Tahometer 72698 -> dmytrotsepelev@gmail.com, 72713 Eugene -> eugenenash1998@gmail.com, 72708 Emanuel (Tahometer email bishy_love@yahoo.com) -> CRM bishy.opeyemi@gmail.com (inferred same person), archived Christina 72714 / Divine 73115 / Samuel 72712 keep their Tahometer emails.
 - tracker.js v2: Users page Active / Archive, Tahometer-only people selectable, Monitor picker on Activity, sidebar app links (GitHub Actions artifacts), CRM tab widget says it tracks the tab only.
 - Desktop app 1.1.0 (tracker/desktop): first-run notice staff must accept (whole computer, all screens, window titles, keyboard/mouse counts), front window title on each screenshot (Windows PowerShell / Mac AppleScript), builds a Windows installer (.exe, NSIS, per user) and a Mac .dmg on GitHub Actions. Not published; Daniel tests first.
+
+## 2026-12-20 ~07:00 UTC — Fleet & GPS v7–v11 (Motive look, thread "Build Motive truck tracking into the CRM")
+- motive.js now opens a Motive-style shell: black left menu (Fleet View, Safety, Compliance, Fuel, Cards, Maintenance, Workforce, Dispatch, Performance, Messages, Documents, Analytics, Devices, CRM tools), same tabs, filters and tables as Motive, truck pages (History / Summary / Health).
+- New RPC crm_motive_rec (migration 20261220061000) serves raw Motive records; dashcam pictures come from the webhook payloads.
+- motive-sync v10: paging no longer stops at 100 rows; nightly full run reaches 90 days for safety/speeding/idle (trips stay 30 days, Motive's limit); score rows are overwritten, not deleted.
+- vutil_day rows shaped like Motive's v2 API (rolling 7-day totals, wrong per day) are hidden in the UI; nothing was deleted.
+- Owner of motive.js and supabase/functions/motive-sync: this thread. Others: please don't edit them.
