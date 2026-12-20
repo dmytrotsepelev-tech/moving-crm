@@ -259,13 +259,13 @@ ACT.ttcsv=()=>{const rows=T.repRows||[];const lines=[["User","Day","Tracked hour
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download=`time-tracker_${T.rfrom}_${T.rto}.csv`;a.click()};
 
 /* ================= the timer square (people with tracking on) =================
-   v5 (Daniel, Dec 20: "make sure it's not paused unless the mouse stops moving for 15 minutes"):
+   v5 (Daniel, Dec 20: "make sure it's not paused unless the mouse stops moving for 15 minutes"); v6 (Dec 20, "between 5 and 15 minutes, whichever Tahometer does"): 10 minutes, as Tahometer:
    - time is counted by the clock, not by timer ticks, so a background tab (Chrome slows its timers) keeps full time;
    - a running timer keeps running when the CRM page reloads or moves to another page (screenshots need one click to come back,
      because the browser only shares the screen after a click);
-   - it pauses by itself only after 15 minutes with no keyboard or mouse anywhere on the computer (Chrome's idle detection,
-     asked once on Start), when the screen is locked for 15 minutes, or when the computer slept; the idle minutes are taken back off. */
-const IDLE_MIN=15;
+   - it pauses by itself only after IDLE_MIN (10) minutes with no keyboard or mouse anywhere on the computer (Chrome's idle detection,
+     asked once on Start), when the screen is locked that long, or when the computer slept; the idle minutes are taken back off. */
+const IDLE_MIN=10;
 const W={st:null,run:false,stream:null,video:null,slots:{},kbAt:0,msAt:0,ticker:null,beatT:null,nextShot:0,lastShot:0,owner:false,proj:localStorage.getItem("tt_proj")||"",
   lastTick:0,sysActive:false,sysAt:0,idleDet:null,idleOk:false,resumed:false};
 const TAB=Math.random().toString(36).slice(2);

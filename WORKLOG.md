@@ -657,3 +657,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - tracker.js?v=5 (widget part only): counts time by the clock (background tabs keep full time), keeps running when the CRM page reloads (screenshots need one click: "Turn screenshots on"), stopping screen share no longer stops the timer. Pauses by itself only after 15 min with no keyboard/mouse on the whole computer (Chrome IdleDetector, asked on Start; without it, only when the computer slept), and takes the idle minutes back off.
 - tt_api 'beat' takes p.exact=true to set this source's slot values (migration tt_beat_exact, applied); used after an idle pause.
 - Desktop app 1.1.1: same idle take-back (tracker/desktop/main.js).
+
+## 2026-12-21 ~00:15 UTC — Time Tracker v6: idle pause at 10 minutes (thread "Tahometer time tracking in the CRM")
+- Daniel (main chat): stop counting after "between 5 and 15 minutes, whichever Tahometer does". Tahometer's own minute data (Emanuel, 24 days) shows tracking stops after about 10 idle minutes, so IDLE_MIN 15 -> 10 in tracker.js (v6) and idlePauseMin 15 -> 10 in the desktop app (1.1.2). Idle minutes are still taken back off (v5 logic from the payroll thread unchanged otherwise).
