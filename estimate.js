@@ -23,6 +23,7 @@ css.textContent=`
 .smx .hd .sp{flex:1}
 .smx .ct{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;margin:0}
 .smx .lbl{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.smx .kpi.tot.out{background:#fdf0ea}.smx .kpi.tot.out .ft{background:#fad9c8}.smx .kpi .ood{color:#e8590c;cursor:help;font-size:13px}.smx .ovd{color:#e03131;font-size:8px;margin-left:5px;vertical-align:middle;cursor:help}
 .smx .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media(max-width:900px){.smx .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .smx .kpi{padding:0;display:flex;flex-direction:column;min-height:104px}
@@ -276,18 +277,32 @@ function seedCharges(base){
 }
 
 /* ---------- the price: charge lines when the estimate has them, otherwise the automatic price ---------- */
+/* Shipment rating like Smart Moving, on booked jobs only: the charges stay priced on the values they were rated with
+   (EST.rated: volume, miles, access, crew, hours) until "Re-rate shipment" is pressed. When the inventory or stops change,
+   the Estimated total card turns orange ("Your shipment rating is out of date."). Numbers typed into a charge
+   (overridden values, red dot like SM) always stay. Leads and opportunities keep pricing live. */
+const RATED_KEYS=["vol","rt","od","flights","elev","walks","xstops","up","men","trucks","hours","rate"];
+const isBookedOpp=o=>["booked","completed","closed"].includes((o||{}).status);
+const rateSnap=c=>{const r={};RATED_KEYS.forEach(k=>r[k]=num(c[k]));return r};
+const rateDiff=(a,b)=>RATED_KEYS.some(k=>Math.abs(num(a[k])-num(b[k]))>0.01);
+const OVR=["vol","rate","min","crew","trucks","hours","minh","units","cost","cwt","miles","mult"];
+const isOverridden=ch=>{const q=ch.q||{};return OVR.some(k=>q[k]!=null&&q[k]!=="")};
 const _calc=window.calcEstimate;
 window.calcEstimate=function(est,opp,S){
   const base=_calc.apply(this,arguments);
+  const own=!!est&&typeof EST!=="undefined"&&est===EST&&typeof P!=="undefined"&&P&&opp===P.opp&&isBookedOpp(opp);
+  if(own&&!Array.isArray(est.charges))est.charges=seedCharges(base); /* booked: charge lines like SM, same price */
   if(!est||!Array.isArray(est.charges)) return base;
-  const c=ctxOf(est,opp,base);
-  const L=est.charges.map(ch=>{const r=priceCharge(ch,c);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,amount:r.sub,disc:r.disc}});
+  const c=ctxOf(est,opp,base);let pc=c,outdated=false;
+  if(own){if(!est.rated||typeof est.rated!=="object")est.rated=rateSnap(c);
+    else if(rateDiff(est.rated,c)){outdated=true;const w=Math.round(num(est.rated.vol)*num((SET.tariff||{}).lb_per_cuft||7));pc={...c,...est.rated,weight:w,cwt:w/100}}}
+  const L=est.charges.map(ch=>{const r=priceCharge(ch,pc);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,amount:r.sub,disc:r.disc,ov:isOverridden(ch)}});
   const subtotal=r2(L.reduce((a,l)=>a+l.amount,0)),lineDisc=r2(L.reduce((a,l)=>a+l.disc,0));
   const discount=Math.min(subtotal,lineDisc+Math.max(0,num(est.discount))),total=r2(subtotal-discount);
   const dep=(S||SET).deposits||{},deposit=Math.min(total,num(dep[(opp||{}).move_type||"Local"]??dep.Local));
   const moving=L.filter(l=>/Moving Service|Labor|Stairs|Elevator|Walk|Truck|Shared|Transport/i.test(l.label)).reduce((a,l)=>a+l.amount,0);
   const profit=r2(total-base.cost);
-  return {...base,lines:L,subtotal,discount,total,deposit,profit,profitPct:total?profit/total*100:0,laborPct:moving?base.labor/moving*100:base.laborPct,
+  return {...base,lines:L,subtotal,discount,total,deposit,profit,outdated,profitPct:total?profit/total*100:0,laborPct:moving?base.labor/moving*100:base.laborPct,
    warnings:(base.warnings||[]).filter(w=>/Special rate/.test(w))};
 };
 if(typeof EST!=="undefined"&&EST&&typeof P!=="undefined"&&P)CALC=calcEstimate(EST,P.opp);
@@ -317,7 +332,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
    <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v"><span style="color:var(--link)">${r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${c.weight.toLocaleString()}</span><small>lbs</small></div></div>
     <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
-   <div class="card kpi tot"><div class="in"><div class="lbl">Estimated total</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
+   <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
    <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
@@ -538,7 +553,7 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
 
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
-  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}</td>
+  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
    <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
@@ -615,7 +630,8 @@ function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
 function invSide(){const c=CALC,i=c.inv||{};
   return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3><span class="sp"></span><a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
    <div class="nums"><div><b>${r1(c.vol)} cuft</b><span class="sml mut">Volume</span></div><div><b>${c.weight.toLocaleString()} lbs</b><span class="sml mut">Weight</span></div>
-   <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">Items</span> ${i.items||0}</div></div></div>`}
+   <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">CP</span> ${packCount("cp")}</div><div><span class="mut">Items</span> ${i.items||0}</div><div><span class="mut">PBO</span> ${packCount("pbo")}</div></div></div>`}
+const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+num(it[k]),0),0);
 
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
@@ -645,7 +661,7 @@ Object.assign(ACT,{
  smxadd:()=>{MENU=null;openDrawer({mode:"cats"})},
  smxauto:()=>modal(`<h2>Use automatic pricing?</h2><p>The charges you edited will be replaced by the automatic price from the tariff (volume, stairs, elevator, miles and additional services).</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxautoyes">Use automatic pricing</button></div>`),
  smxautoyes:()=>{closeModal();delete EST.charges;save();toast("Automatic pricing")},
- smxrerate:()=>{if(Array.isArray(EST.charges)){save();toast("Charges re-rated from the current volume, miles and access")}else{save();toast("Re-rated")}},
+ smxrerate:()=>{const was=CALC.total;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));save();toast(Math.abs(CALC.total-was)>0.005?`Shipment re-rated: ${money(was)} → ${money(CALC.total)}`:"Shipment re-rated, the price did not change")},
  smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
  smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
  smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
