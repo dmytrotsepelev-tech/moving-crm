@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Elite Time Tracker</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:13px/1.3 "Segoe UI",system-ui,sans-serif;color:#222;background:#fff;user-select:none}
+.box{border:1px solid #d7dce3;border-radius:10px;height:calc(100% - 2px);box-sizing:border-box;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;padding:6px 8px;border-bottom:1px solid #eef0f3;-webkit-app-region:drag}.hd b{flex:1;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a8594}
+.hd button{-webkit-app-region:no-drag;border:0;background:none;color:#7a8594;cursor:pointer;font-size:14px}
+.bd{padding:8px 12px;text-align:center;flex:1}.tm{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}.st{font-size:11.5px;color:#7a8594;margin:2px 0 8px;min-height:15px}.st.bad{color:#d0392b}
+.go{width:100%;border:0;border-radius:6px;padding:10px 0;font-weight:600;font-size:14px;cursor:pointer;color:#fff;background:#3fba6c}.go.pause{background:#f0a030}
+select,input{width:100%;box-sizing:border-box;margin-top:7px;font-size:12px;padding:5px;border:1px solid #d7dce3;border-radius:4px}
+.nm{font-size:11px;color:#7a8594;margin-top:6px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8ced6;margin-right:4px}.on .dot{background:#3fba6c}
+a{color:#2a9fd6;cursor:pointer}
+</style></head><body><div class="box"><div class="hd"><b>Time tracker</b><button id="hide" title="Hide">▾</button></div><div class="bd" id="bd"></div></div>
+<script src="ui.js"></script></body></html>
