@@ -33,9 +33,13 @@ async function exists(path: string) {
 async function copy(url: string, path: string, overwrite = false) {
   if (!S3.test(url)) throw new Error("not a Tahometer picture");
   if (!overwrite && await exists(path)) return "had";
-  const g = await fetch(url);
-  if (!g.ok) throw new Error("Tahometer " + g.status);
-  const buf = new Uint8Array(await g.arrayBuffer());
+  let buf: Uint8Array | null = null, last = "";
+  for (let t = 0; t < 3 && !buf; t++) {
+    try { const g = await fetch(url); if (!g.ok) { last = "Tahometer " + g.status; if (g.status === 403 || g.status === 404) break; } else buf = new Uint8Array(await g.arrayBuffer()); }
+    catch (e) { last = (e as Error).message; }
+    if (!buf) await new Promise((r) => setTimeout(r, 800 * (t + 1)));
+  }
+  if (!buf) throw new Error(last || "Tahometer fetch failed");
   const png = buf[0] === 0x89 && buf[1] === 0x50, jpg = buf[0] === 0xff && buf[1] === 0xd8; // Tahometer serves PNG data under .gif names
   if (!png && !jpg) throw new Error("not a PNG/JPEG picture");
   const up = await fetch(`${SB}/storage/v1/object/tracker/${path}`, { method: "POST",

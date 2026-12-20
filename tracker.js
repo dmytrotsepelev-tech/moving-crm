@@ -40,30 +40,30 @@ css.textContent=`
 #ttw .act{display:flex;gap:6px;justify-content:center;margin-top:6px;font-size:11px;color:#7a8594}#ttw .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8ced6;margin-right:3px}#ttw .on .dot{background:#3fba6c}
 #ttw.min{width:auto}#ttw.min .bd{display:none}#ttw.min .hd b{display:none}#ttw .mini{display:none;font-weight:600;font-variant-numeric:tabular-nums}#ttw.min .mini{display:inline}
 .tt{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
-.tt .tabs{grid-column:1/-1;display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line)}.tt .tabs a{padding:14px 14px;color:var(--muted);text-decoration:none;font-size:13.5px;border-bottom:2px solid transparent}.tt .tabs a.on{color:#2a9fd6;border-bottom-color:#2a9fd6}
-.tt .main{min-width:0;border-right:1px solid var(--line)}.tt .ban{background:#43bfe9;color:#fff;font-size:21px;font-weight:600;padding:20px 26px}
-.tt .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 26px;border-bottom:1px solid var(--line)}.tt .bar .nv{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
-.tt .bar .nv button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text,#222);padding:0 4px}.tt .bar select,.tt .bar input{width:auto;padding:4px 6px;font-size:13px}
-.tt .sum{font-size:12.5px;color:var(--muted);line-height:1.6}.tt .sum b{color:var(--text,#222);font-weight:500}
-.tt .side{padding:18px}.tt .side .me{display:flex;gap:10px;align-items:center;margin-bottom:16px}.tt .side .av{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
-.tt .side .pill{display:block;width:100%;margin:0 0 10px;padding:7px 0;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600;cursor:pointer;color:inherit}
-.tt .side h4{font-size:12.5px;margin:18px 0 6px}.tt .side p{font-size:12.5px;color:var(--muted);margin:0 0 8px}.tt .side a{color:#2a9fd6}
-.tt .cal{padding:16px 26px 24px}.tt .cal table{width:100%;border-collapse:collapse;table-layout:fixed}.tt .cal th{font-size:12px;font-weight:600;padding:6px;text-align:center}
-.tt .cal td{border:1px solid var(--line);height:62px;vertical-align:top;padding:4px 6px;font-size:11px;color:var(--muted)}.tt .cal td.out{background:var(--panel2)}.tt .cal td .v{display:block;text-align:center;margin-top:12px;font-size:13px;color:#2a9fd6;cursor:pointer}.tt .cal td.wk{text-align:center;vertical-align:middle;font-size:13px;color:var(--text,#222)}
-.tt .hrs{padding:6px 18px 24px}.tt .hr{display:grid;grid-template-columns:92px repeat(6,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
-.tt .hr .lab{font-size:12px;color:var(--muted)}.tt .hr .lab b{font-size:16px;color:var(--text,#222);font-weight:600}.tt .hr .lab i{font-style:normal;font-size:11px;margin-left:4px}.tt .hr .lab div{margin-top:4px;font-size:11px}
-.tt .cell .t{font-size:11.5px;font-weight:600;display:flex;justify-content:space-between}.tt .cell .t i{font-style:normal;font-weight:400;color:var(--muted);font-size:10.5px}
-.tt .cell .img{margin-top:4px;height:70px;border:1px solid var(--line);border-radius:3px;background:var(--panel2) center/cover no-repeat;cursor:pointer;display:grid;place-items:center;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2}
-.tt .cell .bar2{height:4px;background:var(--panel2);border-radius:2px;margin-top:4px;overflow:hidden}.tt .cell .bar2 span{display:block;height:100%;background:#3fba6c}
-.tt .list{padding:12px 26px 24px}.tt .urow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
-.tt .urow .nm{font-weight:500}.tt .urow .mut{font-size:12px}.tt .urow .ctl{display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap;justify-content:flex-end}.tt .urow .ctl input[type=number]{width:70px;padding:3px 5px}.tt .urow .ctl select{width:auto;padding:3px}
-.tt table.rep{width:100%;border-collapse:collapse;font-size:13px}.tt table.rep th,.tt table.rep td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}.tt table.rep th:first-child,.tt table.rep td:first-child{text-align:left}.tt table.rep tfoot td{font-weight:600}
-.tt .empty{padding:40px 26px;color:var(--muted);text-align:center}
-.ttv{position:fixed;inset:0;z-index:1000;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) 260px}.ttv .pic{position:relative;display:grid;place-items:center;padding:40px 60px;background:var(--panel)}
-.ttv .pic img{max-width:100%;max-height:calc(100vh - 80px);box-shadow:0 2px 12px rgba(0,0,0,.2)}.ttv .pic .bk{position:absolute;left:16px;top:12px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
-.ttv .pic .ar{position:absolute;top:50%;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px}.ttv .pic .ar.l{left:14px}.ttv .pic .ar.r{right:14px}
-.ttv .inf{background:var(--panel2);padding:22px;font-size:13px}.ttv .inf h4{margin:0 0 8px;font-size:13px}.ttv .inf div{margin-bottom:6px}.ttv .inf button{border:0;background:none;color:#d0392b;cursor:pointer;padding:0}
-@media(max-width:900px){.tt{grid-template-columns:1fr}.tt .side{border-top:1px solid var(--line)}.tt .hr{grid-template-columns:70px repeat(3,minmax(0,1fr))}.ttv{grid-template-columns:1fr}.ttv .inf{display:none}}`;
+.tt .tt-tabs{grid-column:1/-1;display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line)}.tt .tt-tabs a{padding:14px 14px;color:var(--muted);text-decoration:none;font-size:13.5px;border-bottom:2px solid transparent}.tt .tt-tabs a.on{color:#2a9fd6;border-bottom-color:#2a9fd6}
+.tt .tt-main{min-width:0;border-right:1px solid var(--line)}.tt .tt-ban{background:#43bfe9;color:#fff;font-size:21px;font-weight:600;padding:20px 26px}
+.tt .tt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 26px;border-bottom:1px solid var(--line)}.tt .tt-bar .tt-nv{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
+.tt .tt-bar .tt-nv button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text,#222);padding:0 4px}.tt .tt-bar select,.tt .tt-bar input{width:auto;padding:4px 6px;font-size:13px}
+.tt .tt-sum{font-size:12.5px;color:var(--muted);line-height:1.6}.tt .tt-sum b{color:var(--text,#222);font-weight:500}
+.tt .tt-side{padding:18px}.tt .tt-side .tt-me{display:flex;gap:10px;align-items:center;margin-bottom:16px}.tt .tt-side .tt-av{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.tt .tt-side .tt-pill{display:block;width:100%;margin:0 0 10px;padding:7px 0;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600;cursor:pointer;color:inherit}
+.tt .tt-side h4{font-size:12.5px;margin:18px 0 6px}.tt .tt-side p{font-size:12.5px;color:var(--muted);margin:0 0 8px}.tt .tt-side a{color:#2a9fd6}
+.tt .tt-cal{padding:16px 26px 24px}.tt .tt-cal table{width:100%;border-collapse:collapse;table-layout:fixed}.tt .tt-cal th{font-size:12px;font-weight:600;padding:6px;text-align:center}
+.tt .tt-cal td{border:1px solid var(--line);height:62px;vertical-align:top;padding:4px 6px;font-size:11px;color:var(--muted)}.tt .tt-cal td.tt-out{background:var(--panel2)}.tt .tt-cal td .tt-v{display:block;text-align:center;margin-top:12px;font-size:13px;color:#2a9fd6;cursor:pointer}.tt .tt-cal td.tt-wk{text-align:center;vertical-align:middle;font-size:13px;color:var(--text,#222)}
+.tt .tt-hrs{padding:6px 18px 24px}.tt .tt-hr{display:grid;grid-template-columns:92px repeat(6,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.tt .tt-hr .tt-lab{font-size:12px;color:var(--muted)}.tt .tt-hr .tt-lab b{font-size:16px;color:var(--text,#222);font-weight:600}.tt .tt-hr .tt-lab i{font-style:normal;font-size:11px;margin-left:4px}.tt .tt-hr .tt-lab div{margin-top:4px;font-size:11px}
+.tt .tt-cell .tt-t{font-size:11.5px;font-weight:600;display:flex;justify-content:space-between}.tt .tt-cell .tt-t i{font-style:normal;font-weight:400;color:var(--muted);font-size:10.5px}
+.tt .tt-cell .tt-img{margin-top:4px;height:70px;border:1px solid var(--line);border-radius:3px;background:var(--panel2) center/cover no-repeat;cursor:pointer;display:grid;place-items:center;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2}
+.tt .tt-cell .tt-bar2{height:4px;background:var(--panel2);border-radius:2px;margin-top:4px;overflow:hidden}.tt .tt-cell .tt-bar2 span{display:block;height:100%;background:#3fba6c}
+.tt .tt-list{padding:12px 26px 24px}.tt .tt-urow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+.tt .tt-urow .tt-nm{font-weight:500}.tt .tt-urow .mut{font-size:12px}.tt .tt-urow .tt-ctl{display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap;justify-content:flex-end}.tt .tt-urow .tt-ctl input[type=number]{width:70px;padding:3px 5px}.tt .tt-urow .tt-ctl select{width:auto;padding:3px}
+.tt table.tt-rep{width:100%;border-collapse:collapse;font-size:13px}.tt table.tt-rep th,.tt table.tt-rep td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}.tt table.tt-rep th:first-child,.tt table.tt-rep td:first-child{text-align:left}.tt table.tt-rep tfoot td{font-weight:600}
+.tt .tt-empty{padding:40px 26px;color:var(--muted);text-align:center}
+.ttv{position:fixed;inset:0;z-index:1000;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) 260px}.ttv .tt-pic{position:relative;display:grid;place-items:center;padding:40px 60px;background:var(--panel)}
+.ttv .tt-pic img{max-width:100%;max-height:calc(100vh - 80px);box-shadow:0 2px 12px rgba(0,0,0,.2)}.ttv .tt-pic .tt-bk{position:absolute;left:16px;top:12px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
+.ttv .tt-pic .tt-ar{position:absolute;top:50%;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px}.ttv .tt-pic .tt-ar.l{left:14px}.ttv .tt-pic .tt-ar.r{right:14px}
+.ttv .tt-inf{background:var(--panel2);padding:22px;font-size:13px}.ttv .tt-inf h4{margin:0 0 8px;font-size:13px}.ttv .tt-inf div{margin-bottom:6px}.ttv .tt-inf button{border:0;background:none;color:#d0392b;cursor:pointer;padding:0}
+@media(max-width:900px){.tt{grid-template-columns:1fr}.tt .tt-side{border-top:1px solid var(--line)}.tt .tt-hr{grid-template-columns:70px repeat(3,minmax(0,1fr))}.ttv{grid-template-columns:1fr}.ttv .tt-inf{display:none}}`;
 document.head.appendChild(css);
 
 /* ================= admin pages ================= */
@@ -85,10 +85,10 @@ const APP_LINK="https://github.com/dmytrotsepelev-tech/moving-crm/actions/workfl
 
 function frame(title,bar,body){
   const tabs=[["summary","Summary"],["activity","Activity"],["projects","Projects"],["users","Users"],["reports","Reports"]];
-  return `<div class="tt"><nav class="tabs">${tabs.map(t=>`<a href="#" data-act="tttab" data-t="${t[0]}" class="${T.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}</nav>
-  <div class="main"><div class="ban">${esc(title)}</div>${bar?`<div class="bar">${bar}</div>`:""}${body}</div>
-  <aside class="side"><div class="me"><div class="av">${ic("users")}</div><div><b>${esc(BOOT.me.name||"")}</b><div class="mut sml">administrator</div></div></div>
-   <button class="pill" data-act="ttoffline">Add offline time</button>
+  return `<div class="tt"><nav class="tt-tabs">${tabs.map(t=>`<a href="#" data-act="tttab" data-t="${t[0]}" class="${T.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}</nav>
+  <div class="tt-main"><div class="tt-ban">${esc(title)}</div>${bar?`<div class="tt-bar">${bar}</div>`:""}${body}</div>
+  <aside class="tt-side"><div class="tt-me"><div class="tt-av">${ic("users")}</div><div><b>${esc(BOOT.me.name||"")}</b><div class="mut sml">administrator</div></div></div>
+   <button class="tt-pill" data-act="ttoffline">Add offline time</button>
    <h4>Track time</h4><p>To keep track of time, staff need the desktop app. It tracks the whole computer: every screen, keyboard and mouse activity and the window in front.</p>
    <p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Windows app (installer)</a></p><p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Mac app (disk image)</a></p>
    <p class="sml">Open the latest run and download it under Artifacts. Staff sign in with their CRM email and password.</p>
@@ -105,6 +105,9 @@ VIEWS.tracker=async()=>{
   v.innerHTML=await f();
 };
 ACT.tttab=el=>{T.tab=el.dataset.t;route()};
+/* opened straight at #tracker: the CRM routes before this file loads, so route again once it is ready */
+{let n=0;const rt=setInterval(()=>{n++;const v=document.getElementById("view");if(n>40){clearInterval(rt);return}
+  if(typeof BOOT!=="undefined"&&BOOT&&v&&v.dataset.cur){clearInterval(rt);if((location.hash||"").slice(1)==="tracker"&&v.dataset.cur!=="tracker")route()}},500)}
 
 /* ---- Summary: month calendar ---- */
 async function summary(){
@@ -114,12 +117,12 @@ async function summary(){
   let rows="",day=start;
   for(let w=0;w<6;w++){let tot=0,cells="";
     for(let i=0;i<7;i++){const s=(d.days||{})[day]||0;tot+=day.slice(0,7)===m?s:0;const lab=day.slice(8)==="01"||(w===0&&i===0)?new Date(day+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}):+day.slice(8);
-      cells+=`<td class="${day.slice(0,7)!==m?"out":""}">${lab}${s&&day.slice(0,7)===m?`<span class="v" data-act="ttday" data-d="${day}">${hm(s)}</span>`:""}</td>`;day=addDays(day,1)}
-    rows+=`<tr>${cells}<td class="wk">${tot?hm(tot):""}</td></tr>`;if(day.slice(0,7)>m)break}
+      cells+=`<td class="${day.slice(0,7)!==m?"tt-out":""}">${lab}${s&&day.slice(0,7)===m?`<span class="tt-v" data-act="ttday" data-d="${day}">${hm(s)}</span>`:""}</td>`;day=addDays(day,1)}
+    rows+=`<tr>${cells}<td class="tt-wk">${tot?hm(tot):""}</td></tr>`;if(day.slice(0,7)>m)break}
   const mLab=first.toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"});
-  const bar=`<div class="nv"><button data-act="ttmon" data-n="-1" aria-label="Previous month">←</button>${mLab}<button data-act="ttmon" data-n="1" aria-label="Next month">→</button></div>
+  const bar=`<div class="tt-nv"><button data-act="ttmon" data-n="-1" aria-label="Previous month">←</button>${mLab}<button data-act="ttmon" data-n="1" aria-label="Next month">→</button></div>
    <label class="sml mut">Users: <select data-chg="ttsumuser">${userOpts(T.sumUser||"",true)}</select></label>`;
-  return frame("User Summary",bar,`<div class="cal"><table><thead><tr>${["Mo","Tu","We","Th","Fr","Sa","Su","Week"].map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`)}
+  return frame("User Summary",bar,`<div class="tt-cal"><table><thead><tr>${["Mo","Tu","We","Th","Fr","Sa","Su","Week"].map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`)}
 ACT.ttmon=el=>{const [y,mo]=(T.month||today().slice(0,7)).split("-").map(Number);const d=new Date(Date.UTC(y,mo-1+(+el.dataset.n),1));T.month=d.toISOString().slice(0,7);route()};
 CHG.ttsumuser=el=>{T.sumUser=el.value;route()};
 ACT.ttday=el=>{T.day=el.dataset.d;if(T.sumUser)T.user=T.sumUser;T.tab="activity";route()};
@@ -128,7 +131,7 @@ ACT.ttday=el=>{T.day=el.dataset.d;if(T.sumUser)T.user=T.sumUser;T.tab="activity"
 let SHOTS=[];
 async function activity(){
   const day=T.day||today();T.day=day;
-  if(!T.user)return frame("Online activity","",`<div class="empty">Nobody is tracked yet. Turn tracking on for someone in Users.</div>`);
+  if(!T.user)return frame("Online activity","",`<div class="tt-empty">Nobody is tracked yet. Turn tracking on for someone in Users.</div>`);
   const d=await api("activity",{day,email:T.user});
   let slots=d.slots||[],shots=d.shots||[],off=d.offline||[];
   const tot=slots.reduce((a,s)=>a+s.secs,0),act=slots.reduce((a,s)=>a+s.active,0),kb=slots.reduce((a,s)=>a+s.kb,0),ms=slots.reduce((a,s)=>a+s.mouse,0),offS=off.reduce((a,o)=>a+o.minutes*60,0);
@@ -144,17 +147,17 @@ async function activity(){
       for(let j=0;j<6;j++){const k=h*6+j,s=bySlot[k],si=shotBy[k]||[];if(s){hs+=s.secs;hk+=s.kb;hmo+=s.mouse}
         const shot=si.length?shots[si[0]]:null,t=shot?new Date(shot.taken_at):null,tl=t?`${pad(ptParts(t).h)}:${pad(ptParts(t).m)}`:`${pad(h)}:${j}0`;
         const pct=s?pctOf(s.active,s.secs):0;
-        cells+=`<div class="cell"><div class="t">${tl}<i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
-          ${shot?`<div class="img" data-act="ttshot" data-i="${si[0]}" title="${esc(shot.title||"")}" style="background-image:url('${esc(shot.thumb||"")}')">${shot.thumb?"":"open"}</div>`:`<div class="img">${s?"no screenshot":"timer off"}</div>`}
-          ${s?`<div class="bar2" title="Activity ${pct}%"><span style="width:${pct}%"></span></div>`:""}</div>`}
+        cells+=`<div class="tt-cell"><div class="tt-t">${tl}<i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
+          ${shot?`<div class="tt-img" data-act="ttshot" data-i="${si[0]}" title="${esc(shot.title||"")}" style="background-image:url('${esc(shot.thumb||"")}')">${shot.thumb?"":"open"}</div>`:`<div class="tt-img">${s?"no screenshot":"timer off"}</div>`}
+          ${s?`<div class="tt-bar2" title="Activity ${pct}%"><span style="width:${pct}%"></span></div>`:""}</div>`}
       const h12=((h+11)%12)+1,ap=h<12?"AM":"PM";
-      rows+=`<div class="hr"><div class="lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i><div>⌨ ${pctOf(hk,hs)}%</div><div>🖱 ${pctOf(hmo,hs)}%</div></div>${cells}</div>`}}
-  const bar=`<div class="nv"><button data-act="ttdaynav" data-n="-1" aria-label="Previous day">←</button>${dayLabel(day)}<button data-act="ttdaynav" data-n="1" aria-label="Next day">→</button></div>
-   <div class="sum">Total day time: <b>${hmin(tot+offS)}</b>${offS?` (offline ${hmin(offS)})`:""}<br>Active: <b>${hmin(act)} (${pctOf(act,tot)}%)</b><br>Productivity: keyboard <b>${pctOf(kb,tot)}%</b> · mouse <b>${pctOf(ms,tot)}%</b></div>
+      rows+=`<div class="tt-hr"><div class="tt-lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i><div>⌨ ${pctOf(hk,hs)}%</div><div>🖱 ${pctOf(hmo,hs)}%</div></div>${cells}</div>`}}
+  const bar=`<div class="tt-nv"><button data-act="ttdaynav" data-n="-1" aria-label="Previous day">←</button>${dayLabel(day)}<button data-act="ttdaynav" data-n="1" aria-label="Next day">→</button></div>
+   <div class="tt-sum">Total day time: <b>${hmin(tot+offS)}</b>${offS?` (offline ${hmin(offS)})`:""}<br>Active: <b>${hmin(act)} (${pctOf(act,tot)}%)</b><br>Productivity: keyboard <b>${pctOf(kb,tot)}%</b> · mouse <b>${pctOf(ms,tot)}%</b></div>
    <label class="sml mut">User: <select data-chg="ttuser">${userOpts(T.user,false)}</select></label>
    ${mons.length>1?`<label class="sml mut">Monitor: <select data-chg="ttmon2">${mons.map(m=>`<option${m===T.mon?" selected":""}>${esc(m)}</option>`).join("")}</select></label>`:""}`;
-  const offHtml=off.length?`<div class="list"><b class="sml">Offline time</b>${off.map(o=>`<div class="mut sml">${hmin(o.minutes*60)} · ${esc(o.note||"")} · added by ${esc(o.added_by||"")} <a href="#" data-act="ttoffdel" data-id="${o.id}">Remove</a></div>`).join("")}</div>`:"";
-  return frame("Online activity",bar,(rows?`<div class="hrs">${rows}</div>`:`<div class="empty">No time tracked on this day.</div>`)+offHtml)}
+  const offHtml=off.length?`<div class="tt-list"><b class="sml">Offline time</b>${off.map(o=>`<div class="mut sml">${hmin(o.minutes*60)} · ${esc(o.note||"")} · added by ${esc(o.added_by||"")} <a href="#" data-act="ttoffdel" data-id="${o.id}">Remove</a></div>`).join("")}</div>`:"";
+  return frame("Online activity",bar,(rows?`<div class="tt-hrs">${rows}</div>`:`<div class="tt-empty">No time tracked on this day.</div>`)+offHtml)}
 const ptKey=d=>{const p=ptParts(d);return p.h*6+Math.floor(p.m/10)};
 ACT.ttdaynav=el=>{T.day=addDays(T.day||today(),+el.dataset.n);route()};
 CHG.ttuser=el=>{T.user=el.value;route()};
@@ -174,9 +177,9 @@ ACT.ttshot=el=>viewer(+el.dataset.i);
 function viewer(i){
   const s=SHOTS[i];if(!s)return;document.querySelectorAll(".ttv").forEach(x=>x.remove());
   const t=new Date(s.taken_at);const when=t.toLocaleString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-  const w=document.createElement("div");w.className="ttv";w.innerHTML=`<div class="pic"><button class="bk" data-x="close">‹ Back</button>
-   ${i>0?`<button class="ar l" data-x="prev" aria-label="Previous">‹</button>`:""}<img src="${esc(s.full||s.thumb||"")}" alt="Screenshot">${i<SHOTS.length-1?`<button class="ar r" data-x="next" aria-label="Next">›</button>`:""}</div>
-   <div class="inf"><h4>Monitors</h4><div>☑ ${esc(s.monitor||"A")}</div><h4 style="margin-top:16px">Information</h4><div>${esc(when)}</div><div>${esc(uName(T.user))}</div>
+  const w=document.createElement("div");w.className="ttv";w.innerHTML=`<div class="tt-pic"><button class="tt-bk" data-x="close">‹ Back</button>
+   ${i>0?`<button class="tt-ar l" data-x="prev" aria-label="Previous">‹</button>`:""}<img src="${esc(s.full||s.thumb||"")}" alt="Screenshot">${i<SHOTS.length-1?`<button class="tt-ar r" data-x="next" aria-label="Next">›</button>`:""}</div>
+   <div class="tt-inf"><h4>Monitors</h4><div>☑ ${esc(s.monitor||"A")}</div><h4 style="margin-top:16px">Information</h4><div>${esc(when)}</div><div>${esc(uName(T.user))}</div>
    <div>${esc(s.title||"no title")}</div>${s.activity!=null?`<div>Activity ${+s.activity}%</div>`:""}<div class="mut sml">${/^gdrive:/.test(s.path)?"Saved in Google Drive":"Saved in CRM file storage"}${s.link?` · <a href="${esc(s.link)}" target="_blank" rel="noopener">Open</a>`:""}</div>
    <h4 style="margin-top:16px">Manage</h4><button data-x="del">Delete</button></div>`;
   document.body.appendChild(w);
@@ -197,9 +200,9 @@ if(!ACT.closemodal)ACT.closemodal=()=>closeModal();
 /* ---- Projects ---- */
 async function projects(){
   const list=await api("projects");
-  const body=`<div class="list"><div style="display:flex;gap:8px;margin-bottom:12px"><input id="ttp_n" placeholder="New project name" style="max-width:260px"><button class="btn pri" data-act="ttpadd">+ New Project</button></div>
-   ${list.length?list.map(p=>`<div class="urow"><div class="av">${ic("box")}</div><div><div class="nm">${esc(p.name)}${p.active?"":' <span class="mut sml">(archived)</span>'}</div><div class="mut">Last 30 days: ${hm(p.secs)}</div></div>
-     <div class="ctl"><a href="#" data-act="ttpren" data-id="${p.id}" data-n="${esc(p.name)}">Rename</a><a href="#" data-act="ttparch" data-id="${p.id}" data-n="${esc(p.name)}" data-a="${p.active?0:1}">${p.active?"Archive":"Restore"}</a></div></div>`).join(""):`<p class="mut">No projects yet.</p>`}
+  const body=`<div class="tt-list"><div style="display:flex;gap:8px;margin-bottom:12px"><input id="ttp_n" placeholder="New project name" style="max-width:260px"><button class="btn pri" data-act="ttpadd">+ New Project</button></div>
+   ${list.length?list.map(p=>`<div class="tt-urow"><div class="tt-av">${ic("box")}</div><div><div class="tt-nm">${esc(p.name)}${p.active?"":' <span class="mut sml">(archived)</span>'}</div><div class="mut">Last 30 days: ${hm(p.secs)}</div></div>
+     <div class="tt-ctl"><a href="#" data-act="ttpren" data-id="${p.id}" data-n="${esc(p.name)}">Rename</a><a href="#" data-act="ttparch" data-id="${p.id}" data-n="${esc(p.name)}" data-a="${p.active?0:1}">${p.active?"Archive":"Restore"}</a></div></div>`).join(""):`<p class="mut">No projects yet.</p>`}
    <p class="mut sml">Staff can pick a project on their timer; reports show time per project.</p></div>`;
   return frame("Projects","",body)}
 ACT.ttpadd=async()=>{const n=$("#ttp_n").value.trim();if(!n)return;try{await api("project_save",{name:n});route()}catch(e){fail(e)}};
@@ -211,10 +214,10 @@ async function usersPage(){
   const list=await users(true);
   const arch=T.uArch===true;
   const shown=list.filter(u=>arch?!(u.active||u.tracked):(u.active||u.tracked));
-  const body=`<div class="list">${shown.map(u=>{const seen=u.last_seen?new Date(u.last_seen).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
-    return `<div class="urow"><div class="av">${ic("users")}</div><div><div class="nm">${esc(uName(u.email))}</div>
+  const body=`<div class="tt-list">${shown.map(u=>{const seen=u.last_seen?new Date(u.last_seen).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
+    return `<div class="tt-urow"><div class="tt-av">${ic("users")}</div><div><div class="tt-nm">${esc(uName(u.email))}</div>
       <div class="mut">${u.demo?"Test data":u.role==="tahometer"?"Tahometer history (no CRM sign-in)":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}</div></div>
-      ${u.role==="tahometer"?`<div class="ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
+      ${u.role==="tahometer"?`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
        <label>Screenshot every <select data-chg="ttushot" data-e="${esc(u.email)}">${[10,30,60,120].map(n=>`<option value="${n}"${+u.shot_min===n?" selected":""}>${n<60?n+" min":n/60+" h"}</option>`).join("")}</select></label>
        <label>Hourly rate $<input type="number" step="0.5" value="${u.hourly_rate??""}" data-chg="tturate" data-e="${esc(u.email)}"></label></div>`}</div>`}).join("")||`<p class="mut">Nobody here.</p>`}
     <p class="mut sml">Turning Tracked on shows that person the Start / Pause square in the CRM the next time they open it. Nobody is tracked until you turn it on.</p></div>`;
@@ -236,12 +239,12 @@ async function reports(){
   const by={};rows.forEach(r=>{const b=by[r.email]=by[r.email]||{secs:0,active:0,kb:0,mouse:0,off:0,days:[]};b.secs+=r.secs;b.active+=r.active;b.kb+=r.kb;b.mouse+=r.mouse;b.off+=r.offline_secs;b.days.push(r)});
   const rate=e=>{const u=(T.users||[]).find(x=>x.email===e);return u&&u.hourly_rate!=null?+u.hourly_rate:null};
   let tot={secs:0,off:0,pay:0};
-  const body=Object.keys(by).length?`<div class="list"><table class="rep"><thead><tr><th>User</th><th>Tracked</th><th>Offline</th><th>Total</th><th>Active</th><th>Keyboard</th><th>Mouse</th><th>Rate</th><th>Pay</th></tr></thead><tbody>
+  const body=Object.keys(by).length?`<div class="tt-list"><table class="tt-rep"><thead><tr><th>User</th><th>Tracked</th><th>Offline</th><th>Total</th><th>Active</th><th>Keyboard</th><th>Mouse</th><th>Rate</th><th>Pay</th></tr></thead><tbody>
     ${Object.entries(by).map(([e,b])=>{const r=rate(e),all=b.secs+b.off,pay=r!=null?all/3600*r:null;tot.secs+=b.secs;tot.off+=b.off;if(pay)tot.pay+=pay;
       return `<tr><td><a href="#" data-act="ttrepu" data-e="${esc(e)}">${esc(uName(e))}</a></td><td>${hm(b.secs)}</td><td>${b.off?hm(b.off):"—"}</td><td><b>${hm(all)}</b></td><td>${pctOf(b.active,b.secs)}%</td><td>${pctOf(b.kb,b.secs)}%</td><td>${pctOf(b.mouse,b.secs)}%</td><td>${r!=null?"$"+r.toFixed(2):"—"}</td><td>${pay!=null?"$"+pay.toFixed(2):"—"}</td></tr>
       ${T.repOpen===e?b.days.map(d=>`<tr class="mut"><td style="padding-left:22px">${dayLabel(d.day)}</td><td>${hm(d.secs)}</td><td>${d.offline_secs?hm(d.offline_secs):"—"}</td><td>${hm(d.secs+d.offline_secs)}</td><td>${pctOf(d.active,d.secs)}%</td><td>${pctOf(d.kb,d.secs)}%</td><td>${pctOf(d.mouse,d.secs)}%</td><td></td><td></td></tr>`).join(""):""}`}).join("")}</tbody>
     <tfoot><tr><td>Total</td><td>${hm(tot.secs)}</td><td>${hm(tot.off)}</td><td>${hm(tot.secs+tot.off)}</td><td></td><td></td><td></td><td></td><td>${tot.pay?"$"+tot.pay.toFixed(2):"—"}</td></tr></tfoot></table>
-    <p class="mut sml" style="margin-top:10px">Click a name to see each day. Hours are Pacific time.</p></div>`:`<div class="empty">No time tracked in this range.</div>`;
+    <p class="mut sml" style="margin-top:10px">Click a name to see each day. Hours are Pacific time.</p></div>`:`<div class="tt-empty">No time tracked in this range.</div>`;
   const bar=`<label class="sml">From <input type="date" value="${T.rfrom}" data-chg="ttrf"></label><label class="sml">To <input type="date" value="${T.rto}" data-chg="ttrt"></label>
    <span class="sml"><a href="#" data-act="ttrq" data-q="tw">This week</a> · <a href="#" data-act="ttrq" data-q="lw">Last week</a> · <a href="#" data-act="ttrq" data-q="tm">This month</a> · <a href="#" data-act="ttrq" data-q="lm">Last month</a></span>
    <button class="btn sm" data-act="ttcsv">Export CSV</button>`;
