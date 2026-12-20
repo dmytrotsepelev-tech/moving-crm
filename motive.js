@@ -924,7 +924,7 @@ async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;if(!$("#moh
   hBar(D0,Math.min(D1,Math.max(NOW,D0+60)),true);moScrub(1e9);
   /* no stored route for a day with drives: ask Motive for that day's GPS points, then draw again */
   const inDay=pts.filter(p=>p[0]>=D0&&p[0]<D1).length,key=id+":"+FL.vday;FL.hreq=FL.hreq||{};
-  if(trips.length&&inDay<trips.length*8&&!FL.hreq[key]){FL.hreq[key]=1;const note=document.createElement("div");note.className="mo-hcam";note.style.cssText="left:50%;bottom:auto;top:12px;transform:translateX(-50%);width:auto;padding:8px 12px;font-size:12.5px;background:#111";note.textContent="Loading this day's route from Motive…";$(".mo-hm").appendChild(note);
+  if((!trips.length||inDay<trips.length*8)&&FL.vday<today()&&!FL.hreq[key]){FL.hreq[key]=1;const note=document.createElement("div");note.className="mo-hcam";note.style.cssText="left:50%;bottom:auto;top:12px;transform:translateX(-50%);width:auto;padding:8px 12px;font-size:12.5px;background:#111";note.textContent="Loading this day's route from Motive…";$(".mo-hm").appendChild(note);
     try{await restCall("crm_motive_fetch_day",{p:{vehicle_id:id,day:FL.vday}},true)}catch(_){}
     setTimeout(()=>{if(FL.vid===id&&key===id+":"+FL.vday&&(FL.vtab||"history")==="history"&&$("#fltmap"))vpBody().catch(fail)},9000)}
   else if(trips.length&&inDay<trips.length*8){const note=document.createElement("div");note.className="mo-hcam";note.style.cssText="left:50%;bottom:auto;top:12px;transform:translateX(-50%);width:auto;padding:8px 12px;font-size:12.5px;background:#111";note.textContent="Motive has no GPS route stored for part of this day.";$(".mo-hm").appendChild(note)}}

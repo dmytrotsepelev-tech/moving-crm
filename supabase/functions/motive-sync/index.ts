@@ -46,6 +46,26 @@ Deno.serve(async (req: Request) => {
   const today = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const yest = new Date(today.getTime() - 86400000);
+  const pick = (o: any, ...ks: string[]) => { for (const k of ks) { const v = k.split(".").reduce((a: any, p) => (a == null ? a : a[p]), o); if (v != null && v !== "") return v; } return null; };
+  // drivers' license numbers, phones and emails stay in Motive (removed at any depth); plates and VINs of trucks are kept
+  const scrub = (x: any): any => { if (Array.isArray(x)) return x.map(scrub); if (x && typeof x === "object") { for (const k of Object.keys(x)) { if (/license_number|drivers_license|phone|email|password|ssn|birth/i.test(k)) delete x[k]; else x[k] = scrub(x[k]); } } return x; };
+  const pullKind = async (kind: string, path: string, lk: string, ik: string, max: number) => {
+    const list = (await pages(path, lk, max)).map((x: any) => unwrap(x, ik)).filter((x: any) => x && x.id != null).map(scrub);
+    const rows = list.map((x: any) => ({ kind, id: String(x.id),
+      at: pick(x, "start_time", "start_date", "purchased_at", "transaction_time", "time", "date", "created_at", "updated_at"),
+      vehicle_id: num(pick(x, "vehicle.id", "vehicle_id")), driver_name: nm(x.driver) ?? (kind === "users" || kind === "available_time" ? nm(x) : null), data: x, updated_at: new Date().toISOString() }));
+    for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from("motive_records").upsert(rows.slice(i, i + 500)); if (error) throw new Error(kind + ": " + error.message); }
+    return rows.length;
+  };
+  // trips, idling, safety and speeding events of a past date range (Motive allows 30 days per ask) -> the truck History timeline for older days
+  const pullPast = async (a: string, b: string) => {
+    const r: Record<string, number> = {};
+    for (const [kind, path, lk, ik] of [["driving_periods", "/v1/driving_periods", "driving_periods", "driving_period"], ["idle_events", "/v1/idle_events", "idle_events", "idle_event"],
+      ["driver_performance_events", "/v2/driver_performance_events", "driver_performance_events", "driver_performance_event"], ["speeding_events", "/v1/speeding_events", "speeding_events", "speeding_event"]]) {
+      try { r[kind] = await pullKind(kind, `${path}?start_date=${a}&end_date=${b}`, lk, ik, 20); } catch (e) { r[kind] = -1; errors.push(String((e as Error).message).slice(0, 160)); }
+    }
+    return r;
+  };
   try {
     if (modes.includes("now") || modes.includes("history")) {
       const vs = await pages("/v2/vehicle_locations", "vehicles");
@@ -109,6 +129,7 @@ Deno.serve(async (req: Request) => {
           try { per[ymd(d)] = await fetchDay(vid, ymd(d)); } catch (e) { per[ymd(d)] = -1; errors.push(String((e as Error).message).slice(0, 160)); }
         }
         counts.backfill = per;
+        if (u.searchParams.get("trips") !== "0") counts.past = await pullPast(from, to);
       } else {
         let { data: st } = await sb.from("motive_backfill").select("*");
         if (!st || !st.length) {
@@ -117,8 +138,14 @@ Deno.serve(async (req: Request) => {
           if (init.length) await sb.from("motive_backfill").upsert(init);
           st = init as any;
         }
+        // row 0 walks Motive's trips and events back 30 days per run
+        let tc = (st || []).find((x: any) => Number(x.vehicle_id) === 0);
+        if (!tc) { const fl = (st || []).map((x: any) => String(x.floor_day)).sort()[0] || "2025-01-01"; tc = { vehicle_id: 0, cursor_day: ymd(new Date(today.getTime() - 31 * 86400000)), floor_day: fl, points: 0, days_done: 0, done: false } as any; await sb.from("motive_backfill").upsert(tc); }
+        if (!tc.done) { const b = String(tc.cursor_day), a0 = ymd(new Date(new Date(b + "T12:00:00Z").getTime() - 29 * 86400000)), a = a0 < String(tc.floor_day) ? String(tc.floor_day) : a0;
+          counts.past = await pullPast(a, b); const nc = ymd(new Date(new Date(a + "T12:00:00Z").getTime() - 86400000));
+          await sb.from("motive_backfill").update({ cursor_day: nc, days_done: Number(tc.days_done || 0) + 30, done: nc < String(tc.floor_day), updated_at: new Date().toISOString() }).eq("vehicle_id", 0); }
         let n = 0;
-        for (const r of (st || []).filter((x: any) => !x.done)) {
+        for (const r of (st || []).filter((x: any) => !x.done && Number(x.vehicle_id) !== 0)) {
           let cur = String(r.cursor_day), pts = 0, days = 0, err: string | null = null;
           while (cur >= String(r.floor_day) && Date.now() - t0 < 110000) {
             try { pts += await fetchDay(Number(r.vehicle_id), cur); days++; } catch (e) { err = String((e as Error).message).slice(0, 200); break; }
@@ -150,7 +177,6 @@ Deno.serve(async (req: Request) => {
       const s = ymd(new Date(today.getTime() - 30 * 86400000)), s88 = ymd(new Date(today.getTime() - 88 * 86400000)), e = ymd(today), skipped: Record<string, string> = {};
       const full = new URL(req.url).searchParams.get("full") === "1" || (today.getHours() === 3 && today.getMinutes() < 30);
       const sl = full ? ymd(new Date(today.getTime() - 90 * 86400000)) : s; // the nightly full run reaches 90 days back (Motive's coaching list goes back that far); trips allow 30 days at most
-      const pick = (o: any, ...ks: string[]) => { for (const k of ks) { const v = k.split(".").reduce((a: any, p) => (a == null ? a : a[p]), o); if (v != null && v !== "") return v; } return null; };
       const SRC: [string, string, string, string, number][] = [
         ["users", "/v1/users?status=active", "users", "user", 5],
         ["driving_periods", `/v1/driving_periods?start_date=${s}&end_date=${e}`, "driving_periods", "driving_period", 20],
@@ -168,18 +194,8 @@ Deno.serve(async (req: Request) => {
         ["geofences", "/v1/geofences", "geofences", "geofence", 5],
         ["available_time", "/v1/available_time", "users", "user", 5],
       ];
-      // drivers' license numbers, phones and emails stay in Motive (removed at any depth); plates and VINs of trucks are kept
-      const scrub = (x: any): any => { if (Array.isArray(x)) return x.map(scrub); if (x && typeof x === "object") { for (const k of Object.keys(x)) { if (/license_number|drivers_license|phone|email|password|ssn|birth/i.test(k)) delete x[k]; else x[k] = scrub(x[k]); } } return x; };
       for (const [kind, path, lk, ik, max] of SRC) {
-        try {
-          const list = (await pages(path, lk, max)).map((x: any) => unwrap(x, ik)).filter((x: any) => x && x.id != null)
-            .map(scrub);
-          const rows = list.map((x: any) => ({ kind, id: String(x.id),
-            at: pick(x, "start_time", "start_date", "purchased_at", "transaction_time", "time", "date", "created_at", "updated_at"),
-            vehicle_id: num(pick(x, "vehicle.id", "vehicle_id")), driver_name: nm(x.driver) ?? (kind === "users" || kind === "available_time" ? nm(x) : null), data: x, updated_at: new Date().toISOString() }));
-          for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from("motive_records").upsert(rows.slice(i, i + 500)); if (error) errors.push(kind + ": " + error.message); }
-          counts[kind] = rows.length;
-        } catch (er) { skipped[kind] = String((er as Error).message).slice(0, 120); }
+        try { counts[kind] = await pullKind(kind, path, lk, ik, max); } catch (er) { skipped[kind] = String((er as Error).message).slice(0, 120); }
       }
       // fuel + idle per truck per day (Motive's Fuel pages), and the safety score (Motive's Safety pages)
       const days = full ? 35 : 3; let nu = 0, ns = 0;
