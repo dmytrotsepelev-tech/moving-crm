@@ -354,7 +354,7 @@ window.oppHead=function(){
   const ph2=ex.phone2||ex.alt_phone;
   const lockAcc=!["booked","completed","closed"].includes(o.status);
   return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
-    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(stt[0])}</span></div>
+    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(window.sfHeadStatus?window.sfHeadStatus(o,stt[0]):stt[0])}</span></div>
     <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
      ${o.phone?`<b>Phone</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Phone</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>

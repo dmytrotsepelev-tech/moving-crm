@@ -1,0 +1,199 @@
+/* ============ Scheduling like Smart Moving (thread "CRM scheduling = SmartMoving", Dec 20 2026)
+   Checked read-only against Smart Moving's Estimate tab (only dialogs opened and cancelled there):
+   - One Smart Action button over the estimate: Send Estimate (not sent) -> Book (sent) -> Confirm (booked).
+     Its menu holds the same items, in the same order, as Smart Moving's menu at each stage.
+   - Book: "Unable to Book" until the customer has signed (Cancel / Send Estimate); once signed,
+     "Book Opportunity?" with the contacts list and Yes, Proceed.
+   - Confirm: "Confirm Opportunity?" ("Confirm the Moving job for 12/22/2026?"), contacts, Yes, Proceed.
+   - Unbook: "Unbook this opportunity?" / "Are you sure you wish to proceed?" / Yes, proceed.
+   - Job badge: Unscheduled until the job is on the dispatch board, then Scheduled (green), like SM.
+     Header status: Booked (booked, not on the board) / Scheduled (on the board).
+   - Service Date dialog: date box + calendar, Availability with < >, 5 days with price, one tile per
+     arrival window, "N% booked" (CRM day load), Cancel / Apply (Apply greyed until something changes).
+   Nothing here sends a text or an email: the contact tick boxes are shown like Smart Moving, but the
+   CRM's "Opportunity Booked" / "Job Confirmed" messages are not sent from the CRM (templates are off).
+   Hooks used by estimate.js (head button, job badge) and salestab.js (header status). */
+(function(){
+"use strict";
+if(typeof ACT==="undefined"||typeof modal!=="function")return;
+const BLUE="#306eba";
+const isAdmin=()=>!!(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin");
+const me=()=>{try{return (typeof meRep==="function"&&meRep())||(BOOT&&BOOT.me&&BOOT.me.name)||""}catch(_){return ""}};
+const e=s=>typeof esc==="function"?esc(s):String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mdy=d=>{if(!d)return "";const [y,m,dd]=String(d).slice(0,10).split("-");return m+"/"+dd+"/"+y};
+const addD=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const winList=()=>String(SET.windows||"").split("\n").map(s=>s.trim()).filter(Boolean);
+const svc=o=>o.service_type||"Moving";
+
+/* ---------- CSS, sizes and colours measured on Smart Moving ---------- */
+const css=document.createElement("style");
+css.textContent=`
+#modal .mbox.sf-dlg{width:min(500px,100%);border-radius:9px;padding:24px;margin:auto 0;color:rgba(0,0,0,.87);border:0}
+#modal .mbox.sf-dlg.sf-wide{width:min(764px,100%)}
+.sf-dlg h2{font-size:24px;font-weight:600;margin:0 0 18px;line-height:1.3}
+.sf-dlg .sf-p{font-size:16px;color:rgba(0,0,0,.64);margin:0 0 14px}
+.sf-dlg .sf-g{font-size:16px;color:#5c5c5c;margin:0 0 8px}
+.sf-dlg .sf-l{font-size:16px;margin:8px 0 4px}
+.sf-ct{display:flex;align-items:center;gap:8px;border:1.5px solid #999;border-radius:3px;background:rgba(0,0,0,.05);padding:10px 11px;font-size:13px;margin-bottom:6px}
+.sf-ct span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-ct input{width:17px;height:17px;accent-color:${BLUE};margin:0}
+.sf-ft{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:22px}
+.sf-b{height:45px;padding:9px 10.4px;font-size:16px;border-radius:3px;border:1.5px solid transparent;background:transparent;color:${BLUE};cursor:pointer;font-family:inherit}
+.sf-b.pri{background:${BLUE};border-color:${BLUE};color:#fff}
+.sf-b:disabled{opacity:.65;cursor:default}
+.sf-note{font-size:12px;color:rgba(0,0,0,.5);margin-top:6px}
+.sf-adm{margin-right:auto;font-size:12px;color:rgba(0,0,0,.5);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0}
+.sf-sa{position:relative;display:inline-flex}
+.sf-sa .sf-m{height:38px;display:inline-flex;align-items:center;gap:6px;background:${BLUE};border:1.5px solid ${BLUE};color:#fff;font-size:15px;padding:6px 12px;border-radius:3px 0 0 3px;cursor:pointer;font-family:inherit}
+.sf-sa .sf-a{height:38px;background:${BLUE};border:1.5px solid ${BLUE};border-left:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 9px;border-radius:0 3px 3px 0;cursor:pointer}
+.sf-sa .sf-m svg,.sf-sa .sf-a svg{width:16px;height:16px}
+.sf-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:200px;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 0}
+.sf-menu div{padding:5px 14px;font-size:14px;color:rgba(0,0,0,.87);cursor:pointer;white-space:nowrap}
+.sf-menu div:hover{background:rgba(0,0,0,.05)}
+.sf-menu div.off{color:rgba(0,0,0,.38);cursor:default;background:none}
+.sf-held{margin-left:8px;font-size:12px;background:rgba(0,0,0,.05);border-radius:4px;padding:3px 6px;color:rgba(0,0,0,.64)}
+.chipg.sf-sch{background:#65c87a!important;color:#fff!important;border-color:#65c87a!important}
+.sf-dt{display:flex;border:1.5px solid #999;border-radius:4px;height:47px;align-items:center;margin:4px 0 16px}
+.sf-dt input{flex:1;border:0!important;height:44px;font-size:16px;padding:0 12px;background:transparent;color:#495057;outline:none;box-shadow:none!important}
+.sf-av{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sf-av b{font-size:14px;font-weight:700}
+.sf-av button{background:none;border:0;cursor:pointer;font-size:18px;color:rgba(0,0,0,.64);padding:0 6px}
+.sf-days{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.sf-day{border:1.5px solid rgba(0,0,0,.1);margin-left:-1.5px;padding:8px 9px 8px;display:flex;flex-direction:column;gap:6px;min-height:290px}
+.sf-day:first-child{margin-left:0}
+.sf-day.on{border-color:${BLUE};position:relative;z-index:1}
+.sf-dh{display:flex;justify-content:space-between;font-size:13px;color:#5c5c5c}
+.sf-day.on .sf-dh span:first-child{color:${BLUE};font-weight:600}
+.sf-tile{font-size:13px;font-weight:700;background:#fff;border:1.5px solid rgba(0,0,0,.2);border-radius:3px;padding:8px 6px;min-height:60px;cursor:pointer;color:rgba(0,0,0,.87);font-family:inherit;line-height:1.35}
+.sf-tile.on{background:${BLUE};border-color:${BLUE};color:#fff}
+.sf-tile:disabled{opacity:.45;cursor:default}
+.sf-pc{margin-top:auto;font-size:13px;text-decoration:underline;color:rgba(0,0,0,.87)}
+.sf-pc.lock{color:#d33}
+.sf-cl{font-size:12px;color:#d33;font-weight:600}
+@media (prefers-color-scheme:dark){}
+`;
+document.head.appendChild(css);
+function dlg(html,wide){const m=modal(html);const b=m&&m.querySelector(".mbox");if(b){b.classList.add("sf-dlg");if(wide)b.classList.add("sf-wide")}return m}
+function contacts(o){
+  const nm=o.customer_name||"Customer",em=o.email?` (${o.email})`:"";
+  return `<div class="sf-l">Opportunity Contacts:</div><label class="sf-ct"><span title="${e(nm+em)}">${e(nm+em)}</span><input type="checkbox" id="sf_c0" ${o.email||o.phone?"checked":""} aria-label="Notify ${e(nm)}"></label>
+   ${smInUse()?`<div class="sf-note">Smart Moving still sends the customer messages, so the CRM sends nothing here.</div>`:""}`}
+const smInUse=()=>{const v=SET.sm_in_use;return v===undefined||v===null||v===true||v==="true"};
+
+/* ---------- dispatch board placement (Scheduled / Unscheduled) ---------- */
+const BOARD={};let boardBusy={};
+async function boardCheck(o){
+  if(!o||!o.service_date||!["booked","completed","closed"].includes(o.status))return;
+  const k=o.id+"|"+o.service_date;if(boardBusy[k])return;boardBusy[k]=1;
+  try{const g=await restCall("crm_dispatch_get",{p:{day:o.service_date}},true);const d=(g&&g.days&&g.days[o.service_date])||{};
+    const on=Object.values(d.jobs||{}).some(j=>j&&j.opp===o.id&&j.slot);BOARD[o.id]=on;paintStatus()}catch(_){}
+  setTimeout(()=>{delete boardBusy[k]},20000)}
+function stateOf(o){const b=["booked","completed","closed"].includes(o.status);if(!b)return "un";if(o.status!=="booked")return "sch";return BOARD[o.id]===true?"sch":BOARD[o.id]===false?"un":"sch"}
+window.sfJobBadge=function(o){boardCheck(o);const s=stateOf(o);return `<span id="sf_jst" class="chipg ${s==="sch"?"st-ok sf-sch":""}">${s==="sch"?"Scheduled":"Unscheduled"}</span>`};
+window.sfHeadStatus=function(o,txt){if(o&&o.status==="booked"){boardCheck(o);return BOARD[o.id]===false?"Booked":"Scheduled"}return txt};
+function paintStatus(){const o=P&&P.opp;if(!o)return;const b=document.getElementById("sf_jst");
+  if(b){const s=stateOf(o);b.textContent=s==="sch"?"Scheduled":"Unscheduled";b.classList.toggle("st-ok",s==="sch");b.classList.toggle("sf-sch",s==="sch")}
+  const h=document.querySelector(".sh-st");if(h&&o.status==="booked"){const i=h.querySelector("i");h.textContent=BOARD[o.id]===false?"Booked":"Scheduled";if(i)h.prepend(i)}}
+
+/* ---------- Smart Action button + menu (replaces SX.bookMenu) ---------- */
+const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
+  dn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'};
+function stage(o){const x=o.extra||{};if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
+function smartAction(){
+  const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);
+  const holdItem=["sxhold",hold&&hold.on?"Release Dispatch Slot":"Hold Dispatch Slot"];
+  const main={send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"]}[st];
+  const items={
+    send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
+    book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
+    confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
+    confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
+    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxmarkclosed","Mark Closed"],["sxdup","Duplicate Opportunity"]]
+  }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
+  const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
+  return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
+   <div id="sxbm" class="sf-menu">${items.map(a=>a[0]?`<div data-act="${a[0]}" ${a[0]==="book"?'data-s="booked"':""}>${a[1]}</div>`:`<div class="off">${a[1]}</div>`).join("")}</div></span>
+   ${hold&&hold.on?`<span class="sf-held" title="Held by ${e(hold.by||"")}">Slot held ${typeof sdate==="function"?sdate(hold.date):hold.date}</span>`:""}`;
+}
+window.SX=Object.assign(window.SX||{},{bookMenu:smartAction,smartAction});
+window.sfSmartAction=smartAction;
+/* menu items close the menu */
+document.addEventListener("click",ev=>{const it=ev.target.closest&&ev.target.closest("#sxbm div[data-act]");if(it){const m=document.getElementById("sxbm");if(m)m.style.display="none"}},true);
+
+/* ---------- Book ---------- */
+const _book=ACT.book;
+ACT.book=async el=>{
+  const s=(el&&el.dataset&&el.dataset.s)||"booked";if(s!=="booked")return _book(el);
+  const o=P.opp,signed=!!(o.signed_at||(o.extra||{}).accepted_at);
+  if(!signed){
+    return dlg(`<h2>Unable to Book</h2><p class="sf-p" style="color:rgba(0,0,0,.87);font-size:15px">The estimate cannot be booked until the customer has signed and/or agreed to the estimate.</p>
+     <div class="sf-ft">${isAdmin()?`<button class="sf-adm" data-act="sfbookgo" title="Only admins see this">Book without a signature</button>`:""}<button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfsendest">Send Estimate</button></div>`)}
+  dlg(`<h2>Book Opportunity?</h2><p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfbookgo">Yes, Proceed</button></div>`);
+};
+ACT.sfsendest=()=>{closeModal();ACT.sendest()};
+ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
+  await patchOpp({status:"booked"},"Booked")};
+
+/* ---------- Confirm ---------- */
+ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_date}].concat(typeof EST!=="undefined"&&EST&&Array.isArray(EST.jobs)?EST.jobs:[])}catch(_){}
+  const many=J.length>1;
+  dlg(`<h2>Confirm Opportunity?</h2>${many?`<p class="sf-p">Choose which job(s) are confirmed.</p>${J.map((j,i)=>`<label class="sf-ct"><span>${e(j.type||svc(o))} ${e(mdy(j.date||o.service_date))}</span><input type="checkbox" class="sf-jb" value="${i}" checked></label>`).join("")}`:`<p class="sf-p">Confirm the ${e(svc(o))} job for ${e(mdy(o.service_date))}?</p>`}
+   <p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
+ACT.sfconfirmgo=async el=>{if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
+  ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
+
+/* ---------- Unbook ---------- */
+ACT.sfunbook=()=>dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
+  <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
+ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+
+/* ---------- Mark Lost (one lead, with a reason, like the leads list) ---------- */
+let LR=null;
+ACT.sfmarklost=async()=>{try{LR=LR||await sapi("lost_reasons",{})}catch(err){return fail(err)}const L=(LR&&LR.lost)||[];
+  dlg(`<h2>Mark Lost</h2><label class="sf-l" style="display:block">Lost reason<select id="sf_lr" style="width:100%;margin-top:4px"><option value="">Pick a reason…</option>${L.map(x=>`<option>${e(x)}</option>`).join("")}</select></label>
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfmarklostgo">Mark Lost</button></div>`)};
+ACT.sfmarklostgo=async el=>{const v=($("#sf_lr")||{}).value;if(!v)return toast("Pick a reason",true);el.disabled=true;
+  try{await sapi("bulk",{ids:[P.opp.id],status:"lost",reason:v});closeModal();openOpp(P.opp.id,ST.otab||"estimate");toast("Marked lost")}catch(err){el.disabled=false;fail(err)}};
+
+/* ---------- Send Customer Confirmation: puts the message in the Sales tab text box; you press Send ---------- */
+ACT.sfcustconf=()=>{const o=P.opp,x=o.extra||{},t=(SET.templates||[]).find(t=>/customer confirmation/i.test(t.name||""));
+  const first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there";
+  const body=t&&t.body&&typeof fillTags==="function"&&typeof docContext==="function"?(()=>{try{const ctx=docContext(oppFull(),SET,"");return fillTags(t.body,ctx,false)}catch(_){return ""}})():"";
+  const msg=body||`Hi ${first}, this is Elite Furniture Moving confirming your move on ${typeof sdate==="function"?sdate(o.service_date):o.service_date}${x.arrival_window?", "+x.arrival_window:""}. Please reply YES to confirm.`;
+  dlg(`<h2>Send Customer Confirmation</h2><p class="sf-g">This message goes into the Text box on the Sales tab. Nothing is sent until you press Send Text there.</p><textarea id="sf_cc" style="width:100%;min-height:110px">${e(msg)}</textarea>
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfcustconfgo">Put in Text box</button></div>`)};
+ACT.sfcustconfgo=()=>{const v=$("#sf_cc").value;closeModal();ST.otab="sales";renderOpp();setTimeout(()=>{try{ACT.stcomp&&ACT.stcomp({dataset:{t:"text"}})}catch(_){}setTimeout(()=>{const b=document.getElementById("st_body");if(b){b.value=v;b.dispatchEvent(new Event("input",{bubbles:true}));b.focus()}},200)},150)};
+
+/* ---------- Service Date with availability (replaces ACT.smxdate) ---------- */
+const SD={};
+const rateNote=d=>{const R=Array.isArray(SET.rate_overrides)?SET.rate_overrides:[];const t=R.filter(r=>r.date===d);
+  if(t.find(r=>r.type==="closed"))return {closed:true,txt:"Closed"};const r=t.find(r=>r.type==="rate"&&Number(r.rate)>0);
+  if(r)return {txt:"$"+Number(r.rate).toFixed(2)+"/cuft"};const h=Number((SET.tariff||{}).hourly_rate)||0;return {txt:h?"$"+h.toFixed(2):""}};
+async function sdDraw(){
+  const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
+  try{L=(typeof sapi==="function"?await sapi("days_load",{from:days[0],to:days[4]}):null)||{}}catch(_){}
+  const box=document.getElementById("sf_days");if(!box)return;
+  box.innerHTML=days.map(d=>{const dt=new Date(d+"T12:00:00"),lab=dt.toLocaleDateString("en-US",{weekday:"short"})+" "+dt.getDate(),rn=rateNote(d),l=L[d]||{},pct=Number(l.pct)||0;
+    const tip=l.jobs!=null?`${l.jobs} booked local job${l.jobs===1?"":"s"}, ${Math.round((Number(l.man_hours)||0)*10)/10} of ${Number(l.capacity_man_hours)||0} man-hours${l.locked?". Locked until the empty day next to it has a job.":""}`:"";
+    return `<div class="sf-day ${d===SD.d?"on":""}"><div class="sf-dh"><span>${e(lab)}</span><span>${rn.closed?`<span class="sf-cl">Closed</span>`:e(rn.txt)}</span></div>
+     ${W.map(w=>`<button class="sf-tile ${d===SD.d&&w===SD.w?"on":""}" data-act="sfsdpick" data-d="${d}" data-w="${e(w)}" ${rn.closed&&!isAdmin()?"disabled":""}>${e(w)}</button>`).join("")}
+     <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span></div>`}).join("");
+  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&(SD.d!==SD.d0||SD.w!==SD.w0));
+}
+ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
+  dlg(`<div class="sf-l" style="margin-top:0;font-size:14px">Service Date</div><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
+   <div class="sf-av"><b>Availability</b><span><button data-act="sfsdnav" data-n="-5" aria-label="Earlier days">‹</button><button data-act="sfsdnav" data-n="5" aria-label="Later days">›</button></span></div>
+   <div class="sf-days" id="sf_days"><div class="mut sml" style="grid-column:1/-1;padding:20px">Loading…</div></div>
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" id="sf_sdok" data-act="sfsdok" disabled>Apply</button></div>`,true);
+  sdDraw()};
+ACT.sfsdnav=el=>{SD.base=addD(SD.base,+el.dataset.n);sdDraw()};
+ACT.sfsdpick=el=>{SD.d=el.dataset.d;SD.w=el.dataset.w;const i=document.getElementById("sf_sd");if(i)i.value=SD.d;sdDraw()};
+CHG.sfsddate=el=>{if(!el.value)return;SD.d=el.value;SD.base=el.value;sdDraw()};
+ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
+  await patchOpp({service_date:SD.d,extra:ex},"Changes saved!")};
+ACT.smxdateok=ACT.sfsdok;
+})();
