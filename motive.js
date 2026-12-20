@@ -836,6 +836,7 @@ async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;
   let ll=pts.map(p=>[p[1],p[2]]);if(ll.length<2)trips.forEach(r=>{if(r.olat!=null)ll.push([r.olat,r.olon]);if(r.dlat!=null)ll.push([r.dlat,r.dlon])});
   const v=vehOf(id);if(!ll.length&&v&&v.last_lat!=null)ll=[[v.last_lat,v.last_lon]];
   if(ll.length>1){const line=L.polyline(ll,{color:"#22c55e",weight:5,opacity:.95}).addTo(m);m.fitBounds(line.getBounds(),{padding:[40,40]})}else if(ll.length)m.setView(ll[0],15);else m.setView([32.68,-117.1],10);
+  setTimeout(()=>{try{m.invalidateSize();if(ll.length>1)m.fitBounds(L.latLngBounds(ll),{padding:[40,40]})}catch(_){}},250);
   (FL.vev||[]).length;FL.pm=ll.length?L.circleMarker(ll[ll.length-1],{radius:9,color:"#fff",weight:3,fillColor:"#111",fillOpacity:1}).addTo(m):null;
   const sl=$("#mo_pr");if(sl)sl.oninput=()=>moScrub(Number(sl.value));if(pts.length)moScrub(1440)}
 function moScrub(min){const pts=FL.vpts||[];if(!pts.length)return;const d0=new Date(FL.vday+"T00:00:00");const off=new Date(d0.toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))-d0;const t=(d0.getTime()-off)/1000+min*60;
