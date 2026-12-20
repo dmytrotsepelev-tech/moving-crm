@@ -818,35 +818,35 @@ ACT.movlive=()=>{FL.lsel=FL.vid;FL.vid=null;FL.sec="fleet";FL.tab="map";VIEWS.fl
 async function vpBody(){const b=$("#flbody");if(!b)return;FL.tmap=null;try{await ({history:vpHistory,summary:vpSummary,health:vpHealth}[FL.vtab||"history"]||vpHistory)(b)}catch(e){b.innerHTML=`<div class="banner bad" style="margin:20px">${esc(e.message||String(e))}</div>`}}
 /* ---------- Truck page > History: Motive's day timeline (drives and stops), route map with arrows, stops, safety and idle marks, and the day bar ---------- */
 const H_CSS=`<style id="mohcss">
-.mo-ht{flex:1;overflow:auto;padding:4px 0 8px}
+.mo-vp{height:calc(100vh - 150px);min-height:560px}.mo-vpl{min-height:0;overflow:hidden}.mo-vpm{min-height:0}.mo-ht{flex:1;min-height:0;overflow:auto;padding:4px 0 8px}
 .mo-hr{display:grid;grid-template-columns:62px 22px 1fr 22px;padding:0 14px 0 8px;cursor:pointer;position:relative;font-size:13px}
 .mo-hr:hover{background:#f7f8fa}.mo-hr.on{background:#f3f4f6}
-.mo-hr .tt{color:#4b5563;font-size:12px;text-align:right;padding:12px 6px 0 0;white-space:nowrap}
-.mo-hr .ln{position:relative}.mo-hr .ln:before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:#d1d5db}
-.mo-hr.dr .ln:before{background:#16a34a}.mo-hr.first .ln:before{top:16px}.mo-hr.last .ln:before{bottom:calc(100% - 18px)}
-.mo-hr .mk{position:absolute;left:6px;top:13px;width:10px;height:10px;border-radius:50%;background:#16a34a}
-.mo-hr.st .mk{left:7px;width:8px;height:8px;border-radius:1px;background:#6b7280}
-.mo-hr .bd{padding:10px 0 12px 4px;border-bottom:1px solid #eef0f3;min-width:0}
-.mo-hr .gr{color:#16a34a;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.mo-hr .sub{color:#4b5563;font-size:12px;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.mo-hr .cv{padding-top:11px;color:#6b7280}.mo-hr .cv svg{width:14px;height:14px}
+.mo-hr .htt{color:#4b5563;font-size:12px;text-align:right;padding:12px 6px 0 0;white-space:nowrap}
+.mo-hr .hln{position:relative}.mo-hr .hln:before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:#d1d5db}
+.mo-hr.dr .hln:before{background:#16a34a}.mo-hr.first .hln:before{top:16px}.mo-hr.last .hln:before{bottom:calc(100% - 18px)}
+.mo-hr .hmk{position:absolute;left:6px;top:13px;width:10px;height:10px;border-radius:50%;background:#16a34a}
+.mo-hr.st .hmk{left:7px;width:8px;height:8px;border-radius:1px;background:#6b7280}
+.mo-hr .hbd{padding:10px 0 12px 4px;border-bottom:1px solid #eef0f3;min-width:0}
+.mo-hr .hgr{color:#16a34a;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mo-hr .hsub{color:#4b5563;font-size:12px;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mo-hr .hcv{padding-top:11px;color:#6b7280}.mo-hr .hcv svg{width:14px;height:14px}
 .mo-hic{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#4b5563;color:#fff}.mo-hic svg{width:9px;height:9px}
-.mo-hx .cap{font-size:10px;letter-spacing:.05em;color:#6b7280;text-transform:uppercase;margin-top:2px}
-.mo-hx .ad{margin-bottom:8px}.mo-hx .dl{display:flex;gap:8px;font-size:12px;margin-top:6px}.mo-hx .dl b{font-weight:500;color:#1b6fd8}
+.mo-hx .hcap{font-size:10px;letter-spacing:.05em;color:#6b7280;text-transform:uppercase;margin-top:2px}
+.mo-hx .had{margin-bottom:8px}.mo-hx .hdl{display:flex;gap:8px;font-size:12px;margin-top:6px}.mo-hx .hdl b{font-weight:500;color:#1b6fd8}
 .mo-htot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ml);padding:10px 18px;font-size:12px;gap:8px}
 .mo-htot small{display:block;color:#6b7280;text-transform:uppercase;font-size:10px;letter-spacing:.04em}
 .mo-hm{position:relative;flex:1;min-height:420px}.mo-hm .fl-map{position:absolute;inset:0;height:auto!important}
 .mo-hcam{position:absolute;left:18px;bottom:18px;width:178px;z-index:500;background:#2b2d31;color:#fff;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px #0004}
-.mo-hcam .h{display:flex;justify-content:space-between;align-items:center;background:#fff;color:#111;font-size:12.5px;padding:5px 8px;font-weight:500}.mo-hcam .h span{font-size:10px;color:#4b5563}
-.mo-hcam .i{height:96px;display:grid;place-items:center;font-size:11.5px;font-weight:600}.mo-hcam img{width:100%;height:96px;object-fit:cover;display:block}
+.mo-hcam .hch{display:flex;justify-content:space-between;align-items:center;background:#fff;color:#111;font-size:12.5px;padding:5px 8px;font-weight:500}.mo-hcam .hch span{font-size:10px;color:#4b5563}
+.mo-hcam .hci{height:96px;display:grid;place-items:center;font-size:11.5px;font-weight:600}.mo-hcam img{width:100%;height:96px;object-fit:cover;display:block}
 .mo-hleg{position:absolute;right:12px;bottom:14px;z-index:500}
 .mo-hlay{position:absolute;right:12px;top:12px;z-index:500;display:flex;flex-direction:column;gap:6px}
 .mo-hlay button{width:32px;height:32px;border-radius:4px;border:0;background:#fff;box-shadow:0 1px 4px #0003;display:grid;place-items:center;cursor:pointer;font-size:12px}
 .mo-hbar{border-top:1px solid var(--ml);padding:6px 18px 0;position:relative}
 .mo-hseg{position:relative;height:30px;margin:0 6px}
-.mo-hseg .tr{position:absolute;left:0;right:0;top:19px;height:4px;background:#d1d5db;border-radius:2px}
-.mo-hseg .s{position:absolute;top:19px;height:4px;background:#16a34a}.mo-hseg .s.i{background:#f5b301}
-.mo-hseg .e{position:absolute;top:0;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#fff;border:1px solid #9ca3af;display:grid;place-items:center;color:#4b5563}.mo-hseg .e svg{width:9px;height:9px}
+.mo-hseg .htr{position:absolute;left:0;right:0;top:19px;height:4px;background:#d1d5db;border-radius:2px}
+.mo-hseg .hss{position:absolute;top:19px;height:4px;background:#16a34a}.mo-hseg .hss.hsi{background:#f5b301}
+.mo-hseg .hse{position:absolute;top:0;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#fff;border:1px solid #9ca3af;display:grid;place-items:center;color:#4b5563}.mo-hseg .hse svg{width:9px;height:9px}
 .mo-hseg input{position:absolute;left:-6px;right:-6px;top:11px;width:calc(100% + 12px);margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:20px}
 .mo-hseg input::-webkit-slider-runnable-track{background:transparent;height:20px}
 .mo-hseg input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#111;border:2px solid #fff;box-shadow:0 0 0 1px #111;margin-top:2px;cursor:pointer}
@@ -855,7 +855,7 @@ const H_CSS=`<style id="mohcss">
 .mo-hticks{display:flex;justify-content:space-between;font-size:10.5px;color:#4b5563;margin:2px 6px 0}
 .mo-hpr{display:grid;grid-template-columns:44px 130px 1fr 90px;gap:16px;align-items:center;border-top:1px solid var(--ml);margin-top:8px;padding:8px 0 10px;font-size:12px}
 .mo-hpr small{display:block;font-size:9.5px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em}
-.mo-hpr .pb{width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#111}.mo-hpr .pb svg{width:18px;height:18px;fill:#111}
+.mo-hpr .hpb{width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#111}.mo-hpr .hpb svg{width:18px;height:18px;fill:#111}
 .mo-ha{color:#16a34a;font-size:13px;line-height:1;text-shadow:0 0 2px #fff;font-weight:900}
 .mo-hsq{width:12px;height:12px;background:#fff;border:2px solid #4b5563;border-radius:2px;box-sizing:border-box}
 .mo-hev{width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid #6b7280;display:grid;place-items:center;color:#374151;box-shadow:0 1px 3px #0005}.mo-hev svg{width:11px;height:11px}
@@ -890,22 +890,22 @@ async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;if(!$("#moh
   const idl=(rr.idle_events||[]).filter(mine).map(x=>({s:hep(x.d.start_time),e:hep(x.d.end_time||x.d.start_time),lat:x.d.lat,lon:x.d.lon})).filter(x=>x.e>x.s);
   const evs=(rr.driver_performance_events||[]).filter(mine).map(x=>({t:hep(x.d.start_time||x.at),lat:x.d.lat,lon:x.d.lon,x})).filter(x=>x.t>=Math.min(D0,...trips.map(r=>hep(r.start)))&&x.t<D1);
   /* timeline: each drive, then the stop after it (until the next drive, or the end of the day) */
-  const items=[];trips.forEach((r,i)=>{const s=hep(r.start),e=hep(r.end||r.start);items.push({k:"d",i,s,e,r,ev:evs.filter(v=>v.t>=s&&v.t<=e).length});
+  const items=[];trips.forEach((r,i)=>{const s=hep(r.start),e=hep(r.end||r.start);items.push({k:"d",i,s,e,r,ev:evs.filter(v=>v.t>=s&&v.t<=e).length,idle:idl.reduce((a,x)=>a+Math.max(0,Math.min(x.e,e)-Math.max(x.s,s)),0)});
     const nx=trips[i+1],se=nx?hep(nx.start):Math.min(D1,NOW);if(e<D1&&se>e){const idle=idl.reduce((a,x)=>a+Math.max(0,Math.min(x.e,se)-Math.max(x.s,e)),0);items.push({k:"s",i,s:e,e:se,r,idle,open:!nx})}});
   const drv=trips.reduce((a,r)=>a+Number(r.dur||0),0),mi2=trips.reduce((a,r)=>a+Number(r.miles||0),0),stops=items.filter(x=>x.k==="s"),stT=stops.reduce((a,x)=>a+(x.e-x.s),0);
   FL.hitems=items;FL.vtrips=trips;FL.vpts=pts;FL.hidl=idl;FL.hevs=evs;FL.hD0=D0;FL.hsel=null;
   const row=(x,n)=>{const cls=`mo-hr ${x.k==="d"?"dr":"st"}${n===0?" first":""}${n===items.length-1?" last":""}`;
-    if(x.k==="d")return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="tt">${hclock(x.s)}</div><div class="ln"><i class="mk"></i></div><div class="bd" id="mohb${n}"><div class="gr">${hdur(x.r.dur)} · ${hmi(x.r.miles)}${x.ev?` · <span class="mo-hic" title="${x.ev} safety event${x.ev>1?"s":""}">${HSHIELD}</span>`:""}</div></div><div class="cv">${moI("chev")}</div></div>`;
-    const[a1,a2]=hsplit(x.r.destination);return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="tt">${hclock(x.s)}</div><div class="ln"><i class="mk"></i></div><div class="bd"><div>${esc(a1)}</div><div>${esc(a2)}</div>${x.open&&x.e>=NOW-120?"":`<div class="sub">${hdur(x.e-x.s)}${x.idle>=60?` · ${Math.round(x.idle/60)}m idle · <span class="mo-hic">${HIDLE}</span>`:""}</div>`}</div><div></div></div>`};
+    if(x.k==="d")return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="htt">${hclock(x.s)}</div><div class="hln"><i class="hmk"></i></div><div class="hbd" id="mohb${n}"><div class="hgr">${hdur(x.r.dur)} · ${hmi(x.r.miles)}${x.idle>=60?` · ${Math.round(x.idle/60)}m idle`:""}${x.ev?` · <span class="mo-hic" title="${x.ev} safety event${x.ev>1?"s":""}">${HSHIELD}</span>`:""}</div></div><div class="hcv">${moI("chev")}</div></div>`;
+    const[a1,a2]=hsplit(x.r.destination);return`<div class="${cls}" data-act="mohsel" data-n="${n}"><div class="htt">${hclock(x.s)}</div><div class="hln"><i class="hmk"></i></div><div class="hbd"><div>${esc(a1)}</div><div>${esc(a2)}</div>${x.open&&x.e>=NOW-120?"":`<div class="hsub">${hdur(x.e-x.s)}${x.idle>=60?` · ${Math.round(x.idle/60)}m idle · <span class="mo-hic">${HIDLE}</span>`:""}</div>`}</div><div></div></div>`};
   b.innerHTML=`<div class="mo-vp"><div class="mo-vpl"><div class="dt"><input type="date" value="${FL.vday}" data-chg="movday"><button class="mo-hb icon" data-act="movdn" data-n="-1">${moI("left")}</button><button class="mo-hb icon" data-act="movdn" data-n="1" ${FL.vday>=today()?"disabled":""}>${moI("right")}</button></div>
     <div class="mo-ht">${items.map(row).join("")||'<p class="mut" style="padding:14px 18px;font-size:13px">No trips this day.</p>'}</div>
     <div class="mo-htot"><div><small>Total driving</small>${hhm(drv)}<br>${Math.round(mi2)} mi</div><div><small>Total stops</small>${hhm(stT)}<br>${stops.length} stop${stops.length===1?"":"s"}</div></div></div>
    <div class="mo-vpm"><div class="mo-hm"><div id="fltmap" class="fl-map"></div>
      <div class="mo-hlay"><button title="Map or satellite" data-act="mohlay">${moI("fleet")}</button><button title="Full screen" data-act="mohfs">⤢</button></div>
-     <div class="mo-hcam"><div class="h">Cameras <span>ROAD</span></div><div class="i" id="mo_hcam">No image available</div></div>
+     <div class="mo-hcam"><div class="hch">Cameras <span>ROAD</span></div><div class="hci" id="mo_hcam">No image available</div></div>
      <div class="mo-hleg"><button class="mo-hb" data-act="mohleg">Legend</button></div></div>
     <div class="mo-hbar"><div class="mo-hseg" id="mo_hseg"></div><div class="mo-hticks" id="mo_hticks"></div>
-     <div class="mo-hpr"><button class="pb" data-act="moplay">${HPLAY}</button><div><small>Date / time</small><span id="mo_pt">—</span></div><div><small>Location</small><span id="mo_pl">—</span></div><div style="text-align:right"><small>Speed</small><span id="mo_ps">0 mph</span></div></div></div></div></div>`;
+     <div class="mo-hpr"><button class="hpb" data-act="moplay">${HPLAY}</button><div><small>Date / time</small><span id="mo_pt">—</span></div><div><small>Location</small><span id="mo_pl">—</span></div><div style="text-align:right"><small>Speed</small><span id="mo_ps">0 mph</span></div></div></div></div></div>`;
   try{await leaflet()}catch(e){return}
   const m=FL.tmap=L.map("fltmap",{zoomControl:false});L.control.zoom({position:"topright"}).addTo(m);
   FL.hsat=L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"}),L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}),L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:.7})]).addTo(m);
@@ -931,10 +931,10 @@ async function vpHistory(b){FL.vday=FL.vday||today();const id=FL.vid;if(!$("#moh
 
 /* the bar under the map: driving in green, idling in yellow, safety events above it; a whole day, or one drive once picked */
 function hBar(s,e,day){FL.hw=[s,e];const w=e-s||1,P=t=>Math.max(0,Math.min(100,(t-s)/w*100)),el=$("#mo_hseg"),tk=$("#mo_hticks");if(!el)return;
-  const segs=(FL.vtrips||[]).map(r=>[hep(r.start),hep(r.end||r.start)]).filter(x=>x[1]>s&&x[0]<e).map(x=>`<i class="s" style="left:${P(x[0])}%;width:${Math.max(.3,P(x[1])-P(x[0]))}%"></i>`).join("");
-  const id=(FL.hidl||[]).filter(x=>x.e>s&&x.s<e).map(x=>`<i class="s i" style="left:${P(x.s)}%;width:${Math.max(.3,P(x.e)-P(x.s))}%"></i>`).join("");
-  const ev=(FL.hevs||[]).filter(x=>x.t>=s&&x.t<=e).map(x=>`<i class="e" style="left:${P(x.t)}%" title="${esc(behName(x.x))} · ${hclock(x.t)}">${HSHIELD}</i>`).join("");
-  el.innerHTML=`<div class="tr"></div>${segs}${id}${ev}<input type="range" id="mo_pr" min="0" max="1000" value="1000">`;
+  const segs=(FL.vtrips||[]).map(r=>[hep(r.start),hep(r.end||r.start)]).filter(x=>x[1]>s&&x[0]<e).map(x=>`<i class="hss" style="left:${P(x[0])}%;width:${Math.max(.3,P(x[1])-P(x[0]))}%"></i>`).join("");
+  const id=(FL.hidl||[]).filter(x=>x.e>s&&x.s<e).map(x=>`<i class="hss hsi" style="left:${P(x.s)}%;width:${Math.max(.3,P(x.e)-P(x.s))}%"></i>`).join("");
+  const ev=(FL.hevs||[]).filter(x=>x.t>=s&&x.t<=e).map(x=>`<i class="hse" style="left:${P(x.t)}%" title="${esc(behName(x.x))} · ${hclock(x.t)}">${HSHIELD}</i>`).join("");
+  el.innerHTML=`<div class="htr"></div>${segs}${id}${ev}<input type="range" id="mo_pr" min="0" max="1000" value="1000">`;
   tk.innerHTML=day?"<span>12</span><span>6</span><span>12</span><span>6</span><span>12</span>":`<span>${hclock(s)}</span><span>${hclock(e)}</span>`;
   if(day){const dw=86400,f=(e-s)/dw;el.style.marginRight=`calc(6px + ${(1-Math.min(1,f))*100}% * 0)`}
   const sl=$("#mo_pr");sl.oninput=()=>moScrub(Number(sl.value))}
@@ -952,16 +952,16 @@ function moScrub(v){const pts=FL.vpts||[],[s,e]=FL.hw||[0,0];v=Math.min(1000,v);
     const k=u||"none";if(cam.dataset.k!==k){cam.dataset.k=k;cam.innerHTML=u?`<img src="${esc(u)}" alt="" onerror="this.parentNode.textContent='No image available'">`:"No image available"}}}
 
 ACT.moplay=el=>{const sl=$("#mo_pr");if(!sl)return;if(FL.ptimer){clearInterval(FL.ptimer);FL.ptimer=null;el.innerHTML=HPLAY;return}if(Number(sl.value)>=1000)sl.value=0;el.innerHTML=HPAUSE;
-  FL.ptimer=setInterval(()=>{const s=$("#mo_pr");if(!s){clearInterval(FL.ptimer);FL.ptimer=null;return}const v=Math.min(1000,Number(s.value)+3);s.value=v;moScrub(v);if(v>=1000){clearInterval(FL.ptimer);FL.ptimer=null;const b2=$(".mo-hpr .pb");if(b2)b2.innerHTML=HPLAY}},60)};
+  FL.ptimer=setInterval(()=>{const s=$("#mo_pr");if(!s){clearInterval(FL.ptimer);FL.ptimer=null;return}const v=Math.min(1000,Number(s.value)+3);s.value=v;moScrub(v);if(v>=1000){clearInterval(FL.ptimer);FL.ptimer=null;const b2=$(".mo-hpr .hpb");if(b2)b2.innerHTML=HPLAY}},60)};
 
 /* picking a drive opens its origin, destination and driver, zooms the map to it and narrows the bar to it, like Motive; picking a stop zooms to the stop */
 ACT.mohsel=el=>{const n=Number(el.dataset.n),x=(FL.hitems||[])[n];if(!x)return;const was=FL.hsel;
-  $$(".mo-hr").forEach(r=>r.classList.remove("on"));$$(".mo-hx").forEach(z=>z.remove());$$(".mo-hr .bd").forEach(z=>z.style.display="");
+  $$(".mo-hr").forEach(r=>r.classList.remove("on"));$$(".mo-hx").forEach(z=>z.remove());$$(".mo-hr .hbd").forEach(z=>z.style.display="");
   if(FL.hseg){FL.hseg.remove();FL.hseg=null}
   if(was===n){FL.hsel=null;const D0=FL.hD0;hBar(D0,Math.min(D0+86400,Math.max(Date.now()/1000,D0+60)),true);moScrub(1000);try{const ll=(FL.vpts||[]).map(p=>[p[1],p[2]]);if(ll.length>1)FL.tmap.fitBounds(L.latLngBounds(ll),{padding:[50,50]})}catch(_){}return}
   FL.hsel=n;el.classList.add("on");
-  if(x.k==="d"){const r=x.r,[o1,o2]=hsplit(r.origin),[d1,d2]=hsplit(r.destination),bd=el.querySelector(".bd");bd.style.display="none";
-    bd.insertAdjacentHTML("afterend",`<div class="bd mo-hx"><div class="cap">Origin</div><div class="ad">${esc(o1)}<br>${esc(o2)}</div><div class="cap">Destination</div><div class="ad">${esc(d1)}<br>${esc(d2)}</div><div class="sub" style="color:#111">${hdur(r.dur)} · ${hmi(r.miles)}${x.ev?` · <span class="mo-hic">${HSHIELD}</span>`:""}</div><div class="dl"><b>Driver</b>${r.driver?esc(r.driver):unid()}</div></div>`);
+  if(x.k==="d"){const r=x.r,[o1,o2]=hsplit(r.origin),[d1,d2]=hsplit(r.destination),bd=el.querySelector(".hbd");bd.style.display="none";
+    bd.insertAdjacentHTML("afterend",`<div class="hbd mo-hx"><div class="hcap">Origin</div><div class="had">${esc(o1)}<br>${esc(o2)}</div><div class="hcap">Destination</div><div class="had">${esc(d1)}<br>${esc(d2)}</div><div class="hsub" style="color:#111">${hdur(r.dur)} · ${hmi(r.miles)}${x.ev?` · <span class="mo-hic">${HSHIELD}</span>`:""}</div><div class="hdl"><b>Driver</b>${r.driver?esc(r.driver):unid()}</div></div>`);
     const seg=(FL.vpts||[]).filter(p=>p[0]>=x.s&&p[0]<=x.e).map(p=>[p[1],p[2]]);
     if(FL.tmap&&seg.length>1){FL.hseg=L.polyline(seg,{color:"#15803d",weight:7,opacity:1}).addTo(FL.tmap);FL.tmap.fitBounds(FL.hseg.getBounds(),{padding:[60,60]})}else if(FL.tmap&&Math.abs(r.olat||0)>1&&Math.abs(r.dlat||0)>1)FL.tmap.fitBounds([[r.olat,r.olon],[r.dlat,r.dlon]],{padding:[60,60]});
     hBar(x.s,x.e,false);moScrub(0)}
