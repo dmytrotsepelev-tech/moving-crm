@@ -1,4 +1,5 @@
 -- Raw Motive records for the Motive-style screens (Safety events, Fuel, IFTA, Devices, Documents, Dispatch...).
+-- Dashcam pictures/videos: Motive's list API leaves them out; its webhook sends them (links good for 7 days), so they are taken from there.
 -- Read only, same sign-in check as crm_motive. Driver profiles (kind users/available_time) are not served here.
 create or replace function public.crm_motive_rec(p jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
@@ -15,7 +16,8 @@ begin
   ks := array(select k from jsonb_array_elements_text(coalesce(p->'kinds','[]'::jsonb)) k where k = any(ok_kinds));
   t1 := case when nullif(p->>'from','') is null then null else (p->>'from')::date::timestamp at time zone tz end;
   t2 := case when nullif(p->>'to','') is null then null else ((p->>'to')::date+1)::timestamp at time zone tz end;
-  return coalesce((select jsonb_object_agg(k, coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'at',r.at,'vehicle_id',r.vehicle_id,'driver',r.driver_name,'d',r.data) order by r.at desc nulls last)
+  return coalesce((select jsonb_object_agg(k, coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'at',r.at,'vehicle_id',r.vehicle_id,'driver',r.driver_name,'d',case when k='driver_performance_events' then r.data || coalesce((select jsonb_build_object('camera_media',w.payload->'camera_media') from motive_webhook_events w
+        where w.payload->>'id'=r.id and w.payload->'camera_media' ? 'downloadable_images' order by w.received_at desc limit 1),'{}'::jsonb) else r.data end) order by r.at desc nulls last)
       from (select * from motive_records r where r.kind=k
               and (t1 is null or r.kind in ('vehicles','eld_devices','geofences','documents','dispatches','scorecard_4w') or r.at >= t1)
               and (t2 is null or r.kind in ('vehicles','eld_devices','geofences','documents','dispatches','scorecard_4w') or r.at < t2)
