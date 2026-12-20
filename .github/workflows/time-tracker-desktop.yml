@@ -1,0 +1,26 @@
+# Builds the Elite Time Tracker desktop app (tracker/desktop) for Windows and keeps the zip as a download on the run's page
+# (Actions > "Time Tracker desktop app" > latest run > Artifacts). Runs when the app's files change, or by hand.
+name: Time Tracker desktop app
+on:
+  push:
+    paths: ["tracker/desktop/**", ".github/workflows/time-tracker-desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build Windows app
+        working-directory: tracker/desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-packager . "Elite Time Tracker" --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore="^/dist" --ignore="README.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elite-Time-Tracker-Windows
+          path: tracker/desktop/dist/Elite Time Tracker-win32-x64
+          retention-days: 90
