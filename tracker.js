@@ -210,13 +210,19 @@ ACT.ttpren=async el=>{const n=prompt("Project name",el.dataset.n);if(!n)return;t
 ACT.ttparch=async el=>{try{await api("project_save",{id:el.dataset.id,name:el.dataset.n,active:el.dataset.a==="1"});route()}catch(e){fail(e)}};
 
 /* ---- Users ---- */
+/* screenshot check for the admin: today's screenshots, the last one, and 10-minute blocks of today's time with none */
+function shotLine(u){const last=u.last_shot?new Date(u.last_shot):null,ago=last?Math.round((Date.now()-last)/60000):null;
+  const live=u.last_seen&&Date.now()-new Date(u.last_seen)<5*60000,late=live&&(ago===null||ago>2*(+u.shot_min||10)+5);
+  const miss=+u.blocks_noshot_today||0,tot=+u.blocks_today||0;
+  const lastTxt=last?last.toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
+  return `<div class="sml" style="margin-top:3px;color:${late||miss>2?"#d33":"#3a9a5b"}">Screenshots today ${+u.shots_today||0} · last ${esc(lastTxt)}${tot?` · ${miss} of ${tot} ten-minute blocks today without a screenshot`:""}${late?" · running now without screenshots":""}</div>`}
 async function usersPage(){
   const list=await users(true);
   const arch=T.uArch===true;
   const shown=list.filter(u=>arch?!(u.active||u.tracked):(u.active||u.tracked));
   const body=`<div class="tt-list">${shown.map(u=>{const seen=u.last_seen?new Date(u.last_seen).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
     return `<div class="tt-urow"><div class="tt-av">${ic("users")}</div><div><div class="tt-nm">${esc(uName(u.email))}</div>
-      <div class="mut">${u.demo?"Test data":u.role==="tahometer"?"Tahometer history (no CRM sign-in)":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}</div></div>
+      <div class="mut">${u.demo?"Test data":u.role==="tahometer"?"Tahometer history (no CRM sign-in)":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}</div>${u.role==="tahometer"||u.demo||!u.tracked?"":shotLine(u)}</div>
       ${u.role==="tahometer"?`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
        <label>Screenshot every <select data-chg="ttushot" data-e="${esc(u.email)}">${[10,30,60,120].map(n=>`<option value="${n}"${+u.shot_min===n?" selected":""}>${n<60?n+" min":n/60+" h"}</option>`).join("")}</select></label>
        <label>Hourly rate $<input type="number" step="0.5" value="${u.hourly_rate??""}" data-chg="tturate" data-e="${esc(u.email)}"></label></div>`}</div>`}).join("")||`<p class="mut">Nobody here.</p>`}
@@ -302,10 +308,10 @@ function draw(){
    <div class="bd"><div class="tm">${hms(todaySecs())}</div>
    <div class="st${noShot||W.err?" bad":""}">${W.err?esc(W.err):busyElse?"Running in another CRM tab":W.run?(noShot?"Running · no screenshots":"Running · screenshots on"):"Paused"}</div>
    ${busyElse?"":`<button class="go${W.run?" pause":""}" data-w="go">${W.run?"Pause":"Start"}</button>`}
-   ${noShot?`<button class="go" data-w="shots" style="margin-top:6px;background:#2d6cc0;font-size:12.5px;padding:6px 0">Turn screenshots on</button>`:""}
+   ${noShot?`<button class="go" data-w="shots" style="margin-top:6px;background:#d33;font-size:12.5px;padding:6px 0">Turn screenshots back on</button><div class="act" style="display:block;color:#d33">The timer pauses in 2 minutes unless screenshots are on.</div>`:""}
    ${(W.st.projects||[]).length?`<select id="ttw_p" aria-label="Project"><option value="">No project</option>${W.st.projects.map(p=>`<option${p===W.proj?" selected":""}>${esc(p)}</option>`).join("")}</select>`:""}
    ${W.run?`<div class="act"><span class="${recent?"on":""}"><span class="dot"></span>activity</span></div>`:""}
-   <div class="act" style="display:block">${W.run&&!W.idleOk?"Pauses by itself only if the computer sleeps. ":W.run?`Pauses by itself after ${IDLE_MIN} min with no keyboard or mouse. `:""}This tracks from this CRM tab. The office may ask you to use the Elite Time Tracker app, which tracks the whole computer.</div></div>`}
+   <div class="act" style="display:block">${W.run&&!W.idleOk?"Pauses by itself only if the computer sleeps. ":W.run?`Pauses by itself after ${IDLE_MIN} min with no keyboard or mouse. `:""}${W.run?"":"Start asks you to share your Entire screen: screenshots are required while the timer runs. "}The office may ask you to use the Elite Time Tracker app instead, which tracks the whole computer.</div></div>`}
 function onW(e){const b=e.target.closest("[data-w]");if(!b)return;
   if(b.dataset.w==="min"){const w=document.getElementById("ttw");w.classList.toggle("min");localStorage.setItem("tt_min",w.classList.contains("min")?"1":"0");draw()}
   if(b.dataset.w==="go")W.run?pause():start();
@@ -320,9 +326,10 @@ async function shareScreen(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){W.err="This browser can't take screenshots";return}
   try{W.stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",frameRate:1},audio:false,selfBrowserSurface:"include",surfaceSwitching:"exclude",monitorTypeSurfaces:"include"});
     const tr=W.stream.getVideoTracks()[0],surf=tr.getSettings&&tr.getSettings().displaySurface;
-    if(surf&&surf!=="monitor")W.err="Share \"Entire screen\" next time";
-    /* stopping the share only stops screenshots; the timer keeps running */
-    tr.addEventListener("ended",()=>{W.stream=null;W.video=null;draw()});
+    if(surf&&surf!=="monitor"){W.stream.getTracks().forEach(t=>t.stop());W.stream=null;W.err="Please choose \"Entire screen\", not a tab or window. Press Start again.";return}
+    W.noShotSince=0;
+    /* stopping the share pauses the timer: no time without screenshots */
+    tr.addEventListener("ended",()=>{W.stream=null;W.video=null;if(W.run)pause("Paused: screen sharing was stopped. Press Start to go on.");else draw()});
     W.video=document.createElement("video");W.video.muted=true;W.video.srcObject=W.stream;await W.video.play().catch(()=>{});
   }catch(_){W.stream=null;W.err="No screenshots: screen sharing was not allowed"}
 }
@@ -337,15 +344,19 @@ async function idleWatch(ask){
     await d.start({threshold:60000});W.idleDet=d;W.idleOk=true;W.sysActive=d.userState==="active"&&d.screenState==="unlocked";W.sysAt=Date.now()-(W.sysActive?0:60000);
   }catch(e){console.warn("tracker: idle detection",e)}
 }
+/* v7 (Daniel, Dec 20: screenshots on by default, not left to the salesperson): the timer runs only while the whole screen
+   is shared. A browser always asks the person once per Start (no web page can skip that), so Start = share + count. */
+const GRACE_MS=120000;
 async function start(){
   if(otherTabRunning()){draw();return}
   await idleWatch(true);
   await shareScreen();
+  if(!W.stream){W.err=W.err||"Screenshots are required. Press Start and share your Entire screen.";draw();return}
   await run(true);
 }
 async function run(fresh){
   if(!W.idleDet)await idleWatch(false);
-  W.run=true;W.lastTick=Date.now();if(fresh)W.kbAt=Math.max(W.kbAt,Date.now());planShot();
+  W.run=true;W.lastTick=Date.now();W.noShotSince=0;if(fresh)W.kbAt=Math.max(W.kbAt,Date.now());planShot();
   clearInterval(W.ticker);clearInterval(W.beatT);
   W.ticker=setInterval(tick,1000);W.beatT=setInterval(()=>beat(false),60000);
   localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:Date.now()}));saveRun();draw();
@@ -360,6 +371,7 @@ function tick(){
   /* a gap this long means the computer slept or the browser stopped the page: don't count it */
   if(d>IDLE_MIN*60){pause("Paused: the computer was asleep");return}
   if(W.idleOk&&now-lastInput()>=IDLE_MIN*60000){takeBack(lastInput());pause(`Paused: no keyboard or mouse for ${IDLE_MIN} minutes`);return}
+  if(!W.stream){if(!W.noShotSince)W.noShotSince=now;else if(now-W.noShotSince>GRACE_MS){pause("Paused: screenshots are off. Press Start and share your Entire screen.");return}}else W.noShotSince=0;
   const sys=W.idleOk&&W.sysActive;
   for(let i=d-1;i>=0;i--){const t=now-i*1000,s=slotAt(t);if(s.secs>=600)continue;s.secs++;s.dirty=true;
     const k=t-W.kbAt<1500,m=t-W.msAt<1500;if(k)s.kb++;if(m)s.mouse++;if(k||m||sys)s.active++}

@@ -669,3 +669,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
   RPCs: crm_motive_clips (list), crm_motive_fetch_clips (copy one truck-day now). Bucket read policy: crm_motive_signed_in().
   UI: Safety events thumbnails + details modal player (no Motive link), History camera box and map shields open the player.
 - v20–v21: Maintenance like Motive's. crm_motive_maint (list, service_save, schedule_save/remove, service_remove, avail_save); tables crm_fleet_schedule, crm_fleet_avail; new service columns (work_order, engine_hours, labor/part/tax, currency, services, files).
+
+## 2026-12-21 ~03:10 UTC — Time Tracker v7: screenshots required in the CRM timer (thread "Tahometer time tracking in the CRM")
+- Daniel: screenshots on by default, not left to the salesperson; admin can check. A web page can't take screenshots without the person picking a screen once per Start, so the CRM timer now only runs while "Entire screen" is shared: Start asks for it, a tab/window share is refused, stopping the share pauses the timer, and after a page reload it pauses in 2 minutes unless screenshots are turned back on.
+- Migration 20261221030000_tt_users_shot_check.sql (applied): tt_api users adds shots_today, last_shot, blocks_today, blocks_noshot_today. Users page shows a screenshot line per tracked person (red when running without screenshots).
+- The desktop app needs none of this: it takes screenshots of every screen by itself.
