@@ -6,6 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 //  faults   -> engine fault codes / check engine (every 15 minutes)
 //  hos      -> driver HOS logs, last 14 days (every hour)
 //  backfill -> past GPS breadcrumbs (see below)
+//  clips    -> dashcam videos/pictures of safety events copied into the private motive-media bucket (see below)
 //  extra    -> drivers, HOS clocks, trips (driving periods), idling, fuel purchases, safety events, inspections, IFTA trips, geofences
 //              + speeding events, vehicles, ELD devices, dispatches, documents, forms, per-day fuel/idle (vutil_day), safety score (scorecard_4w / scorecard_wk)
 //              into motive_records (kind,id). Each endpoint is optional: one the plan/key doesn't allow is noted in counts.skipped.
@@ -156,6 +157,80 @@ Deno.serve(async (req: Request) => {
         }
         counts.backfill_days = n;
       }
+    }
+    // media -> read-only look at what Motive returns for one safety event's camera clip (keys and hosts only, no links kept)
+    if (modes.includes("media")) {
+      const eid = new URL(req.url).searchParams.get("eid") || "", vq = new URL(req.url).searchParams.get("vid") || "", dq = new URL(req.url).searchParams.get("day") || "", out2: Record<string, any> = {};
+      const shape = (o: any, d = 0): any => (o && typeof o === "object" && d < 4 ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "string" && /^https?:/.test(v) ? "url:" + new URL(v).host : shape(v, d + 1)])) : typeof o);
+      if (vq && dq) {
+        for (const mr of ["true", "false"]) {
+          try { const j = await get(`/v2/driver_performance_events?vehicle_ids[]=${vq}&start_date=${dq}&end_date=${dq}&media_required=${mr}&per_page=5`);
+            const l = (j.driver_performance_events || []).map((x: any) => unwrap(x, "driver_performance_event"));
+            out2["list_media_" + mr] = l.slice(0, 2).map((x: any) => ({ id: x.id, cm: shape(x.camera_media) })); } catch (e) { out2["list_media_" + mr] = String((e as Error).message).slice(0, 120); }
+        }
+      } else for (const path of [`/v2/driver_performance_events/${eid}`, `/v2/camera_media/${eid}`]) {
+        try { const j = await get(path); out2[path.split("?")[0]] = shape(j.driver_performance_event?.camera_media ?? j.camera_media ?? j); } catch (e) { out2[path.split("?")[0]] = String((e as Error).message).slice(0, 120); }
+      }
+      counts.media = out2;
+    }
+    // clips -> copy the dashcam videos and pictures of safety events into the private motive-media bucket, so the CRM plays them without Motive's site.
+    // with vid/from/to: that truck and those days; with recent=1: the last 3 days; otherwise one 30-day window further back each run (motive_media_state)
+    if (modes.includes("clips")) {
+      const u = new URL(req.url), t1 = Date.now(), vq = num(u.searchParams.get("vid"));
+      let a = u.searchParams.get("from"), b = u.searchParams.get("to") || a, state: any = null;
+      if (!a && u.searchParams.get("recent") === "1") { a = ymd(new Date(today.getTime() - 3 * 86400000)); b = ymd(today); }
+      if (!a) { const { data } = await sb.from("motive_media_state").select("*").eq("id", 1).maybeSingle(); state = data;
+        if (state && !state.done) { b = String(state.cursor_day); const a0 = ymd(new Date(new Date(b + "T12:00:00Z").getTime() - 29 * 86400000)); a = a0 < String(state.floor_day) ? String(state.floor_day) : a0; } }
+      const { data: tot } = await sb.from("motive_media_state").select("bytes").eq("id", 1).maybeSingle();
+      let used = Number(tot?.bytes || 0); const CAP = 40 * 1024 * 1024 * 1024; // stop well inside the plan's included storage
+      const res: Record<string, any> = { from: a, to: b, events: 0, with_media: 0, copied: 0, bytes: 0, failed: 0, complete: true };
+      if (a && b && used < CAP) {
+        const evs = (await pages(`/v2/driver_performance_events?start_date=${a}&end_date=${b}&media_required=true${vq ? `&vehicle_ids[]=${vq}` : ""}`, "driver_performance_events", 30))
+          .map((x: any) => unwrap(x, "driver_performance_event")).filter((x: any) => x && x.id != null);
+        res.events = evs.length;
+        const jobs: any[] = [];
+        for (const ev of evs) {
+          const cm = ev.camera_media || {}; let hasM = false;
+          for (const [grp, ext] of [["downloadable_videos", "mp4"], ["downloadable_images", "jpg"]]) {
+            const o = cm[grp] || {}, ks = Object.keys(o).filter((k) => typeof o[k] === "string" && /^https:\/\//.test(o[k]));
+            for (const k of ks) {
+              if (/enhanced/.test(k) && ks.includes(k.replace("enhanced", "plain"))) continue; // the plain copy is enough
+              let host = ""; try { host = new URL(o[k]).host; } catch (_) { continue; }
+              if (!/(\.amazonaws\.com|\.gomotive\.com|\.keeptruckin\.com|\.cloudfront\.net)$/.test(host)) continue;
+              hasM = true; jobs.push({ ev, kind: k.replace(/_url$/, ""), ext, url: o[k] });
+            }
+          }
+          if (hasM) res.with_media++;
+        }
+        const have = new Set<string>();
+        const ids = [...new Set(jobs.map((j) => String(j.ev.id)))];
+        for (let i = 0; i < ids.length; i += 200) { const { data } = await sb.from("motive_media").select("event_id,kind").in("event_id", ids.slice(i, i + 200)); (data || []).forEach((r: any) => have.add(r.event_id + "|" + r.kind)); }
+        const todo = jobs.filter((j) => !have.has(String(j.ev.id) + "|" + j.kind));
+        const one = async (j: any) => {
+          try {
+            const r = await fetch(j.url); if (!r.ok) throw new Error("download " + r.status);
+            const buf = new Uint8Array(await r.arrayBuffer()); if (!buf.length || buf.length > 50 * 1024 * 1024) throw new Error("size " + buf.length);
+            const st0 = String(j.ev.start_time || "").slice(0, 10) || "unknown", vid = num(j.ev.vehicle?.id ?? j.ev.vehicle_id);
+            const path = `${vid || "x"}/${st0}/${j.ev.id}/${j.kind}.${j.ext}`;
+            const up = await sb.storage.from("motive-media").upload(path, buf, { contentType: j.ext === "mp4" ? "video/mp4" : "image/jpeg", upsert: true });
+            if (up.error) throw new Error(up.error.message);
+            const { error } = await sb.from("motive_media").upsert({ event_id: String(j.ev.id), kind: j.kind, vehicle_id: vid, at: j.ev.start_time ?? null, ev_type: j.ev.type ?? null, ext: j.ext, path, bytes: buf.length });
+            if (error) throw new Error(error.message);
+            res.copied++; res.bytes += buf.length; used += buf.length;
+          } catch (e) { res.failed++; if (errors.length < 8) errors.push("clip " + j.ev.id + ": " + String((e as Error).message).slice(0, 120)); }
+        };
+        for (let i = 0; i < todo.length; i += 4) {
+          if (Date.now() - t1 > 95000 || used >= CAP) { res.complete = false; break; }
+          await Promise.all(todo.slice(i, i + 4).map(one));
+        }
+      }
+      if (used >= CAP) res.capped = true;
+      const { data: s2 } = await sb.from("motive_media_state").select("copied,bytes").eq("id", 1).maybeSingle();
+      const upd: any = { bytes: Number(s2?.bytes || 0) + res.bytes, copied: Number(s2?.copied || 0) + res.copied, updated_at: new Date().toISOString() };
+      if (state && !state.done && res.complete && a) { const nc = ymd(new Date(new Date(a + "T12:00:00Z").getTime() - 86400000)); upd.cursor_day = nc; upd.done = nc < String(state.floor_day); }
+      if (state && !res.complete && res.failed && !res.copied) upd.last_error = errors[errors.length - 1] || null;
+      await sb.from("motive_media_state").update(upd).eq("id", 1);
+      counts.clips = res;
     }
     if (modes.includes("faults")) {
       const fs = await pages(`/v1/fault_codes?start_date=${ymd(new Date(today.getTime() - 30 * 86400000))}&end_date=${ymd(today)}`, "fault_codes");
