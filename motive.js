@@ -317,21 +317,6 @@ async function tabMaint(b){const rows=await M("service_list"),vs=FL.vs.vehicles|
       <td>${esc(r.vendor||"—")}</td><td>${[r.next_due_on?sdate(r.next_due_on):"",r.next_due_miles?num(r.next_due_miles)+" mi":""].filter(Boolean).join(" or ")||"—"}</td><td class="clip">${esc(r.note||"")}</td>
       <td><button class="btn sm" data-act="flsvc" data-id="${r.id}">Edit</button>${ad?` <button class="btn sm" data-act="flsvcdel" data-id="${r.id}">Remove</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="9" class="mut">Nothing logged yet.</td></tr>'}</tbody></table></div>`;
   FL.svc=rows}
-ACT.flsvc=el=>{const r=(FL.svc||[]).find(x=>x.id===el.dataset.id)||{},vs=FL.vs.vehicles||[],tr=FL.vs.trucks||[],ad=isAdmin();
-  const f=(l,id,v,t)=>`<label style="display:block;margin:8px 0 3px"><b>${l}</b></label><input id="${id}" type="${t||"text"}" value="${esc(v==null?"":v)}" style="width:100%">`;
-  const opts=vs.map(v=>`<option value="v:${v.id}" ${String(v.id)===String(r.vehicle_id)?"selected":""}>${esc(vname(v))}</option>`).join("")+tr.filter(t=>!vs.some(v=>v.resource_id===t.id)).map(t=>`<option value="t:${esc(t.name)}" ${!r.vehicle_id&&r.truck===t.name?"selected":""}>${esc(t.name)}</option>`).join("");
-  modal(`<h2>${r.id?"Edit service":"Add service"}</h2><label style="display:block;margin:8px 0 3px"><b>Truck</b></label><select id="sv_t" style="width:100%">${opts}</select>
-   <label style="display:block;margin:8px 0 3px"><b>What was done</b></label><input id="sv_k" list="sv_kl" value="${esc(r.kind||"")}" style="width:100%"><datalist id="sv_kl">${KINDS.map(k=>`<option value="${esc(k)}">`).join("")}</datalist>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">${f("Date","sv_d",r.done_on||today(),"date")}${f("Odometer","sv_o",r.odometer,"number")}
-   ${ad?f("Cost ($)","sv_c",r.cost,"number"):""}${f("Shop / vendor","sv_v",r.vendor)}${f("Next due date","sv_nd",r.next_due_on,"date")}${f("Next due at odometer","sv_nm",r.next_due_miles,"number")}</div>
-   <label style="display:block;margin:8px 0 3px"><b>Notes</b></label><textarea id="sv_n" rows="3" style="width:100%">${esc(r.note||"")}</textarea>
-   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button> <button class="btn pri" data-act="flsvcsave" data-id="${esc(r.id||"")}">Save</button></div>`)};
-ACT.flsvcsave=async el=>{const t=$("#sv_t").value||"",v=t.startsWith("v:")?t.slice(2):"",veh=(FL.vs.vehicles||[]).find(x=>String(x.id)===v);
-  const p={id:el.dataset.id,vehicle_id:v,truck:t.startsWith("t:")?t.slice(2):(veh&&veh.truck)||(veh?"#"+veh.number:""),kind:$("#sv_k").value,done_on:$("#sv_d").value,odometer:$("#sv_o").value,
-    vendor:$("#sv_v").value,next_due_on:$("#sv_nd").value,next_due_miles:$("#sv_nm").value,note:$("#sv_n").value};
-  if($("#sv_c"))p.cost=$("#sv_c").value;else{const old=(FL.svc||[]).find(x=>x.id===el.dataset.id);if(old&&old.cost!=null)p.cost=String(old.cost)}
-  el.disabled=true;try{await M("service_save",p);closeModal();toast("Saved");body()}catch(e){fail(e);el.disabled=false}};
-ACT.flsvcdel=async el=>{if(!confirm("Remove this service record?"))return;try{await M("service_remove",{id:el.dataset.id});toast("Removed");body()}catch(e){fail(e)}};
 
 /* ---------- Engine Faults ---------- */
 async function tabFaults(b){const rows=await M("faults");
@@ -999,16 +984,16 @@ async function vpSummary(b){const id=FL.vid,t=today(),from=dshift(t,-29);
    ${rail([["Fault codes",of.length,["maint","mhealth"]]].filter(x=>x[1]),[["Fault codes","maint:mhealth"],["Vehicle Availability","maint:mhealth"],["Vehicle Gateways detail","devices:dvgw"],["Trips","fleet:mtrips"],["Fuel by vehicle","fuel:fvehicles"]])}</div>`;
   $$(".mo-rail h4",b)[1]&&($$(".mo-rail h4",b)[1].textContent="Reports")}
 ACT.movsa=el=>{FL.vsa=el.dataset.t;vpBody().catch(fail)};
-async function vpHealth(b){const id=FL.vid,[fl,svc,r]=await Promise.all([M("faults"),M("service_list"),R(["inspection_reports"],dshift(today(),-89),today())]);
+async function vpHealth(b){const id=FL.vid,[fl,mx,r]=await Promise.all([M("faults"),MXQ("list"),R(["inspection_reports"],dshift(today(),-89),today())]);FL.mx=mx||{};FL.svc=FL.mx.services||[];
   const of=fl.filter(f=>String(f.vehicle_id)===String(id)&&!/closed|inactive|resolved/i.test(String(f.status||"open")));
   const ins=(r.inspection_reports||[]).filter(x=>String(x.vehicle_id)===String(id)&&(x.d.defects||[]).length);
-  const nx=svc.filter(s=>String(s.vehicle_id)===String(id)&&(s.next_due_on||s.next_due_miles)).sort((a,c)=>String(a.next_due_on||"9").localeCompare(String(c.next_due_on||"9")))[0];
+  const nup=upcoming(FL.svc,FL.mx.schedules||[]).filter(u=>String(u.s.vehicle_id)===String(id)).sort((a,c)=>(c.over-a.over)||(c.soon-a.soon)||String(a.dueD||"9").localeCompare(String(c.dueD||"9")));
   b.innerHTML=`<div style="background:#f5f6f8;flex:1;overflow:auto;padding:4px 20px"><div class="mo-hl">
    <div class="mo-card"><h3>Open defects <a class="mo-ln" style="font-size:12px;font-weight:400" data-act="flgo" data-s="maint" data-t="dvir">View all inspections</a></h3>${ins.length?ins.map(x=>`<div style="padding:6px 0;border-top:1px solid #eee">${esc((x.d.defects||[]).map(d=>d.category||d.notes||"Defect").join(", "))}<small style="display:block;color:#6b7280">${mdy(x.at)}</small></div>`).join(""):'<div style="font-size:13px">No open defects</div>'}</div>
    <div class="mo-card"><h3>Active fault codes</h3>${of.length?of.map((f,i)=>`<div style="padding:8px 0;border-top:1px solid #eee;font-size:13px"><div>${esc(f.code||"")} · ${esc(f.description||f.code_label||"")}</div><small style="color:#6b7280">First detected on ${dOnly(f.first_observed_at)}</small>
       <div><a class="mo-ln" style="font-size:12px" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Show details ▾</a><div class="mo-kv" hidden style="margin-top:8px;background:#f7f8fa;padding:10px;border-radius:6px">
-       <span>Description</span><div>${esc(f.description||"—")}</div><span>Network</span><div>${esc((f.type||"").toUpperCase()||"—")}</div><span>Source address</span><div>${esc(f.source||"—")}</div><span>First detected</span><div>${dOnly(f.first_observed_at)}</div><span>Last observed</span><div>${dOnly(f.last_observed_at)}</div><span>Status</span><div>${esc(nice(f.status||"open"))}</div></div></div></div>`).join(""):'<div style="font-size:13px">No active fault codes</div>'}</div>
-   <div class="mo-card"><h3>Next service</h3>${nx?`<div style="font-size:13px">${esc(nx.kind)}${nx.next_due_on?" · due "+dOnly(nx.next_due_on):""}${nx.next_due_miles?" · at "+num(nx.next_due_miles)+" mi":""}</div>`:'<div style="font-size:13px">No scheduled services</div>'}</div></div></div>`}
+       <span>Description</span><div>${esc(f.description||"—")}</div><span>Network</span><div>${esc(String(f.network||f.type||"").toUpperCase()||"—")}</div><span>Occurrence count</span><div>${esc(f.occ||"—")}</div><span>Source address</span><div>${esc(f.source||"—")}</div><span>First detected</span><div>${dOnly(f.first_observed_at)}</div><span>Last observed</span><div>${dOnly(f.last_observed_at)}</div><span>Status</span><div>${esc(nice(f.status||"open"))}</div></div></div></div>`).join(""):'<div style="font-size:13px">No active fault codes</div>'}</div>
+   <div class="mo-card"><h3>Overdue and upcoming scheduled services <a class="mo-ln" style="font-size:12px;font-weight:400" data-act="flgo" data-s="maint" data-t="maint">View all</a></h3>${nup.length?nup.map(u=>`<div style="padding:6px 0;border-top:1px solid #eee;font-size:13px;display:flex;justify-content:space-between;gap:8px"><div>${esc(u.s.service)}<small style="display:block;color:#6b7280">Due ${dueTxt(u)}</small></div>${stChip(u)}</div>`).join(""):'<div style="font-size:13px">No scheduled services</div>'}<div style="margin-top:8px"><a class="mo-ln" style="font-size:12px" data-act="flsvc" data-id="new:${esc(id)}:">+ Add completed service</a></div></div></div></div>`}
 
 /* ---------- Safety ---------- */
 async function safetyData(from,to){const r=await R(["driver_performance_events","speeding_events","scorecard_4w","scorecard_wk","vehicles"],from,to);return r}
@@ -1187,41 +1172,218 @@ async function tabFuel2(b){const[a,c]=rng(31,0),f=F();const r=await R(["fuel_pur
 async function tabCards(b){b.innerHTML=`<div class="mo-ovm" style="flex:1"><div class="mo-card" style="max-width:720px;margin:30px auto;text-align:center;padding:30px"><div style="font-size:20px;font-weight:650;margin-bottom:8px">Motive Card isn't set up</div><p style="font-size:13px;color:#4b5563">This Motive account doesn't use the Motive Card, so there's no card spend to show. Fuel bought another way can be entered in Motive under Fuel, Add fuel purchase, and it shows on Fuel Purchases here.</p><a class="mo-hb" href="${MO_URL}fleet-cards/upsell/benefits" target="_blank" rel="noopener">Read about it in Motive ${moI("ext")}</a></div></div>`}
 
 /* ---------- Maintenance ---------- */
-async function maintData(){const [fl,svc,r]=await Promise.all([M("faults"),M("service_list"),R(["inspection_reports","vehicles"],dshift(today(),-27),today())]);await loadVInfo();return{fl,svc,ins:r.inspection_reports||[]}}
+/* ---------- Maintenance, laid out like Motive's (Overview, Health, Inspections, Services, History, Add service note).
+   Completed services, service schedules and each truck's availability live in the CRM (crm_motive_maint); fault codes and inspections come from Motive. ---------- */
+const MX_CSS=`<style id="mxcss">
+.mx-full{grid-column:1/-1}.mx-ci{display:flex;align-items:center;justify-content:space-between}.mx-ci a{color:#111;cursor:pointer;font-size:18px;line-height:1}
+.mx-navi{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#3f4349;margin-top:2px}.mx-navi svg{width:9px!important;height:9px!important;fill:#fff;stroke:none}
+.mx-t td,.mx-t th{vertical-align:top}.mx-t .c{text-align:center}
+.mx-gray{background:#f5f6f8;min-height:calc(100vh - 220px);display:grid;place-items:center;text-align:center;color:#1f2937;font-size:13.5px}.mx-gray svg{width:44px!important;height:44px!important;stroke-width:1.4;margin-bottom:10px}
+.mx-gray .mo-hb{margin-top:10px}
+.mx-dw{position:fixed;top:0;right:0;bottom:0;width:430px;max-width:100vw;background:#f5f6f8;z-index:70;box-shadow:-4px 0 18px #0002;display:flex;flex-direction:column}
+.mx-dwb{position:fixed;inset:0;background:#0003;z-index:69}
+.mx-dwh{background:#fff;padding:14px 18px 10px;border-bottom:1px solid #e5e7eb;display:flex;align-items:flex-start;gap:8px}.mx-dwh b{font-size:17px;font-weight:600;display:block}.mx-dwh small{color:#6b7280;font-size:12px}
+.mx-dwh .sp{flex:1}.mx-dwh button{background:none;border:0;cursor:pointer;color:#374151;padding:2px 4px;font-size:16px}
+.mx-dwc{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.mx-cd{background:#fff;border:1px solid #e5e7eb;border-radius:4px}.mx-cd h5{margin:0;padding:11px 14px;font-size:13.5px;font-weight:600;display:flex;justify-content:space-between;border-bottom:1px solid #eef0f2}.mx-cd h5 a{font-weight:400;font-size:12.5px;color:#1b6fd8;cursor:pointer}
+.mx-kv{display:grid;grid-template-columns:120px 1fr;gap:10px 8px;padding:12px 14px;font-size:13px}.mx-kv span{color:#4b5563}
+.mx-loc{display:grid;grid-template-columns:1fr 190px;font-size:12.5px}.mx-loc>div:first-child{padding:12px 14px;display:flex;flex-direction:column;gap:12px}.mx-loc .m{height:150px}
+.mx-fc{padding:12px 14px;border-top:1px solid #eef0f2;font-size:13px}.mx-fc:first-of-type{border-top:0}.mx-fc .h{display:flex;gap:10px;justify-content:space-between}.mx-fc small{display:block;color:#6b7280;margin-top:3px}
+.mx-fc .sd{color:#374151;font-size:12px;cursor:pointer;margin-top:6px;display:inline-block}.mx-fd{margin:8px 0 0 6px;padding-left:8px;border-left:2px solid #e5e7eb;font-size:12px;display:none}.mx-fd.on{display:block}
+.mx-fd .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;margin-top:6px}.mx-fd .g span{color:#6b7280}
+.mx-none{padding:12px 14px;font-size:13px;color:#374151}
+.mx-sf{position:absolute;inset:0;z-index:40;background:#f5f6f8;display:flex;flex-direction:column}
+.mx-sfh{background:#1b6fd8;color:#fff;display:flex;align-items:center;padding:0 22px;height:50px;flex:none}.mx-sfh b{font-size:16px;font-weight:600}.mx-sfh .sp{flex:1}
+.mx-sfh button{border:1px solid #ffffff80;background:none;color:#fff;border-radius:4px;padding:6px 12px;margin-left:8px;cursor:pointer;font-weight:600}.mx-sfh button.pri{background:#fff;color:#111;border-color:#fff}
+.mx-sfb{overflow:auto;padding:22px}.mx-sfc{background:#fff;border:1px solid #e5e7eb;border-radius:4px;padding:16px 24px}
+.mx-row{display:grid;grid-template-columns:320px 1fr;align-items:start;padding:7px 0;font-size:13.5px}.mx-row>label{padding-top:8px;color:#111}
+.mx-row input,.mx-row select,.mx-row textarea{width:100%;border:1px solid #c8ccd1;border-radius:3px;padding:7px 10px;font:inherit;background:#fff}
+.mx-row .cur{display:flex}.mx-row .cur select{width:80px;border-right:0;border-radius:3px 0 0 3px}.mx-row .cur input{border-radius:0 3px 3px 0}
+.mx-drop{border:1px dashed #c8ccd1;border-radius:4px;padding:16px;text-align:center;font-size:13px}.mx-drop small{display:block;color:#6b7280;font-size:11.5px;margin:2px 0 8px}
+.mx-files div{font-size:12.5px;margin-top:6px}.mx-svcs label{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}.mx-svcs input{width:auto!important}
+.mx-sched{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+</style>`;
+const NAVI=`<span class="mx-navi"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg></span>`;
+const AVN={in_service:["In service","g"],in_shop:["In shop","y"],out_of_service:["Out of service","r"]};
+const MXQ=(action,p)=>restCall("crm_motive_maint",{p:{...(p||{}),action}},true);
+async function maintData(){if(!$("#mxcss"))document.head.insertAdjacentHTML("beforeend",MX_CSS);
+  const [fl,mx,r]=await Promise.all([M("faults"),MXQ("list"),R(["inspection_reports","vehicles"],dshift(today(),-27),today())]);await loadVInfo();
+  FL.mx=mx||{};FL.svc=FL.mx.services||[];FL.flt=fl||[];return{fl:fl||[],svc:FL.mx.services||[],sch:FL.mx.schedules||[],av:FL.mx.avail||{},ins:r.inspection_reports||[]}}
+const avOf=(av,v)=>(av&&av[v.id]&&av[v.id].status)||((FL.vinfo||{})[v.id]||{}).avail||"in_service";
+const avChip=s=>{const a=AVN[s]||AVN.in_service;return`<span class="mo-chip ${a[1]}">${a[0]}</span>`};
 const openF=(fl,id)=>fl.filter(f=>String(f.vehicle_id)===String(id)&&!/closed|inactive|resolved/i.test(String(f.status||"open")));
-function nextSvc(svc,id){const t=today(),z=svc.filter(s=>String(s.vehicle_id)===String(id)&&(s.next_due_on||s.next_due_miles)).sort((a,c)=>String(a.next_due_on||"9").localeCompare(String(c.next_due_on||"9")))[0];if(!z)return null;return{k:z.kind,d:z.next_due_on,over:z.next_due_on&&z.next_due_on<t}}
-async function tabMOver2(b){const{fl,svc,ins}=await maintData(),vs=FL.vs.vehicles||[],av=v=>((FL.vinfo||{})[v.id]||{}).avail||"in_service";
-  const isv=vs.filter(v=>av(v)==="in_service").length,ish=vs.filter(v=>av(v)==="in_shop").length,oos=vs.length-isv-ish,vf=vs.filter(v=>openF(fl,v.id).length).length,def=ins.filter(x=>(x.d.defects||[]).length);
-  const due=vs.map(v=>nextSvc(svc,v.id)).filter(x=>x&&(x.over||x.d&&x.d<=dshift(today(),30))).length;
+const insDef=x=>(x.d.defects||x.d.defect_list||[]);
+const insMajor=x=>insDef(x).some(d=>/major|unsafe|critical/i.test(JSON.stringify(d)));
+const insOpen=x=>insDef(x).length&&!/resolved|corrected|repaired|satisfactory/i.test(String(x.d.status||""));
+/* upcoming services: each schedule's next due date and odometer, from the last completed service that ticked it */
+function upcoming(svc,sch){const t=today();return sch.map(s=>{const v=vehOf(s.vehicle_id);
+  const done=svc.filter(x=>String(x.vehicle_id)===String(s.vehicle_id)&&(x.services||[]).some(z=>String(z.id||z)===String(s.id))).sort((a,b)=>String(b.done_on).localeCompare(String(a.done_on)))[0];
+  const baseD=done?done.done_on:(s.start_on||String(s.created_at||t).slice(0,10)),baseM=done&&done.odometer!=null?Number(done.odometer):(s.start_miles!=null?Number(s.start_miles):null);
+  const baseH=done&&done.engine_hours!=null?Number(done.engine_hours):null;
+  const dueD=s.every_days?dshift(baseD,Number(s.every_days)):null,dueM=s.every_miles&&baseM!=null?baseM+Number(s.every_miles):null,dueH=s.every_hours&&baseH!=null?baseH+Number(s.every_hours):null;
+  const odo=v&&v.odometer!=null?Number(v.odometer):null,eh=v&&v.engine_hours!=null?Number(v.engine_hours):null;
+  const over=(dueD&&dueD<t)||(dueM!=null&&odo!=null&&odo>=dueM)||(dueH!=null&&eh!=null&&eh>=dueH);
+  const soon=!over&&((dueD&&dueD<=dshift(t,30))||(dueM!=null&&odo!=null&&dueM-odo<=1000)||(dueH!=null&&eh!=null&&dueH-eh<=50));
+  return{s,v,last:done,dueD,dueM,dueH,odo,over,soon}})}
+const nextOf=(up,id)=>up.filter(u=>String(u.s.vehicle_id)===String(id)).sort((a,b)=>(b.over-a.over)||(b.soon-a.soon)||String(a.dueD||"9").localeCompare(String(b.dueD||"9")))[0];
+const dueTxt=u=>[u.dueD?dOnly(u.dueD):"",u.dueM!=null?num(Math.round(u.dueM))+" mi":"",u.dueH!=null?num(Math.round(u.dueH))+" hrs":""].filter(Boolean).join(" or ")||"—";
+const stChip=u=>u.over?'<span class="mo-chip r">Overdue</span>':u.soon?'<span class="mo-chip y">Due soon</span>':'<span class="mo-chip g">Upcoming</span>';
+const idSort=(a,b)=>Number(a.id)-Number(b.id);
+
+async function tabMOver2(b){const{fl,svc,sch,av,ins}=await maintData(),vs=[...(FL.vs.vehicles||[])].sort(idSort);
+  const cnt=k=>vs.filter(v=>avOf(av,v)===k).length,isv=cnt("in_service"),ish=cnt("in_shop"),oos=cnt("out_of_service");
+  const dv=vs.filter(v=>ins.some(x=>String(x.vehicle_id)===String(v.id)&&insOpen(x))),dmaj=dv.filter(v=>ins.some(x=>String(x.vehicle_id)===String(v.id)&&insOpen(x)&&insMajor(x))).length;
+  const vf=vs.filter(v=>openF(fl,v.id).length),crf=vf.filter(v=>openF(fl,v.id).some(f=>/critical|high/i.test(String(f.severity||"")))).length;
+  const up=upcoming(svc,sch),due=up.filter(u=>u.over||u.soon).length;
+  const withDef=ins.filter(x=>insDef(x).length),res=withDef.filter(x=>!insOpen(x)).length,unres=withDef.length-res,pc=withDef.length?Math.round(res/withDef.length*100):0;
   const now=new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
-  const crit=vs.map(v=>({v,f:openF(fl,v.id).length,d:def.filter(x=>String(x.vehicle_id)===String(v.id)).length})).sort((x,y)=>(y.f+y.d)-(x.f+x.d));
+  const crit=vs.map(v=>({v,f:openF(fl,v.id).length,d:ins.filter(x=>String(x.vehicle_id)===String(v.id)&&insOpen(x)).length})).sort((x,y)=>(y.f+y.d)-(x.f+x.d)||idSort(x.v,y.v));
   b.innerHTML=`<div class="mo-ov"><div class="mo-ovm"><div class="mo-sum"><div class="mo-sumh"><b>${now} PST</b><span class="sp"></span><select><option>All vehicles &amp; assets</option></select></div></div>
    <div class="mo-cards"><div class="mo-card"><h3>Availability</h3>${ring(vs.length,"TOTAL",[["In Service",isv,"#15803d"],["In Shop",ish,"#ca8a04"],["Out of Service",oos,"#b91c1c"]])}</div>
-    <div class="mo-card"><h3>Vehicles &amp; assets with defects</h3>${ring(def.length,"TOTAL",[["Major",0,"#b91c1c"],["Non major",def.length,"#d1d5db"]]).replace(/<span>\d+%<\/span>/g,"<span></span>")}</div>
-    <div class="mo-card"><h3>Vehicles with fault codes</h3>${ring(vf,"TOTAL",[["Critical",0,"#b91c1c"],["Other",vf,"#d1d5db"]])}</div></div>
-   <div class="mo-cards"><div class="mo-card"><h3>Inspections <small>Last 4 weeks</small></h3>${ring("0%","DEFECTS RESOLVED",[["Resolved",0,"#1b6fd8"],["Unresolved",def.length,"#dc2626"]]).replace(/<span>\d+%<\/span>/g,"<span></span>")}</div>
-    <div class="mo-card" style="grid-column:span 2"><h3>Critical issues</h3><div class="cap">By vehicle or asset</div><table class="mo-t"><thead><tr><th style="padding-left:0"></th><th>Availability</th><th class="r">Defects</th><th class="r">Faults</th></tr></thead><tbody>
-     ${crit.map(x=>`<tr class="ck" data-act="movp" data-id="${x.v.id}" data-t="health"><td style="padding-left:0">${vCell(x.v.id)}</td><td><span class="mo-chip g">In service</span></td><td class="r">${x.d}</td><td class="r">${x.f?`<span class="mo-chip y">${x.f}</span>`:0}</td></tr>`).join("")}</tbody></table></div></div></div>
-   <aside class="mo-rail"><h4>Action center</h4><div class="ri"><a class="ql" style="padding:0" data-act="flgo" data-s="maint" data-t="maint">Upcoming and overdue scheduled services</a><b>${due}</b></div><div class="ri"><a class="ql" style="padding:0" data-act="flgo" data-s="maint" data-t="dvir">Inspections with open defects</a><b style="color:#dc2626">${def.length}</b></div>
+    <div class="mo-card"><h3>Vehicles &amp; assets with defects</h3>${ring(dv.length,"TOTAL",[["Major",dmaj,"#b91c1c"],["Non major",dv.length-dmaj,"#d1d5db"]]).replace(/<span>\d+%<\/span>/g,"<span></span>")}</div>
+    <div class="mo-card"><h3>Vehicles with fault codes</h3>${ring(vf.length,"TOTAL",[["Critical",crf,"#b91c1c"],["Other",vf.length-crf,"#d1d5db"]])}</div>
+    <div class="mo-card mx-full"><h3 class="mx-ci">Inspections <select style="font-size:12.5px;padding:4px 8px;border:1px solid #c8ccd1;border-radius:3px;background:#fff"><option>Last 4 weeks</option></select></h3>${ring(pc+"%","DEFECTS RESOLVED",[["Resolved",res,"#1b6fd8"],["Unresolved",unres,"#dc2626"]]).replace(/<span>\d+%<\/span>/g,"<span></span>")}</div>
+    <div class="mo-card mx-full"><h3 class="mx-ci">Critical issues <a data-act="flgo" data-s="maint" data-t="mhealth" title="Open Health">→</a></h3><table class="mo-t"><thead><tr><th style="padding-left:0">By vehicle or asset</th><th style="width:110px">Availability</th><th class="r" style="width:70px">Defects</th><th class="r" style="width:70px">Faults</th></tr></thead><tbody>
+     ${crit.map(x=>`<tr class="ck" data-act="mxdw" data-id="${x.v.id}"><td style="padding-left:0">${vCell(x.v.id)}</td><td>${avChip(avOf(av,x.v))}</td><td class="r">${x.d}</td><td class="r">${x.f?`<span class="mo-chip y">${x.f}</span>`:0}</td></tr>`).join("")}</tbody></table></div></div></div>
+   <aside class="mo-rail"><h4>Action center</h4><div class="ri"><a class="ql" style="padding:0" data-act="flgo" data-s="maint" data-t="maint">Upcoming and overdue scheduled services</a><b>${due}</b></div><div class="ri"><a class="ql" style="padding:0" data-act="flgo" data-s="maint" data-t="dvir">Inspections with open defects</a><b style="color:#dc2626">${ins.filter(insOpen).length}</b></div>
     <div class="rs"><h4>Reports</h4><a class="ql" data-act="flgo" data-s="maint" data-t="mhist">Maintenance history detail</a><a class="ql" data-act="flgo" data-s="maint" data-t="maint">Service schedule detail</a><a class="ql" data-act="flgo" data-s="maint" data-t="mhealth">Vehicle and asset availability</a><a class="ql" data-act="flgo" data-s="maint" data-t="mhealth">Fault codes report</a></div>
-    <div class="rs"><h4>Quick links</h4><a class="ql" href="${MO_URL}maintenance/overview" target="_blank" rel="noopener">Inspection forms settings ↗</a><a class="ql" href="${MO_URL}maintenance/overview" target="_blank" rel="noopener">Scheduled services settings ↗</a><a class="ql" href="${MO_URL}maintenance/overview" target="_blank" rel="noopener">Maintenance settings ↗</a><a class="ql" data-act="flsvc">Add completed service</a></div></aside></div>`}
-async function tabMHealth(b){const{fl,svc,ins}=await maintData(),vs=FL.vs.vehicles||[],f=F();
-  let rows=vs.map(v=>({v,f:openF(fl,v.id),d:ins.filter(x=>String(x.vehicle_id)===String(v.id)&&(x.d.defects||[]).length).length,n:nextSvc(svc,v.id)})).filter(x=>qok(x.v.number,ymmOf(x.v)));
-  if(f.fc==="yes")rows=rows.filter(x=>x.f.length);if(f.fc==="no")rows=rows.filter(x=>!x.f.length);if(f.ss==="over")rows=rows.filter(x=>x.n&&x.n.over);
-  b.innerHTML=`<div class="mo-fb">${srch("Vehicles, assets")}${pill("av","Availability",["In service","In shop","Out of service"])}${pill("df","Defects",["Has defects","No defects"])}${pill("fc","Fault codes",[["yes","Has fault codes"],["no","No fault codes"]])}${pill("ss","Service status",[["over","Overdue"],["soon","Due soon"]])}<span class="sp"></span>${sortp([["av","Availability"]])}</div>
-   <div class="mo-tw"><table class="mo-t"><thead><tr><th>Vehicle or asset</th><th>Availability</th><th class="r" style="width:90px">Defects</th><th class="r" style="width:110px">Fault codes</th><th>Next service</th><th></th></tr></thead><tbody>
-   ${rows.map(x=>`<tr class="ck" data-act="movp" data-id="${x.v.id}" data-t="health"><td><div style="display:flex;align-items:flex-start;gap:8px"><span style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#3f4349;color:#fff;font-size:9px;margin-top:2px">▶</span><span style="color:#6b7280;margin-top:1px">${moI("truck")}</span><div>${vCell(x.v.id)}</div></div></td><td><span class="mo-chip g">In service</span></td><td class="r">${x.d}</td><td class="r">${x.f.length?`<span class="mo-chip y">${x.f.length}</span>`:0}</td><td>${x.n?`${esc(x.n.k)}<small class="${x.n.over?"mo-zero":""}">${x.n.d?(x.n.over?"Overdue since ":"Due ")+dOnly(x.n.d):""}</small>`:"—"}</td><td onclick="event.stopPropagation()">${dots([["Vehicle health","movp|"+x.v.id],["Add completed service","flsvc|"]])}</td></tr>`).join("")}</tbody></table></div>${foot(rows.length,vs.length)}`}
-async function tabInspections(b){const[a,c]=rng(28,0);const r=await R(["inspection_reports"],a,c),rows=r.inspection_reports||[];
-  b.innerHTML=`<div class="mo-fb">${drPill(28,0)}${pill("veh","Vehicle",(FL.vs.vehicles||[]).map(v=>[v.id,v.number]))}${pill("drv","Driver",[])}${pill("type","Type",["Pre-trip","Post-trip"])}${pill("def","Defects",["Has defects","No defects"])}<span class="sp"></span>${sortp([["new","Date (latest)"]])}</div>
-   <div class="mo-tw"><table class="mo-t"><thead><tr><th>Date (MDY PST)</th><th>Vehicle or asset</th><th>Driver</th><th>Type</th><th class="r">Defects</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${mdy(x.at)}</td><td>${vCell(x.vehicle_id)}</td><td>${x.driver?drvCell(x.driver):unid()}</td><td>${esc(nice(x.d.type||""))}</td><td class="r">${(x.d.defects||[]).length}</td><td>${esc(nice(x.d.status||""))}</td></tr>`).join("")}</tbody></table>${rows.length?"":empty("No inspections found. Drivers file pre-trip and post-trip inspections (DVIR) in the Motive app.","maint")}</div>`}
-async function tabServices(b){const svc=FL.svc=await M("service_list"),vs=FL.vs.vehicles||[],t=today();const up=svc.filter(s=>s.next_due_on||s.next_due_miles);
-  b.innerHTML=up.length?`<div class="mo-fb"><span class="mut sml">Scheduled services from the CRM service log</span><span class="sp"></span><button class="mo-hb" data-act="flsvc">+ Add completed service</button></div><div class="mo-tw"><table class="mo-t"><thead><tr><th>Vehicle</th><th>Service</th><th>Due</th><th class="r">Due at (mi)</th><th>Status</th><th></th></tr></thead><tbody>
-    ${up.map(s=>{const v=vs.find(x=>String(x.id)===String(s.vehicle_id)),odo=v&&v.odometer,over=(s.next_due_on&&s.next_due_on<t)||(s.next_due_miles&&odo&&odo>s.next_due_miles);return`<tr><td>${v?vCell(v.id):esc(s.truck||"—")}</td><td>${esc(s.kind)}</td><td>${s.next_due_on?dOnly(s.next_due_on):"—"}</td><td class="r">${s.next_due_miles?num(s.next_due_miles):"—"}</td><td><span class="mo-chip ${over?"r":"g"}">${over?"Overdue":"Upcoming"}</span></td><td>${dots([["Edit","flsvc|"+s.id]])}</td></tr>`}).join("")}</tbody></table></div>`
-   :`<div class="mo-empty" style="background:#f5f6f8">${moI("maint")}<div>Your organization does not have any upcoming services.</div><button class="mo-hb" data-act="flsvc">+ Add completed service</button></div>`;
-  $$("[data-act=flsvc]",b).forEach(x=>{if(x.dataset.id){x.dataset.id=x.dataset.id}})}
-async function tabMHist(b){const svc=await M("service_list"),vs=FL.vs.vehicles||[];FL.svc=svc;
-  b.innerHTML=`<div class="mo-fb">${srch("Search")}${pill("veh","Vehicle",vs.map(v=>[v.id,v.number]))}<span class="sp"></span><button class="mo-hb" data-act="flsvc">+ Add completed service</button></div><div class="mo-tw">${svc.length?`<table class="mo-t"><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th class="r">Odometer</th><th class="r">Cost</th><th>Vendor</th><th>Notes</th><th></th></tr></thead><tbody>
-   ${svc.filter(s=>qok(s.kind,s.vendor,s.note,s.truck)&&(!F().veh||String(s.vehicle_id)===String(F().veh))).map(s=>{const v=vs.find(x=>String(x.id)===String(s.vehicle_id));return`<tr><td>${s.done_on?dOnly(s.done_on):"—"}</td><td>${v?vCell(v.id):esc(s.truck||"—")}</td><td>${esc(s.kind)}</td><td class="r">${s.odometer?num(s.odometer):"—"}</td><td class="r">${s.cost!=null?"$"+n2(s.cost):"—"}</td><td>${esc(s.vendor||"")}</td><td class="sml">${esc(s.note||"")}</td><td>${isAdmin()||true?dots([["Edit","flsvc|"+s.id]]):""}</td></tr>`}).join("")}</tbody></table>`:empty("No completed services yet. Use Add completed service to log oil changes, tires, brakes and inspections.","maint")}</div>`}
+    <div class="rs"><h4>Quick links</h4><a class="ql" href="${MO_URL}maintenance/overview" target="_blank" rel="noopener">Inspection forms settings ↗</a><a class="ql" data-act="mxsched">Scheduled services settings</a><a class="ql" href="${MO_URL}maintenance/overview" target="_blank" rel="noopener">Maintenance settings ↗</a></div></aside></div>`}
+
+async function tabMHealth(b){const{fl,svc,sch,av,ins}=await maintData(),vs=FL.vs.vehicles||[],f=F(),up=upcoming(svc,sch);
+  let rows=vs.map(v=>({v,av:avOf(av,v),f:openF(fl,v.id),d:ins.filter(x=>String(x.vehicle_id)===String(v.id)&&insOpen(x)).length,n:nextOf(up,v.id)})).filter(x=>qok(x.v.number,ymmOf(x.v)));
+  if(f.av)rows=rows.filter(x=>x.av===f.av);if(f.df==="yes")rows=rows.filter(x=>x.d);if(f.df==="no")rows=rows.filter(x=>!x.d);
+  if(f.fc==="yes")rows=rows.filter(x=>x.f.length);if(f.fc==="no")rows=rows.filter(x=>!x.f.length);
+  if(f.ss==="over")rows=rows.filter(x=>x.n&&x.n.over);if(f.ss==="soon")rows=rows.filter(x=>x.n&&x.n.soon);if(f.ss==="none")rows=rows.filter(x=>!x.n);
+  const AO={in_service:0,in_shop:1,out_of_service:2},s=f.sort||"av";
+  rows.sort((a,c)=>s==="fc"?(c.f.length-a.f.length)||idSort(a.v,c.v):s==="df"?(c.d-a.d)||idSort(a.v,c.v):s==="name"?String(a.v.number).localeCompare(String(c.v.number),undefined,{numeric:true}):(AO[a.av]-AO[c.av])||idSort(a.v,c.v));
+  FL.mxorder=rows.map(x=>String(x.v.id));
+  b.innerHTML=`<div class="mo-fb">${srch("Vehicles, assets")}${pill("av","Availability",[["in_service","In service"],["in_shop","In shop"],["out_of_service","Out of service"]])}${pill("df","Defects",[["yes","Has defects"],["no","No defects"]])}${pill("fc","Fault codes",[["yes","Has fault codes"],["no","No fault codes"]])}${pill("ss","Service status",[["over","Overdue"],["soon","Due soon"],["none","No scheduled services"]])}<span class="sp"></span>${sortp([["av","Availability"],["fc","Fault codes"],["df","Defects"],["name","Vehicle name"]])}</div>
+   <div class="mo-tw"><table class="mo-t mx-t"><thead><tr><th style="width:310px">Vehicle or asset</th><th style="width:200px">Availability</th><th class="c" style="width:120px">Defects</th><th class="c" style="width:110px">Fault codes</th><th>Next service</th><th style="width:50px"></th></tr></thead><tbody>
+   ${rows.map(x=>`<tr class="ck" data-act="mxdw" data-id="${x.v.id}"><td><div style="display:flex;align-items:flex-start;gap:8px">${NAVI}<span style="color:#6b7280;margin-top:1px">${moI("truck")}</span><div>${vCell(x.v.id)}</div></div></td><td>${avChip(x.av)}</td><td class="c">${x.d}</td><td class="c">${x.f.length?`<span class="mo-chip y">${x.f.length}</span>`:0}</td>
+     <td>${x.n?`${esc(x.n.s.service)}<small class="${x.n.over?"mo-zero":""}">${x.n.over?"Overdue · ":""}${dueTxt(x.n)}</small>`:"—"}</td><td>${dots([["View details","mxdw|"+x.v.id],["Update availability status...","mxav|"+x.v.id],["View vehicle summary...","movsum|"+x.v.id]])}</td></tr>`).join("")}</tbody></table></div>${foot(rows.length,vs.length)}`}
+ACT.movsum=el=>{const a=document.createElement("a");a.dataset.id=el.dataset.id;a.dataset.t="summary";ACT.movp(a)};
+
+/* the truck's side panel, like Motive's: vehicle, location, fault codes, open defects, scheduled services */
+ACT.mxdw=async el=>{if(el.closest&&(el.closest(".mo-dots")||el.closest(".mo-menu"))&&!el.dataset.id)return;const id=String(el.dataset.id);if(!FL.mx)await maintData();
+  const v=vehOf(id);if(!v)return;const av=avOf(FL.mx.avail||{},v),fl=openF(FL.flt||[],id),info=(FL.vinfo||{})[v.id]||{},ins=[],up=upcoming(FL.svc||[],FL.mx.schedules||[]).filter(u=>String(u.s.vehicle_id)===id);
+  try{const r=await R(["inspection_reports"],dshift(today(),-89),today());(r.inspection_reports||[]).filter(x=>String(x.vehicle_id)===id&&insOpen(x)).forEach(x=>ins.push(x))}catch(_){}
+  const ord=FL.mxorder&&FL.mxorder.length?FL.mxorder:(FL.vs.vehicles||[]).map(x=>String(x.id)),i=ord.indexOf(id),prev=ord[(i-1+ord.length)%ord.length],next=ord[(i+1)%ord.length];
+  const ad=GEO[gk(v)],addr=ad?ad.join("<br>"):esc(v.last_description||"—");
+  $$(".mx-dw,.mx-dwb").forEach(x=>x.remove());
+  document.body.insertAdjacentHTML("beforeend",`<div class="mx-dwb" data-act="mxdwx"></div><div class="mx-dw"><div class="mx-dwh"><div><b>${esc(v.number)}</b><small>${esc(ymmOf(v))} | <a class="mo-ln" data-act="movsum" data-id="${v.id}" title="Open vehicle">${moI("ext")}</a></small></div><span class="sp"></span>
+    <button data-act="mxdw" data-id="${prev}" title="Previous">${moI("left")}</button><button data-act="mxdw" data-id="${next}" title="Next">${moI("right")}</button><button data-act="mxdwx" title="Close">${moI("x")}</button></div>
+   <div class="mx-dwc">
+    <div class="mx-cd"><h5>Vehicle <a data-act="movsum" data-id="${v.id}">View vehicle summary</a></h5><div class="mx-kv"><span>Fuel type</span><div>${esc(nice(info.fuel_type||(v.raw&&v.raw.fuel_type)||"")||"—")}</div><span>Availability</span><div>${avChip(av)} <a class="mo-ln" style="font-size:12px;margin-left:6px" data-act="mxav" data-id="${v.id}">Change</a></div><span>Odometer</span><div>${v.odometer!=null?num(Math.round(v.odometer))+" mi":"—"}</div><span>Engine hours</span><div>${v.engine_hours!=null?Number(v.engine_hours).toFixed(1):"—"}</div></div></div>
+    <div class="mx-cd"><h5>Current location <a data-act="movp" data-id="${v.id}" data-t="history">View live · View history</a></h5><div class="mx-loc"><div><div>${addr}</div><div>${esc(v.number)}<br><span style="color:#6b7280">${esc(ymmOf(v).toUpperCase())}</span></div><div style="color:#6b7280">Refreshed ${ago(v.last_located_at)}</div></div><div class="m" id="mx_dwmap"></div></div></div>
+    <div class="mx-cd"><h5>Current fault codes</h5>${fl.length?fl.map((f,k)=>`<div class="mx-fc"><div class="h"><div>${esc(f.code_label||f.code||"")} · ${esc(f.description||"")}</div><span class="mo-chip ${/critical|high/i.test(String(f.severity||""))?"r":"y"}" style="height:fit-content">${esc(nice(f.severity||"")||"Unclassified")}</span></div><small>First detected on ${dOnly(f.first_observed_at)}</small>
+      <span class="sd" data-act="mxfd" data-k="${k}">Show details ⌄</span><div class="mx-fd" id="mx_fd${k}"><div>${esc(f.description||"")}</div><div class="g"><span>Network</span><span>Source address</span><span></span><div>${esc(String(f.network||"").toUpperCase()||"—")}</div><div>${esc(f.source||"—")}</div><div></div></div>
+      <div class="g" style="border-top:1px solid #eef0f2;padding-top:6px"><span>First detected</span><span>Last observed</span><span>Occurrence count</span><div>${mdy(f.first_observed_at)}</div><div>${mdy(f.last_observed_at)}</div><div>${esc(f.occ||"")}</div></div></div></div>`).join(""):'<div class="mx-none">No fault codes</div>'}</div>
+    <div class="mx-cd"><h5>Open defects <a data-act="mxdwgo" data-t="dvir">View all inspections</a></h5>${ins.length?ins.map(x=>`<div class="mx-fc">${mdy(x.at)} · ${insDef(x).length} defect${insDef(x).length>1?"s":""}<small>${esc(nice(x.d.type||""))}</small></div>`).join(""):'<div class="mx-none">No open defects</div>'}</div>
+    <div class="mx-cd"><h5>Overdue and upcoming scheduled services <a data-act="mxdwgo" data-t="maint">View all</a></h5>${up.length?up.map(u=>`<div class="mx-fc"><div class="h"><div>${esc(u.s.service)}</div>${stChip(u)}</div><small>Due ${dueTxt(u)}</small></div>`).join(""):'<div class="mx-none">No scheduled services</div>'}</div>
+   </div></div>`);
+  try{if(v.last_lat!=null&&window.L){const m=L.map("mx_dwmap",{zoomControl:false,attributionControl:false}).setView([v.last_lat,v.last_lon],15);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);L.circleMarker([v.last_lat,v.last_lon],{radius:7,color:"#fff",weight:2,fillColor:"#1b6fd8",fillOpacity:1}).addTo(m)}}catch(_){}
+  if(!ad){geoNeed([v])}};
+ACT.mxdwx=()=>$$(".mx-dw,.mx-dwb").forEach(x=>x.remove());
+ACT.mxfd=el=>{const d=$("#mx_fd"+el.dataset.k);if(!d)return;d.classList.toggle("on");el.textContent=d.classList.contains("on")?"Hide details ⌃":"Show details ⌄"};
+ACT.mxdwgo=el=>{ACT.mxdwx();const a=document.createElement("a");a.dataset.s="maint";a.dataset.t=el.dataset.t;ACT.flgo(a)};
+/* availability status kept in the CRM (Motive's own setting stays in Motive) */
+ACT.mxav=el=>{const v=vehOf(el.dataset.id);if(!v)return;const cur=avOf((FL.mx||{}).avail||{},v),n=((FL.mx||{}).avail||{})[v.id]||{};ACT.mxdwx();
+  modal(`<h2>Update availability status</h2><p class="mut">Vehicle ${esc(v.number)} · ${esc(ymmOf(v))}</p>${Object.entries(AVN).map(([k,a])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="mx_av" value="${k}" ${k===cur?"checked":""}> ${a[0]}</label>`).join("")}
+   <label style="display:block;margin:8px 0 3px"><b>Note</b></label><textarea id="mx_avn" rows="2" style="width:100%">${esc(n.note||"")}</textarea>${n.updated_by?`<p class="mut sml">Last changed by ${esc(n.updated_by)} ${ago(n.updated_at)}</p>`:""}
+   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button> <button class="btn pri" data-act="mxavsave" data-id="${v.id}">Save</button></div>`)};
+ACT.mxavsave=async el=>{const s=(document.querySelector("input[name=mx_av]:checked")||{}).value;el.disabled=true;
+  try{await MXQ("avail_save",{vehicle_id:Number(el.dataset.id),status:s,note:$("#mx_avn").value});closeModal();toast("Saved");body()}catch(e){fail(e);el.disabled=false}};
+
+async function tabInspections(b){if(!$("#mxcss"))document.head.insertAdjacentHTML("beforeend",MX_CSS);const[a,c]=rng(15,0),f=F();const r=await R(["inspection_reports"],a,c);let rows=r.inspection_reports||[];
+  const dq=String(f.dq||"").toLowerCase(),vq=String(f.vq||"").toLowerCase();
+  rows=rows.filter(x=>{const v=vehOf(x.vehicle_id);if(dq&&!String(x.driver||"").toLowerCase().includes(dq))return false;if(vq&&!String(v&&v.number||"").toLowerCase().includes(vq))return false;
+    if(f.type&&String(x.d.type||x.d.inspection_type||"").replace(/[-_ ]/g,"").toLowerCase()!==f.type)return false;
+    const st=f.st;if(st==="unsafe"&&!/unsafe/i.test(String(x.d.status||"")))return false;if(st==="openmaj"&&!(insOpen(x)&&insMajor(x)))return false;if(st==="open"&&!insOpen(x))return false;
+    if(st==="resolved"&&!(insDef(x).length&&!insOpen(x)))return false;if(st==="def"&&!insDef(x).length)return false;if(st==="maj"&&!insMajor(x))return false;return true});
+  if(f.sort==="old")rows.reverse();
+  b.innerHTML=`<div class="mo-fb">${drPill(15,0)}<input class="mo-inp" placeholder="Drivers, fleet users" value="${esc(f.dq||"")}" data-chg="mof" data-k="dq"><input class="mo-inp" placeholder="Vehicles, assets" value="${esc(f.vq||"")}" data-chg="mof" data-k="vq">${pill("type","Type",[["pretrip","Pre-trip"],["posttrip","Post-trip"],["spot","Spot"]])}${pill("st","Status",[["unsafe","Unsafe"],["openmaj","Open with major defects"],["open","Open"],["resolved","Resolved"],["def","Inspections with defects"],["maj","Inspections with major defects"]])}<span class="sp"></span>${sortp([["new","Date (latest)"],["old","Date (oldest)"]])}</div>
+   ${rows.length?`<div class="mo-tw"><table class="mo-t"><thead><tr><th>Date (MDY PST)</th><th>Vehicle or asset</th><th>Driver</th><th>Type</th><th class="r">Defects</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${mdy(x.at)}</td><td>${vCell(x.vehicle_id)}</td><td>${x.driver?drvCell(x.driver):unid()}</td><td>${esc(nice(x.d.type||""))}</td><td class="r">${insDef(x).length}</td><td>${esc(nice(x.d.status||""))}</td></tr>`).join("")}</tbody></table></div>${foot(rows.length,null)}`
+   :`<div class="mx-gray"><div>${moI("maint")}<div>No inspections found. Adjust your search or filter options and try again.</div></div></div>`}`}
+
+/* Services: upcoming and overdue scheduled services; Schedules: what is due how often */
+async function tabServices(b){const{svc,sch}=await maintData(),f=F();
+  if(FL.mxsched)return schedView(b,sch);
+  let up=upcoming(svc,sch).filter(u=>qok(u.s.service,u.v&&u.v.number));if(f.st==="over")up=up.filter(u=>u.over);if(f.st==="soon")up=up.filter(u=>u.soon);if(f.veh)up=up.filter(u=>String(u.s.vehicle_id)===String(f.veh));
+  up.sort((a,c)=>(c.over-a.over)||(c.soon-a.soon)||String(a.dueD||"9").localeCompare(String(c.dueD||"9")));
+  b.innerHTML=sch.length?`<div class="mo-fb">${srch("Search")}${pill("veh","Vehicle",(FL.vs.vehicles||[]).map(v=>[v.id,v.number]))}${pill("st","Status",[["over","Overdue"],["soon","Due soon"]])}<span class="sp"></span><button class="mo-hb" data-act="mxsched">Go to schedules</button></div>
+    <div class="mo-tw"><table class="mo-t"><thead><tr><th>Vehicle or asset</th><th>Service</th><th>Due</th><th>Last completed</th><th>Status</th><th></th></tr></thead><tbody>
+    ${up.map(u=>`<tr><td>${vCell(u.s.vehicle_id)}</td><td>${esc(u.s.service)}<small>Every ${[u.s.every_miles?num(u.s.every_miles)+" mi":"",u.s.every_days?u.s.every_days+" days":"",u.s.every_hours?num(u.s.every_hours)+" engine hrs":""].filter(Boolean).join(" or ")}</small></td><td>${dueTxt(u)}</td><td>${u.last?dOnly(u.last.done_on)+(u.last.odometer!=null?`<small>${num(Math.round(u.last.odometer))} mi</small>`:""):"—"}</td><td>${stChip(u)}</td>
+      <td>${dots([["Mark as completed","flsvc|new:"+u.s.vehicle_id+":"+u.s.id],["Edit schedule","mxschedit|"+u.s.id]])}</td></tr>`).join("")}</tbody></table></div>${foot(up.length,null)}`
+   :`<div class="mx-gray"><div>${moI("maint")}<div>Your organization does not have any upcoming services.</div><button class="mo-hb" data-act="mxsched">Go to schedules</button></div></div>`}
+ACT.mxsched=()=>{FL.mxsched=1;const a=document.createElement("a");a.dataset.s="maint";a.dataset.t="maint";ACT.flgo(a)};
+ACT.mxschedx=()=>{FL.mxsched=0;body().catch(fail)};
+function schedView(b,sch){b.innerHTML=`<div class="mo-fb"><button class="mo-hb" data-act="mxschedx">${moI("left")} Services</button><b style="font-size:14px;font-weight:600;margin-left:6px">Schedules</b><span class="sp"></span><button class="mo-hb pri" data-act="mxschedit">+ Add schedule</button></div>
+  ${sch.length?`<div class="mo-tw"><table class="mo-t"><thead><tr><th>Vehicle or asset</th><th>Service</th><th class="r">Every (mi)</th><th class="r">Every (days)</th><th class="r">Every (engine hrs)</th><th>Created by</th><th></th></tr></thead><tbody>
+   ${sch.map(s=>`<tr class="ck" data-act="mxschedit" data-id="${s.id}"><td>${vCell(s.vehicle_id)}</td><td>${esc(s.service)}</td><td class="r">${s.every_miles?num(s.every_miles):"—"}</td><td class="r">${s.every_days||"—"}</td><td class="r">${s.every_hours?num(s.every_hours):"—"}</td><td>${esc(s.created_by||"")}</td><td>${dots([["Edit","mxschedit|"+s.id],...(isAdmin()?[["Remove","mxschedrm|"+s.id]]:[])])}</td></tr>`).join("")}</tbody></table></div>`
+  :`<div class="mx-gray"><div>${moI("maint")}<div>No service schedules yet. Add one to see when each truck's oil change, tires or inspection is due.</div><button class="mo-hb" data-act="mxschedit">+ Add schedule</button></div></div>`}`}
+ACT.mxschedit=el=>{const s=((FL.mx||{}).schedules||[]).find(x=>x.id===el.dataset.id)||{},vs=[...(FL.vs.vehicles||[])].sort(idSort);
+  const f=(l,id,v,t)=>`<div><label style="display:block;margin:8px 0 3px"><b>${l}</b></label><input id="${id}" type="${t||"number"}" value="${esc(v==null?"":v)}" style="width:100%"></div>`;
+  modal(`<h2>${s.id?"Edit schedule":"Add schedule"}</h2><label style="display:block;margin:8px 0 3px"><b>Vehicle</b></label><select id="sc_v" style="width:100%">${vs.map(v=>`<option value="${v.id}" ${String(v.id)===String(s.vehicle_id)?"selected":""}>${esc(v.number)} · ${esc(ymmOf(v))}</option>`).join("")}</select>
+   <label style="display:block;margin:8px 0 3px"><b>Service</b></label><input id="sc_s" list="sc_sl" value="${esc(s.service||"")}" style="width:100%"><datalist id="sc_sl">${KINDS.map(k=>`<option value="${esc(k)}">`).join("")}</datalist>
+   <p class="mut sml" style="margin:10px 0 0">Due every (fill one or more; whichever comes first):</p><div class="mx-sched">${f("Miles","sc_m",s.every_miles)}${f("Days","sc_d",s.every_days)}${f("Engine hours","sc_h",s.every_hours)}</div>
+   <div class="mx-sched" style="grid-template-columns:1fr 1fr">${f("Last done on (optional)","sc_sd",s.start_on,"date")}${f("Last done at odometer (optional)","sc_sm",s.start_miles)}</div>
+   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button> <button class="btn pri" data-act="mxschedsave" data-id="${esc(s.id||"")}">Save</button></div>`)};
+ACT.mxschedsave=async el=>{el.disabled=true;try{await MXQ("schedule_save",{id:el.dataset.id,vehicle_id:Number($("#sc_v").value),service:$("#sc_s").value,every_miles:$("#sc_m").value,every_days:$("#sc_d").value,every_hours:$("#sc_h").value,start_on:$("#sc_sd").value,start_miles:$("#sc_sm").value});closeModal();toast("Saved");body()}catch(e){fail(e);el.disabled=false}};
+ACT.mxschedrm=async el=>{if(!confirm("Remove this schedule?"))return;try{await MXQ("schedule_remove",{id:el.dataset.id});toast("Removed");body()}catch(e){fail(e)}};
+
+async function tabMHist(b){const{svc}=await maintData(),f=F(),ad=isAdmin();
+  const rows=svc.filter(s=>qok(s.kind,s.note,s.work_order,s.created_by,(vehOf(s.vehicle_id)||{}).number)&&(!f.veh||String(s.vehicle_id)===String(f.veh)));
+  const svcNames=s=>(s.services||[]).map(z=>z.name||z).filter(Boolean).join(", ")||s.kind||"—";
+  b.innerHTML=`<div class="mo-fb">${srch("Search")}${pill("veh","Vehicle",[...(FL.vs.vehicles||[])].sort(idSort).map(v=>[v.id,v.number]))}</div>
+   ${rows.length?`<div class="mo-tw"><table class="mo-t"><thead><tr><th>Date</th><th>Vehicle or asset</th><th>Services</th><th>Currency</th><th class="r">Total cost</th><th>Reference number</th><th>Created by</th><th></th></tr></thead><tbody>
+   ${rows.map(s=>`<tr class="ck" data-act="flsvc" data-id="${s.id}"><td>${dOnly(s.done_on)}</td><td>${vCell(s.vehicle_id)}</td><td>${esc(svcNames(s))}${s.note?`<small>${esc(String(s.note).slice(0,90))}</small>`:""}</td><td>${esc(s.currency||"USD")}</td><td class="r">${s.cost!=null?n2(s.cost):"—"}</td><td>${esc(s.work_order||"—")}</td><td>${esc(s.created_by||"")}</td>
+     <td>${dots([["View or edit","flsvc|"+s.id],...(ad?[["Remove","flsvcdel|"+s.id]]:[])])}</td></tr>`).join("")}</tbody></table></div>${foot(rows.length,null)}`
+   :`<div class="mx-gray" style="background:#fff"><div>${moI("maint")}<div>Your organization does not have any maintenance records.</div></div></div>`}`}
+
+/* Add service note: Motive's full-page form (vehicle, scheduled services done, work order, note, date, odometer, engine hours, costs, attachments) */
+ACT.flsvc=async el=>{if(!$("#mxcss"))document.head.insertAdjacentHTML("beforeend",MX_CSS);if(!FL.mx)await maintData();ACT.mxdwx();
+  const key=String(el.dataset.id||""),pre=key.startsWith("new:")?key.split(":"):null,r=pre?{}:(FL.svc||[]).find(x=>x.id===key)||{};
+  const vs=[...(FL.vs.vehicles||[])].sort(idSort),host=$(".mo-main");if(!host)return;host.style.position="relative";
+  FL.mxf={id:r.id||"",vid:pre?pre[1]:r.vehicle_id?String(r.vehicle_id):"",tick:pre&&pre[2]?[pre[2]]:(r.services||[]).map(z=>String(z.id||z)),files:[...(r.files||[])]};
+  $$(".mx-sf").forEach(x=>x.remove());
+  host.insertAdjacentHTML("beforeend",`<div class="mx-sf"><div class="mx-sfh"><b>${r.id?"Service note":"Add service note"}</b><span class="sp"></span>${r.id&&isAdmin()?`<button data-act="flsvcdel" data-id="${r.id}">Remove</button>`:""}<button data-act="mxsfx">Cancel</button><button class="pri" data-act="flsvcsave">Save</button></div>
+   <div class="mx-sfb"><div class="mx-sfc"><div class="mx-row"><label>Entity*</label><select id="sv_e" data-chg="mxsfe"><option value="">Select entity</option><optgroup label="Vehicles">${vs.map(v=>`<option value="${v.id}" ${String(v.id)===FL.mxf.vid?"selected":""}>${esc(v.number)}</option>`).join("")}</optgroup></select></div><div id="mx_sfr"></div></div></div></div>`);
+  mxFormRest(r)};
+function mxFormRest(r){const box=$("#mx_sfr");if(!box)return;const vid=FL.mxf.vid;if(!vid){box.innerHTML="";return}const v=vehOf(vid)||{},ad=isAdmin(),sch=((FL.mx||{}).schedules||[]).filter(s=>String(s.vehicle_id)===String(vid));
+  const row=(l,h)=>`<div class="mx-row"><label>${l}</label><div>${h}</div></div>`,inp=(id,val,ph,t)=>`<input id="${id}" type="${t||"text"}" value="${esc(val==null?"":val)}" placeholder="${esc(ph||"")}">`;
+  const same=r.vehicle_id&&String(r.vehicle_id)===String(vid);
+  box.innerHTML=row("Services",sch.length?`<div class="mx-svcs">${sch.map(s=>`<label><input type="checkbox" class="sv_sc" value="${s.id}" data-n="${esc(s.service)}" ${FL.mxf.tick.includes(String(s.id))?"checked":""}> ${esc(s.service)}</label>`).join("")}</div>`:`<div style="padding-top:8px;font-weight:600">This vehicle has no maintenance schedule. Create one now by going to <a class="mo-ln" data-act="mxsfsched">Schedules</a>.</div>`)
+   +row("Work order / Reference",inp("sv_wo",r.work_order,"Enter work order / reference"))
+   +row("Note",`<textarea id="sv_n" rows="3" placeholder="Describe maintenance work">${esc(r.note||"")}</textarea>`)
+   +row("Date",inp("sv_d",r.done_on||today(),"","date"))
+   +row("Odometer",inp("sv_o",same?r.odometer:(v.odometer!=null?Math.round(v.odometer):""),"miles","number"))
+   +row("Engine hours",inp("sv_h",same?r.engine_hours:(v.engine_hours!=null?Math.round(v.engine_hours):""),"hours","number"))
+   +(ad?row("Labor cost",inp("sv_lc",r.labor_cost,"Enter labor cost","number"))+row("Part cost",inp("sv_pc",r.part_cost,"Enter part cost","number"))+row("Tax",inp("sv_tx",r.tax,"Enter tax amount","number"))
+   +row("Miscellaneous",`<div style="padding-top:8px" id="sv_misc">$ 0</div>`)+row("Total Cost",`<div class="cur"><select id="sv_cur">${["USD","CAD","MXN"].map(c=>`<option ${c===(r.currency||"USD")?"selected":""}>${c}</option>`).join("")}</select>${inp("sv_c",r.cost,"Enter total cost","number")}</div>`):"")
+   +row("Attachments",`<div class="mx-drop" id="sv_drop">Drag and drop to upload or<small>CSV, JPG, PNG, PDF and TXT files · 5 MB maximum</small><label class="mo-hb" style="cursor:pointer">browse<input type="file" id="sv_f" multiple accept=".csv,.jpg,.jpeg,.png,.pdf,.txt" style="display:none" data-chg="mxsff"></label></div><div class="mx-files" id="sv_fl"></div>`);
+  mxMisc();mxFiles();["sv_lc","sv_pc","sv_tx","sv_c"].forEach(i=>{const e=$("#"+i);if(e)e.oninput=mxMisc});
+  const dz=$("#sv_drop");if(dz){dz.ondragover=e=>{e.preventDefault();dz.style.background="#eef4ff"};dz.ondragleave=()=>dz.style.background="";dz.ondrop=e=>{e.preventDefault();dz.style.background="";mxUp([...e.dataTransfer.files])}}}
+function mxMisc(){const g=i=>Number(($("#"+i)||{}).value||0),m=$("#sv_misc");if(!m)return;const t=g("sv_c"),x=t?t-g("sv_lc")-g("sv_pc")-g("sv_tx"):0;m.textContent="$ "+(x>0?n2(x):"0")}
+function mxFiles(){const l=$("#sv_fl");if(!l)return;l.innerHTML=FL.mxf.files.map((f,i)=>`<div>${moI("copy")} <a class="mo-ln" data-act="mxsfopen" data-i="${i}">${esc(f.name)}</a> <span class="mut">(${Math.max(1,Math.round((f.size||0)/1024))} KB)</span> <a class="mo-ln" data-act="mxsfrm" data-i="${i}">remove</a></div>`).join("")}
+CHG.mxsfe=el=>{FL.mxf.vid=el.value;FL.mxf.tick=[];mxFormRest({})};
+CHG.mxsff=el=>{mxUp([...el.files]);el.value=""};
+async function mxUp(files){for(const f of files){if(f.size>5*1024*1024){toast(f.name+" is over 5 MB",true);continue}if(!/\.(csv|jpe?g|png|pdf|txt)$/i.test(f.name)){toast(f.name+": use CSV, JPG, PNG, PDF or TXT",true);continue}
+  const path="fleet-service/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"/"+f.name.replace(/[^\w.\-]+/g,"_");
+  try{const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":f.type||"application/octet-stream"},body:f});
+    if(!r.ok)throw new Error("Upload failed ("+r.status+")");FL.mxf.files.push({path,name:f.name,size:f.size,type:f.type});mxFiles()}catch(e){fail(e)}}}
+ACT.mxsfrm=el=>{FL.mxf.files.splice(Number(el.dataset.i),1);mxFiles()};
+ACT.mxsfopen=async el=>{const f=FL.mxf.files[Number(el.dataset.i)];if(!f)return;try{const r=await fetch(CFG.url+"/storage/v1/object/sign/crm-files/"+f.path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:600})});const j=await r.json();if(j.signedURL)window.open(CFG.url+"/storage/v1"+j.signedURL,"_blank","noopener")}catch(e){fail(e)}};
+ACT.mxsfx=()=>{$$(".mx-sf").forEach(x=>x.remove())};
+ACT.mxsfsched=()=>{ACT.mxsfx();ACT.mxsched()};
+ACT.flsvcsave=async el=>{const vid=FL.mxf&&FL.mxf.vid;if(!vid){toast("Pick a vehicle",true);return}const v=vehOf(vid)||{};
+  const tick=[...document.querySelectorAll(".sv_sc:checked")].map(c=>({id:c.value,name:c.dataset.n}));const val=i=>($("#"+i)||{}).value;
+  const p={id:FL.mxf.id,vehicle_id:Number(vid),truck:"#"+(v.number||""),kind:tick.map(t=>t.name).join(", ")||String(val("sv_n")||"").split("\n")[0].slice(0,80)||"Service",services:tick,work_order:val("sv_wo"),note:val("sv_n"),done_on:val("sv_d"),
+    odometer:val("sv_o"),engine_hours:val("sv_h"),files:FL.mxf.files};
+  if($("#sv_c")){Object.assign(p,{labor_cost:val("sv_lc"),part_cost:val("sv_pc"),tax:val("sv_tx"),cost:val("sv_c"),currency:val("sv_cur")})}
+  else{const old=(FL.svc||[]).find(x=>x.id===FL.mxf.id)||{};Object.assign(p,{labor_cost:old.labor_cost,part_cost:old.part_cost,tax:old.tax,cost:old.cost,currency:old.currency})}
+  Object.keys(p).forEach(k=>{if(p[k]==null)p[k]=""});
+  el.disabled=true;try{await MXQ("service_save",p);ACT.mxsfx();toast("Saved");body()}catch(e){fail(e);el.disabled=false}};
+ACT.flsvcdel=async el=>{if(!confirm("Remove this service record?"))return;try{await MXQ("service_remove",{id:el.dataset.id});ACT.mxsfx();toast("Removed");body()}catch(e){fail(e)}};
 
 /* ---------- Workforce ---------- */
 async function tabWOver(b){const d=FL.drvs=await M2("drivers");const now=new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
