@@ -1202,6 +1202,8 @@ const MX_CSS=`<style id="mxcss">
 .mx-drop{border:1px dashed #c8ccd1;border-radius:4px;padding:16px;text-align:center;font-size:13px}.mx-drop small{display:block;color:#6b7280;font-size:11.5px;margin:2px 0 8px}
 .mx-files div{font-size:12.5px;margin-top:6px}.mx-svcs label{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}.mx-svcs input{width:auto!important}
 .mx-sched{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mx-dw svg.mi,.mx-sf svg.mi{width:16px!important;height:16px!important;flex:none}.mx-dwh small svg.mi{width:12px!important;height:12px!important;vertical-align:-2px}
+.mx-ci select{width:auto!important;flex:none}.mx-rad{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;justify-content:flex-start;padding:6px 0;margin:0;cursor:pointer}.mx-rad input,.mx-svcs input{width:auto!important;margin:0!important;flex:none}.mx-svcs label{flex-direction:row!important;justify-content:flex-start}.mo-fb select.mo-pill{field-sizing:content;max-width:none}
 </style>`;
 const NAVI=`<span class="mx-navi"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)"/></svg></span>`;
 const AVN={in_service:["In service","g"],in_shop:["In shop","y"],out_of_service:["Out of service","r"]};
@@ -1288,7 +1290,7 @@ ACT.mxfd=el=>{const d=$("#mx_fd"+el.dataset.k);if(!d)return;d.classList.toggle("
 ACT.mxdwgo=el=>{ACT.mxdwx();const a=document.createElement("a");a.dataset.s="maint";a.dataset.t=el.dataset.t;ACT.flgo(a)};
 /* availability status kept in the CRM (Motive's own setting stays in Motive) */
 ACT.mxav=el=>{const v=vehOf(el.dataset.id);if(!v)return;const cur=avOf((FL.mx||{}).avail||{},v),n=((FL.mx||{}).avail||{})[v.id]||{};ACT.mxdwx();
-  modal(`<h2>Update availability status</h2><p class="mut">Vehicle ${esc(v.number)} · ${esc(ymmOf(v))}</p>${Object.entries(AVN).map(([k,a])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="mx_av" value="${k}" ${k===cur?"checked":""}> ${a[0]}</label>`).join("")}
+  modal(`<h2>Update availability status</h2><p class="mut">Vehicle ${esc(v.number)} · ${esc(ymmOf(v))}</p>${Object.entries(AVN).map(([k,a])=>`<label class="mx-rad"><input type="radio" name="mx_av" value="${k}" ${k===cur?"checked":""}> ${avChip(k)}</label>`).join("")}
    <label style="display:block;margin:8px 0 3px"><b>Note</b></label><textarea id="mx_avn" rows="2" style="width:100%">${esc(n.note||"")}</textarea>${n.updated_by?`<p class="mut sml">Last changed by ${esc(n.updated_by)} ${ago(n.updated_at)}</p>`:""}
    <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button> <button class="btn pri" data-act="mxavsave" data-id="${v.id}">Save</button></div>`)};
 ACT.mxavsave=async el=>{const s=(document.querySelector("input[name=mx_av]:checked")||{}).value;el.disabled=true;
@@ -1334,11 +1336,12 @@ ACT.mxschedrm=async el=>{if(!confirm("Remove this schedule?"))return;try{await M
 async function tabMHist(b){const{svc}=await maintData(),f=F(),ad=isAdmin();
   const rows=svc.filter(s=>qok(s.kind,s.note,s.work_order,s.created_by,(vehOf(s.vehicle_id)||{}).number)&&(!f.veh||String(s.vehicle_id)===String(f.veh)));
   const svcNames=s=>(s.services||[]).map(z=>z.name||z).filter(Boolean).join(", ")||s.kind||"—";
-  b.innerHTML=`<div class="mo-fb">${srch("Search")}${pill("veh","Vehicle",[...(FL.vs.vehicles||[])].sort(idSort).map(v=>[v.id,v.number]))}</div>
-   ${rows.length?`<div class="mo-tw"><table class="mo-t"><thead><tr><th>Date</th><th>Vehicle or asset</th><th>Services</th><th>Currency</th><th class="r">Total cost</th><th>Reference number</th><th>Created by</th><th></th></tr></thead><tbody>
+  const hd=`<thead><tr><th>Date</th><th>Vehicle or asset</th><th>Services</th><th>Currency</th><th class="r">Total cost</th><th>Reference number</th><th>Created by</th><th></th></tr></thead>`;
+  b.innerHTML=`${svc.length?`<div class="mo-fb">${srch("Search")}${pill("veh","Vehicle",[...(FL.vs.vehicles||[])].sort(idSort).map(v=>[v.id,v.number]))}</div>`:""}
+   ${rows.length?`<div class="mo-tw"><table class="mo-t">${hd}<tbody>
    ${rows.map(s=>`<tr class="ck" data-act="flsvc" data-id="${s.id}"><td>${dOnly(s.done_on)}</td><td>${vCell(s.vehicle_id)}</td><td>${esc(svcNames(s))}${s.note?`<small>${esc(String(s.note).slice(0,90))}</small>`:""}</td><td>${esc(s.currency||"USD")}</td><td class="r">${s.cost!=null?n2(s.cost):"—"}</td><td>${esc(s.work_order||"—")}</td><td>${esc(s.created_by||"")}</td>
      <td>${dots([["View or edit","flsvc|"+s.id],...(ad?[["Remove","flsvcdel|"+s.id]]:[])])}</td></tr>`).join("")}</tbody></table></div>${foot(rows.length,null)}`
-   :`<div class="mx-gray" style="background:#fff"><div>${moI("maint")}<div>Your organization does not have any maintenance records.</div></div></div>`}`}
+   :`<table class="mo-t">${hd}</table><div class="mx-gray" style="background:#fff;min-height:calc(100vh - 260px)"><div>${moI("maint")}<div>${svc.length?"No results found. Try updating your search/filter criteria.":"Your organization does not have any maintenance records."}</div></div></div>`}`}
 
 /* Add service note: Motive's full-page form (vehicle, scheduled services done, work order, note, date, odometer, engine hours, costs, attachments) */
 ACT.flsvc=async el=>{if(!$("#mxcss"))document.head.insertAdjacentHTML("beforeend",MX_CSS);if(!FL.mx)await maintData();ACT.mxdwx();
@@ -1352,7 +1355,7 @@ ACT.flsvc=async el=>{if(!$("#mxcss"))document.head.insertAdjacentHTML("beforeend
 function mxFormRest(r){const box=$("#mx_sfr");if(!box)return;const vid=FL.mxf.vid;if(!vid){box.innerHTML="";return}const v=vehOf(vid)||{},ad=isAdmin(),sch=((FL.mx||{}).schedules||[]).filter(s=>String(s.vehicle_id)===String(vid));
   const row=(l,h)=>`<div class="mx-row"><label>${l}</label><div>${h}</div></div>`,inp=(id,val,ph,t)=>`<input id="${id}" type="${t||"text"}" value="${esc(val==null?"":val)}" placeholder="${esc(ph||"")}">`;
   const same=r.vehicle_id&&String(r.vehicle_id)===String(vid);
-  box.innerHTML=row("Services",sch.length?`<div class="mx-svcs">${sch.map(s=>`<label><input type="checkbox" class="sv_sc" value="${s.id}" data-n="${esc(s.service)}" ${FL.mxf.tick.includes(String(s.id))?"checked":""}> ${esc(s.service)}</label>`).join("")}</div>`:`<div style="padding-top:8px;font-weight:600">This vehicle has no maintenance schedule. Create one now by going to <a class="mo-ln" data-act="mxsfsched">Schedules</a>.</div>`)
+  box.innerHTML=row("Services",sch.length?`<div class="mx-svcs">${sch.map(s=>`<label><input type="checkbox" class="sv_sc" value="${s.id}" data-n="${esc(s.service)}" ${FL.mxf.tick.includes(String(s.id))?"checked":""}> ${esc(s.service)}</label>`).join("")}</div>`:`<div style="padding-top:8px;font-weight:600">This vehicle has no maintenance schedule. Create one now by going to <a class="mo-ln" style="color:#1b6fd8;cursor:pointer" data-act="mxsfsched">Schedules</a>.</div>`)
    +row("Work order / Reference",inp("sv_wo",r.work_order,"Enter work order / reference"))
    +row("Note",`<textarea id="sv_n" rows="3" placeholder="Describe maintenance work">${esc(r.note||"")}</textarea>`)
    +row("Date",inp("sv_d",r.done_on||today(),"","date"))
