@@ -660,3 +660,11 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-21 ~00:15 UTC — Time Tracker v6: idle pause at 10 minutes (thread "Tahometer time tracking in the CRM")
 - Daniel (main chat): stop counting after "between 5 and 15 minutes, whichever Tahometer does". Tahometer's own minute data (Emanuel, 24 days) shows tracking stops after about 10 idle minutes, so IDLE_MIN 15 -> 10 in tracker.js (v6) and idlePauseMin 15 -> 10 in the desktop app (1.1.2). Idle minutes are still taken back off (v5 logic from the payroll thread unchanged otherwise).
+
+## 2026-12-21 · Motive v14–v18 (History like Motive, real routes, full history, dashcam clips)
+- v14–v17 (motive.js): truck History rebuilt like Motive (drive rows + stop rows, totals, day bar, map with real road route, idle/safety markers). Bad GPS points (0,0, spikes) are dropped; no straight-line fallback. A day with no stored route is fetched from Motive on open (crm_motive_fetch_day).
+- motive-sync backfill mode + motive_backfill table + cron job motive-backfill: every truck's GPS, trips, idling and safety events walked back to the day it joined Motive (May–June 2025). Unschedule job motive-backfill when every row is done.
+- v18: dashcam clips. motive-sync mode=clips copies videos/pictures of safety events (v2 driver_performance_events with media_required=true; links only come with that flag) into the private bucket motive-media; table motive_media lists them; motive_media_state walks back 30 days per run.
+  Cron: motive-clips-recent (17,47 past the hour, last 3 days) and motive-clips-backfill (every 3 min while not done). Stops at 40 GB.
+  RPCs: crm_motive_clips (list), crm_motive_fetch_clips (copy one truck-day now). Bucket read policy: crm_motive_signed_in().
+  UI: Safety events thumbnails + details modal player (no Motive link), History camera box and map shields open the player.
