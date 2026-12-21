@@ -668,3 +668,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
   Cron: motive-clips-recent (17,47 past the hour, last 3 days) and motive-clips-backfill (every 3 min while not done). Stops at 40 GB.
   RPCs: crm_motive_clips (list), crm_motive_fetch_clips (copy one truck-day now). Bucket read policy: crm_motive_signed_in().
   UI: Safety events thumbnails + details modal player (no Motive link), History camera box and map shields open the player.
+- v20–v21: Maintenance like Motive's. crm_motive_maint (list, service_save, schedule_save/remove, service_remove, avail_save); tables crm_fleet_schedule, crm_fleet_avail; new service columns (work_order, engine_hours, labor/part/tax, currency, services, files).
