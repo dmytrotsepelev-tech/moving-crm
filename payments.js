@@ -19,7 +19,7 @@ function drawBox(){const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT
    <div class="sml mut" style="margin:10px 0 6px">Cards on file</div>
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
      :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}
-   <div style="margin-top:8px"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div>`}
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pctype">Add card (type it in)</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (5% card fee)">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
@@ -35,7 +35,7 @@ ACT.pchold=()=>{PC.hold=true;const b=document.createElement("div");b.dataset.m="
 const origForm=ACT.sxpayform;
 ACT.sxpayform=el=>{const hold=!!PC.hold;PC.hold=false;origForm(el);const m=el.dataset.m,card=/Card/.test(m),o=P.opp,amtL=$("#pp_amt")&&$("#pp_amt").closest("label");
   if(!amtL)return;
-  const extra=`${card?`<label>Card<select id="pp_card"><option value="">New card (Stripe card page)</option>${PC.cards.map(c=>`<option value="${esc(c.id)}">${esc(cardTxt(c))} (on file)</option>`).join("")}</select></label>
+  const extra=`${card?`<label>Card<select id="pp_card"><option value="type">New card: type the number in (customer on the phone)</option><option value="">New card: send the customer a link to pay</option>${PC.cards.map(c=>`<option value="${esc(c.id)}">${esc(cardTxt(c))} (on file)</option>`).join("")}</select></label>
     <label class="chk"><input type="checkbox" id="pp_hold" style="width:18px;height:18px;flex:none" ${hold?"checked":""}> Pre-authorize only: hold the amount on the card now, charge it later (a hold lasts 7 days)</label>`:""}
     <label class="chk"><input type="checkbox" id="pp_rcpt" ${o.email?"checked":""} ${o.email?"":"disabled"}> Send receipt to ${esc(o.customer_name||"the customer")}${o.email?` <span class="mut sml">(${esc(o.email)})</span>`:' <span class="mut sml">(no email on file)</span>'}</label>`;
   amtL.insertAdjacentHTML("afterend",extra);
@@ -49,6 +49,7 @@ ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),k
   rcpt=!!($("#pp_rcpt")&&$("#pp_rcpt").checked),cardId=($("#pp_card")||{}).value||"",fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
   if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
   const tot=amt+(fee?Math.round(amt*fee)/100:0);
+  if(cardId==="type"){typeCard({then:{opp_id:P.opp.id,amount:amt,kind,fee_pct:fee,hold,receipt:rcpt},tot});return}
   if(cardId){const c=PC.cards.find(x=>x.id===cardId);
     modal(`<h2>${hold?"Pre-authorize":"Charge"} ${money(tot)}?</h2><p>${hold?"Hold":"Charge"} <b>${money(tot)}</b> on ${esc(c?cardTxt(c):"the saved card")} for move #${esc(P.opp.quote_number)}${fee?` (includes the ${fee}% card fee)`:""}.${hold?" Nothing is charged until you press “charge” on the hold.":""}</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pcsavedgo">${hold?"Pre-authorize":"Charge"} ${money(tot)}</button></div>`);
@@ -73,6 +74,28 @@ ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
       return}
     closeModal();const pn=$("#sxpanel");if(pn)pn.remove();if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);
     toast(r.status==="authorized"?"Card pre-authorized (held)":"Card charged");PC.opp=null;renderOpp()}catch(e){el.disabled=false;el.textContent="Try again";fail(e)}};
+/* Dec 22, 2026 (Daniel): type the card the customer reads over the phone. Stripe's own card box: the number goes from this
+   browser straight to Stripe and is saved on file for this job; the CRM only keeps brand, last 4 and expiry. Then the charge
+   (or hold) runs on the saved card, same as "on file" (payments of $1,000+ still go to the customer's bank by link). */
+async function typeCard(o){o=o||{};const nm=P.opp.customer_name||"";
+  modal(`<h2>${o.then?(o.then.hold?"Pre-authorize ":"Charge ")+money(o.tot):"Add a card"}</h2><p class="sml mut" style="margin-top:0">Type the card the customer reads to you. It is saved on file for move #${esc(P.opp.quote_number)}.</p>
+   <label>Name on card<input id="tc_name" value="${esc(nm)}" autocomplete="off"></label>
+   <label style="margin-top:8px">Card</label><div id="tc_card" style="border:1px solid var(--line);border-radius:6px;padding:12px;background:#fff;min-height:44px"><span class="mut sml">Loading the secure card box…</span></div>
+   <div id="tc_err" class="sml" style="color:var(--bad,#c62828);margin-top:6px"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="tc_go" disabled>${o.then?(o.then.hold?"Save card and pre-authorize ":"Save card and charge ")+money(o.tot):"Save card"}</button></div>`);
+  let si,stripe,card;
+  try{if(!window.Stripe)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card box could not load. Check the internet connection."));document.head.appendChild(sc)});
+    si=await pay("setup_card",{opp_id:P.opp.id});if(!si.pk)throw new Error("Stripe publishable key is missing (Settings → Payments)");
+    stripe=window.Stripe(si.pk);card=stripe.elements().create("card",{style:{base:{fontSize:"16px"}}});const box=$("#tc_card");if(!box)return;box.innerHTML="";card.mount(box);$("#tc_go").disabled=false}
+  catch(e){const er=$("#tc_err");if(er)er.textContent=e.message||String(e);return}
+  $("#tc_go").onclick=async ev=>{const b=ev.currentTarget,er=$("#tc_err");b.disabled=true;const was=b.textContent;b.textContent="Saving card…";er.textContent="";
+    try{const r=await stripe.confirmCardSetup(si.secret,{payment_method:{card,billing_details:{name:$("#tc_name").value.trim()||nm}}});
+      if(r.error)throw new Error(r.error.message);
+      const sv=await pay("setup_done",{opp_id:P.opp.id,id:r.setupIntent.id});PC.opp=null;await loadCards(true);
+      if(!o.then){closeModal();toast("Card saved on file: "+(sv.card||"card"));return}
+      b.textContent=o.then.hold?"Pre-authorizing…":"Charging…";PC.pending={...o.then,card_id:sv.card_id};await ACT.pcsavedgo(b)}
+    catch(e){b.disabled=false;b.textContent=was;er.textContent=e.message||String(e)}}}
+ACT.pctype=(el,e)=>{if(e)e.preventDefault();typeCard({})};
 function pollAfter(){let n=0;const t=setInterval(()=>{n++;if(n>24||typeof P==="undefined"||!P||(location.hash||"")!=="#opp"){clearInterval(t);return}loadCards(true)},15000)}
 
 /* holds: charge (all or part) or release */
