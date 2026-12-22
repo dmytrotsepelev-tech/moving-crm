@@ -87,7 +87,7 @@ const ICC={card:MS("M880-720v480q0 33-23.5 56.5T800-160H160q-33 0-56.5-23.5T80-2
 const EAST=MS("m560-240-56-58 142-142H160v-80h486L504-662l56-58 240 240-240 240Z");
 const SMX=()=>(typeof P!=="undefined"&&P&&P.smx)||{};
 const norm=s=>String(s||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/[^a-z0-9]+/g," ").trim();
-const kind=t=>{const n=String(t||"").toLowerCase();return /change order/.test(n)?"co":/estimate/.test(n)?"est":/bill of lading|contract/.test(n)?"con":/release/.test(n)?"rel":/invoice/.test(n)?"inv":/inventory/.test(n)?"invt":/compensation/.test(n)?"ffc":/delivery/.test(n)?"del":/card authori/.test(n)?"cauth":/payment authori/.test(n)?"pauth":""};
+const kind=t=>{const n=String(t||"").toLowerCase();return /bill of lading|contract/.test(n)?"con":/change order/.test(n)?"co":/estimate/.test(n)?"est":/release/.test(n)?"rel":/invoice/.test(n)?"inv":/inventory/.test(n)?"invt":/compensation/.test(n)?"ffc":/delivery/.test(n)?"del":/card authori/.test(n)?"cauth":/payment authori/.test(n)?"pauth":""};
 const dateOf=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles"})};
 
 /* ---------------- Documents ---------------- */
