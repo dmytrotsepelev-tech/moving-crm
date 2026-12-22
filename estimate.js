@@ -598,7 +598,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("flag")} Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
-   <span>Binding Type</span><span style="color:var(--link)">${EST.method==="hourly"?"Non-Binding":"Binding"}</span>
+   <span>Binding Type</span><select data-chg="estf" data-f="method" aria-label="Binding Type"><option value="${EST.method&&EST.method!=="hourly"?esc(EST.method):"guaranteed"}">Binding</option><option value="hourly" ${EST.method==="hourly"?"selected":""}>Non-Binding (Hourly)</option></select>
    ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}

@@ -676,3 +676,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - The desktop app needs none of this: it takes screenshots of every screen by itself.
 - Documents: SM's "Binding Contract / Bill of Lading / Change Order" was matched as a change order, so the CRM contract row was hidden and the SM row had no ⋮ menu. kind() now checks contract/bill of lading before change order (docpanel.js v4).
 - Payments: SM-copied payment rows get a ⋮ → Delete entry (admin). crm_sm_pay_del records the id in crm_sm_pay_hidden; trigger crm_sm_pay_strip keeps it out of sm_opp_extra.payments on later copies. Removed duplicate $300 cash deposit on #17322 (backup_20261222_sm_opp_extra_pay). sm_doc_templates Binding Contract: card fee 3%→5%, delivery box width fixed (backup_20261222_sm_doc_templates).
+
+## 2026-12-22 ~22:30 UTC — Binding Type is now editable (side-panel chat, Daniel asked)
+- estimate.js v27: Information card "Binding Type" is a dropdown (Binding / Non-Binding (Hourly)) that sets EST.method, so an estimate with edited charges can still be switched to hourly / non-binding (the Pricing selector is hidden once charges are edited). Docs already follow EST.method (local-estimate template, PricingType Hourly).
