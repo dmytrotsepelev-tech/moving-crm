@@ -107,7 +107,8 @@ function addServicesTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/additio
 function tokens(){
   const o=P.opp,ex=o.extra||{},C=(typeof SET!=="undefined"&&SET.company)||{},c=curCalc(),E=curEst();
   const I=((P.smx||{}).info)||{},sj=(I.jobs||[])[0]||{},so=(ex.stops||{}).origin||{},sd=(ex.stops||{}).dest||{};const MID=Array.isArray((ex.stops||{}).mid)?ex.stops.mid:[];
-  const cust=(P.smx&&P.smx.cust)||o.customer_name||"";
+  /* the CRM name wins: when the name is corrected in the CRM, every document shows the new name (Smart Moving's copy can be stale) */
+  const cust=o.customer_name||(P.smx&&P.smx.cust)||"";
   const addr=String(C.address||"").split(/,\s*/);const caddr=addr.length>=3?addr.slice(0,-2).join(" ")+" "+addr[addr.length-2]+", "+addr[addr.length-1].replace(/^California\b/,"CA"):(C.address||"");
   const fmt=a=>a.map(esc).join("<br>");const hcLine=s=>`<br><span style="font-size:.92em">Stairs: ${FLIGHTS[Math.min(6,N((s||{}).flights))]||"No Stairs"} · Elevator: ${(s||{}).elevator?"Yes":"No"} · Walk distance: ${walkTxt((s||{}).walk)}</span>`;const ol=addrLines(o,"origin"),dl=addrLines(o,"dest");
   const custom=(I.custom||[]).map(x=>x.value);const hourly=E.method==="hourly";
@@ -134,6 +135,11 @@ function tokens(){
     AdditionalServicesTable:addServicesTable(),AdditionalServicesTable05:addServicesTable(),EstimatedMaterialsTableAll:materialsTable(),MaterialsTableAll:materialsTable(),FeesTableWide:"",
     ValuationOptionsTable:valuationTable(),ValuationValue:valuationValue(),ValuationFee:valuationFee(),ValuationName:esc((valChosen()||{}).name||""),ValuationDescription:esc((valChosen()||{}).text||""),
     TodaysDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),
+    /* hourly estimate fields of Smart Moving's local template (filled from the CRM estimate) */
+    ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
+      const rate=lab?N(String(lab.detail).replace(/,/g,"").match(/\$([\d.]+)\s*\/\s*hr/i)?.[1]):N(E.rate);const men=N(c.men),trucks=N(c.trucks)||1;
+      return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
+        CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
   };
   return T;
 }

@@ -684,3 +684,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - portal.js v24 (customer link page): hourly local estimate shows Hourly rate, minimum labor (not a total cost) and fuel; no total anywhere, hourly agree text, button 'Sign and accept'.
 - payments.js v7: card payments can be typed in by the office (Stripe card box, saved on file via crm_pay setup_card/setup_done, then charged on the saved card) or sent as a link. 'Add card (type it in)' button under Cards on file.
 - payments.js v8: Stripe Link turned off in the typed-card box (it offered the office user's own saved cards).
+
+## 2026-12-22 15:00 — Sales chat: hourly estimate in Smart Moving's layout (smdoc.js v11)
+- Daniel: #17292's estimate showed the old name "wright dre" and blank Rate / Move Size / trucks.
+- smdoc.js tokens(): CustomerName now takes the CRM's customer_name first (Smart Moving's copy P.smx.cust only as a fallback), so a name changed in the CRM shows on every document right away.
+- Added the fields Smart Moving's "Estimate for Moving Services Local" template uses that were never filled: @HourlyRate (from the labor line, e.g. "$139.00 per hour (2 movers, 1 truck)"), @MoveSizeName, @TruckCount, @CostForMinHours (3-hour minimum), @FuelSurchargeFee, @PricingType.
