@@ -1723,7 +1723,7 @@ function renderPortal(box,d,opt){
    ${signed?`<div class="doc"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%"><p>${esc(who.signed_name)} · ${new Date(who.signed_at).toLocaleString("en-US")}${jd?"":" · "+money(d.total)}</p>${!jd&&opt.reserve&&d.can_reserve&&!d.paid?`<div class="banner ok noprint" style="margin:10px 0"><b>Reserve your spot</b><br>Hold your move date with a ${money(d.deposit)} deposit. It goes toward your total.<div style="margin-top:8px"><button class="btn pri" id="g_reserve">Reserve your spot</button></div><div id="g_rerr"></div></div>`:""}${!jd&&d.paid?'<div class="banner ok noprint"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Our moving consultant will contact you shortly about your booking details and packing.</div>':""}${opt.inPerson?"":'<button class="btn noprint" onclick="window.print()">Print or save a copy</button>'}<p class="mut sml">Questions? Call ${esc(C.phone)}.</p></div>`
    :opt.viewOnly?"":`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
      ${PT.require_consent?`<details style="margin:8px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Electronic records and signatures disclosure (tap to read)</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(PT.consent_text||"")}</div></details>`:""}
-     <label class="chk need"><input type="checkbox" id="g_agree" checked> <span>${jd?"I have read this document and I agree to it.":`I agree to this estimate: the price of ${money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
+     <label class="chk need"><input type="checkbox" id="g_agree" checked> <span>${jd?"I have read this document and I agree to it.":ctx.__hourly?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory above and the terms and conditions below. I understand the final charges depend on the actual time. I agree to sign electronically.`:`I agree to this estimate: the price of ${money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
      <label style="margin-top:10px">Full name<input id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}"></label>
      <label style="margin-top:10px">Signature (draw with your finger or mouse)<canvas id="sig" width="760" height="150"></canvas></label>
      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="g_clear" type="button">Clear signature</button><span class="sp" style="flex:1"></span><button class="btn pri" id="g_sign">${opt.inPerson?"Sign on this device":jd?"Sign document":"Sign estimate"}</button></div><div id="g_err"></div>
@@ -1844,7 +1844,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=23" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=24" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=50"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
