@@ -86,7 +86,7 @@ async function typeCard(o){o=o||{};const nm=P.opp.customer_name||"";
   let si,stripe,card;
   try{if(!window.Stripe)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card box could not load. Check the internet connection."));document.head.appendChild(sc)});
     si=await pay("setup_card",{opp_id:P.opp.id});if(!si.pk)throw new Error("Stripe publishable key is missing (Settings → Payments)");
-    stripe=window.Stripe(si.pk);card=stripe.elements().create("card",{style:{base:{fontSize:"16px"}}});const box=$("#tc_card");if(!box)return;box.innerHTML="";card.mount(box);$("#tc_go").disabled=false}
+    stripe=window.Stripe(si.pk);card=stripe.elements().create("card",{disableLink:true,style:{base:{fontSize:"16px"}}});const box=$("#tc_card");if(!box)return;box.innerHTML="";card.mount(box);$("#tc_go").disabled=false}
   catch(e){const er=$("#tc_err");if(er)er.textContent=e.message||String(e);return}
   $("#tc_go").onclick=async ev=>{const b=ev.currentTarget,er=$("#tc_err");b.disabled=true;const was=b.textContent;b.textContent="Saving card…";er.textContent="";
     try{const r=await stripe.confirmCardSetup(si.secret,{payment_method:{card,billing_details:{name:$("#tc_name").value.trim()||nm}}});

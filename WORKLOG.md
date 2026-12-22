@@ -683,3 +683,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - smx.js v11: Documents side card rows no longer cut off the status (grid row, small status badges).
 - portal.js v24 (customer link page): hourly local estimate shows Hourly rate, minimum labor (not a total cost) and fuel; no total anywhere, hourly agree text, button 'Sign and accept'.
 - payments.js v7: card payments can be typed in by the office (Stripe card box, saved on file via crm_pay setup_card/setup_done, then charged on the saved card) or sent as a link. 'Add card (type it in)' button under Cards on file.
+- payments.js v8: Stripe Link turned off in the typed-card box (it offered the office user's own saved cards).
