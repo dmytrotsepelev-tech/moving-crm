@@ -166,6 +166,8 @@ window.crmInvPage=async function(token){
     else if(k==="note"){note=el.value;changed()}
     else if(k==="dim"){const v=dims(),t=document.getElementById("il_cv");t.style.color="";t.textContent=v?`That is ${v} cu ft.`:"";if(v){cz=0;root.querySelectorAll(".il-sz .on").forEach(x=>x.classList.remove("on"))}}});
   document.title="Inventory #"+d.quote_number;home();
+  /* &room=Bedroom opens that room right away */
+  const want=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),wr=want&&rooms.find(r=>r.name.toLowerCase()===want);if(wr)go(wr);
 };
 if(window.__invPortal)window.crmInvPage(window.__invPortal);
 })();
