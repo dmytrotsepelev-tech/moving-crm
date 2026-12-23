@@ -689,3 +689,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Daniel: #17292's estimate showed the old name "wright dre" and blank Rate / Move Size / trucks.
 - smdoc.js tokens(): CustomerName now takes the CRM's customer_name first (Smart Moving's copy P.smx.cust only as a fallback), so a name changed in the CRM shows on every document right away.
 - Added the fields Smart Moving's "Estimate for Moving Services Local" template uses that were never filled: @HourlyRate (from the labor line, e.g. "$139.00 per hour (2 movers, 1 truck)"), @MoveSizeName, @TruckCount, @CostForMinHours (3-hour minimum), @FuelSurchargeFee, @PricingType.
+
+## 2026-12-23 ~01:30 UTC — Signatures on documents like Smart Moving (side-panel chat, Daniel asked; compared with SM's signed PDF of #17156)
+- smdoc.js v12: signature boxes whose label carries a <span> are drawn again (Binding Contract showed none). The customer's signature goes only on boxes they really signed (never mover boxes; delivery only when pre-authorized or signed separately); option lines: only the picked one is marked and timed. Empty boxes of a signed contract have "Sign here" (mover / delivery, own name and time): table crm_box_signs, RPC crm_signed_doc. A Delivery Acceptance signature fills the contract's delivery box. Signed copies use the estimate snapshot and end with an Electronic Signature Certificate + the text as signed.
+- "Signed / Not signed" chip next to Estimate - #, on the document viewer, and the Documents card counts the CRM's own signatures (estimate.js v28, smx.js v12). Opening a signed document shows the signed copy.
+- Address lines no longer repeat city + zip (street(), addrFull(), SQL crm_addr_line in the estimate email).

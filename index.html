@@ -880,6 +880,8 @@ function calcEstimate(est,opp,S){
 function fuelTerms(T){return "Fuel and travel charge (one-time, local jobs), based on round-trip miles from our office to pickup, to delivery and back to our office: under "+T.long_miles+" miles, $"+T.mile_rate+" per mile with a $"+T.mile_min+" minimum (for moves of "+T.large_threshold+" cubic feet or more, $"+T.big_mile_rate+" per mile with a $"+T.big_mile_min+" minimum); "+T.long_miles+" miles or more, $"+T.long_rate+" per mile with a $"+T.long_min+" minimum."}
 
 /* ============ documents: plain text with @Tags (same tag names Smart Moving uses), "# " headings, "- " bullets, "[ ] " boxes the customer must tick ============ */
+/* one line address without repeating the city and zip when the street box already holds the whole address */
+function addrFull(a,c,z){a=String(a||"").trim();return z&&a.includes(z)?a:[a,c&&a.toLowerCase().includes(", "+String(c).toLowerCase())?"":c,z].filter(Boolean).join(", ")}
 function fmtStop(o,p,full){const ex=((o.extra||{}).stops||{})[p==="origin"?"origin":"dest"]||{};const a=[o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(" ")].filter(Boolean).join("");
   const bits=[o[p+"_type"],ex.unit?"Unit "+ex.unit:"",ex.parking?"Parking: "+ex.parking:"",...(full?["Stairs: "+(["No stairs","1 flight","2 flights","3 flights","4 flights","5 flights","6 flights"][Math.min(6,num(ex.flights))]),"Elevator: "+(ex.elevator?"Yes":"No"),"Walk to the truck: "+(num(ex.walk)<=0?"less than 100 feet":num(ex.walk)>=10?"more than 1000 feet":(num(ex.walk)*100)+" to "+((num(ex.walk)+1)*100-1)+" feet")]:[num(ex.flights)?num(ex.flights)+" flight(s) of stairs":"",ex.elevator?"Elevator":"",num(ex.walk)?"Long walk":""])].filter(Boolean);
   return (a||"—")+(bits.length?" ("+bits.join(", ")+")":"")}
@@ -1337,8 +1339,8 @@ function custCard(){
 }
 function accessCard(){const x=((P.opp.extra||{}).stops)||{};
   const row=(k,t)=>{const e=x[k]||{};return `<div class="kick" style="grid-column:1/-1;margin-top:4px">${t}</div><label>Flights of stairs<input type="number" min="0" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label>Long walk segments<input type="number" min="0" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label><label class="chk" style="align-self:end"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label>`};
-  return `<div class="card"><div class="ch"><h3>${ic("pin")} Stops & route</h3><span class="sp"></span>${(()=>{const o=P.opp,A=[o.origin_address,o.origin_city,o.origin_zip].filter(Boolean).join(", "),B=[o.dest_address,o.dest_city,o.dest_zip].filter(Boolean).join(", "),Y="1720 Cleveland Avenue, National City, CA 91950";return A&&B?`<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(A)}&destination=${encodeURIComponent(B)}&travelmode=driving">Route in Google Maps</a> <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${encodeURIComponent(Y)}/${encodeURIComponent(A)}/${encodeURIComponent(B)}/${encodeURIComponent(Y)}">Round trip from yard</a>`:'<span class="mut sml">add both addresses to see the route</span>'})()}</div>
-   <div class="sml" style="margin:-4px 0 8px"><div><b>Pick-up:</b> ${esc([P.opp.origin_address,P.opp.origin_city,P.opp.origin_zip].filter(Boolean).join(", ")||"not set")}${P.opp.origin_address?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([P.opp.origin_address,P.opp.origin_city,P.opp.origin_zip].filter(Boolean).join(", "))}">map</a>`:""}</div><div><b>Drop-off:</b> ${esc([P.opp.dest_address,P.opp.dest_city,P.opp.dest_zip].filter(Boolean).join(", ")||"not set")}${P.opp.dest_address?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([P.opp.dest_address,P.opp.dest_city,P.opp.dest_zip].filter(Boolean).join(", "))}">map</a>`:""}</div></div>
+  return `<div class="card"><div class="ch"><h3>${ic("pin")} Stops & route</h3><span class="sp"></span>${(()=>{const o=P.opp,A=addrFull(o.origin_address,o.origin_city,o.origin_zip),B=addrFull(o.dest_address,o.dest_city,o.dest_zip),Y="1720 Cleveland Avenue, National City, CA 91950";return A&&B?`<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(A)}&destination=${encodeURIComponent(B)}&travelmode=driving">Route in Google Maps</a> <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${encodeURIComponent(Y)}/${encodeURIComponent(A)}/${encodeURIComponent(B)}/${encodeURIComponent(Y)}">Round trip from yard</a>`:'<span class="mut sml">add both addresses to see the route</span>'})()}</div>
+   <div class="sml" style="margin:-4px 0 8px"><div><b>Pick-up:</b> ${esc(addrFull(P.opp.origin_address,P.opp.origin_city,P.opp.origin_zip)||"not set")}${P.opp.origin_address?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrFull(P.opp.origin_address,P.opp.origin_city,P.opp.origin_zip))}">map</a>`:""}</div><div><b>Drop-off:</b> ${esc(addrFull(P.opp.dest_address,P.opp.dest_city,P.opp.dest_zip)||"not set")}${P.opp.dest_address?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrFull(P.opp.dest_address,P.opp.dest_city,P.opp.dest_zip))}">map</a>`:""}</div></div>
    <div class="kick">Stairs, elevator, long walk <span class="mut sml">(changes the price right away)</span></div><div class="grid">${row("origin","Pick-up · origin")}${row("dest","Drop-off · destination")}</div></div>`}
 function payCard(){const o=P.opp,paid=num(o.payments_total),adm=BOOT.me.role==="admin";
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><span class="sml">Paid <b>${money(paid)}</b> · Balance <b>${money(Math.max(0,CALC.total-paid))}</b></span></div>
@@ -1878,13 +1880,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=2"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=27"></script>
+<script src="estimate.js?v=28"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=11"></script>
+<script src="smx.js?v=12"></script>
 <script src="invoice.js?v=2"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=11"></script>
+<script src="smdoc.js?v=12"></script>
 <script src="inventory.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=16"></script>
