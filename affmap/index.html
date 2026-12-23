@@ -719,9 +719,30 @@ function micTap(){
     micPaint();
   });
 }
+function browserDictation(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
+  let rec = null, on = false, want = false, fin = '', h = {partial: [], final: [], state: []};
+  const emit = (k, v) => h[k].forEach(f => { try { f(v); } catch (e) {} });
+  const make = () => {
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = true;
+    r.onresult = ev => { let part = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) emit('final', {text: x[0].transcript}); else part += x[0].transcript; } emit('partial', {text: part}); };
+    r.onerror = ev => { const e = ev.error; if (e === 'not-allowed' || e === 'service-not-allowed') { want = false; on = false; emit('state', {state: 'idle', reason: 'not_granted'}); } else if (e === 'no-speech' || e === 'aborted') { } else { emit('state', {state: 'idle', reason: 'upstream_error'}); want = false; } };
+    r.onend = () => { if (want) { try { r.start(); return; } catch (e) {} } on = false; emit('state', {state: 'idle'}); };
+    return r;
+  };
+  return {
+    active: () => on,
+    start: () => new Promise((res, rej) => { try { rec = make(); want = true; on = true; rec.onstart = () => { emit('state', {state: 'listening'}); res(); }; rec.start(); } catch (e) { on = false; want = false; rej({code: 'unavailable'}); } }),
+    stop: () => { want = false; try { rec && rec.stop(); } catch (e) {} return Promise.resolve(); },
+    onPartial: f => h.partial.push(f), onFinal: f => h.final.push(f), onState: f => h.state.push(f)
+  };
+}
 function micStop(){ if (DICT && DICT.active()) { DICT.stop().catch(() => {}); } }
 (async () => {
   try { DICT = await window.claude?.use?.('dictation'); } catch (e) { DICT = null; }
+  /* Dec 22, 2026: on a phone or in the CRM there is no Claude dictation, so use the browser's own speech recognition
+     (Chrome on Android, Safari on iPhone). Same start/stop/events as above. */
+  if (!DICT) DICT = browserDictation();
   if (!DICT) return;
   DICT.onPartial(({text}) => { if (!micFor) return; micPartial = text || ''; micShow(); });
   DICT.onFinal(({text}) => {
