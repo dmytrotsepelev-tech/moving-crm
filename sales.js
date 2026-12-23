@@ -935,7 +935,8 @@ const AP_TYPES=["Local","Intrastate","Interstate"];
 const oppType=o=>{const m=String((o&&o.move_type)||"");return /inter/i.test(m)?"Interstate":/intra|long/i.test(m)?"Intrastate":"Local"};
 /* which documents fit this job is decided by the database (opportunity type + tariff + binding, and any Applies To edit made in Settings, Document Library) */
 let DOCFIT={key:"",ids:null,busy:""};
-function docFitKey(){const o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};return [o.id,o.move_type||"",E.method||"",E.tariff_id||""].join("|")}
+window.docFitReset=()=>{DOCFIT={key:"",ids:null,busy:""}};
+function docFitKey(){const o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};return [o.id,o.move_type||"",E.method||"",E.tariff_id||"",String((o.extra||{}).sm_is_binding)].join("|")}
 function docFitLoad(){const k=docFitKey(),o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};if(!o.id||DOCFIT.key===k||DOCFIT.busy===k)return;DOCFIT.busy=k;
   sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}}).catch(()=>{DOCFIT.busy=""})}
 const docFits=(d,typ)=>{docFitLoad();if(DOCFIT.ids&&DOCFIT.key===docFitKey())return DOCFIT.ids.has(d.id);const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};

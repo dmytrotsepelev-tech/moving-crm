@@ -15,7 +15,7 @@ const TZ="America/Los_Angeles";
 const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-contract":"7cb7e4f3-6900-480a-afc9-b5140059d5d4","change-order":"f82e1861-916e-4159-94dd-b51300479e0f",
   "release-of-liability":"18bd5b1f-5800-46e2-a6ed-b51300366e89","ld-estimate":"f8bba386-f3cb-40a9-b24f-b4ad0022e7b0","ld-contract":"a88c1361-d5bc-49ae-9d37-b3e500650754",
   "local-estimate":"1d2484de-231c-4d36-81cd-b3c20149cc06","local-contract":"8bda95f0-3aa1-4425-bc77-b3e50064f192","change-order-form":"b1997619-1f2f-490b-bdd6-b4f50029fb2c","release-of-liability-form":"9db44ec5-e6a3-4570-bbf7-b4df016433e0","full-final-compensation":"93c03a71-a6a1-4b74-9ec3-b3020126fbd3","box-delivery":"7df60e73-5549-4cfa-8409-b46e00173466","phone-estimate-waiver":"19e3793d-3e55-4808-b72b-b4f50025e432","inventory-sheet":"333bb31f-71f9-4df2-90eb-b417002388bf","storage-contract":"b95d42e8-5f41-43a5-b851-b43c017c819d",
-  "estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
+  "nonbinding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","nonbinding-contract":"7cb7e4f3-6900-480a-afc9-b5140059d5d4","nonbinding-change-order":"f82e1861-916e-4159-94dd-b51300479e0f","estimate":"9fc9e428-764f-4b53-a673-b51300475795","inventory":"333bb31f-71f9-4df2-90eb-b417002388bf","workorder":"7d6fb833-be84-42a7-a3f8-ae240124db6f"};
 const CACHE={};
 /* CTX = what is being drawn: null = the job as it is now; a signed copy passes its own estimate snapshot
    {est, calc, sig:{img,name,at,inits[]}, valuation} so the PDF shows exactly what the customer signed. */
@@ -27,6 +27,43 @@ async function tpl(id){
   const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
   if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true};
   if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
+
+/* ---------- the hourly estimate in the binding estimate's layout ----------
+   Same header, addresses, columns, colors, terms and signature box; the words come from the "local-estimate" document
+   (Settings, Documents), the same text the customer reads and signs online. Returns "" when the layout can't be built,
+   and then Smart Moving's own local estimate template is used. */
+const isHourlyLayout=t=>/^# Hourly Rate/m.test(t||"")||/Hourly Rate \(Non-Binding Estimate\)/i.test(t||"");
+function hourlyBody(b,text){
+  const cut=b.indexOf(">Form of Payment<"),t0=b.lastIndexOf("<table",cut),sig=b.indexOf('<div class="signature-wrapper"'),pb=b.search(/<div class="layout-helper page-break-after/);
+  if(cut<0||t0<0||sig<0||pb<0||!isHourlyLayout(text))return "";
+  const sigHtml=b.slice(sig,b.indexOf("</td>",sig)),pbHtml=b.slice(pb,b.indexOf("</div>",pb)+6);
+  const F="font-family:Arial,Helvetica,sans-serif;color:#000",G="#0A3D0F",hr=`<hr style="border:0;border-top:2px solid ${G};margin:8px 0">`;
+  const S=String(text).split(/\n(?=# )/).map(x=>{const L=x.split("\n");return {t:L[0].replace(/^# /,"").trim(),l:L.slice(1).map(y=>y.trim()).filter(Boolean),used:false}});
+  const head=t=>`<div style="${F};font-size:14px;font-weight:bold;color:${G};margin:10px 0 4px;line-height:1.3">${esc(t)}</div>`;
+  const body=(L,ul)=>{let h="",on=false;const li=x=>{if(!on){h+=`<ul style="${F};font-size:11.5px;line-height:1.4;margin:0 0 6px;padding-left:18px">`;on=true}h+=`<li>${x}</li>`},end=()=>{if(on){h+="</ul>";on=false}};
+    L.forEach(x=>{const lead=y=>esc(y).replace(/^([A-Z][A-Za-z ]{3,28}:) /,"<strong>$1</strong> ");
+      if(/^\[x\] /i.test(x)){end();h+=`<p style="${F};font-size:11.5px;line-height:1.4;margin:6px 0 2px;padding:6px 8px;border:1px solid ${G}"><span style="font-size:15px;color:${G}">☑</span> ${esc(x.slice(4)).replace(/^([^.]+\.)/,"<strong>$1</strong>")}</p>`}
+      else if(/^- /.test(x))li(esc(x.slice(2)));else if(/^@[A-Za-z]+$/.test(x)){end();h+=`<div style="${F};font-size:11px">${x}</div>`}
+      else if(ul)li(lead(x));else{end();h+=`<p style="${F};font-size:11.5px;line-height:1.4;margin:0 0 5px">${lead(x)}</p>`}});end();return h};
+  const sec=(re,ul,t)=>{const x=S.find(y=>!y.used&&re.test(y.t));if(!x)return "";x.used=true;return head(t||x.t)+body(x.l,ul)};
+  const cols=(l,r)=>`<div><table class="table" style="width:100%"><tbody><tr><td style="width:50%;padding:6px 8px;vertical-align:top">${l}</td><td style="width:50%;padding:6px 8px;vertical-align:top;border-left:1px solid #B5B5B5">${r}</td></tr></tbody></table></div>`;
+  S[0].used=true;
+  const pay=sec(/^form of payment/i),imp=sec(/^important terms/i,true),rate=sec(/^hourly rate/i),inc=sec(/^included/i),ext=sec(/^extra services/i),chg=sec(/charges$/i,false,"Charges"),val=sec(/^valuation/i),mat=sec(/^materials/i),inv=sec(/^inventory/i);
+  const tc=S.find(y=>/^terms and conditions/i.test(y.t)),acc=S.find(y=>/acceptance/i.test(y.t));if(!tc||!acc)return "";tc.used=acc.used=true;
+  const rest=S.filter(x=>!x.used).map(x=>head(x.t)+body(x.l)).join("");
+  return b.slice(0,t0).replace(/>Binding Estimate</,">Hourly Estimate<")+cols(pay+imp,rate+rest)+hr+
+    cols(inc+ext,chg+head("Job Details")+"@HourlyJobTable"+`<p style="${F};font-size:11px;margin:4px 0 3px">This estimate is based on the job details above. The final charges are based on the actual time.</p>`)+hr+
+    cols(mat,val)+pbHtml+`<div style="${F};font-size:18px;font-weight:bold;color:${G};text-align:center;margin:0 0 6px">Terms and Conditions</div>${hr}`+
+    tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.4;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+hr+
+    `<div><table class="table" style="width:100%"><tbody><tr><td style="width:60%;padding:6px 8px;vertical-align:top">${head(acc.t)}${body(acc.l)}</td><td style="width:40%;padding:6px 8px;vertical-align:bottom">${sigHtml}</td></tr></tbody></table></div>`+inv+"</div>"}
+/* which template a document is drawn from */
+async function docTpl(key,id,opts){
+  const isNb=/^nonbinding-/.test(key)||(key==="binding-estimate"&&typeof isNonBinding==="function"&&!opts&&isNonBinding(P.opp,curEst()));
+  if(isNb){const t=await tpl(id);return {...t,title:nbText(t.title),body:nbText(t.body)}}
+  if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
+    const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
+    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
+  return tpl(id)}
 
 /* ---------- formatting ---------- */
 const phone=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
@@ -50,7 +87,7 @@ function midLines(s){const state=s.state||"California";const l3=[s.city,(STATE[s
 function invRows(){const E=curEst();return (E.rooms||[]).map(r=>({name:r.name||"Room",items:(r.items||[]).map(it=>{const q=N(it.q),c=N(it.c),lb=N(it.lb);
   return {n:it.n||"Item",q,ng:N(it.ng),vol:R2(q*c),wt:R2(q*(lb>0?lb:c*7))}})}))}
 function inventoryTable(){
-  const rooms=invRows();if(!rooms.length)return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#555">No inventory entered.</p>`;
+  const hr=curEst().method==="hourly"&&!isLDMove(P.opp),rooms=hr?invRows().filter(r=>r.items.length):invRows();if(!rooms.length)return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#555">${hr?esc(noItems(P.opp,hourlyFacts().vol,hourlyFacts().weight)):"No inventory entered."}</p>`;
   const th=`font-family:Arial,Helvetica,sans-serif;font-size:8px;font-weight:bold;color:#000;padding:2px 4px;border:1px solid #c8c8c8;text-align:center;vertical-align:bottom`;
   const td=`font-family:Arial,Helvetica,sans-serif;font-size:8.5px;color:#000;padding:3px 4px;border:1px solid #c8c8c8`;
   const cell=it=>it?`<td style="${td};text-align:left">${esc(it.n)}</td><td style="${td};text-align:center">${it.q||"--"}</td><td style="${td};text-align:center">${it.ng||"--"}</td><td style="${td};text-align:right">${f2(it.vol)}</td><td style="${td};text-align:right">${f2(it.wt)}</td>`:`<td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td>`;
@@ -74,7 +111,8 @@ function paidTotal(){const X=P.smx||{};const sm=(X.payments||[]).filter(p=>!p.vo
 function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
   const b=`border:1px solid #b5b5b5;padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;vertical-align:top`;
-  const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
+  const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
+  const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(nb?nbText(l.label):l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
   return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};font-weight:bold;text-align:center">Cost</th></tr>${rows}
@@ -99,10 +137,14 @@ function valuationTable(){const v=valChosen();
 function valuationValue(){const o=P.opp,ex=o.extra||{},c=curCalc(),v=valChosen(),n=String((v&&(v.name+" "+v.text))||"");
   if(N(ex.declared_value))return money(N(ex.declared_value));if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(R2(N(c.weight)*0.6))}
 const valuationFee=()=>{const v=valChosen();return money(v?R2(v.fee):0)};
-function materialsTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/material/i.test(l.cat||"")||/^(box|tape|bubble|shrink|wardrobe|paper|blanket|mattress bag)/i.test(l.label||""));
-  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:8.5px;color:#000`,h=b+";font-weight:bold;text-align:center";
-  const rows=L.map(l=>{const m=String(l.detail||"").match(/^([\d.]+)\s*@\s*\$?([\d,.]+)/);return `<tr><td style="${b}">${esc(l.label)}</td><td style="${b};text-align:center">${m?m[1]:"--"}</td><td style="${b};text-align:right">${m?"$"+m[2]:"--"}</td><td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td><td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`}).join("");
+/* Smart Moving's materials table: one row per material with quantity and rate, and on an hourly estimate the rest of the price list */
+function materialsTable(){const c=curCalc(),E=curEst(),hr=E.method==="hourly"&&!isLDMove(P.opp);
+  const M=estMaterials(E,c,hr&&(!CTX||!!c.mats)),L=M.used.concat(M.rest);
+  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:8.5px;color:#000`,h=b+";font-weight:bold;text-align:center",no=`<td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td>`;
+  const rows=L.map(m=>`<tr><td style="${b}">${esc(m.n)}</td><td style="${b};text-align:center">${m.q||"--"}</td><td style="${b};text-align:right">${m.p==null?"--":money(m.p)}</td>${no}${no}<td style="${b};text-align:right">${m.t?money(R2(m.t)):"--"}</td></tr>`).join("")+(hr&&M.used.length?`<tr><td style="${b};font-weight:bold" colspan="7">Materials on this estimate</td><td style="${b};text-align:right;font-weight:bold">${money(R2(M.used.reduce((t,m)=>t+m.t,0)))}</td></tr>`:"");
   return `<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${h}" rowspan="2">Description</th><th style="${h}" colspan="2">Materials</th><th style="${h}" colspan="2">Packing</th><th style="${h}" colspan="2">Unpacking</th><th style="${h}" rowspan="2">Total</th></tr><tr><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th></tr>${rows||`<tr><td style="${b};color:#555" colspan="8">No materials on this estimate</td></tr>`}</table>`}
+/* an hourly estimate without an item list still has a volume, weight and double drive time, from its move size and addresses */
+function hourlyFacts(){const c=curCalc(),o=P.opp,v=N(c.vol)||typicalVol(o.move_size,SET);return {vol:v,weight:N(c.weight)||Math.round(v*(N((SET.tariff||{}).lb_per_cuft)||7)),drive:doubleDrive(o,curEst())}}
 function addServicesTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/additional|service/i.test(l.cat||""));
   const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:9px;color:#000`,h=b+";font-weight:bold;text-align:center";
   return `<table style="width:100%;border-collapse:collapse;margin:4px 0 8px"><tr><th style="${h};width:40%">Name</th><th style="${h}">Rate</th><th style="${h}">Subtotal</th></tr>${L.map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}</table>`}
@@ -145,6 +187,11 @@ function tokens(){
       return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
         CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
   };
+  if(hourly&&!isLDMove(o)){const f=hourlyFacts(),d=docContext({...o,estimate:{...E,calc:c}},SET,"");
+    ["HourlyJobTable","HourlyChargesTable","ExtraServicesList","CardFeePercent","CostForMinHours","HourlyRate","FuelSurchargeFee"].forEach(k=>{const v=d[k];if(v!=null&&v!=="")T[k]=typeof v==="object"?v.html:esc(v)});
+    ["HourlyJobTable","HourlyChargesTable"].forEach(k=>{if(T[k])T[k]=T[k].replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([dh])(?: class="mut")?( class="r")?( colspan="\d+")?>/g,(m,t,r,cs)=>`<t${t}${cs||""} style="border:1px solid #b5b5b5;padding:4px 6px;${FONT};font-size:10.5px${r?";text-align:right":";text-align:left"}">`)});
+    Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable})}
+  if(typeof isNonBinding==="function"&&isNonBinding(o,E)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
   return T;
 }
 function stamp(v,long){const d=new Date(v);if(isNaN(d))return "";const o={timeZone:TZ,month:"numeric",day:"numeric",year:long?"numeric":"2-digit",hour:"numeric",minute:"2-digit"};
@@ -162,7 +209,7 @@ function fill(body){const T=tokens();
   let ini=0,sgi=0;const S=CTX&&CTX.sig,A=(S&&S.answers)||{},key=(CTX&&CTX.key)||"",opts=asArr(A.opts),grp=asArr(A.groups);
   const RX=/<div class="(signature|initials) fr-deletable"[^>]*>\s*(?:<div class="layout-helper">[\s\S]*?<\/div>\s*)?<\/div>/g;
   const kinds=[...h.matchAll(RX)].map(m=>m[1]),nSig=kinds.filter(k=>k==="signature").length,nIni=kinds.length-nSig;
-  const isCon=/^(binding|ld|local)-contract$/.test(key)&&nSig===6; /* order: pickup customer, mover; pre-authorized customer, mover; delivery customer, mover */
+  const isCon=/^(binding|nonbinding|ld|local)-contract$/.test(key)&&nSig===6; /* order: pickup customer, mover; pre-authorized customer, mover; delivery customer, mover */
   const signedBox=(i,lab)=>{if(/mover|crew|foreman|driver|carrier/i.test(lab))return false;
     if(isCon)return i===0||(i===2&&opts[0]===true);
     if(key==="release-of-liability")return opts[i]===true;
@@ -228,13 +275,13 @@ function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;cons
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
-  let t;try{t=await tpl(id)}catch(e){return false}
+  let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
   CTX=opts?{...opts,key}:null;let html;try{html=fill(t.body)+certificate(opts&&opts.cert)}finally{CTX=null}
   CUR={title:title||t.title,html,opts:opts||null};
   const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
   const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b>${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
+  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b>${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":t.own?"Same layout as the binding estimate":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
   document.body.appendChild(v);return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
@@ -271,7 +318,7 @@ function estimateKey(el,ids){
   const inMap=(ids||[]).filter(id=>MAP[id]&&/estimate/.test(id));if(inMap.length)return inMap[0];
   const fit=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(d=>d&&d.active!==false&&/estimate/.test(d.id||"")&&MAP[d.id]&&d.stage!=="job"&&(typeof docFits!=="function"||typeof oppType!=="function"||docFits(d,oppType(P.opp))));
   if(fit)return fit.id;
-  return /inter|intra|long/i.test(P.opp.move_type||"")?"ld-estimate":(curEst().method==="hourly"?"local-estimate":"binding-estimate");
+  return /inter|intra|long/i.test(P.opp.move_type||"")?"ld-estimate":(curEst().method==="hourly"?"local-estimate":isNonBinding(P.opp,curEst())?"nonbinding-estimate":"binding-estimate");
 }
 ACT.signedview=async(el,...a)=>{
   try{
