@@ -54,6 +54,13 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .bar{height:8px;background:#263341;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
 .ck{display:flex;gap:10px;align-items:flex-start;font-size:16px;color:var(--ink);margin:12px 0 4px}.ck input{width:24px;height:24px;margin:0;flex:0 0 24px}
 .ph{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.phx{display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:#263341;border-radius:8px;color:#7be0a0}
+.paper{background:#fff;color:#111;border-radius:6px;padding:16px;margin-top:12px;font:15px/1.5 Georgia,"Times New Roman",serif;box-shadow:0 2px 10px #0006}
+.paper h3{font:700 18px Georgia,serif;text-align:center;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.paper .ph1{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}
+.paper label{color:#333;font:13px system-ui}.paper input,.paper textarea{background:#fff;color:#111;border:1px solid #999;border-radius:4px}
+.paper a{color:#0645ad}.paper canvas{border:1px solid #999;border-radius:4px}.paper .sgl{border-top:1px solid #111;font:12px system-ui;color:#444;padding-top:3px}
+.paper .btn{background:#eee;color:#111;border-color:#bbb}.paper .btn.go{background:var(--green);color:#fff;border-color:var(--green)}
+.pt{font:14px Georgia,serif}.pt td{border-bottom:1px solid #ddd;padding:4px 0}.pt td:first-child{color:#555;width:38%}
 </style>
 </head>
 <body>
@@ -256,95 +263,128 @@ function truckView(j){const st=state(j),need=TRUCK_AM.filter(t=>!st.cats[t[0]]).
     <label>Truck #</label><input data-tq="truck" value="${esc(v.truck||"")}" placeholder="e.g. 4">
     ${TINV.map((n,i)=>`<div class="row" style="align-items:center;flex-wrap:nowrap;margin-top:6px"><span style="flex:1">${esc(n)}</span><input data-tq="${i}" type="number" inputmode="numeric" min="0" value="${esc(v.q[i]==null?"":v.q[i])}" style="flex:0 0 84px;margin:0"></div>`).join("")}
     <label style="margin-top:10px">Is there any trash left in the truck?</label><select data-tq="trash"><option value="">Choose</option><option value="no" ${v.trash==="no"?"selected":""}>No</option><option value="yes" ${v.trash==="yes"?"selected":""}>Yes</option></select>
+    ${v.trash==="yes"?`<div class="mut sml">Take a picture of the trash before you save.</div>${camBtn("trash","Picture of the trash in the truck",st.cats.trash)}`:""}
     <button class="btn go" style="width:100%;margin-top:10px" data-tinv="1">Save the equipment sheet</button>`}</div>
   <div class="card"><button class="btn go" style="width:100%" data-viewjob="1">View the job details</button><div class="mut sml" style="margin-top:6px">${need||!sheet?"Opens after the "+(need?need+" truck picture"+(need>1?"s":""):"")+(need&&!sheet?" and ":"")+(!sheet?"the equipment sheet":"")+".":"If it does not open you have no signal — it opens as soon as the pictures are sent."}</div>
     <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>`}
+/* ===== Job day, one step at a time (Daniel's order, Dec 22 2026). The office decides the order; movers only see the next thing to do.
+   1 drive to the customer, 2 pictures before touching anything, 3 contract (call dispatch, customer signs), 4 start the job,
+   5 finish loading / start driving / start unloading / finish unloading, 6 payment, 7 back at the yard: truck picture, finish -> pay. ===== */
+const OFFICE_TEL="+16197310745";
+const wzGet=j=>LS.get("efm_wz_"+j.id,{});
+const wzSet=(j,k)=>{const v=wzGet(j);v[k]=Date.now();LS.set("efm_wz_"+j.id,v)};
+const tOf=(j,k)=>{const l=(j.log||[]).filter(x=>x.kind===k).pop();return l?ftime(l.at):""};
+const galBtn=(cat,label,n)=>`<label class="btn" style="display:block;text-align:center;margin-top:8px">${esc(label)}${n?` <span class="sml">(${n} sent)</span>`:""}<input type="file" accept="image/*,video/*" multiple hidden data-photo="${cat}" data-label="${esc(label)}"></label>`;
+const MOVE4=[["load_finish","Finished loading"],["drive_start","Start driving to the drop-off"],["unload_start","Start unloading"],["unload_finish","Finished unloading"]];
+function wzSteps(j,st,bal){
+  const W=wzGet(j),before=(st.cats.before||0)+st.videos.length;
+  const paid=bal<=0.009||W.pay||(j.log||[]).some(l=>l.kind==="complete");
+  return [
+   {k:"go",t:"Go to the customer",done:st.has("arrive")||st.has("load_start"),when:tOf(j,"arrive")},
+   {k:"pics",t:"Pictures before you touch anything",done:!!W.pics||st.signed||st.has("load_start"),when:before?before+" sent":""},
+   {k:"sign",t:"Contract: customer signs",done:st.signed,when:tOf(j,"signoff")},
+   {k:"start",t:"Start the job",done:st.has("load_start"),when:tOf(j,"load_start")},
+   {k:"move",t:"Load, drive, unload",done:st.has("unload_finish"),when:tOf(j,"unload_finish")},
+   {k:"pay",t:"Payment",done:!!paid&&st.has("unload_finish"),when:""},
+   {k:"yard",t:"Back at the yard: finish",done:st.out,when:tOf(j,"clock_out")}];
+}
+function stepBody(k,j,st,bal){
+  const ph=digits(j.phone);
+  if(k==="go")return `<div style="font-size:18px;font-weight:700">${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>
+    <a class="btn go" style="display:block;margin-top:10px" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Directions (Google Maps)</a>
+    <div class="row" style="margin-top:8px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a>${st.texted?`<span class="btn" style="opacity:.6">✓ Texted</span>`:`<button class="btn" data-textcust="1">Text: we are on the way</button>`}`:`<span class="mut sml">No phone number. Call the office.</span>`}</div>
+    <button class="btn go" style="width:100%;margin-top:14px" data-log="arrive">We arrived</button>`;
+  if(k==="pics"){const n=(st.cats.before||0)+st.videos.length;
+    return `<div class="mut sml">Walk the home with your phone before you touch anything: every room, the furniture, the floors and walls, the doors and stairs.</div>
+    ${camBtn("before","Take a picture",st.cats.before||0)}
+    ${galBtn("before","Upload pictures and videos from the gallery (up to 20 at a time)",0)}
+    <div id="vprog" class="mut sml" style="margin-top:6px"></div>${thumbs(st.photos.filter(l=>(l.data||{}).cat==="before"))}
+    <button class="btn go" style="width:100%;margin-top:14px" data-wz="pics" ${n?"":"disabled"}>${n?"Done with pictures":"Take the pictures first"}</button>`}
+  if(k==="sign")return `<div class="mut sml">Call dispatch so they update the contract with what you see (items, stairs, long walk). Then give the phone to the customer to sign.</div>
+    <a class="btn" style="display:block;margin-top:8px" href="tel:${OFFICE_TEL}">Call dispatch: update the contract</a>${SIGNCARD(j,st)}`;
+  if(k==="start")return `<div class="mut sml">The customer signed. Start the job: the time is saved.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="load_start">Start the job</button>`;
+  if(k==="move"){const nx=MOVE4.find(m=>!st.has(m[0]));
+    return `${MOVE4.map(m=>st.has(m[0])?`<div class="sml" style="margin:3px 0">✓ ${esc(m[1])} <span class="mut">${tOf(j,m[0])}</span></div>`:"").join("")}
+    ${nx?`<button class="btn go" style="width:100%;margin-top:8px;font-size:18px" data-log="${nx[0]}">${esc(nx[1])}</button>`:""}
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>Something changed?</b><div class="mut sml">Extra items, a risky item, more stairs: use these. The customer signs on your phone.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ${S.form==="co"?"go":""}" data-form="co">Change order</button><button class="btn ${S.form==="release"?"go":""}" data-form="release">Release of liability</button></div>
+    ${camBtn("extra","Picture of extra items",st.cats.extra||0)}
+    ${j.inventory?`<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Change the inventory</a>`:""}
+    ${FORMS(j)}</div>`}
+  if(k==="pay"){if(!j.lead)return `<div class="mut sml">The driver or foreman collects the payment.</div><button class="btn go" style="width:100%;margin-top:10px" data-wz="pay">Next</button>`;
+    return `<div class="kv"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">To collect</b></span><span class="money"><b style="font-size:20px">${money(bal)}</b></span></div>
+    ${PAYBOX(j,bal)}
+    <button class="btn ${bal>0.009?"":"go"}" style="width:100%;margin-top:12px" data-wz="pay">${bal>0.009?"The office collects the rest — next step":"Paid — next step"}</button>`}
+  if(k==="yard")return `<div class="mut sml">Drive back to the yard. Clean the truck, fold the pads, take out all the trash. Then:</div>
+    ${camBtn("truck_box","Picture: back of the truck, clean and empty",st.cats.truck_box)}
+    ${camBtn("damage","New damage on the truck (only if there is any)",st.cats.damage,"warn")}
+    <label class="ck"><input type="checkbox" id="c_trash" ${S.chk.trash?"checked":""}> No trash in the truck or the cab</label>
+    <button class="btn go" style="width:100%;margin-top:10px" data-clockout="1">${st.cats.truck_box?"Finish the job and see my pay":"Take the truck picture first"}</button>`;
+  return "";
+}
+const PAYBOX=(j,bal)=>`<div style="margin-top:12px"><b>Cash, Zelle or check</b></div><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
+    <select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select><input id="p_note" placeholder="Note (check number, who paid)">
+    <div class="row"><button class="btn go" data-pay="1">Save payment</button><button class="btn" data-card="1">Text a card payment link</button></div>
+    <div class="mut sml" style="margin-top:6px">Card adds the 5% fee. The office confirms cash and Zelle before it counts.</div>
+    ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<a class="btn sm" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone</a>`:""})()}`;
+function FORMS(j){const relS=(j.log||[]).filter(l=>l.kind==="release"||l.kind==="change_order");
+  return `<div id="formscard">${relS.map(l=>`<div class="sml" style="margin-top:6px">✓ <b>${l.kind==="release"?"Release":"Change order"}</b> signed by ${esc((l.data||{}).signed_name||"")}: ${esc((l.data||{}).text||"")}${l.kind==="change_order"?" · "+money((l.data||{}).amount):""} <span class="mut">${ftime(l.at)}</span></div>`).join("")}
+    ${S.form==="release"?`<div class="paper"><div class="ph1">${PAPERHEAD(j)}<h3>Release of Liability</h3></div>
+      <label>What is the risk? (item, tight stairs, already damaged, customer packed it…)</label><textarea id="rl_text" rows="3"></textarea>
+      <p>I understand the risk described above. I ask Elite Furniture Moving to go ahead and I release Elite Furniture Moving from liability for damage related to it.</p>
+      <label>Customer's full name</label><input id="rl_name" value="${esc(j.customer||"")}"><label>Customer signature</label><canvas id="sig_rl" class="sg"></canvas><div class="sgl">Sign above · ${esc(new Date().toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="sig_rl">Clear</button><button class="btn go" data-rlsave="1">Save the signed release</button></div></div>`:""}
+    ${S.form==="co"?`<div class="paper"><div class="ph1">${PAPERHEAD(j)}<h3>Change Order</h3></div>
+      <label>What is added or changed? (items, packing, extra stop, stairs…)</label><textarea id="co_text" rows="3"></textarea>
+      <label>Price of the change ($)</label><input id="co_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+      <p>I agree to the change above and to its price being added to my bill.</p>
+      <label>Customer's full name</label><input id="co_name" value="${esc(j.customer||"")}"><label>Customer signature</label><canvas id="sig_co" class="sg"></canvas><div class="sgl">Sign above · ${esc(new Date().toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="sig_co">Clear</button><button class="btn go" data-cosave="1">Save the signed change order</button></div></div>`:""}</div>`}
+const PAPERHEAD=j=>`<div style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="" style="height:34px"><div><b>Elite Furniture Moving</b><div style="font-size:11px">1720 Cleveland Ave, National City, CA 91950 · (619) 731-0745 · USDOT 3092364</div></div><div style="margin-left:auto;text-align:right;font-size:12px">Job #${esc(j.quote)}<br>${esc(fdate(j.date))}</div></div>`;
 function jobView(){
   const j=S.job; if(j.locked)return lockedView(j); if(j.need_truck)return truckView(j);
-  const st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0)), ph=digits(j.phone);
-  const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
-  const count=(j.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,i)=>b+Number(i.q||i.qty||1),0),0);
-  const lab=k=>(STEPS.find(s=>s[0]===k)||[])[1];
-  const done=STEPS.filter(s=>st.has(s[0])).length;
-  let steps="";
-  if(st.out){const po=j.payout&&j.payout.me;
-    steps=`<div class="ok" style="margin:0;flex-basis:100%">Job finished. You worked ${st.hours.toFixed(2)} hours. Thank you!</div>`+(po?`<div style="flex-basis:100%"><b>Your pay for this job</b><div class="kv" style="margin-top:6px"><span>${po.role==="driver"?"Driver":"Mover"} rate</span><span>${po.role==="driver"?"21":"17"}¢ × ${esc(Math.round(j.payout.volume||0))} cu ft = ${money(po.cube)}</span><span>Stairs / long walk / heavy items (30%)</span><span>${money(po.extras)}</span><span><b style="color:var(--ink)">Total</b></span><span><b>${money(po.total)}</b></span></div><div class="mut sml" style="margin-top:6px">The office checks every job before payday. Your pay never goes below $18 an hour for the pay period.</div></div>`:"")}
-  else if(st.onBreak)steps=`<div style="flex-basis:100%"><b>On a break.</b> The clock is stopped.</div><button class="btn go" data-log="break_end">Back to work (end the break)</button>`;
-  else if(!st.in)steps=`<button class="btn go" data-log="clock_in">Start my day</button>`;
-  else if(st.next==="load_start")steps=st.signed?`<button class="btn go" style="flex-basis:100%" data-log="load_start">Start the job</button>`:`<div style="flex-basis:100%" class="mut sml">Go over the addresses, the inventory and the payment below with the customer. The customer signs the contract, then you start the job.</div><button class="btn warn" style="flex-basis:100%" data-gosign="1">Customer signs the contract</button>`;
-  else{
-    steps=`<button class="btn warn" data-log="break_start">Stop the job and take a break</button><button class="btn" data-goforms="1">Release of liability / change order</button>
-      <div style="flex-basis:100%;margin-top:10px;border-top:1px solid #2a3340;padding-top:10px"><b>Finish the job</b><div class="mut sml" style="margin:2px 0 8px">Take a picture of the back of the truck: pads folded, everything clear, no garbage. Then finish the job to see your pay.</div>
-      ${camBtn("truck_box",TRUCK[0][1],st.cats.truck_box)}
-      <label class="ck"><input type="checkbox" id="c_trash" ${S.chk.trash?"checked":""}> No trash in the truck or the cab</label>
-      <div style="height:6px"></div>${camBtn("damage","New damage on the truck (only if there is any)",st.cats.damage,"warn")}
-      <div style="height:10px"></div><button class="btn go" style="width:100%" data-clockout="1">${st.cats.truck_box?"Finish the job":"Take the truck picture first"}</button></div>`;
-  }
-  const relS=(j.log||[]).filter(l=>l.kind==="release"||l.kind==="change_order");
-  const FORMS=`<div class="card" id="formscard"><h2>Release of liability and change orders</h2><div class="mut sml">Use these at any point of the job: a risky item or access (release), or the customer adds items or services (change order). The customer signs on your phone.</div>
-    ${relS.map(l=>`<div class="sml" style="margin-top:6px">✓ <b>${l.kind==="release"?"Release":"Change order"}</b> signed by ${esc((l.data||{}).signed_name||"")}: ${esc((l.data||{}).text||"")}${l.kind==="change_order"?" · "+money((l.data||{}).amount):""} <span class="mut">${ftime(l.at)}</span></div>`).join("")}
-    <div class="row" style="margin-top:8px"><button class="btn ${S.form==="release"?"go":""}" data-form="release">Release of liability</button><button class="btn ${S.form==="co"?"go":""}" data-form="co">Change order (added items or services)</button></div>
-    ${S.form==="release"?`<label>What is the risk? (item, tight stairs, already damaged, customer packed it…)</label><textarea id="rl_text" rows="3"></textarea>
-      <div class="sml" style="margin:8px 0">“I understand the risk described above. I ask Elite Furniture Moving to go ahead and I release Elite Furniture Moving from liability for damage related to it.”</div>
-      <label>Customer's full name</label><input id="rl_name" value="${esc(j.customer||"")}"><label>Signature</label><canvas id="sig_rl" class="sg"></canvas>
-      <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="sig_rl">Clear</button><button class="btn go" data-rlsave="1">Save the signed release</button></div>`:""}
-    ${S.form==="co"?`<label>What is added or changed? (items, packing, extra stop, stairs…)</label><textarea id="co_text" rows="3"></textarea>
-      <label>Price of the change ($)</label><input id="co_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
-      <div class="sml" style="margin:8px 0">“I agree to the change above and to its price being added to my bill.”</div>
-      <label>Customer's full name</label><input id="co_name" value="${esc(j.customer||"")}"><label>Signature</label><canvas id="sig_co" class="sg"></canvas>
-      <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="sig_co">Clear</button><button class="btn go" data-cosave="1">Save the signed change order</button></div>
-      <div class="mut sml" style="margin-top:6px">To change the item list itself, use “Change the inventory” above. The office adds the price to the bill.</div>`:""}</div>`;
-  const INV=`<div class="card"><h2>Inventory${count?` (${count} items${j.volume?", "+esc(Math.round(j.volume))+" cu ft":""})`:""}</h2>${items?`<table>${items}</table>`:`<div class="mut sml">No item list on this job.</div>`}
-    ${j.inventory?`<div class="row" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Change the inventory (add or remove items)</a></div><div class="mut sml" style="margin-top:6px">The price updates by itself when the items change. Tap Refresh on the jobs list to see the new total.</div>`:""}</div>`;
-  const jobPh=st.photos.filter(l=>((l.data||{}).cat||"job")==="job"), truckPh=st.photos.filter(l=>!["job","storage"].includes((l.data||{}).cat||"job"));
-  $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
+  const st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0));
+  const steps=wzSteps(j,st,bal), cur=steps.find(s=>!s.done);
+  const head=`<button class="back" data-back="1">‹ All jobs</button>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(j.customer||"Customer")}</b><span class="pill">#${esc(j.quote)}</span></div>
-    <div class="mut">${fdate(j.date)}${j.window?" · customer window "+esc(j.window):""}</div>
-    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a><a class="btn" href="sms:+1${ph}">Text customer</a>`:`<span class="mut sml">No phone number on file</span>`}</div>
-    ${j.docs||j.inventory?`<div class="row" style="margin-top:8px">${j.docs?`<a class="btn" target="_blank" rel="noopener" href="${esc(j.docs)}">Customer's documents and files</a>`:""}${j.inventory?`<a class="btn" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Inventory: see, add or remove items</a>`:""}</div>`:""}</div>
-  <div class="card"><h2>${st.out?"Done":st.onBreak?"Break":st.next==="load_start"?"Before you start":st.next==="clock_out"?"Job in progress":"Start"}</h2><div class="row steps" style="margin-top:10px">${steps}</div>${st.in&&!st.out?`<div class="mut sml" style="margin-top:8px">On the clock: ${st.hours.toFixed(2)} hours${st.onBreak?" (on break)":""}</div>`:""}</div>
-  <div class="card"><details><summary><b>Foreman checklist</b></summary><ol style="margin:8px 0 0 18px;padding:0">${CHECKLIST.map(x=>`<li class="sml" style="margin:3px 0">${esc(x)}</li>`).join("")}</ol></details></div>
-  <div class="card"><h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Navigate (Google Maps)</a>${st.texted?"":`<button class="btn sm" data-textcust="1">Text the customer: we are on the way</button>`}</div>
-    <h2 style="margin-top:14px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions</a></div></div>
-  ${INV}
-  ${j.total==null?`<div class="card"><h2>Charges</h2><div class="mut sml">The prices open here once the clock starts on the job day.</div></div>`:""}<div class="card" ${j.total==null?'style="display:none"':""}><h2>Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}<div class="mut sml">${esc(l.detail||"")}</div></td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}
-    <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance to collect</b></span><span class="money"><b>${money(bal)}</b></span></div>
-    <div class="mut sml" style="margin-top:6px">Card payments add the 5% card fee. Cash or Zelle has no fee.</div></div>
-  <div class="card"><h2>Record a payment you collected</h2><label>Amount</label><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
-    <label>How did they pay?</label><select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select>
-    <label>Note (check number, who paid)</label><input id="p_note" placeholder="Optional">
-    <div class="row"><button class="btn go" data-pay="1">Save payment</button></div>
-    <h2 style="margin-top:16px">Pay by card</h2><div class="mut sml" style="margin-bottom:8px">Uses the amount above and adds the 5% card fee. The customer gets a text with a secure payment page, or can type the card on your phone. On that page the customer can also add a tip for the crew (“Tip for your movers”) — it goes to the crew, not the bill.</div>
-    <div class="row"><button class="btn" data-card="1">Text the customer a card payment link</button></div>
-    ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone (${money(Number(cl.data.amount)+Number(cl.data.fee||0))})</a></div><div class="mut sml" style="margin-top:6px">The payment shows under “Paid so far” a minute or two after the customer pays. Tap Refresh on the jobs list.</div>`:""})()}</div>
-  <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
-    ${j.notes?`<div style="margin-top:10px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}
-    ${j.docs||j.inventory?`<div class="row" style="margin-top:10px">${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Customer documents (estimate, contract, release)</a>`:""}${j.inventory?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Inventory page</a>`:""}</div>`:""}</div>
-  <div class="card"><h2>Inventory check</h2>${["load","unload"].map(sg=>{const l=lastInv(j,sg);return `<button class="btn ${l?"":"go"}" style="width:100%;margin-bottom:6px" data-invopen="${sg}">${sg==="load"?"Check items at loading":"Check items at the drop-off"}${l?` <span class="sml">✓ ${l.data.checked}/${l.data.expected}${l.data.damaged?", "+l.data.damaged+" noted":""}</span>`:""}</button>`}).join("")}
-    ${items?`<details><summary class="mut sml">Full list (${count} items)</summary><table>${items}</table></details>`:""}</div>
-  ${(()=>{const V=j.valuation;if(!V||!(V.options||[]).length)return"";const c=V.chosen;
-    if(c)return `<div class="card"><h2>Valuation coverage</h2><div><b>${esc(c.name)}</b>${Number(c.price)>0?` · ${money(c.price)}`:" · no cost"}</div><div class="mut sml">${esc(c.desc||"")}</div><div class="mut sml" style="margin-top:6px">Initialed “${esc(c.initials)}”${c.signed_name?" by "+esc(c.signed_name):""} · ${new Date(c.at).toLocaleString("en-US",{hour:"numeric",minute:"2-digit",month:"short",day:"numeric"})}</div></div>`;
-    return `<div class="card"><h2>Valuation coverage</h2><div class="mut sml" style="margin-bottom:8px">Before loading, hand the phone to the customer. They pick how their belongings are covered and type their initials.${V.estimate?` In the estimate they picked: <b>${esc(V.estimate)}</b>.`:""}</div>
-      ${V.options.map((o,i)=>`<label class="ck" style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;color:var(--ink);font-size:15px"><input type="radio" name="val" value="${i}" style="width:auto;margin-top:4px" ${V.estimate&&o.name===V.estimate?"checked":""}><span><b>${esc(o.name)}</b>${Number(o.price)>0?` · ${money(o.price)}`:" · no cost"}<br><span class="mut sml">${esc(o.desc)}</span></span></label>`).join("")}
-      <label>Customer name</label><input id="v_name" value="${esc(j.customer||"")}"><label>Customer initials</label><input id="v_ini" maxlength="6" autocapitalize="characters" placeholder="e.g. JD">
-      <button class="btn go" style="width:100%" data-valsave="1">Save the customer's choice</button></div>`})()}
-  ${SIGNCARD(j,st)}
-  ${FORMS}
-  ${crewCard(j)}${finishCard(j,st,bal)}
-  ${storageCard(j,st)}
-  <div class="card"><h2>Pictures and videos of the job</h2>${camBtn("job","Take a picture",jobPh.length)}<div style="height:6px"></div>
-    <label class="btn" style="display:block;text-align:left">Add a video${st.videos.length?` <span class="mut sml">(${st.videos.length} uploaded)</span>`:""}<input type="file" accept="video/*" hidden data-video="1"></label>
-    <div id="vprog" class="mut sml" style="margin-top:6px"></div>${thumbs(jobPh)}${truckPh.length?`<div class="mut sml" style="margin-top:8px">Truck pictures</div>${thumbs(truckPh)}`:""}</div>
-  <div class="card"><h2>Materials used</h2><input id="m_text" placeholder="e.g. 2 tape rolls, 1 shrink wrap, 5 small boxes"><div class="row"><button class="btn" data-mat="1">Save materials</button></div></div>
-  <div class="card"><h2>Notes and office</h2><textarea id="n_text" rows="3" placeholder="Anything the office should know: damage, extra stops, the customer added items…"></textarea>
-    <div class="row"><button class="btn" data-note="note">Save note</button><button class="btn warn" data-note="need_office">Ask the office</button></div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
-  <div class="card"><h2>Activity on this job</h2>${j.log.length?`<table>${j.log.slice().reverse().map(l=>`<tr><td>${esc(KIND[l.kind]||l.kind)}${l.data&&l.data.label?": "+esc(l.data.label):""}${l.kind!=="text_customer"&&l.data&&l.data.text?": "+esc(l.data.text):""}${l.kind==="payment"?": "+money(l.data.amount)+" "+esc(l.data.method||""):""}<div class="mut sml">${esc(l.name)}</div></td><td class="r mut sml">${ftime(l.at)}</td></tr>`).join("")}</table>`:`<div class="mut sml">Nothing yet.</div>`}</div>`;
+    <div class="mut">${fdate(j.date)}${j.window?" · arrive "+esc(j.window):""} · Truck ${esc(j.trucks||"?")}</div>
+    <div class="bar" style="margin-top:10px"><i style="width:${Math.round(steps.filter(s=>s.done).length/steps.length*100)}%"></i></div></div>`;
+  let body="";
+  if(st.out){const po=j.payout&&j.payout.me;
+    body=`<div class="card"><div class="ok" style="margin:0">Job finished. You worked ${st.hours.toFixed(2)} hours. Thank you!</div>${po?`<div style="margin-top:10px"><b>Your pay for this job</b><div class="kv" style="margin-top:6px"><span>${po.role==="driver"?"Driver":"Mover"} rate</span><span>${po.role==="driver"?"21":"17"}¢ × ${esc(Math.round(j.payout.volume||0))} cu ft = ${money(po.cube)}</span><span>Stairs / long walk / heavy items (30%)</span><span>${money(po.extras)}</span><span><b style="color:var(--ink)">Total</b></span><span><b style="font-size:20px">${money(po.total)}</b></span></div><div class="mut sml" style="margin-top:6px">The office checks every job before payday. Your pay never goes below $18 an hour for the pay period.</div></div>`:""}</div>`;
+  }else if(st.onBreak){body=`<div class="card"><h2>Break</h2><div>The clock is stopped.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="break_end">Back to work</button></div>`}
+  else{
+    body=steps.map((s,i)=>s===cur?`<div class="card" style="border-color:var(--green)"><h2 style="color:#7be0a0">Step ${i+1} of ${steps.length}</h2><div style="font-size:20px;font-weight:700;margin-bottom:10px">${esc(s.t)}</div>${stepBody(s.k,j,st,bal)}</div>`
+      :s.done?`<div class="sml" style="padding:6px 4px;color:#7be0a0">✓ ${i+1}. ${esc(s.t)} <span class="mut">${esc(s.when||"")}</span></div>`
+      :`<div class="sml mut" style="padding:6px 4px">${i+1}. ${esc(s.t)}</div>`).join("");
+  }
+  const tools=`<div class="row" style="margin:12px 0"><a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Take a break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
+  const more=`<div class="card"><details><summary><b>More about this job</b> <span class="mut sml">(addresses, items, charges, notes)</span></summary><div style="margin-top:10px">${moreInfo(j,st,bal)}</div></details></div>`;
+  $("#view").innerHTML=head+body+tools+(j.lead&&!st.out?`<div class="card"><details><summary><b>Crew time clocks</b> <span class="mut sml">(foreman: helpers in and out)</span></summary><div style="margin-top:8px">${crewCard(j).replace(/^<div class="card">/,"<div>")}</div></details></div>`:"")+more;
   sigInit(); signUrls(j);
 }
-const SIGNCARD=(j,st)=>`<div class="card" id="signcard"><h2>Customer signs the contract</h2>${st.signed?`<div class="ok" style="margin:0">The customer signed the estimate and terms on arrival.</div>`:`<div class="sml mut" style="margin-bottom:6px">Hand the phone to the customer when you arrive, before loading. ${j.docs?`They can read the estimate and terms here: <a href="${esc(j.docs)}" target="_blank" rel="noopener" style="color:#7be0a0">open documents</a>. `:""}<br>“I have read and agree to my estimate, the rates, my coverage choice and the terms and conditions, and I authorize Elite Furniture Moving to start my move.”</div>
-    <label>Customer's full name</label><input id="s_name" value="${esc(j.customer||"")}"><label>Signature (sign with a finger)</label><canvas id="sig" class="sg"></canvas>
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="1">Clear</button><button class="btn go" data-sign="1">Save signature</button></div>`}</div>`;
-/* storage inventory: a picture of each item with its sticker number */
+function moreInfo(j,st,bal){
+  const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
+  const jobPh=st.photos;
+  return `<h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>
+    <h2 style="margin-top:12px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div><a class="btn sm" style="margin-top:6px" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions to the drop-off</a>
+    <h2 style="margin-top:12px">Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
+    ${j.notes?`<div style="margin-top:8px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}
+    ${j.total!=null?`<h2 style="margin-top:12px">Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}</td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}<div class="kv" style="margin-top:6px"><span>Total</span><span>${money(j.total)}</span><span>Balance</span><span>${money(bal)}</span></div>`:""}
+    <h2 style="margin-top:12px">Items</h2>${items?`<table>${items}</table>`:`<div class="mut sml">No item list on this job.</div>`}
+    ${jobPh.length?`<h2 style="margin-top:12px">Pictures</h2>${thumbs(jobPh)}`:""}
+    <h2 style="margin-top:12px">Note to the office</h2><textarea id="n_text" rows="2" placeholder="Damage, extra stops, anything the office should know"></textarea><div class="row"><button class="btn sm" data-note="note">Save note</button><button class="btn sm warn" data-note="need_office">Ask the office</button></div>
+    ${storageCard(j,st)}
+    <h2 style="margin-top:12px">Activity</h2>${j.log.length?`<table>${j.log.slice().reverse().map(l=>`<tr><td>${esc(KIND[l.kind]||l.kind)}${l.data&&l.data.label?": "+esc(l.data.label):""}<div class="mut sml">${esc(l.name)}</div></td><td class="r mut sml">${ftime(l.at)}</td></tr>`).join("")}</table>`:`<div class="mut sml">Nothing yet.</div>`}`;
+}
+const SIGNCARD=(j,st)=>st.signed?`<div class="ok" style="margin:8px 0 0">The customer signed.</div>`:`<div class="paper" id="signcard"><div class="ph1">${PAPERHEAD(j)}<h3>Agreement to Start the Move</h3></div>
+  <table class="pt"><tr><td>Customer</td><td>${esc(j.customer||"")}</td></tr><tr><td>Pick up</td><td>${esc(j.origin.address||"")}</td></tr><tr><td>Drop off</td><td>${esc(j.dest.address||"")}</td></tr>${j.total!=null?`<tr><td>Price on the contract</td><td><b>${money(j.total)}</b></td></tr>`:""}</table>
+  ${j.docs?`<p style="font-size:13px">Read the full estimate, contract and terms: <a href="${esc(j.docs)}" target="_blank" rel="noopener">open the documents</a>.</p>`:""}
+  <p>I have read and agree to my estimate, the rates, my coverage choice and the terms and conditions, and I authorize Elite Furniture Moving to start my move.</p>
+  <label>Customer's full name</label><input id="s_name" value="${esc(j.customer||"")}"><label>Customer signature</label><canvas id="sig" class="sg"></canvas>
+  <div class="sgl">Sign above with your finger · ${esc(new Date().toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))}</div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-sigclear="1">Clear</button><button class="btn go" data-sign="1">Sign the contract</button></div></div>`;
+
 function storageCard(j,st){const ph=st.photos.filter(l=>(l.data||{}).cat==="storage"),isSt=/storage/i.test([j.service_type,j.move_type,j.notes].join(" "));
   const body=`<div class="mut sml" style="margin-bottom:8px">Put a sticker on each item going into storage, type the sticker number, then take its picture.</div>
     <label>Sticker number</label><input id="stk" inputmode="numeric" placeholder="e.g. 12">
@@ -404,13 +444,14 @@ async function load(){let d;try{d=await net("jobs");}catch(e){const c=LS.get("cr
 function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;if(S.inv)return invView();jobView()}
 const keepChk=()=>{const a=$("#c_trash"),b=$("#c_nodmg");if(a)S.chk.trash=a.checked;if(b)S.chk.nodmg=b.checked};
 
-document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.tq==null||!S.job)return;const v=tinvGet(S.job),k=t.dataset.tq;if(k==="truck"||k==="trash")v[k]=t.value;else v.q[k]=t.value;LS.set("efm_tinv_"+S.job.id,v)});
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.tq==null||!S.job)return;const v=tinvGet(S.job),k=t.dataset.tq;if(k==="truck"||k==="trash")v[k]=t.value;else v.q[k]=t.value;LS.set("efm_tinv_"+S.job.id,v);if(k==="trash")truckView(S.job)});
 document.addEventListener("change",e=>{
   const t=e.target; if(t.id==="c_trash"||t.id==="c_nodmg"){keepChk();return}
   const id=S.job&&S.job.id; if(!id||!t.files||!t.files[0])return;
-  if(t.dataset.photo){const fs=[...t.files].slice(0,20),cat=t.dataset.photo;let label=t.dataset.label;keepChk();
+  if(t.dataset.photo){const all=[...t.files],vids=all.filter(f=>/^video\//.test(f.type||"")),fs=all.filter(f=>!/^video\//.test(f.type||"")).slice(0,20),cat=t.dataset.photo;let label=t.dataset.label;keepChk();
+    if(vids.length&&!fs.length)return act(async()=>{for(const f of vids)await sendVideo(id,f)});
     if(cat==="storage"){const n=($("#stk")||{}).value||"";if(!n.trim()){note("Type the sticker number first");t.value="";return}label="Sticker #"+n.trim()}
-    return act(async()=>{if(S.job.need_truck&&!state(S.job).in)setJob(await call("log",{id,kind:"clock_in",gps:GPS_OK()?await gpsFor(S.job):null}));for(let i=0;i<fs.length;i++){const f=fs[i];note(fs.length>1?`Uploading picture ${i+1} of ${fs.length}…`:"Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64,gps:GPS_OK()?await gpsFor(S.job):null}));if(navigator.onLine)toDrive(id,f,label).catch(()=>{})}note(fs.length>1?fs.length+" pictures saved":"Picture saved",true)})}
+    return act(async()=>{if(S.job.need_truck&&!state(S.job).in)setJob(await call("log",{id,kind:"clock_in",gps:GPS_OK()?await gpsFor(S.job):null}));for(let i=0;i<fs.length;i++){const f=fs[i];note(fs.length>1?`Uploading picture ${i+1} of ${fs.length}…`:"Uploading the picture…",true);const b64=await shrink(f);setJob(await upcall({id,cat,label,b64,gps:GPS_OK()?await gpsFor(S.job):null}));if(navigator.onLine)toDrive(id,f,label).catch(()=>{})}for(const f of vids)await sendVideo(id,f);note(fs.length>1?fs.length+" pictures saved":"Picture saved",true)})}
   if(t.dataset.video){const f=t.files[0];return act(()=>sendVideo(id,f))}
 });
 async function toDrive(id,f,label){const s=await upcall({id,action:"drive_start",name:f.name||"photo.jpg",type:f.type||"image/jpeg",label});await fetch(s.url,{method:"PUT",headers:{"Content-Type":f.type||"image/jpeg"},body:f})}
@@ -427,7 +468,8 @@ async function sendVideo(id,f){
   setJob(await call("log",{id,kind:"video",data:{label:f.name,drive:s.folder||"",size:f.size}}));note("Video saved to the office Google Drive",true);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card],[data-valsave],[data-gosign],[data-confirm],[data-confirmall],[data-cclock],[data-call],[data-cfix],[data-cadd],[data-crm],[data-complete],[data-form],[data-rlsave],[data-cosave],[data-tinv],[data-viewjob],[data-goforms]");if(!t)return;
+  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card],[data-valsave],[data-gosign],[data-confirm],[data-confirmall],[data-cclock],[data-call],[data-cfix],[data-cadd],[data-crm],[data-complete],[data-form],[data-rlsave],[data-cosave],[data-tinv],[data-viewjob],[data-goforms],[data-wz]");if(!t)return;
+  if(t.dataset.wz){if(S.job){wzSet(S.job,t.dataset.wz);jobView();window.scrollTo(0,0)}return}
   if(t.dataset.goforms){const c=$("#formscard");if(c)c.scrollIntoView({behavior:"smooth"});return}
   if(t.dataset.viewjob)return act(async()=>{const j=S.job,st=state(j),need=TRUCK_AM.filter(x=>!st.cats[x[0]]).length;if(need)throw new Error("Take the "+need+" missing truck picture"+(need>1?"s":"")+" first.");if(!st.has("truck_inv"))throw new Error("Fill out and save the truck equipment sheet first.");await load();if(S.job&&S.job.need_truck)note("Waiting for the pictures to reach the office. Try again in a moment.")});
   if(t.dataset.form){S.form=S.form===t.dataset.form?null:t.dataset.form;jobView();const c=$("#formscard");if(c)c.scrollIntoView();return}
@@ -461,7 +503,7 @@ document.addEventListener("click",e=>{
     setJob(await call("pay",{id,amount,method:$("#p_how").value,note:$("#p_note").value}));note("Payment saved",true)});
   if(t.dataset.tinv)return act(async()=>{const j=S.job,v=tinvGet(j),items={};if(!String(v.truck||"").trim())throw new Error("Type the truck number.");
     for(let i=0;i<TINV.length;i++){const q=v.q[i];if(q===""||q==null||isNaN(Number(q))||Number(q)<0)throw new Error("Type how many: "+TINV[i]+" (0 if none).");items[TINV[i]]=Number(q)}
-    if(!v.trash)throw new Error("Answer: is there any trash left in the truck?");
+    if(!v.trash)throw new Error("Answer: is there any trash left in the truck?");if(v.trash==="yes"&&!state(j).cats.trash)throw new Error("Take a picture of the trash first.");
     if(!state(j).in)setJob(await call("log",{id:j.id,kind:"clock_in",gps:GPS_OK()?await gpsFor(j):null}));
     setJob(await call("log",{id:j.id,kind:"truck_inv",data:{truck:String(v.truck).trim(),items,trash:v.trash,foreman:S.me}}));note("Equipment sheet saved",true)});
   if(t.dataset.rlsave)return act(async()=>{const text=$("#rl_text").value.trim(),name=$("#rl_name").value.trim(),g=SIGS.sig_rl;if(!text)throw new Error("Write what the risk is");if(!name)throw new Error("Type the customer's name");if(!g||!g.drawn)throw new Error("Ask the customer to sign in the white box");
