@@ -18,10 +18,9 @@ function num(v: unknown) { const n = Number(v); return Number.isFinite(n) ? n : 
 function sum(arr: any[], k: string) { return arr.reduce((s, x) => s + (Number(x?.[k]) || 0), 0); }
 
 async function getKey(): Promise<string | null> {
-  const env = Deno.env.get("SM_API_KEY");
-  if (env) return env;
+  // the key saved from the CRM (Sales > Smart Moving key box) wins over the old env secret
   const { data } = await db.from("sm_private_settings").select("value").eq("name", "SM_API_KEY").maybeSingle();
-  return data?.value ?? null;
+  return data?.value ?? Deno.env.get("SM_API_KEY") ?? null;
 }
 
 async function fetchQuote(key: string, q: number): Promise<{ status: number; row?: any }> {
@@ -98,6 +97,7 @@ async function probeNew(key: string, from: number) {
     const res = (await fetchMany(key, chunk)).sort((a, b) => a.q - b.q);
     fetched += res.length;
     for (const r of res) { if (r.status === 200) { top = r.q; gap = 0; } else if (r.status === 404) gap++; }
+    if (res.some((r) => r.status === 401 || r.status === 403)) throw new Error("Smart Moving rejected the API key (401). Enter a new key in the CRM.");
     saved += await save(res);
     await db.from("sm_sync_state").update({ max_quote_seen: top }).eq("id", 1);
     q += CONCURRENCY;
