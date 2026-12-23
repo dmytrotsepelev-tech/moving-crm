@@ -394,7 +394,7 @@ function jf(J){
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
   const addr=x=>x?[x[5],[x[0],ab(x[1])].filter(Boolean).join(", ")+(x[2]?" "+x[2]:"")].filter(Boolean).join(", "):"";
   const CS=J.full&&typeof window.crmStopList==="function"?window.crmStopList(J.full).map(x=>({a:window.crmStopAddress(x),k:x.k,t:x.type||""})).filter(x=>x.a):null;
-  return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:s.c||o.customer_name||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
+  return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:o.customer_name||s.c||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
     from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",
     oaddr:CS&&CS.length?CS[0].a:org?addr(org):(o.origin_address||o.origin_city||""),daddr:CS&&CS.length>1?CS[CS.length-1].a:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",

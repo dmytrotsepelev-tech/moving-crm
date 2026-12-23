@@ -19,6 +19,7 @@ const LC=new Map(),lcKey=(a,p)=>a+"|"+JSON.stringify(p||{});
 try{JSON.parse(sessionStorage.getItem("ll_cache")||"[]").forEach(([k,v])=>LC.set(k,v))}catch(_){}
 function lcSave(){try{sessionStorage.setItem("ll_cache",JSON.stringify([...LC].slice(-40)))}catch(_){}}
 function lcClear(){LC.clear();try{sessionStorage.removeItem("ll_cache")}catch(_){}}
+window.leadsCacheClear=lcClear;
 async function cached(action,p,onFresh){const k=lcKey(action,p),hit=LC.get(k);
   const fresh=lrpc(action,p).then(d=>{LC.delete(k);LC.set(k,d);lcSave();return d});
   if(hit){fresh.then(d=>{if(JSON.stringify(d)!==JSON.stringify(hit))onFresh(d)}).catch(e=>console.warn("leads.js: refresh failed",e));return hit}

@@ -95,7 +95,7 @@ async function newInv(){
   else{const q=IV.q.toLowerCase();if(q){const hits=CAT.items.filter(i=>(full(i)+" "+(i.sc??"")).toLowerCase().includes(q)).slice(0,60);
       main=`<div class="ivban info">Pick a room first (top left), then tap + on the items. Matches: ${hits.slice(0,12).map(i=>esc(full(i))).join(", ")}${hits.length>12?"…":""}</div>`}
     else main=EST.rooms.map(roomBlock).join("")||`<div class="ivempty">No items yet. Pick a room in the box above (for example Bedroom), then tap + on each item.</div>`}
-  $("#view").innerHTML=`<div class="ivx"><div class="ivtop"><div><a class="ivback" data-act="backest">‹ Back to opportunity</a><h1>Inventory</h1><div class="ivfor">For ${esc((P.smx&&P.smx.cust)||P.opp.customer_name||"")} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><span class="sp"></span>
+  $("#view").innerHTML=`<div class="ivx"><div class="ivtop"><div><a class="ivback" data-act="backest">‹ Back to opportunity</a><h1>Inventory</h1><div class="ivfor">For ${esc(P.opp.customer_name||(P.smx&&P.smx.cust)||"")} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><span class="sp"></span>
     <div class="ivstats" id="inv_stats"><div><span>Rooms</span><b>${S.rooms}</b></div><div><span>Items</span><b>${S.items}</b></div><div><span>CP</span><b>${S.cp}</b></div><div><span>PBO</span><b>${S.pbo}</b></div><div class="big"><span>Volume</span><b>${S.vol} cuft</b></div><div class="big"><span>Weight</span><b>${S.w.toLocaleString()} lbs</b></div></div></div>
    ${custBanner()}
    ${N(EST.manual_vol)>0?`<div class="ivban">The estimate uses a typed-in volume of ${N(EST.manual_vol)} cuft, not this item list (${S.vol} cuft). <button class="btn sm" data-act="invusetotal">Use the item list instead</button></div>`:""}

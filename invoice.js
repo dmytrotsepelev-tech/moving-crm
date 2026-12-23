@@ -57,7 +57,7 @@ function fromOpp(){
   (P.payments||[]).forEach(p=>{const neg=/refund/i.test(p.kind||"")||N(p.amount)<0;
     pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:p.method||"",refund:neg,ts:String(p.paid_at||p.created_at||"")})});
   pays.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
-  return finish({quote:o.quote_number,billed:[...new Set([X.cust||o.customer_name].concat(Array.isArray(X.contacts)?X.contacts:[]).filter(Boolean).map(x=>String(x).trim()))].join(", "),jobs,sub,discs,tax,fees,grand,pays,src});
+  return finish({quote:o.quote_number,billed:[...new Set([o.customer_name||X.cust].concat((Array.isArray(X.contacts)?X.contacts:[]).filter(x=>x!==X.cust)).filter(Boolean).map(x=>String(x).trim()))].join(", "),jobs,sub,discs,tax,fees,grand,pays,src});
 }
 function finish(D){
   const lt=D.jobs.reduce((t,j)=>t+j.lines.reduce((s,l)=>s+l.total,0),0);

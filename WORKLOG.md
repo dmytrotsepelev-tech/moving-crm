@@ -700,3 +700,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - "Signed / Not signed" chip next to Estimate - #, on the document viewer, and the Documents card counts the CRM's own signatures (estimate.js v28, smx.js v12). Opening a signed document shows the signed copy.
 - Address lines no longer repeat city + zip (street(), addrFull(), SQL crm_addr_line in the estimate email).
 - Contracts signed on the phone now list the extra stops (they said 'Stops: None'); certificate wording (smdoc.js v14).
+
+## 2026-12-23 ~01:40 UTC — Client details change everywhere ("smart moving accounting" project, Daniel asked)
+- The CRM's name wins over Smart Moving's copy on the inventory page (inventory.js v4), invoice (invoice.js v3), contract contact line (smdoc.js v15), dispatch board (dispatch.js v17). Lists rebuild right after a customer edit (leads.js v8, savecust in index.html).
+- Migration 20261223020000: table crm_client_edits + triggers on crm_opportunities. A name / phone / email edit is carried to the client's other jobs, tickets, claims, storage, payroll jobs, home lists and the Smart Moving copies, and syncs cannot bring the old value back. Signed records are never touched. Each edit leaves a line in the job's activity.
