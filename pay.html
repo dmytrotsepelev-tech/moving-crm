@@ -75,7 +75,7 @@ function invoiceBox(v){
 }
 /* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
 function payForm(d,hi){
-  const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance);let amt=max,pct=null,tip=0;
+  const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??5);let amt=max,pct=null,tip=0;
   card(`<h1>${hi}${d.half?"pay 50% at pickup":"pay your balance"}</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
     <table><tr><td>Move total</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
     <tr class="tot"><td>${d.half?"Due now: 50% at pickup":"Balance due"}</td><td>${money(d.balance)}</td></tr>${d.half?`<tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:""}</table>
@@ -93,12 +93,12 @@ function payForm(d,hi){
     <p class="mut sml lock">🔒 Secure payment by Stripe. Your card is saved on file for this move.</p>
     <p class="mut sml" style="text-align:center">Prefer to pay by cash or Zelle with no card fee? Just tell your crew or call (619) 731-0745.</p>
     <p class="err" id="err" role="alert"></p>`);
-  const m=c=>money(c/100),all=()=>amt+tip+Math.round((amt+tip)*5/100),go=$("#go");
+  const m=c=>money(c/100),all=()=>amt+tip+Math.round((amt+tip)*fp/100),go=$("#go");
   const why=()=>amt<100?"The smallest payment is $1.00.":amt>max?`The most you can pay now is ${m(max)}.`:tip>0&&tip<100?"The smallest tip is $1.00.":tip>500000?"The largest tip here is $5,000.00.":"";
   const draw=()=>{
     document.querySelectorAll("[data-tip]").forEach(b=>{const n=+b.dataset.tip;if(n>0)b.querySelector("small").textContent=m(Math.round(amt*n/100));b.setAttribute("aria-pressed",String(b.dataset.tip===String(pct===null?0:pct)))});
     if(typeof pct==="number"&&pct>0)tip=Math.round(amt*pct/100);
-    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}<tr><td>Card fee (5%)</td><td>${m(all()-amt-tip)}</td></tr><tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
+    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}<tr><td>Card fee (${fp}%)</td><td>${m(all()-amt-tip)}</td></tr><tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
     const w=why();$("#err").textContent=w;go.disabled=!!w;go.textContent=`Pay ${m(all())} by card`};
   $("#amt").oninput=e=>{amt=cents(e.target.value);draw()};
   $("#amt").onblur=e=>{e.target.value=(amt/100).toFixed(2)};
