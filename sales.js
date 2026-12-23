@@ -991,9 +991,9 @@ ACT.savecust=async(...a)=>{const o=P.opp,ns=[...document.querySelectorAll("#moda
   if(changed){try{const x={...((P.opp&&P.opp.extra)||{}),phones};delete x.phone2;delete x.phone2_type;await patchOpp({extra:x})}catch(e){fail(e)}}
   return prevSave?prevSave(...a):null}}
 function sxPhonesDeco(){if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp)return;const ph=sxPhones(P.opp),old=document.getElementById("sx_phones"),sig=JSON.stringify(ph)+P.opp.id;
-  if(old&&old.dataset.sig===sig)return;if(old)old.remove();if(!ph.length)return;const a=document.querySelector('#view a[href^="tel:"]');if(!a)return;
+  if(old&&old.dataset.sig===sig)return;if(old)old.remove();if(!ph.length)return;const ct=document.getElementById("sh-ct"),a=ct||document.querySelector('#view a[href^="tel:"]');if(!a)return;
   const s=document.createElement("span");s.id="sx_phones";s.dataset.sig=sig;s.style.cssText="margin-left:10px;font-size:12.5px";
-  s.innerHTML=ph.map(p=>`<a href="tel:${esc(String(p.n).replace(/[^\d+]/g,""))}" title="${esc(p.type||"")}">${esc(p.n)}</a> <span class="mut">${esc(p.type||"")}</span>`).join(" · ");a.after(s)}
+  s.innerHTML=ph.map(p=>`<a href="tel:${esc(String(p.n).replace(/[^\d+]/g,""))}" title="${esc(p.type||"")}">${esc(p.n)}</a> <span class="mut">${esc(p.type||"")}</span>`).join(" · ");if(ct)ct.appendChild(s);else a.after(s)}
 /* sales logins: no Home (company dashboard), Accounting, Customer Service, Smart Reputation, Insights or Sales report; no Accounting / Profitability tabs on a job */
 const SX_BLOCK=/^(home|accounting|accjob|accper|service|reputation|insights|salesreport)$/;
 function sxSalesGuard(){if(typeof BOOT==="undefined"||!BOOT||!BOOT.me||SX_OFFICE())return;
