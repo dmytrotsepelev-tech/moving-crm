@@ -1006,6 +1006,21 @@ window.addEventListener("hashchange",sxSalesGuard);setTimeout(sxSalesGuard,300);
 ACT.docreopen=el=>{modal(`<h2>Reopen this document?</h2><p><b>${esc(el.dataset.title||"Contract")}</b> was completed. Reopening lets you change the charges (for example a handicap found at delivery). The signatures and their times stay. Complete it again when you are done.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="docreopengo" data-sig="${esc(el.dataset.sig)}">Reopen Document</button></div>`)};
 ACT.docreopengo=async el=>{el.disabled=true;try{await restCall("crm_signed_doc",{p:{id:el.dataset.sig,action:"reopen"}},true);closeModal();setBundle(await api("opp",{id:P.opp.id}));renderOpp();toast("Document reopened")}catch(e){el.disabled=false;fail(e)}};
+/* Dec 22, 2026 (Daniel): friendly screens when something is office-only, like Smart Moving, instead of a bare red error */
+const SX_NICE=[
+ [/Only the office can cancel a booked job/i,"Canceling is done by the office","A booked job holds a crew and a truck, so only dispatch or an admin can cancel it.","Add a note with the customer's reason and let dispatch know. You can still move the job back to a lead status yourself."],
+ [/This job is finished/i,"This job is finished","Finished jobs are locked so the paperwork and the pay stay as they were.","If something is wrong on it, ask the office to reopen it."],
+ [/blocked off for booking/i,"That day is closed for booking","The office blocked this day off, so no new jobs can go on it.","Pick another day with the customer, or ask the office if this one can be opened."],
+ [/has not signed the estimate/i,"Waiting for the customer's signature","A job can be booked as soon as the customer signs the estimate.","Press Send Estimate and stay on the phone while they sign. If they can't sign right now, the office can book it for you."],
+ [/under the \$299 minimum/i,"Under the booking minimum","Jobs under $299 are booked by the office.","Check the hours and the rate on the estimate, or ask the office to book it."],
+ [/Only an admin can delete|Deleting leads is locked/i,"Leads are not deleted","Leads and their history are kept so nothing is lost.","Mark the lead Lost or Bad Lead instead. An admin can delete it if it really must go."],
+ [/Only the office \(admin or dispatcher\) can complete/i,"The office completes documents","The contract stays open after signing so charges can still be corrected.","When the job is done, dispatch or an admin presses Complete."],
+ [/Only an admin can reopen/i,"Only an admin can reopen this","A completed contract is final for everyone except an admin.","Tell the office what needs to change."]];
+(function(){const prev=window.friendly;if(typeof prev!=="function"||prev.__sx)return;
+  const f=function(e){const m=prev(e);const n=SX_NICE.find(x=>x[0].test(m));if(!n)return m;
+    try{modal(`<div style="text-align:center;padding:6px 4px 2px"><div style="width:52px;height:52px;border-radius:50%;background:#eaf2fb;color:var(--blue,#2b6cb0);display:inline-flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:10px">i</div><h3 style="margin:0 0 8px">${esc(n[1])}</h3><p style="margin:0 0 10px">${esc(n[2])}</p><div class="banner" style="margin:0 0 14px;text-align:left"><b>What you can do:</b> ${esc(n[3])}</div><div class="sml mut" style="margin-bottom:12px">Nothing was changed.</div><button class="btn pri" onclick="closeModal()">OK, got it</button></div>`)}catch(_){return m}
+    return n[1]};
+  f.__sx=1;window.friendly=f})();
 window.docsCard=function(){
   if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
   const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
