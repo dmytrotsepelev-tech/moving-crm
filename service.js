@@ -455,7 +455,9 @@ async function renderRatings(){
   <div class="card" style="margin-top:14px"><div class="ch"><h3 style="margin:0">Salesperson rankings</h3><span class="mut sml">complaints, bad reviews and claims on the jobs each person sold (same period as the movers)</span></div>
     ${srTable(sr||[])}
     <p class="mut sml" style="margin-top:8px">Counted per 100 completed jobs they sold. Score starts at 100: minus 2 for each complaint ticket, BBB complaint or 3★-or-less review per 100 jobs, then plus or minus 10 per star their review average is above or below 4.5★. A salesperson needs 20+ completed jobs to get a score. A review counts once it is matched or linked to a job.</p></div>
-  </div>`;
+  </div>
+  <div class="card" style="margin-top:14px"><div class="ch"><h3 style="margin:0">Movers bonus sheet</h3><span class="mut sml">same as the Movers Bonus Google Sheet, filled in automatically</span></div><div class="bsheet-host"></div></div>`;
+  if(window.bonusSheetFill)window.bonusSheetFill();
 }
 CHG.svrm=el=>{SV.rmonth=el.value;route()};
 CHG.mrp=el=>{SV.mrp=el.value;route()};
