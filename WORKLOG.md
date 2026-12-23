@@ -711,3 +711,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Materials table on hourly estimates (portal v25, smdoc v16): used items with qty and rate, then the price list (estimate.calc.mats). No empty inventory page: it lists the items or says the estimate is based on the move size.
 - Hourly PDF uses the binding estimate's layout, filled with the "local-estimate" document text (smdoc.js hourlyBody). Copies signed before keep the layout they were signed in.
 - Data: supabase/data/20261223_hourly_estimate_texts.sql (new local-estimate text, nonbinding-estimate / -contract / -change-order, hourly portal texts; backup in crm_settings __backup_hourly_20261223). If a binding document is edited in Settings, make the same edit in its non-binding copy.
+
+## 2026-12-23 — Internal notes no longer sent to the customer page
+- crm_portal_payload sends only the customer note (migration 20261223030000, live). Internal notes, dispatch notes and extra.crm_backup are left out. Signed records are unchanged.
