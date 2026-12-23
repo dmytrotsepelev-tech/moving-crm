@@ -712,6 +712,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Hourly PDF uses the binding estimate's layout, filled with the "local-estimate" document text (smdoc.js hourlyBody). Copies signed before keep the layout they were signed in.
 - Data: supabase/data/20261223_hourly_estimate_texts.sql (new local-estimate text, nonbinding-estimate / -contract / -change-order, hourly portal texts; backup in crm_settings __backup_hourly_20261223). If a binding document is edited in Settings, make the same edit in its non-binding copy.
 
+## 2026-12-23 — Internal notes no longer sent to the customer page
+- crm_portal_payload sends only the customer note (migration 20261223040000, live). Internal notes, dispatch notes and extra.crm_backup are left out. Signed records are unchanged.
+
 ## 2026-12-23 ~01:35 UTC — Inventory changes logged + automatic re-rate ("smart moving accounting" project, Daniel asked)
 - Every inventory change (office page, customer link, crew link, crew app checks) leaves an entry in the job's Sales tab, "Inventory" filter: before / after cubic feet, items added / removed / changed, old and new charges. Table crm_inventory_log, written by trigger crm_inventory_log on crm_opportunities; read by crm_inventory_history. One visit to the office page = one entry. Smart Moving syncs are not logged.
 - A changed list re-rates the per cu ft and per cwt charges and the total. Flat prices, truck fees, miles, services, valuation and typed-in hours stay. Completed / closed jobs keep their price until "Re-rate shipment".
