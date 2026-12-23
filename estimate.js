@@ -296,7 +296,7 @@ window.calcEstimate=function(est,opp,S){
   const c=ctxOf(est,opp,base);let pc=c,outdated=false;
   if(own){if(!est.rated||typeof est.rated!=="object")est.rated=rateSnap(c);
     else if(rateDiff(est.rated,c)){outdated=true;const w=Math.round(num(est.rated.vol)*num((SET.tariff||{}).lb_per_cuft||7));pc={...c,...est.rated,weight:w,cwt:w/100}}}
-  const L=est.charges.map(ch=>{const r=priceCharge(ch,pc);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,amount:r.sub,disc:r.disc,ov:isOverridden(ch)}});
+  const L=est.charges.map(ch=>{const r=priceCharge(ch,pc);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,...(ch.type==="Materials"?{items:(ch.q&&ch.q.items||[]).filter(x=>num(x.n)>0).map(x=>({name:x.name,n:num(x.n),p:num(x.p)}))}:{}),amount:r.sub,disc:r.disc,ov:isOverridden(ch)}});
   const subtotal=r2(L.reduce((a,l)=>a+l.amount,0)),lineDisc=r2(L.reduce((a,l)=>a+l.disc,0));
   const discount=Math.min(subtotal,lineDisc+Math.max(0,num(est.discount))),total=r2(subtotal-discount);
   const dep=(S||SET).deposits||{},deposit=Math.min(total,num(dep[(opp||{}).move_type||"Local"]??dep.Local));
@@ -331,7 +331,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
    <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v"><span style="color:var(--link)">${r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${c.weight.toLocaleString()}</span><small>lbs</small></div></div>
-    <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:`${ic("check")} Calculated from inventory`}</div></div>
+    <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
    <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
@@ -380,7 +380,7 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff
     <label>Movers (blank = auto)<input type="number" min="1" data-chg="estf" data-f="men" value="${esc(EST.men??"")}" placeholder="${c.men}"></label>
     <label>Hours (blank = auto)<input type="number" step="0.25" min="0" data-chg="estf" data-f="hours" value="${esc(EST.hours??"")}" placeholder="${c.hours||""}"></label>
     <label>Round-trip miles<input type="number" step="any" data-chg="estf" data-f="rt_miles" value="${esc(EST.rt_miles??"")}"></label>
-    ${Array.isArray(EST.charges)?"":`<label>Pricing<select data-chg="estf" data-f="method"><option value="guaranteed">Guaranteed (per cu ft)</option><option value="hourly" ${m==="hourly"?"selected":""}>Hourly</option><option value="flat" ${m==="flat"?"selected":""}>Flat price</option></select></label>`}
+    <label>Binding type<select data-chg="smxbind">${bindOpts(o)}</select></label>
     <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${ex.confirmed==="yes"?"checked":""}> Customer confirmed</label></div>
     <div style="text-align:right;margin-top:8px"><button class="btn sm" data-act="smxjobedit">Done</button></div></div>`:""}</div></div>`}
 const hfmt=h=>{h=num(h);const m=Math.round(h*60);return Math.floor(m/60)+"h "+(m%60)+"m"};
@@ -615,7 +615,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("flag")} Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
-   <span>Binding Type</span><select data-chg="estf" data-f="method" aria-label="Binding Type"><option value="${EST.method&&EST.method!=="hourly"?esc(EST.method):"guaranteed"}">Binding</option><option value="hourly" ${EST.method==="hourly"?"selected":""}>Non-Binding (Hourly)</option></select>
+   <span>Binding Type</span><select data-chg="smxbind" aria-label="Binding Type">${bindOpts(o)}</select>
    ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
@@ -667,6 +667,32 @@ window.refreshEst=function(){if(ST.otab==="estimate"&&$("#obody .smx")){const y=
 const _render=window.renderOpp;
 window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="estimate"){smxEstimate()}};
 
+/* ---------- Binding Type: Binding, Non-Binding or Hourly ----------
+   Hourly = estimate.method "hourly". Non-Binding keeps the per cu ft price and is marked by extra.sm_is_binding=false,
+   the flag the database uses to choose the documents. */
+const bindType=o=>EST.method==="hourly"?"hourly":((o.extra||{}).sm_is_binding===false?"nonbinding":"binding");
+const bindOpts=o=>{const v=bindType(o);return [["binding","Binding"],["nonbinding","Non-Binding"],["hourly","Hourly"]].map(([k,n])=>`<option value="${k}" ${k===v?"selected":""}>${n}</option>`).join("")};
+/* the lines that make up the price of the move itself; everything else (materials, fuel, services, valuation) stays on a switch */
+const isMainCharge=ch=>ch.type==="Hourly"&&ch.cat!=="Packing"||ch.type==="Guaranteed"||ch.cat==="MovingLabor"||/^(moving service|moving labor|flat price)|guaranteed price|stairs|elevator|long walk/i.test(ch.name||"");
+function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
+  const wasH=was==="hourly",isH=to==="hourly";
+  if(wasH!==isH){
+    if(isH)EST.alt_method=EST.method||"guaranteed";
+    const fromList=Array.isArray(EST.charges);let main=[],rest=[];
+    if(fromList){EST.charges.forEach(ch=>(isMainCharge(ch)?main:rest).push(ch));EST.alt_charges={...(EST.alt_charges||{}),[wasH?"hourly":"cuft"]:main}}
+    EST.method=isH?"hourly":(EST.alt_method||"guaranteed");
+    const L=TARIFFS().find(t=>/legacy/i.test(t.name||""));
+    if(isH){if(L&&!isLD(o)){EST.alt_tariff=EST.tariff_id||"";EST.tariff_id=L.id}}
+    else{if(EST.alt_tariff)EST.tariff_id=EST.alt_tariff;else if(!L||EST.tariff_id===L.id)delete EST.tariff_id;delete EST.alt_tariff}
+    if(fromList){const saved=(EST.alt_charges||{})[isH?"hourly":"cuft"];delete EST.charges;
+      const b=_calc(EST,o);EST.charges=[...(saved&&saved.length?saved:seedCharges({...b,lines:b.lines.filter(l=>["move","stairs","elev","walk"].includes(l.k))})),...rest]}
+    delete EST.rated}
+  P.opp.extra={...(o.extra||{}),sm_is_binding:to==="binding"};
+  if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}
+  CALC=calcEstimate(EST,P.opp);refreshEst();saveEstimate(true,{extra:P.opp.extra}).then(()=>{if(window.docFitReset)window.docFitReset();refreshEst()});
+  const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
+  toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
+CHG.smxbind=el=>setBindType(el.value);
 /* ---------- estimate actions ---------- */
 function ensureCharges(){if(!Array.isArray(EST.charges)){const base=_calc(EST,P.opp);EST.charges=seedCharges(base)}}
 const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
