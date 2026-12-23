@@ -734,7 +734,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Staff notice when a customer signs: flag menu (notify.js) and Smart Moving's own Estimate Accepted / Document Signed emails (crm_sign_mail, cron every minute, staff only).
 - Invoice (invoice.js): Letter size, cleaner layout, estimate charges when the job is not finalized.
 - Edited other threads' files: accounting.js (accJobApi, payments rows), documents.js, smx.js, estimate.js, notify.js, index.html (?job= link, docText skips data-skip).
-- Migrations 20261223060000 and 20261223061000 must be in the database BEFORE this is merged.
+- Migrations 20261223060000 and 20261223061000 APPLIED 2026-12-22 evening PT (Daniel approved); tested live inside a rolled-back transaction.
 
 ## 2026-12-23 ~02:00 UTC — Customer inventory link rebuilt like Smart Moving ("smart moving accounting" project, Daniel asked)
 - New file invlink.js draws the customer page (?i=). Summary of rooms, + Add Room, then a room with Smart Moving's category list, search over all 412 items, Add Custom Item (size picks or inches), a typed quantity, a note, Save. inventory.js keeps the office page and shares the item list (window.crmInv).
