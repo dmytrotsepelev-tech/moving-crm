@@ -102,8 +102,8 @@ function crmRows(){
     const title=(b?b.textContent:(l.querySelector("span")||l).childNodes[0].textContent||"").trim();
     const acts=[...l.querySelectorAll("button[data-act]")].map(x=>({act:x.dataset.act,data:{...x.dataset}}));
     const k=(acts.find(a=>a.act==="sxdoc")||{data:{}}).data.k;const def=docs.find(d=>d.id===k);
-    const st=pill?(pill.classList.contains("g")?"signed":pill.classList.contains("y")?"changed":"none"):null;
-    return {src:"crm",k,title,st,by:sm?sm.textContent.trim():"",acts,stage:def?def.stage:(pill?"opp":"extra")}
+    const st=pill?(pill.classList.contains("g")?"signed":pill.classList.contains("y")?"changed":"none"):null;const open=!!pill&&/open/i.test(pill.textContent);
+    return {src:"crm",k,title,st,open,by:sm?sm.textContent.trim():"",acts,stage:def?def.stage:(pill?"opp":"extra")}
   }).filter(r=>r.title);
 }
 function model(){
@@ -129,6 +129,7 @@ const TRANK={Estimate:1,Contract:2,Addendum:3,Invoice:4,CardAuthorizationAgreeme
 const rank=(r,i)=>r.wo?99e14:r.sm?((TRANK[r.sm.type]||3.5)*1e14+(Date.parse(r.sm.created)||0)/1e4):(r.stage==="extra"?9e14:8e14)+i;
 function badges(r){
   const s=r.sm;if(r.wo)return "";
+  if(r.st==="signed"&&r.open)return `<span class="dp-b">Signed · Open</span>`;
   if(r.st==="signed")return `<span class="dp-b ok">Completed</span>`;
   if(s&&AUTO.test(s.type||""))return `<span class="dp-b ok">Accepted</span><span class="dp-b">Auto-generated</span>`;
   const smDone=s&&(s.status==="Completed"||s.status==="Accepted");
@@ -155,7 +156,7 @@ const sigOnFor=id=>{const m=(((typeof P!=="undefined"&&P&&P.opp&&P.opp.extra)||{
 function menuItems(r){
   const a=n=>r.acts.find(x=>x.act===n);const it=[];if(r.wo)return it;
   const signed=r.st==="signed"||!!(r.sm&&(r.sm.status==="Completed"||r.sm.status==="Accepted"));
-  if(signed&&r.st!=="changed"){if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
+  if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
   if(r.st==="changed"&&a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);
   const d=docDef(r);
   if(d&&DOCJS()){const on=sigOnFor(d.id);it.push([on?"Disable Signatures":"Enable Signatures","dpsig",{id:d.id}]);it.push([on?"Send Signature Request":"Send Document","dpsend",{id:d.id}])}
@@ -205,6 +206,7 @@ ACT.dpsend=el=>{ACT.smxdocclose();FROMDP=true;ACT.dcpanel();ACT.dcsend(el)};
 ACT.dpcopyest=async()=>{const u=portalLink();try{await navigator.clipboard.writeText(u);toast("Link copied")}catch(_){modal(`<h2>Estimate link</h2><label>Send this link to the customer<input readonly value="${E(u)}" onfocus="this.select()"></label><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)}};
 ACT.dpreset=el=>{const sig=el.dataset.sig;modal(`<h2>Reset document?</h2><p>This clears the customer's signature on this document in the CRM, so it has to be signed again. Smart Moving is not changed.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="dpresetgo" data-sig="${E(sig)}">Reset Document</button></div>`)};
+ACT.dpclose=el=>{fire("docclose",{sig:el.dataset.sig,title:el.dataset.title||""})};
 ACT.dpresetgo=el=>{closeModal();fire("docunsign",{sig:el.dataset.sig})};
 ACT.dpregen=async el=>{el.disabled=true;el.textContent="Regenerating…";
   try{if(typeof api==="function"&&typeof setBundle==="function"&&P&&P.opp){setBundle(await api("opp",{id:P.opp.id}));if(typeof renderOpp==="function")renderOpp()}openDrawer();toast("Documents regenerated from the current templates and estimate")}

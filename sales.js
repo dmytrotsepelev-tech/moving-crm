@@ -968,16 +968,21 @@ window.crmDocsData=function(){
     const by=job?(s[0]?s[0].signed_name+" · "+fts(s[0].signed_at):""):(o.signed_at?(o.signed_name||"")+" · "+fts(o.signed_at):"");
     return {id:x.id,title:x.title,job,state,by,sig:s[0]?s[0].id:null,signedOpp:!job&&!!o.signed_at}});
   return {typ,rows,extra:EXTRA_DOCS.filter(d=>d[0]!=="estimate"),link:!!portalLink(),adm:BOOT.me.role==="admin"}};
+ACT.docclose=el=>{modal(`<h2>Complete this document?</h2><p><b>${esc(el.dataset.title||"Contract")}</b> will be locked with the charges as they are now. After this, nothing can be changed or added on it, and no more signatures can be collected.</p><p class="mut sml">Check first that the customer and the mover have signed everything.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="docclosego" data-sig="${esc(el.dataset.sig)}">Complete Document</button></div>`)};
+ACT.docclosego=async el=>{el.disabled=true;try{if(typeof saveEstimate==="function")await saveEstimate(true);await restCall("crm_signed_doc",{p:{id:el.dataset.sig,action:"close"}},true);closeModal();setBundle(await api("opp",{id:P.opp.id}));renderOpp();toast("Document completed")}catch(e){el.disabled=false;fail(e)}};
 window.docsCard=function(){
   if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
   const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
   const row=x=>{const job=x.stage==="job",s=job?sigs.filter(g=>g.doc_id===x.id):[];
     const cur=job?(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
-    const st=cur?["g","Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
+    /* contracts stay open after signing until the office (admin / dispatcher) completes them */
+    const isOpen=job&&cur&&/-contract$/.test(x.id)&&s[0]&&("closed_at" in s[0])&&!s[0].closed_at, office=/^(admin|dispatcher|dispatch|office)$/i.test(BOOT.me.role||"");
+    const st=cur?["g",isOpen?"Signed · open":"Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
     const by=job?(s[0]?esc(s[0].signed_name)+" · "+fts(s[0].signed_at):""):(o.signed_at?esc(o.signed_name||"")+" · "+fts(o.signed_at):"");
     return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}">${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
      <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}">Create document</button>
-      ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
+      ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${isOpen&&office?`<button class="btn sm pri" data-act="docclose" data-sig="${s[0].id}" data-title="${esc(x.title)}">Complete</button>`:""}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
           :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3><span class="sp"></span><span class="chip gray" title="Only the documents set to apply to this kind of job are listed. Change it in Settings, Document library, Applies To.">${esc(typ)} job</span></div>${all.map(row).join("")||'<p class="mut sml">No document is set to apply to this kind of job. Settings, Document library, Applies To.</p>'}
    ${EXTRA_DOCS.filter(d=>d[0]!=="estimate").map(d=>`<div class="line"><span>${d[1]}</span><button class="btn sm" data-act="sxdoc" data-k="${d[0]}">Create document</button></div>`).join("")}</div>`;

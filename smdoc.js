@@ -221,7 +221,7 @@ function fill(body){const T=tokens();
     if(isSig){const i=sgi++,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
       if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
-      else if(S&&S.sigId&&S.img)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
+      else if(S&&S.sigId&&S.img&&!S.locked)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
     else{const i=ini++,v=S?((S.inits||[])[i]||""):"";
       if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
       else if(S&&picked(i)){on=true;mark=`<span style="position:absolute;left:6px;top:4px;${FONT};font-size:12px;font-weight:bold;color:#111">&#10003; Chosen</span>`}}
@@ -351,6 +351,10 @@ ACT.docview=async(el,...a)=>{
         const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr(ans.inits),answers:ans,boxes:d.boxes||[],delivery:dl,sigId:id},
           ...(est&&est.calc?{est,calc:est.calc}:{}),record:{sig:id},
           cert:{title:d.doc_title,total:d.total,rendered:d.rendered||"",more,main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip,ua:d.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(d.consent)==="true"?". Agreed to electronic records and signatures":"")}}};
+        /* Dec 22, 2026 (Daniel): a signed contract stays open until the office completes it: it shows the job's charges as they are now
+           (crm_signed_doc returns no frozen estimate while open); once completed it is frozen and takes no more signatures */
+        if(con&&d.open===true)opts.note="Signed and still open: charges and details can change until the office completes this document.";
+        if(con&&d.open===false)opts.sig.locked=true;
         if(await openDoc(d.doc_id,d.doc_title,opts))return;
       }
     }
