@@ -689,3 +689,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Daniel: #17292's estimate showed the old name "wright dre" and blank Rate / Move Size / trucks.
 - smdoc.js tokens(): CustomerName now takes the CRM's customer_name first (Smart Moving's copy P.smx.cust only as a fallback), so a name changed in the CRM shows on every document right away.
 - Added the fields Smart Moving's "Estimate for Moving Services Local" template uses that were never filled: @HourlyRate (from the labor line, e.g. "$139.00 per hour (2 movers, 1 truck)"), @MoveSizeName, @TruckCount, @CostForMinHours (3-hour minimum), @FuelSurchargeFee, @PricingType.
+
+## 2026-12-22 ~17:30 PT — Add Stop / Edit Stop: clicking a suggested address did nothing (estimate.js v28)
+- Cause: the suggestion list is a separate block at the bottom of estimate.js and could not see STF (declared inside the first block), so pick() closed the list and returned. It now goes through window.crmStopPick / crmStopTyped.
+- Suggestions: the street is also searched without the house number and only inside the US ("123 Cu" used to match Cuba and Azerbaijan). When the list knows the street but not the house, the ZIP is checked for that house before Save.
+- Create Opportunity and New Lead address boxes ("Enter a location") use the same list.
