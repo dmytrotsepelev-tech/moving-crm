@@ -159,7 +159,7 @@ const ready=()=>J.key===P.opp.id&&J.d;
    FILES & PHOTOS
    ===================================================================== */
 const SECS=[{k:"Documents",t:"Documents",acc:".doc, .docx, .xls, .xlsx, .pdf, .txt, .csv",doc:1},{k:"Customer",t:"Customer"},{k:"Survey",t:"Survey"},{k:"PreMove",t:"Pre-move"},
-  {k:"DescriptiveInventory",t:"Descriptive Inventory"},{k:"PostMove",t:"Post-move"},{k:"Claims",t:"Claims"}];
+  {k:"DescriptiveInventory",t:"Descriptive Inventory"},{k:"PostMove",t:"Post-move"},{k:"Claims",t:"Claims"},{k:"JobRecord",t:"Job record",acc:".png, .jpg, .jpeg, .mp3, .pdf"}];
 const IMGACC=".png, .jpeg, .jpg";
 function secKey(c){c=String(c||"").replace(/[\s-]+/g,"").toLowerCase();const s=SECS.find(x=>x.k.toLowerCase()===c||x.t.replace(/[\s-]+/g,"").toLowerCase()===c);return s?s.k:null}
 function fileList(){
