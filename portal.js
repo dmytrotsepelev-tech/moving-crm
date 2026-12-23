@@ -170,6 +170,28 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smd-parties b{display:block;color:#12491c;font-size:13px}
 .smd-parties svg{width:17px;height:17px;vertical-align:-3px;margin-right:4px;stroke:#1e73be;fill:none;stroke-width:1.8}
 .smd-parties span{display:block;font-size:12.5px}
+/* the estimate page in the same look as the document pages */
+html.smd-est,html.smd-est body{background:#f4f4f4!important}
+html.smd-est .cp{font-family:Arial,Helvetica,sans-serif;--ln:#d9d9d9;--bg:#f4f4f4}
+html.smd-est .cp-bar{padding:12px 20px;border-bottom:1px solid #d9d9d9}
+html.smd-est .cp-bar img{height:46px}
+html.smd-est .cp-call{border-radius:3px;background:#7edc7e;border-color:#7edc7e;color:#0b2e13;text-transform:uppercase;font-size:13px;letter-spacing:.03em;padding:10px 16px}
+html.smd-est .cp-wrap{max-width:960px;padding-top:14px}
+html.smd-est .cp{overflow-x:clip}
+html.smd-est .cp-card,html.smd-est .cp details.cp-sec{border-radius:2px;border:1px solid #d9d9d9;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+html.smd-est .cp-card h2,html.smd-est .cp details.cp-sec>summary{color:#12491c}
+html.smd-est .cp-hero{background:#7edc7e;color:#0b2e13;border:0;border-radius:0;box-shadow:none;margin:0 calc(50% - 50vw) 14px;padding:30px max(16px,calc(50vw - 468px)) 26px}
+html.smd-est .cp-hero .cp-price{font-weight:400;font-size:44px}
+html.smd-est .cp-hero .cp-pill{background:#3fa34d;color:#fff}
+html.smd-est .cp-hero .cp-pill.ok{background:#0b2e13;color:#fff}
+html.smd-est .cp-facts{background:rgba(255,255,255,.45);border-radius:2px}
+html.smd-est .cp-route i{border-color:#0b2e13}html.smd-est .cp-route i.e{background:#0b2e13}
+html.smd-est .cp-hero .cp-btn.pri{background:#212121;color:#fff}
+html.smd-est .cp-hero .cp-btn.ghost{color:#0b2e13;border-color:#0b2e13}
+html.smd-est .cp-btn{border-radius:3px}
+html.smd-est .cp-steps span{border-radius:2px}
+html.smd-est .cp-steps span.done{background:#212121;border-color:#212121}
+@media print{html.smd-est .cp-hero{margin:0 0 12px;padding:16px}}
 .smd-hero p.smd-rt{font-size:13.5px;margin-top:8px}
 .cp .smd-doc h2.smd-tc{text-align:center;font-size:18px;border-bottom:2px solid #c4c4c4;padding-bottom:10px;margin:28px 0 10px}
 .cp .smd-doc p.smd-tcp{font-size:11px;line-height:1.4;text-align:justify}
@@ -380,7 +402,7 @@ function render(box,d,opt,T){
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":HL?esc(ctx.HourlyRate):money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
 
  const homeUrl=location.pathname+"?e="+encodeURIComponent(window.__estPortal||"");
- document.documentElement.classList.toggle("smd-on",!!jd);
+ document.documentElement.classList.toggle("smd-on",!!jd);document.documentElement.classList.toggle("smd-est",!jd);
  if(jd){const need=!signed&&!opt.viewOnly;
   box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
    <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="${LOGO}" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(ctx.JobDate)}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p></div></div></div>
