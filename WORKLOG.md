@@ -755,3 +755,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - The Binding Estimate PDF template (sm_doc_templates 9fc9e428) said 3% in two places, now 5%. Applied to the DB; SQL in supabase/data/20261223_card_fee_5_binding_estimate.sql, backup in crm_settings '__backup_cardfee5_20261223'.
 - index.html: the built-in default for card_fee_pct is 5 (the saved setting was already 5). All charges, pay links, texts and storage already used 5%. A new copy of the templates from Smart Moving would bring the 3% back.
 - Signed records were not changed.
+
+## 2026-12-22 19:30 PT — Sales chat (Daniel asked)
+- Screen test done on #17322 as admin: contract shows "Signed · Open", menu Complete Document / Reset Document, viewer shows live charges + note + Sign here boxes. Not completed (real job).
+- sales.js: (1) ACT.editcust / savecust wrapped: "+ Add another phone number" (up to 5, each with whose/type), saved in extra.phones [{n,type}] through save_opp; shown next to the header phone (#sx_phones). The wizard's extra.phone2 is read as the first extra phone. (2) Sales logins (role not admin/dispatcher/dispatch/office): nav links and routes home, accounting, accjob, accper, service, reputation, insights, salesreport are hidden / sent back to #sales; job tabs Accounting and Profitability hidden. SCREEN-LEVEL ONLY; the RPCs behind those pages are not all role-gated. (3) "Reopen" (admin) on a completed contract -> crm_signed_doc action "reopen".
+- docpanel.js: menu "Reopen Document".
+- DB migration delete_lock_and_contract_reopen is WRITTEN BUT NOT APPLIED (approval timed out): crm_no_delete triggers on crm_opportunities + crm_activities (signed-in: admin only; server: opportunities need set local crm.allow_delete='daniel-approved'), crm_signed_doc action reopen + can_reopen.

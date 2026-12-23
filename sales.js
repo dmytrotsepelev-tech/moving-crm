@@ -971,6 +971,41 @@ window.crmDocsData=function(){
 ACT.docclose=el=>{modal(`<h2>Complete this document?</h2><p><b>${esc(el.dataset.title||"Contract")}</b> will be locked with the charges as they are now. After this, nothing can be changed or added on it, and no more signatures can be collected.</p><p class="mut sml">Check first that the customer and the mover have signed everything.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="docclosego" data-sig="${esc(el.dataset.sig)}">Complete Document</button></div>`)};
 ACT.docclosego=async el=>{el.disabled=true;try{if(typeof saveEstimate==="function")await saveEstimate(true);await restCall("crm_signed_doc",{p:{id:el.dataset.sig,action:"close"}},true);closeModal();setBundle(await api("opp",{id:P.opp.id}));renderOpp();toast("Document completed")}catch(e){el.disabled=false;fail(e)}};
+/* ---------- Dec 22, 2026 (Daniel): more than one phone number per opportunity; sales logins kept out of the office pages like
+   Smart Moving's Sales Person role; a completed contract can be reopened by an admin ---------- */
+const SX_OFFICE=()=>/^(admin|dispatcher|dispatch|office)$/i.test((BOOT&&BOOT.me&&BOOT.me.role)||"");
+const sxPhones=o=>{const x=(o&&o.extra)||{};return Array.isArray(x.phones)?x.phones.filter(p=>p&&p.n):(x.phone2?[{n:x.phone2,type:x.phone2_type||"Other"}]:[])};
+const SX_PT=["Mobile","Home","Office","Spouse / partner","Other"];
+const sxPhoneRow=(p,i)=>`<label>Other phone ${i+1}<input class="sx_pn" type="tel" value="${esc((p&&p.n)||"")}" placeholder="(###) ###-####"></label><label>Whose / type<input class="sx_pt" list="sx_ptl" value="${esc((p&&p.type)||"")}" placeholder="Mobile, Home, spouse's name…"></label>`;
+ACT.editcust=()=>{const o=P.opp,ph=sxPhones(o);
+  modal(`<h2>Customer</h2><div class="grid">${fld("Customer name","e_name",o.customer_name,"text","w2")}${fld("Phone","e_phone",o.phone,"tel")}${fld("Email","e_email",o.email,"email")}</div>
+   <datalist id="sx_ptl">${SX_PT.map(t=>`<option value="${t}">`).join("")}</datalist>
+   <div class="grid" id="sx_prow" style="margin-top:8px">${(ph.length?ph:[]).map(sxPhoneRow).join("")}</div>
+   <button class="btn sm" data-act="sxaddphone" style="margin-top:8px">+ Add another phone number</button>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecust">Save</button></div>`)};
+ACT.sxaddphone=()=>{const box=document.getElementById("sx_prow");if(!box)return;const n=box.querySelectorAll(".sx_pn").length;if(n>=5)return toast("Up to 5 other numbers",true);box.insertAdjacentHTML("beforeend",sxPhoneRow(null,n));const a=box.querySelectorAll(".sx_pn");a[a.length-1].focus()};
+{const prevSave=ACT.savecust;
+ACT.savecust=async(...a)=>{const o=P.opp,ns=[...document.querySelectorAll("#modal .sx_pn")],ts=[...document.querySelectorAll("#modal .sx_pt")];
+  const phones=ns.map((e,i)=>({n:e.value.trim(),type:(ts[i]&&ts[i].value.trim())||"Other"})).filter(p=>p.n);
+  const changed=JSON.stringify(phones)!==JSON.stringify(sxPhones(o)),id=o.id;
+  if(changed){try{const x={...((P.opp&&P.opp.extra)||{}),phones};delete x.phone2;delete x.phone2_type;await patchOpp({extra:x})}catch(e){fail(e)}}
+  return prevSave?prevSave(...a):null}}
+function sxPhonesDeco(){if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp)return;const ph=sxPhones(P.opp),old=document.getElementById("sx_phones"),sig=JSON.stringify(ph)+P.opp.id;
+  if(old&&old.dataset.sig===sig)return;if(old)old.remove();if(!ph.length)return;const a=document.querySelector('#view a[href^="tel:"]');if(!a)return;
+  const s=document.createElement("span");s.id="sx_phones";s.dataset.sig=sig;s.style.cssText="margin-left:10px;font-size:12.5px";
+  s.innerHTML=ph.map(p=>`<a href="tel:${esc(String(p.n).replace(/[^\d+]/g,""))}" title="${esc(p.type||"")}">${esc(p.n)}</a> <span class="mut">${esc(p.type||"")}</span>`).join(" · ");a.after(s)}
+/* sales logins: no Home (company dashboard), Accounting, Customer Service, Smart Reputation, Insights or Sales report; no Accounting / Profitability tabs on a job */
+const SX_BLOCK=/^(home|accounting|accjob|accper|service|reputation|insights|salesreport)$/;
+function sxSalesGuard(){if(typeof BOOT==="undefined"||!BOOT||!BOOT.me||SX_OFFICE())return;
+  if(!document.getElementById("sx_salescss")){const s=document.createElement("style");s.id="sx_salescss";
+    s.textContent=["home","accounting","service","reputation","insights","salesreport"].map(r=>`#rail a[href="#${r}"]`).join(",")+',[data-act="otab"][data-t="accounting"],[data-act="otab"][data-t="profit"]{display:none!important}';document.head.appendChild(s)}
+  const r=(location.hash||"").slice(1).split("?")[0];
+  if(SX_BLOCK.test(r)){location.hash="#sales";toast("That page is for the office. Ask an admin if you need something from it.",true)}
+  else if(r==="opp"&&typeof ST!=="undefined"&&ST&&/^(accounting|profit)$/.test(ST.otab||"")&&typeof renderOpp==="function"){ST.otab="sales";renderOpp()}}
+window.addEventListener("hashchange",sxSalesGuard);setTimeout(sxSalesGuard,300);setTimeout(sxSalesGuard,2500);
+ACT.docreopen=el=>{modal(`<h2>Reopen this document?</h2><p><b>${esc(el.dataset.title||"Contract")}</b> was completed. Reopening lets you change the charges (for example a handicap found at delivery). The signatures and their times stay. Complete it again when you are done.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="docreopengo" data-sig="${esc(el.dataset.sig)}">Reopen Document</button></div>`)};
+ACT.docreopengo=async el=>{el.disabled=true;try{await restCall("crm_signed_doc",{p:{id:el.dataset.sig,action:"reopen"}},true);closeModal();setBundle(await api("opp",{id:P.opp.id}));renderOpp();toast("Document reopened")}catch(e){el.disabled=false;fail(e)}};
 window.docsCard=function(){
   if(!DOCAP){apLoad().then(()=>{try{if(typeof refreshEst==="function")refreshEst()}catch(_){}})}
   const typ=oppType(P.opp), all=(SET.docs||[]).filter(x=>x&&x.active!==false&&x.body&&docFits(x,typ)),sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
@@ -982,7 +1017,7 @@ window.docsCard=function(){
     const by=job?(s[0]?esc(s[0].signed_name)+" · "+fts(s[0].signed_at):""):(o.signed_at?esc(o.signed_name||"")+" · "+fts(o.signed_at):"");
     return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}">${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
      <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}">Create document</button>
-      ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${isOpen&&office?`<button class="btn sm pri" data-act="docclose" data-sig="${s[0].id}" data-title="${esc(x.title)}">Complete</button>`:""}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
+      ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${job&&cur&&adm&&/-contract$/.test(x.id)&&s[0]&&s[0].closed_at?`<button class="btn sm" data-act="docreopen" data-sig="${s[0].id}" data-title="${esc(x.title)}">Reopen</button>`:""}${isOpen&&office?`<button class="btn sm pri" data-act="docclose" data-sig="${s[0].id}" data-title="${esc(x.title)}">Complete</button>`:""}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
           :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3><span class="sp"></span><span class="chip gray" title="Only the documents set to apply to this kind of job are listed. Change it in Settings, Document library, Applies To.">${esc(typ)} job</span></div>${all.map(row).join("")||'<p class="mut sml">No document is set to apply to this kind of job. Settings, Document library, Applies To.</p>'}
    ${EXTRA_DOCS.filter(d=>d[0]!=="estimate").map(d=>`<div class="line"><span>${d[1]}</span><button class="btn sm" data-act="sxdoc" data-k="${d[0]}">Create document</button></div>`).join("")}</div>`;
@@ -1139,7 +1174,7 @@ Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();
     if(!o.service_date||/inter|intra|long/i.test(o.move_type||"")||["lost","bad_lead","completed","closed"].includes(o.status))return;
     const h=[...document.querySelectorAll(".st-card>h3")].find(x=>x.textContent.trim()==="Information");if(!h)return;
     const d=document.createElement("div");d.id="sx_dayload";d.className="sml mut";d.style.cssText="border:1px solid var(--line,#444);border-radius:10px;padding:8px 12px;margin:0 0 10px";d.textContent="Checking how full the move date is…";h.after(d);sxDayLoad(o)};
-  new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{board();lead()},250)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>{board();lead()},600)})();
+  new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{board();lead();try{sxPhonesDeco()}catch(_){}},250)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>{board();lead()},600)})();
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 window.tabProfitBasic=tabProfit;
 /* make sure an open lead re-renders with the new tabs once this file loads */

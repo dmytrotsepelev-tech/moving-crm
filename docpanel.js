@@ -178,7 +178,7 @@ const sigOnFor=id=>{const m=(((typeof P!=="undefined"&&P&&P.opp&&P.opp.extra)||{
 function menuItems(r){
   const a=n=>r.acts.find(x=>x.act===n);const it=[];if(r.wo)return it;
   const signed=r.st==="signed"||!!(r.sm&&(r.sm.status==="Completed"||r.sm.status==="Accepted"));
-  if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
+  if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docreopen"))it.push(["Reopen Document","dpreopen",a("docreopen").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
   if(r.st==="changed"&&a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);
   const d=docDef(r);
   if(d&&DOCJS()){const on=sigOnFor(d.id);it.push([on?"Disable Signatures":"Enable Signatures","dpsig",{id:d.id}]);it.push([on?(reqOf(r)?"Resend Signature Request":"Send Signature Request"):"Send Document","dpsend",{id:d.id}])}
@@ -228,6 +228,7 @@ ACT.dpsend=el=>{ACT.smxdocclose();FROMDP=true;ACT.dcpanel();ACT.dcsend(el)};
 ACT.dpcopyest=async()=>{const u=portalLink();try{await navigator.clipboard.writeText(u);toast("Link copied")}catch(_){modal(`<h2>Estimate link</h2><label>Send this link to the customer<input readonly value="${E(u)}" onfocus="this.select()"></label><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)}};
 ACT.dpreset=el=>{const sig=el.dataset.sig;modal(`<h2>Reset document?</h2><p>This clears the customer's signature on this document in the CRM, so it has to be signed again. Smart Moving is not changed.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="dpresetgo" data-sig="${E(sig)}">Reset Document</button></div>`)};
+ACT.dpreopen=el=>{fire("docreopen",{sig:el.dataset.sig,title:el.dataset.title||""})};
 ACT.dpclose=el=>{fire("docclose",{sig:el.dataset.sig,title:el.dataset.title||""})};
 ACT.dpresetgo=el=>{closeModal();fire("docunsign",{sig:el.dataset.sig})};
 ACT.dpregen=async el=>{el.disabled=true;el.textContent="Regenerating…";
