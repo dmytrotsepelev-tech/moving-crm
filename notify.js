@@ -14,6 +14,7 @@ const GROUPS=[
   {k:"signed",kinds:["estimate_signed"],one:"Estimate signed",many:"Estimates signed",c:"#3fba6c"},
   {k:"pay",kinds:["payment"],one:"Payment received",many:"Payments received",c:"#3fba6c"},
   {k:"crew",kinds:["crew_payment"],one:"Crew payment to confirm",many:"Crew payments to confirm",c:"#f08a24"},
+  {k:"inv",kinds:["inventory_changed"],one:"Inventory changed",many:"Inventories changed",c:"#2f6db5"},
   {k:"claims",kinds:["claim_form","claim_approval","claim_decided","mover_side","claim_stale"],one:"Claim needs attention",many:"Claims need attention",c:"#d9534f"},
   {k:"tickets",kinds:["ticket_overdue","cs_overdue"],one:"Overdue service ticket",many:"Overdue service tickets",c:"#d9534f"},
   {k:"reviews",kinds:["bad_review"],one:"Bad review",many:"Bad reviews",c:"#d9534f"}];
