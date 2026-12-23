@@ -30,8 +30,8 @@ css.textContent=`
 .il-nav{display:flex;gap:6px;overflow-x:auto;margin:0 -14px;padding:0 14px 10px;scrollbar-width:none}.il-nav::-webkit-scrollbar{display:none}.il-nav button{flex:none;border:1px solid #c9d6e6;background:#fff;color:var(--b);border-radius:18px;padding:7px 13px;font-size:14px;white-space:nowrap}.il-nav button.on{background:var(--b);border-color:var(--b);color:#fff}.il-nav i{font-style:normal;opacity:.75;margin-left:4px;font-variant-numeric:tabular-nums}
 .il-cat{display:flex;align-items:baseline;gap:8px;margin:20px 0 9px;scroll-margin-top:160px}.il-cat h2{font-size:16px;font-weight:600;margin:0}.il-cat span{color:var(--mut);font-size:13px}
 .il-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.il-card{background:#fff;border:1px solid var(--ln);border-radius:10px;display:flex;flex-direction:column;min-height:154px;overflow:hidden}.il-card.has{border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
-.il-tap{flex:1;border:0;background:none;text-align:left;padding:10px 10px 6px;display:flex;flex-direction:column;gap:1px;width:100%}.il-tap .im{height:55px;margin-bottom:6px;display:flex;align-items:center}.il-tap b{font-weight:600;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}.il-tap small{color:var(--mut);font-size:12.5px;line-height:1.3}
+.il-card{background:#fff;border:1px solid var(--ln);border-radius:10px;display:flex;flex-direction:column;min-height:176px;overflow:hidden}.il-card.has{border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
+.il-tap{flex:1;border:0;background:none;text-align:left;padding:10px 10px 6px;display:flex;flex-direction:column;gap:1px;width:100%}.il-tap .im{height:76px;margin-bottom:6px;display:flex;align-items:center;justify-content:center}.il-tap b{font-weight:600;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}.il-tap small{color:var(--mut);font-size:12.5px;line-height:1.3}
 .il-ft{display:flex;align-items:center;gap:2px;border-top:1px solid #edf0f4;padding:5px 6px 5px 10px}.il-ft>span{flex:1;color:var(--mut);font-size:12px;white-space:nowrap}.il-ft button{width:34px;height:34px;border-radius:50%;border:0;background:var(--b2);color:var(--b);font-size:20px;line-height:1;display:grid;place-items:center;flex:none}.il-ft button.m{background:#eef0f3;color:#5d6875}.il-card:not(.has) .m,.il-card:not(.has) input{visibility:hidden}
 .il-ft input[type=number]{width:36px;border:0;background:none;padding:4px 0;text-align:center;font-weight:600;color:var(--b);-moz-appearance:textfield;border-radius:4px}.il-ft input::-webkit-inner-spin-button,.il-ft input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .il-empty{background:#fff;border:1px dashed #b9c6d6;border-radius:10px;padding:22px 16px;text-align:center;color:var(--mut)}.il-empty .bt{margin-top:12px}
@@ -86,7 +86,7 @@ window.crmInvPage=async function(token){
 
   /* ---- pieces ---- */
   const head=()=>`<div class="il-top"><img src="logo-black.png" alt="${esc(C.name)}" onerror="this.outerHTML='<b>${esc(C.name)}</b>'"><span class="sp"></span><a href="tel:${esc(String(C.phone).replace(/[^\d+]/g,""))}">${esc(C.phone)}</a></div>`;
-  const card=(it)=>{const s=split(it.n),k=esc(it.n);return `<div class="il-card ${it.q?"has":""}" data-n="${k}" data-c="${it.c}"><button class="il-tap" data-il="inc" aria-label="Add one ${k}"><span class="im">${pic(it.n,55)}</span><b>${esc(s.n)}</b>${s.d?`<small>${esc(s.d)}</small>`:""}</button>
+  const card=(it)=>{const s=split(it.n),k=esc(it.n);return `<div class="il-card ${it.q?"has":""}" data-n="${k}" data-c="${it.c}"><button class="il-tap" data-il="inc" aria-label="Add one ${k}"><span class="im">${pic(it.n,76)}</span><b>${esc(s.n)}</b>${s.d?`<small>${esc(s.d)}</small>`:""}</button>
     <div class="il-ft"><span>${cu(R1(it.c))}</span><button class="m" data-il="dec" aria-label="One less ${k}">−</button><input type="number" inputmode="numeric" min="0" max="999" value="${it.q}" data-il="qty" aria-label="How many: ${k}"><button data-il="inc" aria-label="One more ${k}">+</button></div></div>`};
   const sec=(id,name,its,extra)=>its.length?`<div class="il-cat" id="c_${id}"><h2>${esc(name)}</h2><span>${extra||its.length}</span></div><div class="il-grid">${its.map(card).join("")}</div>`:"";
   const cats=r=>{const have=new Map(r.items.map(i=>[i.n,i])),at=i=>have.get(full(i))||{n:full(i),c:i.v,q:0},RT=CAT.rooms.find(x=>x.name===roomKind(r.name));
@@ -166,6 +166,8 @@ window.crmInvPage=async function(token){
     else if(k==="note"){note=el.value;changed()}
     else if(k==="dim"){const v=dims(),t=document.getElementById("il_cv");t.style.color="";t.textContent=v?`That is ${v} cu ft.`:"";if(v){cz=0;root.querySelectorAll(".il-sz .on").forEach(x=>x.classList.remove("on"))}}});
   document.title="Inventory #"+d.quote_number;home();
+  /* &room=Bedroom opens that room right away */
+  const want=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),wr=want&&rooms.find(r=>r.name.toLowerCase()===want);if(wr)go(wr);
 };
 if(window.__invPortal)window.crmInvPage(window.__invPortal);
 })();
