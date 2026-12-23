@@ -1027,6 +1027,7 @@ function renderDoc(body,ctx,idp,ticked){
 /* plain-text copy of a rendered document, with the customer's ticks and choices written out */
 function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("input",c).forEach((el,i)=>{const src=live[i],r=src.type==="radio",m=document.createTextNode(src.type==="text"?(src.classList.contains("fillbox")?"["+(src.value||"blank")+"] ":"[Initials: "+src.value+"] "):src.checked?(r?"(X) ":"[X] "):(r?"( ) ":"[ ] ")),sp=el.parentElement&&el.parentElement.querySelector("span");
     if(sp){sp.prepend(m);el.remove()}else el.replaceWith(m)});
+  $$("[data-skip]",c).forEach(e=>e.remove()); /* helper buttons are not part of the document */
   c.style.cssText="position:absolute;left:-99999px;top:0;width:800px";document.body.appendChild(c);const t=c.innerText||c.textContent||"";c.remove();return t}
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
@@ -1401,7 +1402,9 @@ function docsCard(){
 function custCard(){
   const o=P.opp,ss=signState(),adm=BOOT.me.role==="admin";
   const cs=ss==="ok"&&Math.abs(num(o.signed_total)-CALC.total)>=0.005?changeSig():null;
-  const line=ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
+  const ct=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;
+  const line=ct?`<div class="banner ${ct.same?"ok":"warn"}" style="margin:0 0 10px"><b>Contract signed</b> by <b>${esc(ct.signed_name)}</b> on ${fts(ct.signed_at)} for ${money(ct.total)}${ct.same?", the same total as this estimate":`. The estimate is now ${money(CALC.total)}`}. <a href="#" data-act="docview" data-sig="${esc(ct.id)}">Open signed contract</a><div class="sml" style="margin-top:4px">The estimate itself was not signed separately.</div></div>`
+   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
    :ss==="changed"?`<div class="banner warn" style="margin:0 0 10px">Signed by ${esc(o.signed_name)} for ${money(o.signed_total)}, but the estimate changed since. The customer needs to sign the new version.</div>`
    :o.sent_at?`<div class="banner" style="margin:0 0 10px">Sent ${fts(o.sent_at)} · ${o.viewed_at?"opened "+fts(o.viewed_at):"not opened yet"} · not signed.</div>`:`<p class="mut sml" style="margin:0 0 10px">Not sent to the customer yet.</p>`;
   return `<div class="card"><div class="ch"><h3>${ic("doc")} Customer estimate</h3></div>${line}<div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1894,6 +1897,8 @@ async function enter(){
     const busy=/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
     if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
+  /* a link to one job (staff emails): ?job=<id> */
+  try{const j=new URLSearchParams(location.search).get("job");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
   shell();route();seedSettings();
 }
 (async function start(){
@@ -1918,7 +1923,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=25" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=26" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=52"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
@@ -1926,9 +1931,9 @@ async function enter(){
 <script src="calendars.js?v=8"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=11"></script>
-<script src="documents.js?v=1"></script>
+<script src="documents.js?v=2"></script>
 <script src="payments.js?v=8"></script>
-<script src="notify.js?v=5"></script>
+<script src="notify.js?v=6"></script>
 <script src="storage.js?v=12"></script>
 <script src="insights.js?v=20"></script>
 <script src="crewapp.js?v=2"></script>
@@ -1948,17 +1953,17 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=14"></script>
+<script src="accounting.js?v=15"></script>
 <script src="crewpay.js?v=2"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=31"></script>
+<script src="estimate.js?v=32"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=13"></script>
-<script src="invoice.js?v=3"></script>
+<script src="smx.js?v=14"></script>
+<script src="invoice.js?v=4"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=17"></script>
+<script src="smdoc.js?v=18"></script>
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
@@ -1981,9 +1986,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=4"></script>
 <script src="vmdrop.js?v=4"></script>
-<script src="docpanel.js?v=5"></script>
+<script src="docpanel.js?v=6"></script>
 <script src="motive.js?v=21"></script>
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
+<!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
+<script src="payplus.js?v=1"></script>
 </body>
 </html>

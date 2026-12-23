@@ -32,7 +32,7 @@ css.textContent=`
 .dp-b.ok{background:#65c87a;color:#fff}.dp-b.warn{background:#ffc107;color:#212529}
 #smxdoc .dp-kb{margin-left:auto;color:#306eba;cursor:pointer;display:flex;align-items:center;width:24px;height:36px;flex:none}
 #smxdoc .dp-kb svg{width:24px;height:24px}
-#smxdoc .dp-ft{padding:16px;display:flex;justify-content:center;background:#f6f8fa}
+#smxdoc .dp-ft{padding:16px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;background:#f6f8fa}
 .dp-btn{background:#306eba;color:#fff;border:1.5px solid #306eba;border-radius:3px;font-size:16px;font-weight:500;padding:9.12px 10.4px;cursor:pointer;line-height:24px}
 .dp-btn:hover{background:#285c9c}.dp-btn[disabled]{opacity:.55;cursor:default}
 .dp-lnk{background:none;border:1.5px solid transparent;color:#306eba;font-size:16px;font-weight:500;padding:9.12px 10.4px;cursor:pointer;line-height:24px}
@@ -106,6 +106,16 @@ function crmRows(){
     return {src:"crm",k,title,st,open,by:sm?sm.textContent.trim():"",acts,stage:def?def.stage:(pill?"opp":"extra")}
   }).filter(r=>r.title);
 }
+const sigs=()=>((typeof P!=="undefined"&&P&&P.signatures)||[]).filter(g=>!g.voided);
+const whenOf=v=>typeof fts==="function"?fts(v):dateOf(v);
+/* a signed contract stays open until the office completes it (closed_at, see sales.js docclose) */
+const isOpenSig=g=>"closed_at" in g&&!g.closed_at&&/-contract$/.test(g.doc_id||"");
+const sigRow=g=>({st:"signed",open:isOpenSig(g),by:(g.signed_name||"")+" · "+whenOf(g.signed_at),stage:"job",acts:[{act:"docview",data:{sig:g.id}},...(isOpenSig(g)&&/^(admin|dispatcher|dispatch|office)$/i.test(BOOT.me.role)?[{act:"docclose",data:{sig:g.id,title:g.doc_title||"Contract"}}]:[]),...(BOOT.me.role==="admin"?[{act:"docunsign",data:{sig:g.id}}]:[])]});
+function signedHere(title,seen){const k=kind(title),o=(P&&P.opp)||{};
+  if(k==="est"&&!/waiver/i.test(title)&&o.signed_at&&typeof window.estSignInfo==="function"){const x=window.estSignInfo()[0];
+    if(x!=="n")return {st:x==="g"?"signed":"changed",by:(o.signed_name||"")+" · "+whenOf(o.signed_at),stage:"estimate",acts:[{act:"signedview",data:{}}]}}
+  const g=k?sigs().find(z=>!seen.has(z.id)&&(k==="con"?/contract$/.test(z.doc_id):k==="co"?/^change-order/.test(z.doc_id):k==="rel"?/^release/.test(z.doc_id):kind(z.doc_title)===k)):null;
+  if(g){seen.add(g.id);return sigRow(g)}return {}}
 function model(){
   const D=SMX().docs||{},o=(typeof P!=="undefined"&&P&&P.opp)||{};
   const jobs=(D.jobs||[]).filter(j=>j&&j.number);const jobName=jobs[0]?jobs[0].number:(o.quote_number?o.quote_number+"-1":"1");
@@ -119,7 +129,11 @@ function model(){
     else if(r.st!=="signed"&&r.st!=="changed"&&sm.length)return;/* a job copied from Smart Moving shows Smart Moving's own document list; CRM documents not started that SM does not list stay off it */
     const sec=m?m._sec:(r.stage==="job"||r.stage==="extra")?"Job "+jobName:"Opportunity";
     rows.push({...r,title:m?m.title:r.title,sm:m||null,sec})});
-  sm.filter(s=>!used.has(s)).forEach(s=>rows.push({src:"sm",title:s.title,sm:s,sec:s._sec,acts:[]}));
+  /* Smart Moving's copy does not know what was signed here, so a row the CRM's own list did not match still gets its real status */
+  const seen=new Set(rows.flatMap(r=>r.acts.filter(x=>x.act==="docview").map(x=>x.data.sig)));
+  sm.filter(s=>!used.has(s)).forEach(s=>rows.push({src:"sm",title:s.title,sm:s,sec:s._sec,acts:[],...signedHere(s.title,seen)}));
+  /* anything else signed here (card terms, a contract of another job type) */
+  sigs().filter(g=>!seen.has(g.id)&&!rows.some(r=>r.k===g.doc_id&&r.st)).forEach(g=>rows.push({src:"crm",title:g.doc_title||"Signed document",sec:/authori/.test(g.doc_id)?"Opportunity":"Job "+jobName,...sigRow(g)}));
   /* SM lists the job's Work Order last, with no status and no menu */
   rows.push({src:"wo",title:"Work Order",sec:"Job "+jobName,acts:[{act:"sxdoc",data:{k:"workorder"}}],wo:true});
   return rows;
@@ -127,6 +141,10 @@ function model(){
 const AUTO=/^(CardAuthorizationAgreement|PaymentAuthorizationTerms)$/;
 const TRANK={Estimate:1,Contract:2,Addendum:3,Invoice:4,CardAuthorizationAgreement:5,PaymentAuthorizationTerms:6};
 const rank=(r,i)=>r.wo?99e14:r.sm?((TRANK[r.sm.type]||3.5)*1e14+(Date.parse(r.sm.created)||0)/1e4):(r.stage==="extra"?9e14:8e14)+i;
+/* a signature request that is out (payplus.js); not for signed documents or when signatures are off */
+const reqOf=r=>!r.wo&&r.st&&r.st!=="signed"&&!(r.sm&&(r.sm.status==="Completed"||r.sm.status==="Accepted"))&&typeof window.sigReqOf==="function"&&(!r.k||sigOnFor(r.k))?window.sigReqOf(r.k,r.stage==="estimate"||r.stage==="opp"):null;
+/* the estimate was never signed on its own, but the contract was, for the same total */
+const conCovers=r=>{if(kind(r.title)!=="est"||/waiver/i.test(r.title)||r.st==="signed"||r.st==="changed"||(P.opp||{}).signed_at||typeof window.contractSigned!=="function")return null;const c=window.contractSigned();return c&&c.same?c:null};
 function badges(r){
   const s=r.sm;if(r.wo)return "";
   if(r.st==="signed"&&r.open)return `<span class="dp-b">Signed · Open</span>`;
@@ -134,6 +152,8 @@ function badges(r){
   if(s&&AUTO.test(s.type||""))return `<span class="dp-b ok">Accepted</span><span class="dp-b">Auto-generated</span>`;
   const smDone=s&&(s.status==="Completed"||s.status==="Accepted");
   if(smDone)return `<span class="dp-b ok">${E(s.status)}</span>`;
+  if(conCovers(r))return `<span class="dp-b ok">Contract Signed</span>`;
+  if(reqOf(r))return `<span class="dp-b warn">Signature Requested</span>`;
   if(r.st==="changed")return `<span class="dp-b warn">Needs New Signature</span>`;
   if(s&&s.status)return `<span class="dp-b">${E(s.status)}</span>`;
   if(r.st==="none")return `<span class="dp-b">Not Started</span>`;
@@ -142,7 +162,9 @@ function badges(r){
 }
 function sub(r){
   if(r.st==="signed"&&r.by)return r.by;
-  const s=r.sm;
+  const s=r.sm,q=reqOf(r);
+  const c=conCovers(r);if(c)return "Not signed separately. Contract signed "+dateOf(c.signed_at)+" for the same total"
+  if(q)return "Signature request sent "+dateOf(q.at)+(q.n>1?" (sent "+q.n+" times)":"");
   if(s&&s.updated)return "Last updated "+dateOf(s.updated);
   if(s&&s.requestSentAt&&s.status!=="Completed")return "Signature request sent "+dateOf(s.requestSentAt);
   return "";
@@ -159,7 +181,7 @@ function menuItems(r){
   if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
   if(r.st==="changed"&&a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);
   const d=docDef(r);
-  if(d&&DOCJS()){const on=sigOnFor(d.id);it.push([on?"Disable Signatures":"Enable Signatures","dpsig",{id:d.id}]);it.push([on?"Send Signature Request":"Send Document","dpsend",{id:d.id}])}
+  if(d&&DOCJS()){const on=sigOnFor(d.id);it.push([on?"Disable Signatures":"Enable Signatures","dpsig",{id:d.id}]);it.push([on?(reqOf(r)?"Resend Signature Request":"Send Signature Request"):"Send Document","dpsend",{id:d.id}])}
   else if(r.st&&!r.k&&typeof portalLink==="function"&&portalLink())it.push(["Copy Signature Link","dpcopyest",{}]);
   if(r.st&&(!d||sigOnFor(d.id))){if(a("docsign"))it.push(["Sign in Person","docsign",a("docsign").data]);else if(r.stage!=="job"&&typeof ACT.preview==="function")it.push(["Sign in Person","preview",{}])}
   return it;
@@ -180,7 +202,7 @@ function drawer(){
      ${m.length?`<a class="dp-kb" data-act="dpkb" data-i="${r.i}" aria-label="More">${KB}</a>`:""}</div>`};
   const body=secs.map(s=>`<h4 class="dp-sec">${E(s.n)}</h4>${s.rows.map(row).join("")}`).join("")||'<p class="dp-note">No documents for this job yet.</p>';
   return `<div id="smxdoc"><div class="dp-bg" data-act="smxdocclose"></div><div class="dp-pn"><div class="dp-hd"><span>Documents</span><a data-act="smxdocclose" aria-label="Close">${X}</a></div>
-   <div class="dp-bd">${body}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button></div></div></div>`;
+   <div class="dp-bd">${body}</div><div class="dp-ft">${sigs().length||(P.opp||{}).signed_at?`<button class="dp-btn" data-act="smproof">Signed Documents Packet</button>`:""}<button class="dp-btn" data-act="dpregen">Regenerate Documents</button></div></div></div>`;
 }
 function openDrawer(){const old=document.getElementById("smxdoc"),top=old&&old.querySelector(".dp-bd")?old.querySelector(".dp-bd").scrollTop:0;if(old)old.remove();
   document.body.insertAdjacentHTML("beforeend",drawer());const b=document.querySelector("#smxdoc .dp-bd");if(b)b.scrollTop=top}

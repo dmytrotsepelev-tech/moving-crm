@@ -50,9 +50,12 @@ function docList(){
   job.push({id:"work-order",title:"Work Order",kind:"pdf",pdf:"premove",st:null},{id:"invoice",title:"Invoice",kind:"pdf",pdf:"invoice",st:null},{id:"inventory",title:"Descriptive Inventory",kind:"pdf",pdf:"inventory",st:null});
   return {opp,job};
 }
-function row(d){const on=d.kind!=="pdf"&&sigOn(d.id);
+/* a signature request that is out for this document (payplus.js) */
+const reqd=d=>d.kind!=="pdf"&&d.st&&d.st[0]!=="g"&&sigOn(d.id)&&typeof window.sigReqOf==="function"?window.sigReqOf(d.id,d.kind==="estimate"):null;
+function row(d){const on=d.kind!=="pdf"&&sigOn(d.id),q=reqd(d);if(q)d={...d,st:["y","Signature Requested"]};
   return `<div class="dc"><div class="ic">${ic("doc")}</div><div style="min-width:0;flex:1"><a href="#" class="t" data-act="dcopen" data-id="${esc(d.id)}">${esc(d.title)}</a>
     ${d.when?`<div class="mut sml">Last updated ${sdate(String(d.when).slice(0,10))}${d.signer?" · "+esc(d.signer):""}</div>`:""}
+    ${q?`<div class="mut sml">Signature request sent ${sdate(String(q.at).slice(0,10))}</div>`:""}
     ${d.st?`<span class="st ${d.st[0]}">${d.st[1]}</span>`:""}${d.kind!=="pdf"&&!on&&d.st&&d.st[0]!=="g"?` <span class="st o">Signatures off</span>`:""}</div>
     <button class="km" data-act="dcmenu" data-id="${esc(d.id)}" aria-label="Options for ${esc(d.title)}">⋮</button>
     ${MENU===d.id?`<div class="menu">${menuHtml(d,on)}</div>`:""}</div>`}
@@ -60,7 +63,7 @@ function menuHtml(d,on){const b=(a,l)=>`<button data-act="${a}" data-id="${esc(d
   if(d.kind==="pdf")return b("dcopen","Open PDF")+b("dcsend","Send Document");
   return (on?b("dcsign","Disable Signatures"):b("dcsign","Enable Signatures"))
     +(d.st&&d.st[0]==="g"?b("dcsigned","View signed copy"):"")
-    +(on?b("dcsend","Send Signature Request")+b("dchere","Sign on this device"):b("dcsend","Send Document"))+b("dcpdf","Open PDF")}
+    +(on?b("dcsend",reqd(d)?"Resend Signature Request":"Send Signature Request")+b("dchere","Sign on this device"):b("dcsend","Send Document"))+b("dcpdf","Open PDF")}
 function draw(){const p=$("#dcpanel");if(!p)return;
   if(SEND)return drawSend();
   const L=docList(),o=P.opp;
@@ -98,7 +101,7 @@ ACT.dcsend=el=>{const d=find(el.dataset.id);if(!d)return;MENU=null;
   SEND={d,on,link,msg:on?`Hi ${fn}, this is Elite Furniture Moving. Please review and sign your ${d.title} for job #${o.quote_number}: ${link}`
     :`Hi ${fn}, this is Elite Furniture Moving. Here is your ${d.title} for job #${o.quote_number}: ${link}`};draw()};
 function drawSend(){const p=$("#dcpanel"),S=SEND,o=P.opp;
-  p.innerHTML=`<div class="sh" data-act="dcclose"></div><div class="pn" role="dialog" aria-label="Send Document"><div class="hd">${S.on?"Send Signature Request":"Send Document"}<button data-act="dcclose" aria-label="Close">×</button></div>
+  p.innerHTML=`<div class="sh" data-act="dcclose"></div><div class="pn" role="dialog" aria-label="Send Document"><div class="hd">${S.on?(reqd(S.d)?"Resend Signature Request":"Send Signature Request"):"Send Document"}<button data-act="dcclose" aria-label="Close">×</button></div>
    <div class="bd"><div style="font-weight:600;margin-bottom:4px">${esc(S.d.title)}</div><div class="mut sml" style="margin-bottom:10px">${S.on?"The customer opens the link, reads the document and signs it.":"Signatures are off for this document: the customer can read it but not sign."}</div>
     <div style="font-weight:600">Send the document to:</div><div class="mut sml" style="margin:6px 0 2px">Opportunity Contacts</div><div style="font-weight:600">${esc(o.customer_name||"")}</div>
     ${o.phone?`<label class="to"><span>${esc(String(o.phone).replace(/^\D*1?(\d{3})\D*(\d{3})\D*(\d{4}).*$/,"($1) $2-$3"))} (Text)</span><input type="checkbox" id="dc_ph" checked></label>`:'<p class="mut sml">No phone number on this job.</p>'}
@@ -114,8 +117,11 @@ ACT.dcsendgo=async el=>{const S=SEND,o=P.opp,ph=$("#dc_ph"),em=$("#dc_em"),msg=$
   el.disabled=true;el.textContent="Sending…";const done=[];
   try{if(ph&&ph.checked){const b=await api("sms_send",{opp_id:o.id,body:msg});if(typeof setBundle==="function")setBundle(b);done.push("text")}
     if(em&&em.checked){await restCall("crm_doc_send",{p:{opp_id:o.id,title:S.d.title,link:S.link,message:msg,sign:S.on}},true);done.push("email")}
+    await saveReq(S,done);
     toast((S.on?"Signature request":"Document")+" sent by "+done.join(" and "));SEND=null;draw();if(typeof renderOpp==="function")renderOpp()}
-  catch(e){el.disabled=false;el.textContent="Send";fail(e)}};
+  catch(e){await saveReq(S,done);el.disabled=false;el.textContent="Send";if(done.length&&ph)ph.checked=false;fail(done.length?new Error("The text was sent, but the email was not: "+e.message):e)}};
+/* remember that a signature request went out, so the document shows "Signature Requested" */
+async function saveReq(S,done){if(!S.on||!done.length||typeof window.sigReqSave!=="function")return;try{await window.sigReqSave(S.d,done.join(" and "))}catch(e){console.warn("signature request status",e)}}
 function confirmLink(){toast("Keep the link in the message so the customer can open the document",true);return false}
 
 /* ---------- put a "Docs" button on the job page (Accounting tab next to Send Invoice, and on the documents card) ---------- */
