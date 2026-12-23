@@ -735,3 +735,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - roomKind() finds the item list for names like "Master Bedroom", "Garage" or "Johnny's Room (Kids Room)".
 - Migration 20261223050000: crm_portal_inventory returns the saved note and does not erase it.
 - inventory.js v6, invlink.js v1, inv-catalog.json v2.
+- 18:15 PT: migration contracts_open_until_office_completes APPLIED (Daniel approved). DB test on #17322's contract, rolled back: sales login sees open, cannot complete; admin completes; after that no box signature and no second complete; bundle signatures carry closed_at; snapshot keeps estimate_signed/total_signed. Screen click-through NOT done (Chrome not connected). #17322's contract is open (not completed).
