@@ -433,7 +433,7 @@ Object.assign(ACT,{
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
  sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
    const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}},
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx,1):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}},
  stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
  stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
    modal(`<h2>Your signature</h2><p class="mut sml">Added to the emails and texts you write from a job. Only you use it. Tags work here too, for example @CompanyPhone.</p>

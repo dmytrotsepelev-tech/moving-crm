@@ -325,7 +325,7 @@ function stepBody(k,j,st,bal){
 const PAYBOX=(j,bal)=>`<div style="margin-top:12px"><b>Cash, Zelle or check</b></div><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
     <select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select><input id="p_note" placeholder="Note (check number, who paid)">
     <div class="row"><button class="btn go" data-pay="1">Save payment</button><button class="btn" data-card="1">Text a card payment link</button></div>
-    <div class="mut sml" style="margin-top:6px">Card adds the 5% fee. The office confirms cash and Zelle before it counts.</div>
+    <div class="mut sml" style="margin-top:6px">${j.cash_disc?`Cash gets the ${esc(j.cash_disc)}% cash discount. A card pays the regular price: ${money(bal>0?bal/(1-j.cash_disc/100):0)} for the full balance.`:"Card adds the 5% fee."} The office confirms cash and Zelle before it counts.</div>
     ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<a class="btn sm" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone</a>`:""})()}`;
 function FORMS(j){const relS=(j.log||[]).filter(l=>l.kind==="release"||l.kind==="change_order");
   return `<div id="formscard">${relS.map(l=>`<div class="sml" style="margin-top:6px">✓ <b>${l.kind==="release"?"Release":"Change order"}</b> signed by ${esc((l.data||{}).signed_name||"")}: ${esc((l.data||{}).text||"")}${l.kind==="change_order"?" · "+money((l.data||{}).amount):""} <span class="mut">${ftime(l.at)}</span></div>`).join("")}

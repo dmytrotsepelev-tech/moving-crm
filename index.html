@@ -362,7 +362,7 @@ The customer must choose one option. Volume: @Volume | Weight: @Weight
 ( ) I will use my home insurance (free option). This option provides no coverage for the lost or damaged items based on the current replacement value at the time of loss or damage for the total dollar amount of valuation declared by you, the shipper. This option is not subject to a deductible. The carrier will not be repairing and/or restoring to the original condition.
 
 # Payment
-Transportation charges are due before the start of the job at the origin. We accept cash, debit and credit cards (American Express is not accepted). Your binding price is the cash price. Paying by credit card adds a @CardFeePercent card fee.
+Transportation charges are due before the start of the job at the origin. We accept cash, debit and credit cards (American Express is not accepted). @CardPriceTerms
 
 # Terms and Conditions
 ${TERMS_BINDING}`;
@@ -514,6 +514,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const r2=n=>Math.round(n*100)/100, r1=n=>Math.round(n*10)/10;
 const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+/* Dec 23, 2026 (Daniel): customers see the card fee as a cash discount. The CRM price stays the cash price; the regular price is what a card pays:
+   cash price / (1 - 5%), so 5% off the regular price is exactly the cash price. Off (0) until the tariff setting cash_discount_pct is set, and for
+   estimates signed before cash_discount_from (they keep the words and the math they were signed with). */
+const cashPct=(o,T)=>{T=T||(typeof SET!=="undefined"&&SET&&SET.tariff)||{};
+  const old=o&&o.signed_at&&T.cash_discount_from&&new Date(o.signed_at)<new Date(T.cash_discount_from)&&Math.abs(num(o.signed_total??o.last_signed_total??o.est_total)-num(o.est_total))<0.005;
+  const p=num(o&&o.cash_disc!=null?o.cash_disc:old?0:T.cash_discount_pct);return p>0&&p<50?p:0};
+const regPrice=(v,p)=>p>0?Math.round(num(v)/(1-p/100)*100)/100:num(v);
+/* office side: the card fee on an amount, the same number the customer's page and the server use */
+const cardFeeOf=(amt,pct,o)=>{if(!(num(pct)>0))return 0;const p=cashPct(o);return Math.round((p?regPrice(amt,p)-num(amt):num(amt)*num(pct)/100)*100)/100};
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
 const pd=d=>{const [y,m,x]=String(d).slice(0,10).split("-").map(Number);return new Date(y,m-1,x)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -551,7 +560,7 @@ Destination: @DestinationFormatted
 
 # Form of Payment
 Transportation charges are due before the start of the job at the origin. Payment methods accepted: cash, debit or credit card (American Express is not accepted).
-Card fee: your hourly rate is the cash price. Paying by credit card adds a @CardFeePercent card fee.
+Cash discount: @CardPriceTerms
 
 # Important Terms (Please Read First)
 This estimate is based solely on the items listed during the booking call or in writing. If additional items, stops, movers, or trucks are required, the hourly rate and/or total charges will be adjusted according to the rates in this agreement.
@@ -636,7 +645,7 @@ Destination: @DestinationFormatted
 
 # Form of Payment
 Transportation charges are due before the start of the job at the origin. Payment methods accepted: cash, debit or credit card (American Express is not accepted).
-Card fee: your binding price is the cash price. Paying by credit card adds a @CardFeePercent card fee.
+Cash discount: @CardPriceTerms
 
 # Important Terms (Please Read First)
 Elite Furniture Moving gives a guaranteed price only for the items you listed over the phone or in writing. The price can change if you add items, packing or stops, or if the handicaps are different from what was described (walking distance, stairs, elevators, parking, etc.).
@@ -645,7 +654,7 @@ Trash removal: $75 if requested.
 Your guaranteed price is not billed by the hour and has no overtime charges.
 Packing is not included and is billed separately at $16 per box. Dresser drawers must be empty, and all boxes packed and taped before the crew arrives.
 Disassembly and reassembly: armoire, china cabinet or bed with drawers, $150 per item. Regular bed disassembly and reassembly is included, unless someone else took the bed apart.
-Transportation charges are due before the start of the job at the origin. Your binding price is the cash price. Paying by credit card adds a @CardFeePercent card fee.
+Transportation charges are due before the start of the job at the origin. @CardPriceShort
 If the job takes more than 8 hours, Elite Furniture Moving reserves the right to finish it the next day, in line with California overtime law.
 Waiting time caused by access problems, elevator reservations, or items not ready may be charged.
 [ ] Yes, I waive the right to an in-person or video estimate. I chose a phone estimate and I waive my right to an in-person or video estimate at least 3 days before my move date. My signature on this estimate confirms this choice.
@@ -949,9 +958,9 @@ function fmtStop(o,p,full){const ex=((o.extra||{}).stops||{})[p==="origin"?"orig
 function noItems(o,v,w){return "No separate item list for this move. "+(v?"The estimate is based on the move size"+(o.move_size?": "+o.move_size:"")+", about "+v+" cubic feet ("+num(w).toLocaleString("en-US")+" lbs).":"Tell us what you are moving and we will add it here.")}
 function docContext(o,S,link){
   const est=o.estimate||{}, c=est.calc||{lines:[],total:o.total??o.est_total}, C=S.company, T=S.tariff, ex=o.extra||{};
-  const lst=o.last_signed_total??o.signed_total??null;
+  const lst=o.last_signed_total??o.signed_total??null,cd=cashPct(o,T);
   const me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};
-  const table=`<table><thead><tr><th>Charge</th><th>Rate</th><th class="r">Total</th></tr></thead><tbody>${(c.lines||[]).map(l=>`<tr><td>${esc(l.label)}</td><td class="mut">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}${num(c.discount)?`<tr><td>Discount</td><td></td><td class="r">-${money(c.discount)}</td></tr>`:""}<tr><td><b>Estimated Total</b></td><td></td><td class="r"><b>${money(c.total)}</b></td></tr></tbody></table>`;
+  const table=`<table><thead><tr><th>Charge</th><th>Rate</th><th class="r">Total</th></tr></thead><tbody>${(c.lines||[]).map(l=>`<tr><td>${esc(l.label)}</td><td class="mut">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}${num(c.discount)?`<tr><td>Discount</td><td></td><td class="r">-${money(c.discount)}</td></tr>`:""}<tr><td><b>Estimated Total${cd?" (cash price)":""}</b></td><td></td><td class="r"><b>${money(c.total)}</b></td></tr>${cd?`<tr><td>Regular price</td><td class="mut">when paid by card</td><td class="r">${money(regPrice(c.total,cd))}</td></tr>`:""}</tbody></table>`;
   const rooms=(est.rooms||[]).filter(r=>(r.items||[]).some(i=>num(i.q)>0)),ldj=isLDMove(o);
   const hrl=!ldj&&est.method==="hourly",nb=isNonBinding(o,est),fv=num(c.vol)||(hrl?typicalVol(o.move_size,S):0),fw=num(c.weight)||Math.round(fv*num(T.lb_per_cuft||7)),dd=hrl?doubleDrive(o,est):0;
   const inv=rooms.length?`<table><thead><tr><th>Room</th><th>Item</th><th class="r">Qty</th><th class="r">Cu ft</th></tr></thead><tbody>${rooms.map(r=>r.items.filter(i=>num(i.q)>0).map(i=>`<tr><td>${esc(r.name)}</td><td>${esc(i.n)}${i.up?' <span class="mut">(stairs)</span>':""}</td><td class="r">${i.q}</td><td class="r">${r1(num(i.c)*num(i.q))}</td></tr>`).join("")).join("")}<tr><td colspan="3"><b>Total volume</b></td><td class="r"><b>${c.vol??""}</b></td></tr></tbody></table>`:hrl?`<p>${esc(noItems(o,fv,fw))}</p>`:`<p>Volume included: ${esc(c.vol??o.volume??"")} cubic feet.</p>`;
@@ -966,20 +975,26 @@ function docContext(o,S,link){
   const hFuel=(c.lines||[]).filter(l=>l.cat==="FuelSurcharge"||/fuel/i.test(l.label||"")).reduce((a,l)=>a+num(l.amount),0);
   /* everything else on the estimate (materials, services, valuation), then the rate. Never a total. */
   const hMore=(c.lines||[]).filter(l=>l!==lab&&!(l.cat==="FuelSurcharge"||/fuel/i.test(l.label||""))&&(num(l.amount)||num(l.disc)));
-  const hTable=`<table><thead><tr><th>Item</th><th>Rate</th><th class="r">Cost</th></tr></thead><tbody><tr><td><b>Minimum Labor Cost</b><br><span class="mut sml">(Not a Total Cost)</span></td><td>${money(hRate)}/hr · ${hMen} movers, ${hTrk} truck${hTrk>1?"s":""} · ${hMin} hour minimum</td><td class="r">${money(hRate*hMin)}</td></tr><tr><td>Estimated fuel surcharge</td><td class="mut">one-time fee</td><td class="r">${money(hFuel)}</td></tr>${hMore.map(l=>`<tr><td>${esc(l.label)}</td><td class="mut">${esc(l.detail||"")}</td><td class="r">${money(num(l.amount)-num(l.disc))}</td></tr>`).join("")}</tbody></table>`;
+  const hTable=`<table><thead><tr><th>Item</th><th>Rate</th><th class="r">Cost</th></tr></thead><tbody><tr><td><b>Minimum Labor Cost</b><br><span class="mut sml">(Not a Total Cost)</span></td><td>${money(hRate)}/hr · ${hMen} movers, ${hTrk} truck${hTrk>1?"s":""} · ${hMin} hour minimum${cd?`<br><span class="mut sml">Cash price. Regular rate when paid by card: ${money(regPrice(hRate,cd))}/hr</span>`:""}</td><td class="r">${money(hRate*hMin)}</td></tr><tr><td>Estimated fuel surcharge</td><td class="mut">one-time fee</td><td class="r">${money(hFuel)}</td></tr>${hMore.map(l=>`<tr><td>${esc(l.label)}</td><td class="mut">${esc(l.detail||"")}</td><td class="r">${money(num(l.amount)-num(l.disc))}</td></tr>`).join("")}</tbody></table>`;
   const mats=hrl?estMaterials(est,c):null,mRow=m=>`<tr><td>${esc(m.n)}</td><td class="r">${m.q||"--"}</td><td class="r">${m.p==null?"--":money(m.p)}</td><td class="r">${m.t?money(m.t):"--"}</td></tr>`;
   const mTable=mats?`${mats.used.length?"":"<p>No materials are on this estimate yet. If you use any on move day, these are the prices.</p>"}<table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Total</th></tr></thead><tbody>${mats.used.map(mRow).join("")}${mats.rest.map(mRow).join("")}${mats.used.length?`<tr><td colspan="3"><b>Materials on this estimate</b></td><td class="r"><b>${money(mats.used.reduce((a,m)=>a+m.t,0))}</b></td></tr>`:""}</tbody></table>`:"";
   const jr=(a,b)=>`<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`;
   const jTable=`<table><tbody>${jr("Estimated Job Time","Minimum 3 hours, maximum 12 hours")}${jr("Estimated Double Drive Time",minText(dd)||"to be confirmed")}${jr("Estimated Volume (For Movers)",fv?fv+" cuft":"to be confirmed")}${jr("Estimated Weight (For Movers)",fw?fw.toLocaleString("en-US")+" lbs":"to be confirmed")}${jr("Crew",hMen+" movers, "+hTrk+" truck"+(hTrk>1?"s":""))}${jr("Rate",money(hRate)+" per hour")}${jr("Move Size",o.move_size||"to be confirmed")}</tbody></table>`;
-  const hSum=`Hourly rate: ${money(hRate)}/hr for ${hMen} movers and ${hTrk} truck, ${hMin}-hour minimum (minimum labor ${money(hRate*hMin)}, not a total cost), plus a one-time fuel fee of ${money(hFuel)}.`;
-  return {__ld:ldj,__hourly:hrl,__nb:nb,__mats:mats,__more:hMore,HourlyJobTable:{html:jTable},MaterialsTable:{html:mTable},DoubleDriveTimeFormatted:minText(dd),PriceSummary:hrl?hSum:nb?"Estimated price: "+money(c.total??o.est_total)+" (non-binding estimate).":ldPriceSummary(o,c,ldj),HourlyRate:money(hRate)+"/hr",CrewCount:String(hMen),TruckCount:String(hTrk),CostForMinHours:money(hRate*hMin),FuelSurchargeFee:money(hFuel),MoveSizeName:o.move_size||"",HourlyChargesTable:{html:hTable},CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
+  const hSum=`Hourly rate: ${money(hRate)}/hr for ${hMen} movers and ${hTrk} truck, ${hMin}-hour minimum (minimum labor ${money(hRate*hMin)}, not a total cost), plus a one-time fuel fee of ${money(hFuel)}.${cd?` These are cash prices, with the ${cd}% cash discount. Regular rate when paid by card: ${money(regPrice(hRate,cd))}/hr.`:""}`;
+  /* the sentence every estimate and contract uses for the two prices (@CardPriceTerms), and its short form */
+  const cTot=num(c.total??o.est_total),cReg=regPrice(cTot,cd),cWays="Pay by cash, Zelle or check and you get a "+cd+"% cash discount";
+  const cardTerms=!cd?`Your ${hrl?"hourly rate":nb||ldj?"price":"binding price"} is the cash price. Paying by credit card adds a ${num(T.card_fee_pct)}% card fee.`
+   :hrl?`The regular rate is ${money(regPrice(hRate,cd))} per hour. That is the rate when you pay by credit or debit card. ${cWays}, which makes your rate ${money(hRate)} per hour. The same discount applies to every other charge, and the prices listed already include it.`
+   :`The ${nb?"estimated ":""}regular price is ${money(cReg)}. That is the price when you pay by credit or debit card. ${cWays} (-${money(cReg-cTot)}), which makes your price ${money(cTot)}. The charges listed already include the discount.`;
+  const cardShort=cd?`The prices listed include the ${cd}% cash discount. Card payments are at the regular price.`:cardTerms;
+  return {__ld:ldj,__hourly:hrl,__nb:nb,__mats:mats,__more:hMore,HourlyJobTable:{html:jTable},MaterialsTable:{html:mTable},DoubleDriveTimeFormatted:minText(dd),PriceSummary:hrl?hSum:nb?"Estimated price: "+money(cTot)+(cd?" cash price, "+money(cReg)+" regular price":"")+" (non-binding estimate).":ldPriceSummary(o,c,ldj,cd),HourlyRate:money(hRate)+"/hr",CrewCount:String(hMen),TruckCount:String(hTrk),CostForMinHours:money(hRate*hMin),FuelSurchargeFee:money(hFuel),MoveSizeName:o.move_size||"",HourlyChargesTable:{html:hTable},CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
    CustomerName:o.customer_name||"",FirstName:first,CustomerPhoneNumber:o.phone||"",CustomerEmail:o.email||"",
    JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
    PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),OriginFlightsOfStairs:String(((ex.stops||{}).origin||{}).flights||"0"),DestinationFlightsOfStairs:String(((ex.stops||{}).dest||{}).flights||"0"),OriginHasElevator:((ex.stops||{}).origin||{}).elevator?"Yes":"No",DestinationHasElevator:((ex.stops||{}).dest||{}).elevator?"Yes":"No",OriginWalkDistance:String(((ex.stops||{}).origin||{}).walk||"Normal"),DestinationWalkDistance:String(((ex.stops||{}).dest||{}).walk||"Normal"),CustomField01:String(ex.items_to_assemble??"0"),CustomField02:String(ex.glass_items??"0"),ValuationValue:(()=>{const n=String(c.valuationText||est.valuation||""),w=fw;if(ex.declared_value)return money(ex.declared_value);if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(w*0.6)})(),ValuationFee:money(Number(c.valuation)||0),MaterialsTableAll:hrl?{html:mTable}:"Packing materials are listed in the charges.",CustomerInitials:String(o.customer_name||"").trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join(""),ValuationDate:fdate(String(o.created_at||new Date().toISOString()).slice(0,10)),DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:ldj?"Non-Binding":est.method==="hourly"?"Hourly":nb?"Non-Binding":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:ldj||nb||est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:(Array.isArray((ex.stops||{}).mid)&&ex.stops.mid.length?ex.stops.mid.map(m=>(m.type==="DropOff"?"Drop-off: ":"Pick-up: ")+[addrFull(m.address,m.city,m.zip),m.unit?"Unit "+String(m.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):""].filter(Boolean).join(", ")).join("; "):Array.isArray(ex.legs)&&ex.legs.length?ex.legs.map(l=>[l.address,l.city].filter(Boolean).join(", ")).filter(Boolean).join("; "):"None"),MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmPriceRange(c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
-   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",
+   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",__cd:cd,CardPriceTerms:cardTerms,CardPriceShort:cardShort,CardRestTerms:cd?"is charged to the card at the regular price, without the cash discount":"can be charged on the card at a higher rate to cover processing fees",RegularPrice:money(cReg),CashDiscountPercent:cd+"%",CashDiscountAmount:money(cReg-cTot),RegularHourlyRate:money(regPrice(hRate,cd))+"/hr",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",
    AssignedSalesPersonFullName:o.sales_rep||me.name||C.name,AssignedSalesPersonFirstName:String(o.sales_rep||me.name||"").split(/\s+/)[0],AssignedSalesPersonTitle:"Certified Moving Consultant",AssignedSalesPersonPhone:C.phone,
    YourName:me.name||o.sales_rep||C.name,YourFirstName:String(me.name||o.sales_rep||"").split(/\s+/)[0],YourPhone:C.phone,YourEmail:me.email||C.email,WebsiteAddress:C.website||"",MoveDate:o.service_date?fdate(o.service_date):"your move date",ServiceDate:o.service_date?fdate(o.service_date):"your move date",Firstname:first,
    CrewMemberList:o.crew_names||"to be assigned",TruckList:o.truck_names||"to be assigned",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",
@@ -987,19 +1002,25 @@ function docContext(o,S,link){
    EstimatedChargesTableNarrow:{html:table},EstimatedChargesTableWide:{html:table},AllChargesTableNarrow:{html:table},AllChargesTableWide:{html:table},InventoryTable:{html:inv},ExtraServicesList:{html:"<ul>"+sv+"</ul>"}};
 }
 /* Dec 16, 2026: long-distance (intrastate/interstate) jobs are not guaranteed-price. Their messages show the truck fee plus the hourly rate for loading and unloading. */
-function ldPriceSummary(o,c,ldj){const L=(c&&c.lines)||[],tot=money((c&&c.total)??o.est_total);
+function ldPriceSummary(o,c,ldj,cd){const cn=cd?" These are cash prices, with the "+cd+"% cash discount. Card payments are at the regular price.":"";const L=(c&&c.lines)||[],tot=money((c&&c.total)??o.est_total);
   /* Dec 16, 2026 (Daniel): long-distance messages give the truck fee plus the hourly rate only. NEVER an estimated total, hours, "final cost" or "not guaranteed" wording. */
-  if(!ldj)return "Guaranteed price: "+tot+".";
+  if(!ldj)return "Guaranteed price: "+tot+(cd?" cash price, "+money(regPrice((c&&c.total)??o.est_total,cd))+" regular price":"")+".";
   const m$=v=>money(Number(String(v).replace(/[^0-9.]/g,""))||0);
   const shared=L.find(l=>/shared truck/i.test(l.label||""));
   if(shared){const r=/\$([\d,.]+)\s*per hour(?: for (\d+) movers?)?/i.exec(shared.label||"")||[];const inc=/\(([^)]*included)/i.exec(shared.label||"");
-    return "Shared truck fee: "+money(shared.amount)+(inc?" ("+inc[1].replace(/ after.*$/i,"")+")":"")+", plus "+(r[1]?m$(r[1])+" per hour"+(r[2]?" for "+r[2]+" movers":""):"the hourly rate")+" for any extra loading or unloading time.";}
+    return "Shared truck fee: "+money(shared.amount)+(inc?" ("+inc[1].replace(/ after.*$/i,"")+")":"")+", plus "+(r[1]?m$(r[1])+" per hour"+(r[2]?" for "+r[2]+" movers":""):"the hourly rate")+" for any extra loading or unloading time."+cn;}
   const truck=L.filter(l=>l.cat==="TripAndTravelFees"||/truck fee|expedited truck|dedicated truck/i.test(l.label||"")).reduce((a,l)=>a+(Number(l.amount)||0),0);
   const lab=L.find(l=>l.cat==="MovingLabor"||/hourly|loading and unloading/i.test(l.label||""));
   const r=lab&&(/\$([\d,.]+)\s*\/\s*hr/i.exec(lab.detail||"")||/\$([\d,.]+)\s*(?:per hour|\/hr)/i.exec(lab.label||""));
   const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1];
-  return (truck?"Truck fee: "+money(truck):"Truck fee")+", plus "+(r?m$(r[1])+" per hour"+(men?" for "+men+" movers":""):"the hourly rate")+" for loading and unloading.";}
-function msgFor(body,ctx){let b=String(body||"");if(!ctx||!(ctx.__ld||ctx.__hourly||ctx.__nb))return b;if(ctx.__hourly)b=b.replace(/[^.!?\n]*\bnot an hourly estimate\b[^.!?\n]*[.!?]?/gi,"").replace(/guaranteed-price estimate/gi,"hourly moving estimate").replace(/guaranteed moving price/gi,"hourly moving estimate");
+  return (truck?"Truck fee: "+money(truck):"Truck fee")+", plus "+(r?m$(r[1])+" per hour"+(men?" for "+men+" movers":""):"the hourly rate")+" for loading and unloading."+cn;}
+/* what the deposit card says about the two prices */
+const depTerms=(cd,dep)=>cd?`Your deposit is charged at exactly ${money(dep)} today, and all of it counts toward your cash price. Pay the rest by cash, Zelle or check to keep the ${cd}% cash discount. Card payments on the final bill are at the regular price.`
+ :`Card payments have a 5% credit card fee. Your deposit is charged at exactly ${money(dep)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee.`;
+function msgFor(body,ctx,subj){let b=String(body||"");
+  /* texts and emails name both prices; a subject line only says which one it is */
+  if(ctx&&ctx.__cd&&!(ctx.__ld||ctx.__hourly||ctx.__nb))b=b.replace(/@EstimatedJobTotal\b/g,subj?"@EstimatedJobTotal cash price":"@EstimatedJobTotal cash price / @RegularPrice regular price");
+  if(!ctx||!(ctx.__ld||ctx.__hourly||ctx.__nb))return b;if(ctx.__hourly)b=b.replace(/[^.!?\n]*\bnot an hourly estimate\b[^.!?\n]*[.!?]?/gi,"").replace(/guaranteed-price estimate/gi,"hourly moving estimate").replace(/guaranteed moving price/gi,"hourly moving estimate");
   b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"\u0001.").replace(/[^.!?\n\u0001]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal|PriceChange|SignedEstimateTotal)\b[^.!?\n\u0001]*[.!?]?/g,"@PriceSummary").replace(/\u0001\./g,"@PriceSummary").replace(/([.!?:])@PriceSummary/g,"$1 @PriceSummary").replace(/(@PriceSummary[\s\S]*?)\s*@PriceSummary/g,"$1").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
   return b}
 function fillTags(text,ctx,html){return String(text).replace(/@([A-Za-z][A-Za-z0-9]*)/g,(m,t)=>{if(!(t in ctx))return html?esc(m):m;const v=ctx[t];if(v&&typeof v==="object")return html?v.html:"";return html?esc(v):String(v)})}
@@ -1700,8 +1721,8 @@ const TLAB=[["Moving service",[["rate_small","Rate under the large-job threshold
  ["Access fees",[["stairs_per_cuft","Stairs: $ per upstairs cuft"],["stairs_default_cuft","Stairs: default upstairs cuft"],["elevator_per_cwt","Elevator: $ per cwt per elevator"],["elevator_min","Elevator: minimum $"],["walk_per_cwt","Long walk: $ per cwt per segment"],["walk_min","Long walk: minimum $"]]],
  ["Fuel & travel (round-trip miles)",[["mile_rate","Short trip: $ per mile"],["mile_min","Short trip: minimum $"],["big_mile_rate","Short trip, large job: $ per mile"],["big_mile_min","Short trip, large job: minimum $"],["long_miles","Long trip starts at (miles)"],["long_rate","Long trip: $ per mile"],["long_min","Long trip: minimum $"],["max_rt_miles","Warn over (round-trip miles)"],["max_od_miles","Warn over (origin to destination miles)"]]],
  ["Crew and trucks",[["cuft_per_man_hour","Cuft one mover handles per hour"],["max_hours","Maximum hours per job before adding a mover"],["truck_cuft","Cuft per truck"],["hc_stairs","Extra time for stairs (%)"],["hc_elevator","Extra time for elevator (%)"],["hc_walk","Extra time for long walk (%)"]]],
- ["Profit check",[["wage","Mover wage ($/h)"],["burden_pct","Payroll taxes and workers' comp (% of wages)"],["fuel_cost_mile","Fuel cost ($ per mile)"],["min_hours","Minimum paid hours per mover"],["labor_target_pct","Labor target (% of moving charge)"],["hourly_rate","Default hourly rate ($/h)"],["card_fee_pct","Credit card fee (%)"]]]];
-const TAGHELP="@CustomerName @FirstName @CustomerPhoneNumber @CustomerEmail @JobDate @ArrivalWindow @JobNumber @EstimateCreatedDate @PricingType @OriginFormatted @DestinationFormatted @MoveSizeName @Volume @Weight @NumberOfCrew @NumberOfTrucks @EstimatedJobTotal @PriceRange @DepositAmount @SalesPersonName @CompanyName @CompanyPhone @CompanyAddress @CompanyStateLicenseNumber @ValuationName @ValuationDescription @CardFeePercent @FuelTravelTerms @ExtraServicesList @EstimatedChargesTableNarrow @InventoryTable @EstimateLink";
+ ["Profit check",[["wage","Mover wage ($/h)"],["burden_pct","Payroll taxes and workers' comp (% of wages)"],["fuel_cost_mile","Fuel cost ($ per mile)"],["min_hours","Minimum paid hours per mover"],["labor_target_pct","Labor target (% of moving charge)"],["hourly_rate","Default hourly rate ($/h)"],["card_fee_pct","Credit card fee (%)"],["cash_discount_pct","Shown to customers as a cash discount (%), 0 = off"]]]];
+const TAGHELP="@CustomerName @FirstName @CustomerPhoneNumber @CustomerEmail @JobDate @ArrivalWindow @JobNumber @EstimateCreatedDate @PricingType @OriginFormatted @DestinationFormatted @MoveSizeName @Volume @Weight @NumberOfCrew @NumberOfTrucks @EstimatedJobTotal @PriceRange @DepositAmount @SalesPersonName @CompanyName @CompanyPhone @CompanyAddress @CompanyStateLicenseNumber @ValuationName @ValuationDescription @CardFeePercent @CardPriceTerms @RegularPrice @CashDiscountPercent @CashDiscountAmount @FuelTravelTerms @ExtraServicesList @EstimatedChargesTableNarrow @InventoryTable @EstimateLink";
 const ta=(id,v,h=160)=>`<textarea id="${id}" style="min-height:${h}px">${esc(v)}</textarea>`;
 const saveBtn=(k,label)=>`<div style="margin-top:12px"><button class="btn pri" data-act="saveset" data-k="${k}">${label||"Save changes"}</button></div>`;
 VIEWS.settings=async()=>{
@@ -1749,7 +1770,7 @@ Object.assign(ACT,{
  adddoc:()=>{$("#docbox").insertAdjacentHTML("beforeend",docRow({active:true,body:"# New document\n"},Date.now()))}, deldoc:el=>el.closest("[data-doc]").remove(),
  saveset:async el=>{const k=el.dataset.k,v=id=>$("#"+id).value;let jobs=[];
    if(k==="company")jobs=[["company",Object.fromEntries(Object.keys(DEF.company).map(f=>[f,v("s_c_"+f).trim()]))]];
-   else if(k==="tariff"){const o={name:v("s_t_name"),crew_steps:v("s_t_crew_steps")};TLAB.forEach(g=>g[1].forEach(f=>o[f[0]]=num(v("s_t_"+f[0]))));jobs=[["tariff",o]]}
+   else if(k==="tariff"){const o={name:v("s_t_name"),crew_steps:v("s_t_crew_steps")};TLAB.forEach(g=>g[1].forEach(f=>o[f[0]]=num(v("s_t_"+f[0]))));if(SET.tariff.cash_discount_from)o.cash_discount_from=SET.tariff.cash_discount_from;jobs=[["tariff",o]]}
    else if(k==="sources"){const o={};for(let i=0;i<+el.dataset.n;i++){const r=v("s_sr_"+i),s=v("s_ss_"+i);if(r!==""||s!=="")o[v("s_sn_"+i)]={rate:r===""?null:num(r),spend:num(s)}}const nw=v("s_newsrc").trim();if(nw)o[nw]=o[nw]||{rate:null,spend:0};jobs=[["sources",o]]}
    else if(k==="inventory")jobs=[["rooms",v("s_rooms")],["inventory",v("s_inventory")]];
    else if(k==="property")jobs=[["property_types",v("s_property_types")],["parking",v("s_parking")],["service_types",v("s_service_types")]];
@@ -1800,7 +1821,7 @@ function renderPortal(box,d,opt){
    ${signed?`<div class="doc"><h2>Signature</h2><img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%"><p>${esc(who.signed_name)} · ${new Date(who.signed_at).toLocaleString("en-US")}${jd||HR?"":" · "+money(d.total)}</p>${!jd&&opt.reserve&&d.can_reserve&&!d.paid?`<div class="banner ok noprint" style="margin:10px 0"><b>Reserve your spot</b><br>Hold your move date with a ${money(d.deposit)} deposit. It goes toward your total.<div style="margin-top:8px"><button class="btn pri" id="g_reserve">Reserve your spot</button></div><div id="g_rerr"></div></div>`:""}${!jd&&d.paid?'<div class="banner ok noprint"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Our moving consultant will contact you shortly about your booking details and packing.</div>':""}${opt.inPerson?"":'<button class="btn noprint" onclick="window.print()">Print or save a copy</button>'}<p class="mut sml">Questions? Call ${esc(C.phone)}.</p></div>`
    :opt.viewOnly?"":`<div class="doc noprint"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
      ${PT.require_consent?`<details style="margin:8px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Electronic records and signatures disclosure (tap to read)</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(PT.consent_text||"")}</div></details>`:""}
-     <label class="chk need"><input type="checkbox" id="g_agree" checked> <span>${jd?"I have read this document and I agree to it.":ctx.__hourly?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory above and the terms and conditions below. I understand the final charges depend on the actual time. I agree to sign electronically.`:`I agree to this ${ctx.__nb?"non-binding estimate: the estimated":"estimate: the"} price of ${money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
+     <label class="chk need"><input type="checkbox" id="g_agree" checked> <span>${jd?"I have read this document and I agree to it.":ctx.__hourly?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory above and the terms and conditions below. I understand the final charges depend on the actual time. I agree to sign electronically.`:`I agree to this ${ctx.__nb?"non-binding estimate: the estimated":"estimate: the"} price of ${ctx.__cd?`${money(regPrice(d.total,ctx.__cd))}, or ${money(d.total)} with the ${ctx.__cd}% cash discount`:money(d.total)}, the inventory above and the terms and conditions below. I agree to sign electronically.`}</span></label>
      <label style="margin-top:10px">Full name<input id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}"></label>
      <label style="margin-top:10px">Signature (draw with your finger or mouse)<canvas id="sig" width="760" height="150"></canvas></label>
      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="g_clear" type="button">Clear signature</button><span class="sp" style="flex:1"></span><button class="btn pri" id="g_sign">${opt.inPerson?"Sign on this device":jd?"Sign document":"Sign estimate"}</button></div><div id="g_err"></div>
@@ -1812,7 +1833,7 @@ function renderPortal(box,d,opt){
     det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
     while(wrap.firstChild)det.appendChild(wrap.firstChild);
     const card=document.createElement("div");card.className="doc";const fn=String(d.customer_name||"").trim().split(/\s+/)[0];
-    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Card payments have a 5% credit card fee. Your deposit is charged at exactly ${money(d.deposit)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
+    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. ${depTerms(ctx.__cd,d.deposit)} A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
     card.style.cssText="border:2px solid #15803d;border-radius:10px;padding:18px;margin-bottom:14px";
     card.firstElementChild.insertAdjacentHTML("beforebegin",'<div style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#15803d;text-transform:uppercase">Reserve your spot</div>');
     const old=det.querySelector("#g_reserve");if(old)old.remove();const oe=det.querySelector("#g_rerr");if(oe)oe.remove();
@@ -1923,8 +1944,8 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=27" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=58"></script>
+<script src="portal.js?v=28" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=59"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=25"></script>
@@ -1932,9 +1953,9 @@ async function enter(){
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
-<script src="payments.js?v=8"></script>
+<script src="payments.js?v=9"></script>
 <script src="notify.js?v=6"></script>
-<script src="storage.js?v=12"></script>
+<script src="storage.js?v=13"></script>
 <script src="insights.js?v=20"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
@@ -1953,24 +1974,24 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=15"></script>
+<script src="accounting.js?v=16"></script>
 <script src="crewpay.js?v=2"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
 <script src="estimate.js?v=34"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=14"></script>
-<script src="invoice.js?v=4"></script>
+<script src="invoice.js?v=5"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=18"></script>
+<script src="smdoc.js?v=19"></script>
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=17"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=19"></script>
+<script src="salestab.js?v=20"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -1992,6 +2013,6 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=2"></script>
+<script src="payplus.js?v=3"></script>
 </body>
 </html>

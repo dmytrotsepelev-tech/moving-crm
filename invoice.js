@@ -71,6 +71,7 @@ function finish(D){
   if(!(N(D.fees)>0&&Math.abs(D.grand-calc)<0.02))D.fees=0; /* show card fees only when they are part of the total */
   D.paid=R(D.pays.reduce((t,p)=>t+p.amount,0));
   D.bal=R(D.grand-D.paid);
+  if(D.cd==null)D.cd=cashPct(typeof P!=="undefined"&&P?P.opp:null); /* cash discount % shown to the customer, 0 = off */
   return D;
 }
 
@@ -81,8 +82,9 @@ function invHtml(D){
   const lic=[C.license||"CAL T-0192378",(C.usdot?"USDOT "+C.usdot:"USDOT 3092364")].filter(Boolean).join(" | ");
   const rows=D.jobs.map(j=>`<tr class="grp"><td colspan="5">${esc(j.title)}</td></tr>`+j.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="rt">${esc(l.rate)}</td><td class="r">${M(l.sub)}</td><td class="r">${l.disc?M(l.disc):"--"}</td><td class="r">${M(l.total)}</td></tr>`).join("")).join("");
   const tr=(lbl,val,cls)=>`<tr class="tot ${cls||""}"><td colspan="4" class="r">${lbl}</td><td class="r">${val}</td></tr>`;
-  const tots=[tr("Subtotal",M(D.sub),"st"),...D.discs.map(d=>tr(esc(d.name),"("+M(d.amount)+")")),N(D.tax)?tr("Sales Tax",M(D.tax)):"",N(D.fees)?tr("Credit Card Fees",M(D.fees)):"",
-    tr("Grand Total",M(D.grand),"big"),D.paid?tr("Payments","("+M(D.paid)+")"):"",tr("Balance Due",M(Math.max(0,D.bal)),"big due")].join("");
+  const tots=[tr("Subtotal",M(D.sub),"st"),...D.discs.map(d=>tr(esc(d.name),"("+M(d.amount)+")")),N(D.tax)?tr("Sales Tax",M(D.tax)):"",N(D.fees)?tr(D.cd?"Card payments at the regular price":"Credit Card Fees",M(D.fees)):"",
+    tr("Grand Total"+(D.cd&&!N(D.fees)?" (cash price)":""),M(D.grand),"big"),D.paid?tr("Payments","("+M(D.paid)+")"):"",tr("Balance Due"+(D.cd&&D.bal>0.004?" (cash price)":""),M(Math.max(0,D.bal)),"big due"),
+    ...(D.cd&&D.bal>0.004?[tr("Regular price of this balance, when paid by card",M(regPrice(D.bal,D.cd))),tr(`Cash discount (${D.cd}%), already in the balance above`,"("+M(regPrice(D.bal,D.cd)-D.bal)+")")]:[])].join("");
   const pays=D.pays.map(p=>p.refund?`<div class="p"><b>${M(Math.abs(p.amount))}</b> ${p.adj?"payment adjustment":"was refunded"}${p.at?" on "+day(p.at):""}.</div>`:`<div class="p"><b>${M(p.amount)}</b> was paid${p.at?" on "+day(p.at):""}${p.how?" by "+esc(p.how):""}.</div>`).join("");
   const paid=D.grand>0&&D.bal<=0.004;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ${esc(D.quote)}</title><style>
@@ -133,7 +135,7 @@ body{margin:0;font:15px/1.45 Arial,Helvetica,sans-serif;color:#333;-webkit-print
 <table class="ch"><colgroup><col><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:13%"></colgroup>
  <thead><tr><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total Cost</th></tr></thead>
  <tbody>${rows}${tots}</tbody></table>
-<div class="sec"><strong>Payment methods accepted: Cash, Debit, Credit, Check.</strong></div>
+<div class="sec"><strong>Payment methods accepted: Cash, Debit, Credit, Check.</strong>${D.cd&&D.bal>0.004?` Cash, Zelle and check get the ${D.cd}% cash discount. Debit and credit cards pay the regular price.`:""}</div>
 ${pays?`<div class="sec"><div class="lbl">PAYMENTS</div>${pays}</div>`:""}
 </div></body></html>`;
 }

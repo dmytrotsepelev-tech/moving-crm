@@ -106,20 +106,23 @@ function inventoryTable(){
 }
 
 /* ---------- charges: Smart Moving's @EstimatedChargesTableNarrow ---------- */
+/* cash discount % on this document: none on a copy signed before the discount wording started */
+function docCd(){const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{},at=CTX&&CTX.sig&&CTX.sig.at;
+  if(at&&T.cash_discount_from&&new Date(at)<new Date(T.cash_discount_from))return 0;return cashPct(at?{cash_disc:T.cash_discount_pct||0}:P.opp)}
 function paidTotal(){const X=P.smx||{};const sm=(X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
   const crm=(P.payments||[]).reduce((t,p)=>t+(/refund/i.test(p.kind||"")?-Math.abs(N(p.amount)):N(p.amount)),0);return R2(sm+crm)}
 function chargesNarrow(){
-  const c=curCalc(),paid=paidTotal();
+  const c=curCalc(),paid=paidTotal(),cd=docCd();
   const b=`border:1px solid #b5b5b5;padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;vertical-align:top`;
   const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
   const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(nb?nbText(l.label):l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
   return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};font-weight:bold;text-align:center">Cost</th></tr>${rows}
-    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
+    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total"+(cd?" (cash price)":""),money(R2(c.total)))}${cd?`<tr><td style="${b}">Regular price</td><td style="${b}">When paid by card. Cash discount: ${cd}%</td><td style="${b};text-align:right">${money(regPrice(R2(c.total),cd))}</td></tr>`:""}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due"+(cd?" (cash price)":""),money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
 }
 function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
-  return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr></table>`}
+  return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total${docCd()?" (cash price)":""}</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr>${docCd()?`<tr><td colspan="2" style="${b};text-align:right">Regular price, when paid by card</td><td style="${b};text-align:right">${money(regPrice(R2(c.total),docCd()))}</td></tr>`:""}</table>`}
 function paymentsList(){const X=P.smx||{},L=[];(X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
   (P.payments||[]).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.paid_at)}${p.method?" by "+esc(p.method):""}.</div>`));return L.join("")}
 
@@ -187,7 +190,8 @@ function tokens(){
       return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
         CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
   };
-  if(hourly&&!isLDMove(o)){const f=hourlyFacts(),d=docContext({...o,estimate:{...E,calc:c}},SET,"");
+  {const d=docContext({...o,estimate:{...E,calc:c},cash_disc:docCd()},SET,"");["CardPriceTerms","CardPriceShort","CardRestTerms","CardFeePercent","RegularPrice","CashDiscountPercent","CashDiscountAmount"].forEach(k=>{T[k]=esc(d[k])})}
+  if(hourly&&!isLDMove(o)){const f=hourlyFacts(),d=docContext({...o,estimate:{...E,calc:c},cash_disc:docCd()},SET,"");
     ["HourlyJobTable","HourlyChargesTable","ExtraServicesList","CardFeePercent","CostForMinHours","HourlyRate","FuelSurchargeFee"].forEach(k=>{const v=d[k];if(v!=null&&v!=="")T[k]=typeof v==="object"?v.html:esc(v)});
     ["HourlyJobTable","HourlyChargesTable"].forEach(k=>{if(T[k])T[k]=T[k].replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([dh])(?: class="mut")?( class="r")?( colspan="\d+")?>/g,(m,t,r,cs)=>`<t${t}${cs||""} style="border:1px solid #b5b5b5;padding:4px 6px;${FONT};font-size:10.5px${r?";text-align:right":";text-align:left"}">`)});
     Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable})}

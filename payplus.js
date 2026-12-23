@@ -119,7 +119,8 @@ const phoneTxt=s=>String(s||"").replace(/^\D*1?(\d{3})\D*(\d{3})\D*(\d{4}).*$/,"
 async function sendInvoice(oppId,D){
   let I;try{I=await px("invoice_info",{opp_id:oppId})}catch(e){return fail(e)}
   const fn=(String(I.name||"").trim().split(/\s+/)[0])||"there",same=Math.abs(N(D.grand)-N(I.total))<0.015,bal=same?N(I.balance):Math.max(0,N(D.bal));
-  let msg=`Hi ${fn}, this is Elite Furniture Moving. Your invoice #${I.quote} is ready. ${bal>=0.01?"Balance due: "+money(bal)+".":"It is paid in full. Thank you!"}`+(same?` ${bal>=1?"View and pay it online":"View it"} here: ${I.link}`:"");
+  const cd=I.cash_disc!=null?N(I.cash_disc):cashPct();D.cd=cd;
+  let msg=`Hi ${fn}, this is Elite Furniture Moving. Your invoice #${I.quote} is ready. ${bal>=0.01?"Balance due: "+money(bal)+(cd?" cash price, or "+money(regPrice(bal,cd))+" regular price by card":"")+".":"It is paid in full. Thank you!"}`+(same?` ${bal>=1?"View and pay it online":"View it"} here: ${I.link}`:"");
   const edt=typeof SET!=="undefined"&&SET.mail_tpl&&SET.mail_tpl.invoice_msg&&String(SET.mail_tpl.invoice_msg.text||"").trim();
   if(edt&&window.crmMailText)msg=window.crmMailText("invoice_msg",{first_name:fn,company:"Elite Furniture Moving",move_no:I.quote,balance:money(bal),link:same?I.link:""});
   IV={opp:oppId,D,I};

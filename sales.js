@@ -572,7 +572,7 @@ function payOptionsHtml(){
   const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total-paid);
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payment options</h3></div>
    <div class="line"><span>Deposit to reserve the date<small>card · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
-   <div class="line"><span>Balance on move day by card<small>includes the 5% card fee</small></span><b>${money(bal*1.05)}</b></div>
+   <div class="line"><span>Balance on move day by card<small>includes the 5% card fee${cashPct(P.opp)?" (the customer sees it as the regular price)":""}</small></span><b>${money(bal+cardFeeOf(bal,5,P.opp))}</b></div>
    <div class="line"><span>Balance on move day by cash, Zelle or check<small>no fee</small></span><b>${money(bal)}</b></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
     <button class="btn sm" data-act="sxaddcard">${ic("plus")}Add card</button>
@@ -775,15 +775,15 @@ ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep
    <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>Est. Balance Due</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
    <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}"></label>
    <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
-   ${card?`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the 5% card fee (not for deposits)</label><div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
+   ${card?`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the 5% card fee (not for deposits)${cashPct(P.opp)?' <span class="mut sml">The customer sees one regular price, no fee line.</span>':""}</label><div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaysave" data-m="${esc(m)}">Record only</button><button class="btn pri" data-act="sxpaycard">Charge card</button>`:`<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button>`}</div>`)};
 CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:"";const f=$("#pp_fee");if(f)f.checked=el.value==="payment"};
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
 let sxCo=null;
 ACT.sxpaycard=async el=>{const amt=num($("#pp_amt").value),kind=$("#pp_kind").value,fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
   if(!amt||amt<1)return toast("Enter the amount",true); if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
-  const tot=money(r2(amt*(1+fee/100)));
-  panel(`<div style="padding:14px 16px;overflow:auto;flex:1"><b>Card payment · ${tot}</b>${fee?`<div class="sml mut">${money(amt)} + ${money(r2(amt*fee/100))} card fee</div>`:""}<div id="sx_co" style="margin-top:10px;min-height:260px"><p class="mut">Loading the secure card form…</p></div></div>
+  const tot=money(r2(amt+cardFeeOf(amt,fee,P.opp)));
+  panel(`<div style="padding:14px 16px;overflow:auto;flex:1"><b>Card payment · ${tot}</b>${fee?`<div class="sml mut">${money(amt)} + ${money(cardFeeOf(amt,fee,P.opp))} card fee</div>`:""}<div id="sx_co" style="margin-top:10px;min-height:260px"><p class="mut">Loading the secure card form…</p></div></div>
    <div style="padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button><button class="btn sm" data-act="sxpaylink" data-a="${amt}" data-k="${kind}" data-f="${fee}">Text a payment link instead</button></div>`);
   try{const [d]=await Promise.all([sapi("stripe_charge",{id:P.opp.id,amount:amt,kind,fee_pct:fee,embed:true}),loadStripe()]);
     if(!$("#sx_co"))return; if(sxCo){try{sxCo.destroy()}catch(_){}}

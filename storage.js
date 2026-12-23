@@ -15,7 +15,7 @@ const LIST=k=>BIG()[k]||({warehouses:["24/7 Secure Facility"],container_types:["
   recurring_types:["Monthly SIT","Monthly Perm","Valuation SIT","Valuation Perm","Custom"],one_time_types:["Warehouse Handling","Hourly Labor","Custom"],
   discounts:["First Month 50% off","Credit"],oversized_items:["Custom"]}[k]||[]);
 const STORAGE_METHODS=["By CWT","By Container","By Flat Rate","By Cubic Foot"], VAL_METHODS=["By CWT","By Flat Rate","By Cubic Foot"], HANDLING_METHODS=["By CWT","By Container","By Hour","By Cubic Foot"];
-const FEE=()=>num(BIG().card_fee_pct??5), withFee=v=>Math.round(num(v)*(1+FEE()/100)*100)/100;
+const FEE=()=>num(BIG().card_fee_pct??5), withFee=v=>cashPct()?regPrice(v,FEE()):Math.round(num(v)*(1+FEE()/100)*100)/100;
 const PHONE_TYPES=["Mobile","Home","Work","Other"];
 
 async function stc(action,p={}){
@@ -769,7 +769,8 @@ const dt=d=>{if(!d)return "—";const t=String(d);return sdate(t.length>10?iso(n
 const fphp=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const pillc=s=>({"In storage":"var(--accent)","Release requested":"var(--warn)","Released":"#5b6672","Paid":"#2c3a33","Unpaid":"var(--warn)","Overdue":"var(--bad)","New":"var(--warn)","Scheduled":"var(--accent)","Completed":"#2c3a33","Cancelled":"#7b8794"}[s]||"#5b6672");
 const pill=s=>`<span class="spp" style="background:${pillc(s)}">${esc(s)}</span>`;
-const withFee=v=>Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
+const cdOn=()=>P.d.cash_disc&&Number(P.d.fee_pct)>0; /* the card fee is shown as a cash discount off the regular price */
+const withFee=v=>cdOn()?regPrice(v,Number(P.d.fee_pct)):Math.round(Number(v||0)*(1+Number(P.d.fee_pct||0)/100)*100)/100;
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<iso(new Date())?"Overdue":i.status;
 function err(e){if(/VERIFY_REQUIRED/.test(e&&e.message||"")){needVerify().catch(()=>{});return}toast(String(e&&e.message||e),true)}
 async function load(){const [d,x]=await Promise.all([call("get"),restCall("crm_storage_portal_info",{token:tok,session:SESSN||null},false).catch(()=>({}))]);P.d=d;P.x=x||{};draw()}
@@ -802,7 +803,7 @@ function draw(){const d=P.d,x=P.x||{},a=d.account,co=d.company||{},avail=d.items
   }
   root().innerHTML=`<div class="sptop"><div class="spin">${ic("phone")}<div>Call us anytime<br><b>${esc(co.phone||"")}</b></div></div></div>
   <div class="sphero"><div class="spin sphd"><div><img src="${LOGO}" alt="${esc(co.name||"")}"><div class="sml">Storage Account #${esc(a.acct_no)} <span class="spp" style="background:${a.status==="Active"?"#22c55e":"#5b6672"}">${esc(a.status)}</span></div><h1>Your Storage Account</h1><div class="sml">Move In Date: <b>${dt(a.date_in)}</b></div></div>
-    <div class="spbal"><div class="sml">Balance Due</div><div class="amt">${money(due)}</div>${due>0?`${x.due?`<div class="sml">Payment Due: ${dt(x.due)}</div>`:""}<a href="#" data-act="sppay">Make a payment</a>${Number(d.fee_pct)?`<div class="sml">${d.fee_pct}% card fee applies</div>`:""}`:""}</div></div></div>
+    <div class="spbal"><div class="sml">Balance Due</div><div class="amt">${money(due)}</div>${due>0?`${x.due?`<div class="sml">Payment Due: ${dt(x.due)}</div>`:""}<a href="#" data-act="sppay">Make a payment</a>${Number(d.fee_pct)?`<div class="sml">${cdOn()?`Cash price. Regular price by card: ${money(withFee(due))}`:`${d.fee_pct}% card fee applies`}</div>`:""}`:""}</div></div></div>
   <div class="spin"><div class="spcard">${P.tab==="requests"?"":`<div class="spt" role="tablist"><button data-act="sptab" data-t="overview" class="${P.tab==="overview"?"on":""}" role="tab">Overview</button><button data-act="sptab" data-t="items" class="${P.tab==="items"?"on":""}" role="tab">Inventory (${d.items.length})</button><span style="flex:1"></span><a href="#" data-act="sptab" data-t="requests" class="sprl">View Storage Requests (${d.releases.length})</a></div>`}
     ${P.note?`<div class="banner" style="border-left-color:var(--accent);margin:10px 12px 0">${esc(P.note)}</div>`:""}<div class="spbody">${body}</div></div>
     <p class="mut sml" style="margin:18px 0 40px;text-align:center">${esc(co.name||"")} · ${esc(co.address||"")} · ${esc(co.phone||"")}<br>This page is private to you. Please don't share the link.</p></div>`}
@@ -814,7 +815,7 @@ ACT.spphotos=el=>{const i=P.d.items.find(x=>x.id===el.dataset.id);if(!i)return;
 ACT.spinv=async el=>{const i=P.d.invoices.find(x=>x.id===el.dataset.id);if(!i)return;call("invoice_view",{invoice_id:i.id}).catch(()=>{});
   modal(`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Invoice ${esc(i.inv_no)}</h2>${pill(invState(i))}</div><div class="mut sml">Invoiced ${dt(i.invoiced)} · Due ${dt(i.due)}${i.period_from?` · Storage ${dt(i.period_from)} – ${dt(i.period_to)}`:""}${i.paid_on?" · Paid "+dt(i.paid_on):""}</div>
   <table style="margin-top:10px"><thead><tr><th>Item</th><th class="r">Amount</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${esc(l.item)}${l.note?` <span class="mut sml">(${esc(l.note)})</span>`:""}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}<tr><td class="r"><b>Total</b></td><td class="r"><b>${money(i.amount)}</b></td></tr><tr><td class="r">Balance</td><td class="r"><b>${money(i.balance)}</b></td></tr></tbody></table>
-  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:14px">${i.status==="Unpaid"&&Number(i.balance)>0?`${Number(P.d.fee_pct)?`<span class="mut sml">includes ${P.d.fee_pct}% card fee</span>`:""}<button class="btn pri" data-act="sppay" data-id="${i.id}">Pay ${money(withFee(i.balance))} by card</button>`:""}<button class="btn" data-act="spprint">Print</button><button class="btn" data-act="closemodal">Close</button></div>`)};
+  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:14px">${i.status==="Unpaid"&&Number(i.balance)>0?`${Number(P.d.fee_pct)?`<span class="mut sml">${cdOn()?`Regular price. Pay by cash or Zelle and save ${P.d.fee_pct}%: ${money(i.balance)}`:`includes ${P.d.fee_pct}% card fee`}</span>`:""}<button class="btn pri" data-act="sppay" data-id="${i.id}">Pay ${money(withFee(i.balance))} by card</button>`:""}<button class="btn" data-act="spprint">Print</button><button class="btn" data-act="closemodal">Close</button></div>`)};
 ACT.spprint=()=>window.print();
 async function toStripe(action,p){if(P.busy)return;P.busy=true;toast("Opening the secure payment page…");try{const r=await call(action,{...p,return:location.origin+location.pathname+"?s="+tok});try{sessionStorage.setItem("sp_back",action)}catch(_){}location.href=r.url}catch(e){P.busy=false;err(e)}}
 ACT.sppay=el=>toStripe("pay",{invoice_id:el.dataset.id||null});

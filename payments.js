@@ -48,7 +48,7 @@ ACT.sxpayform=el=>{const hold=!!PC.hold;PC.hold=false;origForm(el);const m=el.da
 ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),kind=$("#pp_kind").value,hold=!!($("#pp_hold")&&$("#pp_hold").checked),
   rcpt=!!($("#pp_rcpt")&&$("#pp_rcpt").checked),cardId=($("#pp_card")||{}).value||"",fee=$("#pp_fee")&&$("#pp_fee").checked&&kind!=="deposit"?5:0;
   if(!amt||amt<1)return toast("Enter the amount",true);if(kind==="refund")return toast("To refund a card payment, use the ⋮ menu next to that payment",true);
-  const tot=amt+(fee?Math.round(amt*fee)/100:0);
+  const tot=Math.round((amt+cardFeeOf(amt,fee,P.opp))*100)/100;
   if(cardId==="type"){typeCard({then:{opp_id:P.opp.id,amount:amt,kind,fee_pct:fee,hold,receipt:rcpt},tot});return}
   if(cardId){const c=PC.cards.find(x=>x.id===cardId);
     modal(`<h2>${hold?"Pre-authorize":"Charge"} ${money(tot)}?</h2><p>${hold?"Hold":"Charge"} <b>${money(tot)}</b> on ${esc(c?cardTxt(c):"the saved card")} for move #${esc(P.opp.quote_number)}${fee?` (includes the ${fee}% card fee)`:""}.${hold?" Nothing is charged until you press “charge” on the hold.":""}</p>
@@ -129,7 +129,7 @@ ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no c
   modal(`<h2>Pay link</h2>
    <div class="subtabs" role="tablist" style="margin:6px 0 10px"><button role="tab" class="${k==="deposit"?"on":""}" data-act="pclink" data-k="deposit">Deposit · ${m(pcDep())}</button><button role="tab" class="${k==="balance"?"on":""}" data-act="pclink" data-k="balance">Balance / total bill</button></div>
    <p class="sml">${k==="deposit"?`The customer pays the ${m(pcDep())} deposit by card to reserve the move date. No card fee on the deposit. It can be paid any day before the move, records itself here and saves the card on file.${pcDepDue()?"":" <b>This job already has its deposit (or is past the deposit stage), so the customer will not be asked for one.</b>"}`
-     :"The customer sees the balance, the 5% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid."}</p>
+     :(cashPct(P.opp)?"The customer sees the cash price and the regular (card) price, and pays the regular price by card.":"The customer sees the balance, the 5% card fee and pays by card.")+" It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid."}</p>
    <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
    <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(pcMsgOf(k))}</textarea></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
