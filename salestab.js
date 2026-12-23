@@ -262,7 +262,10 @@ function composer(){
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
-function footer(){const L=items(),n=k=>L.filter(x=>x.k===k).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.trunc((pd(o.service_date)-nowPT)/864e5):null;
+function footer(){const L=items(),
+  /* Dec 22, 2026: a call that was dialed through RingCentral and also logged by hand is one call, not two */
+  dial=L.filter(x=>x.k==="call"&&x.src!=="crm").map(x=>+new Date(x.at)),
+  n=k=>L.filter(x=>x.k===k&&!(k==="call"&&x.src==="crm"&&dial.some(t=>Math.abs(t-+new Date(x.at))<600000))).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.trunc((pd(o.service_date)-nowPT)/864e5):null;
   return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
 
 /* ---------- right column ---------- */
@@ -276,7 +279,7 @@ function infoCard2(){
    <span>Service Type</span><span>${esc2(o.service_type||"Moving")}</span>
    <span>Service Date</span><span>${o.service_date?sdate(o.service_date):"--"}</span>
    <span>Move Size</span><span>${esc2(o.move_size||"--")}</span>
-   <span>Branch</span><span>${pop("branch","Branch",["San Diego (National City)","San Jose"],ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego (National City)"),"x:branch")}</span>
+   <span>Branch</span><span>${pop("branch","Branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),"x:branch")}</span>
    <span>Opportunity Type</span><span>${typ}</span>
    <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
