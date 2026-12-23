@@ -38,13 +38,13 @@ function street(st,city,zip){const s=String(st||"").trim();if(!s.includes(","))r
   if(zip&&s.includes(zip))return s.replace(new RegExp(",?\\s*(?:CA|California)?,?\\s*"+String(zip).replace(/\W/g,"")+".*$","i"),"").trim()||s;return s}
 function addrLines(o,p){const ex=((o.extra||{}).stops||{})[p==="origin"?"origin":"dest"]||{};const st=o[p+"_address"]||"",city=o[p+"_city"]||"",zip=o[p+"_zip"]||"";
   const state=ex.state||o[p+"_state"]||"California";const l3=[city,(STATE[state]||state)].filter(Boolean).join(", ")+(zip?" "+zip:"");
-  return [street(st,city,zip),ex.unit?"Unit #"+String(ex.unit).replace(/^#/,""):"",l3.trim()].filter(Boolean)}
+  return [street(st,city,zip),ex.unit?"Unit #"+String(ex.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):"",l3.trim()].filter(Boolean)}
 /* Smart Moving's walk distance wording (100 ft steps, Standard Long Carry) */
 const walkTxt=w=>{w=Math.round(N(w));return w<=0?"Less than 100 feet":w>=10?"More than 1000 feet":`${w*100} to ${(w+1)*100-1} feet`};
 const FLIGHTS=["No Stairs","One Flight","Two Flights","Three Flights","Four Flights","Five Flights","Six Flights"];
 /* stops between the origin and the destination (extra.stops.mid) */
 function midLines(s){const state=s.state||"California";const l3=[s.city,(STATE[state]||state)].filter(Boolean).join(", ")+(s.zip?" "+s.zip:"");
-  return [street(s.address,s.city,s.zip),s.unit?"Unit #"+String(s.unit).replace(/^#/,""):"",l3.trim()].filter(Boolean)}
+  return [street(s.address,s.city,s.zip),s.unit?"Unit #"+String(s.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):"",l3.trim()].filter(Boolean)}
 
 /* ---------- inventory: Smart Moving's @InventoryTable (room header + two columns of items) ---------- */
 function invRows(){const E=curEst();return (E.rooms||[]).map(r=>({name:r.name||"Room",items:(r.items||[]).map(it=>{const q=N(it.q),c=N(it.c),lb=N(it.lb);
@@ -173,7 +173,7 @@ function fill(body){const T=tokens();
     let mark="",on=false,at=S&&S.at;
     if(isSig){const i=sgi++,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
-      if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%">`}
+      if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
       else if(S&&S.sigId&&S.img)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
     else{const i=ini++,v=S?((S.inits||[])[i]||""):"";
       if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
@@ -181,7 +181,7 @@ function fill(body){const T=tokens();
     const t=on&&at?stamp(at,isSig):"";
     return `<div class="smsig" style="position:relative;height:${isSig?64:52}px;border-bottom:1px solid #b5b5b5;margin-top:4px">${mark}${t?`<span style="position:absolute;left:0;right:0;text-align:center;bottom:2px;${FONT};font-size:10px;color:#444">${t}</span>`:""}</div>`});
   /* pasted Smart Moving tables carry fixed pixel widths wider than the page */
-  h=h.replace(/style="([^"]*)"/g,(m,st)=>/width:\s*[67]\d\d(\.\d+)?px/.test(st)?`style="${st.replace(/(^|[;\s])width:\s*[67]\d\d(?:\.\d+)?px/g,"$1width: 100%").replace(/margin-left:\s*[\d.]+px/g,"margin-left: 0")}"`:m);
+  h=h.replace(/<(table|td|th|div|span)\b([^>]*?)style="([^"]*)"/g,(m,tag,pre,st)=>/width:\s*[67]\d\d(\.\d+)?px/.test(st)?`<${tag}${pre}style="${st.replace(/(^|[;\s])width:\s*[67]\d\d(?:\.\d+)?px/g,"$1width: "+(/^t[dh]$/.test(tag)?"50%":"100%")).replace(/margin-left:\s*[\d.]+px/g,"margin-left: 0")}"`:m);
   h=h.replace(/<div contenteditable="false" style="[^"]*break-after:\s*page[^"]*">\s*(?:<[^>]+>\s*)*Page Break\s*(?:<\/[^>]+>\s*)*<\/div>/g,`<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>`);
   h=h.replace(/<div class="initial-label">/g,`<div class="initial-label" style="${FONT};font-size:10px;color:#444">`);
   /* Smart Moving page breaks: a new page when printing, a page gap in the viewer */
