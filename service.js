@@ -92,7 +92,7 @@ async function renderTickets(){
   const emps=[...new Set([...(SV.users||[]),...(d.rows||[]).map(r=>r.assigned_to).filter(Boolean)])].sort();
   const now=Date.now();
   const th=(l,k)=>k?`<th class="srt" data-act="svsort" data-k="${k}">${l}<i>${SV.sort===k?"▼":"↕"}</i></th>`:`<th>${l}</th>`;
-  $("#view").innerHTML=head("Tickets")+tabs()+`
+  $("#view").innerHTML=head("Tickets")+tabs()+`<div id="cs_score"></div>
   <div class="filters">
     <select data-chg="svf" data-f="type" aria-label="Type"><option value="">All Types</option>${TYPES.map(t=>`<option ${t===SV.type?"selected":""}>${t}</option>`).join("")}</select>
     <select data-chg="svf" data-f="status" aria-label="Status"><option value="">All Statuses</option>${STATUSES.map(t=>`<option ${t===SV.status?"selected":""}>${t}</option>`).join("")}</select>
@@ -169,6 +169,7 @@ function openPanel(b){
     <label>Reason for the complaint<select id="sv_reason"><option value="">(not set)</option>${[...new Set([...REASONS,b&&((SV.meta||{}).reasons||{})[t.id]].filter(Boolean))].map(x=>`<option ${b&&((SV.meta||{}).reasons||{})[t.id]===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
     <div class="g2"><label>Follow Up Date<input id="sv_fd" type="date" value="${fd}"></label><label>Follow Up Time<input id="sv_ft" type="time" value="${ft||(fd?"15:00":"")}"></label></div>
     <label>Notes<textarea id="sv_desc" placeholder="What the customer said, photos, the mover's side, the solution…">${esc(t.description||"")}</textarea></label>
+    ${b&&t.opp_id?`<div style="margin:4px 0 8px"><button class="btn sm" data-act="cstpl" data-src="ticket">Message templates</button> <span class="mut sml">ready-made text or email to the customer</span></div>`:""}
     ${b?`<div class="sv-claimbox">${cl?`<div style="display:flex;align-items:center;gap:8px"><b>Claim ${esc(cl.claim_no)}</b> <span class="mut sml">${esc(cl.status||"")}</span><span style="flex:1"></span><button class="btn sm" data-act="svclaim" data-id="${cl.id}">Open claim</button></div>
       <div class="sml" style="margin-top:6px">Requested ${money(cl.amount_requested)} · Offered ${money(cl.amount_offered)} · <b>Paid ${money(cl.amount_paid)}</b>${cl.paid_by?" by "+esc(cl.paid_by):""}</div>`
       :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span>${t.job_no?`<button class="btn sm" data-act="cllink" data-kind="form" data-job="${esc(t.job_no)}">Text claim form</button>`:""}<button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
@@ -290,6 +291,7 @@ async function renderClaimPage(id){
     ${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}
     <button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button>
     <button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button>
+    <button class="btn" data-act="cstpl" data-src="claim" title="Ready-made texts and emails for this claim">Message templates</button>
     <button class="btn" data-act="clportal" title="The customer's own page for this claim: status, add pictures, documents to sign">Customer claim page</button>
     <button class="btn pri" data-act="clsave">Save</button></div></div>
   <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
@@ -320,6 +322,7 @@ async function renderClaimPage(id){
   </div>
   <div class="card" style="margin-bottom:12px"><div class="ch"><h3 style="margin:0">Claims Inventory Items</h3><span class="sp"></span><button class="btn sm" data-act="cladd">${ic("plus")}Add Item</button></div>
     <div id="cl_items"></div></div>
+  <div class="card" style="margin-bottom:12px" id="cl_calc"></div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
     <div class="card"><h3>Settlement</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${fld("Amount claimed $","cp_req",c.amount_requested??"","number")}${fld("Amount offered $","cp_off",c.amount_offered??"","number")}
@@ -331,9 +334,10 @@ async function renderClaimPage(id){
   </div>
   ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
   <div class="card" style="margin-bottom:12px"><div class="sv-files"></div></div>
+  <div class="card" style="margin-bottom:12px" id="cl_jobpics"><h3>Photos from this job</h3><p class="mut sml">Loading…</p></div>
   <div class="card" style="margin-bottom:12px" id="cl_links"><h3>Claim form &amp; agreement links</h3><p class="mut sml">Loading…</p></div>
   <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div>`;
-  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]); drawLinks(c.id);
+  drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]); drawLinks(c.id); drawJobPics(c.id); calcWire();
 }
 const CL_STEPS=[["details","Collect all the details from the customer"],["pics_asked","Ask the customer to send pictures"],["pics_in","Pictures received (one follow-up if none, then move on)"],["callback","Give the customer a date for the call back"],["mover","Get the mover's side of the story"],["value","Repair quote, or the item's value in similar condition (OfferUp / Facebook Marketplace)"],["approval","Owner approves the offer"],["called","Call the customer back with the solution"],["signed","Customer signs the settlement form"],["paid","Refund sent or check mailed"]];
 function apBox(c,AP,adm){const st=AP&&AP.status;
@@ -371,7 +375,8 @@ function drawItems(){const L=CL.item_list, box=$("#cl_items"); if(!box)return;
       <td class="r">${money(lim(it))}</td><td>${inp(i,"crew")}</td><td><select data-chg="clitem" data-i="${i}" data-k="settlement"><option value=""></option>${SETTLE.map(x=>`<option ${x===it.settlement?"selected":""}>${x}</option>`).join("")}</select></td>
       <td>${inp(i,"settled","number","90px")}</td><td><input type="checkbox" data-chg="clitem" data-i="${i}" data-k="paid" ${it.paid?"checked":""} aria-label="Paid"></td><td><button class="btn sm" data-act="cldel" data-i="${i}" aria-label="Remove item">✕</button></td></tr>`).join("")}
     </tbody><tfoot><tr><td colspan="4"><b>Totals</b></td><td class="r"><b>${money(tot.amount)}</b></td><td></td><td class="r"><b>${money(tot.lim)}</b></td><td colspan="2"></td><td class="r"><b>${money(tot.set)}</b></td><td colspan="2"></td></tr></tfoot></table></div>
-    ${tot.set>tot.lim&&tot.lim>0?`<p class="sml" style="color:var(--bad);margin-top:6px">Settlement is ${money(tot.set-tot.lim)} more than the $0.60/lb limit - that part is goodwill.</p>`:""}`:'<p class="mut sml">No inventory item found. Add each damaged or missing item with its weight to see the $0.60/lb limit.</p>'}
+    ${tot.set>tot.lim&&tot.lim>0?`<p class="sml" style="color:var(--bad);margin-top:6px">Settlement is ${money(tot.set-tot.lim)} more than the $0.60/lb limit - that part is goodwill.</p>`:""}`:'<p class="mut sml">No inventory item found. Add each damaged or missing item with its weight to see the $0.60/lb limit.</p>';
+  drawCalc()}
 CHG.clitem=el=>{const it=CL.item_list[+el.dataset.i];it[el.dataset.k]=el.type==="checkbox"?el.checked:(el.type==="number"?(el.value===""?null:Number(el.value)):el.value);if(el.type!=="text")drawItems()};
 ACT.cladd=()=>{CL.item_list.push({commodity:"",item:"",qty:1,damage:"",amount:null,weight:null,crew:(CL.opp&&CL.opp.crew)||"",settlement:"",settled:null,paid:false});drawItems()};
 ACT.cldel=el=>{CL.item_list.splice(+el.dataset.i,1);drawItems()};
@@ -405,7 +410,7 @@ async function renderQC(){
     <td style="white-space:normal;max-width:170px" class="sml">${r.over_quote?`<span style="color:var(--bad);font-weight:600" title="Quoted ${money0(r.quoted)}, billed ${money0(r.billed)}">Bill was higher than the quote</span>`:""}${r.open_ticket?`${r.over_quote?"<br>":""}<span style="color:var(--orange)">Has an open ticket</span>`:""}${!r.over_quote&&!r.open_ticket?'<span class="mut">—</span>':""}</td>
     <td class="nw">${r.result?`<span style="${r.done?"color:var(--accent)":"color:var(--orange)"}">${esc(r.result)}</span>${r.attempts>1?` <span class="mut sml">(${r.attempts} tries)</span>`:""}<div class="mut sml">${dt(r.called_at)}${r.by_name?" · "+esc(r.by_name):""}</div>`:'<span class="mut">Not called</span>'}</td>
     <td class="nw">${sc(r)}</td><td style="white-space:normal;max-width:220px" class="sml">${esc(String(r.notes||"").slice(0,140))}${r.ticket_id?` <a href="#" data-act="svopen" data-id="${r.ticket_id}">ticket</a>`:""}</td>
-    <td><button class="btn sm ${r.done?"":"pri"}" data-act="qclog" data-id="${r.id}">${r.result?"Edit":"Log call"}</button></td></tr>`).join("")||'<tr><td colspan="11" class="mut">No booked or completed jobs in this period.</td></tr>'}
+    <td class="nw"><button class="btn sm ${r.done?"":"pri"}" data-act="qclog" data-id="${r.id}">${r.result?"Edit":"Log call"}</button>${happy(r)?(r.review_asked_at?` <span class="sml" style="color:var(--accent)" title="Review link texted ${esc(dtt(r.review_asked_at))}">★ asked</span>`:` <button class="btn sm" data-act="csrev" data-id="${r.id}" title="Text this happy customer the review link">★ Ask for review</button>`):""}</td></tr>`).join("")||'<tr><td colspan="11" class="mut">No booked or completed jobs in this period.</td></tr>'}
   </tbody></table></div><p class="mut sml" style="margin-top:6px">The average of the 3 answers becomes the job's rating on the Ratings tab, so it counts for every mover paid on that job.</p>`;
 }
 CHG.qcr=el=>{SV.qcr=el.value;route()};
@@ -426,7 +431,7 @@ ACT.qcsc=el=>{const k=el.dataset.k,n=+el.dataset.n;QCF[k]=n;el.parentElement.que
 ACT.qcsave=async el=>{const res=$("#qc_res").value,ok=res==="Reached";if(ok&&!(QCF.q1&&QCF.q2&&QCF.q3))return toast("Pick a score for all 3 questions",true);
   const tk=$("#qc_tk")&&$("#qc_tk").checked;el.disabled=true;
   try{const r=await rc("crm_qc","save",{opp_id:QCF.opp_id,result:res,q1:ok?QCF.q1:"",q2:ok?QCF.q2:"",q3:ok?QCF.q3:"",notes:$("#qc_notes").value.trim(),make_ticket:tk,reason:tk?$("#qc_reason").value:""});
-    closeModal();toast(r.ticket_id?"Call saved and a ticket was opened":"Call saved");route()}catch(e){el.disabled=false;fail(e)}};
+    closeModal();toast(r.ticket_id?"Call saved and a ticket was opened":ok&&QCF.q1===5&&QCF.q2===5&&QCF.q3===5?"Call saved. All 5s: use ★ Ask for review on that row":"Call saved");route()}catch(e){el.disabled=false;fail(e)}};
 
 /* ---------- Ratings: Smart Moving style list of completed jobs to rate, plus mover rankings ---------- */
 function rangeFor(k){const t=pd(BOOT.today),y=t.getFullYear(),m=t.getMonth();
@@ -701,4 +706,151 @@ ACT.rvlinkgo=async el=>{const job=$("#rv_job").value.trim();if(!job)return toast
   try{const x=await restCall("crm_review_set",{p:{id:el.dataset.id,action:"link",job}},true);closeModal();toast(`Linked to job ${x.job}${x.customer?" · "+x.customer:""}${x.sales_rep?" · sold by "+x.sales_rep:""}`);route()}catch(e){fail(e)}};
 ACT.rvreplygo=el=>rvPost(el,false);
 ACT.rvreplydel=el=>rvPost(el,true);
+
+/* =====================================================================
+   Dec 22, 2026 additions (Customer Service thread):
+   1 claim payout calculator, 2 photos from the job on the claim, 3 message templates,
+   4 review request after a happy QC call, 5 weekly Customer Service scorecard
+   ===================================================================== */
+const COMPANY_PHONE="(619) 731-0745";
+const firstName=n=>String(n||"").trim().split(/\s+/)[0]||"there";
+const cleanMover=n=>String(n||"").replace(/\s+(helper|driver|foreman)\b.*$/i,"").trim();
+
+/* ---- 1. payout calculator ---- */
+let INVCAT=null;
+async function invCat(){if(INVCAT)return INVCAT;try{const r=await fetch("inv-catalog.json");const j=await r.json();INVCAT=(j.items||[]).map(i=>({n:String(i.n||"").toLowerCase(),v:Number(i.v)||0,w:Number(i.w)||0}))}catch(_){INVCAT=[]}return INVCAT}
+function guessWeight(name){const n=String(name||"").toLowerCase().trim();if(!n||!INVCAT||!INVCAT.length)return 0;
+  let best=INVCAT.find(i=>i.n===n)||INVCAT.find(i=>n.includes(i.n)&&i.n.length>3)||INVCAT.find(i=>i.n.includes(n)&&n.length>3);
+  if(!best)return 0;return best.w||Math.round(best.v*7)}
+function calcWire(){["cp_val","cp_ded","cp_req"].forEach(id=>{const e=$("#"+id);if(e&&!e.dataset.cw){e.dataset.cw=1;e.addEventListener("input",drawCalc);e.addEventListener("change",drawCalc)}});invCat().then(drawCalc)}
+function drawCalc(){
+  const box=$("#cl_calc");if(!box||!CL)return;
+  const L=CL.item_list||[],n=v=>Number(v)||0,cov=($("#cp_val")||{}).value||CL.valuation||"$0.60 per lb",ded=n(($("#cp_ded")||{}).value);
+  const asked=n(($("#cp_req")||{}).value)||L.reduce((a,i)=>a+n(i.amount),0);
+  const full=/full value/i.test(cov),rel=/released/i.test(cov);
+  let owe=0,missingW=0,missingA=0;
+  const rows=L.map((it,i)=>{const q=n(it.qty)||1,w=n(it.weight),amt=n(it.amount),lim=w*0.6*q,g=w?0:guessWeight(it.item);
+    let o;if(rel)o=0;else if(full)o=amt;else o=w?Math.min(amt||lim,lim):0;
+    if(!w&&!full&&!rel)missingW++;if(!amt)missingA++;owe+=o;
+    return `<tr><td>${esc(it.item||"(no name)")}${q>1?" × "+q:""}</td><td class="r">${amt?money(amt):'<span class="mut">—</span>'}</td>
+      <td class="r">${w?w+" lbs":g?`<button class="btn sm" data-act="clgw" data-i="${i}" data-w="${g}" title="From the inventory size of a ${esc(it.item)} (cu ft × 7 lbs)">use ≈${g} lbs</button>`:'<span class="mut">add weight</span>'}</td>
+      <td class="r">${full||rel?'<span class="mut">—</span>':w?money(lim):"—"}</td><td class="r"><b>${money(o)}</b></td></tr>`}).join("");
+  if(full)owe=Math.max(0,owe-ded);
+  const sug=Math.round(Math.min(owe,asked||owe)*100)/100;
+  const why=rel?"Released value (customer signed the waiver): the company owes nothing by contract. Anything paid is goodwill.":
+    full?`Full Value Protection: repair or replace value of each item${ded?`, minus the ${money(ded)} deductible`:""}. Check the declared value on the contract; the total can't be more than that.`:
+    "60 cents per pound per article: weight × $0.60 for each item, never more than the customer asks.";
+  box.innerHTML=`<div class="ch"><h3 style="margin:0">Payout calculator</h3><span class="mut sml">${esc(cov)}</span></div>
+    ${L.length?`<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>Item</th><th class="r">Customer asks</th><th class="r">Weight</th><th class="r">$0.60/lb limit</th><th class="r">We owe</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      :'<p class="mut sml">Add the damaged items above (name, claim amount, weight) and the calculator works out what you owe.</p>'}
+    <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin-top:10px">
+      <div><div class="mut sml">Customer asks</div><b style="font-size:18px">${money(asked)}</b></div>
+      <div><div class="mut sml">Coverage says we owe</div><b style="font-size:18px">${money(owe)}</b></div>
+      <div><div class="mut sml">Suggested offer</div><b style="font-size:20px;color:var(--accent)">${money(sug)}</b></div>
+      ${asked>sug?`<div><div class="mut sml">Difference</div><b style="font-size:18px;color:var(--bad)">${money(asked-sug)}</b></div>`:""}
+      <span style="flex:1"></span>
+      <button class="btn sm" data-act="clcalcoff" data-v="${sug}">Put in Amount offered</button>
+      <button class="btn sm pri" data-act="clcalcap" data-v="${sug}" data-o="${owe}" data-a="${asked}">Use for approval</button></div>
+    <p class="mut sml" style="margin-top:8px">${why}${missingW?` ${missingW} item${missingW>1?"s have":" has"} no weight yet, so ${missingW>1?"they count":"it counts"} as $0 until you add it.`:""}${missingA?` ${missingA} item${missingA>1?"s have":" has"} no claim amount.`:""}</p>`;
+}
+ACT.clgw=el=>{const it=CL.item_list[+el.dataset.i];if(!it)return;it.weight=Number(el.dataset.w);drawItems();toast("Weight filled in. Save the claim to keep it")};
+ACT.clcalcoff=el=>{const o=$("#cp_off");if(o){o.value=el.dataset.v;o.scrollIntoView({block:"center"});toast("Amount offered set to "+money(el.dataset.v)+". Press Save to keep it")}};
+ACT.clcalcap=el=>{const a=$("#ap_amt"),nt=$("#ap_note");if(!a)return toast("This claim already has an approval answer",true);
+  a.value=el.dataset.v;if(nt&&!nt.value)nt.value=`Calculator: customer asks ${money(el.dataset.a)}, coverage (${($("#cp_val")||{}).value||""}) owes ${money(el.dataset.o)}.`;a.scrollIntoView({block:"center"});a.focus();toast("Filled in. Press Ask for approval")};
+
+/* ---- 2. photos from the job ---- */
+async function drawJobPics(id){
+  const box=$("#cl_jobpics");if(!box)return;
+  let d;try{d=MODE==="rest"?await restCall("crm_claim_photos",{p:{id}},true):{items:[]}}catch(e){box.innerHTML=`<h3>Photos from this job</h3><p class="mut sml">${esc(friendly(e))}</p>`;return}
+  const items=d.items||[];CL.pics=items;
+  const groups={};items.forEach((x,i)=>{(groups[x.grp]=groups[x.grp]||[]).push([x,i])});
+  const names=Object.keys(groups).sort();
+  box.innerHTML=`<div class="ch"><h3 style="margin:0">Photos from this job</h3><span class="mut sml">${items.length} photo${items.length===1?"":"s"} from Smart Moving, the job page and the movers' Crew App${d.move_date?" · moved "+sdate(d.move_date):""}</span></div>
+    ${items.length?names.map(g=>`<div style="margin-top:10px"><b class="sml">${esc(g.replace(/^\d\s/,""))}</b> <span class="mut sml">(${groups[g].length})</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${groups[g].map(([x,i])=>`<a href="#" data-act="cljp" data-i="${i}" title="${esc(x.name)}${x.by?" · "+esc(x.by):""}${x.at?" · "+esc(dtt(x.at)):""}" style="width:84px;height:84px;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:block;background:#0003">
+        ${x.thumb||x.url?`<img src="${esc(x.thumb||x.url)}" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover">`:`<img data-cljp="${esc(x.path)}" alt="" style="width:100%;height:100%;object-fit:cover">`}</a>`).join("")}</div></div>`).join("")
+      :'<p class="mut sml" style="margin-top:6px">No photos found for this job. Ask the movers to upload truck and job pictures in the Crew App, they show here on every claim.</p>'}
+    <p class="mut sml" style="margin-top:8px">Compare these with the customer's pictures above before you call: damage that is already in the "before" photos is not from the move.</p>`;
+  const im=[...box.querySelectorAll("img[data-cljp]")];if(!im.length||MODE!=="rest")return;
+  try{const r=await csStg("object/sign/crm-files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600,paths:im.map(i=>i.dataset.cljp)})});const j=await r.json();
+    (j||[]).forEach(x=>{if(x.signedURL)im.filter(i=>i.dataset.cljp===x.path).forEach(i=>{i.src=CFG.url+"/storage/v1"+x.signedURL})})}catch(e){console.warn(e)}
+}
+ACT.cljp=async el=>{const x=(CL.pics||[])[+el.dataset.i];if(!x)return;
+  if(x.url)return window.open(x.url,"_blank","noopener");
+  const w=window.open("","_blank");try{const r=await csStg("object/sign/"+(x.bucket||"crm-files")+"/"+x.path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});const j=await r.json();if(!j.signedURL)throw new Error(j.message||"Couldn't open the photo");w.location.href=CFG.url+"/storage/v1"+j.signedURL}catch(e){if(w)w.close();fail(e)}};
+
+/* ---- 3. message templates ---- */
+const TPL=[
+ ["Claim received","Claim received - job #{job}","Hi {first}, this is {rep} with Elite Furniture Moving. We received your claim for job #{job} and we're working on it. We'll get back to you within 1 business day. Questions? Call or text {phone}."],
+ ["We need pictures","Pictures for your claim - job #{job}","Hi {first}, this is {rep} with Elite Furniture Moving. To review your claim for job #{job}, please send us clear pictures of each damaged item: the whole item and a close-up of the damage. A repair quote helps too, if you have one. You can reply to this message with the pictures."],
+ ["Call back time","Your claim - job #{job}","Hi {first}, this is {rep} with Elite Furniture Moving. I will call you on [day and time] about your claim for job #{job}. If another time works better, just reply here."],
+ ["Settlement offer","Settlement offer - job #{job}","Hi {first}, this is {rep} with Elite Furniture Moving. We reviewed your claim for job #{job}. We can offer {amount} to settle it. If you agree, we'll send a short release to sign and pay you right after it is signed."],
+ ["Release to sign","Please sign the release - job #{job}","Hi {first}, thank you for accepting our offer. Please sign the settlement release with the link we sent you. Once it's signed, we'll send your payment of {amount}."],
+ ["Payment sent","Your claim payment - job #{job}","Hi {first}, your claim payment of {amount} for job #{job} was sent today. Thank you for your patience, and sorry again for the trouble."],
+ ["Claim denied","Your claim - job #{job}","Hi {first}, this is {rep} with Elite Furniture Moving. We reviewed your claim for job #{job}, including the photos and the job records. We're not able to approve it because [reason]. If you have more information, reply here and we'll look at it again."],
+ ["Sorry, let's fix it","Your move with Elite Furniture Moving","Hi {first}, this is {rep} with Elite Furniture Moving. I'm sorry your move wasn't what you expected. I'd like to make it right. When is a good time to talk? You can also reach me at {phone}."]
+];
+let TS=null;
+ACT.cstpl=el=>{
+  let ctx;
+  if(el.dataset.src==="claim"){if(!CL)return;const o=CL.opp||{};ctx={opp:o.id,name:CL.customer_name||o.customer_name,email:o.email,job:o.quote_number||CL.job_no,claim:CL.claim_no,amount:($("#cp_off")||{}).value||CL.amount_offered}}
+  else{const b=SV.t;if(!b||!b.ticket)return;const t=b.ticket,o=b.opp||{};ctx={opp:t.opp_id,name:t.customer_name||o.customer_name,email:t.customer_email||o.email,job:t.job_no||o.quote_number,claim:b.claim&&b.claim.claim_no,amount:b.claim&&b.claim.amount_offered}}
+  if(!ctx.opp)return toast("This ticket isn't linked to a job, so there is no customer phone or email to send to",true);
+  TS={ctx,i:0,ch:"text"};tplModal()};
+function fillTpl(s){const c=TS.ctx;return s.replace(/\{first\}/g,firstName(c.name)).replace(/\{job\}/g,c.job||"").replace(/\{claim\}/g,c.claim||"").replace(/\{amount\}/g,c.amount?money(c.amount):"[amount]")
+  .replace(/\{rep\}/g,(BOOT.me&&BOOT.me.name&&firstName(BOOT.me.name))||"Customer Service").replace(/\{phone\}/g,COMPANY_PHONE)}
+function tplModal(){const t=TPL[TS.i];
+  modal(`<h2>Message templates</h2><p class="mut sml" style="margin:0 0 8px">${esc(TS.ctx.name||"")} · job #${esc(TS.ctx.job||"")}. Change anything before sending. It is saved on the lead's activity.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${TPL.map((x,i)=>`<button class="btn sm ${i===TS.i?"pri":""}" data-act="cstplpick" data-i="${i}">${esc(x[0])}</button>`).join("")}</div>
+   <div class="subtabs" style="margin-bottom:8px"><button class="${TS.ch==="text"?"on":""}" data-act="cstplch" data-c="text">Text</button><button class="${TS.ch==="email"?"on":""}" data-act="cstplch" data-c="email">Email${TS.ctx.email?"":" (no email)"}</button></div>
+   ${TS.ch==="email"?`<label>To<input id="tp_to" value="${esc(TS.ctx.email||"")}"></label><label>Subject<input id="tp_subj" value="${esc(fillTpl(t[1]))}"></label>`:""}
+   <label>Message<textarea id="tp_body" style="min-height:140px;width:100%">${esc(fillTpl(t[2]))}</textarea></label>
+   <p class="mut sml">Fill in anything in [brackets] before sending. ${TS.ch==="text"?"Sent from "+COMPANY_PHONE+".":"Sent from info@elitefurnituremoving.com."}</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn" data-act="cstplcopy">Copy</button><button class="btn pri" data-act="cstplsend">Send ${TS.ch==="text"?"text":"email"}</button></div>`)}
+ACT.cstplpick=el=>{TS.i=+el.dataset.i;tplModal()};
+ACT.cstplch=el=>{TS.ch=el.dataset.c;tplModal()};
+ACT.cstplcopy=async()=>{try{await navigator.clipboard.writeText($("#tp_body").value);toast("Copied")}catch(_){toast("Couldn't copy",true)}};
+ACT.cstplsend=async el=>{const body=$("#tp_body").value.trim();if(!body)return toast("The message is empty",true);
+  if(/\[[^\]]+\]/.test(body))return toast("Fill in the part in [brackets] first",true);
+  el.disabled=true;
+  try{if(TS.ch==="text")await api("sms_send",{opp_id:TS.ctx.opp,body});
+      else{const to=$("#tp_to").value.trim();if(!to)throw new Error("Add the customer's email");await api("mail_send",{opp_id:TS.ctx.opp,mail_to:to,cc:"",subject:$("#tp_subj").value.trim(),body})}
+      closeModal();toast(TS.ch==="text"?"Text sent":"Email sent")}catch(e){el.disabled=false;fail(e)}};
+
+/* ---- 4. review request after a happy QC call ---- */
+function happy(r){return r.result==="Reached"&&r.q1===5&&r.q2===5&&r.q3===5}
+let RV=null;
+ACT.csrev=async el=>{const r=((SV.qc||{}).rows||[]).find(x=>x.id===el.dataset.id);if(!r)return;
+  let L={};try{L=await restCall("crm_cs_review",{p:{action:"links"}},true)}catch(e){return fail(e)}
+  const movers=[...new Set(String(r.crew||"").split(",").map(cleanMover).map(firstName).filter(x=>x&&x!=="there"))];
+  RV={r,L,site:"google",movers};revModal()};
+function revText(){const {r,L,site,movers}=RV;const link=L[site]||"";
+  return `Hi ${firstName(r.customer_name)}, thank you for choosing Elite Furniture Moving! We're glad your move went well. Would you take a minute to leave us a review? It really helps our small team${movers.length?`, and please mention ${movers.length>1?movers.slice(0,-1).join(", ")+" and "+movers[movers.length-1]:movers[0]} by name`:""}: ${link}`}
+function revModal(){const {r,L,site}=RV;const adm=BOOT.me&&BOOT.me.role==="admin";
+  modal(`<h2>Ask for a review</h2><p class="mut sml" style="margin:0 0 8px">${esc(r.customer_name||"")} gave the move 5 / 5 / 5 on the QC call. Text the review link while they're happy.</p>
+   <div class="subtabs" style="margin-bottom:8px">${[["google","Google"],["yelp","Yelp"]].map(([k,l])=>`<button class="${site===k?"on":""}" data-act="csrevsite" data-s="${k}">${l}</button>`).join("")}</div>
+   <label>Text<textarea id="rv_body" style="min-height:120px;width:100%">${esc(revText())}</textarea></label>
+   <p class="mut sml">${site==="yelp"?"A 5-star Yelp review that names a mover gives that mover +30 bonus points (add them on the Crew App page). ":""}Sent from ${COMPANY_PHONE} and saved on the lead's activity.</p>
+   ${adm?`<details style="margin-top:6px"><summary class="sml">Change the review links</summary><label>Google<input id="rv_lg" value="${esc(L.google||"")}"></label><label>Yelp<input id="rv_ly" value="${esc(L.yelp||"")}"></label><button class="btn sm" data-act="csrevlinks" style="margin-top:6px">Save links</button></details>`:""}
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="csrevsend">Send text</button></div>`)}
+ACT.csrevsite=el=>{RV.site=el.dataset.s;revModal()};
+ACT.csrevlinks=async()=>{try{RV.L=await restCall("crm_cs_review",{p:{action:"links_save",links:{google:$("#rv_lg").value.trim(),yelp:$("#rv_ly").value.trim()}}},true);toast("Review links saved");revModal()}catch(e){fail(e)}};
+ACT.csrevsend=async el=>{const body=$("#rv_body").value.trim();if(!body)return;el.disabled=true;
+  try{await api("sms_send",{opp_id:RV.r.id,body});await restCall("crm_cs_review",{p:{action:"asked",opp_id:RV.r.id}},true);closeModal();toast("Review link texted");route()}catch(e){el.disabled=false;fail(e)}};
+
+/* ---- 5. weekly scorecard on the Tickets tab ---- */
+async function drawScore(box){
+  box.dataset.on=1;let d;try{d=await restCall("crm_cs_scorecard",{p:{}},true)}catch(e){box.innerHTML="";return}
+  const A=d.this||{},B=d.last||{};
+  const cell=(l,k,fmt,goodUp,sub)=>{const a=A[k],b=B[k];const na=a==null?null:Number(a),nb=b==null?null:Number(b);
+    let arr="";if(na!=null&&nb!=null&&na!==nb){const up=na>nb,good=goodUp==null?null:(up===goodUp);arr=`<span style="color:${good==null?"inherit":good?"var(--accent)":"var(--bad)"}">${up?"▲":"▼"}</span>`}
+    return `<div class="card stat" style="min-width:120px"><span class="l">${l}</span><b>${na==null?"—":fmt(na)} ${arr}</b><span class="mut sml">last week ${nb==null?"—":fmt(nb)}${sub?" · "+sub:""}</span></div>`};
+  const i=v=>String(Math.round(v)),st=v=>v.toFixed(1)+"★",h=v=>v+" h";
+  box.innerHTML=`<div class="ch" style="margin:4px 0 6px"><b>This week</b><span class="mut sml">Mon ${sdate(A.from)} to today, compared with last week · ${d.open_now} tickets and ${d.claims_open} claims open now</span></div>
+   <div class="cards" style="margin-bottom:12px">${cell("Tickets opened","opened",i,false)}${cell("Tickets closed","closed",i,true)}${cell("Claims opened","claims_opened",i,false)}
+    ${cell("Claim answer time","ack_hours",h,false,"to acknowledge")}${cell("Claims paid","claims_paid",v=>money0(v),false)}
+    ${cell("New reviews","reviews",i,true)}${cell("Review stars","stars",st,true)}${cell("Bad reviews","bad_reviews",i,false,"3★ or less")}
+    ${cell("QC calls","qc_calls",i,true)}${cell("QC score","qc_avg",v=>v.toFixed(2),true)}${cell("Review links sent","review_asks",i,true)}</div>`}
+new MutationObserver(()=>{const b=document.getElementById("cs_score");if(b&&!b.dataset.on)drawScore(b)}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+
 })();
