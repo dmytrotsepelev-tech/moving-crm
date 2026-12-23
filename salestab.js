@@ -59,7 +59,7 @@ const css=document.createElement("style");css.textContent=`
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
 .st-tabs{display:flex;border-bottom:1px solid var(--line)}.st-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 8px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center}
 .st-tabs button.on{color:var(--link);border-bottom-color:var(--link)}
-.st-cb{padding:12px 14px}.st-cb textarea{min-height:90px;resize:vertical}
+.st-cb{padding:12px 14px}.st-cb textarea{min-height:58px;resize:vertical}
 .st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.st-sp{flex:1}
 .st-to{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 0 8px;margin-bottom:8px}
 .st-to>span:first-child{color:var(--muted);font-weight:600;min-width:28px}
@@ -73,7 +73,7 @@ const css=document.createElement("style");css.textContent=`
 .st-ed:empty:before{content:attr(data-ph);color:var(--muted)}
 .st-foot{display:flex;gap:18px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);background:var(--panel2);border-radius:0 0 8px 8px;font-size:13px;color:var(--muted)}
 .st-foot b{color:var(--text)}
-.st-filt{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 10px}
+.st-filt{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:10px 0 10px}
 .st-month{font-weight:700;font-size:15px;margin:16px 0 8px}
 .st-ev{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
 .st-ev.unr{border-left-color:#2f80ed}.st-ev.pin{box-shadow:0 0 0 1px var(--link) inset}
@@ -197,7 +197,7 @@ function evHtml(it){
     }else if(it.k==="email"){av="email";title="Email";const out=!/^in/i.test(a.dir||"");
       sub=a.sys?`Tracked System Email sent to ${esc2(a.tn||"")} ${esc2(a.to||"")}`:out?`${esc2(a.by||a.fn||"You")} sent a tracked email to ${esc2(a.to||cust)}`:`${esc2(a.fn||a.f||cust)} sent an email to ${esc2(a.to||"you")}`;
       extra=(a.bnc?`<div class="st-bad">Bounced at ${D(a.bnc)}</div>`:a.opn?`<div class="st-ok">Opened at ${D(a.opn)}</div>`:a.dlv?`<div class="st-ok">Delivered at ${D(a.dlv)}</div>`:"")+(a.sub?`<div class="st-subj">${esc2(a.sub)}</div>`:"");
-      body=a.body||(a.html?a.html.replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim():"");
+      body=(a.sub&&a.body&&String(a.body).trim().toLowerCase().startsWith(String(a.sub).trim().toLowerCase())?String(a.body).trim().slice(String(a.sub).trim().length).replace(/^\s+/,""):a.body)||(a.html?a.html.replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\n{3,}/g,"\n\n").trim():"");
       if(a.files)extra+=`<div class="st-sub">${a.files.map(esc2).join(", ")}</div>`;menu=[pinOpt,["reply","Reply"]];
       if(a.info){title='Email <span class="chip gray" style="font-size:11px;padding:1px 7px;margin-left:6px" title="This email came straight to info@elitefurnituremoving.com and is not in Smart Moving">Sent straight to info@ · not in SM</span>';sub=`${esc2(a.fn||a.f||cust)} (${esc2(a.f||"")}) emailed info@elitefurnituremoving.com`}
     }else if(it.k==="note"){av="note";title="Note";sub=`${esc2(a.by||uname(a.byid)||"System User")} updated a note.`;body=a.body;menu=[pinOpt];}
@@ -287,12 +287,12 @@ function infoCard2(){
 }
 function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
   const det=(p,k)=>{const e=x[k]||{};return [o[p+"_type"]||"",(num(e.flights)||0)+" flights of stairs",e.elevator?"Elevator":""].filter(Boolean).join(" • ")};
-  const a=p=>esc2(o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered");
+  const a=p=>esc2(String(o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,q,ch)=>q+ch.toUpperCase()));
   return `<div class="st-card"><h3>Stops<span class="st-sp"></span><button class="st-lnk" data-act="editstops">${ic("edit")}</button></h3>
    <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div>${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
    <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div>${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
 function detailsCard(){const c=CALC||{},o=P.opp;
-  return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)).toLocaleString()}</b> lbs</div>
+  return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)||num(c.vol||o.volume)*7).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
 function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
@@ -335,10 +335,10 @@ function draw(){
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
    ${composer()}
-   <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
+   <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   seg();
   const pq=$(".st-pop input");if(pq)pq.focus();
