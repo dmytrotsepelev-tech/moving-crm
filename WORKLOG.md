@@ -814,3 +814,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Pay page, office card charges and links, crew card link, estimates, contracts, invoice links and texts follow it. Card charges are capped at the setting on the server. Deposits still have no fee.
 - Estimates signed at 5% keep the words they were signed with, but the customer is charged 3%.
 - Migration 20261223120000_card_fee_3.sql; old texts and functions are in __backup_card_fee_20261223. The cash discount version (PR 15) was dropped.
+
+## 2026-12-23: customer documents laid out like SmartMoving's signing page
+- portal.js (v29): a job document (`?e=..&d=..`) now opens in a SmartMoving-style shell: phone bar, green header, dark bar with the e-signature consent, "X of N completed", Next and Back Home, then the document on a white sheet (logo and company header, title row with date/type/number, shipper/origin/stops/destination row, green section headings, bordered tables, bulleted key terms, fine-print terms and conditions).
+- `smdDoc()` only moves and restyles what `renderDoc()` produced: no word is dropped, the stored signing text and answers are the same (checked old vs new for contract, release and estimate). The pickup and delivery addresses stay in the header so they remain in the signed record.
+- The full estimate text on the estimate page gets the same document styling. Not changed: in-person signing on the office device, office PDFs.
