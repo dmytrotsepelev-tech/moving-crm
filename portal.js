@@ -119,6 +119,85 @@ html.cp-txt .noprint{display:none!important}
 @keyframes cpsk{to{background-position:-200% 0}}
 @media(min-width:700px){.cp-wrap{padding-top:20px}.cp-price{font-size:46px}.cp-facts{grid-template-columns:repeat(4,1fr)}.cp-sticky{display:none}}
 @media print{.cp-bar,.cp-sticky,.cp-act,.cp-more,.cp-steps,.noprint{display:none!important}.cp-clamp{max-height:none}.cp-clamp:after{display:none}.cp-hero{background:#fff!important;color:#000!important;border:1px solid #999}.cp-facts{background:#fff}.cp-route i{border-color:#000}.cp-card,.cp details.cp-sec{break-inside:auto;box-shadow:none}.cp-wrap{padding:0}}
+/* ===== documents laid out like Smart Moving's signing page (Dec 23, 2026): paper sheet, header table, bordered tables ===== */
+html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
+.cp-smd{font-family:Arial,Helvetica,sans-serif;color:#111;min-height:100vh;background:#fff}
+.smd-in{max-width:1090px;margin:0 auto}
+.smd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1090px;margin:0 auto;padding:8px 20px;min-height:60px}
+.smd-call{display:flex;align-items:center;gap:14px;color:#111;text-decoration:none}
+.smd-call svg{width:24px;height:24px;fill:#111}
+.smd-call small{display:block;font-size:11px;color:#444}
+.smd-call b{font-size:17px}
+.smd-view{background:#7edc7e;color:#0b2e13;text-decoration:none;padding:13px 12px;border-radius:3px;font-size:15px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.smd-hero{background:#7edc7e;color:#0b2e13;padding:52px 20px 60px}
+.smd-hero img{display:block;height:58px;width:auto;background:#fff;border-radius:6px;padding:4px 8px;margin:0 0 14px}
+.smd-est{font-size:15px}
+.smd-pill{display:inline-block;background:#58b95c;color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.smd-hero h1{font-size:36px;font-weight:500;margin:6px 0 8px;line-height:1.15;color:#0b2e13}
+.smd-hero p{margin:3px 0;font-size:16px}
+.smd-bar{position:sticky;top:0;z-index:20;background:#212121;color:#fff}
+.smd-bar .smd-in{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 20px;min-height:54px}
+.cp .smd-bar label.cp-agree{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;text-decoration:underline;color:#fff;margin:0;cursor:pointer}
+.cp .smd-bar label.cp-agree span{flex:0 1 auto}
+.smd-bar input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#7edc7e}
+.smd-sp{flex:1}
+.smd-done{font-size:15px;white-space:nowrap}
+.smd-btn{appearance:none;border:1px solid #7edc7e;background:#7edc7e;color:#0b2e13;border-radius:4px;font-size:15px;line-height:1.2;padding:7px 0;width:115px;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+.smd-btn.o{background:transparent;border-color:#fff;color:#fff;width:150px}
+.smd-wrap{max-width:1140px;margin:0 auto;padding:0 0 30px}
+.smd-wrap .cp-ok{margin:14px 0}
+.smd-paper{background:#fff;box-shadow:0 0 8px rgba(0,0,0,.14);padding:36px 48px 56px}
+.smd-title{font-size:32px;font-weight:500;text-align:center;color:#0b2e13;margin:14px 0 18px;line-height:1.2}
+.cp-smd details.cp-sec{border:0;border-radius:0;box-shadow:none;margin:0;background:none}
+.cp-smd details.cp-sec>summary{display:none}
+.cp .smd-doc{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#111}
+.cp-smd .smd-doc{padding:0}
+.cp .smd-doc h2{font-size:15px;font-weight:700;color:#12491c;margin:16px 0 4px;line-height:1.3}
+.cp .smd-doc p{margin:5px 0;font-size:13px}
+.cp .smd-doc ul{margin:4px 0 8px;padding-left:20px;font-size:13px}
+.cp .smd-doc li{margin:3px 0}
+.smd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-top:1px solid #222;border-bottom:1px solid #222;padding:8px}
+.smd-head img{height:62px;width:auto}
+.smd-co{text-align:right;line-height:1.4}
+.cp .smd-doc .smd-co p{margin:0}
+.cp .smd-doc .smd-co p:first-child{font-weight:700}
+.smd-trow{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:8px;border-bottom:1px solid #222}
+.cp .smd-doc .smd-trow h2{font-size:18px;margin:0}
+.smd-meta{display:flex;gap:10px 44px;flex-wrap:wrap}
+.smd-meta div{text-align:right;font-size:12px}
+.smd-meta small{display:block;font-size:12px;color:#111}
+.smd-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;text-align:center;padding:14px 8px;margin:8px 0 4px;border-top:1px solid #222;border-bottom:1px solid #222}
+.smd-parties b{display:block;color:#12491c;font-size:13px}
+.smd-parties svg{width:17px;height:17px;vertical-align:-3px;margin-right:4px;stroke:#1e73be;fill:none;stroke-width:1.8}
+.smd-parties span{display:block;font-size:12.5px}
+.smd-hero p.smd-rt{font-size:13.5px;margin-top:8px}
+.cp .smd-doc h2.smd-tc{text-align:center;font-size:18px;border-bottom:2px solid #c4c4c4;padding-bottom:10px;margin:28px 0 10px}
+.cp .smd-doc p.smd-tcp{font-size:11px;line-height:1.4;text-align:justify}
+.cp .smd-doc table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;background:#fff}
+.cp .smd-doc th,.cp .smd-doc td{border:1px solid #b9b9b9;padding:9px 8px;text-align:left;vertical-align:top;font-size:12px;color:#111;background:#fff;text-transform:none;letter-spacing:0;font-family:inherit}
+.cp .smd-doc th{text-align:center;font-weight:700}
+.cp .smd-doc td.r{text-align:right}
+.cp .smd-doc .mut{color:#111}
+.cp .smd-doc label.chk.need,.cp .smd-doc label.chk.fill{background:none;border:0;border-bottom:1px solid #666;border-radius:0;padding:12px 8px;margin:0;font-size:13px;align-items:flex-start;box-shadow:none}
+.cp .smd-doc label.chk.need.cp-miss{background:#fdecec}
+.cp .smd-doc .chk.need input.initbox{width:150px!important;flex:0 0 150px;height:52px;background:#f6f5f3;border:0;border-bottom:1px solid #666;border-radius:0;font-size:18px;text-align:center}
+.cp .smd-doc .cp-gi{margin:0;padding:8px 8px 12px 40px;border-bottom:1px solid #666;font-size:13px}
+.cp .smd-doc .cp-gi input{background:#f6f5f3;border:0;border-bottom:1px solid #666;border-radius:0;width:150px;height:46px}
+.cp .smd-doc .cp-gi .cp-btn{border-radius:3px}
+.smd-paper #cp-sign{border:1px solid #d5d5d5;border-radius:0;box-shadow:none;margin:26px 0 0;padding:14px 16px 20px;font-size:13px}
+.smd-paper #cp-sign h2{font-size:15px;font-weight:700;color:#12491c;margin:0 0 8px}
+.cp .smd-paper label.cp-lab{font-size:13px;margin:12px 0 4px}
+.cp .smd-paper input.cp-inp{max-width:520px;border-radius:0;border:0;border-bottom:1px solid #666;background:#f6f5f3;font-size:16px;padding:10px}
+.smd-paper .cp-pad{max-width:520px;background:#f6f5f3;border:0;border-bottom:1px solid #666;border-radius:0}
+.smd-paper .cp-pad .cp-x{display:none}
+.smd-paper .cp-row{max-width:520px}
+.smd-paper #g_sign{display:block;width:auto;min-width:210px;margin:24px auto 0;background:#7edc7e;color:#0b2e13;border-radius:3px;font-weight:500}
+.cp-smd .cp-foot{margin-top:26px}
+@media(max-width:700px){.smd-hero{padding:26px 16px 30px}.smd-hero h1{font-size:25px}.smd-hero p{font-size:14px}.smd-hero img{height:46px}.smd-paper{padding:16px 12px 34px;box-shadow:none}.smd-title{font-size:22px;margin:8px 0 12px}
+ .smd-top{padding:6px 12px}.smd-view{font-size:12px;padding:10px 8px}.smd-call b{font-size:15px}.smd-bar .smd-in{padding:8px 12px;gap:8px}.smd-btn{width:84px;font-size:14px}.smd-btn.o{width:104px}.smd-done{font-size:13px}
+ .smd-head img{height:44px}.cp .smd-doc .smd-trow h2{font-size:16px}.smd-meta{gap:8px 22px}.smd-meta div{text-align:left}.smd-parties{grid-template-columns:1fr 1fr}
+ .cp .smd-doc th,.cp .smd-doc td{padding:7px 5px;font-size:11.5px}.cp .smd-doc .chk.need input.initbox{width:96px!important;flex-basis:96px}.cp .smd-doc .cp-gi{padding-left:8px}}
+@media print{.smd-top,.smd-bar,.smd-hero{display:none!important}.smd-paper{box-shadow:none;padding:0}.smd-wrap{max-width:none}}
 `;
 function css(){if(document.getElementById("cp-css"))return;const s=document.createElement("style");s.id="cp-css";s.textContent=CSS;document.head.appendChild(s);document.documentElement.classList.add("cp-on");
  let m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");
@@ -155,6 +234,42 @@ function invHtml(d){const rooms=((d.estimate||{}).rooms||[]).map(r=>({name:r.nam
  if(!rooms.length)return {n:0,html:""};let n=0;
  const html=rooms.map(r=>`<div class="cp-inv-room">${esc(r.name)}</div>${r.items.map(i=>{n+=num(i.q);return `<div class="cp-inv-row"><span>${esc(i.n)}${i.up?' <span class="cp-sm">(stairs)</span>':""}</span><b>${esc(i.q)}</b></div>`}).join("")}`).join("");
  return {n,html}}
+
+/* Smart Moving document layout: the company lines become the header, "Date | Type | Number" the title row,
+   "Shipper / Origin / Stops / Destination" the row of parties. Nodes are moved, never dropped, so the signed copy keeps every word. */
+const SMD_ICO={p:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',h:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'};
+const SMD_META=/^(date|type|number|move date|job|estimate|created)$/i, SMD_PARTY=["shipper","customer","origin","pickup","stops","destination","delivery"];
+function smdDoc(el,gen){
+ el.classList.add("smd-doc");
+ const mk=(t,c,h)=>{const n=document.createElement(t);if(c)n.className=c;if(h!=null)n.innerHTML=h;return n};
+ const kids=[...el.children],hi=kids.findIndex(k=>k.tagName==="H2");
+ const lead=hi>0&&kids.slice(0,hi).every(k=>k.tagName==="P")?kids.slice(0,hi):[];
+ const head=mk("div","smd-head",`<img src="${LOGO}" alt=""><div class="smd-co"></div>`),co=head.lastChild;
+ if(lead.length){el.insertBefore(head,kids[0]);
+  const f=lead[0],fp=f.innerHTML.split(/\s*\|\s*/);if(fp.length>1){co.appendChild(mk("p","",fp[0]));f.innerHTML=fp.slice(1).join(" | ")}
+  lead.forEach(p=>co.appendChild(p))}
+ else if(gen&&gen.co&&gen.co.length){el.insertBefore(head,el.firstChild);gen.co.forEach(t=>co.appendChild(mk("p","",esc(t))))}
+ const trow=mk("div","smd-trow"),meta=mk("div","smd-meta"),parties=[];
+ const addMeta=(l,v)=>meta.appendChild(mk("div","",`<small>${l}</small><b>${v}</b>`)), addParty=(l,v)=>parties.push([l,v]);
+ if(lead.length&&hi>=0){const h2=kids[hi];el.insertBefore(trow,h2);trow.appendChild(h2);trow.appendChild(meta);
+  let n=trow.nextElementSibling,c=0;
+  while(n&&n.tagName==="P"&&c++<6){const parts=n.innerHTML.split(/\s*\|\s*/).map(x=>{const m=/^([A-Za-z][A-Za-z ]{1,16}):\s*(.+)$/.exec(x),j=/^Job #\s*(.+)$/.exec(x);return j?["Number",j[1]]:m?[m[1],m[2]]:null});
+   if(parts.some(x=>!x||!(SMD_META.test(x[0])||SMD_PARTY.includes(x[0].toLowerCase()))))break;
+   parts.forEach(x=>SMD_META.test(x[0])?addMeta(x[0],x[1]):addParty(x[0],x[1]));const nx=n.nextElementSibling;n.remove();n=nx}}
+ else if(gen){el.insertBefore(trow,head.parentNode===el?head.nextSibling:el.firstChild);trow.appendChild(mk("h2","",esc(gen.title||"")));trow.appendChild(meta);
+  (gen.meta||[]).forEach(x=>x[1]&&addMeta(esc(x[0]),esc(x[1])));(gen.parties||[]).forEach(x=>x[1]&&addParty(x[0],esc(x[1])))}
+ if(parties.length&&trow.parentNode===el){parties.sort((a,b)=>SMD_PARTY.indexOf(a[0].toLowerCase())-SMD_PARTY.indexOf(b[0].toLowerCase()));
+  const g=mk("div","smd-parties",parties.map(x=>`<div><b>${/shipper|customer/i.test(x[0])?SMD_ICO.p:SMD_ICO.h}${x[0]}</b><span>${x[1]}</span></div>`).join(""));trow.after(g)}
+ /* "a | b | c" lines in a row become a table, the first line is its header */
+ {let run=[];const flush=()=>{if(run.length>=3){const rows=run.map(p=>p.innerHTML.split(/\s*\|\s*/)),n=Math.max(...rows.map(r=>r.length));
+    if(rows[0].length===n){const t=mk("table","",`<thead><tr>${rows[0].map(c=>`<th style="text-align:left;background:#eef3ee">${c}</th>`).join("")}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map((c,i)=>`<td${i===r.length-1&&r.length<n?` colspan="${n-r.length+1}"`:""}>${c}</td>`).join("")}</tr>`).join("")}</tbody>`);run[0].before(t);run.forEach(p=>p.remove())}}run=[]};
+  [...el.children].forEach(k=>{if(k.tagName==="P"&&/\S\s*\|\s*\S/.test(k.textContent)&&!k.querySelector("input,table"))run.push(k);else flush()});flush()}
+ /* the key terms read as a list, and the legal terms as fine print under a centered heading */
+ [...el.querySelectorAll("h2")].forEach(h=>{const t=h.textContent.trim();
+  if(/^Important Terms/i.test(t)){const ps=[];let n=h.nextElementSibling;while(n&&n.tagName==="P"){ps.push(n);n=n.nextElementSibling}
+   if(ps.length>1){const ul=mk("ul");ps[0].before(ul);ps.forEach(p=>{const li=mk("li");while(p.firstChild)li.appendChild(p.firstChild);ul.appendChild(li);p.remove()})}}
+  if(/^Terms and Conditions$/i.test(t)){h.classList.add("smd-tc");let n=h.nextElementSibling;while(n&&n.tagName!=="H2"){if(n.tagName==="P")n.classList.add("smd-tcp");n=n.nextElementSibling}}});
+}
 
 function render(box,d,opt,T){
  opt=opt||{};T=T||{};
@@ -264,11 +379,26 @@ function render(box,d,opt,T){
    <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":HL?esc(ctx.HourlyRate):money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
 
+ const homeUrl=location.pathname+"?e="+encodeURIComponent(window.__estPortal||"");
+ document.documentElement.classList.toggle("smd-on",!!jd);
+ if(jd){const need=!signed&&!opt.viewOnly;
+  box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
+   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="${LOGO}" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(ctx.JobDate)}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p></div></div></div>
+   <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Next</button>`:""}${window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
+   <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
+  $$("#pterms .cp-docbody",box).forEach(b=>smdDoc(b,null));
+  const ec=$("#g_econsent",box),slot=$("#smd-consent",box);if(ec&&slot){const lab=ec.closest("label");slot.appendChild(lab);const sp=$("span",lab);if(sp)sp.textContent="I Agree to Electronic Records and Signatures."}
+  const nx=$("#smd-next",box);if(nx)nx.onclick=()=>{const todo=[...$$(".needbox",box).filter(b=>!b.checked),...[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).map(n=>$$(".choicebox",box).find(b=>b.name===n)),...$$(".initbox",box).filter(b=>!b.value.trim()),...$$(".ginit",box).filter(b=>!b.value.trim())].sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1);
+   const t=todo[0]||(ec&&!ec.checked?null:$("#cp-sign",box));if(t){(t.closest(".chk,.cp-gi")||t).scrollIntoView({behavior:"smooth",block:"center"})}else if(ec){ec.focus();ec.closest("label").scrollIntoView({behavior:"smooth",block:"center"})}};
+ }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
    <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
+  /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
+  $$("#pterms .cp-docbody",box).forEach((b,i)=>smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
+ }
  /* the hero button sits right under the hero on phones */
  if(!signed&&!opt.viewOnly){const h=$(".cp-hero",box);if(h)h.insertAdjacentHTML("afterend",heroAct)}
  window.scrollTo(0,0);clampify(box);
@@ -291,6 +421,7 @@ function render(box,d,opt,T){
  /* one initials box per group of choices, right under the option picked: one tap, or type them */
  if(isCon)askInitials(box,ini,"cp-btn ghost");
  const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni+$$(".ginit",box).filter(b=>!b.value.trim()).length;
+   {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+new Set($$(".choicebox",box).map(b=>b.name)).size+$$(".initbox",box).length+$$(".ginit",box).length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
    if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
    $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length+$$(".ginit",dt).filter(b=>!b.value.trim()).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
  box.addEventListener("change",prog);box.addEventListener("input",prog);prog();
