@@ -128,7 +128,7 @@ css.textContent=`
 .smx .card{box-shadow:0 2px 2px rgba(0,0,0,.2);border-radius:4px}
 .smx h2.t{font-size:24px;font-weight:400;letter-spacing:0}
 .smx .lbl{font-size:10px;font-weight:500;letter-spacing:1.6px;color:rgba(0,0,0,.64)}
-.smx .kpi{min-height:118px}.smx .kpi .in{padding:16px 14px 6px}
+.smx .kpi{min-height:96px}.smx .kpi .in{padding:12px 14px 4px}
 .smx .kpi .v{font-size:19.2px;font-weight:400;margin-top:8px}.smx .kpi .v small{font-size:19.2px;color:rgba(0,0,0,.87)}
 .smx .kpi .v select{font-size:19.2px;color:#306eba;font-weight:400}
 .smx .kpi .ft{border-top:0;padding:10px 14px;font-size:10px;font-weight:500;letter-spacing:1.6px;background:transparent}
@@ -361,11 +361,13 @@ function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
 function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
+  /* Dec 22, 2026: like Smart Moving, show the typical volume for the move size until an inventory or a typed volume exists (display only, the price is not changed) */
+  let tv=0;try{if(!(num(c.vol)>0)&&!(num(EST.manual_vol)>0))tv=Math.round(typicalVol(o.move_size,SET)||0)}catch(_){tv=0}
   return `<div class="kpis">
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
-   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v"><span style="color:var(--link)">${r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${c.weight.toLocaleString()}</span><small>lbs</small></div></div>
-    <div class="ft">${num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
+   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v"><span style="color:var(--link)">${tv?"≈ "+tv:r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈ "+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
+    <div class="ft">${tv?`${ic("check")} Typical for ${esc(o.move_size)} · <a href="#" data-act="sizevol" title="Use this volume on the estimate">use it</a>`:num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
    <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
@@ -446,7 +448,7 @@ function stopList(o){const x=((o.extra||{}).stops)||{};
   if(hasAddr(o,"dest"))L.push(end("dest","dest"));return L}
 window.crmStopList=stopList;window.crmStopAddress=fullAddr;window.crmWalkLabel=walkLabel;
 const routeKey=o=>stopList(o).map(fullAddr).join(" | ");
-const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"","Stairs: "+(ST_FL[Math.min(6,num(s.flights))]||"No Stairs"),"Elevator: "+(s.elevator?"Yes":"No"),"Walk: "+walkLabel(num(s.walk))].filter(Boolean).join(" | ");
+const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"",num(s.flights)>0?"Stairs: "+ST_FL[Math.min(6,num(s.flights))]:"",s.elevator?"Elevator: Yes":"",num(s.walk)>0?"Walk: "+walkLabel(num(s.walk)):""].filter(Boolean).join(" | ")||"No stairs · no elevator · short walk";
 let STMENU=null,STDRAG=null,STF=null,ST_PEND=null;
 function stopsBox(){
   const o=P.opp,L=(o.extra||{}).legs||null,g=L&&L.legs,S=stopList(o);
@@ -454,7 +456,7 @@ function stopsBox(){
   const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
   const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch · <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
-  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=fullAddr(s),d=stopDetail(s);
+  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=String(fullAddr(s)||"").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,p,ch)=>p+ch.toUpperCase()),d=stopDetail(s);
     return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
      ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
      <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
@@ -707,7 +709,7 @@ window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="estimate
 /* ---------- Binding Type: Binding, Non-Binding or Hourly ----------
    Hourly = estimate.method "hourly". Non-Binding keeps the per cu ft price and is marked by extra.sm_is_binding=false,
    the flag the database uses to choose the documents. */
-const bindType=o=>EST.method==="hourly"?"hourly":((o.extra||{}).sm_is_binding===false?"nonbinding":"binding");
+const bindType=o=>EST.method==="hourly"?"hourly":((o.extra||{}).sm_is_binding===false||((o.extra||{}).sm_is_binding==null&&isLD(o))?"nonbinding":"binding");
 const bindOpts=o=>{const v=bindType(o);return [["binding","Binding"],["nonbinding","Non-Binding"],["hourly","Hourly"]].map(([k,n])=>`<option value="${k}" ${k===v?"selected":""}>${n}</option>`).join("")};
 /* the lines that make up the price of the move itself; everything else (materials, fuel, services, valuation) stays on a switch */
 const isMainCharge=ch=>ch.type==="Hourly"&&ch.cat!=="Packing"||ch.type==="Guaranteed"||ch.cat==="MovingLabor"||/^(moving service|moving labor|flat price)|guaranteed price|stairs|elevator|long walk/i.test(ch.name||"");
