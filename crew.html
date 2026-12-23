@@ -166,7 +166,7 @@ function state(j){
   const photos=log.filter(l=>l.kind==="photo"), cats={}; photos.forEach(l=>{const c=(l.data||{}).cat||"job";cats[c]=(cats[c]||0)+1});
   return {has,next,onBreak,hours,in:t0!=null,out:t1!=null,signed:has("signoff"),texted:has("text_customer"),photos,cats,videos:log.filter(l=>l.kind==="video")};
 }
-const pillOf=(j,st)=>j.locked?"Opens "+(j.meet||"7:45 AM"):st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
+const pillOf=(j,st)=>j.locked?"Opens "+(j.meet||"7:45 AM"):j.need_truck?"Truck pictures first":st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
 
 /* Movers bonus points: 1 hour of work = 1 point, plus points the office adds or takes off */
 const PTS_RULES={win:["1 hour of work = 1 point","1st place for the month gets double: 100 points = $200","5-star Yelp review that says your name: +30","Your job video posted on our Instagram: +20"],lose:["Truck not cleaned: −20","No pictures taken: −5","Bad attitude: −20","Not willing to help: −20","Damage: −10 to −100"]};
@@ -241,8 +241,18 @@ function lockedView(j){
   <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span><span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
   <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at ${esc(j.meet||"7:45 AM")} on the job day.</div>`;
 }
+const TRUCK_AM=[["truck_front","Front of the truck"],["truck_back","Back of the truck, door open (pads, dollies, straps inside)"]];
+function truckView(j){const st=state(j),need=TRUCK_AM.filter(t=>!st.cats[t[0]]).length;
+  $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">Job #${esc(j.quote)}</b><span class="pill">${fdate(j.date)}</span></div>
+    <div class="mut sml" style="margin-top:4px">${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""} · Truck: ${esc(j.trucks||"to be assigned")} · Crew: ${esc(j.crew||"")}</div></div>
+  <div class="card"><h2>1. Clock in</h2>${st.in?`<div class="ok" style="margin:0">You are clocked in.</div>`:`<button class="btn go" style="width:100%" data-log="clock_in">Clock in (start my day)</button>`}</div>
+  <div class="card"><h2>2. Truck check before the job</h2><div class="mut sml" style="margin-bottom:8px">Take both pictures of the truck. After that the customer's name, phone, addresses, documents and inventory open here.</div>
+    ${st.in?TRUCK_AM.map(t=>camBtn(t[0],t[1],st.cats[t[0]])).join('<div style="height:6px"></div>')+'<div style="height:6px"></div>'+camBtn("truck_dmg_am","Damage already on the truck (only if there is any)",st.cats.truck_dmg_am,"warn"):`<div class="mut sml">Clock in first.</div>`}
+    ${st.in&&!need?`<div class="ok" style="margin:10px 0 0">Pictures taken. Opening the job… If it does not open, you have no signal — it opens as soon as the pictures are sent.</div><button class="btn sm" style="margin-top:8px" data-refresh="1">Refresh</button>`:""}</div>
+  <div class="card"><div class="row"><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>`}
 function jobView(){
-  const j=S.job; if(j.locked)return lockedView(j);
+  const j=S.job; if(j.locked)return lockedView(j); if(j.need_truck)return truckView(j);
   const st=state(j), bal=Math.max(0,Number(j.total||0)-Number(j.paid||0)), ph=digits(j.phone);
   const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
   const count=(j.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,i)=>b+Number(i.q||i.qty||1),0),0);
@@ -277,7 +287,8 @@ function jobView(){
   $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(j.customer||"Customer")}</b><span class="pill">#${esc(j.quote)}</span></div>
     <div class="mut">${fdate(j.date)}${j.window?" · customer window "+esc(j.window):""}</div>
-    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a><a class="btn" href="sms:+1${ph}">Text customer</a>`:`<span class="mut sml">No phone number on file</span>`}</div></div>
+    <div class="row" style="margin-top:10px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a><a class="btn" href="sms:+1${ph}">Text customer</a>`:`<span class="mut sml">No phone number on file</span>`}</div>
+    ${j.docs||j.inventory?`<div class="row" style="margin-top:8px">${j.docs?`<a class="btn" target="_blank" rel="noopener" href="${esc(j.docs)}">Customer's documents and files</a>`:""}${j.inventory?`<a class="btn" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Inventory: see, add or remove items</a>`:""}</div>`:""}</div>
   <div class="card"><h2>Step ${Math.min(done+1,STEPS.length)} of ${STEPS.length}</h2><div class="bar"><i style="width:${Math.round(done/STEPS.length*100)}%"></i></div><div class="row steps" style="margin-top:10px">${steps}</div>${st.in&&!st.out?`<div class="mut sml" style="margin-top:8px">On the clock: ${st.hours.toFixed(2)} hours${st.onBreak?" (on break)":""}</div>`:""}</div>
   ${st.has("arrive")||st.signed?SIGNCARD(j,st):""}
   ${crewCard(j)}${finishCard(j,st,bal)}
