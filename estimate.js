@@ -307,6 +307,40 @@ window.calcEstimate=function(est,opp,S){
 };
 if(typeof EST!=="undefined"&&EST&&typeof P!=="undefined"&&P)CALC=calcEstimate(EST,P.opp);
 
+/* The inventory changed: bring every charge that follows cubic feet to the new volume, on booked jobs too (Daniel, Dec 22 2026).
+   Same rules as SQL crm_inv_rerate, which does this for the customer's and the movers' page: change both together.
+   Never touched: flat prices, truck fees, miles, services, valuation, and typed numbers that do not match the old volume.
+   Finished jobs (completed, closed) keep their price until "Re-rate shipment" is pressed. v0/up0 = volume before the change. */
+function relineFixed(ch,x){
+  const q=ch.q=ch.q||{},d=String(q.detail||""),T=SET.tariff||{},n=s=>num(String(s||"").replace(/,/g,"")),near=v=>Math.abs(v-x.v0)<=Math.max(1,x.v0*0.35);
+  const tier=v=>v>=(num(T.large_threshold)||750)?(num(T.rate_large)||1.5):(x.src||num(T.rate_small)||1.25),min=num(T.min_cuft),cwt=Math.round(x.v1*num(T.lb_per_cuft||7))/100;
+  let m=d.match(/^([\d.,]+) cuft( minimum)? @ \$([\d.,]+) \/ cuft/);
+  if(m){const was=n(m[1]);let rate=n(m[3]);if(!near(was)&&!(m[2]&&was<=min))return;
+    if(x.local&&!x.ovr&&x.guaranteed&&Math.abs(rate-tier(was))<0.005)rate=tier(x.v1);
+    const bill=x.local||m[2]?Math.max(x.v1,min):x.v1;q.price=r2(bill*rate);q.detail=`${bill} cuft${bill>x.v1?" minimum":""} @ $${fx(rate)} / cuft`;
+    ch.name=String(ch.name||"").replace(/(Guaranteed Price )\((\d+ cu ft minimum|per cu ft)\)/,(_,a)=>a+(bill>x.v1?`(${min} cu ft minimum)`:"(per cu ft)"));return}
+  m=d.match(/^([\d.,]+) cuft @ \$([\d.,]+) \/ ([\d.,]+) cuft$/);
+  if(m){if(n(m[3])>0&&near(n(m[1]))){q.price=r2(x.v1*n(m[2])/n(m[3]));q.detail=d.replace(/^[\d.,]+/,x.v1)}return}
+  m=d.match(/^([\d.,]+) Upstairs cu ft @ \$([\d.,]+)/);
+  if(m){const was=n(m[1]),up=x.v0>0&&Math.abs(was-x.v0)<=1?x.v1:x.up0>0&&x.up1>0&&Math.abs(was-x.up0)<=1?x.up1:null;if(up!=null){q.price=r2(up*n(m[2]));q.detail=d.replace(/^[\d.,]+/,up)}return}
+  m=d.match(/^([\d.,]+) (elevators?|flights? of stairs|long carry segments?) @ \$([\d.,]+) per cwt[^(]*(?:\(min: \$([\d.,]+)\))?/);
+  if(m&&x.v1!==x.v0){const mn=m[4]?n(m[4]):/^elev/.test(m[2])?num(T.elevator_min):/^long/.test(m[2])?num(T.walk_min):0,p=n(m[1])*n(m[3])*cwt;q.price=r2(Math.max(mn,p));
+    q.detail=d.replace(/\s*\(min: [^)]*\)/,"").trim()+(mn>p?` (min: $${fx(mn)})`:"")}
+}
+window.crmInvRerate=function(v0,up0){
+  const o=P.opp,T=SET.tariff||{};if(["completed","closed"].includes(o.status))return false;
+  const inv=invTotals({...EST,manual_vol:""}),src=SET.sources&&SET.sources[o.source];
+  const v1=num(EST.manual_vol)>0?num(EST.manual_vol):inv.vol,typed=(k,was,to)=>q=>{if(q[k]!=null&&q[k]!==""&&Math.abs(num(q[k])-was)<=(k==="cwt"?0.15:1))q[k]=to};
+  const x={v0,v1,up0,up1:inv.up,local:!isLD(o),guaranteed:(EST.method||"guaranteed")==="guaranteed",ovr:num(EST.rate_override),src:src&&num(src.rate)>0?num(src.rate):0};
+  if(v0>0&&num(EST.up_cuft)>0&&Math.abs(num(EST.up_cuft)-v0)<=1)EST.up_cuft=v1;
+  (Array.isArray(EST.charges)?EST.charges:[]).forEach(ch=>{const q=ch.q=ch.q||{};
+    if(ch.type==="Fixed")relineFixed(ch,x);
+    else if(ch.type==="Guaranteed")typed("vol",v0,null)(q);
+    else if(ch.type==="PerItemCwt"||ch.type==="PackingCwt")typed("cwt",v0*num(T.lb_per_cuft||7)/100,null)(q);
+    else if(ch.type==="FlatFeeTwoFactor"&&/upstairs/i.test(ch.name)&&num(q.mult)>0){if(v0>0&&Math.abs(num(q.mult)-v0)<=1)q.mult=v1;else if(up0>0&&x.up1>0&&Math.abs(num(q.mult)-up0)<=1)q.mult=x.up1}});
+  if(EST.rated&&Array.isArray(EST.charges)){const c=rateSnap(ctxOf(EST,o,_calc(EST,o)));["vol","up","men","trucks","hours","rate"].forEach(k=>EST.rated[k]=c[k])}
+  return true};
+
 /* =====================================================================
    ESTIMATE TAB
    ===================================================================== */

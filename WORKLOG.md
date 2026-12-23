@@ -711,3 +711,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Materials table on hourly estimates (portal v25, smdoc v16): used items with qty and rate, then the price list (estimate.calc.mats). No empty inventory page: it lists the items or says the estimate is based on the move size.
 - Hourly PDF uses the binding estimate's layout, filled with the "local-estimate" document text (smdoc.js hourlyBody). Copies signed before keep the layout they were signed in.
 - Data: supabase/data/20261223_hourly_estimate_texts.sql (new local-estimate text, nonbinding-estimate / -contract / -change-order, hourly portal texts; backup in crm_settings __backup_hourly_20261223). If a binding document is edited in Settings, make the same edit in its non-binding copy.
+
+## 2026-12-23 ~01:35 UTC — Inventory changes logged + automatic re-rate ("smart moving accounting" project, Daniel asked)
+- Every inventory change (office page, customer link, crew link, crew app checks) leaves an entry in the job's Sales tab, "Inventory" filter: before / after cubic feet, items added / removed / changed, old and new charges. Table crm_inventory_log, written by trigger crm_inventory_log on crm_opportunities; read by crm_inventory_history. One visit to the office page = one entry. Smart Moving syncs are not logged.
+- A changed list re-rates the per cu ft and per cwt charges and the total. Flat prices, truck fees, miles, services, valuation and typed-in hours stay. Completed / closed jobs keep their price until "Re-rate shipment".
+- The pricing rules live twice: SQL crm_inv_rerate (customer / crew Save) and JS crmInvRerate + relineFixed in estimate.js (office page). Change both together.
+- Customer / crew page: autosave keeps a draft; the Save button puts the list on the job. estimate.inv_rev stops an old open office tab from overwriting it.
+- Migration 20261223030000 (applied live). estimate.js v31, inventory.js v5, salestab.js v17, notify.js v5.
