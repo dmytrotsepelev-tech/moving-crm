@@ -32,15 +32,19 @@ async function tpl(id){
 const phone=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
 const dt=v=>{if(!v)return "";const s=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return sdate(s);if(/^\d{8}$/.test(s))return sdate(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6));const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{timeZone:TZ})};
 const STATE={CA:"California",California:"California"};
+/* the street box often holds the whole address ("961 Wild Oak Road, Chula Vista, California 91910"): keep only the street, the city line follows */
+function street(st,city,zip){const s=String(st||"").trim();if(!s.includes(","))return s;const low=s.toLowerCase(),c=String(city||"").trim().toLowerCase();
+  let i=c?low.lastIndexOf(", "+c):-1;if(i>0&&/^[\s,]*(?:$|[a-z. ]*,?\s*(?:\d{5})?(?:-\d{4})?\s*,?\s*(?:usa|united states)?\s*$)/i.test(s.slice(i+2+c.length)))return s.slice(0,i).trim();
+  if(zip&&s.includes(zip))return s.replace(new RegExp(",?\\s*(?:CA|California)?,?\\s*"+String(zip).replace(/\W/g,"")+".*$","i"),"").trim()||s;return s}
 function addrLines(o,p){const ex=((o.extra||{}).stops||{})[p==="origin"?"origin":"dest"]||{};const st=o[p+"_address"]||"",city=o[p+"_city"]||"",zip=o[p+"_zip"]||"";
   const state=ex.state||o[p+"_state"]||"California";const l3=[city,(STATE[state]||state)].filter(Boolean).join(", ")+(zip?" "+zip:"");
-  return [st,ex.unit?"Unit #"+String(ex.unit).replace(/^#/,""):"",l3.trim()].filter(Boolean)}
+  return [street(st,city,zip),ex.unit?"Unit #"+String(ex.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):"",l3.trim()].filter(Boolean)}
 /* Smart Moving's walk distance wording (100 ft steps, Standard Long Carry) */
 const walkTxt=w=>{w=Math.round(N(w));return w<=0?"Less than 100 feet":w>=10?"More than 1000 feet":`${w*100} to ${(w+1)*100-1} feet`};
 const FLIGHTS=["No Stairs","One Flight","Two Flights","Three Flights","Four Flights","Five Flights","Six Flights"];
 /* stops between the origin and the destination (extra.stops.mid) */
 function midLines(s){const state=s.state||"California";const l3=[s.city,(STATE[state]||state)].filter(Boolean).join(", ")+(s.zip?" "+s.zip:"");
-  return [s.address||"",s.unit?"Unit #"+String(s.unit).replace(/^#/,""):"",l3.trim()].filter(Boolean)}
+  return [street(s.address,s.city,s.zip),s.unit?"Unit #"+String(s.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):"",l3.trim()].filter(Boolean)}
 
 /* ---------- inventory: Smart Moving's @InventoryTable (room header + two columns of items) ---------- */
 function invRows(){const E=curEst();return (E.rooms||[]).map(r=>({name:r.name||"Room",items:(r.items||[]).map(it=>{const q=N(it.q),c=N(it.c),lb=N(it.lb);
@@ -151,13 +155,34 @@ function fill(body){const T=tokens();
   /* signature and initials boxes drawn the way Smart Moving's PDF does: the signature (or initials) on the left,
      the signing time centred just above a thin grey line, the template's own label under the line.
      Unsigned copies get the empty box and line. Initials come in order from what the customer typed (answers.inits). */
-  let ini=0;
-  h=h.replace(/<div class="(signature|initials) fr-deletable"[^>]*>\s*(?:<div class="layout-helper">[^<]*<\/div>\s*)?<\/div>/g,(m,kind)=>{
-    const S=CTX&&CTX.sig,isSig=kind==="signature";const t=S&&S.at?(isSig?stamp(S.at,true):stamp(S.at,false)):"";
-    let mark="";
-    if(S&&isSig&&S.img)mark=`<img src="${esc(S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:240px">`;
-    else if(S&&!isSig){const v=(S.inits||[])[ini++]||"";if(v)mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
-    return `<div class="smsig" style="position:relative;height:${isSig?64:52}px;border-bottom:1px solid #b5b5b5;margin-top:4px">${mark}${t?`<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;${FONT};font-size:10px;color:#444">${t}</span>`:""}</div>`});
+  /* Dec 22, 2026: the label inside a box can carry its own formatting (<span>), so match the whole helper.
+     The drawn signature goes only on boxes the customer really signed: never on a mover / crew box, on delivery only when
+     the customer pre-authorized delivery, and on "sign only if this applies" sections only when they ticked them.
+     Initial lines: the typed initials, or a check on the option the customer picked; the others stay empty with no time. */
+  let ini=0,sgi=0;const S=CTX&&CTX.sig,A=(S&&S.answers)||{},key=(CTX&&CTX.key)||"",opts=asArr(A.opts),grp=asArr(A.groups);
+  const RX=/<div class="(signature|initials) fr-deletable"[^>]*>\s*(?:<div class="layout-helper">[\s\S]*?<\/div>\s*)?<\/div>/g;
+  const kinds=[...h.matchAll(RX)].map(m=>m[1]),nSig=kinds.filter(k=>k==="signature").length,nIni=kinds.length-nSig;
+  const isCon=/^(binding|ld|local)-contract$/.test(key)&&nSig===6; /* order: pickup customer, mover; pre-authorized customer, mover; delivery customer, mover */
+  const signedBox=(i,lab)=>{if(/mover|crew|foreman|driver|carrier/i.test(lab))return false;
+    if(isCon)return i===0||(i===2&&opts[0]===true);
+    if(key==="release-of-liability")return opts[i]===true;
+    if(/pre-?authorized/i.test(lab))return opts[0]===true;return !/\bdelivery\b/i.test(lab)};
+  const picked=i=>nIni===5&&grp.length===2&&(i===grp[0]||i===2+grp[1]); /* home protection yes / no, then the three valuation options */
+  h=h.replace(RX,(m,kind,off,str)=>{
+    const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
+    let mark="",on=false,at=S&&S.at;
+    if(isSig){const i=sgi++,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+      const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
+      if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
+      else if(S&&S.sigId&&S.img)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
+    else{const i=ini++,v=S?((S.inits||[])[i]||""):"";
+      if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
+      else if(S&&picked(i)){on=true;mark=`<span style="position:absolute;left:6px;top:4px;${FONT};font-size:12px;font-weight:bold;color:#111">&#10003; Chosen</span>`}}
+    const t=on&&at?stamp(at,isSig):"";
+    return `<div class="smsig" style="position:relative;height:${isSig?64:52}px;border-bottom:1px solid #b5b5b5;margin-top:4px">${mark}${t?`<span style="position:absolute;left:0;right:0;text-align:center;bottom:2px;${FONT};font-size:10px;color:#444">${t}</span>`:""}</div>`});
+  /* pasted Smart Moving tables carry fixed pixel widths wider than the page */
+  h=h.replace(/<(table|td|th|div|span)\b([^>]*?)style="([^"]*)"/g,(m,tag,pre,st)=>/width:\s*[67]\d\d(\.\d+)?px/.test(st)?`<${tag}${pre}style="${st.replace(/(^|[;\s])width:\s*[67]\d\d(?:\.\d+)?px/g,"$1width: "+(/^t[dh]$/.test(tag)?"50%":"100%")).replace(/margin-left:\s*[\d.]+px/g,"margin-left: 0")}"`:m);
+  h=h.replace(/<div contenteditable="false" style="[^"]*break-after:\s*page[^"]*">\s*(?:<[^>]+>\s*)*Page Break\s*(?:<\/[^>]+>\s*)*<\/div>/g,`<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>`);
   h=h.replace(/<div class="initial-label">/g,`<div class="initial-label" style="${FONT};font-size:10px;color:#444">`);
   /* Smart Moving page breaks: a new page when printing, a page gap in the viewer */
   h=h.replace(/<div class="layout-helper page-break-after[^"]*"[^>]*>[\s\S]*?<\/div>/g,`<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>`);
@@ -182,19 +207,34 @@ css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#5
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
 #smdocv .note{width:8.5in;max-width:calc(100vw - 24px);margin:0 auto 10px;background:#fff3cd;color:#5c4400;border-radius:4px;padding:8px 12px;font:13px Arial,sans-serif;box-sizing:border-box}
 #smdocv .page{background:#fff;width:8.5in;max-width:calc(100vw - 24px);min-height:11in;margin:0 auto;padding:.3in .3in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#smdocv .smadd{position:absolute;left:4px;bottom:8px;border:1px dashed #1a73e8;background:#eef4ff;color:#1a56b8;border-radius:4px;padding:6px 12px;font:600 12px Arial,sans-serif;cursor:pointer}
 #smdocv .page .smpb{display:block;height:22px!important;margin:24px -.3in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}
 ${PAGE_RULES("#smdocv .page")}`;
 document.head.appendChild(css);
+/* last page of a signed copy: who signed what, when, from where. Everything comes from the record saved at the moment of signing. */
+function certificate(c){if(!c)return "";const w=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleString("en-US",{timeZone:TZ,month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"})};
+  const r=(a,b)=>`<tr><td style="${FONT};font-size:11px;color:#555;padding:4px 10px 4px 0;width:170px;border-bottom:1px solid #e3e3e3">${a}</td><td style="${FONT};font-size:11px;padding:4px 0;border-bottom:1px solid #e3e3e3;word-break:break-all">${esc(b||"not recorded")}</td></tr>`;
+  const blk=(t,x)=>`<div style="page-break-inside:avoid;margin:14px 0"><h3 style="color:#1b4d1b">${esc(t)}</h3>${x.img&&x.img.length>300?`<img src="${esc(x.img)}" alt="Signature" style="max-height:60px;max-width:260px;border:1px solid #ddd;padding:3px">`:""}<table style="width:100%;margin-top:4px">${r("Signed by",x.name)}${r("Date and time",w(x.at))}${r("How",x.how)}${r("IP address",x.ip)}${r("Device",x.ua)}${x.sha?r("Document fingerprint (SHA-256)",x.sha):""}</table></div>`;
+  return `<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div><div class="smcert"><h2 style="color:#1b4d1b">Electronic Signature Certificate</h2><table style="width:100%">${r("Document",c.title)}${r("Job number",String(P.opp.quote_number))}${r("Customer",P.opp.customer_name)}${r("Customer email",P.opp.email)}${c.total!=null?r("Total when signed",money(c.total)):""}</table>
+   ${blk("Customer signature",c.main)}${(c.more||[]).map(x=>blk(x.label,x)).join("")}
+   <p style="font-size:10px;color:#555">The signature images, times, IP addresses and devices above were recorded by Elite Furniture Moving's system when each signature was drawn.${c.rendered?" The fingerprint was calculated from the text below, which is the text the customer had on the screen when signing. The pages before this certificate are the company's print layout, filled in from the job record; the text below is the version the customer signed.":""}</p>
+   ${c.rendered?`<h3 style="color:#1b4d1b">Text on the customer's screen when signing</h3><div style="white-space:pre-wrap;font-size:8.5px;line-height:1.35">${esc(c.rendered)}</div>`:""}</div>`}
 let CUR=null;
+/* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
+function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
+  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
+  if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
+  return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await tpl(id)}catch(e){return false}
-  CTX=opts||null;let html;try{html=fill(t.body)}finally{CTX=null}
+  CTX=opts?{...opts,key}:null;let html;try{html=fill(t.body)+certificate(opts&&opts.cert)}finally{CTX=null}
   CUR={title:title||t.title,html,opts:opts||null};
-  const signed=opts&&opts.sig;
+  const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
+  const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b><span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
+  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b>${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
   document.body.appendChild(v);return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
@@ -202,7 +242,7 @@ ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CU
 ACT.smdocrec=()=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r)return;ACT.smdocclose();
   if(r==="signedview")return PREV_SIGNED&&PREV_SIGNED();const b=document.createElement("button");b.dataset.sig=r.sig;return PREV_DOCVIEW&&PREV_DOCVIEW(b)};
 ACT.smdocprint=()=>{if(!CUR)return;const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,"")}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("smdocv"))ACT.smdocclose()});
 
 /* open documents through Smart Moving's templates; anything without a template keeps the old way */
@@ -210,6 +250,10 @@ const prevDoc=ACT.sxdoc;
 ACT.sxdoc=async(el,...a)=>{
   const k=el&&el.dataset&&el.dataset.k;
   if(k&&MAP[k]&&typeof P!=="undefined"&&P&&P.opp){const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x.id===k);
+    /* already signed and still current: show the signed copy, with the signature on it */
+    try{const g=(P.signatures||[]).find(x=>x.doc_id===k);
+      if(/-estimate$/.test(k)&&P.opp.signed_at&&typeof signState==="function"&&signState()==="ok")return ACT.signedview();
+      if(g&&!(d&&d.multi))return ACT.docview({dataset:{sig:g.id}})}catch(e){console.warn("smdoc signed copy",e)}
     try{if(await openDoc(k,d&&d.title))return}catch(e){console.warn("smdoc",e)}}
   return prevDoc?prevDoc(el,...a):undefined;
 };
@@ -221,7 +265,7 @@ ACT.sxdoc=async(el,...a)=>{
    (IP, device, fingerprint, text as signed) is behind "Signature record" in the viewer bar. Anything without an SM
    template, or any error, falls back to the old pop-up. Read only: nothing is signed, changed or sent from here. */
 const PREV_SIGNED=ACT.signedview,PREV_DOCVIEW=ACT.docview;
-const asArr=v=>{if(Array.isArray(v))return v;if(typeof v==="string"){try{const x=JSON.parse(v);return Array.isArray(x)?x:[]}catch(_){return []}}return []};
+function asArr(v){if(Array.isArray(v))return v;if(typeof v==="string"){try{const x=JSON.parse(v);return Array.isArray(x)?x:[]}catch(_){return []}}return []}
 function estimateKey(el,ids){
   const k=el&&el.dataset&&el.dataset.k;if(k&&MAP[k])return k;
   const inMap=(ids||[]).filter(id=>MAP[id]&&/estimate/.test(id));if(inMap.length)return inMap[0];
@@ -238,8 +282,10 @@ ACT.signedview=async(el,...a)=>{
         const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
         const changed=typeof signState==="function"&&signState()!=="ok";
         const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
-          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits)},
-          record:"signedview",note:changed?"This is the estimate as the customer signed it. The estimate has changed since then, so it needs a new signature.":""};
+          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
+          cert:null,record:"signedview",note:changed?"This is the estimate as the customer signed it. The estimate has changed since then, so it needs a new signature.":""};
+        let v={};try{v=await api("signed_view",{id:P.opp.id})}catch(_){}
+        opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
         if(await openDoc(key,def&&def.title,opts))return;
       }
     }
@@ -250,14 +296,32 @@ ACT.docview=async(el,...a)=>{
   try{
     const id=el&&el.dataset&&el.dataset.sig;
     if(id&&typeof api==="function"){
-      const d=await api("doc_signed_view",{sig_id:id});
+      const d=await restCall("crm_signed_doc",{p:{id}},true);
       if(d&&d.doc_id&&MAP[d.doc_id]){
-        const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits)},record:{sig:id}};
+        const est=d.estimate&&typeof d.estimate==="object"?d.estimate:null,ans=d.answers||{},con=/contract$/.test(d.doc_id),dl=d.delivery;
+        const more=(d.boxes||[]).map(x=>({label:x.label,name:x.name,at:x.at,img:x.img,ip:x.ip,ua:x.ua,how:"Drawn signature, in person"+(x.by?", collected by "+x.by:"")}));
+        if(con&&dl)more.push({label:"Customer signature: Delivery Acceptance",name:dl.name,at:dl.at,img:dl.img,ip:dl.ip,ua:dl.ua,sha:dl.sha256,how:"Drawn signature and typed name"});
+        const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr(ans.inits),answers:ans,boxes:d.boxes||[],delivery:dl,sigId:id},
+          ...(est&&est.calc?{est,calc:est.calc}:{}),record:{sig:id},
+          cert:{title:d.doc_title,total:d.total,rendered:d.rendered||"",more,main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip,ua:d.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(d.consent)==="true"?". Agreed to electronic records and signatures":"")}}};
         if(await openDoc(d.doc_id,d.doc_title,opts))return;
       }
     }
   }catch(e){console.warn("smdoc docview",e)}
   return PREV_DOCVIEW?PREV_DOCVIEW(el,...a):undefined;
 };
+/* sign one empty box of a signed contract in person (mover, delivery), the way Smart Moving does: own signature, own time */
+ACT.smboxsign=el=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r||!r.sig)return;const lab=el.dataset.lab||"Signature",mover=/mover|crew/i.test(lab);
+  const w=document.createElement("div");w.id="smboxm";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Arial,sans-serif;color:#111";
+  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${esc(lab)}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">The ${mover?"mover":"customer"} signs here in person. Today's date and time are saved with it.</p>
+   <label style="display:block;margin-bottom:8px">Full name of the person signing<input id="sb_n" autocomplete="off" value="${mover?"":esc(P.opp.customer_name||"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
+   <canvas id="sb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="sb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="sb_x">Cancel</button><button class="btn" id="sb_k">Clear</button><button class="btn pri" id="sb_s">Save signature</button></div></div>`;
+  document.body.appendChild(w);const c=w.querySelector("#sb_c"),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
+  const pt=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const p=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...p);x.stroke();len+=Math.hypot(p[0]-l[0],p[1]-l[1]);l=p};c.onpointerup=c.onpointercancel=()=>{dn=false};
+  w.querySelector("#sb_x").onclick=()=>w.remove();w.querySelector("#sb_k").onclick=()=>{x.clearRect(0,0,c.width,c.height);len=0};
+  w.querySelector("#sb_s").onclick=async e=>{const er=w.querySelector("#sb_e"),n=w.querySelector("#sb_n").value.trim();if(n.length<3)return er.textContent="Type the full name of the person signing.";if(len<60*k)return er.textContent="Please draw the signature.";
+    const b=e.currentTarget;b.disabled=true;try{await restCall("crm_signed_doc",{p:{id:r.sig,action:"sign",box:Number(el.dataset.box),label:lab,name:n,signature:c.toDataURL("image/png"),ua:navigator.userAgent}},true);w.remove();toast("Signature saved");ACT.docview({dataset:{sig:r.sig}})}catch(ex){b.disabled=false;er.textContent=ex.message||String(ex)}}};
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();

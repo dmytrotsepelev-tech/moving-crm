@@ -599,6 +599,11 @@ const SMI=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{});
 const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:"America/Los_Angeles"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"})};
 /* "Estimate has changed since signed" (SM's banner). Uses the newest signature: the CRM's own (o.signed_at, change orders
    counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
+/* signed or not, in one word: the CRM's own signature or the one copied from Smart Moving, whichever is newer */
+window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
+  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return typeof signState==="function"&&signState()==="changed"?["y","Signed"+d(o.signed_at)+", changed since"]:["g","Signed"+d(o.signed_at)];
+  if(sm)return ["g","Signed"+d(I.signedAt)];return ["n",o.sent_at?"Not signed (sent"+d(o.sent_at)+")":"Not signed"]};
+const signChip=()=>{const x=window.estSignInfo(),c={g:["#e6f4ea","#1e7a37"],y:["#fff3cd","#8a5a00"],n:["#fdecea","#b3261e"]}[x[0]];return `<span class="chipg" style="background:${c[0]};color:${c[1]};font-weight:700">${x[0]==="g"?"✓ ":""}${esc(x[1])}</span>`};
 function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,crm=!!o.signed_at;
   const useCrm=crm&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt));
   if(useCrm){if(typeof signState!=="function"||signState()!=="changed")return "";
@@ -648,7 +653,7 @@ const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
-  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span><span id="es_ind" class="mut sml"></span><span class="sp"></span>
+  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span>${signChip()}<span id="es_ind" class="mut sml"></span><span class="sp"></span>
    ${window.sfSmartAction?"":`<button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>`}${sx.bookMenu?sx.bookMenu():""}</div>`;
   const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
