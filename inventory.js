@@ -81,11 +81,12 @@ function packView(kind){const L=[];(EST.rooms||[]).forEach(r=>(r.items||[]).filt
   return `<div class="ivrh"><h3>${lab}</h3><span class="m">How many of each item ${kind==="cp"?"our crew packs":"the customer packs"}. Packing charges are set on the estimate.</span></div>
    ${L.length?`<table class="pk"><tr><th>Room</th><th>Item</th><th>Going</th><th>${lab}</th></tr>${L.map(([r,i])=>`<tr><td>${esc(r.name)}</td><td>${esc(i.n)}</td><td>${N(i.q)}</td><td><button class="st m" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="-1">−</button> <b style="display:inline-block;min-width:22px;text-align:center">${N(i[kind])}</b> <button class="st p" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="1">+</button></td></tr>`).join("")}</table>`:'<div class="ivempty">Add items first.</div>'}`}
 function custBanner(){const ci=((P.opp.extra||{}).customer_inventory);if(!ci||!ci.saved_at)return "";const applied=ci.applied_at&&ci.applied_at>=ci.saved_at;
-  return `<div class="ivban ${applied?"info":""}">${applied?"Customer inventory applied":"<b>The customer sent their inventory</b>"} · ${N(ci.items)} items, ${R1(ci.cuft)} cuft · ${esc(new Date(ci.saved_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))}${ci.note?` · “${esc(ci.note)}”`:""}<span class="sp" style="flex:1"></span>${applied?"":`<button class="btn sm pri" data-act="ivapply">Use the customer's list</button>`}<button class="btn sm" data-act="ivcompare">Compare</button></div>`}
+  return `<div class="ivban ${applied?"info":""}">${applied?"Customer inventory is on the job":"<b>The customer started a list but has not pressed Save yet</b>"} · ${N(ci.items)} items, ${R1(ci.cuft)} cuft · ${esc(new Date(ci.saved_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))}${ci.note?` · “${esc(ci.note)}”`:""}<span class="sp" style="flex:1"></span>${applied?"":`<button class="btn sm pri" data-act="ivapply">Use the customer's list</button>`}<button class="btn sm" data-act="ivcompare">Compare</button></div>`}
 let IV_PEND=null;function ivAsk(title,html,ok,fn){IV_PEND=fn;modal(`<h2>${esc(title)}</h2><p style="margin:0">${html}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ivaskgo">${esc(ok)}</button></div>`)}
 const OLD_INV=VIEWS.inventory;
 VIEWS.inventory=async()=>{try{return await newInv()}catch(e){console.warn("inventory.js",e);if(typeof OLD_INV==="function")return OLD_INV();throw e}};
 async function newInv(){
+  if(!$(".ivx"))IV.sidFor=null; /* a new visit to this page = a new entry in the history */
   if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);await cat();
   EST.rooms=EST.rooms||[];const cur=EST.rooms.find(r=>r.name===IV.room);if(!cur)IV.room="";const S=stats();
   const types=CAT.rooms.map(r=>r.name).concat(roomList().filter(x=>!CAT.rooms.some(r=>r.name===x)));
@@ -96,7 +97,7 @@ async function newInv(){
       main=`<div class="ivban info">Pick a room first (top left), then tap + on the items. Matches: ${hits.slice(0,12).map(i=>esc(full(i))).join(", ")}${hits.length>12?"…":""}</div>`}
     else main=EST.rooms.map(roomBlock).join("")||`<div class="ivempty">No items yet. Pick a room in the box above (for example Bedroom), then tap + on each item.</div>`}
   $("#view").innerHTML=`<div class="ivx"><div class="ivtop"><div><a class="ivback" data-act="backest">‹ Back to opportunity</a><h1>Inventory</h1><div class="ivfor">For ${esc(P.opp.customer_name||(P.smx&&P.smx.cust)||"")} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><span class="sp"></span>
-    <div class="ivstats" id="inv_stats"><div><span>Rooms</span><b>${S.rooms}</b></div><div><span>Items</span><b>${S.items}</b></div><div><span>CP</span><b>${S.cp}</b></div><div><span>PBO</span><b>${S.pbo}</b></div><div class="big"><span>Volume</span><b>${S.vol} cuft</b></div><div class="big"><span>Weight</span><b>${S.w.toLocaleString()} lbs</b></div></div></div>
+    <div class="ivstats" id="inv_stats"><div><span>Rooms</span><b>${S.rooms}</b></div><div><span>Items</span><b>${S.items}</b></div><div><span>CP</span><b>${S.cp}</b></div><div><span>PBO</span><b>${S.pbo}</b></div><div class="big"><span>Volume</span><b>${S.vol} cuft</b></div><div class="big"><span>Weight</span><b>${S.w.toLocaleString()} lbs</b></div></div><div class="ivstats"><div class="big" id="iv_price" title="Estimated total, re-rated from this list"><span>Price</span><b>${money(CALC.total)}</b></div></div></div>
    ${custBanner()}
    ${N(EST.manual_vol)>0?`<div class="ivban">The estimate uses a typed-in volume of ${N(EST.manual_vol)} cuft, not this item list (${S.vol} cuft). <button class="btn sm" data-act="invusetotal">Use the item list instead</button></div>`:""}
    <div class="ivbar"><select class="room" data-chg="ivroomsel" aria-label="Room"><option value="">Summary</option>${EST.rooms.map(r=>`<option ${cur===r?"selected":""}>${esc(r.name)}</option>`).join("")}<optgroup label="Add room">${types.map(t=>`<option value="+${esc(t)}">+ ${esc(t)}</option>`).join("")}</optgroup></select>
@@ -104,8 +105,14 @@ async function newInv(){
     <span class="sp"></span>${IV.codes?`<input id="iv_code" placeholder="Short code" style="width:90px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><input id="iv_codeq" type="number" value="1" min="1" style="width:56px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><button class="btn sm" data-act="ivcodeadd">Add</button>`:""}<button class="lnk" data-act="ivcodes">ⓘ Short Codes</button><button class="btn sm" data-act="ivlink" title="Copy a link the customer can use to fill in their inventory">Customer inventory link</button></div>
    <div class="ivbody"><div class="ivnav"><a class="${IV.nav==="inv"?"on":""}" data-act="ivnav" data-n="inv">Inventory</a><a class="${IV.nav==="cp"?"on":""}" data-act="ivnav" data-n="cp">Carrier Pack</a><a class="${IV.nav==="pbo"?"on":""}" data-act="ivnav" data-n="pbo">Pack by Owner</a></div><div>${main}</div></div></div>`;
 }
+const newSid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function priceLine(){const e=$("#iv_price");if(e&&CALC)e.innerHTML=`<span>Price</span><b>${money(CALC.total)}</b>`}
 function rm(name,create){let r=EST.rooms.find(x=>x.name===name);if(!r&&create){r={name,items:[]};EST.rooms.push(r)}return r}
-function changed(){queueSave();const S=stats();const e=$("#inv_stats");if(e)e.querySelectorAll("b").forEach((b,i)=>{b.textContent=[S.rooms,S.items,S.cp,S.pbo,S.vol+" cuft",S.w.toLocaleString()+" lbs"][i]})}
+/* every change here goes to the history in the Sales tab (one entry per visit, written by the database) and re-rates the charges */
+function changed(){const o=P.opp,was=CALC||{},wi=was.inv||{};if(!EST.inv_sid||IV.sidFor!==EST.inv_sid)EST.inv_sid=IV.sidFor=newSid();
+  if(N(EST.manual_vol)>0&&N(wi.inv)>0&&Math.abs(N(EST.manual_vol)-N(wi.inv))<=1)EST.manual_vol=""; /* typed volume was just this list's total: follow the list */
+  if(typeof window.crmInvRerate==="function")try{window.crmInvRerate(N(was.vol),N(wi.up))}catch(e){console.warn("re-rate",e)}
+  IV.dirty=true;queueSave();priceLine();const S=stats();const e=$("#inv_stats");if(e)e.querySelectorAll("b").forEach((b,i)=>{b.textContent=[S.rooms,S.items,S.cp,S.pbo,S.vol+" cuft",S.w.toLocaleString()+" lbs"][i]})}
 Object.assign(CHG,{
  ivroomsel:el=>{const v=el.value;if(v.startsWith("+")){let name=v.slice(1),n=2;while(EST.rooms.some(r=>r.name===name))name=v.slice(1)+" "+(n++);EST.rooms.push({name,items:[]});IV.room=name;queueSave()}else IV.room=v;IV.q="";IV.nav="inv";route()},
  ivsearch:el=>{IV.q=el.value;route();setTimeout(()=>{const s=$('.ivx input[type=search]');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},0)}
@@ -138,7 +145,7 @@ Object.assign(ACT,{
    if(!it.q&&!it.ng)r.items=r.items.filter(i=>i!==it);closeModal();changed();route()},
  ivlink:async()=>{const link=(typeof portalBase==="function"&&portalBase()?portalBase():location.origin+location.pathname)+"?i="+P.opp.portal_token;
    try{await navigator.clipboard.writeText(link)}catch(_){}
-   modal(`<h2>Customer inventory link</h2><p class="mut sml" style="margin:0 0 10px">The customer opens this link on their phone, adds rooms and items, and presses Save. You'll see a yellow note here, and nothing changes in the estimate until you click “Use the customer's list”.</p>
+   modal(`<h2>Customer inventory link</h2><p class="mut sml" style="margin:0 0 10px">The customer opens this link on their phone, adds rooms and items, and presses Save. Their list then goes on the job, the charges are re-rated from the new cubic feet, and the Sales tab keeps what changed, with the old list and prices.</p>
     <input readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p class="sml" style="margin:10px 0 0">Copied. Send it to the customer from Smart Moving (Sales tab → Text or Email), like the other customer messages.</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a><button class="btn pri" data-act="closemodal">Done</button></div>`)},
  ivcompare:()=>{const ci=(P.opp.extra||{}).customer_inventory||{};const sum=rs=>(rs||[]).map(r=>`<b>${esc(r.name)}</b>: ${(r.items||[]).filter(i=>N(i.q)>0).map(i=>`${N(i.q)} × ${esc(i.n)}`).join(", ")||"—"}`).join("<br>");
@@ -147,13 +154,15 @@ Object.assign(ACT,{
    const diff=!add.length&&!rem.length?`<p class="sml" style="margin:0 0 12px">The lists are the same.</p>`:`<div class="ivgrid" style="margin-bottom:12px"><div><div class="kick" style="color:#1e8e3e">Customer added (${add.length})</div><div class="sml" style="line-height:1.6">${add.join("<br>")||"—"}</div></div><div><div class="kick" style="color:#c5221f">Not on the customer's list (${rem.length})</div><div class="sml" style="line-height:1.6">${rem.join("<br>")||"—"}</div></div></div>`;
    modal(`<h2>Customer's list vs. the estimate</h2>${diff}<div class="ivgrid"><div><div class="kick">Customer (${N(ci.items)} items · ${R1(ci.cuft)} cuft)</div><div class="sml" style="line-height:1.5">${sum(ci.rooms)}</div></div><div><div class="kick">Estimate now (${stats().items} items · ${stats().vol} cuft)</div><div class="sml" style="line-height:1.5">${sum(EST.rooms)}</div></div></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`,true)},
  ivapply:()=>{const ci=(P.opp.extra||{}).customer_inventory;if(!ci||!Array.isArray(ci.rooms))return;
-   modal(`<h2>Use the customer's list?</h2><p style="margin:0 0 6px">The inventory will be replaced with the customer's list: <b>${N(ci.items)} items, ${R1(ci.cuft)} cuft</b>.</p><p class="mut sml" style="margin:0">The current list (${stats().items} items, ${stats().vol} cuft) is kept as a backup. Prices recalculate from the new volume.</p>
+   modal(`<h2>Use the customer's list?</h2><p style="margin:0 0 6px">The inventory will be replaced with the customer's list: <b>${N(ci.items)} items, ${R1(ci.cuft)} cuft</b>.</p><p class="mut sml" style="margin:0">The current list (${stats().items} items, ${stats().vol} cuft) is kept as a backup. The charges are re-rated from the new volume.</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ivapplygo">Use the customer's list</button></div>`)},
  ivapplygo:async()=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{})),ci=ex.customer_inventory;if(!ci||!Array.isArray(ci.rooms))return;closeModal();await cat();
    ex.inv_backup={at:new Date().toISOString(),rooms:JSON.parse(JSON.stringify(EST.rooms||[]))};ci.applied_at=new Date().toISOString();
    EST.rooms=ci.rooms.map(r=>({name:r.name,items:(r.items||[]).map(i=>{const c=CAT.byName.get(i.n);return {n:i.n,c:c?c.v:N(i.c),q:N(i.q),...(c&&N(c.w)?{lb:N(c.w)}:{}),...(c&&c.sc!=null?{code:c.sc}:{}),...(i.custom?{custom:true}:{})}})}));
-   EST.manual_vol="";await saveEstimate(false,{extra:ex});route()}
+   const v0=N(CALC.vol),u0=N((CALC.inv||{}).up);EST.manual_vol="";EST.inv_sid=IV.sidFor=newSid();if(typeof window.crmInvRerate==="function")window.crmInvRerate(v0,u0);
+   if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}await saveEstimate(false,{extra:ex});route()}
 });
+const _back=ACT.backest;ACT.backest=function(){if(IV.dirty){IV.dirty=false;saveEstimate(true)}return _back.apply(this,arguments)};
 
 /* ---------- customer page (?i=<token>) ---------- */
 async function customerPage(token){
@@ -165,8 +174,11 @@ async function customerPage(token){
   if(!rooms.length)rooms=CAT.rooms.filter(r=>r.def).map(r=>({name:r.name,items:[]}));
   let cur=(rooms.find(r=>r.items.length)||rooms[0]||{}).name||"",q="",timer=null,state="";
   const tot=()=>{let n=0,v=0;rooms.forEach(r=>r.items.forEach(i=>{n+=N(i.q);v+=N(i.q)*N(i.c)}));return {n,v:R1(v)}};
-  const save=async()=>{state="Saving…";bar();try{const x=await call("save",{rooms});state="Saved "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}catch(e){state=e.message}bar()};
-  const queue=()=>{state="Saving soon…";bar();clearTimeout(timer);timer=setTimeout(save,1200)};
+  const by=new URLSearchParams(location.search).get("by")||""; /* opened from the crew app: the change is the mover's */
+  let chain=Promise.resolve();
+  const save=(act)=>chain=chain.then(()=>doSave(act)); /* one at a time, so a late autosave never lands after Save */
+  const doSave=async(act)=>{state="Saving…";bar();try{const x=await call(act==="submit"?"submit":"save",{rooms,...(by?{by}:{})});state="Saved "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}catch(e){state=e.message}bar()};
+  const queue=()=>{state="Saving soon…";bar();clearTimeout(timer);timer=setTimeout(()=>save(),1200)};
   const bar=()=>{const t=tot(),b=document.getElementById("ivc_bar");if(b)b.innerHTML=`<span><b>${t.n}</b> items · <b>${t.v}</b> cu ft</span><span class="mut" style="font-size:12px">${esc(state)}</span><button class="btn pri" data-iv="done">Save</button>`};
   const card=(room,it)=>{const s=split(it.n),c=CAT.byName.get(it.n)||{};return `<div class="ivcard ${N(it.q)?"":"zero"}"><div class="hd"><span class="nm" style="cursor:default">${esc(s.n)}</span></div><div class="ds">${esc(s.d)}</div><div class="im">${icon(s.n,c)}</div>
     <div class="ft"><span>${R1(it.c)} cu ft</span><span style="flex:1"></span><button class="st m" data-iv="q" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="-1">−</button><span class="q">${N(it.q)}</span><button class="st p" data-iv="q" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="1">+</button></div></div>`};
@@ -179,7 +191,7 @@ async function customerPage(token){
       const mine=r.items.filter(i=>!seen.has(i.n));if(mine.length)body=`<div class="ivcats">Your items</div><div class="ivgrid">${mine.map(i=>card(r.name,i)).join("")}</div>`+body;}
     if(d.open&&r)body+=`<div class="ivcats">Something not on the list?</div><div class="ivgrid"><div class="ivadd"><input id="ivc_n" placeholder="Item name"><input id="ivc_c" type="number" min="0" step="any" placeholder="Size in cu ft (guess is fine)"><button class="btn sm pri" data-iv="custom">Add to ${esc(r.name)}</button></div></div>`;
     root.innerHTML=`<div class="ivx" style="max-width:1100px;margin:0 auto;padding:14px 12px 90px"><div class="ivtop"><div><h1>Your moving inventory</h1><div class="ivfor">${esc(C.name)} · Move #${esc(d.quote_number)}${d.service_date?" · "+esc(sdate(d.service_date)):""}</div></div></div>
-     <p class="sml" style="margin:0 0 12px">Hi${d.first_name?" "+esc(d.first_name):""}! Pick a room, then tap <b>+</b> for each item you're moving. Your price is based on this list, so please include everything. It saves as you go.</p>
+     <p class="sml" style="margin:0 0 12px">Hi${d.first_name?" "+esc(d.first_name):""}! Pick a room, then tap <b>+</b> for each item you're moving. Your price is based on this list, so please include everything. Press <b>Save</b> when you're done.</p>
      <div class="ivbar" style="flex-wrap:wrap"><select class="room" data-iv="room">${rooms.map(x=>`<option ${x.name===cur?"selected":""}>${esc(x.name)} (${x.items.reduce((t,i)=>t+N(i.q),0)})</option>`).join("")}<optgroup label="Add room">${CAT.rooms.map(x=>`<option value="+${esc(x.name)}">+ ${esc(x.name)}</option>`).join("")}</optgroup></select><input type="search" placeholder="Search items…" value="${esc(q)}" data-iv="search"></div>
      <div class="ivbody" style="grid-template-columns:1fr"><div>${body}</div></div></div>
      <div id="ivc_bar" style="position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 6px rgba(0,0,0,.15);padding:10px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between;z-index:5"></div>`;bar()};
@@ -187,7 +199,7 @@ async function customerPage(token){
     if(k==="q"&&r){let it=r.items.find(i=>i.n===b.dataset.n);if(!it){it={n:b.dataset.n,c:N(b.dataset.c),q:0};r.items.push(it)}it.q=Math.max(0,N(it.q)+ +b.dataset.d);if(!it.q)r.items=r.items.filter(i=>i!==it);
       const cd=b.closest(".ivcard");cd.querySelector(".q").textContent=it.q;cd.classList.toggle("zero",!it.q);queue()}
     if(k==="custom"&&r){const n=document.getElementById("ivc_n").value.trim(),c=N(document.getElementById("ivc_c").value)||5;if(!n)return;const it=r.items.find(i=>i.n===n);if(it)it.q++;else r.items.push({n,c,q:1,custom:true});queue();draw()}
-    if(k==="done"){clearTimeout(timer);save().then(()=>{const b2=document.getElementById("ivc_bar");if(b2&&/^Saved/.test(state))b2.insertAdjacentHTML("afterbegin",'<b style="color:#2e7d32">Thank you! We got your list.</b>')})}});
+    if(k==="done"){clearTimeout(timer);save("submit").then(()=>{const b2=document.getElementById("ivc_bar");if(b2&&/^Saved/.test(state))b2.insertAdjacentHTML("afterbegin",'<b style="color:#2e7d32">Thank you! We got your list.</b>')})}});
   root.addEventListener("change",e=>{const el=e.target;if(el.dataset.iv==="room"){const v=el.value;if(v.startsWith("+")){let name=v.slice(1),n=2;while(rooms.some(x=>x.name===name))name=v.slice(1)+" "+(n++);rooms.push({name,items:[]});cur=name;queue()}else cur=rooms[el.selectedIndex]?rooms[el.selectedIndex].name:cur;q="";draw()}});
   root.addEventListener("input",e=>{const el=e.target;if(el.dataset.iv==="search"){q=el.value;clearTimeout(el._t);el._t=setTimeout(()=>{draw();const s=root.querySelector('input[type=search]');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},250)}});
   document.title="Inventory #"+d.quote_number;draw();

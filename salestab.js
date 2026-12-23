@@ -116,6 +116,9 @@ const css=document.createElement("style");css.textContent=`
 .st-drc label i{color:var(--bad);font-style:normal}
 .st-drf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 .st-date{display:flex;gap:4px;align-items:center}.st-date button{background:none;border:0;cursor:pointer;color:var(--muted)}
+.iv-k{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:8px;font-size:14px}.iv-k small{display:block;color:var(--muted);font-size:11.5px}
+.iv-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 20px;margin-top:8px}.iv-b{font-size:13px;line-height:1.5;min-width:0;overflow-wrap:anywhere}.iv-b ul{margin:2px 0 0;padding:0;list-style:none}
+.iv-d{margin-top:8px;font-size:13px}.iv-d summary{cursor:pointer;color:var(--link);font-weight:600}.iv-d table{width:100%;border-collapse:collapse;margin-top:8px}.iv-d td,.iv-d th{text-align:left;vertical-align:top;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);font-weight:400}.iv-d th{color:var(--muted);font-size:11.5px}
 .st-pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:12px;max-height:60vh;overflow:auto;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .st-mc{display:flex;align-items:center;gap:8px;font-weight:700}.st-mc span.lg{background:#ffe01b;color:#241c15;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 `;document.head.appendChild(css);
@@ -140,8 +143,28 @@ function items(){
   const smCalls=sm.filter(a=>a.k==="call"||a.k==="text").map(a=>+new Date(a.at));
   (P.comms||[]).forEach(c=>{const t=+new Date(c.at);if(synced&&t<=+new Date(synced))return;if(smCalls.some(x=>Math.abs(x-t)<180000))return;
     out.push({src:"rc",id:"rc:"+(c.id||c.at),k:c.channel==="sms"?"text":"call",at:c.at,r:c})});
-  return out.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
+  (S.inv||[]).forEach(v=>out.push({src:"inv",id:"inv:"+v.id,k:"inv",at:v.at,v}));
+  return out.sort((x,y)=>new Date(y.at)-new Date(x.at));
 }
+/* inventory history (crm_inventory_history): who changed the list, what was added and removed, cubic feet and charges before and after */
+async function loadInv(){const id=P.opp.id;try{for(let i=0;i<30&&typeof estSaving!=="undefined"&&estSaving;i++)await new Promise(r=>setTimeout(r,200));
+  const L=await st("crm_inventory_history",{opp_id:id});if(!P||P.opp.id!==id)return;S.inv=L||[];S.invFor=id;if(ST.otab==="sales"&&$("#st-root"))draw()}catch(e){console.warn("inventory history",e)}}
+const q1=n=>(Math.round(num(n)*10)/10).toLocaleString();
+function invHtml(v){
+  const chk=v.source==="crew_check",D0=v.diff||[],add=D0.filter(x=>num(x.q1)>num(x.q0)),rem=D0.filter(x=>num(x.q1)<num(x.q0)),siz=D0.filter(x=>num(x.q1)===num(x.q0));
+  const li=(x,s)=>`<li>${s}${q1(Math.abs(num(x.q1)-num(x.q0)))} × ${esc2(x.n)} <span class="mut">(${esc2(x.room)}${num(x.q0)&&num(x.q1)?`, ${q1(x.q0)} → ${q1(x.q1)}`:""}${chk?"":", "+q1(num(x.c1??x.c0)*Math.abs(num(x.q1)-num(x.q0)))+" cu ft"})</span></li>`;
+  const box=(t,c,L)=>L.length?`<div class="iv-b"><b style="color:${c}">${t} (${L.length})</b><ul>${L.join("")}</ul></div>`:"";
+  if(chk)return `<div class="iv-g">${box("More than on the list","#1e8e3e",add.map(x=>li(x,"")))}${box("Not checked off","#c5221f",rem.map(x=>li(x,"")))}</div>${D0.length?"":'<div class="st-ok">Everything on the list was checked off.</div>'}`;
+  const dv=num(v.cuft_after)-num(v.cuft_before),pr=num(v.total_after)-num(v.total_before),same=Math.abs(pr)<0.005,sg=n=>n>0?"+":n<0?"-":"";
+  const lb=v.lines_before||[],la=v.lines_after||[],key=l=>l.id||String(l.label||"").replace(/\(.*\)/,"").trim(),B=new Map(lb.map(l=>[key(l),l])),A=new Map(la.map(l=>[key(l),l]));
+  const byI=lb.length===la.length&&!lb.some(l=>l.id),ch=(byI?la.map((l,i)=>[lb[i],l]):[...new Set([...B.keys(),...A.keys()])].map(k=>[B.get(k),A.get(k)])).filter(([b,a])=>num(b&&b.amount)!==num(a&&a.amount));
+  const list=rs=>(rs||[]).map(r=>[r,(r.items||[]).filter(i=>num(i.q)>0)]).filter(x=>x[1].length).map(([r,I])=>`<div><b>${esc2(r.name)}</b>: ${I.map(i=>`${q1(i.q)} × ${esc2(i.n)}`).join(", ")}</div>`).join("")||'<div class="mut">Empty</div>';
+  return `<div class="iv-k"><div><small>Volume</small>${q1(v.cuft_before)} → <b>${q1(v.cuft_after)} cu ft</b> <span class="mut">(${sg(dv)}${q1(Math.abs(dv))})</span></div><div><small>Items</small>${q1(v.items_before)} → <b>${q1(v.items_after)}</b></div>
+    <div><small>Price</small>${v.total_after==null?"Not priced yet":same?`<b>${money(v.total_after)}</b> <span class="mut">(no change)</span>`:`${money(v.total_before)} → <b>${money(v.total_after)}</b> <span class="mut">(${sg(pr)}${money(Math.abs(pr))})</span>`}</div></div>
+   <div class="iv-g">${box("Added","#1e8e3e",add.map(x=>li(x,"+")))}${box("Removed","#c5221f",rem.map(x=>li(x,"-")))}${box("Size changed","#b06000",siz.map(x=>`<li>${esc2(x.n)} <span class="mut">(${esc2(x.room)}, ${q1(x.c0)} → ${q1(x.c1)} cu ft each)</span></li>`))}</div>
+   <details class="iv-d"><summary>Old and new inventory${ch.length?" and charges":""}</summary>
+    ${ch.length?`<table><tr><th>Charge</th><th>Before</th><th>After</th></tr>${ch.map(([b,a])=>`<tr><td>${esc2((a||b).label)}</td><td>${b?`${money(b.amount)}<div class="mut">${esc2(b.detail||"")}</div>`:"None"}</td><td>${a?`${money(a.amount)}<div class="mut">${esc2(a.detail||"")}</div>`:"None"}</td></tr>`).join("")}</table>`:""}
+    <div class="iv-g"><div class="iv-b"><b>Previous inventory (${q1(v.cuft_before)} cu ft)</b>${list(v.rooms_before)}</div><div class="iv-b"><b>New inventory (${q1(v.cuft_after)} cu ft)</b>${list(v.rooms_after)}</div></div></details>`}
 function followups(){
   const L=[];
   ((S.sm&&S.sm.fu)||[]).forEach(f=>{if(mark(f.id,"fuhide"))return;const dn=f.done||mark(f.id,"fudone");L.push({src:"sm",id:f.id,type:f.type||"Call",title:f.title,who:f.who,due:f.due,hasTime:!!f.dt,notes:f.notes,done:!!dn,rule:f.rule})});
@@ -155,8 +178,12 @@ function kebab(it,opts){if(!opts.length)return "";const open=S.menu===it.id;
    ${open?`<div class="st-menu">${opts.map(o=>`<button data-act="stdo" data-do="${o[0]}" data-id="${esc2(it.id)}" data-k="${it.k}" class="${o[2]||""}">${o[1]}</button>`).join("")}</div>`:""}</div>`}
 function evHtml(it){
   const o=P.opp,cust=o.customer_name||"customer",pin=mark(it.id,"pin");let av="audit",title="",sub="",body="",extra="",cls="",menu=[];
+  if(it.src==="inv"){const v=it.v,w=esc2(v.by_name||"");av="cube";body=v.note||"";menu=[[pin?"unpin":"pin",pin?"Unpin":"Pin"]];extra=invHtml(v);
+    title=v.source==="customer"?"Customer changed the inventory":v.source==="crew"?"Mover changed the inventory":v.source==="crew_check"?(v.sid==="unload"?"Movers checked the items at the drop-off":"Movers checked the items at loading"):"Inventory changed";
+    sub=v.source==="customer"?`${w||esc2(cust)} saved the list from the customer link.`:v.source==="crew"?`${w} saved the list from the crew app.`:v.source==="crew_check"?`${w} counted ${q1(v.items_after)} of ${q1(v.items_before)} items.`:`${w||"The office"} changed the list on the estimate.`}
   const pinOpt=[pin?"unpin":"pin",pin?"Unpin":"Pin"];
-  if(it.src==="sm"){const a=it.a;
+  if(it.src==="inv"){/* drawn above */}
+  else if(it.src==="sm"){const a=it.a;
     if(it.k==="audit"){const who=uname(a.byid)||a.by||"System User";title=esc2(who);body=a.body;
       if(/inventory/i.test(a.body||"")&&/submit|updat|unreview/i.test(a.body||"")){const rv=mark(it.id,"reviewed");extra=`<div class="st-sub">Status: ${rv?"Reviewed":"Unreviewed"}</div>`;if(!rv){cls="unr";menu=[["reviewed","Mark Reviewed"]]}av="cube"}
     }else if(it.k==="call"){av="call";title="Call";const by=a.by||uname(a.byid)||"API User";
@@ -296,7 +323,7 @@ function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
 function draw(){
   headRefresh();const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
   const all=items(),fus=followups();
-  const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text"));
+  const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text")||(f==="inventory"&&(x.k==="inv"||x.k==="audit"&&/inventory/i.test(x.a.body||""))));
   let tl="";
   if(f==="all"||f==="followups"){const up=fus.filter(x=>f==="followups"||!x.done);if(up.length)tl+=`<div class="st-month">${f==="followups"?"Follow-ups":"Upcoming"}</div>`+up.map(fuHtml).join("")}
   if(f!=="followups"){const pins=shown.filter(x=>mark(x.id,"pin"));if(pins.length)tl+=`<div class="st-month">Pinned</div>`+pins.map(evHtml).join("");
@@ -308,7 +335,7 @@ function draw(){
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
    ${composer()}
-   <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
+   <div class="st-filt">${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
   </div><div>${infoCard2()}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${relCard()}</div></div>`;
@@ -320,7 +347,8 @@ function seg(){const b=$("#st_body"),s=$("#st_seg");if(!b||!s)return;const t=b.v
 function tab(){
   const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
   if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
-  draw();if(S.id!==o.id||!S.sm)load();
+  if(S.invFor!==o.id)S.inv=[];
+  draw();if(S.id!==o.id||!S.sm)load();loadInv();
 }
 window.smSalesTab=tab;
 window.tabSales=tab;
