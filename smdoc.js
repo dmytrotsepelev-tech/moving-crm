@@ -222,7 +222,7 @@ function fill(body){const T=tokens();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
       if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
       else if(S&&S.sigId&&S.img&&!S.locked)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
-    else{const i=ini++,v=S?((S.inits||[])[i]||""):"";
+    else{const i=ini++,v=S?(nIni===5&&grp.length===2?(picked(i)?asArr(A.ginits)[i<2?0:1]||"":""):(S.inits||[])[i]||""):"";
       if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:4px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
       else if(S&&picked(i)){on=true;mark=`<span style="position:absolute;left:6px;top:4px;${FONT};font-size:12px;font-weight:bold;color:#111">&#10003; Chosen</span>`}}
     const t=on&&at?stamp(at,isSig):"";
@@ -259,13 +259,43 @@ css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#5
 ${PAGE_RULES("#smdocv .page")}`;
 document.head.appendChild(css);
 /* last page of a signed copy: who signed what, when, from where. Everything comes from the record saved at the moment of signing. */
-function certificate(c){if(!c)return "";const w=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleString("en-US",{timeZone:TZ,month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"})};
+function certificate(c,inl){if(!c)return "";const w=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleString("en-US",{timeZone:TZ,month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"})};
   const r=(a,b)=>`<tr><td style="${FONT};font-size:11px;color:#555;padding:4px 10px 4px 0;width:170px;border-bottom:1px solid #e3e3e3">${a}</td><td style="${FONT};font-size:11px;padding:4px 0;border-bottom:1px solid #e3e3e3;word-break:break-all">${esc(b||"not recorded")}</td></tr>`;
   const blk=(t,x)=>`<div style="page-break-inside:avoid;margin:14px 0"><h3 style="color:#1b4d1b">${esc(t)}</h3>${x.img&&x.img.length>300?`<img src="${esc(x.img)}" alt="Signature" style="max-height:60px;max-width:260px;border:1px solid #ddd;padding:3px">`:""}<table style="width:100%;margin-top:4px">${r("Signed by",x.name)}${r("Date and time",w(x.at))}${r("How",x.how)}${r("IP address",x.ip)}${r("Device",x.ua)}${x.sha?r("Document fingerprint (SHA-256)",x.sha):""}</table></div>`;
-  return `<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div><div class="smcert"><h2 style="color:#1b4d1b">Electronic Signature Certificate</h2><table style="width:100%">${r("Document",c.title)}${r("Job number",String(P.opp.quote_number))}${r("Customer",P.opp.customer_name)}${r("Customer email",P.opp.email)}${c.total!=null?r("Total when signed",money(c.total)):""}</table>
+  return `${inl?"":'<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>'}<div class="smcert"><h2 style="color:#1b4d1b">Electronic Signature Certificate</h2><table style="width:100%">${r("Document",c.title)}${r("Job number",String(P.opp.quote_number))}${r("Customer",P.opp.customer_name)}${r("Customer email",P.opp.email)}${c.total!=null?r("Total when signed",money(c.total)):""}</table>
    ${blk("Customer signature",c.main)}${(c.more||[]).map(x=>blk(x.label,x)).join("")}
    <p style="font-size:10px;color:#555">The signature images, times, IP addresses and devices above were recorded by Elite Furniture Moving's system when each signature was drawn.${c.rendered?" The fingerprint was calculated from the text below, which is the text the customer had on the screen when signing. The pages before this certificate are the company's print layout, filled in from the job record; the text below is the version the customer signed.":""}</p>
    ${c.rendered?`<h3 style="color:#1b4d1b">Text on the customer's screen when signing</h3><div style="white-space:pre-wrap;font-size:8.5px;line-height:1.35">${esc(c.rendered)}</div>`:""}</div>`}
+/* ---------- Signed Documents Packet: one PDF with every signed paper of the job, for a card dispute (chargeback) ----------
+   Summary page (what was signed, when, from where, payments, order of events), then each signed document with its certificate.
+   Everything is read from the records saved at the time; nothing is filled in here. */
+const when2=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})};
+let GRAB=null;
+ACT.smproof=async el=>{if(typeof P==="undefined"||!P||!P.opp)return;const b=el&&el.tagName==="BUTTON"?el:null,lab=b&&b.textContent;if(b){b.disabled=true;b.textContent="Preparing…"}
+  try{const o=P.opp,X=await restCall("crm_sign_proof",{p:{opp_id:o.id}},true),parts=[];
+    const grab=async(f,est)=>{GRAB=[];GRAB.est=est||null;try{await f()}finally{const g=GRAB;GRAB=null;if(g.length)parts.push(g[0]);return g.length>0}};
+    if(X.estimate)await grab(()=>ACT.signedview());
+    for(const d of X.docs||[]){if(d.body){const h=String(d.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,"");
+        parts.push(`<div class="smterm">${h}</div>`+certificate({title:d.title,total:null,main:{name:d.name,at:d.at,ip:d.ip,ua:d.ua,sha:d.sha,how:(d.method||"Accepted online")+(String(d.consent)==="true"?". Agreed to electronic records and signatures":"")}},true))}
+      else if(MAP[d.doc_id]&&await grab(()=>ACT.docview({dataset:{sig:d.id}}),d.estimate))continue;
+      else{/* no print template for this one: the text as signed, with the signature */const g=await restCall("crm_signed_doc",{p:{id:d.id}},true);
+        parts.push(`<h2>${esc(d.title)}</h2>`+certificate({title:d.title,total:d.total,rendered:g.rendered||"",main:{name:d.name,at:d.at,img:g.signature,ip:d.ip,ua:d.ua,sha:d.sha,how:"Drawn signature and typed name, "+(d.via||"online")+(String(d.consent)==="true"?". Agreed to electronic records and signatures":"")}},true))}}
+    const td=(t,r)=>`<td style="padding:5px 8px;border:1px solid #ccc;font-size:11px;vertical-align:top;${r?"text-align:right;":""}">${t}</td>`,th=t=>`<th style="padding:5px 8px;border:1px solid #ccc;font-size:10px;text-align:left;background:#f2f5f2">${t}</th>`,tb=(h,r)=>`<table style="width:100%;margin:4px 0 12px"><tr>${h.map(th).join("")}</tr>${r.join("")}</table>`,h3=t=>`<h3 style="color:#1b4d1b;margin-top:12px">${t}</h3>`;
+    const rows=[...(X.estimate?[{title:"Estimate",...X.estimate}]:[]),...(X.docs||[])];
+    const pays=(P.payments||[]).filter(x=>!x.voided&&!x.adj_of).sort((a,b)=>String(a.paid_at).localeCompare(String(b.paid_at)));
+    const first=`<div><table style="width:100%"><tr><td><img src="${location.origin}/logo-black.png" alt="" style="max-width:120px;max-height:62px"></td><td style="text-align:right;font-size:11px"><b>${esc(SET.company.name||"")}</b><br>${esc(SET.company.phone||"")} | ${esc(SET.company.license||"")}<br>${esc(SET.company.address||"")}</td></tr></table>
+      <h2 style="color:#1b4d1b;margin:10px 0">Signed Documents and Authorization Record</h2>
+      ${tb(["Job number","Customer","Move date","From","To"],[`<tr>${td(esc(o.quote_number+"-1"))}${td(esc(o.customer_name||"")+"<br>"+esc(phone(o.phone))+"<br>"+esc(o.email||""))}${td(dt(o.service_date))}${td(esc([o.origin_address,o.origin_city,o.origin_zip].filter(Boolean).join(", ")))}${td(esc([o.dest_address,o.dest_city,o.dest_zip].filter(Boolean).join(", ")))}</tr>`])}
+      ${h3("What the customer signed")}${rows.length?tb(["Document","Signed by","Date and time","Total","IP address","Saved text"],rows.map(d=>`<tr>${td("<b>"+esc(d.title)+"</b>")}${td(esc(d.name))}${td(esc(when2(d.at)))}${td(d.total!=null?money(d.total):"")}${td(esc(d.ip||"not recorded"))}${td(d.match?"Unchanged since signing":"Could not be confirmed")}</tr>`)):"<p>Nothing is signed yet.</p>"}
+      ${(X.earlier||[]).length?`<p>Earlier signed versions: ${X.earlier.map(e=>esc(when2(e.at))+" by "+esc(e.name||"")+" for "+money(e.total)).join("; ")}.</p>`:""}
+      ${h3("Payments")}${pays.length?tb(["Date","Type","Method","Amount"],pays.map(x=>`<tr>${td(dt(x.paid_at))}${td(esc(N(x.amount)<0?"refund":x.kind||""))}${td(esc(String(x.method||"").replace(/\s*\(stripe\)/i,"")))}${td(money(x.amount),1)}</tr>`)):"<p>No payments.</p>"}
+      ${h3("Order of events")}${tb(["Date and time","Event"],(X.events||[]).map(e=>`<tr>${td(esc(when2(e.at)))}${td(esc(e.body))}</tr>`))}
+      ${X.consent_text&&rows.some(d=>String(d.consent)==="true")?h3("Consent to electronic records and signatures the customer agreed to")+`<div style="white-space:pre-wrap;font-size:9px;line-height:1.35">${esc(X.consent_text)}</div>`:""}</div>`;
+    const pb='<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>';ACT.smxdocclose&&ACT.smxdocclose();
+    show("Signed Documents Packet",[first,...parts].join(pb),`<span class="muted">#${esc(o.quote_number)} · ${rows.length} signed</span>`,"Every signed paper of this job with its record. Print / Save PDF to send it to the card company.")
+  }catch(e){fail(e)}finally{if(b&&b.isConnected){b.disabled=false;b.textContent=lab}}};
+function show(title,html,info,note){CUR={title,html,opts:null};let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
+  v.innerHTML=`<div class="bar"><b>${esc(title)}</b>${info||""}<span class="sp"></span><button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${note?`<div class="note">${esc(note)}</div>`:""}<div class="page">${html}</div></div>`;document.body.appendChild(v)}
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
@@ -277,6 +307,7 @@ async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
   CTX=opts?{...opts,key}:null;let html;try{html=fill(t.body)+certificate(opts&&opts.cert)}finally{CTX=null}
+  if(GRAB){GRAB.push(html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
   CUR={title:title||t.title,html,opts:opts||null};
   const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
   const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
@@ -345,7 +376,7 @@ ACT.docview=async(el,...a)=>{
     if(id&&typeof api==="function"){
       const d=await restCall("crm_signed_doc",{p:{id}},true);
       if(d&&d.doc_id&&MAP[d.doc_id]){
-        const est=d.estimate&&typeof d.estimate==="object"?d.estimate:null,ans=d.answers||{},con=/contract$/.test(d.doc_id),dl=d.delivery;
+        const pe=GRAB&&GRAB.est,est=pe&&typeof pe==="object"?pe:d.estimate&&typeof d.estimate==="object"?d.estimate:null,ans=d.answers||{},con=/contract$/.test(d.doc_id),dl=d.delivery;
         const more=(d.boxes||[]).map(x=>({label:x.label,name:x.name,at:x.at,img:x.img,ip:x.ip,ua:x.ua,how:"Drawn signature, in person"+(x.by?", collected by "+x.by:"")}));
         if(con&&dl)more.push({label:"Customer signature: Delivery Acceptance",name:dl.name,at:dl.at,img:dl.img,ip:dl.ip,ua:dl.ua,sha:dl.sha256,how:"Drawn signature and typed name"});
         const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr(ans.inits),answers:ans,boxes:d.boxes||[],delivery:dl,sigId:id},

@@ -637,7 +637,10 @@ const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocale
 window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
   if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return typeof signState==="function"&&signState()==="changed"?["y","Signed"+d(o.signed_at)+", changed since"]:["g","Signed"+d(o.signed_at)];
   if(sm)return ["g","Signed"+d(I.signedAt)];return ["n",o.sent_at?"Not signed (sent"+d(o.sent_at)+")":"Not signed"]};
-const signChip=()=>{const x=window.estSignInfo(),c={g:["#e6f4ea","#1e7a37"],y:["#fff3cd","#8a5a00"],n:["#fdecea","#b3261e"]}[x[0]];return `<span class="chipg" style="background:${c[0]};color:${c[1]};font-weight:700">${x[0]==="g"?"✓ ":""}${esc(x[1])}</span>`};
+/* the newest signed contract / bill of lading of this job; same = signed for the total the estimate has now */
+window.contractSigned=()=>{const g=(P.signatures||[]).filter(z=>!z.voided&&/contract$/.test(z.doc_id||"")).sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)))[0];
+  return g?{...g,same:g.total!=null&&Math.abs(num(g.total)-num(CALC.total))<0.01}:null};
+const signChip=()=>{let x=window.estSignInfo();const k=x[0]==="n"?window.contractSigned():null;if(k)x=[k.same?"g":"y","Contract signed "+new Date(k.signed_at).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})+(k.same?"":", price changed since")];const c={g:["#e6f4ea","#1e7a37"],y:["#fff3cd","#8a5a00"],n:["#fdecea","#b3261e"]}[x[0]];return `<span class="chipg" style="background:${c[0]};color:${c[1]};font-weight:700">${x[0]==="g"?"✓ ":""}${esc(x[1])}</span>`};
 function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,crm=!!o.signed_at;
   const useCrm=crm&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt));
   if(useCrm){if(typeof signState!=="function"||signState()!=="changed")return "";

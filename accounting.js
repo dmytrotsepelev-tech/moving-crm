@@ -219,7 +219,7 @@ function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final|
    <div class="l"><span>Grand Total</span><span>${money(j.bill)}</span></div><div class="l blue"><span>Payments</span><span>${money(j.paid)}</span></div>
    <div class="l" style="border:0"><span>Balance Due</span><span style="${num(j.balance)>0.005?"color:var(--bad);font-weight:600":""}">${num(j.balance)>0.005?money(j.balance):"--"}</span></div></div>
   <div class="card"><div class="hdx"><h3>Payments</h3><span class="sp"></span><button class="ac-btn s" data-act="ajpaym">Add Payment</button></div>
-   ${pays.length?`<table class="at"><tbody>${pays.map(p=>`<tr><td>${sdate(p.paid_at)}<div class="sml muted">${esc([p.kind,p.method,p.note].filter(Boolean).join(" · "))}</div></td><td class="r">${money(p.amount)}</td></tr>`).join("")}</tbody></table>`:`<p class="sml muted" style="margin:8px 0 0">${num(j.paid)?money(j.paid)+" paid in Smart Moving.":"No payments yet."}</p>`}</div>
+   ${pays.length?`<table class="at"><tbody>${window.accPayRows?window.accPayRows(pays):pays.map(p=>`<tr><td>${sdate(p.paid_at)}<div class="sml muted">${esc([p.kind,p.method,p.note].filter(Boolean).join(" · "))}</div></td><td class="r">${money(p.amount)}</td></tr>`).join("")}</tbody></table>`:`<p class="sml muted" style="margin:8px 0 0">${num(j.paid)?money(j.paid)+" paid in Smart Moving.":"No payments yet."}</p>`}</div>
   <div class="card"><div class="hdx"><h3>Weights</h3></div>
    <div style="display:flex;gap:40px;margin:10px 0"><div><div style="font-size:19px">${j.volume?Math.round(num(j.volume))+" cuft":"--"}</div><div class="sml muted">Volume</div></div><div><div style="font-size:19px">${j.weight?num(j.weight).toLocaleString()+" lbs":"--"}</div><div class="sml muted">Invoiced weight</div></div></div>
    <div class="grid">${fld("Gross (lbs)","aw_gross",W.gross,"number")}${fld("Tare (lbs)","aw_tare",W.tare,"number")}${fld("Net (lbs)","aw_net",W.net,"number","",'placeholder="gross − tare"')}${fld("Scale ticket #","aw_ticket",W.ticket)}${fld("Scale location","aw_scale",W.scale,"text","w2")}</div>
@@ -256,6 +256,8 @@ function wageModal(w,ctx){const M=ctx.movers||[],P=ctx.periods||[],t0=w.wt?WT.fi
 const perMovers=()=>{const M=[...ACCP.movers],ids=new Set(M.map(m=>m.id));ACCP.jobs.forEach(j=>(j.crew||[]).forEach(c=>{if(!ids.has(c.id)){ids.add(c.id);M.push({id:c.id,name:c.name,role:c.role,kind:"crew",rate:c.rate})}}));return M.sort((a,b)=>String(a.name).localeCompare(b.name))};
 const wageCtx=()=>ST.accView==="per"&&ACCP?{movers:perMovers(),periods:ACCP.allPeriods||[ACCP.period]}:ACCJ?{movers:ACCJ.movers,periods:ACCJ.periods}:{movers:[],periods:[]};
 const allWages=()=>ST.accView==="per"&&ACCP?ACCP.lines:(ACCJ&&ACCJ.wages)||[];
+/* the open accounting job, for payplus.js (Move Payment, Payment Adjustment, Send Invoice) */
+window.accJobApi={get:()=>ACCJ,refresh:()=>accRefresh()};
 async function accRefresh(){if(ST.accView==="per")return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
 /* Starting charge lines for Finalize: saved lines, else the CRM estimate, else Smart Moving's actual charges, else the basics. */
 function startLines(){const j=ACCJ.job,F=(ACCJ.acct&&ACCJ.acct.final)||{};if(Array.isArray(F.lines)&&F.lines.length)return F.lines.map(l=>({...l}));
@@ -556,7 +558,8 @@ Object.assign(ACT,{
    closeModal();ACCP={...ACCP,...await acct("period",{id:ST.accPer})};renderAccPer();toast(ok+" paid by "+m)},
  fzladd:()=>{const tb=$("#fz_lines");tb.insertAdjacentHTML("beforeend",lineRow({name:"",qty:"",rate:"",amount:""},tb.children.length));fzSum()},
  fzldel:el=>{el.closest("tr").remove();fzSum()},
- ajinvoice:()=>{acct("job_invoiced",{id:ACCJ.job.id}).then(r=>{if(r&&r.invoiced_at&&ACCJ.acct)ACCJ.acct.invoiced_at=r.invoiced_at}).catch(()=>{});if(typeof window.smInvoiceFinal==="function")return window.smInvoiceFinal(ACCJ);const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print the invoice",true);w.document.write(`<html><head><title>Invoice ${esc(ACCJ.job.job_number)}</title><style>body{font:14px system-ui;padding:30px;max-width:720px;margin:auto}td,th{padding:6px 4px;border-bottom:1px solid #eee}</style></head><body>${invoiceHtml()}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)},
+ /* print only; payplus.js replaces it with the Send Invoice panel, which records the sent date */
+ ajinvoice:()=>{if(typeof window.smInvoiceFinal==="function")return window.smInvoiceFinal(ACCJ);const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print the invoice",true);w.document.write(`<html><head><title>Invoice ${esc(ACCJ.job.job_number)}</title><style>body{font:14px system-ui;padding:30px;max-width:720px;margin:auto}td,th{padding:6px 4px;border-bottom:1px solid #eee}</style></head><body>${invoiceHtml()}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)},
  accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);const h=$("#acchead");if(h)h.innerHTML=jobsHead(ACC_ROWS)},
  accselall:el=>{ACC_ROWS.forEach(j=>el.checked?ACC_SEL.add(j.id):ACC_SEL.delete(j.id));route()},
  accselclr:()=>{ACC_SEL.clear();route()},

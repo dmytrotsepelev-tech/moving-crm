@@ -20,6 +20,14 @@ button{font:inherit;font-weight:700;width:100%;padding:15px;border-radius:9px;bo
 button:hover{background:var(--g2)}button:disabled{opacity:.6;cursor:wait}
 .err{color:var(--bad);font-weight:600;margin-top:10px}.ok{color:var(--g);font-weight:700}
 .lock{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:10px}
+.amt{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:9px;padding:0 14px;margin:6px 0 4px;font-size:22px;font-weight:700}
+.amt:focus-within{border-color:var(--g)}.amt input{font:inherit;border:0;outline:0;width:100%;padding:13px 0;background:none;color:inherit}
+h2{font-size:17px;margin:20px 0 4px}label.fld{display:block;font-weight:600;margin-top:14px}
+.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 8px}.tips.two{grid-template-columns:1fr 1fr;margin-top:0}
+.tips button{background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:11px 6px;font-size:17px;line-height:1.25;min-height:48px}.tips button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.tips button:hover{background:var(--bg)}.tips button[aria-pressed=true]{border-color:var(--g);background:#e9f5ed;color:var(--g2)}
+details.inv{border:1px solid var(--line);border-radius:9px;padding:0 14px;margin:14px 0}details.inv summary{cursor:pointer;font-weight:600;color:var(--g);padding:12px 0}
+details.inv table{font-size:14.5px;margin:0 0 8px}details.inv td{vertical-align:top}details.inv td:last-child{white-space:nowrap;padding-left:12px}details.inv .grp td{font-weight:700;text-align:left}
 </style>
 </head>
 <body>
@@ -41,7 +49,7 @@ async function start(){
   const hi=d.first_name?`Hi ${esc(d.first_name)}, `:"";
   if(d.verify_pending)return card(`<h1>Payment pending</h1><p>Your card payment for move #${esc(d.job_no)} is pending verification. Our office will contact you shortly, or call us at ${esc(d.phone||"(619) 731-0745")}.</p>`);
   if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Thanks for your payment.${KIND==="deposit"?" Your move date is reserved.":""}</p><p>Our representative will be in contact with you. If you have any questions, call us at ${esc(d.phone||"(619) 731-0745")}.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
-  if(!(d.balance>=1))return card(`<h1>${hi}you're all paid up</h1><p>There is no balance on move #${esc(d.job_no)}. Thank you for choosing Elite Furniture Moving!</p>`);
+  if(!(d.balance>=1))return card(`<h1>${hi}you're all paid up</h1><p>There is no balance on move #${esc(d.job_no)}. Thank you for choosing Elite Furniture Moving!</p>${invoiceBox(d.invoice)}`);
   /* deposit ("Reserve your spot"): asked for with &k=deposit, and offered on any link while the move day has not come and no deposit is in */
   if(d.deposit_due&&(KIND==="deposit"||!d.ready)){
     card(`<h1>${hi}reserve your spot</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
@@ -56,17 +64,49 @@ async function start(){
     return}
   if(KIND==="deposit"&&!d.ready&&d.paid>0)return card(`<h1>${hi}your spot is reserved</h1><p class="ok">We have your deposit of ${money(d.paid)} for move #${esc(d.job_no)}.</p><p>${d.interstate?"The rest is paid half at pickup and half at delivery.":"The rest is paid on your move day, when the movers arrive."}</p>`);
   if(!d.ready)return card(`<h1>${hi}payment opens on your move day</h1><p>${d.interstate?"Half of the move total is paid at pickup and the rest at delivery.":"Payment is made when the movers arrive, before they start."} This page opens for payment on ${d.move_date?fdate(d.move_date):"your move day"}.</p><p class="mut sml">${d.interstate?"Due at pickup":"Current balance"}: ${money(d.balance)} · Move #${esc(d.job_no)}</p>`);
+  payForm(d,hi);
+}
+/* the invoice the office sent, as the customer sees it: every charge, then the total */
+function invoiceBox(v){
+  if(!v||!(v.jobs||[]).length)return "";
+  const row=(a,b,c)=>`<tr${c?` class="${c}"`:""}><td>${a}</td><td>${b}</td></tr>`;
+  return `<details class="inv"><summary>View invoice</summary><table>${v.jobs.map(j=>(v.jobs.length>1?`<tr class="grp"><td colspan="2">${esc(j.title)}</td></tr>`:"")+(j.lines||[]).map(l=>row(esc(l.name)+(l.rate?`<br><span class="mut sml">${esc(l.rate)}</span>`:""),money(l.total))).join("")).join("")}
+    ${(v.discs||[]).map(x=>row(esc(x.name),"−"+money(x.amount))).join("")}${+v.tax?row("Sales tax",money(v.tax)):""}${+v.fees?row("Credit card fees",money(v.fees)):""}${row("Invoice total",money(v.grand),"tot")}</table></details>`;
+}
+/* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
+function payForm(d,hi){
+  const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance);let amt=max,pct=null,tip=0;
   card(`<h1>${hi}${d.half?"pay 50% at pickup":"pay your balance"}</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
     <table><tr><td>Move total</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
-    ${d.half?`<tr><td>Due now: 50% at pickup</td><td>${money(d.balance)}</td></tr><tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:`<tr><td>Balance due</td><td>${money(d.balance)}</td></tr>`}<tr><td>Card fee (5%)</td><td>${money(d.fee)}</td></tr>
-    <tr class="tot"><td>Total to pay by card</td><td>${money(d.balance+d.fee)}</td></tr></table>
-    ${d.open_session?'<p class="mut sml">You started a payment a few minutes ago. If it went through, you will get a receipt by email — no need to pay again.</p>':""}
-    <button id="go">Pay ${money(d.balance+d.fee)} by card</button>
+    <tr class="tot"><td>${d.half?"Due now: 50% at pickup":"Balance due"}</td><td>${money(d.balance)}</td></tr>${d.half?`<tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:""}</table>
+    ${invoiceBox(d.invoice)}
+    <label class="fld" for="amt">Payment amount</label>
+    <div class="amt"><span>$</span><input id="amt" inputmode="decimal" autocomplete="off" value="${(max/100).toFixed(2)}" aria-describedby="amth"></div>
+    <p class="mut sml" id="amth" style="margin:0">Paying with more than one card? Lower the amount and pay the rest after.</p>
+    ${d.tip_ok?`<h2>Add a tip for your crew?</h2><p class="mut sml" style="margin:0">Optional. The whole tip goes to your movers.</p>
+    <div class="tips">${[20,15,10].map(n=>`<button type="button" data-tip="${n}" aria-pressed="false">${n}%<small></small></button>`).join("")}</div>
+    <div class="tips two"><button type="button" data-tip="0" aria-pressed="true">No tip</button><button type="button" data-tip="x" aria-pressed="false">Other amount</button></div>
+    <div id="tipx" hidden><label class="fld" for="tip" style="margin-top:6px">Tip amount</label><div class="amt"><span>$</span><input id="tip" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>`:""}
+    <table id="sum" aria-live="polite"></table>
+    ${d.open_session?'<p class="mut sml">You started a payment a few minutes ago. If it went through, you will get a receipt by email, so there is no need to pay again.</p>':""}
+    <button id="go"></button>
     <p class="mut sml lock">🔒 Secure payment by Stripe. Your card is saved on file for this move.</p>
     <p class="mut sml" style="text-align:center">Prefer to pay by cash or Zelle with no card fee? Just tell your crew or call (619) 731-0745.</p>
-    <p class="err" id="err"></p>`);
-  $("#go").onclick=async()=>{const b=$("#go");b.disabled=true;b.textContent="Opening secure payment…";
-    try{const r=await rpc({t:T,action:"checkout"});location.href=r.url}catch(e){$("#err").textContent=e.message;b.disabled=false;b.textContent=`Pay ${money(d.balance+d.fee)} by card`}};
+    <p class="err" id="err" role="alert"></p>`);
+  const m=c=>money(c/100),all=()=>amt+tip+Math.round((amt+tip)*5/100),go=$("#go");
+  const why=()=>amt<100?"The smallest payment is $1.00.":amt>max?`The most you can pay now is ${m(max)}.`:tip>0&&tip<100?"The smallest tip is $1.00.":tip>500000?"The largest tip here is $5,000.00.":"";
+  const draw=()=>{
+    document.querySelectorAll("[data-tip]").forEach(b=>{const n=+b.dataset.tip;if(n>0)b.querySelector("small").textContent=m(Math.round(amt*n/100));b.setAttribute("aria-pressed",String(b.dataset.tip===String(pct===null?0:pct)))});
+    if(typeof pct==="number"&&pct>0)tip=Math.round(amt*pct/100);
+    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}<tr><td>Card fee (5%)</td><td>${m(all()-amt-tip)}</td></tr><tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
+    const w=why();$("#err").textContent=w;go.disabled=!!w;go.textContent=`Pay ${m(all())} by card`};
+  $("#amt").oninput=e=>{amt=cents(e.target.value);draw()};
+  $("#amt").onblur=e=>{e.target.value=(amt/100).toFixed(2)};
+  document.querySelectorAll("[data-tip]").forEach(b=>b.onclick=()=>{const v=b.dataset.tip;pct=v==="x"?"x":+v;tip=v==="x"?cents($("#tip").value):0;$("#tipx").hidden=v!=="x";draw();if(v==="x")$("#tip").focus()});
+  if($("#tip"))$("#tip").oninput=e=>{tip=cents(e.target.value);draw()};
+  draw();
+  go.onclick=async()=>{go.disabled=true;go.textContent="Opening secure payment…";
+    try{const r=await rpc({t:T,action:"checkout",amount:(amt/100).toFixed(2),...(tip?{tip:(tip/100).toFixed(2)}:{})});location.href=r.url}catch(e){draw();$("#err").textContent=e.message;go.disabled=false}};
 }
 start();
 </script>

@@ -1,4 +1,4 @@
-/* ============ Notifications, Smart Moving style (v4).
+/* ============ Notifications, Smart Moving style (v5).
    Smart Moving's top bar has two places that need you: the flag (Notifications: short grouped lines like
    "67 Overdue Follow-ups") and the inbox (Messages: unread customer texts, extras.js). The bell is only a
    link to New Leads, with no list. So:
@@ -12,6 +12,7 @@
 const ICO={alert:"M12 8v5M12 16.5v.01M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"};
 const GROUPS=[
   {k:"signed",kinds:["estimate_signed"],one:"Estimate signed",many:"Estimates signed",c:"#3fba6c"},
+  {k:"docs",kinds:["document_signed"],one:"Document signed",many:"Documents signed",c:"#3fba6c"},
   {k:"pay",kinds:["payment"],one:"Payment received",many:"Payments received",c:"#3fba6c"},
   {k:"crew",kinds:["crew_payment"],one:"Crew payment to confirm",many:"Crew payments to confirm",c:"#f08a24"},
   {k:"inv",kinds:["inventory_changed"],one:"Inventory changed",many:"Inventories changed",c:"#2f6db5"},
