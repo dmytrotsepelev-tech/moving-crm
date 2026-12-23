@@ -1265,7 +1265,8 @@ Object.assign(ACT,{
  actdel:async el=>{try{setBundle(await api("activity_del",{id:el.dataset.id}));renderOpp()}catch(e){fail(e)}},
  editcust:()=>{const o=P.opp;modal(`<h2>Customer</h2><div class="grid">${fld("Customer name","e_name",o.customer_name,"text","w2")}${fld("Phone","e_phone",o.phone,"tel")}${fld("Email","e_email",o.email,"email")}</div>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecust">Save</button></div>`)},
- savecust:()=>{const g=id=>$("#"+id).value.trim()||null;const p={customer_name:g("e_name"),phone:g("e_phone"),email:g("e_email")};closeModal();patchOpp(p,"Customer saved")},
+ savecust:()=>{const g=id=>$("#"+id).value.trim()||null;const p={customer_name:g("e_name"),phone:g("e_phone"),email:g("e_email")};closeModal();patchOpp(p,"Customer saved").then(()=>{ /* the database carries the change to every copy; lists and search are rebuilt right away instead of at the next 15-minute refresh */
+   if(window.leadsCacheClear)leadsCacheClear();if(MODE==="rest"){const rf=()=>restCall("crm_leads",{action:"refresh",p:{}},true).catch(()=>{});rf();setTimeout(rf,16000)}})},
  editstops:()=>{const o=P.opp,x=(o.extra||{}).stops||{};
    const blk=(p,k,t)=>{const e=x[k]||{};return `<h3 style="margin:12px 0 6px">${t}</h3><div class="grid">${fld("Street address","st_"+p+"_address",o[p+"_address"],"text","w2")}${fld("City","st_"+p+"_city",o[p+"_city"])}${fld("ZIP","st_"+p+"_zip",o[p+"_zip"])}
      ${sel("Property type","st_"+p+"_type",o[p+"_type"],lines(SET.property_types))}${fld("Unit number","st_"+p+"_unit",e.unit)}${sel("Parking","st_"+p+"_parking",e.parking,lines(SET.parking))}${fld("Flights of stairs","st_"+p+"_flights",e.flights,"number")}
@@ -1883,13 +1884,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="estimate.js?v=29"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=12"></script>
-<script src="invoice.js?v=2"></script>
+<script src="invoice.js?v=3"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=14"></script>
-<script src="inventory.js?v=3"></script>
+<script src="smdoc.js?v=15"></script>
+<script src="inventory.js?v=4"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=16"></script>
+<script src="dispatch.js?v=17"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="salestab.js?v=16"></script>
 <script src="checklist.js?v=1"></script>
@@ -1897,7 +1898,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="jobtabs.js?v=4"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=7"></script>
+<script src="leads.js?v=8"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=7"></script>
