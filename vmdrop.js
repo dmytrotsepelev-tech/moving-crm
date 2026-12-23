@@ -76,9 +76,22 @@ if(typeof VIEWS!=="undefined")VIEWS.rcsetup=async()=>{let rows=[];try{rows=(awai
 ACT.rcsave=async el=>{el.disabled=true;let n=0;try{for(const i of document.querySelectorAll("[data-rck]")){const v=i.value.trim();if(!v)continue;await restCall("crm_integrations_api",{action:"save",p:{name:i.dataset.rck,key:v,note:"Voicemail Drop"}},true);n++}toast(n?`Saved ${n} key${n>1?"s":""}`:"Nothing pasted");route()}catch(e){fail(e)}el.disabled=false};
 /* lead page: add the button next to the RingCentral call buttons */
 function addBtn(){const oid=(typeof ST!=="undefined"&&ST.oppId)||"";if(!oid)return;
-  document.querySelectorAll('a[data-id="hphone"]').forEach(a=>{const host=a.closest(".st-dd")||a;if(host.nextElementSibling&&host.nextElementSibling.dataset&&host.nextElementSibling.dataset.act==="vmlead")return;
-    const b=document.createElement("button");b.className="btn sm";b.style.padding="2px 8px";b.style.marginLeft="8px";b.dataset.act="vmlead";b.dataset.id=oid;b.textContent="Voicemail";b.title="Make this lead's voicemail in your voice, then drop it into their voicemail";host.after(b)});
-  document.querySelectorAll('a[href^="rcapp://r/call"]').forEach(a=>{if(a.nextElementSibling&&a.nextElementSibling.dataset&&a.nextElementSibling.dataset.act==="vmlead")return;
-    const b=document.createElement("button");b.className="btn sm";b.style.padding="2px 8px";b.style.marginLeft="4px";b.dataset.act="vmlead";b.dataset.id=oid;b.textContent="Voicemail";b.title="Make this lead's voicemail in your voice";a.after(b)})}
+  document.querySelectorAll('a[data-id="hphone"]').forEach(a=>{const host=a.closest(".st-dd")||a;if(host.nextElementSibling&&host.nextElementSibling.dataset&&host.nextElementSibling.dataset.act==="vmdrop1")return;
+    const b=document.createElement("button");b.className="btn sm";b.style.padding="2px 8px";b.style.marginLeft="8px";b.dataset.act="vmdrop1";b.dataset.id=oid;b.textContent="Drop VM";b.title="On the call and it went to voicemail? Press this at the beep: your recorded voicemail plays into their mailbox and you can hang up";host.after(b)});
+  document.querySelectorAll('a[href^="rcapp://r/call"]').forEach(a=>{if(a.nextElementSibling&&a.nextElementSibling.dataset&&a.nextElementSibling.dataset.act==="vmdrop1")return;
+    const b=document.createElement("button");b.className="btn sm";b.style.padding="2px 8px";b.style.marginLeft="4px";b.dataset.act="vmdrop1";b.dataset.id=oid;b.textContent="Drop VM";b.title="On the call and it went to voicemail? Press this at the beep";a.after(b)})}
+/* Dec 22, 2026 (Daniel): one press during the call. The voicemail is made in the background as soon as the salesperson
+   presses Call (or opens the phone menu), so when the call goes to voicemail, "Drop VM" hands it over right away. */
+const PREP={};
+function prep(oid){if(!oid)return Promise.reject(new Error("No lead"));if(PREP[oid])return PREP[oid];
+  PREP[oid]=(async()=>{const sc=await rpc("script",{opp_id:oid});const x=await fx({action:"tts",opp_id:oid});return {path:x.path,phone:sc.phone}})();
+  PREP[oid].catch(()=>{delete PREP[oid]});return PREP[oid]}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="rcapp://r/call"],a[data-id="hphone"],[data-act="sxcall"],[data-act="stcall"]');
+  if(!a)return;const oid=(typeof ST!=="undefined"&&ST.oppId)||"";if(oid)prep(oid).catch(()=>{})},true);
+ACT.vmdrop1=async el=>{const oid=el.dataset.id;el.disabled=true;const t0=el.textContent;el.textContent=PREP[oid]?"Dropping…":"Making + dropping…";
+  try{const c=await prep(oid);if(typeof SESS!=="undefined"&&SESS&&SESS.expires_at-Date.now()<60000&&typeof refreshSess==="function")await refreshSess();
+    const r=await fetch(CFG.url+"/functions/v1/vmrc",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json",Authorization:"Bearer "+SESS.access_token},body:JSON.stringify({action:"drop",path:c.path,phone:c.phone,opp_id:oid})});
+    const j=await r.json().catch(()=>null);if(!r.ok||!j||j.error)throw new Error((j&&j.error)||"Request failed");toast("Voicemail is playing into their mailbox. You can hang up.")}
+  catch(e){fail(e)}el.disabled=false;el.textContent=t0};
 let vmq=false;new MutationObserver(()=>{if(vmq||!(location.hash||"").startsWith("#opp"))return;vmq=true;requestAnimationFrame(()=>{vmq=false;addBtn()})}).observe(document.documentElement,{childList:true,subtree:true});
 })();
