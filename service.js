@@ -735,12 +735,14 @@ function drawCalc(){
     return `<tr><td>${esc(it.item||"(no name)")}${q>1?" × "+q:""}</td><td class="r">${amt?money(amt):'<span class="mut">—</span>'}</td>
       <td class="r">${w?w+" lbs":g?`<button class="btn sm" data-act="clgw" data-i="${i}" data-w="${g}" title="From the inventory size of a ${esc(it.item)} (cu ft × 7 lbs)">use ≈${g} lbs</button>`:'<span class="mut">add weight</span>'}</td>
       <td class="r">${full||rel?'<span class="mut">—</span>':w?money(lim):"—"}</td><td class="r"><b>${money(o)}</b></td></tr>`}).join("");
-  if(full)owe=Math.max(0,owe-ded);
+  if(full)owe=Math.min(25000,Math.max(0,owe-ded));
   const sug=Math.round(Math.min(owe,asked||owe)*100)/100;
   const why=rel?"Released value (customer signed the waiver): the company owes nothing by contract. Anything paid is goodwill.":
     full?`Full Value Protection: repair or replace value of each item${ded?`, minus the ${money(ded)} deductible`:""}. Check the declared value on the contract; the total can't be more than that.`:
     "60 cents per pound per article: weight × $0.60 for each item, never more than the customer asks.";
+  const VI=CL.valinfo||{},bought=VI.price>0&&!full;
   box.innerHTML=`<div class="ch"><h3 style="margin:0">Payout calculator</h3><span class="mut sml">${esc(cov)}</span></div>
+    ${bought?`<div class="sv-chip bad" style="display:block;margin:6px 0">This customer bought Valuation Protection on the estimate (${money(VI.price)}): up to $25,000, $500 deductible. <button class="btn sm" data-act="clvalfull">Use Full Value Protection</button></div>`:""}
     ${L.length?`<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>Item</th><th class="r">Customer asks</th><th class="r">Weight</th><th class="r">$0.60/lb limit</th><th class="r">We owe</th></tr></thead><tbody>${rows}</tbody></table></div>`
       :'<p class="mut sml">Add the damaged items above (name, claim amount, weight) and the calculator works out what you owe.</p>'}
     <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin-top:10px">
@@ -753,6 +755,7 @@ function drawCalc(){
       <button class="btn sm pri" data-act="clcalcap" data-v="${sug}" data-o="${owe}" data-a="${asked}">Use for approval</button></div>
     <p class="mut sml" style="margin-top:8px">${why}${missingW?` ${missingW} item${missingW>1?"s have":" has"} no weight yet, so ${missingW>1?"they count":"it counts"} as $0 until you add it.`:""}${missingA?` ${missingA} item${missingA>1?"s have":" has"} no claim amount.`:""}</p>`;
 }
+ACT.clvalfull=()=>{const v=$("#cp_val"),d=$("#cp_ded");if(v)v.value="Full Value Protection";if(d&&!d.value)d.value=500;drawCalc();toast("Coverage set. Press Save to keep it")};
 ACT.clgw=el=>{const it=CL.item_list[+el.dataset.i];if(!it)return;it.weight=Number(el.dataset.w);drawItems();toast("Weight filled in. Save the claim to keep it")};
 ACT.clcalcoff=el=>{const o=$("#cp_off");if(o){o.value=el.dataset.v;o.scrollIntoView({block:"center"});toast("Amount offered set to "+money(el.dataset.v)+". Press Save to keep it")}};
 ACT.clcalcap=el=>{const a=$("#ap_amt"),nt=$("#ap_note");if(!a)return toast("This claim already has an approval answer",true);
@@ -762,7 +765,7 @@ ACT.clcalcap=el=>{const a=$("#ap_amt"),nt=$("#ap_note");if(!a)return toast("This
 async function drawJobPics(id){
   const box=$("#cl_jobpics");if(!box)return;
   let d;try{d=MODE==="rest"?await restCall("crm_claim_photos",{p:{id}},true):{items:[]}}catch(e){box.innerHTML=`<h3>Photos from this job</h3><p class="mut sml">${esc(friendly(e))}</p>`;return}
-  const items=d.items||[];CL.pics=items;
+  const items=d.items||[];CL.pics=items;CL.valinfo={name:d.valuation,price:Number(d.val_price)||0};drawCalc();
   const groups={};items.forEach((x,i)=>{(groups[x.grp]=groups[x.grp]||[]).push([x,i])});
   const names=Object.keys(groups).sort();
   box.innerHTML=`<div class="ch"><h3 style="margin:0">Photos from this job</h3><span class="mut sml">${items.length} photo${items.length===1?"":"s"} from Smart Moving, the job page and the movers' Crew App${d.move_date?" · moved "+sdate(d.move_date):""}</span></div>
