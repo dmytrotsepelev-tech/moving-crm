@@ -119,7 +119,9 @@ const phoneTxt=s=>String(s||"").replace(/^\D*1?(\d{3})\D*(\d{3})\D*(\d{4}).*$/,"
 async function sendInvoice(oppId,D){
   let I;try{I=await px("invoice_info",{opp_id:oppId})}catch(e){return fail(e)}
   const fn=(String(I.name||"").trim().split(/\s+/)[0])||"there",same=Math.abs(N(D.grand)-N(I.total))<0.015,bal=same?N(I.balance):Math.max(0,N(D.bal));
-  const msg=`Hi ${fn}, this is Elite Furniture Moving. Your invoice #${I.quote} is ready. ${bal>=0.01?"Balance due: "+money(bal)+".":"It is paid in full. Thank you!"}`+(same?` ${bal>=1?"View and pay it online":"View it"} here: ${I.link}`:"");
+  let msg=`Hi ${fn}, this is Elite Furniture Moving. Your invoice #${I.quote} is ready. ${bal>=0.01?"Balance due: "+money(bal)+".":"It is paid in full. Thank you!"}`+(same?` ${bal>=1?"View and pay it online":"View it"} here: ${I.link}`:"");
+  const edt=typeof SET!=="undefined"&&SET.mail_tpl&&SET.mail_tpl.invoice_msg&&String(SET.mail_tpl.invoice_msg.text||"").trim();
+  if(edt&&window.crmMailText)msg=window.crmMailText("invoice_msg",{first_name:fn,company:"Elite Furniture Moving",move_no:I.quote,balance:money(bal),link:same?I.link:""});
   IV={opp:oppId,D,I};
   modal(`<div class="px"><h2>Send Invoice #${esc(String(I.quote))}</h2>
    <div class="row"><span>Grand total ${money(D.grand)}</span><b>Balance due ${money(bal)}</b></div>

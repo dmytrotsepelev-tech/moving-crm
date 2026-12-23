@@ -98,7 +98,9 @@ function linkFor(d){if(!hasPortal())return "";const on=d.kind!=="pdf"&&sigOn(d.i
 ACT.dcsend=el=>{const d=find(el.dataset.id);if(!d)return;MENU=null;
   if(!hasPortal())return toast("Set the CRM web address in Settings → Company first",true);
   const on=d.kind!=="pdf"&&sigOn(d.id),o=P.opp,fn=(String(o.customer_name||"").trim().split(/\s+/)[0])||"there",link=linkFor(d);
-  SEND={d,on,link,msg:on?`Hi ${fn}, this is Elite Furniture Moving. Please review and sign your ${d.title} for job #${o.quote_number}: ${link}`
+  const edk=on?"doc_sign_msg":"doc_view_msg",edt=typeof SET!=="undefined"&&SET.mail_tpl&&SET.mail_tpl[edk]&&String(SET.mail_tpl[edk].text||"").trim();
+  SEND={d,on,link,msg:edt&&window.crmMailText?window.crmMailText(edk,{first_name:fn,company:"Elite Furniture Moving",document:d.title,move_no:o.quote_number,link})
+    :on?`Hi ${fn}, this is Elite Furniture Moving. Please review and sign your ${d.title} for job #${o.quote_number}: ${link}`
     :`Hi ${fn}, this is Elite Furniture Moving. Here is your ${d.title} for job #${o.quote_number}: ${link}`};draw()};
 function drawSend(){const p=$("#dcpanel"),S=SEND,o=P.opp;
   p.innerHTML=`<div class="sh" data-act="dcclose"></div><div class="pn" role="dialog" aria-label="Send Document"><div class="hd">${S.on?(reqd(S.d)?"Resend Signature Request":"Send Signature Request"):"Send Document"}<button data-act="dcclose" aria-label="Close">×</button></div>
