@@ -843,3 +843,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Still to do in Smart Moving: Deposit collected on 17322, 17314, 17297, 17292; #17297 date Jan 8; lost reason unknown for 17332, 17320, 17311, 17161.
 - CRM #17339 James Dunn service date set to Dec 30 (customer's text in Smart Moving, Dec 23).
 - 50 follow-up drafts (text + email) waiting for Daniel's approval; nothing sent.
+
+## Dec 24, 2026 - customer documents are Smart Moving's own pages (portal.js v32, smdoc.js v20, net.js v2)
+- The customer link now draws the contract, change order, release of liability and all estimates from Smart Moving's own templates (`sm_doc_templates`, through `crm_portal_tpl(token, doc)`), filled by smdoc.js `smDocSheet()`; `tplDoc()` in portal.js turns the template's signature, initials and blank boxes into the fields the signing code already uses. Sizes, lines, colours and text spacing were measured on Smart Moving's signing page. Font: Figtree (self-hosted figtree.woff2) in place of Proxima Soft.
+- Prices in the template's sentences come from the CRM's own document text (`crmWords`). Documents without a template (delivery acceptance, long distance, shared) keep the CRM text in the same measures.
+- A signed document stores the template it was signed on (`snapshot.tpl` / `signed_doc.tpl`, `answers.tpl="1"`). Documents signed before today keep their old layout. If the template can't be loaded or its boxes don't fit, the page falls back to the CRM text.
+- Initials in the new boxes are never filled in for the customer. Printed pages: contract page 1 fits with its signatures, blanks on the change order print as lines.
+- SQL: supabase/migrations/20261224200000_portal_sm_template.sql (applied). Old functions: `__backup_portal_tpl_20261224`.

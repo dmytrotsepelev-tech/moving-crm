@@ -56,14 +56,29 @@ function hourlyBody(b,text){
     cols(mat,val)+pbHtml+`<div style="${F};font-size:18px;font-weight:bold;color:${G};text-align:center;margin:0 0 6px">Terms and Conditions</div>${hr}`+
     tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.4;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+hr+
     `<div><table class="table" style="width:100%"><tbody><tr><td style="width:60%;padding:6px 8px;vertical-align:top">${head(acc.t)}${body(acc.l)}</td><td style="width:40%;padding:6px 8px;vertical-align:bottom">${sigHtml}</td></tr></tbody></table></div>`+inv+"</div>"}
+/* Dec 24, 2026: the template is Smart Moving's page; the prices in its sentences come from the CRM's own document text (Settings, Documents),
+   so the printed copy, the customer's page and the settings always say the same thing. A sentence is only replaced when the CRM text has it. */
+const WORDS=[[/Packing is not included and is billed separately at \$16 per box\./g,/Packing is not included and is billed separately per box:[^.\n]*\./],
+  [/Heavy items over 250 lbs and pianos are charged only when[^<]*?Change Order Form\./g,/Heavy items over 250 lbs[^\n]*/],
+  [/Any single item over 250 lb has a heavy item fee of \$150 per item\.(?= Pianos)/g,/Any single item over 250 lb[^\n]*?(?= Pianos)/],
+  [/Waiting time caused by access problems[^<]*?may be charged\./g,/Waiting time caused by access problems[^\n]*/]];
+function crmWords(b,txt){txt=String(txt||"");if(!txt)return b;
+  WORDS.forEach(([re,find])=>{const m=txt.match(find);if(m)b=b.replace(re,()=>esc(m[0].trim()))});
+  if(/please sign the gratuity request when the job is completed\./.test(txt))b=b.replace(/, or tap (?:"|&quot;|“)Gratuity(?:"|&quot;|”) in the app(?=\.)/g,"");
+  if(/@CardFeePercent/.test(txt))b=b.replace(/adds a 3% card fee/g,"adds a @CardFeePercent card fee");
+  if(/@SignedEstimateTotal/.test(txt))b=b.replace(/@EstimatedJobTotal/g,"@SignedEstimateTotal");
+  if(/@ExtraServicesList/.test(txt))b=b.replace(/<ul[^>]*>(?:(?!<\/ul>)[\s\S])*?Packing: \$16 per box, box included[\s\S]*?<\/ul>/,"@ExtraServicesList");
+  return b}
+const crmText=key=>{const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);return d&&d.body||""};
 /* which template a document is drawn from */
 async function docTpl(key,id,opts){
+  if(opts&&opts.tplBody){const b=crmWords(opts.tplBody,opts.tplText);return {id,title:"",body:/^nonbinding-/.test(key)?nbText(b):b}} /* signed on this very page: the page saved with the signature */
   const isNb=/^nonbinding-/.test(key)||(key==="binding-estimate"&&typeof isNonBinding==="function"&&!opts&&isNonBinding(P.opp,curEst()));
-  if(isNb){const t=await tpl(id);return {...t,title:nbText(t.title),body:nbText(t.body)}}
+  if(isNb){const t=await tpl(id);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
   if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
     const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
     if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
-  return tpl(id)}
+  const t=await tpl(id);return t.edited?t:{...t,body:crmWords(t.body,crmText(key))}}
 
 /* ---------- formatting ---------- */
 const phone=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
@@ -90,6 +105,7 @@ function inventoryTable(){
   const hr=curEst().method==="hourly"&&!isLDMove(P.opp),rooms=hr?invRows().filter(r=>r.items.length):invRows();if(!rooms.length)return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#555">${hr?esc(noItems(P.opp,hourlyFacts().vol,hourlyFacts().weight)):"No inventory entered."}</p>`;
   const th=`font-family:Arial,Helvetica,sans-serif;font-size:8px;font-weight:bold;color:#000;padding:2px 4px;border:1px solid #c8c8c8;text-align:center;vertical-align:bottom`;
   const td=`font-family:Arial,Helvetica,sans-serif;font-size:8.5px;color:#000;padding:3px 4px;border:1px solid #c8c8c8`;
+  if(CTX&&CTX.web)return webInventory(rooms);
   const cell=it=>it?`<td style="${td};text-align:left">${esc(it.n)}</td><td style="${td};text-align:center">${it.q||"--"}</td><td style="${td};text-align:center">${it.ng||"--"}</td><td style="${td};text-align:right">${f2(it.vol)}</td><td style="${td};text-align:right">${f2(it.wt)}</td>`:`<td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td>`;
   const hcol=`<th style="${th};text-align:left;width:26%">Item Description</th><th style="${th};width:5%">Going</th><th style="${th};width:5%">Not<br>Going</th><th style="${th};width:7%">Vol</th><th style="${th};width:7%">Wt</th>`;
   return rooms.map(r=>{const tq=r.items.reduce((t,i)=>t+i.q,0),tv=r.items.reduce((t,i)=>t+i.vol,0),tw=r.items.reduce((t,i)=>t+i.wt,0);const rows=[];
@@ -105,17 +121,23 @@ function inventoryTable(){
       return `<table style="width:100%;border-collapse:collapse;border:1px solid #9a9a9a;margin-top:9px;background:#f4f4f4"><tr><td style="padding:5px;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold">Inventory Totals</td><td style="padding:5px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:11px"><b>${q}</b> items</td><td style="padding:5px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:11px"><b>${f2(v)}</b> cuft</td><td style="padding:5px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:11px"><b>${f2(w)}</b> lbs</td></tr></table>`})();
 }
 
+/* the same inventory with the sizes of Smart Moving's signing page (screen, not PDF) */
+function webInventory(rooms){const c=it=>it?`<td>${esc(it.n)}</td><td class="r">${it.q||"--"}</td><td class="r">${it.ng||"--"}</td><td class="r">${f2(it.vol)}</td><td class="r">${f2(it.wt)}</td>`:"<td></td><td></td><td></td><td></td><td></td>",
+  h='<th class="d">Item Description</th><th>Going</th><th>Not<br>Going</th><th>Vol</th><th>Wt</th>',s=(L,k)=>L.reduce((t,i)=>t+i[k],0),
+  head=(a,n,L)=>`<table class="smi-r"><tbody><tr><td><small>${a}</small><b>${esc(n)}</b></td><td class="r"><small>Total Going</small><b>${s(L,"q")}</b></td><td class="r"><small>Total Volume</small><b>${f2(s(L,"vol"))} cuft</b></td><td class="r"><small>Total Weight</small><b>${f2(s(L,"wt"))} lbs</b></td></tr></tbody></table>`;
+  return `<div class="smi">`+rooms.map(r=>{let t="";for(let i=0;i<r.items.length;i+=2)t+=`<tr>${c(r.items[i])}${c(r.items[i+1])}</tr>`;return head("Room Name",r.name,r.items)+`<table class="smi-t"><thead><tr>${h}${h}</tr></thead><tbody>${t}</tbody></table>`}).join("")+(rooms.length>1?head("All Rooms","Inventory Totals",rooms.flatMap(r=>r.items)):"")+"</div>"}
+
 /* ---------- charges: Smart Moving's @EstimatedChargesTableNarrow ---------- */
-function paidTotal(){const X=P.smx||{};const sm=(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
+function paidTotal(){if(CTX&&CTX.paid!=null)return R2(CTX.paid);const X=P.smx||{};const sm=(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
   const crm=(P.payments||[]).reduce((t,p)=>t+(/refund/i.test(p.kind||"")?-Math.abs(N(p.amount)):N(p.amount)),0);return R2(sm+crm)}
 function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
-  const b=`border:1px solid #b5b5b5;padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;vertical-align:top`;
+  const b=`border:1px solid #b5b5b5;padding:${CTX&&CTX.web?"8px":"4px 5px"};font-family:Arial,Helvetica,sans-serif;font-size:${CTX&&CTX.web?"11px":"9px"};color:#000;vertical-align:top`;
   const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
   const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(nb?nbText(l.label):l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
-  return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};font-weight:bold;text-align:center">Cost</th></tr>${rows}
+  return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center">Cost</th></tr>${rows}
     ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
 }
 function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
@@ -180,6 +202,9 @@ function tokens(){
     EstimatedTotalTimeFormatted:c.hours?R2(c.hours)+" hours":"",CostForMinHours:"",DoubleDriveTimeFormatted:"",EstimatedTravelTimeFormatted:"",FuelSurchargeFee:"",
     AdditionalServicesTable:addServicesTable(),AdditionalServicesTable05:addServicesTable(),EstimatedMaterialsTableAll:materialsTable(),MaterialsTableAll:materialsTable(),FeesTableWide:"",
     ValuationOptionsTable:valuationTable(),ValuationValue:valuationValue(),ValuationFee:valuationFee(),ValuationName:esc((valChosen()||{}).name||""),ValuationDescription:esc((valChosen()||{}).text||""),
+    CardFeePercent:N(((typeof SET!=="undefined"&&SET.tariff)||{}).card_fee_pct)+"%",
+    SignedEstimateTotal:(v=>v==null?"not signed yet":money(v))(o.last_signed_total??o.signed_total??null),
+    ExtraServicesList:`<ul style="${FONT};font-size:11.5px;line-height:1.4;margin:0 0 6px;padding-left:18px">${(typeof plist==="function"?plist(SET.services):[]).filter(a=>a&&a[0]).map(a=>`<li>${esc(a[0])}: ${money(a[1])}</li>`).join("")}</ul>`,
     TodaysDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),
     /* hourly estimate fields of Smart Moving's local template (filled from the CRM estimate) */
     ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
@@ -192,10 +217,21 @@ function tokens(){
     ["HourlyJobTable","HourlyChargesTable"].forEach(k=>{if(T[k])T[k]=T[k].replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([dh])(?: class="mut")?( class="r")?( colspan="\d+")?>/g,(m,t,r,cs)=>`<t${t}${cs||""} style="border:1px solid #b5b5b5;padding:4px 6px;${FONT};font-size:10.5px${r?";text-align:right":";text-align:left"}">`)});
     Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable})}
   if(typeof isNonBinding==="function"&&isNonBinding(o,E)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
+  if(CTX&&CTX.over)Object.assign(T,CTX.over);
   return T;
 }
 function stamp(v,long){const d=new Date(v);if(isNaN(d))return "";const o={timeZone:TZ,month:"numeric",day:"numeric",year:long?"numeric":"2-digit",hour:"numeric",minute:"2-digit"};
   const s=d.toLocaleString("en-US",o).replace(",","");return long?s:s.replace(/\s?([AP])M$/,"$1")}
+/* change order: the blanks the crew fills in. Printed with what was typed when it was signed (answers.fills, groups), or as an empty line. */
+function fields(h,key,S,A){if(!/change-order$/.test(key)&&!/PAGE 1: AT PICKUP/.test(h)&&!(CTX&&CTX.field))return h;const F=asArr(A.fills),G=asArr(A.groups);let f=0,c=0,crew=false;
+  const line=(v,w)=>`<span style="display:inline-block;min-width:${w};border-bottom:1px solid #777;padding:0 3px;font-weight:normal">${v?esc(v):"&nbsp;"}</span>`;
+  /* the crew lead's name is typed online where Smart Moving has the crew lead signature box, just before the date */
+  h=h.replace(/<div class="signature fr-deletable"[^>]*>(?:(?!<\/td>)[\s\S])*?Crew Lead Signature/,m=>{crew=true;return "\u0001"+m});
+  h=h.replace(/\u0001|<textarea[^>]*>[\s\S]*?<\/textarea>|<input\b[^>]*>/g,m=>{
+    if(m==="\u0001"){const i=f++;return CTX&&CTX.field?"":F[i]?`<div style="${FONT};font-size:11px">Crew lead: ${esc(F[i])}</div>`:""}
+    if(/type="checkbox"/.test(m)){const i=c++,g=i>>1,k=i%2;return CTX&&CTX.field?CTX.field("choice",g,k):`<span style="font-weight:bold">${S&&G[g]===k?"&#9746;":"&#9744;"}</span>`}
+    const i=f++,ta=/^<textarea/.test(m);return CTX&&CTX.field?CTX.field(ta?"area":"text",i):line(F[i],ta?"96%":"46px")});
+  return h}
 function fill(body){const T=tokens();
   let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>k in T?T[k]:"");
   h=h.replace(/@([A-Z][A-Za-z0-9]+)\b/g,(m,k)=>k in T?T[k]:m);
@@ -215,8 +251,10 @@ function fill(body){const T=tokens();
     if(key==="release-of-liability")return opts[i]===true;
     if(/pre-?authorized/i.test(lab))return opts[0]===true;return !/\bdelivery\b/i.test(lab)};
   const picked=i=>nIni===5&&grp.length===2&&(i===grp[0]||i===2+grp[1]); /* home protection yes / no, then the three valuation options */
+  h=fields(h,key,S,A);
   h=h.replace(RX,(m,kind,off,str)=>{
     const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
+    if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
     let mark="",on=false,at=S&&S.at;
     if(isSig){const i=sgi++,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
@@ -380,7 +418,7 @@ ACT.docview=async(el,...a)=>{
         const more=(d.boxes||[]).map(x=>({label:x.label,name:x.name,at:x.at,img:x.img,ip:x.ip,ua:x.ua,how:"Drawn signature, in person"+(x.by?", collected by "+x.by:"")}));
         if(con&&dl)more.push({label:"Customer signature: Delivery Acceptance",name:dl.name,at:dl.at,img:dl.img,ip:dl.ip,ua:dl.ua,sha:dl.sha256,how:"Drawn signature and typed name"});
         const opts={sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr(ans.inits),answers:ans,boxes:d.boxes||[],delivery:dl,sigId:id},
-          ...(est&&est.calc?{est,calc:est.calc}:{}),record:{sig:id},
+          ...(est&&est.calc?{est,calc:est.calc}:{}),record:{sig:id},...(d.tpl?{tplBody:d.tpl,tplText:d.tpl_text}:{}),
           cert:{title:d.doc_title,total:d.total,rendered:d.rendered||"",more,main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip,ua:d.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(d.consent)==="true"?". Agreed to electronic records and signatures":"")}}};
         /* Dec 22, 2026 (Daniel): a signed contract stays open until the office completes it: it shows the job's charges as they are now
            (crm_signed_doc returns no frozen estimate while open); once completed it is frozen and takes no more signatures */
@@ -405,5 +443,14 @@ ACT.smboxsign=el=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r||!r.sig)return;c
   w.querySelector("#sb_x").onclick=()=>w.remove();w.querySelector("#sb_k").onclick=()=>{x.clearRect(0,0,c.width,c.height);len=0};
   w.querySelector("#sb_s").onclick=async e=>{const er=w.querySelector("#sb_e"),n=w.querySelector("#sb_n").value.trim();if(n.length<3)return er.textContent="Type the full name of the person signing.";if(len<60*k)return er.textContent="Please draw the signature.";
     const b=e.currentTarget;b.disabled=true;try{await restCall("crm_signed_doc",{p:{id:r.sig,action:"sign",box:Number(el.dataset.box),label:lab,name:n,signature:c.toDataURL("image/png"),ua:navigator.userAgent}},true);w.remove();toast("Signature saved");ACT.docview({dataset:{sig:r.sig}})}catch(ex){b.disabled=false;er.textContent=ex.message||String(ex)}}};
+/* ---------- the customer's page (portal.js, Dec 24, 2026): the same template, drawn from the customer link's own data ----------
+   o: {key, body, text (the CRM's document text), opp, set, est, calc, valuation, paid, over, box(kind,i,label), field(kind,i,k)}. Returns {title, html}. */
+window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
+  try{SET=o.set;P={opp:o.opp,payments:[],smx:{},signatures:[]};
+    if(o.hourly){b=hourlyBody(b,o.text);if(!b)return null}else if(!o.saved)b=crmWords(b,o.text);
+    if(o.nb)b=nbText(b);
+    CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field};
+    return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
+window.smDocStamp=stamp;
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();

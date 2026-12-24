@@ -123,64 +123,156 @@ html.cp-txt .noprint{display:none!important}
 html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .cp-smd{font-family:Arial,Helvetica,sans-serif;color:#111;min-height:100vh;background:#fff}
 .smd-in{max-width:1090px;margin:0 auto}
-.smd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1090px;margin:0 auto;padding:8px 20px;min-height:60px}
+.smd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1090px;margin:0 auto;padding:6px 31px 6px 24px;min-height:60px;box-sizing:border-box}
 .smd-call{display:flex;align-items:center;gap:14px;color:#111;text-decoration:none}
 .smd-call svg{width:24px;height:24px;fill:#111}
 .smd-call small{display:block;font-size:11px;color:#444}
 .smd-call b{font-size:17px}
-.smd-view{background:#7edc7e;color:#0b2e13;text-decoration:none;padding:13px 12px;border-radius:3px;font-size:15px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
-.smd-hero{background:#7edc7e;color:#0b2e13;padding:52px 20px 60px}
-.smd-hero img{display:block;height:58px;width:auto;background:#fff;border-radius:6px;padding:4px 8px;margin:0 0 14px}
+.smd-view{background:#7EDD7E;color:#0b2e13;text-decoration:none;padding:12px 11px;border-radius:3px;font-size:15px;line-height:22px;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
+.smd-hero{background:#7EDD7E;color:#062a09;padding:44px 0;min-height:300px;box-sizing:border-box;display:flex;align-items:center}
+.smd-hero .smd-in{width:100%}
+.smd-hero img{display:block;height:74px;width:auto;margin:0 0 12px}
 .smd-est{font-size:15px}
 .smd-pill{display:inline-block;background:#58b95c;color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;margin-left:6px;vertical-align:middle}
-.smd-hero h1{font-size:36px;font-weight:500;margin:6px 0 8px;line-height:1.15;color:#0b2e13}
-.smd-hero p{margin:3px 0;font-size:16px}
+.smd-hero h1{font-size:36px;font-weight:500;margin:2px 0 4px;line-height:1.2;color:#062a09;letter-spacing:.1px}
+.smd-hero p{margin:0;font-size:16px;line-height:24px;font-weight:600}
 .smd-bar{position:sticky;top:0;z-index:20;background:#212121;color:#fff}
-.smd-bar .smd-in{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 20px;min-height:54px}
+.smd-bar .smd-in{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;min-height:54px;box-sizing:border-box}
 .cp .smd-bar label.cp-agree{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;text-decoration:underline;color:#fff;margin:0;cursor:pointer}
 .cp .smd-bar label.cp-agree span{flex:0 1 auto}
-.smd-bar input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#7edc7e}
+.smd-bar input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#7EDD7E}
 .smd-sp{flex:1}
 .smd-done{font-size:15px;white-space:nowrap}
-.smd-btn{appearance:none;border:1px solid #7edc7e;background:#7edc7e;color:#0b2e13;border-radius:4px;font-size:15px;line-height:1.2;padding:7px 0;width:115px;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
-.smd-btn.o{background:transparent;border-color:#fff;color:#fff;width:150px}
+.smd-btn{appearance:none;border:1px solid #7EDD7E;background:#7EDD7E;color:#0b2e13;border-radius:4px;font-size:15px;line-height:1.2;padding:7px 0;width:115px;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+.smd-btn.o{background:transparent;border-color:#fff;color:#fff;width:163px;margin-left:-4px}
 .smd-wrap{max-width:1140px;margin:0 auto;padding:0 0 30px}
 .smd-wrap .cp-ok{margin:14px 0}
-.smd-paper{background:#fff;box-shadow:0 0 8px rgba(0,0,0,.14);padding:36px 48px 56px}
-.smd-title{font-size:32px;font-weight:500;text-align:center;color:#0b2e13;margin:14px 0 18px;line-height:1.2}
+.smd-paper{background:#fff;box-shadow:0 0 8px rgba(0,0,0,.14);padding:48px 48px 56px}
+.smd-title{font-size:33px;font-weight:500;text-align:center;color:#062a09;margin:0 0 16px;line-height:42px;letter-spacing:.2px}
 .cp-smd details.cp-sec{border:0;border-radius:0;box-shadow:none;margin:0;background:none}
 .cp-smd details.cp-sec>summary{display:none}
-.cp .smd-doc{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#111}
-.cp-smd .smd-doc{padding:0}
-.cp .smd-doc h2{font-size:15px;font-weight:700;color:#12491c;margin:16px 0 4px;line-height:1.3}
-.cp .smd-doc p{margin:5px 0;font-size:13px}
-.cp .smd-doc ul{margin:4px 0 8px;padding-left:20px;font-size:13px}
+.cp .smd-doc{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.45;color:#000}
+.cp details.cp-sec .cp-in.smd-doc{padding:0}
+.cp .smd-doc h2{font-size:14px;font-weight:700;color:#0A3D0F;margin:10px 0 4px;line-height:1.3}
+.cp .smd-doc p{margin:0 0 6px;font-size:12px;letter-spacing:.16px}
+.cp .smd-doc ul{margin:4px 0 8px;padding-left:20px;font-size:12px}
 .cp .smd-doc li{margin:3px 0}
-.smd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-top:1px solid #222;border-bottom:1px solid #222;padding:8px}
-.smd-head img{height:62px;width:auto}
-.smd-co{text-align:right;line-height:1.4}
+.smd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-top:1px solid #000;border-bottom:1px solid #777;padding:6px 8px}
+.smd-head img{width:180px;height:auto}
+.smd-co{text-align:right;line-height:1.45;padding-top:3px}
 .cp .smd-doc .smd-co p{margin:0}
 .cp .smd-doc .smd-co p:first-child{font-weight:700}
-.smd-trow{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:8px;border-bottom:1px solid #222}
+.smd-trow{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid #777}
 .cp .smd-doc .smd-trow h2{font-size:18px;margin:0}
 .smd-meta{display:flex;gap:10px 44px;flex-wrap:wrap}
 .smd-meta div{text-align:right;font-size:12px}
 .smd-meta small{display:block;font-size:12px;color:#111}
-.smd-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;text-align:center;padding:14px 8px;margin:8px 0 4px;border-top:1px solid #222;border-bottom:1px solid #222}
-.smd-parties b{display:block;color:#12491c;font-size:13px}
+.smd-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;text-align:center;padding:14px 8px 8px;margin:8px 0 14px;border-top:2px solid #c2cfc3;border-bottom:1px solid #777;position:relative}
+.smd-parties:after{content:"";position:absolute;left:0;right:0;bottom:-11px;border-top:2px solid #c2cfc3}
+.smd-parties b{display:block;color:#0A3D0F;font-size:12px}
 .smd-parties svg{width:17px;height:17px;vertical-align:-3px;margin-right:4px;stroke:#1e73be;fill:none;stroke-width:1.8}
-.smd-parties span{display:block;font-size:12.5px}
+.smd-parties span{display:block;font-size:12px}
 /* the estimate page in the same look as the document pages */
+/* ---- Smart Moving's page, measured on its signing page: 1140 px sheet, 48 px margins, Arial 12, #777 rules, light green double rules ---- */
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+.cp-smd{font-family:Figtree,Arial,sans-serif}
+.cp .smt{display:block;padding:0;border-right:0;font:10px/1.5 Figtree,Arial,sans-serif;color:#000;border-top:1px solid #000;text-align:left;overflow-wrap:break-word}
+.cp details.cp-sec .cp-in.smt-in{padding:0!important}
+.cp .smt header{padding:0;margin:0;background:none;display:block}
+.cp .smt th{background:none;color:#000}
+.smt table{border-collapse:collapse;width:100%;max-width:100%;margin:0;background:none;font-size:inherit}
+.smt td,.smt th{text-transform:none;letter-spacing:normal;vertical-align:top;background-clip:padding-box}
+.smt table.table>tbody>tr>td{border-bottom:1px solid #777}
+.smt header{border-bottom:1px solid #b5b5b5}
+.smt hr{opacity:.25;margin:8px 0!important}
+.cp .smt p{font-size:12px;letter-spacing:.16px}
+.cp .smt h1,.cp .smt h2,.cp .smt h3{letter-spacing:normal;text-transform:none}
+.cp .smt li{margin:0}
+.smt a{color:inherit}
+.smt img{max-width:100%}
+.smt header img{max-width:180px!important;max-height:96px!important;display:block}
+.smt .fr-deletable:empty{display:none}
+.smt .smpb{display:block;height:17px!important}
+.cp .smt ul:not([style]){font-size:12px;margin:0 0 6px;padding-left:18px}
+.smt-e .smt-2 p,.smt-e .smt-2 ul,.smt-e .smt-2 li{font-size:12px!important;line-height:1.45!important}
+.smt .signature-wrapper,.smt .initials-wrapper{position:relative;max-width:300px}
+.smt .signature-label,.smt .initial-label{color:#000!important;font-size:11px!important;line-height:1.5}
+.smt .initial-label{font-size:12px!important}
+.smt-b{display:block;position:relative;height:70px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;box-sizing:border-box;overflow:hidden}
+.smt-b.req,.smt-b.cp-miss{border-bottom-color:#f16313}
+.smt-b.cp-miss{background:#fdeee6}
+.smt-b.on,.smt-b.req.on{border-bottom-color:#11b90b}
+label.smt-b,.smt-b.main{cursor:pointer}
+.smt-b.main:focus-visible,.smt-b:focus-within{outline:2px solid #7edd7e;outline-offset:1px}
+.smt-b>input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.smt-b .say{position:absolute;left:-9999px}
+.smt-b em,.smt-b.main>span:not(.say){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;font:600 12px/1.25 Figtree,Arial,sans-serif;color:#8b8580}
+.smt-b.main>span:not(.say){color:#c94f0a;font-size:13px}
+.smt-b.on em,.smt-b.on>span:not(.say){display:none}
+.smt-o.on em{display:flex;align-items:flex-end;font-size:10px}
+.smt-o.on:has(img) em{display:none}
+.smt-b img{position:absolute;left:4px;bottom:3px;max-height:60px;max-width:calc(100% - 8px);mix-blend-mode:multiply}
+.smt-b .tm{position:absolute;right:4px;bottom:1px;font:normal 9.5px Arial,sans-serif;color:#444}
+/* index.html has its own .smt / .smt-i (the small stat tiles): undo those here */
+.cp .smt-i{display:block;position:absolute;inset:0;width:auto;height:auto;background:none;border-radius:0;padding:0;margin:0}
+.smt-b .smt-f input::placeholder{color:#8b8580;-webkit-text-fill-color:#8b8580}
+.smt-i input{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;text-align:center;text-transform:uppercase;font:italic 28px "Segoe Script","Brush Script MT","Lucida Handwriting",cursive;color:#111;padding:0;-webkit-text-fill-color:#111;opacity:1}
+.smt-i input::placeholder{font:600 12px Figtree,Arial,sans-serif;text-transform:none;color:#8b8580;-webkit-text-fill-color:#8b8580}
+.smt-f{font-weight:400}
+.smt-f input[type=text]{border:1px solid #999;border-radius:2px;background:#fff;font:12px Arial,sans-serif;height:24px;width:90px;padding:2px 5px;color:#111;box-sizing:border-box;vertical-align:middle;-webkit-text-fill-color:#111;opacity:1}
+.smt-f.w,.smt-f.w input[type=text]{display:block;width:100%}
+.smt-f.w input[type=text]{height:34px}
+.smt-b .smt-f input[type=text]{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;font-size:14px;padding:0 10px}
+.smt-f input[type=radio]{width:15px;height:15px;margin:0 2px 0 0;vertical-align:-3px;accent-color:#0A3D0F}
+.smt-k{display:block;cursor:pointer}
+.smt-k input{width:16px;height:16px;margin:0 4px 0 0;vertical-align:-3px;accent-color:#0A3D0F}
+.smt-k.cp-miss{background:#fdeee6}
+.smi{font-family:Figtree,Arial,sans-serif;color:#1c1c1c}
+.smi-r{border:2px solid #c5c7c5}
+.smi-r td{padding:12px;width:20%}
+.smi-r td:first-child{width:40%}
+.smi-r small{display:block;font-size:11px;font-weight:700;line-height:18px}
+.smi-r b{display:block;font-size:14px;line-height:20px}
+.smi .r{text-align:right}
+.smi-t td.r{white-space:nowrap;padding-left:2px}
+.smi-t{margin:0 0 32px!important;table-layout:fixed}
+.cp .smi-t td,.cp .smi-t th{border:1px solid #b5b5b5!important;padding:8px;font-size:11px;line-height:16.5px;width:5%}
+.smi-t th{font-size:10px;line-height:15px;font-weight:700;vertical-align:bottom;text-align:left}
+.smi-t td:nth-child(5n+1),.smi-t th:nth-child(5n+1){width:30%}
+@media screen and (max-width:700px){
+.smd-paper{padding:18px 14px 30px!important}
+.smt .smt-st,.smt .smt-st>tbody,.smt .smt-st>tbody>tr,.smt .smt-st>tbody>tr>td{display:block;width:100%!important;box-sizing:border-box;border-left-width:0}
+.smt .smt-st.smt-2>tbody>tr>td{padding-left:0!important;padding-right:0!important;border-left:0!important}
+.smt .smt-par>tbody>tr{display:grid;grid-template-columns:1fr 1fr}
+.smt .smt-par>tbody>tr>td{width:auto!important;border-bottom:0!important}
+.smt .smt-ch>tbody>tr>td:first-child{width:104px!important;padding-left:0!important}
+.smt .smt-ch .smt-c{width:96px}
+.smt .smt-w,.smt .smt-w>tbody,.smt .smt-w>tbody>tr{display:block}
+.smt .smt-w>tbody>tr{display:flex;flex-wrap:wrap}
+.smt .smt-w>tbody>tr>td{flex:1 1 40%}
+.cp .smi-t,.cp .smi-t thead,.cp .smi-t tbody{display:block}
+.cp .smi-t tr{display:grid;grid-template-columns:1fr 42px 42px 52px 58px}
+.cp .smi-t td,.cp .smi-t th{width:auto!important;padding:6px 5px;border-top:0!important;border-left:0!important}
+.cp .smi-t td:nth-child(5n+1),.cp .smi-t th:nth-child(5n+1){border-left:1px solid #b5b5b5!important}
+.cp .smi-t th{display:flex;align-items:flex-end}
+.cp .smi-t th:nth-child(n+6),.cp .smi-t td:nth-child(n+6):empty{display:none}
+.smt .smt-hd>tbody>tr{display:flex;flex-wrap:wrap;border-bottom:1px solid #777}
+.smt .smt-hd>tbody>tr>td{border-bottom:0!important;width:auto!important;flex:1 1 28%;text-align:left!important}
+.smt .smt-hd>tbody>tr>td:first-child{flex:1 1 100%;padding-bottom:0!important}
+.smt header img{max-width:140px!important}
+.smi-r td{padding:8px 6px}.smi-r b{font-size:11.5px}.smi-r small{font-size:9px}
+}
+@media print{@page{margin:.35in}.cp .smi-t td,.cp .smi-t th{padding:5px 3px;font-size:9px;line-height:12px}.smd-paper{padding:0!important}.smd-title{font-size:26px;line-height:32px;margin:0 0 10px}.cp-smd:has(.smt) .smd-title,.cp-smd:has(.smt) .cp-ok{display:none}.smt{border-top-color:#000}.smt-b em,.smt-b.main>span:not(.say){display:none!important}.smt .smpb{height:0!important}.smt .signature-wrapper,.smt .initials-wrapper,.smt tr{break-inside:avoid}.smt-b,.smt td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 html.smd-est,html.smd-est body{background:#f4f4f4!important}
-html.smd-est .cp{font-family:Arial,Helvetica,sans-serif;--ln:#d9d9d9;--bg:#f4f4f4}
+html.smd-est .cp{font-family:Figtree,Arial,sans-serif;--ln:#d9d9d9;--bg:#f4f4f4}
 html.smd-est .cp-bar{padding:12px 20px;border-bottom:1px solid #d9d9d9}
 html.smd-est .cp-bar img{height:46px}
-html.smd-est .cp-call{border-radius:3px;background:#7edc7e;border-color:#7edc7e;color:#0b2e13;text-transform:uppercase;font-size:13px;letter-spacing:.03em;padding:10px 16px}
+html.smd-est .cp-call{border-radius:3px;background:#7EDD7E;border-color:#7EDD7E;color:#0b2e13;text-transform:uppercase;font-size:13px;letter-spacing:.03em;padding:10px 16px}
 html.smd-est .cp-wrap{max-width:960px;padding-top:14px}
 html.smd-est .cp{overflow-x:clip}
 html.smd-est .cp-card,html.smd-est .cp details.cp-sec{border-radius:2px;border:1px solid #d9d9d9;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-html.smd-est .cp-card h2,html.smd-est .cp details.cp-sec>summary{color:#12491c}
-html.smd-est .cp-hero{background:#7edc7e;color:#0b2e13;border:0;border-radius:0;box-shadow:none;margin:0 calc(50% - 50vw) 14px;padding:30px max(16px,calc(50vw - 468px)) 26px}
+html.smd-est .cp-card h2,html.smd-est .cp details.cp-sec>summary{color:#0A3D0F}
+html.smd-est .cp-hero{background:#7EDD7E;color:#0b2e13;border:0;border-radius:0;box-shadow:none;margin:0 calc(50% - 50vw) 14px;padding:30px max(16px,calc(50vw - 468px)) 26px}
 html.smd-est .cp-hero .cp-price{font-weight:400;font-size:44px}
 html.smd-est .cp-hero .cp-pill{background:#3fa34d;color:#fff}
 html.smd-est .cp-hero .cp-pill.ok{background:#0b2e13;color:#fff}
@@ -190,9 +282,16 @@ html.smd-est .cp-hero .cp-btn.pri{background:#212121;color:#fff}
 html.smd-est .cp-hero .cp-btn.ghost{color:#0b2e13;border-color:#0b2e13}
 html.smd-est .cp-btn{border-radius:3px}
 html.smd-est .cp-steps span{border-radius:2px}
+/* the full estimate on the estimate page is the same white sheet as a document page */
+html.smd-est #pterms .cp-sec:has(.smt){width:min(1140px,100vw - 24px);margin:0 0 14px;position:relative;left:50%;transform:translateX(-50%);border:0;box-shadow:0 0 10px rgba(0,0,0,.1);padding:0;box-sizing:border-box}
+html.smd-est #pterms .cp-sec:has(.smt)>summary{font-size:33px;font-weight:500;line-height:42px;color:#062a09;justify-content:center;text-align:center;padding:48px 48px 16px;position:relative}
+html.smd-est #pterms .cp-sec:has(.smt)>summary:after{position:absolute;right:52px;top:60px}
+html.smd-est #pterms .cp-sec:has(.smt)>summary small,html.smd-est #pterms .cp-sec:has(.smt)>summary .cp-need{display:none}
+html.smd-est #pterms .cp-sec .smt-in{padding:0 48px 48px!important}
+@media(max-width:700px){html.smd-est #pterms .cp-sec:has(.smt)>summary{font-size:21px;line-height:28px;padding:16px 34px 16px 14px;justify-content:flex-start;text-align:left}html.smd-est #pterms .cp-sec:has(.smt)>summary:after{right:18px;top:22px}html.smd-est #pterms .cp-sec .smt-in{padding:0 14px 24px!important}}
 html.smd-est .cp-steps span.done{background:#212121;border-color:#212121}
 @media print{html.smd-est .cp-hero{margin:0 0 12px;padding:16px}}
-.smd-hero p.smd-rt{font-size:13.5px;margin-top:8px}
+.smd-hero p.smd-rt{font-size:13.5px;margin-top:8px;font-weight:400;line-height:1.4}
 .cp .smd-doc h2.smd-tc{text-align:center;font-size:18px;border-bottom:2px solid #c4c4c4;padding-bottom:10px;margin:28px 0 10px}
 .cp .smd-doc p.smd-tcp{font-size:11px;line-height:1.4;text-align:justify}
 .cp .smd-doc table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;background:#fff}
@@ -207,15 +306,15 @@ html.smd-est .cp-steps span.done{background:#212121;border-color:#212121}
 .cp .smd-doc .cp-gi input{background:#f6f5f3;border:0;border-bottom:1px solid #666;border-radius:0;width:150px;height:46px}
 .cp .smd-doc .cp-gi .cp-btn{border-radius:3px}
 .smd-paper #cp-sign{border:1px solid #d5d5d5;border-radius:0;box-shadow:none;margin:26px 0 0;padding:14px 16px 20px;font-size:13px}
-.smd-paper #cp-sign h2{font-size:15px;font-weight:700;color:#12491c;margin:0 0 8px}
+.smd-paper #cp-sign h2{font-size:15px;font-weight:700;color:#0A3D0F;margin:0 0 8px}
 .cp .smd-paper label.cp-lab{font-size:13px;margin:12px 0 4px}
 .cp .smd-paper input.cp-inp{max-width:520px;border-radius:0;border:0;border-bottom:1px solid #666;background:#f6f5f3;font-size:16px;padding:10px}
 .smd-paper .cp-pad{max-width:520px;background:#f6f5f3;border:0;border-bottom:1px solid #666;border-radius:0}
 .smd-paper .cp-pad .cp-x{display:none}
 .smd-paper .cp-row{max-width:520px}
-.smd-paper #g_sign{display:block;width:auto;min-width:210px;margin:24px auto 0;background:#7edc7e;color:#0b2e13;border-radius:3px;font-weight:500}
+.smd-paper #g_sign{display:block;width:auto;min-width:210px;margin:24px auto 0;background:#7EDD7E;color:#0b2e13;border-radius:3px;font-weight:500}
 .cp-smd .cp-foot{margin-top:26px}
-@media(max-width:700px){.smd-hero{padding:26px 16px 30px}.smd-hero h1{font-size:25px}.smd-hero p{font-size:14px}.smd-hero img{height:46px}.smd-paper{padding:16px 12px 34px;box-shadow:none}.smd-title{font-size:22px;margin:8px 0 12px}
+@media screen and (max-width:700px){.smd-hero{padding:26px 16px 30px}.smd-hero h1{font-size:25px}.smd-hero p{font-size:14px}.smd-hero img{height:46px}.smd-paper{padding:16px 12px 34px;box-shadow:none}.smd-title{font-size:22px;line-height:28px;margin:8px 0 12px}
  .smd-top{padding:6px 12px}.smd-view{font-size:12px;padding:10px 8px}.smd-call b{font-size:15px}.smd-bar .smd-in{padding:8px 12px;gap:8px}.smd-btn{width:84px;font-size:14px}.smd-btn.o{width:104px}.smd-done{font-size:13px}
  .smd-head img{height:44px}.cp .smd-doc .smd-trow h2{font-size:16px}.smd-meta{gap:8px 22px}.smd-meta div{text-align:left}.smd-parties{grid-template-columns:1fr 1fr}
  .cp .smd-doc th,.cp .smd-doc td{padding:7px 5px;font-size:11.5px}.cp .smd-doc .chk.need input.initbox{width:96px!important;flex-basis:96px}.cp .smd-doc .cp-gi{padding-left:8px}}
@@ -293,6 +392,63 @@ function smdDoc(el,gen){
   if(/^Terms and Conditions$/i.test(t)){h.classList.add("smd-tc");let n=h.nextElementSibling;while(n&&n.tagName!=="H2"){if(n.tagName==="P")n.classList.add("smd-tcp");n=n.nextElementSibling}}});
 }
 
+/* ============ Smart Moving's own page as the document (Dec 24, 2026) ============
+   window.__cpTpl[doc id] = {id, body, used} from crm_portal_tpl: the same template the office PDF is drawn from. smdoc.js fills it with the job's
+   data; here its signature boxes, initials boxes and blanks become the fields the signing code already knows (.optbox, .choicebox, .ginit, .initbox,
+   .fillbox, .needbox), in the same order as in the CRM's text of the document, so a signed copy reads the same everywhere. The change order has 26 blanks, the crew lead's name
+   is number 25 (just before the date).
+   Returns null when a page can't be built: then the CRM's own text is shown (smdDoc). */
+const TPL_OK=/^(binding|nonbinding)-(contract|change-order|estimate)$|^change-order$|^release-of-liability$|^local-estimate$/;
+const tplHas=id=>TPL_OK.test(id||"")&&(window.__cpTpl||{})[id]&&window.smDocSheet;
+function tplDoc(x,d,o,S,ctx,st){
+ const T=tplHas(x.id)&&window.__cpTpl[x.id];if(!T||!T.body)return null;
+ const key=x.id,con=/contract$/.test(key),co=/change-order$/.test(key),rel=key==="release-of-liability",est=/estimate$/.test(key);
+ if(key==="local-estimate"&&!ctx.__hourly)return null;
+ const {live,done,ans={},sig,at}=st,arr=v=>Array.isArray(v)?v:[],n={boxes:0,groups:0,opts:0,inits:0,fills:0,sig:0,ini:0};
+ const mark=`<img src="${esc(sig||"")}" alt="Signature">`,time=done&&at&&window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(at,true))}</i>`:"";
+ const main=()=>done?`<div class="smt-b on">${String(sig||"").length>300?mark:""}${time}</div>`:live?`<div class="smt-b req main" role="button" tabindex="0" data-tplsign><span class="say" data-tplsaid></span><span data-skip="1">Click to sign</span></div>`:`<div class="smt-b"></div>`;
+ const optb=(k,say,hint)=>{const on=done&&arr(ans.opts)[k]===true;n.opts++;return `<label class="smt-b smt-o${on?" on":""}"><input type="checkbox" class="optbox" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say">${say}</span>${live?`<em data-skip="1">${hint}</em>`:""}${on&&String(sig||"").length>300?mark+time:""}</label>`};
+ const boxf=(kind,i,label)=>{
+  if(kind==="signature"){n.sig++;
+   if(rel)return optb(i,"Section "+(i+1)+" applies to my move and I agree to it.","Click to sign this section");
+   if(con&&i===2)return optb(0,"I will not be at the destination. I pre-authorize and accept the delivery.","Click only if you will not be at the delivery");
+   if(i===0)return main();
+   if(co&&i===1){n.fills++;const k=24;return `<div class="smt-b"><b class="smt-f"><input type="text" class="fillbox" maxlength="80" placeholder="${done?"":"Crew lead name"}" value="${esc(done?arr(ans.fills)[k]||"":"")}" ${live?"":"disabled"}></b></div>`}
+   return `<div class="smt-b"></div>`}
+  n.ini++;
+  if(con){const g=i<2?0:1,v=i<2?i:i-2,on=done&&arr(ans.groups)[g]===v,ch=!done&&key.indexOf("contract")>0&&g===1&&v===0;
+   return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Click to initial</em>`:""}</label>`}
+  const k=n.inits++;return `<div class="smt-b req"><b class="smt-i"><input type="text" class="initbox" maxlength="5" placeholder="${live?"Initials":""}" value="${esc(done?arr(ans.inits)[k]||"✓":"")}" ${live?"":"disabled"}></b></div>`};
+ const field=(kind,i,k)=>{
+  if(kind==="choice"){const on=done&&arr(ans.groups)[i]===k;return `<b class="smt-f"><input type="radio" class="choicebox" name="t_g${i}" value="${k}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}></b>`}
+  n.fills++;const q=i;return `<b class="smt-f${kind==="area"?" w":""}"><input type="text" class="fillbox" maxlength="80" value="${esc(done?arr(ans.fills)[q]||"":"")}" ${live?"":"disabled"}></b>`};
+ const E=d.estimate||{},over={};
+ ["CustomField01","CustomField02"].forEach(k=>{if(ctx[k]!=null&&typeof ctx[k]!=="object")over[k]=esc(ctx[k])});
+ over.CompanyLogo='<img src="logo.png" alt="">';
+ if(!ctx.__hourly&&ctx.ExtraServicesList)over.ExtraServicesList=ctx.ExtraServicesList.html;
+ let R=null;try{R=window.smDocSheet({key,body:T.body,text:x.body,saved:T.edited===true,opp:{...o,signed_total:o.last_signed_total},set:S,est:E,calc:E.calc||{lines:[],total:d.total},valuation:d.valuation,paid:T.paid,over,hourly:est&&!!ctx.__hourly,nb:/^nonbinding-/.test(key)||(est&&ctx.__nb),box:boxf,field:co?field:null})}catch(e){console.warn("template page",e)}
+ if(!R||!R.html)return null;
+ /* ☑ lines are boxes the customer ticks: already ticked on the estimate, to be ticked on the change order */
+ let h=R.html.replace(/<p style="([^"]*)"><span[^>]*>☑<\/span>([\s\S]*?)<\/p>/g,(m,s,t)=>{n.boxes++;return `<label class="smt-k" style="${s}"><input type="checkbox" class="needbox" ${done?"checked disabled":(co?"":"checked ")+(live?"":"disabled")}> <span>${t}</span></label>`});
+ if(con&&(n.sig!==6||n.ini!==5)||rel&&n.sig!==3||co&&(n.sig!==2||n.ini!==1||n.fills!==26)||est&&n.sig!==1)return null; /* the template was changed in a way these fields don't fit */
+ n.groups=con||co?2:0;
+ return {html:`<div class="smt${est?" smt-e":""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&ctx.__nb?nbText(T.title):T.title}}
+/* after it is on the page: tables that only place text side by side stack on a phone; the drawn signature shows in the box; one click initials a choice */
+function tplInit(box,ini){
+ $$(".smt table",box).forEach(t=>{if(t.classList.contains("smi-r")||t.classList.contains("smi-t")||t.closest(".smi"))return;const c=$$("td",t).filter(x=>x.closest("table")===t);if(!c.length)return;
+  if(c.length===2&&c.every(x=>x.querySelector("p,ul")))t.classList.add("smt-2");
+  if(c.length>3&&/font-size: ?18px/.test(c[0].outerHTML)&&!t.closest("header"))t.classList.add("smt-hd");
+  if(c.length===4&&c.every(x=>x.querySelector("img")))t.classList.add("smt-par");
+  else if($(".smt-b.main,.smt-o",t)||c.some(x=>x.querySelector("table,ul"))&&!c.some(x=>x.querySelector(".smt-c")))t.classList.add("smt-st");
+  else if($(".smt-c",t))t.classList.add("smt-ch");else if($(".fillbox",t))t.classList.add("smt-w")});
+ $$(".smt .smt-c .choicebox:not([disabled])",box).forEach(r=>r.addEventListener("change",()=>{
+  $$(".smt .choicebox",box).filter(b=>b.name===r.name).forEach(b=>{const l=b.closest(".smt-b"),o=$(".smt-i",l);l.classList.toggle("on",b.checked);if(o&&!b.checked)o.remove();
+   if(b.checked&&!o){const w=document.createElement("b");w.className="smt-i";w.innerHTML=`<input type="text" class="ginit" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="Your initials">`;const i=w.firstChild;i.value=ini;i.dataset.at=new Date().toISOString();i.addEventListener("input",()=>{i.dataset.at=new Date().toISOString()});l.appendChild(w)}})}));
+ $$(".smt .optbox:not([disabled])",box).forEach(b=>b.addEventListener("change",()=>{b.closest(".smt-b").classList.toggle("on",b.checked);tplMirror(box)}))}
+function tplMirror(box,url){if(url!==undefined)box.__sig=url;const u=box.__sig;
+ $$(".smt .smt-b.main,.smt .smt-o",box).forEach(b=>{const x=$(".smt-m",b);if(x)x.remove();const o=$(".optbox",b),on=!!u&&(!o||o.checked);if(!o){b.classList.toggle("on",on);const s=$("[data-tplsaid]",b);if(s)s.textContent=on?"[Signed by the customer with the signature drawn below]":""}
+  if(on)b.insertAdjacentHTML("beforeend",`<img class="smt-m" data-skip="1" alt="" src="${u}">`)})}
+
 function render(box,d,opt,T){
  opt=opt||{};T=T||{};
  const S=applySettings({company:d.company,portal:d.portal,tariff:d.tariff,docs:d.docs,services:d.services,valuation:d.valuation},JSON.parse(JSON.stringify(DEF)));
@@ -304,7 +460,13 @@ function render(box,d,opt,T){
  const who=jd?(sg||{}):{signed_name:d.signed_name,signed_at:d.signed_at,signature:d.signature};
  const secs=x=>String(x.body||"").split(/\n(?=# )/), isVal=t=>/^# Valuation/.test(t);
  const htmlDoc=jd&&/^\s*<(h\d|p|div)\b/i.test(jd.body||"");
- const parts=docs.map((x,i)=>htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
+ const tplFor=(x,i)=>{if(htmlDoc||opt.inPerson)return null;const t=(window.__cpTpl||{})[x.id==="hourly-estimate"?"local-estimate":x.id]||{};
+  /* signed copies: the page as it was signed, never a different layout */
+  const was=jd?signed&&String((sg.answers||{}).tpl||"")==="1":signed&&t.used===true;if(signed&&!was)return null;
+  const src=jd?{...x,body:signed?(sg.doc||{}).body:jd.body}:x.id==="hourly-estimate"?{...x,id:"local-estimate"}:ctx.__nb&&x.id==="binding-estimate"?{...x,id:"nonbinding-estimate"}:x;
+  return tplDoc(src,d,o,S,ctx,{live:!signed&&!opt.viewOnly,done:signed,ans:jd?(sg||{}).answers||{}:{},sig:who.signature,at:who.signed_at})};
+ const parts=docs.map((x,i)=>tplFor(x,i)||(htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false)));
+ const isTpl=parts.some(x=>x&&x.tpl);
  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
  const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
  const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
@@ -361,7 +523,7 @@ function render(box,d,opt,T){
  const noteC=note?`<div class="cp-card"><h2>Notes from your moving consultant</h2><p style="white-space:pre-wrap;margin:0">${esc(note)}</p></div>`:"";
 
  const docsH=docs.map((x,i)=>{const p=parts[i],n=p.boxes+p.groups+(p.inits||0);const open=jd||(!signed&&n>0&&false);
-   return `<details class="cp-sec" data-doc="${i}" ${jd?"open":""}><summary>${esc(x.title)} ${n&&!signed?`<span class="cp-need" data-need="${i}">Needs you</span>`:""}<small style="margin-left:auto"></small></summary><div class="cp-in cp-docbody">${p.html}</div></details>`}).join("")
+   return `<details class="cp-sec" data-doc="${i}" ${jd||(p.tpl&&innerWidth>700)?"open":""}><summary>${esc(p.tpl&&p.title||x.title)} ${n&&!signed?`<span class="cp-need" data-need="${i}">Needs you</span>`:""}<small style="margin-left:auto"></small></summary><div class="cp-in cp-docbody${p.tpl?" smt-in":""}">${p.html}</div></details>`}).join("")
    ||(jd?"":"");
 
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
@@ -405,13 +567,13 @@ function render(box,d,opt,T){
  document.documentElement.classList.toggle("smd-on",!!jd);document.documentElement.classList.toggle("smd-est",!jd);
  if(jd){const need=!signed&&!opt.viewOnly;
   box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
-   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="${LOGO}" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(ctx.JobDate)}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p></div></div></div>
+   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.png" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(ctx.JobDate)}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
    <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Next</button>`:""}${window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
-   <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
-  $$("#pterms .cp-docbody",box).forEach(b=>smdDoc(b,null));
+   <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(isTpl&&parts[0].title||docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
+  $$("#pterms .cp-docbody",box).forEach(b=>$(".smt",b)?0:smdDoc(b,null));
   const ec=$("#g_econsent",box),slot=$("#smd-consent",box);if(ec&&slot){const lab=ec.closest("label");slot.appendChild(lab);const sp=$("span",lab);if(sp)sp.textContent="I Agree to Electronic Records and Signatures."}
   const nx=$("#smd-next",box);if(nx)nx.onclick=()=>{const todo=[...$$(".needbox",box).filter(b=>!b.checked),...[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).map(n=>$$(".choicebox",box).find(b=>b.name===n)),...$$(".initbox",box).filter(b=>!b.value.trim()),...$$(".ginit",box).filter(b=>!b.value.trim())].sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1);
-   const t=todo[0]||(ec&&!ec.checked?null:$("#cp-sign",box));if(t){(t.closest(".chk,.cp-gi")||t).scrollIntoView({behavior:"smooth",block:"center"})}else if(ec){ec.focus();ec.closest("label").scrollIntoView({behavior:"smooth",block:"center"})}};
+   const t=todo[0]||(ec&&!ec.checked?null:$("#cp-sign",box));if(t){(t.closest(".chk,.cp-gi,.smt-b,.smt-k")||t).scrollIntoView({behavior:"smooth",block:"center"})}else if(ec){ec.focus();ec.closest("label").scrollIntoView({behavior:"smooth",block:"center"})}};
  }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
@@ -419,7 +581,7 @@ function render(box,d,opt,T){
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
-  $$("#pterms .cp-docbody",box).forEach((b,i)=>smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
+  $$("#pterms .cp-docbody",box).forEach((b,i)=>$(".smt",b)?0:smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
  }
  /* the hero button sits right under the hero on phones */
  if(!signed&&!opt.viewOnly){const h=$(".cp-hero",box);if(h)h.insertAdjacentHTML("afterend",heroAct)}
@@ -434,14 +596,17 @@ function render(box,d,opt,T){
  /* a signed estimate shows the customer's real initials, not a tick */
  {const nm=String(d.signed_name||d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),si=Array.isArray(d.signed_inits)?d.signed_inits:[];
   $$(".initbox",box).forEach((b,i)=>{if(b.disabled&&(b.value==="✓"||!b.value))b.value=si[i]||nm||"✓"})}
- if(isCon&&signed){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
+ if(isCon&&signed&&!isTpl){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
+ const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);
+ if(isTpl){box.__sig="";tplInit(box,ini)}
  if(signed)return;
  if(opt.viewOnly)return;
 
  /* initials prefilled, progress on boxes that must be ticked */
- const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+ $$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value&&!i.closest(".smt"))i.value=ini});
  /* one initials box per group of choices, right under the option picked: one tap, or type them */
- if(isCon)askInitials(box,ini,"cp-btn ghost");
+ if(isCon&&!isTpl)askInitials(box,ini,"cp-btn ghost");
+ $$("[data-tplsign]",box).forEach(b=>{b.onclick=()=>{const p=$("#cp-pad",box);if(p)p.scrollIntoView({behavior:"smooth",block:"center"})};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick()}}});
  const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni+$$(".ginit",box).filter(b=>!b.value.trim()).length;
    {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+new Set($$(".choicebox",box).map(b=>b.name)).size+$$(".initbox",box).length+$$(".ginit",box).length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
    if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
@@ -456,10 +621,10 @@ function render(box,d,opt,T){
  let last=null;
  cv.addEventListener("pointerdown",e=>{e.preventDefault();on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=pos(e);cx.beginPath();cx.arc(last[0],last[1],1.2,0,7);cx.fillStyle="#111";cx.fill()});
  cv.addEventListener("pointermove",e=>{if(!on)return;e.preventDefault();const p=pos(e);cx.beginPath();cx.moveTo(last[0],last[1]);const mx=(last[0]+p[0])/2,my=(last[1]+p[1])/2;cx.quadraticCurveTo(last[0],last[1],mx,my);cx.lineTo(p[0],p[1]);cx.stroke();last=p;if(!ink){ink=true;pad.classList.add("inked")}});
- const up=()=>{on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
- $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height)};
+ const up=()=>{if(on&&isTpl&&ink)tplMirror(box,cv.toDataURL("image/png"));on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
+ $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height);if(isTpl)tplMirror(box,"")};
 
- const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
+ const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
  $("#g_sign",box).onclick=async()=>{
   const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
@@ -468,7 +633,7 @@ function render(box,d,opt,T){
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
   const ngi=$$(".ginit",box).filter(b=>!b.value.trim());if(ngi.length){openTo(ngi[0]);return err("Please initial the option you chose.")}
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{})};
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{})};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
@@ -538,6 +703,11 @@ async function start(token){
  const tp=(window.__estType||restCall("crm_portal_type",{token},false)).catch(()=>({}));
  try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
  try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
+ /* Smart Moving's page for the document on screen. smdoc.js draws it and loads later on this same page. If either is missing the CRM's own text is shown. */
+ {const est=(((d.docs||[]).filter(x=>x&&x.active!==false&&x.stage!=="job"&&TPL_OK.test(x.id||"")))[0]||{}).id,hr=(d.estimate||{}).method==="hourly",id=did||(hr?"local-estimate":est);window.__cpTpl={};
+  if(TPL_OK.test(id||""))try{const wait=new Promise(r=>setTimeout(()=>r(null),6000)),ready=(async()=>{for(let i=0;i<60&&!window.smDocSheet;i++)await new Promise(r=>setTimeout(r,100))})();
+   const t=await Promise.race([Promise.all([restCall("crm_portal_tpl",{token,doc:id},false),ready]).then(x=>x[0]),wait]);
+   if(t&&t.body){window.__cpTpl[id]=t;if(!did){window.__cpTpl["binding-estimate"]=window.__cpTpl["nonbinding-estimate"]=window.__cpTpl["local-estimate"]=t}}}catch(_){}}
  const draw=()=>{
   if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
