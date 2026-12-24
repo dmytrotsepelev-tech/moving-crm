@@ -836,3 +836,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - "Smart Moving copy" link on the job strip still opens the read-only Smart Moving view, with "Back to CRM accounting".
 - New Notes card (right column): Smart Moving notes (crm_sm_sales), CRM notes (activities kind note), the sales notes and the accounting note, newest first, with Add Note (activity_add).
 - Accounting page uses the app font (Nunito, var(--body)) on buttons and inputs too.
+
+## 2026-12-24 (Sales chat): Smart Moving matched to the CRM, copied payments shown once
+- smx.js v15 `smPays()`: a payment copied from Smart Moving is not counted again when the CRM already holds the same one (display and totals only, no record changed). Used in Accounting, invoice.js v5, smdoc.js v19. salestab.js v20: call/text counts include RingCentral items Smart Moving does not have.
+- WRITES IN SMART MOVING: marked lost, reason Price Too High: #17331, #16221; reason Unable To Contact: #17330, 17324, 17316, 17313, 17312, 17301, 17281. Lead status: day 2 on SM #17345 (CRM 17363), SM #17340 (CRM 17362), 17327; day 3 on 17338, 17335, 17319; Follow up 3 day 2 on 17333; Deposit collected on 17337. #17329 move date Jan 7, 2027. Book was not pressed anywhere.
+- Still to do in Smart Moving: Deposit collected on 17322, 17314, 17297, 17292; #17297 date Jan 8; lost reason unknown for 17332, 17320, 17311, 17161.
+- CRM #17339 James Dunn service date set to Dec 30 (customer's text in Smart Moving, Dec 23).
+- 50 follow-up drafts (text + email) waiting for Daniel's approval; nothing sent.
