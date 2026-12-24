@@ -76,6 +76,14 @@ css.textContent=`
 document.head.appendChild(css);
 
 const SMX=()=>(typeof P!=="undefined"&&P&&P.smx)||{};
+/* Dec 24, 2026 (Daniel): the same money was listed and added up twice, once copied from Smart Moving and once entered in the CRM.
+   smPays() returns the copied payments without the ones the CRM already holds: same amount, within 14 days, one for one, and only a copied
+   "Cash" line or a card line the CRM recorded as "(Smart Moving)". Display and totals only: no payment record is changed. */
+function payTwins(X,crm){const used=new Set(),tw=new Map(),n=v=>Number(v)||0,day=v=>v?Date.parse(String(v).slice(0,10)):NaN;
+  ((X&&X.payments)||[]).filter(p=>!p.voided&&n(p.amount)>0).forEach(p=>{const cash=/cash/i.test(p.type||p.method||"");
+    const c=(crm||[]).find(c=>!c.voided&&!used.has(c.id)&&Math.abs(n(c.amount)-n(p.amount))<0.01&&(cash||/\(smart moving\)/i.test(c.method||""))&&(!p.at||!c.paid_at||Math.abs(day(p.at)-day(c.paid_at))<=14*864e5));
+    if(c){used.add(c.id);tw.set(p.id,c.id)}});return tw}
+window.smPays=(X,crm)=>{const tw=payTwins(X,crm);return ((X&&X.payments)||[]).filter(p=>!tw.has(p.id))};
 const dateOf=v=>{if(v==null||v==="")return "";const s=String(v);if(/^\d{8}$/.test(s))return `${+s.slice(4,6)}/${+s.slice(6,8)}/${s.slice(0,4)}`;const d=new Date(s);return isNaN(d)?s:d.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles"})};
 const timeOf=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleTimeString("en-US",{timeZone:"America/Los_Angeles",hour:"numeric",minute:"2-digit"}).replace(" ","")};
 const hmin=m=>{if(m==null||m==="")return "--";m=Math.round(Number(m));return `${Math.floor(m/60)}h ${m%60}m`};
@@ -96,7 +104,7 @@ window.payCard=function(){
   /* run the existing card once so the CRM's saved-card / hold loader (payments.js) still starts */
   try{if(typeof prevPayCard==="function")prevPayCard()}catch(_){}
   const adm=typeof BOOT!=="undefined"&&BOOT.me&&BOOT.me.role==="admin";
-  const sm=(SMX().payments||[]).slice().sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+  const twin=new Set(payTwins(SMX(),(typeof P!=="undefined"&&P&&P.payments)||[]).values()),sm=window.smPays(SMX(),(typeof P!=="undefined"&&P&&P.payments)||[]).slice().sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
   const crm=((typeof P!=="undefined"&&P&&P.payments)||[]);
   const smRow=p=>`<div class="tx ${p.voided||p.fullyRefunded?"void":""}"><span><b>${esc(p.method||"Payment")}</b>${p.cat?`<span class="c">${esc(catName(p.cat))}</span>`:""}${p.brand||p.last4?` <span class="muted sml">${esc(p.brand||"Card")}${p.last4?" •••• "+esc(p.last4):""}</span>`:""}
      <small>${esc(dateOf(p.at))}</small>${p.by?`<small>Taken by ${esc(p.by)}</small>`:""}${p.refunded?`<small>Refunded ${money(p.refunded)}</small>`:""}${p.fee?`<small>Card fee ${money(p.fee)}</small>`:""}</span><span class="amt"><span><b>${money(p.amount)}</b></span>${adm&&p.id?`<span class="kb"><button data-act="pykb" data-id="sm:${esc(p.id)}" title="Actions">⋮</button>${PMENU==="sm:"+p.id?`<div class="kmenu"><a class="bad" data-act="smpaydel" data-id="${esc(p.id)}">Delete entry</a></div>`:""}</span>`:""}</span></div>`;
@@ -107,7 +115,7 @@ window.payCard=function(){
       can=adm&&!isRef&&!p.voided&&stripe&&a-rfd-adj>0.004;
     const why=String(p.note||"").replace(/stripe\s*/i,"").replace(/(refund\s+)?(pyr_|re_|cs_|pi_)[A-Za-z0-9_]+(\s+of\s+(cs_|pi_)[A-Za-z0-9_]+)?/ig,"").replace(/^[\s·]+|[\s·]+$/g,"");
     return `<div class="tx ${p.voided?"void":""}"><span><b>${esc(meth)}</b><span class="c ${isRef?"rfd":""}">${esc(tag)}</span>${p.voided?'<span class="c gray">Voided</span>':""}${rfd>0&&!isRef?`<span class="c rfd">${rfd>=a?"Refunded":"Partly refunded"}</span>`:""}${adj>0?'<span class="c rfd">Adjusted</span>':""}${card?` <span class="muted sml">${esc(card)}</span>`:""}
-     <small>${esc(sdate(p.paid_at))}${stripe?(isRef?" · Sent back online":" · Paid online"):""}${why?" · "+esc(why):""}</small></span><span class="amt"><span><b>${money(a)}</b>${rfd>0&&!isRef?`<span class="rf">−${money(rfd)} refunded</span>`:""}</span>${(adm||more)&&!p.voided?`<span class="kb"><button data-act="pykb" data-id="${p.id}" title="Actions">⋮</button>${PMENU===p.id?`<div class="kmenu">${can?`<a data-act="pyrefund" data-id="${p.id}">Refund</a>`:adm&&stripe&&!isRef&&!adj?`<a class="off">Fully refunded</a>`:""}${more}${adm&&!adj&&(!stripe||isRef)?`<a class="bad" data-act="pyvoid" data-id="${p.id}">Void entry</a>`:""}</div>`:""}</span>`:""}</span></div>${window.payAdjRows?window.payAdjRows(p):""}`};
+     <small>${esc(sdate(p.paid_at))}${stripe?(isRef?" · Sent back online":" · Paid online"):""}${why?" · "+esc(why):""}${twin.has(p.id)?" · also recorded in Smart Moving":""}</small></span><span class="amt"><span><b>${money(a)}</b>${rfd>0&&!isRef?`<span class="rf">−${money(rfd)} refunded</span>`:""}</span>${(adm||more)&&!p.voided?`<span class="kb"><button data-act="pykb" data-id="${p.id}" title="Actions">⋮</button>${PMENU===p.id?`<div class="kmenu">${can?`<a data-act="pyrefund" data-id="${p.id}">Refund</a>`:adm&&stripe&&!isRef&&!adj?`<a class="off">Fully refunded</a>`:""}${more}${adm&&!adj&&(!stripe||isRef)?`<a class="bad" data-act="pyvoid" data-id="${p.id}">Void entry</a>`:""}</div>`:""}</span>`:""}</span></div>${window.payAdjRows?window.payAdjRows(p):""}`};
   const cards=SMX().cards||[];
   const body=PTAB==="cards"?`${cards.length?`<div class="sml muted" style="margin:6px 0">Saved in Smart Moving</div>${cards.map(c=>`<div class="tx"><span><b>${esc(c.brand||"Card")}</b> •••• ${esc(c.last4||"----")}${c.isDefault?'<span class="c">Default</span>':""}</span><span></span></div>`).join("")}`:""}
        <div id="pc_box"></div><div style="margin-top:8px"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button></div>`
@@ -222,7 +230,7 @@ const prevAcc=window.tabAccounting;
 function legsLine(){const L=((P.opp.extra||{}).legs||{}).legs;if(!L)return "";const s=(...x)=>({min:x.reduce((t,l)=>t+num(l.min),0),mi:r2(x.reduce((t,l)=>t+num(l.mi),0))});
   const f=(t,l)=>`<span style="white-space:nowrap;font-size:12px"><b style="font-weight:600;margin-right:4px">${t}</b>${hmin(l.min)} / ${l.mi}mi</span>`;
   return `<div style="display:flex;gap:18px;flex-wrap:wrap">${f("RT",s(L[0],L[1],L[2]))}${f("O → O",L[0])}${f("O → D",L[1])}${f("D → O",L[2])}${f("Travel",s(L[0],L[2]))}</div>`}
-function accOpp(){const o=P.opp,A=SMX().acc,T=(A&&A.totals)||{},smPaid=(SMX().payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+num(p.amount)-num(p.refunded),0),
+function accOpp(){const o=P.opp,A=SMX().acc,T=(A&&A.totals)||{},smPaid=window.smPays(SMX(),P.payments).filter(p=>!p.voided).reduce((t,p)=>t+num(p.amount)-num(p.refunded),0),
   crmPaid=(P.payments||[]).filter(p=>!(window.payIsCardTip&&window.payIsCardTip(p))).reduce((t,p)=>t+num(p.amount),0),paid=r2(smPaid+crmPaid),gt=num(T.actGrand??T.estGrand),disc=(T.discounts||[]).reduce((t,d)=>t+num(d.amount),0);
   return `<div class="card ot"><div class="hdx" style="margin-bottom:4px"><h3 style="font-weight:500">${ic("dollar")} Opportunity Total</h3><span class="sp"></span><a href="#" class="sml" data-act="smxaccest" style="color:#306eba">View Estimated</a></div>
    <div class="l"><span>Subtotal</span><span>${cash(T.actSubtotal??T.estSubtotal)}</span></div>

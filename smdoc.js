@@ -106,7 +106,7 @@ function inventoryTable(){
 }
 
 /* ---------- charges: Smart Moving's @EstimatedChargesTableNarrow ---------- */
-function paidTotal(){const X=P.smx||{};const sm=(X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
+function paidTotal(){const X=P.smx||{};const sm=(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).reduce((t,p)=>t+N(p.amount)-N(p.refunded),0);
   const crm=(P.payments||[]).reduce((t,p)=>t+(/refund/i.test(p.kind||"")?-Math.abs(N(p.amount)):N(p.amount)),0);return R2(sm+crm)}
 function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
@@ -120,7 +120,7 @@ function chargesNarrow(){
 }
 function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
   return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr></table>`}
-function paymentsList(){const X=P.smx||{},L=[];(X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
+function paymentsList(){const X=P.smx||{},L=[];(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
   (P.payments||[]).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.paid_at)}${p.method?" by "+esc(p.method):""}.</div>`));return L.join("")}
 
 

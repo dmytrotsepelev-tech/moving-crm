@@ -51,7 +51,7 @@ function fromOpp(){
   }
   /* payments: Smart Moving (not voided, refunds listed) + CRM */
   const pays=[];
-  (X.payments||[]).filter(p=>!p.voided).forEach(p=>{
+  (window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>{
     pays.push({amount:N(p.amount),at:p.at,how:p.last4?`${p.brand||"card"} card ending in ${p.last4}`:(p.method||""),ts:p.at||""});
     const rf=p.refunds||[];
     rf.forEach(r=>pays.push({amount:-N(r.amount),at:r.at,refund:true,ts:r.at||p.at||""}));

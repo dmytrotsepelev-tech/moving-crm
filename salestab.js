@@ -141,7 +141,12 @@ function items(){
   });
   (P.activities||[]).forEach(a=>{if(a.kind==="task")return;if(!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:a.kind,at:a.created_at,c:a})});
   const smCalls=sm.filter(a=>a.k==="call"||a.k==="text").map(a=>+new Date(a.at));
-  (P.comms||[]).forEach(c=>{const t=+new Date(c.at);if(synced&&t<=+new Date(synced))return;if(smCalls.some(x=>Math.abs(x-t)<180000))return;
+  const legs=(P.comms||[]).filter(c=>c.channel!=="sms").map(c=>({c,t:+new Date(c.at)}));
+  (P.comms||[]).forEach(c=>{const t=+new Date(c.at);const old=synced&&t<=+new Date(synced),end=t+(Number(c.dur??c.duration_sec)||0)*1000;
+    /* before the last Smart Moving copy: only add what Smart Moving does not have (a hand-logged call is entered a few minutes after it ends) */
+    if(old&&c.channel!=="sms"&&sm.some(a=>{const u=+new Date(a.at);return a.k==="call"&&u>t-120000&&u<end+600000}))return;
+    /* a call placed from the CRM has two RingCentral legs (our phone in, the customer out): keep the customer leg */
+    if(c.channel!=="sms"&&/^in/i.test(c.direction||"")&&legs.some(l=>l.c!==c&&/^out/i.test(l.c.direction||"")&&Math.abs(l.t-t)<15000))return;if(smCalls.some(x=>Math.abs(x-t)<180000))return;
     out.push({src:"rc",id:"rc:"+(c.id||c.at),k:c.channel==="sms"?"text":"call",at:c.at,r:c})});
   (S.inv||[]).forEach(v=>out.push({src:"inv",id:"inv:"+v.id,k:"inv",at:v.at,v}));
   return out.sort((x,y)=>new Date(y.at)-new Date(x.at));
@@ -264,8 +269,8 @@ function composer(){
 }
 function footer(){const L=items(),
   /* Dec 22, 2026: a call that was dialed through RingCentral and also logged by hand is one call, not two */
-  dial=L.filter(x=>x.k==="call"&&x.src!=="crm").map(x=>+new Date(x.at)),
-  n=k=>L.filter(x=>x.k===k&&!(k==="call"&&x.src==="crm"&&dial.some(t=>Math.abs(t-+new Date(x.at))<600000))).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.trunc((pd(o.service_date)-nowPT)/864e5):null;
+  dial=L.filter(x=>x.k==="call"&&x.src!=="crm").map(x=>[+new Date(x.at),(Number(x.r&&(x.r.dur??x.r.duration_sec))||0)*1000]),
+  n=k=>L.filter(x=>x.k===k&&!(k==="call"&&x.src==="crm"&&dial.some(([t,d])=>{const u=+new Date(x.at);return u>t-120000&&u<t+d+600000}))).length,o=P.opp,nowPT=new Date(new Date().toLocaleString("en-US",{timeZone:TZ})),days=o.service_date?Math.trunc((pd(o.service_date)-nowPT)/864e5):null;
   return `<div class="st-foot"><span>${ic("phone")} <b>${n("call")}</b> Calls</span><span>${ic("sms")} <b>${n("text")}</b> Texts</span><span>${ic("mail")} <b>${n("email")}</b> Emails</span><span>${ic("cal")} ${days==null?"No move date":days<0?`<b>${-days}</b> Days Since Move`:`<b>${days}</b> Days Until Move`}</span></div>`}
 
 /* ---------- right column ---------- */
