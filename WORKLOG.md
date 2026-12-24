@@ -829,3 +829,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Reads and saves that give the same result twice are sent again (up to 4 tries). Payments, texts, emails and new records are never sent twice; after 15 quiet seconds the line is checked first (GET /auth/v1/settings), then they go out once.
 - NEW DATABASE FUNCTION OR ACTION: it is "send once" until listed in SAFE in net.js. List reads there, never anything that charges, sends or adds a record.
 - Losing the internet during the hourly sign-in refresh no longer signs people out. Errors thrown by the guard have e.net=true. crew.html keeps its own offline queue.
+
+## 2026-12-24: the job's Accounting tab is the CRM accounting page (accounting.js v17)
+- Daniel couldn't close or reopen Kelly Gater #17275 from the job: the opportunity's Accounting tab (smx.js) showed Smart Moving's read-only copy ("Closed out in Smart Moving", no buttons), and its "CRM final bill" link led to the old sales.js page ("Update final bill", no notes).
+- Now the opportunity's Accounting tab shows the same page as Accounting > Jobs: Finalize / Close Out Job / Reopen Job / Re-Finalize, Job Time, Charge Summary, payroll, truck, payments, weights, history. `window.accJobInto(oppId, el)`; set on window load so it wins over sales.js and smx.js.
+- "Smart Moving copy" link on the job strip still opens the read-only Smart Moving view, with "Back to CRM accounting".
+- New Notes card (right column): Smart Moving notes (crm_sm_sales), CRM notes (activities kind note), the sales notes and the accounting note, newest first, with Add Note (activity_add).
+- Accounting page uses the app font (Nunito, var(--body)) on buttons and inputs too.
