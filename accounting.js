@@ -99,6 +99,12 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .ac-sum{display:flex;flex-wrap:wrap;gap:8px 28px;padding:0 18px 12px;font-size:13px}.ac-sum b{font-size:16px;display:block;font-weight:600}.ac-sum span{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .ac-warnbox{margin:0 18px 10px;background:#fff6ef;border:1px solid #f3c9ad;color:#8a3d12;border-radius:4px;padding:9px 12px;font-size:13px}
 .ac-pad{padding:0 18px 18px}
+.ac-jstrip{padding:0!important;display:flex;align-items:center;margin-bottom:14px}.ac-jstrip>a.on{display:block;padding:10px 16px;min-width:170px;background:#f6f8fa;border-bottom:2px solid #306eba;cursor:default}
+.ac-jstrip>a.on b{display:block;font-size:14px;font-weight:500;color:rgba(0,0,0,.87)}.ac-jstrip>a.on>span{font-size:12px;color:rgba(0,0,0,.64);display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:2px}
+.ac-jstrip .sp{flex:1}.ac-jstrip .ac-smc{color:#306eba;font-size:13px;padding:0 16px;cursor:pointer}
+.ac-notes .ac-note{border-top:1px solid #eef1f4;padding:9px 0}.ac-notes .ac-note:first-child{border-top:0}.ac-note .h{display:flex;gap:8px;align-items:baseline;font-size:13px}.ac-note .h b{font-weight:600}.ac-note .h .sp{flex:1}
+.ac-note .b{white-space:pre-wrap;font-size:14px;margin:3px 0 2px;overflow-wrap:anywhere}
+.acx,.acx button,.acx input,.acx textarea,.acx select{font-family:var(--body,"Nunito",system-ui,sans-serif)}
 .acx .acbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .acx .hdx .ac-btn{margin-left:2px}
 .acx table.at input{width:100%;min-width:60px;padding:4px 6px;margin:0}
@@ -125,7 +131,8 @@ const WTYPES=[["Crew",[["hourly","labor","Hourly Wage"],["travel","labor","Hourl
  ["Other",[["other","other","Other"]]]];
 const WT=WTYPES.flatMap(g=>g[1].map(t=>({id:t[0],kind:t[1],name:t[2],...(t[3]||{})})));
 const wtFor=w=>WT.find(t=>t.kind===w.kind&&t.name.toLowerCase()===String(w.description||"").toLowerCase())||(w.kind==="labor"&&isTravel(w)?WT.find(t=>t.id==="travel"):null)||WT.find(t=>t.kind===(w.kind||"labor"))||WT[0];
-let ACC_COUNTS=null, ACCJ=null, ACCP=null, ACC_ROWS=[];
+let ACC_COUNTS=null, ACCJ=null, ACCP=null, ACC_ROWS=[], ACC_EL=null;
+const accEmbed=()=>!!(ACC_EL&&document.body.contains(ACC_EL));
 const ACC_SEL=new Set(), PSEL=new Set(), POPEN=new Set();
 function csvDownload(name,rows){const q=v=>{const t=v==null?"":String(v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
   const blob=new Blob([rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -158,7 +165,7 @@ function accJobsR(s,d){const S=d.sums,C=d.counts||{};ACC_COUNTS={...C,bal:d.bal}
   $("#view").innerHTML=shell(tabName+" Jobs",Number(d.total).toLocaleString()+" total","",bar+`<div class="ac-tw"><table class="ac-t"><thead id="acchead">${jobsHead(d.rows)}</thead><tbody>${rows||`<tr><td colspan="7" class="ac-empty">${s.wages==="ood"?"No jobs in this view have out-of-date crew wages.":"No jobs match your filters. Try choosing a different filter or changing your search."}</td></tr>`}</tbody>${foot}</table></div>`+acPager("accpage",s.off,d.total))}
 
 /* ---------- one job's accounting page, laid out like Smart Moving's job Accounting tab ---------- */
-VIEWS.accjob=async()=>{if(!ST.accJob)return go("accounting");railOn();++ATOK;await rb();ST.accView="job";ACCJ=await acct("job",{id:ST.accJob});renderAccJob()};
+VIEWS.accjob=async()=>{if(!ST.accJob)return go("accounting");ACC_EL=null;railOn();++ATOK;await rb();ST.accView="job";ACCJ=await acct("job",{id:ST.accJob});renderAccJob()};
 const hm=h=>{if(h==null||h==="")return "--";const m=Math.round(num(h)*60);return `${Math.floor(m/60)}h ${m%60}m`};
 const kv=(k,v)=>v==null||v===""?"":`<span>${k}</span><span>${v}</span>`;
 const SM_CATS=[["Labor","estimated_labor_cost","actual_labor_cost"],["Travel time","travel_time_fees_estimated_cost","travel_time_fees_actual_cost"],["Truck fees","truck_fees_estimated_cost","truck_fees_actual_cost"],["Materials","estimated_materials_cost","actual_materials_cost"],["Additional services","estimated_additional_services_cost","actual_additional_services_cost"],["Trip fees","estimated_trip_fees_cost","actual_trip_fees_cost"],["Fuel surcharge","estimated_fuel_surcharges_cost","actual_fuel_surcharges_cost"],["Valuation","estimated_valuation_cost","actual_valuation_cost"],["Insurance","estimated_insurance_cost","actual_insurance_cost"],["Storage","estimated_prepaid_storage_cost","actual_prepaid_storage_cost"],["Other fees","estimated_other_fees_cost","actual_other_fees_cost"],["Discount","estimated_discount","actual_discount"],["Tax","estimated_tax_amount","actual_tax_amount"],["Credit card fees",null,"credit_card_fees_actual_cost"],["Tips",null,"tip_amount"]];
@@ -184,7 +191,8 @@ function payrollCard(title,wages,crew,lock,sales,j){const by={};wages.forEach(w=
    <div class="acbar">${lock?`<span class="sml muted">${j.stage==="closed"?"This job is closed. Click Reopen Job to change its wages.":""}</span>`:sales?`<button class="ac-btn s" data-act="wageadd" data-job="${jn}" data-date="${dt}" data-wt="s_comm">Add Sales Wage</button>`:`<button class="ac-btn s" data-act="wageadd" data-job="${jn}" data-date="${dt}">Add Crew</button><button class="ac-btn s" data-act="ajgen">Calculate Payroll</button><button class="ac-btn s" data-act="ajgen" data-r="1">Recalculate Payroll</button><button class="ac-btn s" data-act="prmodal">Pay Rules</button>`}</div></div>`}
 function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final||{},adm=BOOT.me.role==="admin",W=a.weights||{};
   const wages=d.wages||[],closed=j.stage==="closed",fin=j.stage==="finalized"||j.stage==="paid",sm=d.sm_jobs||[];
-  const btns=[`<button class="ac-btn" data-act="accback">‹ Jobs</button>`,
+  const emb=accEmbed();
+  const btns=[emb?"":`<button class="ac-btn" data-act="accback">‹ Jobs</button>`,
     j.stage==="pending"?`<button class="ac-btn p" data-act="ajfinal">Finalize</button><button class="ac-btn" data-act="ajfinal" data-nowage="1">Finalize without wages</button>`:"",
     fin?`<button class="ac-btn p" data-act="ajclose">Close Out Job</button><button class="ac-btn" data-act="ajfinal">Re-Finalize</button><button class="ac-btn" data-act="ajstage" data-s="pending">Reset</button>`:"",
     closed?`<button class="ac-btn p" data-act="ajreopen">Reopen Job</button>`:""].join("");
@@ -214,6 +222,9 @@ function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final|
   <div class="card"><h3 class="ct" style="margin:0 0 10px;font-size:16px;font-weight:500">Information</h3>
    <div class="kvr">${kv("Quote",esc(String(j.quote_number)))}${kv("Job #",esc(j.job_number))}${kv("Customer",esc(j.customer_name||""))}${kv("Phone",esc(j.phone||o.phone||""))}${kv("Type",esc(j.move_type||o.move_type||""))}${kv("Service",esc(j.service_type||""))}${kv("Sales",esc(j.sales_rep||""))}${kv("Source",esc(o.source||""))}${kv("Signed at",o.signed_at?fts(o.signed_at):"")}</div>
    <div class="links"><a data-act="ajinvoice">Send Invoice</a><a data-act="open" data-id="${j.id}" data-tab="sales">Activity</a><a data-act="open" data-id="${j.id}" data-tab="estimate">Estimate</a></div></div>
+  <div class="card"><div class="hdx"><h3>Notes</h3><span class="sp"></span><span class="sml muted" id="aj_ncount"></span></div>
+   <textarea id="aj_newnote" style="min-height:60px;margin-top:10px" placeholder="Add a note"></textarea><div class="acbar"><button class="ac-btn s" data-act="ajaddnote">Add Note</button></div>
+   <div id="aj_notelist" class="ac-notes"><p class="sml muted">Loading notes…</p></div></div>
   <div class="card ot"><div class="hdx" style="margin-bottom:4px"><h3 style="font-weight:500">Opportunity Total</h3></div>
    <div class="l"><span>Subtotal</span><span>${money(sub||j.bill)}</span></div><div class="l"><span>Discounts</span><span>${disc?"-"+money(disc):"--"}</span></div>
    <div class="l"><span>Grand Total</span><span>${money(j.bill)}</span></div><div class="l blue"><span>Payments</span><span>${money(j.paid)}</span></div>
@@ -225,9 +236,30 @@ function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final|
    <div class="grid">${fld("Gross (lbs)","aw_gross",W.gross,"number")}${fld("Tare (lbs)","aw_tare",W.tare,"number")}${fld("Net (lbs)","aw_net",W.net,"number","",'placeholder="gross − tare"')}${fld("Scale ticket #","aw_ticket",W.ticket)}${fld("Scale location","aw_scale",W.scale,"text","w2")}</div>
    <div class="acbar"><button class="ac-btn s" data-act="ajweights">Save Weights</button></div></div>
   <div class="card"><div class="hdx"><h3>History</h3></div><div class="kvr" style="margin-top:10px">${kv("Completed",sdate(j.completed_at))}${kv("Finalized",a.finalized_at?fts(a.finalized_at)+" · "+esc(a.finalized_by||""):"")}${kv(closed?"Closed":"Last closed",a.closed_at?fts(a.closed_at)+" · "+esc(a.closed_by||""):j.closed_at?sdate(j.closed_at):"")}${kv("Invoice sent",a.invoiced_at?fts(a.invoiced_at):"")}</div></div>`;
-  $("#view").innerHTML=`<div class="smx2 acx"><div class="hdx" style="flex-wrap:wrap;margin-bottom:14px;gap:8px"><h2 class="t">Accounting - #${esc(String(j.quote_number))}</h2><span class="muted" style="font-size:15px">${esc(j.customer_name||"")}</span>${stg(j.stage)}${j.stage==="paid"?' <span class="ac-paid">Paid</span>':""}<span class="sp"></span>${btns}</div>
-   <div class="smx"><div class="col">${left}</div><div class="col">${right}</div></div></div>`;
+  const strip=`<div class="card ac-jstrip"><a class="on"><b>${esc(String(j.move_type||o.move_type||"Moving").replace(/([a-z])([A-Z])/g,"$1 $2"))}</b><span><span>${esc(sdate(j.service_date))}</span>${stg(j.stage)}</span></a>${emb&&window.accSmCopy?`<span class="sp"></span><a class="ac-smc" data-act="ajsmcopy" title="What Smart Moving has for this job (read only)">Smart Moving copy</a>`:""}</div>`;
+  (emb?ACC_EL:$("#view")).innerHTML=`<div class="smx2 acx"><div class="hdx" style="flex-wrap:wrap;margin-bottom:14px;gap:8px"><h2 class="t">Accounting - #${esc(String(j.quote_number))}</h2><span class="muted" style="font-size:15px">${esc(j.customer_name||"")}</span>${stg(j.stage)}${j.stage==="paid"?' <span class="ac-paid">Paid</span>':""}<span class="sp"></span>${btns}</div>
+   ${strip}<div class="smx"><div class="col">${left}</div><div class="col">${right}</div></div></div>`;
+  accNotes(j.id,o);
 }
+/* Notes, like the notes on Smart Moving's job: Smart Moving's own notes, the CRM's notes, the sales notes and the accounting note, newest first */
+const SMN=new Map(),CRMN=new Map();
+function drawNotes(id,o){const box=$("#aj_notelist");if(!box||!ACCJ||ACCJ.job.id!==id)return;
+  const a=ACCJ.acct||{},all=[...(SMN.get(id)||[]),...(CRMN.get(id)||[])];
+  if(a.notes)all.push({at:a.updated_at,by:a.updated_by||"",body:a.notes,src:"Accounting note"});
+  if(o&&o.notes)all.push({at:null,by:"",body:o.notes,src:"Sales notes"});
+  all.sort((x,y)=>String(y.at||"").localeCompare(String(x.at||"")));
+  const wait=!SMN.has(id)||!CRMN.has(id);
+  $("#aj_ncount").textContent=all.length?all.length+(all.length===1?" note":" notes"):"";
+  box.innerHTML=all.map(n=>`<div class="ac-note"><div class="h"><b>${esc(n.by||n.src)}</b><span class="sp"></span><span class="sml muted">${n.at?esc(fts(n.at)):""}</span></div><div class="b">${esc(n.body)}</div><div class="sml muted">${esc(n.src)}</div></div>`).join("")
+    +(wait?'<p class="sml muted" style="margin:8px 0 0">Loading notes…</p>':all.length?"":'<p class="sml muted" style="margin:8px 0 0">No notes on this job yet.</p>')}
+function accNotes(id,o,force){drawNotes(id,o);
+  const mine=typeof P!=="undefined"&&P&&P.opp&&P.opp.id===id;
+  const crm=a=>{CRMN.set(id,(a||[]).filter(x=>x.kind==="note"&&x.body).map(x=>({at:x.created_at,by:x.created_by||"",body:x.body,src:"CRM"})));drawNotes(id,o)};
+  if(force||!CRMN.has(id)){if(mine&&!force)crm(P.activities);else api("opp",{id}).then(b=>{if(mine&&P.opp.id===id)P.activities=b.activities;crm(b.activities)}).catch(()=>crm([]))}
+  if(!SMN.has(id))restCall("crm_sm_sales",{p:{id}},true).then(sm=>{SMN.set(id,((sm&&sm.act)||[]).filter(a=>a.k==="note"&&a.body).map(a=>({at:a.at,by:a.by||"Smart Moving",body:a.body,src:"Smart Moving"})));drawNotes(id,o)}).catch(()=>{SMN.set(id,[]);drawNotes(id,o)})}
+/* the CRM accounting job, shown on the opportunity's Accounting tab */
+window.accJobInto=async(id,el)=>{ACC_EL=el;ST.accJob=id;ST.accView="job";el.innerHTML='<p class="mut" style="padding:20px">Loading accounting…</p>';
+  try{const d=await acct("job",{id});if(ACC_EL!==el||!document.body.contains(el))return;ACCJ=d;renderAccJob()}catch(e){el.innerHTML='<p class="mut" style="padding:20px">Could not load accounting for this job.</p>';fail(e)}};
 function wageRow(w,withJob){return `<tr><td>${esc(wkind(w.kind))}</td>${withJob?`<td class="nw">${w.job_number?`<a href="#" data-act="accjobq" data-q="${esc(String(w.job_number).split("-")[0])}">${esc(w.job_number)}</a>`:"—"}</td><td class="clip">${esc(w.customer_name||"")}</td>`:""}<td class="sml">${esc(w.description||"")}${w.source==="crm_auto"?' <span class="chip gray">auto</span>':""}</td><td class="r">${w.hours!=null?r1(num(w.hours)):""}</td><td class="r">${w.rate!=null?num(w.rate):""}</td><td class="r">${money(w.amount)}</td>${withJob?"":`<td class="sml">${esc(w.period||"none")}</td>`}<td class="nw"><button class="btn sm" data-act="wageedit" data-id="${w.id}">Edit</button> <button class="btn sm bad" data-act="wagedel" data-id="${w.id}">Remove</button></td></tr>`}
 function wageModal(w,ctx){const M=ctx.movers||[],P=ctx.periods||[],t0=w.wt?WT.find(t=>t.id===w.wt):wtFor(w);
   const bm=String(w.description||"").match(/(?:base|invoice|materials)\s*\$([\d,.]+)\s*@\s*([\d.]+)%/i);
@@ -258,7 +290,7 @@ const wageCtx=()=>ST.accView==="per"&&ACCP?{movers:perMovers(),periods:ACCP.allP
 const allWages=()=>ST.accView==="per"&&ACCP?ACCP.lines:(ACCJ&&ACCJ.wages)||[];
 /* the open accounting job, for payplus.js (Move Payment, Payment Adjustment, Send Invoice) */
 window.accJobApi={get:()=>ACCJ,refresh:()=>accRefresh()};
-async function accRefresh(){if(ST.accView==="per")return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
+async function accRefresh(){if(ST.accView==="per"&&!accEmbed())return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
 /* Starting charge lines for Finalize: saved lines, else the CRM estimate, else Smart Moving's actual charges, else the basics. */
 function startLines(){const j=ACCJ.job,F=(ACCJ.acct&&ACCJ.acct.final)||{};if(Array.isArray(F.lines)&&F.lines.length)return F.lines.map(l=>({...l}));
   try{if(ACCJ.estimate){const C=calcEstimate(normEstimate(ACCJ.estimate,ACCJ.opp||{}),ACCJ.opp||{});const L=(C.lines||[]).filter(l=>num(l.amount)).map(l=>({name:l.label,qty:"",rate:"",amount:r2n(l.amount)}));if(num(C.discount))L.push({name:"Discount",qty:"",rate:"",amount:-Math.abs(r2n(C.discount))});if(L.length)return L}}catch(_){}
@@ -513,6 +545,9 @@ Object.assign(ACT,{
    try{ACCJ=await acct("job_save",{id:ST.accJob,truck:t});renderAccJob();toast("Truck summary saved")}catch(e){fail(e)}},
  ajweights:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v};const w={gross:g("aw_gross")&&num(g("aw_gross")),tare:g("aw_tare")&&num(g("aw_tare")),net:g("aw_net")&&num(g("aw_net")),ticket:g("aw_ticket"),scale:g("aw_scale")};
    if(w.net==null&&w.gross!=null&&w.tare!=null)w.net=w.gross-w.tare;try{ACCJ=await acct("job_save",{id:ST.accJob,weights:w});renderAccJob();toast("Weights saved")}catch(e){fail(e)}},
+ ajaddnote:async el=>{const t=$("#aj_newnote"),b=t&&t.value.trim();if(!b)return toast("Type the note first",true);el.disabled=true;
+   try{const r=await api("activity_add",{opp_id:ACCJ.job.id,kind:"note",body:b});if(typeof P!=="undefined"&&P&&P.opp&&P.opp.id===ACCJ.job.id&&r&&r.opp&&typeof setBundle==="function")setBundle(r);t.value="";const ra=r&&r.activities;if(ra){CRMN.delete(ACCJ.job.id);CRMN.set(ACCJ.job.id,ra.filter(x=>x.kind==="note"&&x.body).map(x=>({at:x.created_at,by:x.created_by||"",body:x.body,src:"CRM"})));drawNotes(ACCJ.job.id,ACCJ.opp||{})}else accNotes(ACCJ.job.id,ACCJ.opp||{},true);toast("Note added")}catch(e){fail(e)}finally{el.disabled=false}},
+ ajsmcopy:()=>{if(window.accSmCopy)window.accSmCopy()},
  ajnotes:async()=>{try{ACCJ=await acct("job_save",{id:ST.accJob,notes:$("#aj_notes").value});renderAccJob();toast("Notes saved")}catch(e){fail(e)}},
  wageadd:el=>{const c=wageCtx();let per="";if(ST.accView==="per"&&ACCP)per=ACCP.period.id;else{const dt=el.dataset.date;const f=(c.periods||[]).find(p=>p.period_type==="crew_biweekly"&&dt&&p.start_date<=dt&&p.end_date>=dt);per=f?f.id:""}
    wageModal({job_number:el.dataset.job||"",work_date:el.dataset.date||"",period_id:per,kind:el.dataset.kind||"labor",wt:el.dataset.wt||"",amount:el.dataset.amt||null,description:el.dataset.desc||"",mover_id:el.dataset.mover||""},c)},
@@ -610,6 +645,21 @@ Object.assign(CHG,{
  accptype:el=>{const s=accState();s.ptype=el.value;s.poff=0;route()},
  perstubsel:el=>{ST.stubFor=el.value;renderAccPer()}
 });
+
+/* The opportunity's Accounting tab shows the CRM accounting job (Finalize, Close Out Job, Reopen Job, payroll, notes),
+   the same page as Accounting > Jobs. What Smart Moving has stays one click away ("Smart Moving copy", read only).
+   Set after every script has loaded, so it wins over the older tabs in sales.js and smx.js. */
+function hookOppTab(){if(window.__accOppTab)return;window.__accOppTab=1;const smx=window.tabAccounting;let smFor=null;
+  window.accSmCopy=typeof smx==="function"?()=>{smFor=P.opp.id;smx();const b=$("#obody");
+    if(!b||!b.querySelector(".smx2")){smFor=null;window.tabAccounting();return toast("Smart Moving has no accounting copy for this job",true)}
+    b.insertAdjacentHTML("afterbegin",`<div class="ac-warnbox" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;background:#e8f0fa;border-color:#b9d0ee;color:#1d4f8f"><span>Smart Moving copy, read only. Finalize, close and reopen the job on the CRM accounting page.</span><span style="flex:1"></span><button class="ac-btn s" data-act="ajcrm">Back to CRM accounting</button></div>`)}:null;
+  window.tabAccounting=function(){if(!P||!P.opp)return;if(smFor===P.opp.id&&window.accSmCopy)return window.accSmCopy();smFor=null;
+    const b=$("#obody");if(b)window.accJobInto(P.opp.id,b)};
+  ACT.ajcrm=()=>{smFor=null;window.tabAccounting()};
+  ACT.smxacccrm=ACT.ajcrm;
+  const ot=ACT.otab;if(ot)ACT.otab=el=>{smFor=null;return ot(el)};
+  if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp"&&ST.otab==="accounting"&&typeof renderOpp==="function"){try{renderOpp()}catch(_){}}}
+if(document.readyState==="complete")hookOppTab();else window.addEventListener("load",hookOppTab);
 
 if(["accounting","accjob","accper"].includes((location.hash||"").slice(1))&&$("#view"))route();
 })();
