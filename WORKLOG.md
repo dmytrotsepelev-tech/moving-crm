@@ -823,3 +823,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-23: job record shows the email that was sent; estimate page in the document look
 - crm_mail_estimate and crm_doc_send now log the first line as before ("Estimate emailed to ...", "Signature request sent: ...") followed by Subject, To and the wording of the email. Migration 20261223130000_email_record_shows_email.sql (applied); old functions in crm_settings `__backup_email_record_20261223`. Older entries were not rewritten. Receipts and invoice emails still log one line.
 - portal.js (v30): the customer estimate page uses the same look as the document pages (CSS only, class `smd-est`). Signing re-tested: same answers and stored text.
+
+## 2026-12-24: "Failed to fetch" (net.js, loaded first on index.html, pay.html, claim.html)
+- Cause: the browser's connection drops for a moment (the server logs show no failed requests); the CRM gave up on the first drop. net.js wraps fetch for our Supabase address, so restCall and plain fetch are both covered.
+- Reads and saves that give the same result twice are sent again (up to 4 tries). Payments, texts, emails and new records are never sent twice; after 15 quiet seconds the line is checked first (GET /auth/v1/settings), then they go out once.
+- NEW DATABASE FUNCTION OR ACTION: it is "send once" until listed in SAFE in net.js. List reads there, never anything that charges, sends or adds a record.
+- Losing the internet during the hourly sign-in refresh no longer signs people out. Errors thrown by the guard have e.net=true. crew.html keeps its own offline queue.

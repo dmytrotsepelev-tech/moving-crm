@@ -267,6 +267,8 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="root"><div class="center"><h1>Elite Furniture Moving CRM</h1><p class="mut">Connecting to your database…</p></div></div>
 <div id="toast" role="status"></div>
 <div id="modal"></div>
+<!-- Connection guard: must load before everything else -->
+<script src="net.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -787,7 +789,7 @@ async function authFetch(grant,body){
 function storedSess(){try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(_){return null}}
 function adoptStored(){const s=storedSess();if(s&&s.access_token&&(!SESS||s.refresh_token!==SESS.refresh_token)&&s.expires_at-Date.now()>60000){SESS=s;return true}return false}
 async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.now()>=60000||adoptStored())return;
-    try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(_){if(adoptStored())return;signOut();throw new Error("Please sign in again.")}};
+    try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(e){if(adoptStored())return;if(e&&e.net)throw e; /* no internet is not a reason to sign anyone out */signOut();throw new Error("Please sign in again.")}};
   return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
 window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
 async function restCall(fn,body,auth,again){
@@ -1895,8 +1897,8 @@ async function seedSettings(){
     if(ch){await api("setting_save",{key:"seed",value:seed});await reboot(true);if(location.hash.slice(1)==="settings"||ST.oppId)route()}}catch(_){}
 }
 async function enter(){
-  try{try{await reboot(true)}catch(e1){if(!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
-    const busy=/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
+  try{try{await reboot(true)}catch(e1){if(!(e1&&e1.net)&&!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
+    const busy=(e&&e.net)||/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
     if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   /* a link to one job (staff emails): ?job=<id> */
@@ -1925,7 +1927,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=30" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=31" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=59"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->

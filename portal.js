@@ -531,7 +531,7 @@ async function start(token){
  if(window.__cpStarted)return;window.__cpStarted=true;skeleton();
  const call=async(action,p)=>{const go=()=>restCall("crm_portal",{token,action,p:p||{}},false);
   /* a busy moment on the server can cancel the request (3 s limit for visitors); a cancelled sign rolled back, so try once more */
-  const busy=e=>/statement timeout|Failed to fetch|NetworkError|timed? ?out|schema cache/i.test(String(e&&e.message||e));
+  const busy=e=>/statement timeout|connection dropped|Failed to fetch|NetworkError|timed? ?out|schema cache/i.test(String(e&&e.message||e));
   for(let i=0;;i++){try{return await go()}catch(e){
    if(/sign/.test(action)&&/already signed/i.test(String(e&&e.message||e)))return await restCall("crm_portal",{token,action:"get",p:{}},false);
    if(i>=3||!busy(e))throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
