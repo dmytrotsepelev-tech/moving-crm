@@ -858,5 +858,6 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!IS.cur&&(IS.ldrawe
 
 /* a link from anywhere in the CRM can open a report: #insights then ST.ins.cur */
 window.openInsight=k=>openReport(k);
+window.crmReports=()=>R.map(r=>[r.k,r.n,r.a]); /* names for the quick search (quickgo.js) */
 if((location.hash||"").slice(1)==="insights"&&typeof route==="function")route();
 })();
