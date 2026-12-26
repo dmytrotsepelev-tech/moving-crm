@@ -1055,3 +1055,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: surveys and box deliveries show on the Office Calendar (jobdates.js, calendars.js)
 - Saving the Survey or Box Delivery card on a job keeps one task on the job with the same date, time and person (crm_sales_tab fu_create / fu_edit). Found again by the text "(from the Survey card)" / "(from the Box Delivery card)" in its notes. Mark done completes it, clearing the date removes it.
 - The Office Calendar shows them by customer name instead of counting them as open tasks. Nothing is sent to customers.
+
+## 2026-12-26: Smart Moving look, part 10 (smlook.js, smset.js)
+- Report pages: 24px title, back button box, buttons at the right, large stat cards. Settings: Smart Moving's page titles (SMT in smset.js), 47px fields, visible switches in the dark theme.
