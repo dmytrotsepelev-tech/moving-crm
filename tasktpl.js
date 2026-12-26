@@ -25,7 +25,7 @@ function due(t,o){const n=Math.max(0,Number(t.days)||0),mv=String(o.service_date
   if(!mv)return "";
   const d=plus(mv,t.from==="before"?-n:n);return d<today?today:d}
 function who(t,o){const names=repNames(),ex=o.extra||{},rep=o.sales_rep||BOOT.me.name,
-  v=t.assign==="move_coordinator"?ex.coordinator||rep:!t.assign||t.assign==="sales_rep"||t.assign==="cs_rep"?rep:t.assign;
+  v=t.assign==="move_coordinator"?ex.coordinator||ex.move_coordinator||rep:t.assign==="cs_rep"?ex.cs_rep||rep:!t.assign||t.assign==="sales_rep"?rep:t.assign;
   return {v,names:names.includes(v)?names:[v,...names]}}
 /* Tasks that count from the move date carry it in their notes, so they can follow when the date changes (Smart Moving moves them too). */
 const us=d=>d.slice(5,7)+"/"+d.slice(8,10)+"/"+d.slice(0,4),MARK=/\((\d+) days? (before|after) the move on (\d\d)\/(\d\d)\/(\d{4})\)/;

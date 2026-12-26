@@ -296,7 +296,7 @@ function infoCard2(){
    <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
    <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
-   <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||I.coordinator||"",'x:coordinator')}</span>
+   <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"",'x:coordinator')}</span>
    <span>Lead Status</span><span>${pop("ls","Lead Status",lines(SET.lead_statuses),o.lead_status||I.leadStatus,"lead_status")}</span>
    <span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
 }
