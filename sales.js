@@ -1172,8 +1172,8 @@ function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-
   const foot=s===1?`<button class="btn" data-act="closemodal">Cancel</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :s===2?`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn pri" data-act="wzsave">Save &amp; Close</button>`;
-  const m=modal(`<div style="display:flex;margin:-18px -20px;min-height:430px"><div style="background:var(--rail);color:#fff;width:190px;padding:20px 16px;border-radius:10px 0 0 10px;flex:none"><div class="sml" style="opacity:.7;letter-spacing:.08em">CREATE</div><h2 style="color:#fff;margin:2px 0 18px">Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}</div>
-   <div style="flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0"><div style="flex:1">${body}</div><div style="display:flex;gap:8px;align-items:center;margin-top:16px">${foot}</div></div></div>`);
+  const m=modal(`<div class="wz"><div class="wz-s"><div class="sml" style="opacity:.7;letter-spacing:.08em">CREATE</div><h2 style="color:#fff;margin:2px 0 18px">Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}</div>
+   <div class="wz-b"><div style="flex:1">${body}</div><div class="wz-f">${foot}</div></div></div>`);
   const f=m.querySelector(s===1?'[data-wz="name"]':'[data-wz$="_addr"],[data-wz$="_street"]');if(f)f.focus()}
 function wzNeed(){const v=WZ.v,miss=[];if(!String(v.name||"").trim())miss.push("Name");if(!v.tbd&&!v.date)miss.push("Move Date");if(!v.service)miss.push("Type of Service");if(!v.size)miss.push("Move Size");if(!v.source)miss.push("Referral Source");return miss}
 function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+"_custom"])return{street:g("street"),city:g("city"),state:g("state"),zip:g("zip")};
