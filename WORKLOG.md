@@ -1176,3 +1176,5 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 
 ## 2026-12-26 No next step (nextstep.js)
 Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
+
+The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
