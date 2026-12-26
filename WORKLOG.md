@@ -38,6 +38,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26 Fleet & GPS (fleet8.js v1, motive.js v26, fleet5.js v2): click a driver name on any fleet page for miles, score, events, trucks, trips and papers of the last 28 days. No database change.
 
+- 2026-12-26 Fleet & GPS (motive.js v27): Motive sends the same state miles again under new ids, so copies piled up in motive_records (ifta_trips). R() now leaves the copies out; add state miles only through R(), never straight from the table.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1061,3 +1063,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Smart Moving look, part 11 (estimate.js, profit.js, smlook.js)
 - Estimate tab: four tiles without extra lines (deposit and crew pay show when the mouse is on the number), tariff and signature badges moved from the title into Information (new row "Signature"). Link lists are as wide as their word.
+
+## 2026-12-26: the CRM can mark old quotes lost by itself, like Smart Moving (smset.js)
+- Settings, Sales, Common had the switch "Automatically mark opportunities as lost after move date passes", but only Smart Moving acted on it. `crm_auto_mark_lost()` (cron `crm-auto-mark-lost`, 12:35 UTC daily, migration 20261226300000, applied) does it in the CRM.
+- It does nothing until an admin presses Save Changes on that page with the switch on. Signed or paid jobs and jobs with a task still to come are left alone. The customer is not contacted. `crm_auto_mark_lost(true)` only counts.
