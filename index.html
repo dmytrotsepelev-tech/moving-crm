@@ -270,6 +270,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
 <script src="net.js?v=14"></script>
+<script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -827,7 +828,7 @@ async function api(action,p={}){
 function toast(msg,bad){const t=$("#toast");if(!t)return;t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",bad?7000:2400)}
 const fail=e=>{console.error(e);toast(friendly(e),true)};
 function signOut(){const t=SESS&&SESS.access_token;if(t&&MODE==="rest"){try{fetch(CFG.url+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+t}}).catch(()=>{})}catch(_){}}
-  SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ } if(MODE==="rest") showLogin()}
+  SESS=null;SETC=null;try{["crm_sess","crm_setv","crm_set"].forEach(k=>localStorage.removeItem(k))}catch(_){ } if(MODE==="rest") showLogin()}
 function modal(html,wide){const m=$("#modal");m.innerHTML=`<div class="mbox ${wide?"wide":""}" role="dialog" aria-modal="true">${html}</div>`;m.classList.add("open");const f=$("input,select,textarea,button",m);if(f)f.focus();return m}
 function closeModal(){const m=$("#modal");if(m){m.classList.remove("open");m.innerHTML=""}}
 const fld=(label,id,v,type="text",cls="",extra="")=>`<label class="${cls}">${label}<input id="${id}" type="${type}"${type==="number"?' step="any"':""} value="${esc(v??"")}" ${extra}></label>`;
@@ -835,7 +836,15 @@ const opts=(list,v,blank=true)=>(blank?'<option value=""></option>':"")+[...new 
 const sel=(label,id,v,list,cls="",extra="")=>`<label class="${cls}">${label}<select id="${id}" ${extra}>${opts(list,v)}</select></label>`;
 /* boot data (settings, users, counts) is reused while it is fresh; between 8 s and 5 min old the page shows at once and boot refreshes in the background. reboot(true) or BOOT_AT=0 still waits for a fresh copy. */
 let BOOT_P=null;
-function bootFetch(){const p=api("boot").then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
+/* settings are big (document texts, catalogs), so a copy stays in the browser and the database sends them again only when they changed (sv = their fingerprint) */
+let SETC=null;
+function setCopy(){if(SETC)return SETC;try{const v=localStorage.getItem("crm_setv"),raw=v&&localStorage.getItem("crm_set");if(raw&&raw[0]==="{"&&raw.endsWith("}"))SETC={v,raw}}catch(_){}return SETC||{}}
+function setKeep(b){if(!b)return b;
+  if(b.settings==null){const c=setCopy();if(c.v&&c.v===b.sv){try{b.settings=JSON.parse(c.raw);return b}catch(_){}}SETC=null;try{localStorage.removeItem("crm_setv")}catch(_){}return null}
+  if(b.sv&&b.sv!==setCopy().v){SETC={v:b.sv,raw:JSON.stringify(b.settings)};try{localStorage.removeItem("crm_setv");localStorage.setItem("crm_set",SETC.raw);localStorage.setItem("crm_setv",b.sv)}catch(_){try{localStorage.removeItem("crm_set")}catch(_){}}}
+  return b}
+async function bootGet(){const v=setCopy().v;return setKeep(await api("boot",v?{sv:v}:{}))||setKeep(await api("boot"))}
+function bootFetch(){const p=bootGet().then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
 async function reboot(force){const age=Date.now()-BOOT_AT;
   if(!force&&BOOT&&BOOT_AT&&age<8000)return;
   if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
@@ -1912,7 +1921,7 @@ async function seedSettings(){
 async function enter(){
   try{try{await reboot(true)}catch(e1){if(!(e1&&e1.net)&&!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
     const busy=(e&&e.net)||/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
-    if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
+    if(MODE==="rest"&&!busy){SESS=null;SETC=null;try{["crm_sess","crm_setv","crm_set"].forEach(k=>localStorage.removeItem(k))}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   /* a link to one job (staff emails): ?job=<id> */
   try{const q=new URLSearchParams(location.search),j=q.get("job"),t=q.get("t");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;if(/^[a-z]{2,20}$/.test(t||""))ST.otab=t;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
