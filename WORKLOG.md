@@ -1020,3 +1020,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Past move date
 - pastdate.js (new), Tasks, "Past move date" (#pastdate): booked jobs whose move day passed and are not closed out, and leads and quotes that never booked. Reads crm_sales leads2, "Mark lost" uses the existing bulk action with a reason. Signed ones are named before anything is marked. No customer is contacted.
+
+## 2026-12-26: Ask for the item list from the Missing details page
+- missing.js: jobs without an item list have "Write a text" / "Write an email" in the list. It opens the job with the message and the customer's item list link filled in. A person presses Send.
