@@ -971,3 +971,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Job note templates
 - Settings, Sales Templates (smset.js v29) had only Email and Text; "Job note" is now a type with its own list. Editing a note template there used to turn it into an email. The Subject box is hidden for texts and notes (`hidden` was overridden by CSS).
 - Four built-in note templates in DEF.templates (index.html): Call summary, Access and parking, Special items, Handoff to the crew. They join the saved list once, the next time an admin opens the CRM (seedSettings).
+
+## 2026-12-26 — Smart Moving look, fourth part (branch sm-look-4, smlook.js v5, calendars.js v13)
+- Rate overrides is a day list with the booking %, like Smart Moving (same pop-up and data). Office calendar has the month in the title and + Add Event (admins).
+- Dispatch day columns 312 / chart / 312 at 1440 px.
