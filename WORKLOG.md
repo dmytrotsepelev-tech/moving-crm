@@ -1246,3 +1246,5 @@ Name menu, Desktop Alerts: while the CRM is open behind other windows the comput
 ## 2026-12-26 Paste a lead (pastelead.js)
 Create New Lead and New Opportunity have "Paste a lead": an email, a text or a lead notice fills in name, phone, email, move date, size, source, from and to. Only empty fields, nothing is saved until Save is pressed, unclear things ("2 bedrooms" without apartment or house, "asap") are named and left out. Read in the browser only.
 Also `wzAddr` (sales.js): an address with only a city or ZIP ("San Diego, CA, USA") was saved with the city as the street; now it goes to the city.
+## 2026-12-26 Check before sending (sendcheck.js)
+Send Estimate first looks at the job. If the price is $0 or above $30,000 (highest booked ever: $27,000), the email is missing or wrong, the move date is missing or past, Price Good Until ended, an address has not even a city, there is no size, or the driving miles are not saved, a list opens with a button to each place. Nothing is marked as sent until "Send anyway". A job with nothing wrong goes straight on. It wraps `ACT.sendest`. No database part.
