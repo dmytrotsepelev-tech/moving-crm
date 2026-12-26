@@ -501,11 +501,12 @@ OWN["estimate-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
  {k:"defaultNoteSelection",l:"Default note selection",t:"sel",cap:"Default note selection",o:SL(r,"/select-lists/default-note-selections")},
  {k:"customerCanEditInventoryByDefault",l:"Customer can edit inventory on new jobs by default",t:"tog",tip:"New jobs let the customer change their inventory in the customer portal."},
  {k:"autoConfirmNewCalendarEvents",l:"Auto-confirm new surveys and box deliveries",t:"tog",tip:"Surveys and box deliveries are marked confirmed as soon as they are booked."}],v)};
-OWN["sales-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
+/* the CRM marks old quotes lost itself (crm_auto_mark_lost, every night) only once this page was saved here with the switch on */
+OWN["sales-common"]=async r=>{const v=cur(r)||{},own=SET["smx:"+r],on=own&&own.useAutoMarkEstimatesLost;const h=hcard(r,"Common",[
  {k:"useCombinedEstimatorAndSalesPerson",l:"Enable combined sales and estimator statistics and notifications",t:"tog"},
  {k:"useAutoMarkEstimatesLost",l:"Automatically mark opportunities as lost after move date passes",t:"tog"},
- {k:"daysToWaitForAutoMarkEstimatesLost",l:"Days to wait",t:"num",req:1,colon:false},
- {k:"payCommissionToValuationSeller",l:"Pay Commission to Valuation Seller",t:"tog"}],v)};
+ {k:"daysToWaitForAutoMarkEstimatesLost",l:"Days to wait",t:"num",req:1,colon:false,note:on?"The CRM does this every night. Jobs that are signed, have a payment or have a task still to come are left alone. The customer is not contacted.":own?"This is off in the CRM.":"The CRM does not do this yet, only Smart Moving does. Press Save Changes with the switch on to start it here too."},
+ {k:"payCommissionToValuationSeller",l:"Pay Commission to Valuation Seller",t:"tog"}],v);return own?h:h.replace(' disabled>Save Changes','>Save Changes')};
 OWN["accounting-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
  {k:"payCommissionsOnSurveys",l:"Pay commission to estimators",t:"tog"},
  {k:"defaultOpportunityInvoiceDate",l:"Default Opportunity Invoice Date",t:"sel",colon:false,o:SL(r,"/select-lists/default-opportunity-invoice-date-options"),note:"Note: This setting doesn’t apply to version 1 opportunities."}],v)};
