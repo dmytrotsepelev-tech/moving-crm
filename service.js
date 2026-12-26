@@ -291,18 +291,13 @@ async function renderClaimPage(id){
   const nDone=CL_STEPS.filter(([k])=>AU[k]||SD[k]).length; CL.item_list=Array.isArray(c.item_list)?c.item_list:[];
   const o=c.opp||{}, users=[...new Set([...(c.users||[]),c.assigned_to].filter(Boolean))];
   const g=(l,v)=>`<div><div class="mut sml" style="text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="margin-top:3px">${v}</div></div>`;
-  $("#view").innerHTML=`<div style="margin-bottom:10px"><a href="#" data-act="clback">‹ BACK TO CLAIMS</a></div>
-  <div class="card" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Claim ${esc(c.claim_no)}</h2>${lifeB(c.lifecycle)}
-    <span class="mut">${esc(c.customer_name||"")}${o.phone?" | "+esc(o.phone):""}${o.email?" | "+esc(o.email):""}</span><span style="flex:1"></span>
-    ${c.acknowledged_at?`<span class="mut sml">Acknowledged ${dtt(c.acknowledged_at)}${c.acknowledged_by?" by "+esc(c.acknowledged_by):""}</span>`:`<button class="btn" data-act="clack">Acknowledge</button>`}
-    ${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}
-    <button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button>
-    <button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button>
-    <button class="btn" data-act="cstpl" data-src="claim" title="Ready-made texts and emails for this claim">Message templates</button>
-    <button class="btn" data-act="clportal" title="The customer's own page for this claim: status, add pictures, documents to sign">Customer claim page</button>
-    <button class="btn pri" data-act="clsave">Save</button></div></div>
-  <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
-    <div class="card"><h3>Claim Details</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+  $("#view").innerHTML=`<div class="cl-pg"><a href="#" class="cl-bk" data-act="clback">‹ Back to Claims</a>
+  <div class="cl-hd"><div class="cl-t"><h1>Claim ${esc(c.claim_no)}</h1>${lifeB(c.lifecycle)}</div>
+    <div class="cl-ct">${esc(c.customer_name||"")}${o.phone?" | "+esc(o.phone):""}${o.email?" | "+esc(o.email):""}</div>
+    <div class="cl-ac"><span class="mut sml">${c.acknowledged_at?`Acknowledged ${dtt(c.acknowledged_at)}${c.acknowledged_by?" by "+esc(c.acknowledged_by):""}`:""}</span><button class="btn" data-act="clsave">Save</button>
+     <span class="cl-sp">${c.acknowledged_at?`<button class="btn pri" data-act="clmtask">Add Task</button>`:`<button class="btn pri" data-act="clack">Acknowledge</button>`}<details class="cl-mn"><summary class="btn pri" aria-label="More actions">▾</summary><div>${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}<button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button><button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button><button class="btn" data-act="cstpl" data-src="claim" title="Ready-made texts and emails for this claim">Message templates</button><button class="btn" data-act="clportal" title="The customer's own page for this claim: status, add pictures, documents to sign">Customer claim page</button></div></details></span></div></div>
+  <div class="cl-cols"><div class="cl-lf">
+    <div class="card"><h3>Claim Details</h3><div class="cl-f">
       ${g("Status",`<select id="cp_status">${[...new Set([...CL_STATUS,c.status].filter(Boolean))].map(x=>`<option ${x===c.status?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Complaint type",`<select id="cp_ctype">${["Customer Complaint","Damage","Missing Item","Property Damage","Billing","Delay","Other"].map(x=>`<option ${x===(c.complaint_type||"Customer Complaint")?"selected":""}>${x}</option>`).join("")}</select>`)}
       ${g("Claim type",`<select id="cp_type">${[...new Set([...CL_TYPES,c.claim_type].filter(Boolean))].map(x=>`<option ${x===c.claim_type?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
@@ -314,36 +309,39 @@ async function renderClaimPage(id){
       ${g("Created by",esc(c.created_by||"Smart Moving import"))}
       ${g("Crew on the job",esc(o.crew||"--"))}${g("Move date",o.service_date?sdate(o.service_date):"--")}${g("Job total",o.total?money(o.total):"--")}
     </div></div>
-    <div class="card"><h3>Key Dates <span class="mut sml" style="font-weight:400">· ${c.days_open} days open</span></h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      ${g("Claim received date",`<input id="cp_open" type="date" value="${esc(c.opened_at||"")}">`)}${g("Created date",dt(c.created_at))}
-      ${g("Acknowledge date",c.acknowledged_at?dt(c.acknowledged_at):`<a href="#" data-act="clack">Acknowledge Claim</a>`)}${g("Due date",`<input id="cp_due" type="date" value="${esc(c.due_date||"")}">`)}
-      ${g("Closed date",`<input id="cp_close" type="date" value="${esc(c.closed_at||"")}">`)}${g("Paid on",`<input id="cp_pdate" type="date" value="${esc(c.paid_at||"")}">`)}
+    <div class="card"><h3>Key Dates</h3><div class="cl-f">
+      ${g("Claim received date",`<input id="cp_open" type="date" value="${esc(c.opened_at||"")}">`)}
+      ${g("Created date",dt(c.created_at))}
+      ${g("Acknowledge date",c.acknowledged_at?dt(c.acknowledged_at):`<a href="#" data-act="clack">Acknowledge Claim</a>`)}
+      ${g("Due date",`<input id="cp_due" type="date" value="${esc(c.due_date||"")}">`)}
+      ${g("Closed date",`<input id="cp_close" type="date" value="${esc(c.closed_at||"")}">`)}
+      ${g("Paid on",`<input id="cp_pdate" type="date" value="${esc(c.paid_at||"")}">`)}
+      ${g("Days open",String(c.days_open))}
     </div><p class="mut sml" style="margin-top:10px">California movers have to acknowledge a claim within 30 days and settle or deny it within 120 days. Acknowledging sets the due date 30 days out if it is empty.</p></div>
-  </div>
-  ${chips?`<div style="margin-bottom:6px">${chips}</div>`:""}
+  </div><div class="cl-rt">
+  ${chips?`<div>${chips}</div>`:""}
+  <div class="card"><div class="ch"><h3 style="margin:0">Claims Inventory Items</h3><span class="sp"></span><button class="btn link" data-act="cladd">Add Item</button></div><div id="cl_items"></div></div>
+  <div class="card"><div class="ch"><h3 style="margin:0">Tasks</h3><span class="sp"></span><button class="btn link" data-act="clmtask">Add Task</button></div><div id="cl_tasks"><p class="mut sml">Loading…</p></div></div>
+  <div class="card"><h3>Notes</h3><textarea id="cp_notes" style="min-height:120px;width:100%">${esc(c.notes||"")}</textarea>
+      ${c.ticket?`<p class="sml" style="margin-top:8px">Ticket <a href="#" data-act="svopen" data-id="${c.ticket.id}">${esc(c.ticket.ticket_no||"")}</a> - ${esc(c.ticket.name||"")} (${esc(c.ticket.status||"")})</p>`:""}</div>
+  ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
+  <div class="card"><div class="sv-files"></div></div>
+  <div class="card" id="cl_jobpics"><h3>Photos from this job</h3><p class="mut sml">Loading…</p></div>
   <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
     <div class="card"><h3>Claim process <span class="mut sml" style="font-weight:400">· ${nDone} of ${CL_STEPS.length} done</span></h3><div class="sv-steps">${CL_STEPS.map(stepRow).join("")}</div></div>
     <div><div class="card" style="margin-bottom:12px"><h3>Offer approval</h3>${apBox(c,AP,X.is_admin)}</div>
       <div class="card"><div class="ch"><h3 style="margin:0">Mover's side of the story</h3><span class="sp"></span><button class="btn sm" data-act="clmover">Ask the mover</button></div>
         ${(X.mover_side||[]).map(m=>`<div class="sv-note"><b>${esc(m.name||"Mover")}</b>: ${esc(m.text||"")}<div class="m">${dtt(m.at)}${m.photos?" · "+m.photos+" photo(s) added to the files below":""}</div></div>`).join("")||'<p class="mut sml">Nothing from the crew yet. "Ask the mover" makes a link they open on their phone to write what happened and add pictures.</p>'}</div></div>
   </div>
-  <div class="card" style="margin-bottom:12px"><div class="ch"><h3 style="margin:0">Claims Inventory Items</h3><span class="sp"></span><button class="btn sm" data-act="cladd">${ic("plus")}Add Item</button></div>
-    <div id="cl_items"></div></div>
-  <div class="card" style="margin-bottom:12px" id="cl_calc"></div>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+  <div class="card" id="cl_calc"></div>
     <div class="card"><h3>Settlement</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${fld("Amount claimed $","cp_req",c.amount_requested??"","number")}${fld("Amount offered $","cp_off",c.amount_offered??"","number")}
       ${fld("Amount paid $","cp_paid",c.amount_paid??"","number")}${sel("Paid by","cp_by",c.paid_by,PAID_BY)}
       ${sel("Settlement","cp_set",c.settlement_type,["Refund","Check","Repair","Replacement","Credit on invoice","Denied"])}
     </div><p class="mut sml" style="margin-top:8px">Leave "Amount claimed" empty to use the total of the items.</p></div>
-    <div class="card"><h3>Notes</h3><textarea id="cp_notes" style="min-height:120px;width:100%">${esc(c.notes||"")}</textarea>
-      ${c.ticket?`<p class="sml" style="margin-top:8px">Ticket <a href="#" data-act="svopen" data-id="${c.ticket.id}">${esc(c.ticket.ticket_no||"")}</a> - ${esc(c.ticket.name||"")} (${esc(c.ticket.status||"")})</p>`:""}</div>
-  </div>
-  ${c.ticket&&c.ticket.description?`<div class="card" style="margin-bottom:12px"><h3>Ticket notes</h3><div class="sml" style="white-space:pre-wrap">${esc(c.ticket.description)}</div></div>`:""}
-  <div class="card" style="margin-bottom:12px"><div class="sv-files"></div></div>
-  <div class="card" style="margin-bottom:12px" id="cl_jobpics"><h3>Photos from this job</h3><p class="mut sml">Loading…</p></div>
   <div class="card" style="margin-bottom:12px" id="cl_links"><h3>Claim form &amp; agreement links</h3><p class="mut sml">Loading…</p></div>
-  <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div>`;
+  <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div></div></div></div>`;
+  window.crmClaimOpen=()=>CL;if(window.crmClaimTasks)window.crmClaimTasks(c.id,$("#cl_tasks"));
   drawItems(); drawFiles($(".sv-files"),"claim",c.id,c.files||[]); drawLinks(c.id); drawJobPics(c.id); calcWire();
 }
 const CL_STEPS=[["details","Collect all the details from the customer"],["pics_asked","Ask the customer to send pictures"],["pics_in","Pictures received (one follow-up if none, then move on)"],["callback","Give the customer a date for the call back"],["mover","Get the mover's side of the story"],["value","Repair quote, or the item's value in similar condition (OfferUp / Facebook Marketplace)"],["approval","Owner approves the offer"],["called","Call the customer back with the solution"],["signed","Customer signs the settlement form"],["paid","Refund sent or check mailed"]];

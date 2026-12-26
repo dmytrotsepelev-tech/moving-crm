@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=13"></script>
+<script src="net.js?v=14"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -1952,14 +1952,14 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=33" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=63"></script>
-<script src="settings.js?v=14"></script>
+<script src="sales.js?v=64"></script>
+<script src="settings.js?v=15"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=34"></script>
 <script src="tpltags.js?v=1"></script>
 <script src="calendars.js?v=18"></script>
 <script src="tasks.js?v=3"></script>
-<script src="service.js?v=17"></script>
+<script src="service.js?v=18"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=8"></script>
@@ -2035,6 +2035,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="client.js?v=4"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
+<script src="tasknew.js?v=1"></script>
 <script src="tasktpl.js?v=3"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="missing.js?v=3"></script>
@@ -2043,7 +2044,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=3"></script>
-<script src="smlook.js?v=12"></script>
+<script src="smlook.js?v=13"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>
