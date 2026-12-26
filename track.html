@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin"><title>Where is my truck</title><link rel="icon" href="logo.png">
+<!-- Live location of one truck until the link ends. Made in the CRM: Fleet & GPS, Share live location. Data: database function crm_truck_share(token). -->
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#1f2937;background:#f4f5f7}
+header{display:flex;gap:12px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid #e3e6ea}header img{height:38px;width:auto}header b{display:block}header span{color:#5b6472;font-size:14px}
+#map{flex:1;min-height:240px;background:#e8ebef;z-index:0}#ft{background:#fff;border-top:1px solid #e3e6ea;padding:12px 16px;font-size:14px;color:#5b6472}#end{margin:auto;text-align:center;padding:30px;max-width:420px}#end h1{font-size:21px;margin:0 0 8px}
+.tk{background:#1f63c6;color:#fff;border:2px solid #fff;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.4);font:600 13px system-ui;padding:4px 10px;white-space:nowrap;display:inline-block;transform:translate(-50%,-50%)}</style></head>
+<body><header><img src="logo.png" alt=""><div><b id="t">Elite Furniture Moving</b><span id="s">Finding the truck…</span></div></header><div id="map"></div><div id="ft" hidden></div>
+<script>
+"use strict";
+const BASE="https://bkymlwbzrfsqdgpiyeed.supabase.co",KEY="sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji",T=new URLSearchParams(location.search).get("t")||"",$=i=>document.getElementById(i);
+let map=null,mk=null,timer=null,last=null;
+const ago=t=>{const s=Math.max(0,(Date.now()-new Date(t))/1000);return s<90?"just now":s<5400?Math.round(s/60)+" minutes ago":s<129600?Math.round(s/3600)+" hours ago":Math.round(s/86400)+" days ago"};
+const when=t=>new Date(t).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});
+function end(h,p){clearInterval(timer);if(map){map.remove();map=null}$("map").style.display="none";$("ft").hidden=true;$("s").textContent="";let e=$("end");if(!e){e=document.createElement("div");e.id="end";document.body.appendChild(e)}e.innerHTML="<h1></h1><p></p>";e.children[0].textContent=h;e.children[1].textContent=p}
+function say(d){$("t").textContent="Truck "+d.truck;$("s").textContent=(d.speed>3?"Moving, "+d.speed+" mph":"Stopped")+" · seen "+ago(d.at);$("ft").hidden=false;$("ft").textContent="The map refreshes by itself. This link works until "+when(d.until)+"."}
+async function load(){let d;try{const r=await fetch(BASE+"/rest/v1/rpc/crm_truck_share",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:T})});if(!r.ok)throw 0;d=await r.json()}catch(_){$("s").textContent=last?"No connection. Truck seen "+ago(last.at):"No connection. Trying again…";return}
+  if(!d||d.ended)return end("This link has ended","Call us if you want to know where the truck is.");last=d;say(d);if(d.lat==null){$("s").textContent="The truck has not sent its place yet";return}
+  if(!window.L){$("map").innerHTML="";return}
+  if(!map){map=L.map("map").setView([d.lat,d.lon],14);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map)}
+  if(mk)mk.setLatLng([d.lat,d.lon]);else mk=L.marker([d.lat,d.lon],{icon:L.divIcon({className:"",iconSize:[0,0],html:'<span class="tk"></span>'})}).addTo(map);mk.getElement().querySelector(".tk").textContent="Truck "+d.truck;if(!map.getBounds().pad(-.15).contains([d.lat,d.lon]))map.panTo([d.lat,d.lon])}
+if(!/^[0-9a-f-]{36}$/i.test(T))end("This link is not complete","Open the whole link that was sent to you.");
+else{const l=document.createElement("link");l.rel="stylesheet";l.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(l);const s=document.createElement("script");s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";s.onload=s.onerror=()=>load();document.head.appendChild(s);
+  timer=setInterval(()=>{if(document.visibilityState==="visible")load()},30000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&last)load()})}
+</script></body></html>
