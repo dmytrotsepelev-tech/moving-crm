@@ -599,6 +599,19 @@ function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   const r=(k,t)=>{const e=x[k]||{};return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:70px;font-size:12px">${t}</b><label class="chk">Stairs (flights) <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label class="chk"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label><label class="chk">Long walk <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label></div>`};
   return `<div class="acc2">${r("origin","Pick-up")}${r("dest","Drop-off")}<div class="sml mut">Stairs, elevator and long walk change the price right away.</div></div>`}
 
+/* TVs (Daniel, Dec 26 2026): the first TV is free, each additional TV over 50 inches is $50. The office adds the charge, because the
+   inventory sizes ("46 To 55 Inch") do not always say if a TV is over 50. The free one is the largest. */
+const TVRE=/additional tv over 50/i;
+function tvCount(est){let all=0,big=0,maybe=0;(est.rooms||[]).forEach(r=>(r.items||[]).forEach(i=>{const n=String(i.n||""),q=num(i.q);
+  if(!(q>0)||!/\b(tvs?|televisions?)\b/i.test(n)||/stand|dinner|table|tray|mount|box|console|cabinet|cart/i.test(n))return;all+=q;
+  const z=(n.match(/\d+(?:\.\d+)?/g)||[]).map(Number),a=z[0],b=z[z.length-1];
+  if(!z.length)maybe+=q;else if(/over/i.test(n)?a>=50:/under/i.test(n)?false:a>50)big+=q;else if(/over/i.test(n)||(/under/i.test(n)?b>51:b>50))maybe+=q}));
+  return {all,big,maybe}}
+function tvNote(){const o=P.opp;if(["completed","closed"].includes(o.status))return "";const t=tvCount(EST);if(t.all<2||t.big+t.maybe<2)return "";
+  const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return "";
+  const have=(EST.charges||[]).filter(c=>TVRE.test(c.name)).reduce((a,c)=>a+(N((c.q||{}).qty)??1),0)+(Array.isArray(EST.charges)?0:num((EST.services||{})[f[0]])),due=Math.max(0,t.big-1);
+  if(have>0&&have>=due)return "";const add=due>have?due-have:1;
+  return `<div class="warn" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">This job has ${t.all} TVs. The first is free, each additional TV over 50 inches is ${money(num(f[1]))}.${t.maybe?` Check the size of ${t.maybe}: the inventory does not say if ${t.maybe===1?"it is":"they are"} over 50 inches.`:""}</span><button class="btn sm" data-act="smxtv" data-n="${add}">Add ${add} × ${money(num(f[1]))}</button></div>`}
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
@@ -610,7 +623,7 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
    <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
     <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
-   ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}</div>`}
+   ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}${tvNote()}</div>`}
 
 /* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
    over 550 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
@@ -736,6 +749,8 @@ CHG.smxbind=el=>setBindType(el.value);
 function ensureCharges(){if(!Array.isArray(EST.charges)){const base=_calc(EST,P.opp);EST.charges=seedCharges(base)}}
 const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
 Object.assign(ACT,{
+ smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
+   if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge({cat:"AdditionalServices",name:f[0],type:"FlatFee",s:{amount:num(f[1])}});ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}save();toast("Charge added")},
  smxmenu:el=>{const i=+el.dataset.i;MENU=MENU===i?null:i;refreshEst()},
  smxedit:el=>{MENU=null;ensureCharges();const ch=EST.charges[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
  smxdel:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,ch=EST.charges[i];if(!ch)return;EST.charges.splice(i,1);save();toast("Removed: "+ch.name)},

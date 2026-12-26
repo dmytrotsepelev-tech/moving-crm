@@ -126,7 +126,7 @@ document.addEventListener("click",e=>{const a=pc()&&e.target.closest&&e.target.c
 const TOK={panel:"#1a1a1a",soft:"#2a2f3a",blue:"#0d1f35",green:"#12331c",orange:"#4a2915",red:"#3d1714",yellow:"#3d3520",purple:"#2a1a35",text:"#f5f5f5",mut:"rgba(255,255,255,.8)",dim:"rgba(255,255,255,.5)",
  tblue:"#5096eb",tgreen:"#7edc92",torange:"#ff9c64",tred:"#ff6b58",tyellow:"#ffdf80",tpurple:"#ba8fd0",line:"#3a4a5a",hair:"rgba(255,255,255,.1)",wash:"rgba(255,255,255,.05)"};
 const ds=document.createElement("style");ds.textContent=D+":has(#app){"+Object.keys(TOK).map(k=>`--d-${k}:${TOK[k]}`).join(";")+"}";document.head.appendChild(ds);
-const PAPER=/\.ivx|#smdocv|\.doc\b|\.sheet|\.paper|\.page\b|\.docpg|data-ui|\.mt-|#fleet/,cv=document.createElement("canvas").getContext("2d");
+const PAPER=/\.ivx|#smdocv|\.doc\b|\.sheet|\.paper|\.page\b|\.docpg|data-ui|\.mo\b|\.mo-|\.tt\b|\.tt-/,cv=document.createElement("canvas").getContext("2d");
 function rgba(c){if(!c||/var\(|gradient|url|inherit|currentcolor|transparent|initial|none/i.test(c))return null;let m=c.match(/^rgba?\(([^)]+)\)$/);if(!m){cv.fillStyle="#000";cv.fillStyle=c;const h=cv.fillStyle;if(h[0]!=="#")return null;return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).concat(1)}const v=m[1].split(/[\s,/]+/).map(Number);return [v[0],v[1],v[2],v[3]===undefined?1:v[3]]}
 function hue(r,g,b){const x=Math.max(r,g,b),n=Math.min(r,g,b),d=x-n;if(!d)return 0;const h=x===r?((g-b)/d+6)%6:x===g?(b-r)/d+2:(r-g)/d+4;return h*60}
 const tint=h=>h<18||h>=335?"red":h<42?"orange":h<68?"yellow":h<170?"green":h<250?"blue":"purple";
