@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=21"></script>
+<script src="net.js?v=22"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -859,7 +859,7 @@ async function reboot(force){const age=Date.now()-BOOT_AT;
   if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
   if(!force&&BOOT_P){await BOOT_P;return}
   await bootFetch()}
-const repNames=()=>[...new Set([...(BOOT.users||[]).filter(u=>u.active).map(u=>u.name),...(BOOT.reps||[])])];
+const repNames=()=>[...new Set([...(BOOT.users||[]).filter(u=>u.active).map(u=>u.name),...(BOOT.reps||[])])].filter(n=>!/\btest\b/i.test(n));
 
 /* ============ inventory catalog (item = cubic feet; * marks a common item). Copied from the Smart Moving item list. ============ */
 const CATALOG="Air Conditioner (2' x 2' x 4')=10;Air Conditioner (1' cube)=5;Air Conditioner (1.5' x 1.5' x 4')=8;Air Purifier=3;Aquarium=1;Arm Chair=12*;Armoire (3' x 7')=40;Armoire (4' x 7')=50;Armoire (4' x 8')=60;Baby Grand Piano=80;Bakers Rack=40;Bar=80;Bar Stool=6;Basket=5;Bassinet=10;Bathroom Cabinet=10;BBQ=10;Bean Bag=7;Bench=15;Bicycle=10;Bike Rack=2;Blender=1;Book Shelf=60;Bookcase (3' x 3')=10;Bookcase (4' x 6')=20*;Bookcase (4' x 8')=40*;Bread Maker=1;Broom=4;Buffet=35;Bunk Bed=110;Butcher Block=15;Captains Bed=40;Car Engine=60;Car Seat=5;Card Table=8;Cat Litter Box=5;Cat Tree (Small)=7;Cat Tree (Medium)=15;Cat Tree (Large)=20;CD Rack=7;Chaise Lounge=30;Chandelier (1' cube)=5;Chandelier (2' x 2' x 3')=10;Chandelier (3' x 3' x 5')=15;Changing Table=15;Chest Freezer=26;Children's Bed=20;Children's Bicycle=7;Children's Chair=4;Children's Table=5;China Cabinet (3' x 7' tall)=30;China Cabinet (3.5' x 7' tall)=40;China Cabinet (4' x 8' tall)=50;Clarinet=3;Clothes Steamer=3;Clothing Rack=15;Club Chair=20;Coat Rack=5;Coffee Maker=2;Coffee Table (3' x 2')=10;Coffee Table (4' x 2')=12;Coffee Table (5' x 3' or larger)=15*;Commercial Bin=20;Computer (Small)=3;Computer (Medium)=4;Computer (Large)=5;Conference Chair=15;Conference Table (6' long)=30;Conference Table (8' long)=35;Conference Table (10' long)=40;Conference Table (12' long)=45;Console Piano=55;Console Table=15;Credenza (5' long)=30;Credenza (7' long)=35;Credenza (9' long)=40;Crib=15;Crock Pot=2;Cubby (3 ft)=3;Cubby (9 ft)=9;Cubby (12 ft)=12;Daybed=50;Desk (4' x 2.5')=15;Desk (6' x 2.5')=20;Desk (8' x 3')=25;Desk (with hutch)=43;Desk (with return)=55;Dining Chair=6*;Dining Table (Seats 4)=25*;Dining Table (Seats 6)=40;Dining Table (Seats 8)=60;Dishpack=5;Dishwasher=25;Display Case=19;DLP TV (Under 40 Inch)=25;DLP TV (40 To 60 Inch)=35;Dollhouse=7;Dolly=10;Drafting Table=25;Drawer Unit=5;Dresser (2' x 4')=20;Dresser (3' x 5')=30*;Dresser (5' x 5')=45*;Drums=20;Dryer=25;Duffle Bag=5;Dumbbells (1 pair)=1;Easel (Small)=5;Easel (Medium)=8;Easel (Large)=10;Elliptical=68;End Table (1' x 1')=5;End Table (2' x 2')=8;End Table (3' x 2')=10*;Entertainment Center (4' long)=60;Entertainment Center (5' long)=80;Entertainment Center (6' or longer)=120;Executive Chair=20;Exercise Bike=48;Extra-wide Refrigerator (wider than 5')=65;Fan (Table)=3;Fan (Standing)=12;Faux Fireplace=10;Fax Machine=2;File Box=1;File Cabinet (2 Drawer Vertical)=5;File Cabinet (2 Drawer Vertical Deep)=10;File Cabinet (4 Drawer Vertical)=10;File Cabinet (2 Drawer Lateral)=15;File Cabinet (4 Drawer Vertical Deep)=20;File Cabinet (4 Drawer Lateral)=30;Fireplace Equipment=5;Flat Panel TV (Under 32 Inch)=10;Flat Panel TV (32 To 45 Inch)=15;Flat Panel TV (46 To 55 Inch)=20*;Flat Panel TV (Over 55 Inch)=25*;Floor Lamp (less than 5' tall)=5;Floor Lamp (7' tall)=10*;Floor Lamp (9' tall)=15;Flower Pot=0.2;Folding Chair=2;Folding Cots=6;Folding Screen=15;Folding Table=8;Food Processor=2;Foosball Table=30;Footboard=8;Foyer Table=22;Futon and Mattress (Single)=30;Futon and Mattress (Full)=40;Futon and Mattress (Queen)=50;Futon and Mattress (King)=60;Futon Mattress (Single)=15;Futon Mattress (Full)=20;Futon Mattress (Queen)=25;Futon Mattress (King)=30;Gaming Desk=90;Garbage Bin=7;Garbage Can=5;Garbage Pail=3;Garden Equipment=100;Garden Tools=1;Generator=25;Glass Armoire (3' x 7')=40;Glass Armoire (4' x 7')=50;Glass Armoire (4' x 8')=60;Glass Buffet=35;Glass Cabinet=15;Glass China Cabinet (3' x 7' tall)=30;Glass China Cabinet (3.5' x 7' tall)=40;Glass China Cabinet (4' x 8' tall)=50;Glass Coffee Table (3' x 2')=10;Glass Coffee Table (4' x 2')=12;Glass Coffee Table (5' x 3' or larger)=15;Glass Conference Table (6' long)=30;Glass Conference Table (8' long)=35;Glass Conference Table (10' long)=40;Glass Conference Table (12' long)=45;Glass Console Table=15;Glass Desk (4' x 2.5')=15;Glass Desk (6' x 2.5')=20;Glass Desk (8' x 3')=25;Glass Desk (with return)=55;Glass Dining Table (Seats 4)=25;Glass Dining Table (Seats 6)=40;Glass Dining Table (Seats 8)=60;Glass End Table (1' x 1')=5;Glass End Table (2' x 2')=8;Glass End Table (3' x 2')=10;Glass Entertainment Center (4' long)=60;Glass Entertainment Center (5' long)=80;Glass Entertainment Center (6' or longer)=120;Glass Front Bookcase (3' x 3')=10;Glass Front Bookcase (4' x 6')=20;Glass Front Bookcase (4' x 8')=40;Glass Kitchen Table=20;Glass Nesting Table=10;Glass Side Table (1' x 1')=10;Glass Side Table (2' x 2')=15;Glass Side Table (3' x 2')=20;Glass Table (Small)=10;Glass Table (Medium)=15;Glass Table (Large)=20;Glider Chair=15;Golf Bag=5;Grand Piano=90;Grandfather Clock=43;Grill (2.5' long)=5;Grill (3.5' long)=10;Grill (5' long)=15;Guitar=5;Guitar Amplifier=3;Gun Safe=20;Hamper=5;Headboard=8;High Chair=8;Hoe=2;Iron=1;Ironing Board=3;Juicer=2;Kitchen Cabinet=15;Kitchen Chair=5;Kitchen Table=20;Ladder (Small)=5;Ladder (Medium)=10;Ladder (Large)=15;Laminating Machine=1;Large Box=5;Lawn Mower=30;Legal File Box=2;Lingerie Chest=10;Magazine Rack=2;Mannequin=20;Massage Chair=25;Mattress (Single Size)=20;Mattress (Full Size)=25;Mattress (Queen Size)=30*;Mattress (King Size)=35;Mattress (Grand King)=40;Mattress & Box Spring (Single)=40;Mattress & Box Spring (Full)=50;Mattress & Box Spring (Queen)=60*;Mattress & Box Spring (King)=70;Mattress & Box Spring (Grand King)=80;Medium Box=3;Metal Bed Frame, Collapsible=8;Metal Locker=59;Microwave=5;Microwave Cart=10;Milk Crate=2;Mirror (2' x 3')=5;Mirror (2.5' x 5')=8;Mirror (4' x 8')=10*;Monitor (2' x 1')=4;Monitor (3' x 1.5')=5;Monitor (3.5' x 1.5')=6;Mop=3;Murphy Bed=120;Nesting Table=10;Night Table=5;Nightstand=13*;Office Chair=15;Ottoman (18\" x 18\" x 18\")=5;Ottoman (2' x 2' x 2')=10;Ottoman (bigger than 2' x 2' x 2')=15;Outdoor Chair=10;Outdoor End Table (Small)=5;Outdoor End Table (Medium)=8;Outdoor End Table (Large)=10;Outdoor Glass End Table (Small)=5;Outdoor Glass End Table (Medium)=8;Outdoor Glass End Table (Large)=10;Outdoor Glass Table (Seats 4)=25;Outdoor Glass Table (Seats 6)=40;Outdoor Glass Table (Seats 8)=60;Outdoor Lounge Chair=15;Outdoor Sofa (Loveseat)=35;Outdoor Sofa (3 Seater)=60;Outdoor Table (Seats 4)=25;Outdoor Table (Seats 6)=40;Outdoor Table (Seats 8)=60;Oven=25;Overstuffed Chair=30;Painting (1.5' x 2')=3;Painting (2.5' x 4')=5;Painting (4' x 6' or larger)=10;Papasan Chair=25;Paper Shredder=2;Piano Bench=7;Picture (1.5' x 2')=3;Picture (2.5' x 4')=5;Picture (4' x 6' or larger)=10;Picture Crate=16;Pinball Machine=25;Ping Pong Table=25;Plant (under 4' tall)=5;Plant (6' tall)=10;Plant (over 8' tall)=15;Plastic Bin (1' x 1' x 2')=3;Plastic Bin (2' x 2' x 2')=8;Plastic Bin (3' x 2' x 2')=10;Play Set=10;Playpen=10;Pool Table=60;Printer (less than 1.5' cube)=3;Printer (1.5' cube)=5;Printer (2' cube or more)=8;Printer Stand=5;Rake=2;Recliner Chair=25;Refrigerator (Wine)=10;Refrigerator (Mini)=10;Refrigerator (under 5' tall)=25;Refrigerator (6.5' tall)=50;Refrigerator (taller than 7')=65;Rental Bin (27\" x 12\" x 17\")=3;Rental Bin (20\" x 15\" x 28\")=5;Rocking Chair=20;Rod Iron Bed Frame=20;Rug (Runner)=3;Rug (4' long rolled)=5;Rug (7' long rolled)=10;Rug (9' long rolled)=15;Safe=5;Saxophone=5;Scanner=2;Sculpture (Small)=5;Sculpture (Medium)=10;Sculpture (Large)=15;Secretary Cabinet=25;Sewing Machine=5;Sewing Machine Table=30;Shoe Rack=10;Shopping Cart=24;Shovel=2;Side Table (1' x 1')=5;Side Table (2' x 2')=8;Side Table (3' x 2')=10;Skis=7;Small Box=2;Small Stool=2;Snow Blower=30;Snowboard=7;Sofa (Loveseat)=35*;Sofa (3 Seater)=60*;Sofa (4 Seater)=70;Sofa (4 Seater Sectional)=80;Sofa (8 Seater Sectional)=123;Sofa Bed=60;Space Heater=3;Speaker (less than 1' tall)=3;Speaker (1' - 2' tall)=5;Speaker (2' or taller)=8;Spinet Piano=50;Stacking Chairs=5;Statue=20;Stereo Or Video Component=2;Stroller=10;Suitcase=5;Surfboard=6;Table (Small 3' x 2')=10;Table (Medium 4' x 2')=15;Table (Large 5' x 2')=20;Table Lamp (1' cube or smaller)=3;Table Lamp (2' cube)=4;Table Lamp (2.5' cube or larger)=5;Table Saw=30;Toaster Oven=2;Toddler's Bed=15;Tool Box=10;Tool Chest (Small)=2;Tool Chest (Medium)=4;Tool Chest (Large)=8;Toy Bin=5;Toy Car=15;Toy Trunk=10;Trash Bag (small)=3;Treadmill=60;Tri-Head Lamp=27;Trombone=7;Trumpet=3;Trundle=50;Tube TV (Under 20 Inch)=5;Tube TV (21 To 27 Inch)=10;Tube TV (28 To 36 Inch)=20;TV Dinner Folding Table=6;TV Stand (3' long)=10;TV Stand (4' long)=15;TV Stand (6' or longer)=20*;Umbrella=50;Upright Piano=60;Utility Table=25;Vacuum Cleaner=5;Vanity=15;Violin=3;Wardrobe Box=8;Wardrobe Closet=60;Wardrobe Closet with Mirrors=60;Washer/Dryer Combo=41;Washing Machine=25;Water Cooler=8;Wheels=40;Wine Rack=7;Wood Bed Frame=30*;Work Table (2.5' x 2.5')=15;Work Table (4' x 2.5')=20;Work Table (6' x 3')=25;Workout Bench=30;Workout Machine=60";
@@ -1174,12 +1174,17 @@ VIEWS.sales=async()=>{
   if(tab==="followups") return salesTasks(head);
   return salesList(head,tab==="new");
 };
+CHG.sdrep=el=>{ST.dashRep=el.value;route()};
 async function salesDash(head){
   /* Laid out like Smart Moving's Sales > Dashboard: 4 icon tiles, Actions Taken + Open Items, then Job Revenue (last 30 days) + Top Referral Sources */
   const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})();
-  const [d,hs]=await Promise.all([api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[];
-  if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0};Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1})}
-  const ho=(hs&&hs.open)||{};
+  const rp=ST.dashRep||"";
+  const sq=repNames().length?`<span class="tb-r keep sd-rep"><span>Salesperson:</span><select data-chg="sdrep" aria-label="Salesperson"><option value="">All</option>${opts(repNames(),rp,false)}</select></span>`:"";
+  head=head.replace(/<\/div>$/,sq+"</div>");
+  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[];
+  if(rp)m.avg_move=(m.moves_n+m.open_n)?(num(m.moves_amt)+num(m.open_amt))/(m.moves_n+m.open_n):0;
+  else if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0};Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1})}
+  const ho=(!rp&&hs&&hs.open)||{};
   const P={check:"M5 13l4 4L19 7",list:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",nb:"M4 5h16v14H4zM8 10h8M8 14h5",avg:"M3 17l5-5 4 4 8-8",
     nl:"M12 5v14M5 12h14",fu:"M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",msg:"M4 5h16v11H8l-4 4z",stale:"M12 3l9 16H3zM12 10v4M12 17h.01",acc:"M5 4h14v16H5zM9 9h6M9 13h6",inv:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",sent:"M4 12l16-8-6 16-3-7z"};
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
@@ -1197,7 +1202,7 @@ async function salesDash(head){
     ${tile("g",P.check,"Moves","This month",`${m.moves_n} / ${money0(m.moves_amt)}`,"moves")}
     ${tile("t",P.list,"Booked","This month",`${m.booked_n} / ${money0(m.booked_amt)}`,"booked","month")}
     ${tile("p",P.nb,"Moves Not Booked","This month",`${m.open_n} / ${money0(m.open_amt)}`,"not_booked")}
-    ${tile("b",P.avg,"Avg. Move Value",m._hs?"This month":"90 days",money0(m.avg_move),"avg")}</div>
+    ${tile("b",P.avg,"Avg. Move Value",m._hs||rp?"This month":"90 days",money0(m.avg_move),"avg")}</div>
   <div class="smrow" style="grid-template-columns:1fr 1fr">
    <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
@@ -1949,8 +1954,14 @@ async function enter(){
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   /* a link to one job (staff emails): ?job=<id> */
   try{const q=new URLSearchParams(location.search),j=q.get("job"),t=q.get("t");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;if(/^[a-z]{2,20}$/.test(t||""))ST.otab=t;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
+  await allParts();
   shell();route();seedSettings();
 }
+/* The server often answers before the last script of the page has arrived. Drawing then opens Home instead of a page that lives in a later file
+   (#health, #doubles) and draws the others without their newer parts, so wait for the files. After 12 seconds it opens with what is there and goes to the right page when the rest arrives. */
+function allParts(){if(document.readyState!=="loading")return Promise.resolve();
+  return new Promise(ok=>{let late=false;const t=setTimeout(()=>{late=true;ok()},12000);
+    document.addEventListener("DOMContentLoaded",()=>{clearTimeout(t);if(late){const r=(location.hash||"#home").slice(1);if(VIEWS[r]&&$("#view")&&$("#view").dataset.cur!==r)route()}else ok()},{once:true})})}
 /* ?estview=1 inside the CRM (client.js): draws the customer's estimate page from a kept copy. Nothing is signed, paid, changed or
    counted as opened: the only calls that go out are the two that read the page's layout, and buttons and links do nothing. */
 function estView(){
@@ -1986,13 +1997,13 @@ function estView(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=34" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=65"></script>
+<script src="portal.js?v=35" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=66"></script>
 <script src="settings.js?v=16"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=36"></script>
 <script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=20"></script>
+<script src="calendars.js?v=21"></script>
 <script src="tasks.js?v=4"></script>
 <script src="service.js?v=20"></script>
 <script src="documents.js?v=3"></script>
@@ -2021,21 +2032,21 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=43"></script>
+<script src="estimate.js?v=44"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invoice.js?v=6"></script>
 <script src="profit.js?v=5"></script>
-<script src="pnljob.js?v=3"></script>
+<script src="pnljob.js?v=4"></script>
 <script src="smdoc.js?v=23"></script>
 <script src="inventory.js?v=7"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=21"></script>
+<script src="dispatch.js?v=22"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=31"></script>
+<script src="salestab.js?v=32"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2063,7 +2074,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=1"></script>
 <script src="fleet8.js?v=1"></script>
 <script src="keepplace.js?v=1"></script>
-<script src="schedflow.js?v=3"></script>
+<script src="schedflow.js?v=4"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=5"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
@@ -2074,6 +2085,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="tasktpl.js?v=4"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
+<script src="daysoff.js?v=1"></script>
 <script src="setlists.js?v=4"></script>
 <script src="missing.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
@@ -2096,7 +2108,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=2"></script>
 <script src="quickgo.js?v=7"></script>
-<script src="smlook.js?v=21"></script>
+<script src="smlook.js?v=24"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>

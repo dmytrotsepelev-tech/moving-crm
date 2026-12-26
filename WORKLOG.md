@@ -1212,3 +1212,24 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 - Estimate visits (estviews.js, table crm_est_visits, crm_portal_seen, crm_est_visits; same migration): each time a customer opens the estimate link the page counts the seconds on the screen and the furthest part reached. Card "Estimate Visits" on the Sales tab, tag in Who to call next. A browser signed in to the CRM is not counted, and no notification is made.
 - History of changes (fieldlog.js, table crm_field_log, trigger crm_field_log, crm_field_history; same migration): old and new price, date, addresses, volume, crew, salesperson and so on, with who and when, in a card on the Sales tab. Changes copied from Smart Moving are left out. One person's changes to a field within 15 minutes are one line.
 - Send later (sendlater.js, table crm_send_later, procedure crm_send_later_tick run by cron crm-send-later; same migration): a written text goes out at a picked time. OFF until an admin turns it on from the "Send Later" button beside Send Text. 8 AM to 9 PM Pacific only, tried once, skipped when the customer answers first or the job is lost.
+
+
+## 2026-12-26 SmartMoving look, part 20 (recheck of every saved measurement)
+Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, migration 20261226430000, read only; calls and texts count by the customer's phone). Create New Lead, Task and Follow-up panels have the measured spacing; form fields no longer take the bold of their label. Test logins are left out of the salesperson lists (`repNames`).
+
+## 2026-12-26: Days off for movers and trucks over several days (new daysoff.js, dispatch.js v22)
+- Dispatch, ⋮, "Days Off" (also "Days off, several days…" on a mover's or truck's own menu, admins): who, first day, last day, optional note. Each one is its own settings entry `days_off:<id>`; removing one keeps a `{removed:true}` record.
+- A day's `off` map now has three values: `true` (marked by hand for that day), `"leave"` (follows the days off list and clears itself when the entry is removed), `false` (called in for that one day). New boards leave the person out of the template's crews; a saved board keeps them and shows a warning on top. The Resource Calendar shows how many are off, names on hover.
+- Nobody is texted and no pay line is made. No database change.
+## 2026-12-26: Who is off, when picking a move date (schedflow.js v4)
+- The Service Date window shows "1 truck, 2 movers off" under each day, from the Days Off list on Dispatch, names on hover. The "% booked" still comes from the server (crm_day_load) and is not changed by it.
+## 2026-12-26: Days off on the Office Calendar, profit target on finished jobs (calendars.js v21, pnljob.js v4)
+- Office Calendar shows "Off: names" on each day from the Days Off list, when no user or type filter is set. The Profitability tab's own-lines percentage is followed by the target from Settings (it is compared with the job's own costs, not with the company cost share).
+
+## 2026-12-26 — The page waits for all its files before it draws
+- index.html `allParts()`: enter() waits until every script has loaded. Before, a quick answer from the server drew the page too early: a refresh on #health, #doubles, #callqueue and other pages in later files opened Home, and the first screen could miss its newer parts.
+## 2026-12-26 SmartMoving look, part 21 (dialogs)
+Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
+
+## 2026-12-26 SmartMoving look, part 22 (phone check)
+All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
