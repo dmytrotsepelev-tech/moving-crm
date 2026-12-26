@@ -79,7 +79,7 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-t a{color:#306eba;cursor:pointer} .ll-t a.nm{color:var(--text)} .ll-t a.q{display:inline-flex;align-items:center;gap:5px} .ll-ar{margin:0 6px;vertical-align:-1px}
 .ll-b{display:inline-block;color:#fff;font-size:14px;font-weight:400;line-height:14px;padding:5px 8px;border-radius:4px;white-space:nowrap}
 .ll-b.lt{background:var(--panel2);color:var(--text)}
-.ll-up{color:#65c87a} .ll-dn{color:#e94b35} .ll-un{color:#306eba} .ll-mu{color:var(--text)}
+.ll-up{color:#65c87a} .ll-dn{color:#e94b35} .ll-lo{color:#c77700} .ll-un{color:#306eba} .ll-mu{color:var(--text)}
 .ll-bulk th{background:var(--panel2)!important;color:var(--text)!important;padding:12px 12px 12px 14px}
 .ll-bulk .bb{display:flex;align-items:center;gap:0} .ll-bulk .bb b{font-size:12px;font-weight:500;text-transform:uppercase}
 .ll-bulk .bb button{border:0;background:none;color:var(--text);font-size:12px;font-weight:500;padding:0;margin-left:24px;cursor:pointer;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px}
@@ -185,10 +185,11 @@ function drawLeads(){
       return shut?`<button disabled title="There are closed or completed leads in your selection. You cannot change the status of a lead that is completed or closed.">${IC.retweet}Change Status</button><button disabled title="There are closed or completed leads in your selection. You cannot send closed or completed leads to NationExpress Move.">${IC.share}Send to NationalExpress Move</button>`
         :`<button data-act="llbulk" data-k="status">${IC.retweet}Change Status</button><button data-act="llbulk" data-k="nem">${IC.share}Send to NationalExpress Move</button>`})()}</div></th></tr>`
     :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
+  const pfTgt=r=>window.crmProfit?window.crmProfit.target(r.opp_type):0,pfCls=r=>{const v=Number(r.est_profit)*100;return v<0?"ll-dn":v>=pfTgt(r)?"ll-up":"ll-lo"};
   const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
     const st=`<td>${stBadge(r)}</td>`,nm=`<td><a class="nm" data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
     if(tab==="new")return `<tr title="Quote ${E(r.quote)}">${c}${st}<td>${E(typL(r.typ))}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size||"--")}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
-    const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${(Number(r.est_profit)*100).toFixed(2)}%</span>`;
+    const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${pfCls(r)}" title="Target ${pfTgt(r)}%">${(Number(r.est_profit)*100).toFixed(2)}%</span>`;
     const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
     return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(typL(r.typ))}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
