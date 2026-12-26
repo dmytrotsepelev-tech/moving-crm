@@ -862,3 +862,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - restCall never retries an email or text after a slow answer. ?job=<id>&t=<tab> keeps the tab on a fast load.
 - SQL: supabase/migrations/20261226120000_client_briefing_pacing.sql (applied). Old functions: crm_settings `__backup_smgaps_20261226`.
 - smlook.js (loads last): Smart Moving's light 32 px titles on every main page (not Fleet & GPS or Time Tracker, they keep their own look), quiet table headers, one-row top bar on phones, and the top bar and menu order are in place at once instead of after 1.5 seconds.
+
+## 2026-12-26: Dispatch job cards, choose the fields (dispatch.js v18)
+- Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
+- Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
+- Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
