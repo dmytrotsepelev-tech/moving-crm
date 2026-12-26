@@ -1216,8 +1216,13 @@ Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, m
 ## 2026-12-26: Days off on the Office Calendar, profit target on finished jobs (calendars.js v21, pnljob.js v4)
 - Office Calendar shows "Off: names" on each day from the Days Off list, when no user or type filter is set. The Profitability tab's own-lines percentage is followed by the target from Settings (it is compared with the job's own costs, not with the company cost share).
 
+## 2026-12-26 — The page waits for all its files before it draws
+- index.html `allParts()`: enter() waits until every script has loaded. Before, a quick answer from the server drew the page too early: a refresh on #health, #doubles, #callqueue and other pages in later files opened Home, and the first screen could miss its newer parts.
 ## 2026-12-26 SmartMoving look, part 21 (dialogs)
 Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
 
 ## 2026-12-26: Price good until (goodtil.js, portal.js, estimate.js)
 - Card "Price Good Until" on the Estimate tab: a last day for this price, per job (extra field good_until). The customer sees it under the price. After that day the page asks them to call and has no sign button until the office sets a new date or removes it. No date means nothing changes. No database change.
+
+## 2026-12-26 SmartMoving look, part 22 (phone check)
+All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
