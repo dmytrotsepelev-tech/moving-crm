@@ -1109,6 +1109,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Claims use the lists from Settings
 - service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
+- 2026-12-26: SmartMoving look part 15: Reputation month labels fixed (they said Invalid Date), Week / Month switch, crew scoreboard tools (migration 20261226340000 adds weeks and boards to crm_reputation), Storage lists and charts, Accounting lists and pager, Insights header, and color samples keep their real color in dark mode.
+
 
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
@@ -1128,3 +1130,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
 - The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
 - Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
+
+## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
+- salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
