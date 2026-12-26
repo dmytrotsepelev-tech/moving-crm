@@ -1241,3 +1241,6 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 - 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).
 ## 2026-12-26 Desktop alerts (alerts.js)
 Name menu, Desktop Alerts: while the CRM is open behind other windows the computer shows new leads, customer texts, opened and signed estimates and payments; the tab name counts them. OFF until a person turns it on, per computer (`crm_alerts` in the browser). Reads `crm_notif` once a minute from one tab only and marks nothing as read. No database change.
+## 2026-12-26 Paste a lead (pastelead.js)
+Create New Lead and New Opportunity have "Paste a lead": an email, a text or a lead notice fills in name, phone, email, move date, size, source, from and to. Only empty fields, nothing is saved until Save is pressed, unclear things ("2 bedrooms" without apartment or house, "asap") are named and left out. Read in the browser only.
+Also `wzAddr` (sales.js): an address with only a city or ZIP ("San Diego, CA, USA") was saved with the city as the street; now it goes to the city.
