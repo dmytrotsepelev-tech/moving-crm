@@ -248,3 +248,38 @@ revoke all on function public.crm_est_options(jsonb) from public, anon;
 revoke all on function public.crm_portal_options(uuid), public.crm_portal_option_pick(uuid,uuid) from public;
 grant execute on function public.crm_est_options(jsonb) to authenticated;
 grant execute on function public.crm_portal_options(uuid), public.crm_portal_option_pick(uuid,uuid) to anon, authenticated;
+
+-- 5. Who is reading the estimate (estviews.js): one row per visit of the customer to the estimate link, with the time the page was really on the screen. No message or notification is made.
+create table if not exists public.crm_est_visits (
+  opp_id uuid not null references public.crm_opportunities(id) on delete cascade, visit uuid not null, at timestamptz not null default now(), last_at timestamptz not null default now(),
+  secs int not null default 0, part text, phone boolean, total numeric, primary key (opp_id, visit));
+create index if not exists crm_est_visits_last on public.crm_est_visits(last_at desc);
+alter table public.crm_est_visits enable row level security;
+revoke all on public.crm_est_visits from anon, authenticated;
+create or replace function public.crm_portal_seen(token uuid, p jsonb) returns void language plpgsql security definer set search_path to 'public' as $$
+declare r record; v uuid; s int; pt text := p->>'part';
+begin
+  begin v := (p->>'visit')::uuid; s := least(greatest(coalesce((p->>'secs')::numeric,0),0),7200)::int; exception when others then return; end;
+  if v is null then return; end if;
+  if pt is null or pt not in ('top','options','charges','sign') then pt := 'top'; end if;
+  select id, est_total into r from crm_opportunities where portal_token=token;
+  if not found then return; end if;
+  update crm_est_visits x set last_at=now(), secs=greatest(x.secs,least(s,extract(epoch from now()-x.at)::int+60)), part=pt where x.opp_id=r.id and x.visit=v;
+  if not found and (select count(*) from crm_est_visits where opp_id=r.id)<300 then
+    insert into crm_est_visits(opp_id,visit,secs,part,phone,total) values (r.id,v,least(s,60),pt,(p->>'phone')::boolean,r.est_total) on conflict do nothing;
+  end if;
+end $$;
+create or replace function public.crm_est_visits(p jsonb default '{}'::jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me();
+begin
+  if p->>'id' is not null then
+    return coalesce((select jsonb_agg(jsonb_build_object('at',at,'last',last_at,'secs',secs,'part',part,'phone',phone,'total',total) order by at desc) from (select * from crm_est_visits where opp_id=(p->>'id')::uuid order by at desc limit 50) x),'[]'::jsonb);
+  end if;
+  -- open leads and quotes whose customer was on the page in the last 3 days
+  return coalesce((select jsonb_object_agg(opp_id, j) from (select v.opp_id, jsonb_build_object('n',count(*),'last',max(v.last_at),'secs',sum(v.secs)) j
+    from crm_est_visits v join crm_opportunities o on o.id=v.opp_id where o.status in ('lead','opportunity') and o.signed_at is null group by v.opp_id having max(v.last_at)>now()-interval '3 days') x),'{}'::jsonb);
+end $$;
+revoke all on function public.crm_portal_seen(uuid,jsonb) from public;
+revoke all on function public.crm_est_visits(jsonb) from public, anon;
+grant execute on function public.crm_portal_seen(uuid,jsonb) to anon, authenticated;
+grant execute on function public.crm_est_visits(jsonb) to authenticated;
