@@ -38,6 +38,9 @@ const SAFE={
   crm_claims_api:set("get list"),
   crm_confirm_status:a=>a!=="set",
   crm_dm:set("list"),
+  crm_fleet2:set("boot driver_days inspections fuel alerts docs driver_save coach_save alert_done rule_save"),
+  crm_fleet_work_api:set("list"),
+  crm_crew_fleet:any, /* a report carries its own id (op), so a second copy is not added */
   crm_insights:a=>a!=="email",
   crm_motive:set("day events faults hos jobs_gps service_list status track vehicles"),
   crm_motive_maint:set("list"),

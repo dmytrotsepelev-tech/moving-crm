@@ -853,3 +853,12 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - 2026-12-24 11:35-12:00 PT (Sales chat): the 50 follow-ups Daniel approved were sent from Smart Moving: 50 emails, 49 texts (17329 email only). New rule from Daniel: texts and emails to customers make no firm promise about date or price. Replies by 12:02: 17329 hired someone else, 16846 moved, 17168 no, 17358 no longer needs it. These four are not marked lost yet.
 
 - 2026-12-26 ~10:25 PT (Insights chat): JOB RECORD BACKUP now covers ALL finished jobs. It used to skip status "closed" and anything older than 45 days. crm_job_backup_todo order: last 45 days (kept current) -> older GPS maps (from 2025-05-18, every Motive truck on the job) -> older recordings -> one-page record for every older job, once each. New helper crm_job_backup_one(r, p_recs). Cron crm-job-backup is every 3 min while history fills (was 10). RingCentral limit is about 10 recordings a minute, the function takes 9 per run. No Make credits.
+
+## Dec 26, 2026 - Motive's features in Fleet & GPS (fleet2.js v1, motive.js v22, crewfleet.js v1, notify.js v7, net.js v4)
+- fleet2.js adds to motive.js through `window.FLX`: Who drove (Fleet View), coaching, inspections, fuel log with mpg, idling events, Alerts, Documents with expiry dates, work orders, parts, service plan, costs per truck. What the office marks is laid over Motive's trips, safety events, inspections and fuel (`FLX.trips`, `FLX.rec`); Motive's own tables are never changed.
+- A driver suggested from Dispatch counts only after someone confirms it.
+- crewfleet.js: "Truck check" and "Add fuel" on the movers' page. RPC `crm_crew_fleet(token, action, p)`, pictures through the edge function `crew-fleet-upload` into crm-files `fleet/crew/`. Every report carries its own id (`op`), so a second send is not added twice.
+- Alerts: `crm_fleet_alert_scan()` runs every 10 minutes (cron `crm-fleet-alerts`), rules in `crm_fleet_alert_rule` (Alerts > Settings). They go to the flag at the top as kind `fleet_alert`; nothing is texted or emailed.
+- Finishing a work order writes the service history, closes the inspection problem and its alert, takes parts off the shelf and puts the truck back in service.
+- Fixed: the "..." menus on the Vehicles and Trips lists never opened.
+- SQL: 20261226190000_fleet_motive_features.sql, 20261226200000_fleet_work_orders.sql (applied).
