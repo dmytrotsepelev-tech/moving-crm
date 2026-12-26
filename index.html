@@ -725,6 +725,10 @@ const DEF={
  service_types:"Moving\nMoving and Packing\nPacking\nLoad Only\nUnload Only\nLabor Only\nStorage in Bound\nStorage Out Bound\nJunk Removal\nCommercial\nInner House",
  lead_statuses:"Haven't spoken day 1\nHaven't spoken day 2\nHaven't spoken day 3\nFollow up 1 day 1\nFollow up 2 day 1\nFollow up 3 day 2\nFollow up 4 day 3\nFollow up 5 day 5\nEstimate Scheduled\nEstimate Sent\nEstimate Signed\nDeposit collected\nCall/Follow Up On Fridays\nMark as Lost next day\nBad Reviews Objection\n\"My Company Paying For This Move\" Objection\n\"I Want An In-Home Estimate\" Objection\nU-Haul Objection\n\"I'm Not Ready To Commit Today\" Objection\nFound Another Mover Cheaper Objection\n\"I Have To Discuss This With My Spouse First\" Objection\nHave To Sell House/Apartment First Objection\nShopping Around Objection\nNeed Guaranteed Dates For Pick Up/Delivery Objection\n\"I Don't Wanna Pay A Deposit\" Objection",
  templates:[
+  {name:"Call summary",kind:"note",body:"Called @CustomerName at @CustomerPhoneNumber.\nMove on @JobDate, from @OriginFormatted to @DestinationFormatted.\nWhat they asked: \nWhat I told them: \nNext step: "},
+  {name:"Access and parking",kind:"note",body:"Pickup: @OriginFormatted\nFloor, stairs or elevator: \nParking for the truck: \nLong walk: \n\nDrop-off: @DestinationFormatted\nFloor, stairs or elevator: \nParking for the truck: \nLong walk: "},
+  {name:"Special items",kind:"note",body:"Items that need extra care (glass, marble, piano, safe, artwork): \nItems to take apart: \nThe customer packs: \nWe pack: "},
+  {name:"Handoff to the crew",kind:"note",body:"Job @JobNumber on @JobDate, arrival @ArrivalWindow.\n@NumberOfCrew movers, @NumberOfTrucks truck(s).\nContact on site and gate code: \nWhat the crew should know: "},
   {name:"New lead: first text",kind:"text",body:"Hi @FirstName, this is @SalesPersonName with @CompanyName. I got your request for a move on @JobDate. What is a good time for a quick call to give you an exact price? You can also call us at @CompanyPhone."},
   {name:"Estimate sent",kind:"text",body:"Hi @FirstName, here is your guaranteed-price estimate from @CompanyName: @EstimateLink Total: @EstimatedJobTotal. You can review it and sign online. Questions? Call @CompanyPhone."},
   {name:"Estimate reminder",kind:"text",body:"Hi @FirstName, just checking that you received your moving estimate for @JobDate (@EstimatedJobTotal guaranteed). Dates fill up, so sign here to hold your spot: @EstimateLink"},
@@ -1948,8 +1952,8 @@ function estView(){
 <script src="sales.js?v=60"></script>
 <script src="settings.js?v=13"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=28"></script>
-<script src="calendars.js?v=13"></script>
+<script src="smset.js?v=29"></script>
+<script src="calendars.js?v=14"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
@@ -2028,6 +2032,6 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=1"></script>
-<script src="smlook.js?v=4"></script>
+<script src="smlook.js?v=5"></script>
 </body>
 </html>
