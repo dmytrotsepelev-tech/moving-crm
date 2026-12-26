@@ -94,7 +94,7 @@ const ONE={};
 function chance(o){if(!/^(lead|opportunity)$/.test(o.status||""))return "";const c=ONE[o.id];
   if(!c||Date.now()-c.at>12e4){ONE[o.id]={at:Date.now(),r:c&&c.r};Q("crm_next",{action:"one",id:o.id}).then(r=>{ONE[o.id].r=r;const b=$("#sb_one");if(b&&b.dataset.id===o.id)b.innerHTML=oneHtml(r)}).catch(()=>{})}
   return `<div class="st-card" id="sb_one" data-id="${E(o.id)}">${oneHtml(c&&c.r)}</div>`}
-const oneHtml=r=>`<h3>Chance to Book ${r?`<span style="float:right">${pct(r.p)}</span>`:""}</h3>${r?`<div class="sb-bar"><i style="width:${Math.min(100,Math.max(3,Math.round(r.p*200)))}%"></i></div><div class="sb-w">${whyHtml(r.why,5)}</div><p class="mut sml" style="margin:8px 0 0">An estimate from finished leads. <a href="#callnext">Who to call next</a></p>`:'<p class="mut sml" style="margin:0">Working it out…</p>'}`;
+const oneHtml=r=>`<h3>Chance to Book ${r?`<span style="float:right">${pct(r.p)}</span>`:""}</h3>${r?`<div class="sb-bar"><i style="width:${Math.min(100,Math.max(3,Math.round(r.p*200)))}%"></i></div><div class="sb-w">${whyHtml(r.why,5)}</div><p class="mut sml" style="margin:8px 0 0">An estimate from finished leads. <a href="#callnext">Who to call next</a></p>${ACT.cgopen?'<button class="btn sm" style="margin-top:8px" data-act="cgopen">Open the call guide</button>':""}`:'<p class="mut sml" style="margin:0">Working it out…</p>'}`;
 {const prev=window.crmMissingCard;window.crmMissingCard=o=>chance(o)+(typeof prev==="function"?prev(o):"")}
 
 /* ---------- 2. call coach ---------- */

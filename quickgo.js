@@ -18,6 +18,7 @@ function list(){const L=[],add=(id,g,n,w,run)=>L.push({id,g,n,w:(n+" "+(w||"")).
   const o=(location.hash||"").slice(1)==="opp"&&typeof P!=="undefined"&&P&&P.opp;
   if(o){const nm=o.customer_name||"#"+o.quote_number;if(o.phone&&ACT.sxcall)add("j:call","This job","Call "+nm,"phone dial",()=>ACT.sxcall());
     const on=[...document.querySelectorAll('#view [data-act="otab"][data-t]')].map(b=>b.dataset.t);TABS.filter(t=>on.includes(t[0])).forEach(t=>add("j:"+t[0],"This job",t[1],"open "+nm,()=>ACT.otab({dataset:{t:t[0]}})))}
+  if(o&&ACT.cgopen)add("j:guide","This job","Open the call guide","script playbook rebuttal",()=>ACT.cgopen());
   if(ACT.newlead)add("a:new","Do","New lead or opportunity","create add customer",()=>ACT.newlead());
   add("a:dark","Do","Switch between light and dark","theme color night",()=>ACT.theme&&ACT.theme());
   PAGES.forEach(p=>{if(VIEWS[p[0]]&&(!p[3]||p[3]()))add("p:"+p[0],"Pages",p[1],p[2],()=>go(p[0]))});
