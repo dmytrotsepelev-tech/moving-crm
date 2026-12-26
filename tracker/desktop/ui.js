@@ -56,16 +56,18 @@ function awayForm() {
 function set(v) { V = v; base = v.today; at = Date.now(); render(); }
 document.getElementById("hide").onclick = () => window.tt.hide();
 document.getElementById("less").onclick = () => window.tt.open(false);
-/* the strip: clicks go through it, except on its buttons; the wrench also drags it */
+/* the strip: drag it by any part of it; around it clicks go to the program below */
 let down = null, dragged = false;
-document.addEventListener("mousemove", (e) => { if (!V || !V.mini || down) return; const h = !!(e.target.closest && e.target.closest("#mini button")); if (h !== over) { over = h; window.tt.hit(h); } });
+document.addEventListener("mousemove", (e) => { if (!V || !V.mini || down) return; const h = !!(e.target.closest && e.target.closest("#mini")); if (h !== over) { over = h; window.tt.hit(h); } });
 document.addEventListener("mouseleave", () => { if (over && !down) { over = false; window.tt.hit(false); } });
+mini.addEventListener("click", (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 go.onclick = async () => set(await window.tt.toggle());
 document.getElementById("mhide").onclick = () => { over = false; window.tt.hit(false); window.tt.hide(); };
 document.getElementById("mbag").onclick = async () => { over = false; await window.tt.open(true); setTimeout(() => { const p = document.getElementById("pr"); if (p) p.focus(); }, 150); };
-grip.onpointerdown = (e) => { down = { x: e.screenX, y: e.screenY }; dragged = false; grip.setPointerCapture(e.pointerId); window.tt.drag(true); };
-grip.onpointermove = (e) => { if (!down) return; if (!dragged && Math.hypot(e.screenX - down.x, e.screenY - down.y) < 5) return; dragged = true; window.tt.dragmove(); };
-grip.onpointerup = () => { down = null; window.tt.drag(false); if (!dragged) { over = false; window.tt.open(true); } };
+grip.onclick = () => { over = false; window.tt.open(true); };
+mini.onpointerdown = (e) => { if (e.button) return; down = { x: e.screenX, y: e.screenY }; dragged = false; window.tt.drag(true); };
+mini.onpointermove = (e) => { if (!down) return; if (!dragged) { if (Math.hypot(e.screenX - down.x, e.screenY - down.y) < 5) return; dragged = true; mini.setPointerCapture(e.pointerId); } window.tt.dragmove(); };
+mini.onpointerup = mini.onpointercancel = () => { if (!down) return; down = null; window.tt.drag(false); if (dragged) setTimeout(() => { dragged = false; }, 50); };
 window.tt.onState(set);
 window.tt.view().then(set);
 setInterval(() => { if (V && V.run) { const el = document.getElementById("tm"); const n = base + Math.floor((Date.now() - at) / 1000); if (el) el.textContent = hms(n); document.getElementById("mt").textContent = hm1(n); } }, 1000);

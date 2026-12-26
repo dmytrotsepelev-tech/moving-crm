@@ -342,16 +342,19 @@ function draw(){
     let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
   const bm=S.menu==="send";
   const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="ttopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
    ${composer()}
+   <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
    <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
   </div><div>${infoCard2()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${stopsCard2()}${detailsCard()}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   if(window.crmMail)window.crmMail.restore(S.comp);
   seg();
