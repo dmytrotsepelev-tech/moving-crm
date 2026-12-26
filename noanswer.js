@@ -23,6 +23,8 @@ function draw(){if(!here())return;const v=$("#view");let h=ph("Tasks","Not answe
   h+=`<p class="mut" style="margin:12px 0">Customers who texted or left a voicemail in the last 30 days, with no text and no call from us since. The longest wait is first.</p>
    <div class="na-f"><label>Salesperson<select data-chg="naf"><option value="">Everyone</option>${reps.map(n=>`<option ${n===S.rep?"selected":""}>${E(n)}</option>`).join("")}</select></label>${off?`<button class="btn link" data-act="naback">Show ${off} hidden</button>`:""}</div>
    ${need.length?t(need):"<p>Every customer has an answer.</p>"}${few.length?`<details class="na-d"><summary>${few.length} short repl${few.length===1?"y":"ies"}, like "ok" or "thank you"</summary>${t(few)}</details>`:""}`;v.innerHTML=h}
+/* for the Morning Briefing: the messages that need an answer, longest wait first */
+window.crmNoAnswer=async()=>{if(!S.rows||Date.now()-S.at>12e4)await load();const H=hid();return (S.rows||[]).filter(r=>!STOP.test(r.text||"")&&!H.includes(id(r))&&(r.channel==="voicemail"||!SHORT.test(String(r.text||"").trim()))).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at))};
 VIEWS.noanswer=async()=>{await reboot();if(!here())return;
   if(window.can&&!window.can("Tasks")){$("#view").innerHTML=ph("Tasks","Not answered")+"<p>Your role does not have access to tasks.</p>";return}
   draw();if(Date.now()-S.at>6e4){try{await load()}catch(e){return fail(e)}draw()}};
