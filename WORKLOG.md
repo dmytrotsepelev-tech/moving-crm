@@ -930,3 +930,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New table "Hours worked, from the Time Tracker" under it: tracked, active and offline hours per salesperson for the period's dates, hours × rate, each day on click, and Add to Payroll, which opens a filled-in wage record. Nothing is added by itself.
 - Rate: the person's hourly rate, else $4 (SALES_RATE), the rate on every sales pay sheet so far. People are matched to the tracker by first name (salesMatch). Reads tt_api users + report only; no database change.
 - Google Sheet "Sales pay spreadsheet – копія": new tab "Daily active time" with tracked and active hours per day (Oct 7 to Dec 19) and a total per month.
+
+## 2026-12-26: Job calendar list view (calendars.js)
+- Job calendar has Month and List. List shows every job of the month with arrival, route, size, trucks and crew, like Smart Moving's list with the assigned crew. "Upcoming without a truck or crew" shows booked jobs nobody is assigned to. Search covers customer, job number, crew and truck. Same calendar data as before, nothing new in the database.
