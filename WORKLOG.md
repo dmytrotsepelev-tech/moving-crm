@@ -918,3 +918,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New $50 charge "Additional TV over 50 inches - TV Box and Wrap (each, first TV free)" in crm_settings `services` and on all three tariffs, and the sentence in the estimate, contract and change order texts and the hourly customer page. smdoc.js v23 carries it into the SmartMoving change order template.
 - Estimate page (estimate.js v36): with 2 or more TVs, a reminder under Charges adds the charge with one button. It is not automatic, because the inventory size "46 To 55 Inch" does not say if a TV is over 50. A customer's own inventory Save does not add it either.
 - SQL: 20261226250000_extra_tv_charge.sql (applied). Backup: crm_settings `__backup_extra_tv_20261226`.
+
+## 2026-12-26: Custom field numbers offered from the inventory (customfields.js v2)
+- While a number is empty, the Custom Fields card counts the inventory and offers it with a "Use these numbers" button. Nothing is filled in by itself. If the customer already has the estimate, the card warns first.
+- Rule, from the contract text: only armoires, china cabinets and beds with drawers count as "take apart" ($150 each). Regular beds are included and must NOT be counted. Bunk and loft beds are named but not counted, because the texts do not agree on them. Glass, marble, granite and mirror items count for the second field, boxes never.
+- Open jobs filled in by hand the same day: 17285, 16677, 17308, 17165, 17276, 17121, 17274 (both numbers), 16966, 16400, 17220 (glass only). None had been sent. No charge was added to any estimate.
