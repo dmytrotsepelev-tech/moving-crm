@@ -1010,3 +1010,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Search box in the template list and in Apply Template (salestab.js, more than 6 templates).
 - New tag @InventoryLink (docContext) = the customer's own item list page (?i=). Two built-in templates "Ask for the item list" (text, email).
 - missing.js: when a job has no item list, the Missing Details card has "Write a text" / "Write an email". It fills the box only; a person presses Send.
+
+## 2026-12-26: Past move date
+- pastdate.js (new), Tasks, "Past move date" (#pastdate): booked jobs whose move day passed and are not closed out, and leads and quotes that never booked. Reads crm_sales leads2, "Mark lost" uses the existing bulk action with a reason. Signed ones are named before anything is marked. No customer is contacted.
