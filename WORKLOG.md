@@ -1241,3 +1241,5 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 - 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).
 
 - 2026-12-26: moved jobs copied from Smart Moving now carry their final bill in actual_total (crm_sm_final_bills, also run by crm_sync_from_sm), so every screen shows the same total and balance as Accounting. Filled 13 jobs that showed the first estimate: 17203 17178 17166 17156 17119 17110 17107 17089 17007 17002 16869 16533 16420 (actual_total was empty before). Jobs with a $0 bill in Smart Moving (2022 to 2025) were left alone.
+## 2026-12-26 Desktop alerts (alerts.js)
+Name menu, Desktop Alerts: while the CRM is open behind other windows the computer shows new leads, customer texts, opened and signed estimates and payments; the tab name counts them. OFF until a person turns it on, per computer (`crm_alerts` in the browser). Reads `crm_notif` once a minute from one tab only and marks nothing as read. No database change.
