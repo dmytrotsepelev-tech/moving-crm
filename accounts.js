@@ -44,7 +44,7 @@ async function loadOne(id){try{const d=await rpc("get",{id});if(A.id!==id||!here
 const due=j=>addD(j.sd,A.d.account.terms_days),late=j=>bal(j)>0&&j.sd&&due(j)<A.d.today;
 function drawOne(){const a=A.d.account,L=A.d.jobs,open=L.filter(j=>bal(j)>0),won=L.filter(j=>["booked","completed","closed"].includes(j.st)),nx=L.filter(j=>j.st==="booked"&&j.sd>=A.d.today).sort((x,y)=>x.sd<y.sd?-1:1)[0],past=open.filter(late);
   const s=(M,f)=>M.reduce((t,j)=>t+num(f(j)),0);
-  $("#view").innerHTML=ph("",E(a.name),`<button class="btn" data-act="caback">All accounts</button> <button class="btn" data-act="castmt">Print statement</button> <button class="btn pri" data-act="caadd">+ Add moves</button>`)+`<div class="cl ca">
+  $("#view").innerHTML=ph("",E(a.name),`<button class="btn" data-act="caback">All accounts</button> <button class="btn" data-act="castmt">Print statement</button> <button class="btn pri" data-act="acctaddmv">+ Add moves</button>`)+`<div class="cl ca">
    ${a.archived?'<div class="banner">This account is archived.</div>':""}
    <div class="cl-k"><div class="cl-card"><small>Booked revenue</small><b>${money0(s(won,j=>j.tot))}</b><span>${won.length} move${won.length===1?"":"s"}</span></div>
     <div class="cl-card"><small>Open balance</small><b>${money(s(open,bal))}</b><span>${open.length?open.length+" unpaid move"+(open.length===1?"":"s"):"Nothing owed on finished moves"}</span></div>
@@ -94,7 +94,7 @@ Object.assign(ACT,{
   caback:()=>{A.id="";A.d=null;route()},
   caopen:(el,e)=>{if(e)e.stopPropagation();closeModal();A.id=el.dataset.id;A.d=null;go("accounts")},
   caarch:()=>{A.arch=!A.arch;route()},
-  canew:()=>form(), caedit:()=>form(A.d.account), caadd:findForm, castmt:statement,
+  canew:()=>form(), caedit:()=>form(A.d.account), acctaddmv:findForm, castmt:statement,
   acctsave:el=>run(el,async()=>{const opp=el.dataset.opp;if(!v("ca_name"))throw new Error("Type the company name");
     const d=await rpc("save",{id:el.dataset.id||null,opp:opp||null,name:v("ca_name"),kind:v("ca_kind"),terms:v("ca_terms"),contact:v("ca_contact"),phone:v("ca_phone"),email:v("ca_email"),rep:v("ca_rep"),billing_address:v("ca_addr"),note:v("ca_note"),po_required:$("#ca_po").checked});
     closeModal();if(opp){await loadCard(opp)}else show(d)},"Account saved"),
