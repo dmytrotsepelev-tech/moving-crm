@@ -125,6 +125,8 @@ function tabPnlJob(){
   if(S.err||!S.d.job){if(typeof prev==="function")return prev();ob.innerHTML=`<div class="card">${esc(S.err||"No Smart Moving profitability for this job yet.")}</div>`;return}
   draw(ob);
 }
+/* the target is for the job's own costs, so it is compared with the job lines, not with the company's share */
+const tgt=o=>window.crmProfit?` · target ${crmProfit.target(o.move_type)}%`:"";
 /* sales staff: only this job's profit percentage (crm_job_margin returns the % and nothing else) */
 const SM={};
 function salesMargin(ob){
@@ -150,7 +152,7 @@ function draw(ob){
   ob.innerHTML=`<div class="pj">
    <div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2><span class="sp"></span><button class="rb" data-act="pjrecalc">Recalculate Expenses</button></div>
    <div class="kp">
-    <div class="card"><div class="lbl">Profit</div><div class="kv ${profit<0?"bad":""}">${M(profit)}<small>${pp.toFixed(2)}%</small></div><div class="ks">SmartMoving lines only: ${M(smProfit)} · ${smPct.toFixed(2)}%</div></div>
+    <div class="card"><div class="lbl">Profit</div><div class="kv ${profit<0?"bad":""}">${M(profit)}<small>${pp.toFixed(2)}%</small></div><div class="ks">SmartMoving lines only: ${M(smProfit)} · ${smPct.toFixed(2)}%${tgt(o)}</div></div>
     <div class="card"><div class="lbl">Revenue</div><div class="kv">${M(rev)}</div></div>
     <div class="card"><div class="lbl">Expenses</div><div class="kv">${M(exp)}</div><div class="ks">Job lines ${M(smExp+crmExp)} · P&amp;L share ${M(plExp)}</div></div>
    </div>
