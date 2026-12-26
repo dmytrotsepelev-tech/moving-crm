@@ -1115,6 +1115,11 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
 
+## 2026-12-26: pipeline board and quick command search (salesbrain.js v2, quickgo.js)
+- Who to call next has a View box: List or Board by stage. The stage comes from calls, texts and the estimate, not from Lead Status, because Lead Status is often left on "Haven't spoken day 1" after an estimate went out. A card is "going cold" after 2 days without contact when the move is within 2 weeks, after 5 days otherwise.
+- Ctrl+K (Command+K) opens a window to jump to any page, report or tab of the open job. New page? Add it to PAGES in quickgo.js.
+
+
 ## 2026-12-26: Payments, customer page, System Check (database, health.js)
 - Stripe checks (crm_stripe_sync, crm_pay_sync, crm_storage_stripe_sync) dropped their errors and gave up after 2 days, so a paid but unrecorded card payment could vanish. Errors now go to `crm_client_errors` (page 'server', through `crm_srv_err(fn, message, ref, opp)`: use it in other scheduled functions too), the job gets an ATTENTION note after 5 failures, and open payment pages are watched for 14 days.
 - crm_portal_payload no longer sends office-only entries of `extra` or the company's cost numbers to the customer page. A new office-only entry in `extra` must be added to that list.
