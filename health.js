@@ -8,7 +8,7 @@ if(typeof ACT==="undefined"||typeof VIEWS==="undefined")return;
 const E=s=>esc(s==null?"":String(s)),adm=()=>!!(BOOT&&BOOT.me&&BOOT.me.role==="admin"),here=()=>(location.hash||"").slice(1)==="health";
 let D=null;
 /* id: [name, what it means when it is quiet] */
-const SRC={smartmoving:["Jobs copied from Smart Moving","New and changed jobs are not being copied."],smhistory:["Message and billing history from Smart Moving","Only a signed-in Smart Moving page can copy it, and that page is closed. Messages and bills made there since then are missing here."],comms:["Calls and texts from RingCentral","New calls and texts are not showing on jobs."],
+const SRC={smartmoving:["Jobs copied from Smart Moving","New and changed jobs are not being copied."],smhistory:["Message and billing history from Smart Moving","Only a signed-in Smart Moving page can copy it, and it is not running. Messages and bills made there since then are missing here."],comms:["Calls and texts from RingCentral","New calls and texts are not showing on jobs."],
   mail:["Office mailbox","New customer emails are not showing on jobs."],gps:["Truck positions from Motive","The map and arrival times are out of date."],
   marketing:["Ad costs and results","The marketing report is out of date."],backup:["Job record backup","Call recordings and GPS maps are not being saved."]};
 const when=t=>new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
