@@ -192,7 +192,7 @@ function header(title,right,tab,d){
 }
 const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
 const dayNav=day=>brNav()+dateBox(day);
-const dateBox=day=>`<span class="dx-dbox"><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
+const dateBox=day=>`<span class="dx-dbox"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
 
 /* ---------- Resource Calendar ---------- */
 async function rcal(){
@@ -505,7 +505,7 @@ function brow(sl,ctx,ro){
 function nowLine(ctx){if(B.day!==BOOT.today)return "";const d=new Date(),h=d.getHours()+d.getMinutes()/60;if(h<ctx.H0||h>ctx.H0+ctx.HN)return "";return `<div class="dx-now" style="left:calc(var(--dxn,170px) + (100% - var(--dxn,170px)) * ${((h-ctx.H0)/ctx.HN).toFixed(4)})" title="Now"></div>`}
 function btimeline(ro,mon){
   let maxEnd=16;Object.values(B.jobs).forEach(J=>{const r=B.row.jobs[J.key];if(r&&r.slot)maxEnd=Math.max(maxEnd,Math.ceil(n0(r.st)+jf(J).h))});
-  const ctx={H0:8,HN:Math.min(16,maxEnd-8+1),L:((B.S.common||{}).labels)||B.S.common||{},mon:!!mon};
+  const ctx={H0:8,HN:16,L:((B.S.common||{}).labels)||B.S.common||{},mon:!!mon};
   const hrs=[...Array(ctx.HN)].map((_,i)=>`<span>${hlong(8+i)}</span>`).join("");
   const slots=B.row.slots.slice().sort((a,b)=>n0(a.no)-n0(b.no));
   B.ctx=ctx;
