@@ -26,7 +26,10 @@ function missing(o,cal){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.st
   return L}
 window.crmMissing=missing;
 window.crmMissingCard=o=>{if(!/^(lead|opportunity|booked)$/.test(o.status||""))return "";const L=missing(o);
-  return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul></div>`:""};
+  return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul>${L.some(x=>x[0]==="items")&&(o.phone||o.email)&&o.portal_token&&ask()?`<p style="margin:10px 0 0">Ask the customer for the item list: ${o.phone&&ask("text")?'<button class="btn" data-act="msask" data-k="text">Write a text</button> ':""}${o.email&&ask("email")?'<button class="btn" data-act="msask" data-k="email">Write an email</button>':""}</p>`:""}</div>`:""};
+/* fills the text or email box with the "Ask for the item list" template and its link. Nothing is sent until someone presses Send */
+const ask=k=>(SET.templates||[]).find(t=>t.name==="Ask for the item list"&&(!k||t.kind===k));
+ACT.msask=el=>{const k=el.dataset.k;(k==="email"?ACT.stmailto:ACT.sttext)();setTimeout(()=>{ACT.sttpl({dataset:{n:"Ask for the item list"}});const b=$(k==="email"?"#st_ed":"#st_body");if(b){b.scrollIntoView({block:"center"});b.focus()}},0)};
 const st=document.createElement("style");
 st.textContent=`.ms-u{margin:0;padding-left:18px;font-size:13px;line-height:1.7}.ms-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.ms-f label{font-size:12px}.ms-f select{min-width:150px}.ms-c{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
 @media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;

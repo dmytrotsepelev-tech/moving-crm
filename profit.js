@@ -104,12 +104,12 @@ function tabProfitPL(){
   const kp=(l,v,sub,cls)=>`<div class="card"><div class="lbl">${l}</div><div class="kv ${cls||""}">${v}${sub?`<small>${sub}</small>`:""}</div></div>`;
   const tag=l=>l.real?`<span class="chip">actual</span>`:`<span class="chip est">estimate</span>`;
   ob.innerHTML=`<div class="pf"><div class="col">
-   <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn" data-act="pfaddexp">${ic("plus")}Add Expense</button><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
-   <div class="kp">${kp("Revenue",M(J.rev),"","")}${kp("Job costs",M(J.direct),pct(J.direct,J.rev).toFixed(0)+"%","")}${kp("Gross profit",M(J.gross),pct(J.gross,J.rev).toFixed(1)+"%",J.gross<0?"bad":"good")}${kp("Overhead share",M(J.ohT),"","")}${kp("Net profit",M(J.net),pct(J.net,J.rev).toFixed(1)+"%",J.net<0?"bad":"good")}</div>
-   <div class="card"><div class="hd"><h3>Expenses</h3><span class="sp"></span><span class="muted" style="font-size:12px">Revenue: ${esc(J.revSrc)}</span></div>
+   <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
+   <div class="kp">${kp("Profit",M(J.gross),pct(J.gross,J.rev).toFixed(1)+"%",J.gross<0?"bad":"good")}${kp("Revenue",M(J.rev),"","")}${kp("Expenses",M(J.direct),"","")}</div>
+   <div class="card"><div class="hd"><h3>Expenses</h3><button class="btn sm" data-act="pfaddexp">Add Expense</button><span class="sp"></span><span class="muted" style="font-size:12px">Revenue: ${esc(J.revSrc)}</span></div>
     <table><thead><tr><th>Expense</th><th>How it's figured</th><th class="r">Amount</th></tr></thead><tbody>
     ${J.lines.map(l=>`<tr><td>${esc(l.name)}${tag(l)}</td><td class="muted">${esc(l.how)}${l.k==="man"?` · <a class="lnk" data-act="pfdelexp" data-i="${l.i}">remove</a>`:""}</td><td class="r">${M(l.amt)}</td></tr>`).join("")}
-    <tr class="tot"><td>Job costs</td><td></td><td class="r">${M(J.direct)}</td></tr>
+    <tr class="tot"><td>Total Expenses</td><td></td><td class="r">${M(J.direct)}</td></tr>
     <tr class="net"><td>Gross profit</td><td class="muted">${pct(J.gross,J.rev).toFixed(1)}% of revenue</td><td class="r ${J.gross<0?"bad":"good"}">${M(J.gross)}</td></tr></tbody></table></div>
    <div class="card"><div class="hd"><h3>Overhead share · ${mName(J.m)}</h3><span class="sp"></span><span class="muted" style="font-size:12px">${J.partial?"month not finished: using the average of "+R(pm.jobs_avg)+" jobs/month":R(J.jobsM)+" jobs done that month"}</span></div>
     <table><tbody>${J.oh.map(l=>`<tr><td>${esc(l.name)}</td><td class="muted">${esc(l.how)}</td><td class="r">${M(l.amt)}</td></tr>`).join("")}

@@ -239,7 +239,7 @@ function fuHtml(f){
 
 /* ---------- composer ---------- */
 function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);const open=S.menu==="tpl";
-  return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="left:0;right:auto;max-height:300px;overflow:auto;min-width:240px">${L.length?L.map(t=>`<button data-act="sttpl" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
+  return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="${kind==="note"?"right:0;left:auto":"left:0;right:auto"};max-height:300px;overflow:auto;min-width:240px">${L.length>6?`<div style="padding:8px 10px"><input type="search" placeholder="Search templates" aria-label="Search templates" data-ttq="#st-root [data-act=sttpl]" style="width:100%;box-sizing:border-box;padding:7px 9px"></div>`:""}${L.length?L.map(t=>`<button data-act="sttpl" data-q="${esc2(t.name+" "+(t.body||""))}" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
 function mySig(){const m=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};return ((SET.signatures||{})[String(m.email||"admin").toLowerCase()])||{}}
 function sigText(k){const s=mySig(),t=(k==="email"?s.email_sig:s.text_sig)||"";if(!t.trim())return "";try{return fillTags(t,docContext(oppFull(),SET,portalLink()||""),false)}catch(_){return t}}
 function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
@@ -342,16 +342,19 @@ function draw(){
     let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
   const bm=S.menu==="send";
   const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="ttopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
    ${composer()}
+   <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
    <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
   </div><div>${infoCard2()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${stopsCard2()}${detailsCard()}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   if(window.crmMail)window.crmMail.restore(S.comp);
   seg();
@@ -446,7 +449,8 @@ Object.assign(ACT,{
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
  sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
    const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}},
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}
+   const un=typeof crmTagCheck==="function"?crmTagCheck(t.body).unknown:[];if(un.length)toast("Replace @"+un.join(", @")+" before you send. The CRM cannot fill it in.",true)},
  stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
  stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
    modal(`<h2>Your signature</h2><p class="mut sml">Added to the emails and texts you write from a job. Only you use it. Tags work here too, for example @CompanyPhone.</p>

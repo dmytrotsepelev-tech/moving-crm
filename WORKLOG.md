@@ -984,3 +984,31 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Tasks, "Missing details": upcoming booked jobs and open quotes that still lack a street address, property type, item list, take-apart or glass count, signature, deposit, truck or crew. Filters for date range, booked or quote, salesperson and what is missing. Reads crm_api calendar, then crm_api opp per job (five at a time, kept ten minutes); no database change.
 - The same check is a "Missing Details" card on the Sales tab (salestab.js calls window.crmMissingCard).
 - calendars.js: new item in the Tasks folder; the selected sub-item in the phone menu was dark blue on dark blue, now readable.
+
+## 2026-12-26: Smart Moving look, part 5 (smlook.js v6, client.js v2, settings.js v14)
+- Side panels (new ticket, follow-up, charges, storage, settings) are 525 wide with the blue header and gray footer. Pop-ups use the same field size.
+- Quick add menu is a 2x2 grid with icons. New Task and New Follow-up open the Add Task pop-up instead of a hint.
+- Job page content stops at 1452 in the middle, header bands run full width. The customer profile fills the window, with contacts and activity in the left quarter.
+
+## 2026-12-26: Smart Moving look, part 6 (smlook.js v7, sales.js, salestab.js, client.js v3, service.js v15, storage.js, profit.js v3)
+- Follow-ups is one table with a side menu like Smart Moving (Open, Due Today, Due This Week, Overdue, Behind Today, Completed). The 3-2-1 and 5x plan is now a column and a filter.
+- Leads, follow-ups and customers: side menu, header, row heights and dark background at Smart Moving's sizes.
+- Job header 133 high; Sales title on top, "What the customer sees" sits under the message box. Estimate tiles, job tabs and information rows resized.
+- Profitability: Profit, Revenue and Expenses on top in one column, overhead and assumptions below. Claims and Ratings start with the list; our extra cards are below it.
+- Customer profile has no job tabs; click the quote number to go back to the job. New Lead opens as Smart Moving's side panel.
+- Phone, light theme: the selected item in the bottom menu was blue on blue, now white.
+
+## 2026-12-26: Mailchimp connection and Checkr background checks (screens live, database update waiting for Daniel)
+- supabase/migrations/20261226260000_mailchimp_connection.sql is NOT applied yet (Supabase's approval window timed out twice; Daniel has the file to paste). Until then #mailchimp says "Almost ready", Email lists keeps the old filter, and the Checkr card says it is waiting.
+- mailchimp.js (#mailchimp, Marketing folder): list numbers, automatic series, last emails, what the CRM did, and two switches that are OFF: adding people from Email lists, and sending job status as SM_ tags. The status tags start Daniel's automatic emails: keep off while Smart Moving is connected to Mailchimp.
+- Edge Function mc-sync (own sign-in check): copy, add, push. Writes go through Make scenario 7601933, which accepts only the list endpoint and /batches and needs a secret. Plan limit is 2,500 contacts; Make scenario 7178127 archives nightly.
+- Edge Function checkr + crewchecks.js v2: key from Settings, Integrations with the name "Checkr". Finished checks fill in the table. Ordering costs money and emails the person: OFF until an admin turns it on, every order confirmed. Only clear / needs review is kept. Cleared Movers has no way to connect; the page links to it.
+
+## 2026-12-26: Files & Photos as one ZIP
+- zipfiles.js (new, no library): crmZip makes a ZIP in the browser. jobtabs.js v6: "Download All" on Files & Photos, and Manage, Download gives one ZIP when more than one file is picked. Files whose server does not let the page read them (some Smart Moving links) are listed with a button to open each.
+
+## 2026-12-26: Tags and search in sales templates, asking for the item list
+- tpltags.js (new): "Insert Tag" with search and examples in the sales template editor. Known tags are read from docContext. Unknown tags are named in the editor and the template list, and a toast shows when such a template is applied.
+- Search box in the template list and in Apply Template (salestab.js, more than 6 templates).
+- New tag @InventoryLink (docContext) = the customer's own item list page (?i=). Two built-in templates "Ask for the item list" (text, email).
+- missing.js: when a job has no item list, the Missing Details card has "Write a text" / "Write an email". It fills the box only; a person presses Send.

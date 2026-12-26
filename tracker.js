@@ -42,8 +42,8 @@ css.textContent=`
 #ttw select{width:100%;margin-top:7px;font-size:12px;padding:3px;border:1px solid #d7dce3;border-radius:4px;background:#fff;color:#222}
 #ttw .act{display:flex;gap:6px;justify-content:center;margin-top:6px;font-size:11px;color:#7a8594}#ttw .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8ced6;margin-right:3px}#ttw .on .dot{background:#3fba6c}
 /* closed: Tahometer's timer: a dark glass strip, play or pause with a colored line under it, the time, then hide, project and settings.
-   Clicks go through it to the page; only its buttons can be pressed */
-#ttw .tg{display:none}#ttw.min{width:auto;background:rgba(38,40,43,.5);border:0;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none;color:#fff}
+   Drag it by any part; a click beside its buttons goes to the page under it */
+#ttw .tg{display:none}#ttw.min{width:auto;background:rgba(38,40,43,.5);border:0;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.25);touch-action:none;cursor:grab;color:#fff}#ttw.min.drag,#ttw.min.drag button{cursor:grabbing}#ttw.thru button{pointer-events:none!important}
 #ttw.min .hd,#ttw.min .bd{display:none}#ttw.min .tg{display:grid;grid-template-columns:44px 48px 22px 22px;grid-template-rows:18px 18px;align-items:center;justify-items:center;height:38px;padding:1px 3px 1px 2px;box-sizing:border-box}
 #ttw .tg button{pointer-events:auto;border:0;background:none;color:#fff;padding:0;width:22px;height:18px;display:grid;place-items:center;cursor:pointer;opacity:.85;border-radius:2px}#ttw .tg button:hover,#ttw .tg button:focus-visible{opacity:1;background:rgba(0,0,0,.35)}
 #ttw .tg svg{width:13px;height:13px;fill:currentColor;display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
@@ -467,7 +467,7 @@ function draw(force){
   const recent=Date.now()-lastInput()<60000,typed=force?null:["ttw_an","ttw_am"].map(id=>{const e=document.getElementById(id);return e&&e.value});
   w.classList.toggle("min",!W.open);w.classList.toggle("call",!!(noShot||W.err||ask));
   w.classList.toggle("gone",!!W.hidden&&!W.open&&!(noShot||W.err||ask));
-  w.innerHTML=`<div class="tg">${busyElse?"":`<button class="pp${W.run?" on":""}" data-w="go" aria-label="${W.run?"Pause":"Start"}" title="${W.run?"Pause":"Start"}">${W.run?TI.pause:TI.play}</button>`}<span class="mini">${hm1(todaySecs())}</span><button class="x" data-w="hide" aria-label="Hide the timer" title="Hide">${TI.x}</button>${(W.st.projects||[]).length?`<button class="bc" data-w="proj" aria-label="Project" title="${W.proj?"Project: "+esc(W.proj):"Project"}">${TI.bag}</button>`:""}<button class="gr" data-w="min" aria-label="Open the timer" title="Open (drag to move)">${TI.wrench}</button></div>
+  w.innerHTML=`<div class="tg">${busyElse?"":`<button class="pp${W.run?" on":""}" data-w="go" aria-label="${W.run?"Pause":"Start"}" title="${W.run?"Pause":"Start"}">${W.run?TI.pause:TI.play}</button>`}<span class="mini">${hm1(todaySecs())}</span><button class="x" data-w="hide" aria-label="Hide the timer" title="Hide">${TI.x}</button>${(W.st.projects||[]).length?`<button class="bc" data-w="proj" aria-label="Project" title="${W.proj?"Project: "+esc(W.proj):"Project"}">${TI.bag}</button>`:""}<button class="gr" data-w="min" aria-label="Open the timer" title="Open">${TI.wrench}</button></div>
    <div class="hd"><b>Time Tracking</b><button data-w="min" aria-label="Make small" title="Make small">✕</button></div>
    <div class="bd">${ask?awayHtml():""}<div class="tm">${hms(todaySecs())}</div>
    <div class="st${noShot||W.err?" bad":""}">${W.err?esc(W.err):busyElse?"Running in another CRM tab":W.run?(noShot?"Running · no screenshots":"Running · screenshots on"):"Paused"}</div>
@@ -498,10 +498,19 @@ async function awayAdd(btn){const a=W.away,note=(document.getElementById("ttw_an
 function place(w){let p=null;try{p=JSON.parse(localStorage.getItem("tt_pos")||"null")}catch(_){}
   if(!p){w.style.left=w.style.top="auto";w.style.right=w.style.bottom="";return}
   w.style.left=w.style.top="auto";w.style.right=Math.max(0,Math.min(p.r,innerWidth-w.offsetWidth))+"px";w.style.bottom=Math.max(0,Math.min(p.b,innerHeight-w.offsetHeight))+"px"}
-function dragW(w){let sx,sy,r0,b0,on=false;
-  w.addEventListener("pointerdown",e=>{const g=e.target.closest(".gr"),b=e.target.closest("button");if(!g&&(!e.target.closest(".hd")||b))return;on=true;W.dragged=false;sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();r0=innerWidth-r.right;b0=innerHeight-r.bottom});
-  document.addEventListener("pointermove",e=>{if(!on||!W.dragged&&Math.hypot(e.clientX-sx,e.clientY-sy)<5)return;W.dragged=true;localStorage.setItem("tt_pos",JSON.stringify({r:Math.max(0,r0-(e.clientX-sx)),b:Math.max(0,b0-(e.clientY-sy))}));place(w)});
-  document.addEventListener("pointerup",()=>{if(on){on=false;setTimeout(()=>{W.dragged=false},0)}});
+/* the small timer is dragged by any part of it (the open one by its dark top); a plain click beside its buttons goes to the page under it */
+function dragW(w){let sx,sy,r0,b0,id=null;
+  const under=e=>{w.style.pointerEvents="none";w.classList.add("thru");const x=document.elementFromPoint(e.clientX,e.clientY);w.style.pointerEvents="";w.classList.remove("thru");return x};
+  const small=()=>w.classList.contains("min");
+  w.addEventListener("pointerdown",e=>{if(e.button||!small()&&(!e.target.closest(".hd")||e.target.closest("button")))return;id=e.pointerId;W.dragged=false;sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();r0=innerWidth-r.right;b0=innerHeight-r.bottom});
+  window.addEventListener("pointermove",e=>{if(id!==e.pointerId||!W.dragged&&Math.hypot(e.clientX-sx,e.clientY-sy)<5)return;
+    if(!W.dragged){W.dragged=true;w.classList.add("drag");try{w.setPointerCapture(id)}catch(_){}}/* keeps following when the pointer runs over a frame or out of the window */
+    localStorage.setItem("tt_pos",JSON.stringify({r:Math.max(0,Math.min(r0-(e.clientX-sx),innerWidth-w.offsetWidth)),b:Math.max(0,Math.min(b0-(e.clientY-sy),innerHeight-w.offsetHeight))}));place(w)});
+  window.addEventListener("dragstart",e=>{if(id!==null)e.preventDefault()},true);/* a picture under the timer would be dragged instead */
+  const end=e=>{if(id!==e.pointerId)return;id=null;w.classList.remove("drag");setTimeout(()=>{W.dragged=false},0)};
+  window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
+  w.addEventListener("click",e=>{if(!small()||W.dragged||e.target.closest("button"))return;const x=under(e);if(!x||x===document.documentElement)return;const f=x.closest("input,select,textarea,[contenteditable],[tabindex]");if(f)f.focus();x.click()});
+  w.addEventListener("wheel",e=>{if(!small())return;for(let x=under(e);x;x=x.parentElement)if(x.scrollHeight>x.clientHeight&&(x===document.scrollingElement||/auto|scroll/.test(getComputedStyle(x).overflowY))){x.scrollTop+=e.deltaY*(e.deltaMode?30:1);break}},{passive:true});
   window.addEventListener("resize",()=>place(w))}
 
 /* the browser asks which screen to share; "Entire screen" lets the tracker see everything like Tahometer */

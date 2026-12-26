@@ -735,6 +735,8 @@ const DEF={
   {name:"Booking confirmation",kind:"text",body:"Hi @FirstName, your move with @CompanyName is booked for @JobDate, @ArrivalWindow. Guaranteed price @EstimatedJobTotal. Payment is due before the job starts. See you then! @CompanyPhone"},
   {name:"Day-before confirmation",kind:"text",body:"Hi @FirstName, this is @CompanyName confirming your move tomorrow, @JobDate, @ArrivalWindow, from @OriginFormatted. Please reply YES to confirm."},
   {name:"Estimate email",kind:"email",subject:"Your guaranteed moving price from @CompanyName",body:"Hi @FirstName,\n\nThank you for the opportunity to quote your move on @JobDate.\n\nYour guaranteed price is @EstimatedJobTotal. It is a binding price for the inventory we listed, not an hourly estimate.\n\nReview and sign here: @EstimateLink\n\nIf anything on the inventory is missing, reply to this email or call @CompanyPhone and we will update it.\n\n@SalesPersonName\n@CompanyName"},
+  {name:"Ask for the item list",kind:"text",body:"Hi @FirstName, this is @YourFirstName with @CompanyName. To give you an accurate price, please add your furniture and boxes here, it takes a few minutes: @InventoryLink Questions? Call @CompanyPhone."},
+  {name:"Ask for the item list",kind:"email",subject:"Your item list for the move",body:"Hi @FirstName,\n\nTo give you an accurate price, please add the furniture and boxes you would like us to move:\n@InventoryLink\n\nIt works on a phone or a computer. Add each room, then press Save.\n\nQuestions? Reply to this email or call @CompanyPhone.\n\nThank you!\n@YourFirstName\n@CompanyName"},
   ...SM_TEMPLATES],
  portal:{require_consent:true,consent_text:CONSENT,thanks:"Thank you. We will contact you to confirm your move."},
  docs:[{id:"binding-estimate",title:"Binding Estimate",active:true,stage:"estimate",body:DOC_BINDING},
@@ -992,7 +994,7 @@ function docContext(o,S,link){
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:(Array.isArray((ex.stops||{}).mid)&&ex.stops.mid.length?ex.stops.mid.map(m=>(m.type==="DropOff"?"Drop-off: ":"Pick-up: ")+[addrFull(m.address,m.city,m.zip),m.unit?"Unit "+String(m.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):""].filter(Boolean).join(", ")).join("; "):Array.isArray(ex.legs)&&ex.legs.length?ex.legs.map(l=>[l.address,l.city].filter(Boolean).join(", ")).filter(Boolean).join("; "):"None"),MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmPriceRange(c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
-   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",
+   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",InventoryLink:/\?e=/.test(link||"")?link.replace("?e=","?i="):link?"(inventory link)":"",
    AssignedSalesPersonFullName:o.sales_rep||me.name||C.name,AssignedSalesPersonFirstName:String(o.sales_rep||me.name||"").split(/\s+/)[0],AssignedSalesPersonTitle:"Certified Moving Consultant",AssignedSalesPersonPhone:C.phone,
    YourName:me.name||o.sales_rep||C.name,YourFirstName:String(me.name||o.sales_rep||"").split(/\s+/)[0],YourPhone:C.phone,YourEmail:me.email||C.email,WebsiteAddress:C.website||"",MoveDate:o.service_date?fdate(o.service_date):"your move date",ServiceDate:o.service_date?fdate(o.service_date):"your move date",Firstname:first,
    CrewMemberList:o.crew_names||"to be assigned",TruckList:o.truck_names||"to be assigned",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",
@@ -1949,17 +1951,18 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=33" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=60"></script>
-<script src="settings.js?v=13"></script>
+<script src="sales.js?v=61"></script>
+<script src="settings.js?v=14"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=29"></script>
-<script src="calendars.js?v=14"></script>
+<script src="smset.js?v=31"></script>
+<script src="tpltags.js?v=1"></script>
+<script src="calendars.js?v=15"></script>
 <script src="tasks.js?v=2"></script>
-<script src="service.js?v=14"></script>
+<script src="service.js?v=15"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=8"></script>
-<script src="storage.js?v=14"></script>
+<script src="storage.js?v=15"></script>
 <script src="insights.js?v=20"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
@@ -1987,7 +1990,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invoice.js?v=6"></script>
-<script src="profit.js?v=2"></script>
+<script src="profit.js?v=3"></script>
 <script src="pnljob.js?v=2"></script>
 <script src="smdoc.js?v=23"></script>
 <script src="inventory.js?v=6"></script>
@@ -1996,16 +1999,17 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="dispatch.js?v=18"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=25"></script>
+<script src="salestab.js?v=27"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
-<script src="jobtabs.js?v=5"></script>
+<script src="zipfiles.js?v=1"></script>
+<script src="jobtabs.js?v=6"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
 <script src="leads.js?v=10"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
-<script src="tracker.js?v=8"></script>
+<script src="tracker.js?v=9"></script>
 <script src="tpltest.js?v=1"></script>
 <script src="home.js?v=6"></script>
 <script src="marketing.js?v=9"></script>
@@ -2025,15 +2029,16 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=3"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=1"></script>
+<script src="client.js?v=3"></script>
 <script src="accounts.js?v=1"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasktpl.js?v=2"></script>
-<script src="missing.js?v=1"></script>
-<script src="audience.js?v=1"></script>
+<script src="missing.js?v=2"></script>
+<script src="audience.js?v=2"></script>
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
-<script src="crewchecks.js?v=1"></script>
-<script src="smlook.js?v=5"></script>
+<script src="crewchecks.js?v=2"></script>
+<script src="smlook.js?v=7"></script>
+<script src="mailchimp.js?v=1"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Elite Time Tracker (desktop)
 
 A small see-through strip that stays on top, with Start / Pause, like Tahometer, for the Elite Furniture Moving CRM.
-Clicks go through it to the program below; only its buttons take clicks. ✕ hides it (it stays by the clock), the briefcase picks a project, the wrench opens the full square or drags the strip.
+Drag it by any part of it. ✕ hides it (it stays by the clock), the briefcase picks a project, the wrench opens the full square.
 
 - Sign in with the same email and password as the CRM. Tracking works only for people an admin turned on in CRM > Time Tracker > Users.
 - While running: counts time in 10-minute slots, keyboard and mouse use for the whole computer, and takes one screenshot of every screen
