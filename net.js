@@ -31,6 +31,7 @@ const SAFE={
   /* whole-record saves: the second copy writes the same thing */
   crm_dispatch_save:any,crm_dispatch_meta_save:any,crm_inbox:any,crm_my_signature:any,crm_notif:any,
   /* functions that both read and write */
+  crm_accounts:(a,p)=>a==="save"?!!p.id:a!=="save",
   crm_acct:set("balances job jobs period periods"),
   crm_api:(a,p)=>a==="save_opp"?!!p.id:API(a),
   crm_briefing:set("get save"),

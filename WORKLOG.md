@@ -867,3 +867,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
 - Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
 - Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
+
+## 2026-12-26: Commercial accounts (accounts.js v1)
+- Customers, "Commercial Accounts" (#accounts): one page per company with billing contact, terms, PO numbers, other contacts, all moves, open balance and what is past due, and a statement to print. A job's Sales tab has a card to add the job to an account.
+- Tables crm_accounts and crm_account_jobs, RPC crm_accounts (migration 20261226200000, applied). Balance = finished moves only, final total minus payments. Past due = move date plus the account's terms. Nothing is emailed from here. Archiving is admin only.
