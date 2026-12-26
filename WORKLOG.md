@@ -954,3 +954,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
 - Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.
+
+## 2026-12-26 — Smart Moving look, fourth part (branch sm-look-4, smlook.js v5, calendars.js v13)
+- Rate overrides is a day list with the booking %, like Smart Moving (same pop-up and data). Office calendar has the month in the title and + Add Event (admins).
+- Dispatch day columns 312 / chart / 312 at 1440 px.
