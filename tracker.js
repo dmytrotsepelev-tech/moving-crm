@@ -92,7 +92,10 @@ document.head.appendChild(css);
 IC.ttclock="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2M9 1h6";
 if(!NAV.some(n=>n[0]==="tracker")){const i=NAV.findIndex(n=>n[0]==="insights");NAV.splice(i<0?NAV.length-1:i,0,["tracker","Time Tracker","ttclock"]);}
 /* staff see the page as "My Time" once an admin tracks them (or they have earlier time) */
-const canOpen=()=>isAdmin()||!!(W.st&&(W.st.tracked||W.st.has_data));
+/* the database part of Dec 26 2026 (migration 20261226193000) is in: My Time for staff, moving and deleting blocks, offline time with a start,
+   projects in reports, weekly limits, who is working now. Until then the page leaves these out */
+const FULL=()=>!!(W.st&&W.st.week_secs!=null);
+const canOpen=()=>isAdmin()||FULL()&&!!(W.st.tracked||W.st.has_data);
 function railLink(){const r=document.getElementById("rail");if(!r)return;let a=r.querySelector('[data-r="tracker"]');
   if(!a){a=document.createElement("a");a.href="#tracker";a.dataset.r="tracker";a.innerHTML=ic("ttclock")+"<span>Time Tracker</span>";const b=r.querySelector('[data-r="insights"]');r.insertBefore(a,b||null);if(typeof window.cxFolderRail==="function")window.cxFolderRail()}
   const sp=a.querySelector("span"),nm=isAdmin()?"Time Tracker":"My Time";if(sp&&sp.textContent!==nm)sp.textContent=nm;
@@ -124,8 +127,8 @@ function frame(title,bar,body){
    ${mayOffline()?`<button class="tt-pill" data-act="ttoffline">Add offline time</button>`:""}${W.st&&W.st.tracked&&W.hidden?`<button class="tt-pill" data-act="ttshow">Show timer</button>`:""}
    ${adm||mayOffline()?`<h4>${adm?"Track time":"Computer app"}</h4><p>To keep track of the whole computer, download the app. It takes the screenshots by itself. Sign in with the CRM email and password.</p>
    <p>${ic("box")} <a href="${APP_WIN}">Windows app</a></p><p>${ic("box")} <a href="${APP_MAC}">Mac app</a></p>`:""}
-   ${adm?`<h4>Working now</h4><div id="ttnow">${nowHtml()}</div>
-   <h4>Screenshots</h4><p>Kept in the CRM's private file storage. Admins can open them, and each person can open their own.</p>
+   ${adm?`${FULL()?`<h4>Working now</h4><div id="ttnow">${nowHtml()}</div>`:""}
+   <h4>Screenshots</h4><p>Kept in the CRM's private file storage. Admins can open them${FULL()?", and each person can open their own":""}.</p>
    <h4>Tahometer history</h4><p>Days tracked in Tahometer were copied in with their screenshots and show here like any other day.</p>`
    :`<h4>This week</h4><p>${hmin(W.st.week_secs)}${W.st.week_limit?` of ${hrs(W.st.week_limit)} h`:""}</p>${limBar(W.st.week_secs,W.st.week_limit)}
    <h4>What is this?</h4><p>Your own tracked time. Only you and the office can see it. Times are Pacific time.</p><p>Total time is what the timer counted plus offline time. Active time is the part with keyboard or mouse use.</p>`}</aside></div>`}
@@ -142,6 +145,7 @@ setInterval(()=>{if(!document.hidden)loadNow()},60000);
 VIEWS.tracker=async()=>{
   const v=$("#view");
     if(typeof MODE!=="undefined"&&MODE!=="rest"){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>Time Tracker</h2><p class="mut">Open the CRM in a browser and sign in to use the Time Tracker.</p></div>`;return}
+  if(isAdmin()&&!FULL())W.st=await quiet("state",{source:"web"});
   if(!isAdmin()){W.st=await quiet("state",{source:"web"});if(!canOpen()){v.innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>My Time</h2><p class="mut">Time tracking is not turned on for you. Ask the office.</p></div>`;return}
     if(/^(projects|users)$/.test(T.tab))T.tab="summary"}
   await users();
@@ -180,6 +184,7 @@ async function activity(){
   const day=T.day||today();T.day=day;
   if(!T.user)return frame("Online activity","",`<div class="tt-empty">Nobody is tracked yet. Turn tracking on for someone in Users.</div>`);
   const [d,projs]=await Promise.all([api("activity",{day,email:T.user}),projNames()]);DAY=d;
+  if(!FULL())(d.offline||[]).forEach(o=>{o.mine=true;o.old=true});
   let slots=d.slots||[],shots=d.shots||[],off=d.offline||[];const dels=d.deleted||[],adm=isAdmin(),canDel=adm||!!W.st.can_delete;
   const tot=slots.reduce((a,s)=>a+s.secs,0),act=slots.reduce((a,s)=>a+s.active,0),kb=slots.reduce((a,s)=>a+s.kb,0),ms=slots.reduce((a,s)=>a+s.mouse,0),offS=off.reduce((a,o)=>a+o.minutes*60,0);
   const mons=[...new Set(shots.map(s=>s.monitor||"A"))].sort();if(!mons.includes(T.mon))T.mon=mons[0]||"A";
@@ -196,21 +201,21 @@ async function activity(){
       for(let j=0;j<6;j++){const k=h*6+j,s=bySlot[k],x=delBy[k],o=offBy[k],si=shotBy[k]||[];if(s){hs+=s.secs;hk+=s.kb;hmo+=s.mouse;hSlots.push(s.slot)}
         const shot=si.length?shots[si[0]]:null,t=shot?ptParts(new Date(shot.taken_at)):null,tl=t?`${t.h%12||12}:${pad(t.m)}`:`${h%12||12}:${j}0`;
         const pct=s?pctOf(s.active,s.secs):0,sel=s&&T.sel.has(s.slot);
-        cells+=`<div class="tt-cell${sel?" sel":""}"><div class="tt-t"><label>${s?`<input type="checkbox" class="tt-ck" data-chg="ttsel" data-s="${esc(s.slot)}" aria-label="Select ${tl}"${sel?" checked":""}>`:""}${tl}</label><i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
+        cells+=`<div class="tt-cell${sel?" sel":""}"><div class="tt-t"><label>${s&&FULL()?`<input type="checkbox" class="tt-ck" data-chg="ttsel" data-s="${esc(s.slot)}" aria-label="Select ${tl}"${sel?" checked":""}>`:""}${tl}</label><i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
           ${shot?`<div class="tt-img" data-act="ttshot" data-i="${si[0]}" title="${esc(shot.title||"")}" style="background-image:url('${esc(shot.thumb||"")}')">${shot.thumb?"":"open"}</div>`
             :s?`<div class="tt-img">no screenshot</div>`
             :x?`<div class="tt-img del">Deleted by ${esc(x.by||"")}<br>−${Math.round(x.secs/60)}m${adm?`<a href="#" data-act="ttrestore" data-s="${esc(x.slot)}">Restore</a>`:""}</div>`
             :o?`<div class="tt-img off" title="${esc(o.note||"")}">offline<br>${esc((o.note||"").slice(0,28))}</div>`:`<div class="tt-img idle">timer<br>is off</div>`}
           ${s?pcs(pctOf(s.kb,s.secs),pctOf(s.mouse,s.secs),pct):""}${s&&s.project||o&&!s&&o.project?`<div class="tt-pj">${esc((s||o).project)}</div>`:""}</div>`}
       const h12=((h+11)%12)+1,ap=h<12?"AM":"PM";
-      rows+=`<div class="tt-hr"><div class="tt-lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i>${hs?pcs(pctOf(hk,hs),pctOf(hmo,hs)):""}${hSlots.length?`<div><a href="#" data-act="ttselhour" data-s="${esc(hSlots.join(","))}">Select hour</a></div>`:""}</div>${cells}</div>`}}
+      rows+=`<div class="tt-hr"><div class="tt-lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i>${hs?pcs(pctOf(hk,hs),pctOf(hmo,hs)):""}${hSlots.length&&FULL()?`<div><a href="#" data-act="ttselhour" data-s="${esc(hSlots.join(","))}">Select hour</a></div>`:""}</div>${cells}</div>`}}
   const bar=`<div class="tt-nv"><button data-act="ttdaynav" data-n="-1" aria-label="Previous day">←</button>${dayLabel(day)}<button data-act="ttdaynav" data-n="1" aria-label="Next day">→</button></div>
    <div class="tt-sum">Total day time: <b>${hmin(tot+offS)}</b>${offS?` (offline ${hmin(offS)})`:""}<br>Active: <b>${hmin(act)} (${pctOf(act,tot)}%)</b><br>Productivity: keyboard <b>${pctOf(kb,tot)}%</b> · mouse <b>${pctOf(ms,tot)}%</b></div>
    ${adm?`<label class="sml mut">User: <select data-chg="ttuser">${userOpts(T.user,false)}</select></label>`:""}
    ${mons.length>1?`<label class="sml mut">Monitor: <select data-chg="ttmon2">${mons.map(m=>`<option${m===T.mon?" selected":""}>${esc(m)}</option>`).join("")}</select></label>`:""}
-   ${slots.length?`<a href="#" class="sml" data-act="ttselhour" data-s="${esc(slots.map(s=>s.slot).join(","))}">Select all</a>`:""}`;
-  const offHtml=off.length?`<div class="tt-list"><b class="sml">Offline time</b>${off.map(o=>`<div class="tt-off"><b>${o.start_at?`${pt(o.start_at)} – ${pt(new Date(o.start_at).getTime()+o.minutes*60000)}`:"No start time"}</b><span>${hmin(o.minutes*60)}</span><span>${esc(o.note||"")}</span>${o.project?`<span class="mut">${esc(o.project)}</span>`:""}<span class="mut">added by ${esc(o.added_by||"")}</span>
-     ${o.mine?`<a href="#" data-act="ttoffedit" data-id="${o.id}">Edit</a> <a href="#" data-act="ttoffdel" data-id="${o.id}">Remove</a>`:""}</div>`).join("")}</div>`:"";
+   ${slots.length&&FULL()?`<a href="#" class="sml" data-act="ttselhour" data-s="${esc(slots.map(s=>s.slot).join(","))}">Select all</a>`:""}`;
+  const offHtml=off.length?`<div class="tt-list"><b class="sml">Offline time</b>${off.map(o=>`<div class="tt-off"><b>${o.start_at?`${pt(o.start_at)} – ${pt(new Date(o.start_at).getTime()+o.minutes*60000)}`:o.old?"Offline":"No start time"}</b><span>${hmin(o.minutes*60)}</span><span>${esc(o.note||"")}</span>${o.project?`<span class="mut">${esc(o.project)}</span>`:""}<span class="mut">added by ${esc(o.added_by||"")}</span>
+     ${o.mine?`${o.old?"":`<a href="#" data-act="ttoffedit" data-id="${o.id}">Edit</a> `}<a href="#" data-act="ttoffdel" data-id="${o.id}">Remove</a>`:""}</div>`).join("")}</div>`:"";
   const logHtml=(d.log||[]).length?`<div class="tt-list" style="padding-top:0"><b class="sml">Changes to this day</b>${d.log.map(l=>`<div class="mut sml">${esc(new Date(l.at).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(l.by||"")} ${esc(l.what)}</div>`).join("")}</div>`:"";
   const selbar=`<div class="tt-selbar" id="ttselbar" style="display:none"><b id="ttseltxt"></b><label>Move to <select id="ttmoveto">${projOpts(projs,"")}</select></label><button class="btn sm pri" data-act="ttmove">Move</button>${canDel?`<button class="btn sm" data-act="ttdelblocks" style="color:#d0392b">Delete time</button>`:""}<a href="#" data-act="ttselnone">Clear</a></div>`;
   setTimeout(selDraw,0);
@@ -251,7 +256,7 @@ function viewer(i){
    ${i>0?`<button class="tt-ar l" data-x="prev" aria-label="Previous">‹</button>`:""}<img src="${esc(s.full||s.thumb||"")}" alt="Screenshot">${i<SHOTS.length-1?`<button class="tt-ar r" data-x="next" aria-label="Next">›</button>`:""}</div>
    <div class="tt-inf"><h4>Monitors</h4><div>☑ ${esc(s.monitor||"A")}</div><h4 style="margin-top:16px">Information</h4><div>${esc(when)}</div><div>${esc(uName(T.user))}</div>
    <div>${esc(s.title||"no title")}</div>${s.activity!=null?`<div>Activity ${+s.activity}%</div>`:""}<div class="mut sml">${/^gdrive:/.test(s.path)?"Saved in Google Drive":"Saved in CRM file storage"}${s.link?` · <a href="${esc(s.link)}" target="_blank" rel="noopener">Open</a>`:""}</div>
-   ${isAdmin()||W.st&&W.st.can_delete?`<h4 style="margin-top:16px">Manage</h4>${isAdmin()?`<div><button data-x="del">Delete picture only</button></div>`:""}<div><button data-x="delblock">Delete with its 10 minutes</button></div>`:""}</div>`;
+   ${isAdmin()||W.st&&W.st.can_delete?`<h4 style="margin-top:16px">Manage</h4>${isAdmin()?`<div><button data-x="del">Delete picture only</button></div>`:""}${FULL()?`<div><button data-x="delblock">Delete with its 10 minutes</button></div>`:""}`:""}</div>`;
   document.body.appendChild(w);
   w.addEventListener("click",async e=>{const x=e.target.closest("[data-x]");if(!x)return;const a=x.dataset.x;
     if(a==="close")w.remove();else if(a==="prev")viewer(i-1);else if(a==="next")viewer(i+1);
@@ -267,21 +272,21 @@ function viewer(i){
 async function offForm(o){try{
   const projs=await projNames(),st=o&&o.start_at?ptParts(new Date(o.start_at)):null;T.offId=o?o.id:null;
   modal(`<h3>${o?"Change":"Add"} offline time</h3><p class="mut sml">Work away from the computer: a call, a meeting, an estimate visit. Times are Pacific time.</p>
-  <div class="grid">${isAdmin()?`<label>User<select id="tto_u"${o?" disabled":""}>${userOpts(T.user,false)}</select></label>`:""}${fld("Day","tto_d",o?T.day:T.tab==="activity"&&T.day||today(),"date")}${fld("Started at","tto_t",st?pad(st.h)+":"+pad(st.m):"","time")}${fld("Minutes","tto_m",o?o.minutes:"30","number")}${fld("What were you doing","tto_n",o?o.note:"")}<label>Project<select id="tto_p">${projOpts(projs,o&&o.project)}</select></label></div>
+  <div class="grid">${isAdmin()?`<label>User<select id="tto_u"${o?" disabled":""}>${userOpts(T.user,false)}</select></label>`:""}${fld("Day","tto_d",o?T.day:T.tab==="activity"&&T.day||today(),"date")}${FULL()?fld("Started at","tto_t",st?pad(st.h)+":"+pad(st.m):"","time"):""}${fld("Minutes","tto_m",o?o.minutes:"30","number")}${fld("What were you doing","tto_n",o?o.note:"")}${FULL()?`<label>Project<select id="tto_p">${projOpts(projs,o&&o.project)}</select></label>`:""}</div>
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ttoffsave">${o?"Save":"Add"}</button></div>`)}catch(e){fail(e)}}
 ACT.ttoffline=()=>offForm(null);
 ACT.ttoffedit=el=>{const o=((DAY&&DAY.offline)||[]).find(x=>x.id===+el.dataset.id);if(o)offForm(o)};
 const offDone=r=>r&&r.already>0?`Offline time saved: ${r.minutes} min. ${r.already} min were already counted by the timer.`:"Offline time saved";
-ACT.ttoffsave=async()=>{try{const u=$("#tto_u"),r=await api("offline_save",{id:T.offId||"",email:u?u.value:"",day:$("#tto_d").value,time:$("#tto_t").value,minutes:$("#tto_m").value,note:$("#tto_n").value,project:$("#tto_p").value});closeModal();toast(offDone(r));route()}catch(e){fail(e)}};
+ACT.ttoffsave=async()=>{try{const u=$("#tto_u"),x={email:u?u.value:"",day:$("#tto_d").value,minutes:$("#tto_m").value,note:$("#tto_n").value},r=await(FULL()?api("offline_save",{...x,id:T.offId||"",time:$("#tto_t").value,project:$("#tto_p").value}):api("offline_add",x));closeModal();toast(offDone(r));route()}catch(e){fail(e)}};
 if(!ACT.closemodal)ACT.closemodal=()=>closeModal();
 
 /* ---- Projects ---- */
 async function projects(){
   const list=await api("projects");T.projs=null;
   const body=`<div class="tt-list"><div style="display:flex;gap:8px;margin-bottom:12px"><input id="ttp_n" placeholder="New project name" style="max-width:260px"><button class="btn pri" data-act="ttpadd">+ New Project</button></div>
-   ${list.length?list.map(p=>`<div class="tt-urow"><div class="tt-av">${ic("box")}</div><div><div class="tt-nm">${esc(p.name)}${p.active?"":' <span class="mut sml">(archived)</span>'}</div><div class="mut">Last 30 days: ${hm(p.secs)} · this week ${hm(p.week_secs)}${p.week_limit?` of ${hrs(p.week_limit)} h${p.week_secs>p.week_limit*3600?` · <span style="color:#d0392b">${hm(p.week_secs-p.week_limit*3600)} over</span>`:""}`:""}</div>${limBar(p.week_secs,p.week_limit)}</div>
-     <div class="tt-ctl"><label>Hours a week <input type="number" min="1" step="1" placeholder="none" value="${p.week_limit??""}" data-chg="ttplim" data-id="${p.id}" data-n="${esc(p.name)}"></label><a href="#" data-act="ttpren" data-id="${p.id}" data-n="${esc(p.name)}">Rename</a><a href="#" data-act="ttparch" data-id="${p.id}" data-n="${esc(p.name)}" data-a="${p.active?0:1}">${p.active?"Archive":"Restore"}</a></div></div>`).join(""):`<p class="mut">No projects yet.</p>`}
-   <p class="mut sml">Staff can pick a project on their timer; reports show time per project. Hours a week is a budget for everyone together: the bar turns orange near it and red over it, nobody is stopped. Renaming keeps the time already tracked.</p></div>`;
+   ${list.length?list.map(p=>`<div class="tt-urow"><div class="tt-av">${ic("box")}</div><div><div class="tt-nm">${esc(p.name)}${p.active?"":' <span class="mut sml">(archived)</span>'}</div><div class="mut">Last 30 days: ${hm(p.secs)}${FULL()?` · this week ${hm(p.week_secs)}`:""}${p.week_limit?` of ${hrs(p.week_limit)} h${p.week_secs>p.week_limit*3600?` · <span style="color:#d0392b">${hm(p.week_secs-p.week_limit*3600)} over</span>`:""}`:""}</div>${limBar(p.week_secs,p.week_limit)}</div>
+     <div class="tt-ctl">${FULL()?`<label>Hours a week <input type="number" min="1" step="1" placeholder="none" value="${p.week_limit??""}" data-chg="ttplim" data-id="${p.id}" data-n="${esc(p.name)}"></label>`:""}<a href="#" data-act="ttpren" data-id="${p.id}" data-n="${esc(p.name)}">Rename</a><a href="#" data-act="ttparch" data-id="${p.id}" data-n="${esc(p.name)}" data-a="${p.active?0:1}">${p.active?"Archive":"Restore"}</a></div></div>`).join(""):`<p class="mut">No projects yet.</p>`}
+   <p class="mut sml">Staff can pick a project on their timer; reports show time per project.${FULL()?" Hours a week is a budget for everyone together: the bar turns orange near it and red over it, nobody is stopped. Renaming keeps the time already tracked.":""}</p></div>`;
   return frame("Projects","",body)}
 ACT.ttpadd=async()=>{const n=$("#ttp_n").value.trim();if(!n)return;try{await api("project_save",{name:n});route()}catch(e){fail(e)}};
 ACT.ttpren=async el=>{const n=prompt("Project name",el.dataset.n);if(!n)return;try{await api("project_save",{id:el.dataset.id,name:n});route()}catch(e){fail(e)}};
@@ -305,9 +310,9 @@ async function usersPage(){
       ${u.role==="tahometer"?`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
        <label>Screenshot every <select data-chg="ttushot" data-e="${esc(u.email)}">${[10,30,60,120].map(n=>`<option value="${n}"${+u.shot_min===n?" selected":""}>${n<60?n+" min":n/60+" h"}</option>`).join("")}</select></label>
        <label>Hourly rate $<input type="number" step="0.5" value="${u.hourly_rate??""}" data-chg="tturate" data-e="${esc(u.email)}"></label>
-       <label title="The timer stops when the week reaches this many hours">Weekly limit <input type="number" min="1" max="168" step="1" placeholder="none" value="${u.week_limit??""}" data-chg="ttulim" data-e="${esc(u.email)}"> h</label>
-       <label><input type="checkbox" data-chg="ttuperm" data-k="can_offline" data-e="${esc(u.email)}"${u.can_offline?" checked":""}> Can add offline time</label><label><input type="checkbox" data-chg="ttuperm" data-k="can_delete" data-e="${esc(u.email)}"${u.can_delete?" checked":""}> Can delete own time</label></div>`}</div>`}).join("")||`<p class="mut">Nobody here.</p>`}
-    <p class="mut sml">Turning Tracked on shows that person the Start / Pause square in the CRM the next time they open it. Nobody is tracked until you turn it on. Tracked people also get a My Time page with their own hours and screenshots (never the rate or pay). With a weekly limit the timer warns in the last hour and stops at the limit.</p></div>`;
+       ${FULL()?`<label title="The timer stops when the week reaches this many hours">Weekly limit <input type="number" min="1" max="168" step="1" placeholder="none" value="${u.week_limit??""}" data-chg="ttulim" data-e="${esc(u.email)}"> h</label>
+       <label><input type="checkbox" data-chg="ttuperm" data-k="can_offline" data-e="${esc(u.email)}"${u.can_offline?" checked":""}> Can add offline time</label><label><input type="checkbox" data-chg="ttuperm" data-k="can_delete" data-e="${esc(u.email)}"${u.can_delete?" checked":""}> Can delete own time</label>`:""}</div>`}</div>`}).join("")||`<p class="mut">Nobody here.</p>`}
+    <p class="mut sml">Turning Tracked on shows that person the Start / Pause square in the CRM the next time they open it. Nobody is tracked until you turn it on.${FULL()?" Tracked people also get a My Time page with their own hours and screenshots (never the rate or pay). With a weekly limit the timer warns in the last hour and stops at the limit.":""}</p></div>`;
   const all=list.filter(u=>u.active||u.tracked);
   const bar=`<span class="sml"><a href="#" data-act="ttuarch" data-a="0" style="${arch?"":"color:inherit;font-weight:600"}">Active</a> · <a href="#" data-act="ttuarch" data-a="1" style="${arch?"color:inherit;font-weight:600":""}">Archive</a></span>`;
   return frame(`Users ${all.filter(u=>u.tracked).length}/${all.length}`,bar,body)}
@@ -349,9 +354,9 @@ async function reports(){
   if(T.repUser&&!people.includes(T.repUser))people.push(T.repUser);if(T.repProj&&T.repProj!=="-"&&!projs.includes(T.repProj))projs.push(T.repProj);
   const bar=`<label class="sml">From <input type="date" value="${T.rfrom}" data-chg="ttrf"></label><label class="sml">To <input type="date" value="${T.rto}" data-chg="ttrt"></label>
    <span class="sml"><a href="#" data-act="ttrq" data-q="tw">This week</a> · <a href="#" data-act="ttrq" data-q="lw">Last week</a> · <a href="#" data-act="ttrq" data-q="tm">This month</a> · <a href="#" data-act="ttrq" data-q="lm">Last month</a></span>
-   <label class="sml">Group by <select data-chg="ttrby">${REP_BY.filter(x=>adm||x[0]!=="person").map(x=>`<option value="${x[0]}"${x[0]===by?" selected":""}>${x[1]}</option>`).join("")}</select></label>
+   <label class="sml">Group by <select data-chg="ttrby">${REP_BY.filter(x=>(adm||x[0]!=="person")&&(FULL()||x[0]!=="project")).map(x=>`<option value="${x[0]}"${x[0]===by?" selected":""}>${x[1]}</option>`).join("")}</select></label>
    ${adm?`<label class="sml">Person <select data-chg="ttrperson"><option value="">Everyone</option>${people.map(e=>`<option value="${esc(e)}"${e===T.repUser?" selected":""}>${esc(uName(e))}</option>`).join("")}</select></label>`:""}
-   <label class="sml">Project <select data-chg="ttrproj"><option value="">All</option><option value="-"${T.repProj==="-"?" selected":""}>No project</option>${projs.map(p=>`<option${p===T.repProj?" selected":""}>${esc(p)}</option>`).join("")}</select></label>
+   ${FULL()?`<label class="sml">Project <select data-chg="ttrproj"><option value="">All</option><option value="-"${T.repProj==="-"?" selected":""}>No project</option>${projs.map(p=>`<option${p===T.repProj?" selected":""}>${esc(p)}</option>`).join("")}</select></label>`:""}
    <button class="btn sm" data-act="ttxlsx">Export Excel</button><button class="btn sm" data-act="ttcsv">Export CSV</button>`;
   return frame(adm?"Activity Reports":"My Reports",bar,body)}
 CHG.ttrby=el=>{T.repBy=el.value;T.repOpen=null;route()};CHG.ttrperson=el=>{T.repUser=el.value;route()};CHG.ttrproj=el=>{T.repProj=el.value;route()};
@@ -470,8 +475,8 @@ function draw(force){
    ${noShot?`<button class="go" data-w="shots" style="margin-top:6px;background:#d33;font-size:12.5px;padding:6px 0">Turn screenshots back on</button><div class="act" style="display:block;color:#d33">The timer pauses in 2 minutes unless screenshots are on.</div>`:""}
    ${(W.st.projects||[]).length?`<select id="ttw_p" aria-label="Project"><option value="">No project</option>${W.st.projects.map(p=>`<option${p===W.proj?" selected":""}>${esc(p)}</option>`).join("")}</select>`:""}
    ${lim?`<div class="lim${left<=0?" over":left<=3600?" near":""}"><span style="width:${Math.min(100,wk*100/lim)}%"></span></div>`:""}
-   <div class="act" style="${left<=3600&&lim?"color:#b26b00":""}">Week ${hm(wk)}${lim?` of ${hrs(W.st.week_limit)} h`:""}${lim&&left>0&&left<=3600?` · ${Math.ceil(left/60)} min left`:""}${W.run?`<span class="${recent?"on":""}"><span class="dot"></span>activity</span>`:""}</div>
-   <div class="act"><a href="#tracker">My time</a></div>
+   <div class="act" style="${left<=3600&&lim?"color:#b26b00":""}">${FULL()?`Week ${hm(wk)}`:""}${lim?` of ${hrs(W.st.week_limit)} h`:""}${lim&&left>0&&left<=3600?` · ${Math.ceil(left/60)} min left`:""}${W.run?`<span class="${recent?"on":""}"><span class="dot"></span>activity</span>`:""}</div>
+   ${canOpen()?`<div class="act"><a href="#tracker">My time</a></div>`:""}
    <div class="act" style="display:block">${W.run&&!W.idleOk?"Pauses by itself only if the computer sleeps. ":W.run?`Pauses by itself after ${IDLE_MIN} min with no keyboard or mouse. `:""}${W.run?"":"Start asks you to share your Entire screen: screenshots are required while the timer runs. "}The office may ask you to use the Elite Time Tracker app instead, which tracks the whole computer.</div></div>`;
   if(typed&&typed[0]){const e=document.getElementById("ttw_an");if(e)e.value=typed[0]}
   if(typed&&typed[1]){const e=document.getElementById("ttw_am");if(e)e.value=typed[1]}
@@ -574,7 +579,7 @@ async function beat(unload,exact){
     list.forEach(x=>{const v=W.slots[Date.parse(x.slot)];if(v){v.base=x.secs;if(v.secs===x.secs)v.dirty=false}});
     for(const k of Object.keys(W.slots))if(+k<Date.now()-4*3600000&&!W.slots[k].dirty)delete W.slots[k];
     /* the server's totals already hold everything just sent (and offline time an admin added meanwhile) */
-    if(r&&r.today_secs!=null){W.baseToday=+r.today_secs;W.baseWeek=+r.week_secs;W.st.week_limit=r.week_limit}
+    if(r&&r.today_secs!=null){W.baseToday=+r.today_secs;W.baseWeek=+r.week_secs||0;W.st.week_limit=r.week_limit}
     savePend()}catch(e){savePend();console.warn("tracker: beat",e)}}
 async function shot(){
   W.lastShot=Date.now();planShot();

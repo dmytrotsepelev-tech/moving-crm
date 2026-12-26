@@ -64,7 +64,7 @@ const weekSecs = () => Math.max(0, ((S.st && S.st.week_secs) || 0) + fresh());
 const limitSecs = () => (S.st && +S.st.week_limit > 0 ? +S.st.week_limit * 3600 : 0);
 const limitMsg = () => `Weekly limit of ${Math.round(S.st.week_limit * 100) / 100} h reached. Ask the office before working more.`;
 function view() {
-  return { signedIn: !!S.sess, needAck: !!S.sess && !ackOk(), shotMinutes: (S.st && S.st.shot_min) || 10, name: S.st && S.st.name, tracked: S.st && S.st.tracked, run: S.run, today: todaySecs(), week: weekSecs(), limit: limitSecs(), err: S.err,
+  return { signedIn: !!S.sess, needAck: !!S.sess && !ackOk(), shotMinutes: (S.st && S.st.shot_min) || 10, name: S.st && S.st.name, tracked: S.st && S.st.tracked, run: S.run, today: todaySecs(), week: S.st && S.st.week_secs != null ? weekSecs() : null, limit: limitSecs(), err: S.err,
     projects: (S.st && S.st.projects) || [], proj: S.proj, shotMin: (S.st && S.st.shot_min) || 10, active: powerMonitor.getSystemIdleTime() < 60, away: S.away && S.away.to ? { from: S.away.from, to: S.away.to } : null, mini: wantMode() === "mini" };
 }
 const push = () => { layout(); if (win && !win.isDestroyed()) win.webContents.send("state", view()); updateTray(); };
@@ -96,7 +96,7 @@ async function flushKept() {
 
 /* ---------- "you were away" question after an idle pause, like Tahometer's: Add counts it as offline time, Skip does not ---------- */
 const AWAY_MAX = 12 * 3600000;
-function leave(from) { if (S.st && S.st.can_offline !== false) { S.away = { from, to: 0 }; keep(); } }
+function leave(from) { if (S.st && S.st.can_offline) { S.away = { from, to: 0 }; keep(); } }
 function back() {
   if (!S.away || S.away.to || S.locked || powerMonitor.getSystemIdleTime() > 4) return;
   const d = Date.now() - S.away.from;

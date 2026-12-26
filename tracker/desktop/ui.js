@@ -38,7 +38,7 @@ function render() {
   bd.innerHTML = `<div class="tm" id="tm">${hms(secs)}</div><div class="st${V.err ? " bad" : ""}">${esc(V.err || (V.run ? "Running · screenshots on" : "Paused"))}</div>
     <button class="go${V.run ? " pause" : ""}" id="go">${V.run ? "Pause" : "Start"}</button>
     ${V.projects.length ? `<select id="pr"><option value="">No project</option>${V.projects.map((p) => `<option${p === V.proj ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>` : ""}
-    <div class="nm${V.limit && V.limit - V.week <= 3600 ? " near" : ""}">Week ${hm(V.week)}${V.limit ? ` of ${Math.round(V.limit / 36) / 100} h` : ""}</div>
+    <div class="nm${V.limit && V.limit - V.week <= 3600 ? " near" : ""}">${V.week == null ? "" : "Week " + hm(V.week)}${V.limit ? ` of ${Math.round(V.limit / 36) / 100} h` : ""}</div>
     <div class="nm"><span class="${V.active ? "on" : ""}"><span class="dot"></span></span>${esc(V.name || "")} · <a id="so">Sign out</a></div>`;
   document.getElementById("go").onclick = async () => { set(await window.tt.toggle()); };
   const pr = document.getElementById("pr"); if (pr) pr.onchange = () => window.tt.project(pr.value);
