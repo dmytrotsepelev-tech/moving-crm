@@ -987,3 +987,11 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Side panels (new ticket, follow-up, charges, storage, settings) are 525 wide with the blue header and gray footer. Pop-ups use the same field size.
 - Quick add menu is a 2x2 grid with icons. New Task and New Follow-up open the Add Task pop-up instead of a hint.
 - Job page content stops at 1452 in the middle, header bands run full width. The customer profile fills the window, with contacts and activity in the left quarter.
+
+## 2026-12-26: Smart Moving look, part 6 (smlook.js v7, sales.js, salestab.js, client.js v3, service.js v15, storage.js, profit.js v3)
+- Follow-ups is one table with a side menu like Smart Moving (Open, Due Today, Due This Week, Overdue, Behind Today, Completed). The 3-2-1 and 5x plan is now a column and a filter.
+- Leads, follow-ups and customers: side menu, header, row heights and dark background at Smart Moving's sizes.
+- Job header 133 high; Sales title on top, "What the customer sees" sits under the message box. Estimate tiles, job tabs and information rows resized.
+- Profitability: Profit, Revenue and Expenses on top in one column, overhead and assumptions below. Claims and Ratings start with the list; our extra cards are below it.
+- Customer profile has no job tabs; click the quote number to go back to the job. New Lead opens as Smart Moving's side panel.
+- Phone, light theme: the selected item in the bottom menu was blue on blue, now white.

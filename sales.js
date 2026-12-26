@@ -157,26 +157,25 @@ function cadence(x){
 async function sxFollowups(head){
   const f=SS.fu, d=await sapi("followups",{rep:f.rep});
   const rows=d.map(x=>({...x,c:cadence(x)})).filter(x=>f.track==="all"||(f.track==="321"&&x.c.track==="3-2-1")||(f.track==="5x"&&x.c.track==="5x"));
-  const due=rows.filter(x=>x.c.need>0), behind=due.filter(x=>x.c.done<x.c.need);
-  const tbl=list=>`<div class="tw"><table class="tight"><thead><tr><th>Quote #</th><th>Customer</th><th>Phone</th><th>Plan</th><th>Where they are</th><th>Today</th><th>What to do</th><th>Move date</th><th class="r">Est.</th><th>Salesperson</th></tr></thead><tbody>
-   ${list.map(x=>{const c=x.c,ok=c.need===0||c.done>=c.need;return `<tr class="row" data-act="open" data-id="${x.id}"><td><a href="#" data-act="open" data-id="${x.id}">${x.quote_number}</a></td><td class="clip"><b>${who(x)}</b><div class="mut sml">${esc(x.lead_status||"")}</div></td><td class="nw">${esc(x.phone||"")}</td>
-    <td><b>${c.track}</b></td><td><div class="sx-cad">${c.boxes}</div><div class="sml mut">${esc(c.label)}</div></td>
-    <td class="nw">${c.need?`<span class="${ok?"sx-good":"sx-badc"}">${c.done} / ${c.need}</span>`:'<span class="mut">—</span>'}${x.talked_today?' <span class="sml sx-good">talked</span>':""}</td>
-    <td class="sml">${esc(c.next)}${x.task?`<div class="mut">Task: ${esc(x.task)}${x.task_due?" · "+sdate(x.task_due):""}</div>`:""}</td>
-    <td class="nw">${sdate(x.service_date)}</td><td class="r">${x.est_total!=null?money0(x.est_total):"–"}</td><td class="clip">${esc(x.sales_rep||"")}</td></tr>`}).join("")||'<tr><td colspan="10" class="mut">Nothing here.</td></tr>'}</tbody></table></div>`;
-  const reps=[...new Set(d.map(x=>x.sales_rep||"(Unassigned)"))];
-  $("#view").innerHTML=head+`<div class="cards">
-    <div class="card stat"><span class="l">Follow-ups due today</span><b>${due.length}</b><span class="s">leads with a touch planned today</span></div>
-    <div class="card stat"><span class="l">Behind today</span><b style="color:${behind.length?"var(--bad)":"var(--accent)"}">${behind.length}</b><span class="s">fewer calls/texts than the plan asks</span></div>
-    <div class="card stat"><span class="l">On 3-2-1</span><b>${rows.filter(x=>x.c.track==="3-2-1").length}</b><span class="s">haven't spoken yet</span></div>
-    <div class="card stat"><span class="l">On 5x</span><b>${rows.filter(x=>x.c.track==="5x").length}</b><span class="s">spoke to them / quoted</span></div></div>
-   <div class="filters"><div class="sx-pills" style="margin:0">${[["all","All"],["321","3-2-1 (not reached)"],["5x","5x (quoted)"]].map(t=>`<button class="sx-pill ${f.track===t[0]?"on":""}" data-act="sxtrack" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
-    <select data-chg="sxfurep" aria-label="Salesperson" style="margin-left:auto;width:auto"><option value="">Any salesperson</option>${opts(reps,f.rep,false)}</select></div>
-   <div class="card" style="margin-bottom:12px"><div class="sml"><b>3-2-1</b> (until the customer picks up): day 1 = 3 touches (right away, ~15 min later, once more before 8 pm), day 2 = 2 (morning, afternoon), day 3 = 1 (morning). &nbsp; <b>5x</b> (after they pick up): #1 the quote call, #2 later that day, #3 next morning, #4 skip a day, #5 the day after. Every touch is a call + voicemail + email + text. "Today" counts outgoing RingCentral calls and texts since midnight.</div></div>
-   <h3 style="margin:4px 0 8px">Due today</h3>${tbl(due)}
-   <h3 style="margin:18px 0 8px">Everyone else on a follow-up plan</h3>${tbl(rows.filter(x=>x.c.need===0))}`;
+  const today=BOOT.today,wk=addDays(today,7),tday=x=>x.task_due?ptDay(x.task_due):(x.c.need?today:"");
+  rows.forEach(x=>{x.day=tday(x)});
+  const VW=[["open","Open",()=>true],["today","Due Today",x=>x.day===today||x.c.need>0],["week","Due This Week",x=>x.day&&x.day<=wk],["over","Overdue",x=>x.day&&x.day<today],["behind","Behind Today",x=>x.c.done<x.c.need]];
+  const cur=VW.find(v=>v[0]===f.view)||VW[0],q=(f.q||"").trim().toLowerCase();
+  const list=rows.filter(cur[2]).filter(x=>!q||[x.quote_number,x.customer_name,x.phone,x.task,x.lead_status].join(" ").toLowerCase().includes(q)).sort((a,b)=>(a.day||"9").localeCompare(b.day||"9"));
+  const reps=[...new Set(d.map(x=>x.sales_rep||"(Unassigned)"))].sort();
+  const sel=(act,label,val,arr)=>`<select class="ll-dds" data-chg="${act}" aria-label="${label}">${arr.map(o=>`<option value="${esc(o[0])}" ${o[0]===val?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+  const row=x=>{const c=x.c,late=x.day&&x.day<today,ok=c.done>=c.need;return `<tr class="row" data-act="open" data-id="${x.id}"><td><a class="q" href="#" data-act="open" data-id="${x.id}">${esc(x.quote_number)}</a></td><td>${bdg(x.status)}</td><td>${esc(x.lead_status||"--")}</td><td>${who(x)}</td>
+    <td class="fu-t" title="${esc(x.task||c.next)}">${ic("phone")}${esc((x.task||c.next).replace(/^\w+: /,""))}</td><td class="${late?"fu-late":""}">${x.day?sdate(x.day):"--"}</td><td>${esc(x.sales_rep||"(Unassigned)")}</td><td>${sdate(x.service_date)||"--"}</td>
+    <td title="${esc(c.label+". "+c.next)}"><span class="fu-p"><b>${c.track}</b><span class="sx-cad">${c.boxes}</span></span></td><td>${c.need?`<span class="${ok?"sx-good":"sx-badc"}">${c.done} / ${c.need}</span>`:"--"}</td><td>${esc(x.phone||"")}</td><td class="r">${x.est_total!=null?money0(x.est_total):"--"}</td></tr>`};
+  $("#view").innerHTML=ph("Sales",`<span class="ll-ttl">Follow-ups</span><span class="ll-tot">${list.length.toLocaleString()} TOTAL</span>`)+subtabs("stab","followups",SALES_TABS)+`<div class="ll-wrap"><div class="ll-side">${VW.map(v=>`<button class="${v===cur?"on":""}" data-act="sxfuview" data-v="${v[0]}">${v[1]}</button>`).join("")}<button data-act="sxfudone">Completed</button></div>
+   <div class="ll-main"><div class="ll-bar">${sel("sxfurep","Salesperson",f.rep,[["","Any Salesperson"],...reps.map(r=>[r,r])])}${sel("sxfutrack","Plan",f.track,[["all","Any Plan"],["321","3-2-1 (not reached)"],["5x","5x (quoted)"]])}<div class="ll-sb"><input type="search" placeholder="Search leads..." value="${esc(f.q||"")}" data-chg="sxfuq" aria-label="Search follow-ups"></div></div>
+   <div class="ll-tw"><table class="ll-t"><thead><tr><th>#</th><th>Opp Status</th><th>Lead Status</th><th>Name</th><th>Title</th><th>Date</th><th>Assigned To</th><th>Service Date</th><th>Plan</th><th title="Calls and texts sent today, out of what the plan asks">Today</th><th>Phone</th><th class="r">Est.</th></tr></thead><tbody>${list.map(row).join("")||'<tr><td colspan="12" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>'}</tbody></table></div>
+   <p class="mut sml" style="margin:12px 0 0"><b>3-2-1</b> (until the customer picks up): 3 touches on day 1, 2 on day 2, 1 on day 3. <b>5x</b> (after they pick up): the quote call, later that day, next morning, skip a day, the day after. Every touch is a call, voicemail, email and text.</p></div></div>`;
 }
-Object.assign(ACT,{sxtrack:el=>{SS.fu.track=el.dataset.t;route()}});
+const ptDay=t=>/^\d{4}-\d\d-\d\d$/.test(t)?t:new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
+Object.assign(ACT,{sxfuview:el=>{SS.fu.view=el.dataset.v;route()},sxfudone:()=>{const b=document.createElement("button");b.dataset.t="tasksdone";ACT.cxtab(b)}});
+CHG.sxfutrack=el=>{SS.fu.track=el.value;route()};
+CHG.sxfuq=el=>{SS.fu.q=el.value;route()};
 CHG.sxfurep=el=>{SS.fu.rep=el.value;route()};
 
 /* ---------- Sales Goals ---------- */
@@ -1167,7 +1166,7 @@ Object.assign(ACT,{
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
         extra:{created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phone2:t(v.phone2),phone2_type:t(v.phone2)?v.ptype2||"Home":null,stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
       closeModal();BOOT_AT=0;showOpp(b,"sales");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
-  sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div style="margin:-18px -20px 14px;background:var(--rail);color:#fff;padding:12px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center"><b>Create New Lead</b><a href="#" data-act="closemodal" style="color:#fff;font-size:18px;text-decoration:none">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
+  sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div class="nl-h"><b>Create New Lead</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source">${opts(BOOT.sources,"",true)}</select></label>
     ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
@@ -1180,7 +1179,7 @@ Object.assign(ACT,{
     <label class="w2" style="grid-column:1/-1">Destination Address<input data-wz="d_addr" placeholder="Enter a location" autocomplete="off"></label>
     <label class="w2" style="grid-column:1/-1">Notes<textarea data-wz="note" placeholder="Notes"></textarea></label></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="wzleadsave">Save</button></div>`);
-    const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.style.cssText+=";position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);border-radius:0;overflow:auto"},
+    const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.classList.add("nl-side")},
   wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
     const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
     try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
