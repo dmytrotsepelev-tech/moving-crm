@@ -23,7 +23,7 @@ const any=()=>true;
 const SAFE={
   /* reads */
   crm_audience:any,crm_book_check:any,crm_claim_form_get:any,crm_claim_links_for:any,crm_claim_photos:any,crm_crew_clock:any,crm_crew_points:any,crm_crew_event:a=>a==="list",crm_cs_counts:any,
-  crm_cs_scorecard:any,crm_task_stage:any,crm_claim_tasks:any,crm_pay_sums:any,crm_dispatch_get:any,crm_portal_options:any,crm_est_visits:any,crm_send_later:a=>a!=="add",crm_field_history:any,crm_portal_seen:any,crm_est_options:a=>a!=="add",crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_pulse:any,
+  crm_cs_scorecard:any,crm_task_stage:any,crm_claim_tasks:any,crm_pay_sums:any,crm_dispatch_get:any,crm_portal_options:any,crm_est_visits:any,crm_send_later:a=>a!=="add",crm_field_history:any,crm_portal_seen:any,crm_est_options:a=>a!=="add",crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_calls:any,crm_job_pulse:any,
   crm_jobtabs:any,crm_leads:any,crm_marketing:any,crm_mkt_daily_get:any,crm_motive2:any,crm_motive_clips:any,crm_motive_rec:any,crm_mover_rankings:any,
   crm_mover_sheet:any,crm_needs_attention:any,crm_portal_tpl:any,crm_portal_type:any,crm_profit:any,crm_rating_jobs:any,crm_reputation:any,crm_sales_dash_rep:any,crm_reviews:any,
   crm_sales_goal_actuals:any,crm_sales_rankings:any,crm_sales_report:any,crm_sign_proof:any,crm_signed_estimate:any,crm_sm_dispatch:any,crm_sm_sales:any,

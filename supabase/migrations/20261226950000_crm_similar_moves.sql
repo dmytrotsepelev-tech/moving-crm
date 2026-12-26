@@ -478,3 +478,15 @@ begin
 end $$;
 revoke all on function public.crm_text_results(jsonb) from public, anon;
 grant execute on function public.crm_text_results(jsonb) to authenticated;
+
+/* 9. The words of the calls with one customer, for "The customer mentioned ... not on this list" on the Inventory page (typelist.js). Read only, office people. */
+create or replace function public.crm_job_calls(p_opp uuid) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); ph text; since timestamptz;
+begin
+  select right(regexp_replace(coalesce(o.phone,''),'\D','','g'),10), o.created_at - interval '3 days' into ph, since from crm_opportunities o where o.id=p_opp;
+  if ph is null or length(ph)<10 then return '[]'::jsonb; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('at',q.call_at,'rep',q.rep_name,'secs',q.duration_sec,'text',q.transcript) order by q.call_at desc),'[]'::jsonb)
+    from (select call_at, rep_name, duration_sec, left(transcript,20000) transcript from call_transcripts where client_phone=ph and call_at>=since and length(coalesce(transcript,''))>80 order by call_at desc limit 8) q);
+end $$;
+revoke all on function public.crm_job_calls(uuid) from public, anon;
+grant execute on function public.crm_job_calls(uuid) to authenticated;
