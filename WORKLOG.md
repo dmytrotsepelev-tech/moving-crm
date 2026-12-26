@@ -1095,3 +1095,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Booked jobs have "Cancel Job" in the action menu, and picking Cancelled in the Status box opens the same window. The reason goes to `extra.cancel_reason`, which the two Cancellation reports in Insights already read (nothing in the CRM wrote it before; 86 cancelled jobs have none in the CRM). Nobody is texted or emailed and no money is refunded.
 - `crmList(route)` returns a list as changed in Settings, or Smart Moving's copy. Now used for lost and bad lead reasons, cancellation reasons, parking options and complaint types; before, changing those lists in Settings did nothing on the jobs.
 - Discounts saved in Settings show as buttons in the Discount window of the estimate. Expired ones are left out.
+
+## 2026-12-26 · Claims use the lists from Settings
+- service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
