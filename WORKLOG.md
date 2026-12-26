@@ -1135,6 +1135,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
 - The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
 - Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
+- 2026-12-26: SmartMoving look part 16: a job's Accounting tab (one main button with a menu, one-line charges, crew rows that open, Stops strip, Payments with Transactions / Cards / E-Check, Weights opened by a button) and the Profitability tab (one expense table; overhead and net profit behind a link).
+
 
 ## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
 - salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
@@ -1142,3 +1144,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Hourly Smart Moving copy 14 times faster, differences list (database, health.js v2)
 - crm_sm_fill_details took 10 seconds every hour and kept the copied jobs locked meanwhile, so saving one of them had to wait. Now 0.3 seconds, same result (migration 20261226370000, applied).
 - System Check lists jobs whose move date, paid amount or status is different in Smart Moving (nothing is changed by itself), and shows that message and billing history has not been copied since Dec 20 (it needs tools/sm-text-watch.js in a signed-in Smart Moving page). Migration 20261226380000.
+## 2026-12-26 — Affiliates map: Los Angeles area added
+- Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
+- Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
+- Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
