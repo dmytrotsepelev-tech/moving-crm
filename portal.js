@@ -671,7 +671,7 @@ function reserveUI(box,d,opt,dep){
   gb.onclick=()=>{if(!cb.checked)return;window.__cpAuth=true;reserveUI(box,d,opt,dep)};return}
  if(!(opt.reserveEmbed&&d.stripe_pk)){slot.innerHTML=`<button class="cp-btn pri full" id="g_reserve" type="button">Pay the ${money(dep)} deposit</button><p class="cp-sm" style="margin:8px 0 0">Secure card payment by Stripe.</p>`;
   const rb=$("#g_reserve",box);rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
-   try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
+   try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u;setTimeout(()=>{rb.disabled=false},5000)/* closed the card window or came back: can try again */}catch(e){if(w&&!w.closed)w.close();rerr(friendly(e));rb.disabled=false}};return}
  slot.innerHTML='<div class="cp-skel"></div><div class="cp-skel" style="width:70%"></div>';
  (async()=>{try{if(!window.Stripe)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The payment form could not load. Please try again."));document.head.appendChild(sc)});
   slot.innerHTML="";
