@@ -1203,3 +1203,6 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 
 ## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
 - "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
+
+## 2026-12-26 SmartMoving look, part 20 (recheck of every saved measurement)
+Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, migration 20261226430000, read only; calls and texts count by the customer's phone). Create New Lead, Task and Follow-up panels have the measured spacing; form fields no longer take the bold of their label. Test logins are left out of the salesperson lists (`repNames`).
