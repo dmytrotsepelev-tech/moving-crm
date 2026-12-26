@@ -1165,6 +1165,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 Double leads (doubles.js)
 Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
+
+## 2026-12-26 SmartMoving look, part 18 (reports and Settings)
+Reports: Marketing ROI cards and columns in SmartMoving's order, "Quoted Range" and "Range Result" on Estimate Accuracy Details, "Jobs in Range (%)" and "Jobs Left Out" on the Summary (`ins_in_range`, migration 20261226410000), month name on the date button. Settings: `.setm` carries `data-page`, list pages are 712 wide, Users has the MFA column, Branches has its button on top.
+
 ## 2026-12-26 — Movers Portal on a weak signal
 - crew.html: a tap with no answer for 20 seconds (pictures 90) is kept on the phone and sent again, instead of freezing the page. A short overload of the database counts the same way. Tapping while something is still being sent now says so. A picture that the server refuses is tried 5 times before it is given up.
 - crew-sw.js v2 keeps the page and its scripts on the phone; with a signal that hangs, the stored copy opens after 5 seconds. A new script for the crew page must be added to KEEP there.
