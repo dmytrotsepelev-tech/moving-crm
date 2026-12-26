@@ -735,6 +735,8 @@ const DEF={
   {name:"Booking confirmation",kind:"text",body:"Hi @FirstName, your move with @CompanyName is booked for @JobDate, @ArrivalWindow. Guaranteed price @EstimatedJobTotal. Payment is due before the job starts. See you then! @CompanyPhone"},
   {name:"Day-before confirmation",kind:"text",body:"Hi @FirstName, this is @CompanyName confirming your move tomorrow, @JobDate, @ArrivalWindow, from @OriginFormatted. Please reply YES to confirm."},
   {name:"Estimate email",kind:"email",subject:"Your guaranteed moving price from @CompanyName",body:"Hi @FirstName,\n\nThank you for the opportunity to quote your move on @JobDate.\n\nYour guaranteed price is @EstimatedJobTotal. It is a binding price for the inventory we listed, not an hourly estimate.\n\nReview and sign here: @EstimateLink\n\nIf anything on the inventory is missing, reply to this email or call @CompanyPhone and we will update it.\n\n@SalesPersonName\n@CompanyName"},
+  {name:"Ask for the item list",kind:"text",body:"Hi @FirstName, this is @YourFirstName with @CompanyName. To give you an accurate price, please add your furniture and boxes here, it takes a few minutes: @InventoryLink Questions? Call @CompanyPhone."},
+  {name:"Ask for the item list",kind:"email",subject:"Your item list for the move",body:"Hi @FirstName,\n\nTo give you an accurate price, please add the furniture and boxes you would like us to move:\n@InventoryLink\n\nIt works on a phone or a computer. Add each room, then press Save.\n\nQuestions? Reply to this email or call @CompanyPhone.\n\nThank you!\n@YourFirstName\n@CompanyName"},
   ...SM_TEMPLATES],
  portal:{require_consent:true,consent_text:CONSENT,thanks:"Thank you. We will contact you to confirm your move."},
  docs:[{id:"binding-estimate",title:"Binding Estimate",active:true,stage:"estimate",body:DOC_BINDING},
@@ -992,7 +994,7 @@ function docContext(o,S,link){
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:(Array.isArray((ex.stops||{}).mid)&&ex.stops.mid.length?ex.stops.mid.map(m=>(m.type==="DropOff"?"Drop-off: ":"Pick-up: ")+[addrFull(m.address,m.city,m.zip),m.unit?"Unit "+String(m.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):""].filter(Boolean).join(", ")).join("; "):Array.isArray(ex.legs)&&ex.legs.length?ex.legs.map(l=>[l.address,l.city].filter(Boolean).join(", ")).filter(Boolean).join("; "):"None"),MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmPriceRange(c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
-   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",
+   ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",InventoryLink:/\?e=/.test(link||"")?link.replace("?e=","?i="):link?"(inventory link)":"",
    AssignedSalesPersonFullName:o.sales_rep||me.name||C.name,AssignedSalesPersonFirstName:String(o.sales_rep||me.name||"").split(/\s+/)[0],AssignedSalesPersonTitle:"Certified Moving Consultant",AssignedSalesPersonPhone:C.phone,
    YourName:me.name||o.sales_rep||C.name,YourFirstName:String(me.name||o.sales_rep||"").split(/\s+/)[0],YourPhone:C.phone,YourEmail:me.email||C.email,WebsiteAddress:C.website||"",MoveDate:o.service_date?fdate(o.service_date):"your move date",ServiceDate:o.service_date?fdate(o.service_date):"your move date",Firstname:first,
    CrewMemberList:o.crew_names||"to be assigned",TruckList:o.truck_names||"to be assigned",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",
@@ -1953,8 +1955,9 @@ function estView(){
 <script src="sales.js?v=61"></script>
 <script src="settings.js?v=14"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=30"></script>
-<script src="calendars.js?v=16"></script>
+<script src="smset.js?v=31"></script>
+<script src="tpltags.js?v=1"></script>
+<script src="calendars.js?v=17"></script>
 <script src="tasks.js?v=3"></script>
 <script src="service.js?v=16"></script>
 <script src="documents.js?v=3"></script>
@@ -1997,7 +2000,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="dispatch.js?v=19"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=26"></script>
+<script src="salestab.js?v=27"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2030,7 +2033,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="accounts.js?v=1"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasktpl.js?v=2"></script>
-<script src="missing.js?v=1"></script>
+<script src="missing.js?v=2"></script>
+<script src="pastdate.js?v=1"></script>
 <script src="audience.js?v=2"></script>
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>

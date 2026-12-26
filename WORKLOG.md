@@ -1011,3 +1011,12 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Rate overrides: our rates are $ per cubic foot, so the columns say that instead of Smart Moving's crew columns.
 - Tasks: Not Started / In Progress / Completed. "Start" is stored in crm_activities.started_at through crm_task_stage (migration 20261226280000, applied).
 - Tickets: the weekly cards moved below the list.
+
+## 2026-12-26: Tags and search in sales templates, asking for the item list
+- tpltags.js (new): "Insert Tag" with search and examples in the sales template editor. Known tags are read from docContext. Unknown tags are named in the editor and the template list, and a toast shows when such a template is applied.
+- Search box in the template list and in Apply Template (salestab.js, more than 6 templates).
+- New tag @InventoryLink (docContext) = the customer's own item list page (?i=). Two built-in templates "Ask for the item list" (text, email).
+- missing.js: when a job has no item list, the Missing Details card has "Write a text" / "Write an email". It fills the box only; a person presses Send.
+
+## 2026-12-26: Past move date
+- pastdate.js (new), Tasks, "Past move date" (#pastdate): booked jobs whose move day passed and are not closed out, and leads and quotes that never booked. Reads crm_sales leads2, "Mark lost" uses the existing bulk action with a reason. Signed ones are named before anything is marked. No customer is contacted.
