@@ -89,7 +89,7 @@ function monthGrid(stKey,cellFn,act){
   const cur=ST[stKey]?pd(ST[stKey]):pd(BOOT.today); cur.setDate(1); ST[stKey]=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); let cells="";
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===cur.getMonth(),c=cellFn(k,inM)||{};
-    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""} ${c.cls||""}" data-act="${act}" data-d="${k}" tabindex="0" data-enter="${act}"><div><span class="dn">${d.getDate()}</span><span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>${c.html||""}</div>`}
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""} ${c.cls||""}" data-act="${act}" data-d="${k}" tabindex="0" data-enter="${act}"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>${c.html||""}</div>`}
   return {cur,start,from:iso(start),to:addDays(iso(start),41),cells};
 }
 const navBtns=act=>`<button class="btn sm" data-act="${act}" data-d="-1">‹</button><button class="btn sm" data-act="${act}" data-d="0">Today</button><button class="btn sm" data-act="${act}" data-d="1">›</button>`;
@@ -120,7 +120,7 @@ function calRows(){const b=$("#cl_b");if(!b)return;const f=ST.calst||"job",q=Str
 VIEWS.calendars=async()=>{
   if(ST.calv==="list")return calList();
   await _jobCal(); const v=$("#view"); if(!v)return;
-  const ph1=v.querySelector(".ph"); if(ph1){ph1.insertAdjacentHTML("afterend",calTabs("calendars"));const nb=ph1.querySelector('[data-act="calnav"]');if(nb)nb.insertAdjacentHTML("beforebegin",calSwitch())}
+  const ph1=v.querySelector(".ph"); if(ph1){ph1.insertAdjacentHTML("afterend",calTabs("calendars"));const nb=ph1.querySelector('.sp~[data-act="calnav"]');if(nb)nb.insertAdjacentHTML("beforebegin",calSwitch())}
   v.querySelectorAll(".day[data-d]").forEach(c=>{const k=c.dataset.d,t=tagsFor(k,"all");if(!t)return;
     if(closedFor(k,ALL))c.classList.add("cx-shut");const top=c.firstElementChild;if(top)top.insertAdjacentHTML("afterend",t)});
 };

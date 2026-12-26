@@ -952,3 +952,16 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - SQL: supabase/migrations/20261226193000_tt_tahometer_gaps.sql. Nobody was switched to tracked by this change.
 - **Works with and without that SQL.** `FULL()` in tracker.js is true once tt_api 'state' returns `week_secs`; until then My Time, ticking blocks, limits, projects in reports and "Working now" are left out. The SQL was NOT applied when this was merged (Daniel pastes it).
 - Desktop app: a build on main puts the .exe and .dmg in the public release `time-tracker-app`; the Time Tracker page links to them.
+
+## 2026-12-26: Apply a task template to a job (tasktpl.js)
+- Sales tab, button "Apply Task Template": picks a list from Settings, Task Templates, shows who and when for each task (all editable, any can be unticked) and creates them as normal follow-ups (crm_sales_tab fu_create, one at a time; after an error only the missing ones are sent again). Office tasks only, nothing goes to customers.
+- Settings, Task Templates (smset.js v28): a task's days count from today, or before / after the move date (`from`). Dates never land in the past.
+- No templates existed in Smart Moving or the CRM. An admin is offered two starter lists (Booked move, Storage move in); they are saved only when the admin presses the button.
+- salestab.js v23: `window.crmSalesTabSet(id, answer)` shows the tab again from another file.
+
+## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
+- Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
+- Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
+
+## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
+- Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.
