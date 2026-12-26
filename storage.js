@@ -84,7 +84,7 @@ const pill=(s,cls)=>`<span class="st-pill ${esc(cls||s)}">${esc(s)}</span>`;
 const today=()=>BOOT.today||iso(new Date());
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<today()?"Overdue":i.status;
 const initials=n=>String(n||"?").split(/[\s,&]+/).filter(Boolean).slice(0,3).map(w=>w[0]).join("").toUpperCase();
-const head=(title,extra)=>ph("Storage",title,`${extra||""}<button class="btn pri" data-act="stnew">${ic("plus")}Create Account</button>`);
+const head=(title,extra)=>ph("Storage",title,title==="Containers"?extra:`${extra||""}<button class="btn pri" data-act="stnew">${ic("plus")}Create Account</button>`);
 const isAdm=()=>((BOOT&&BOOT.me)||{}).role==="admin";
 const tabs=()=>subtabs("sttab",S.page,[["dash","Dashboard"],["accounts","Accounts"],["containers","Containers"],["aging","Aging"],["invoices","Invoices"],...(isAdm()?[["settings","Settings"]]:[])])+(["accounts","containers","aging","invoices"].includes(S.page)?`<div style="text-align:right;margin:-4px 0 8px"><a href="#" data-act="stexport" class="sml">Export this list (opens in Excel)</a></div>`:"");
 
@@ -173,7 +173,7 @@ CHG.stf=el=>{S.f[el.dataset.f]=el.value;clearTimeout(CHG.stf.t);CHG.stf.t=setTim
 /* ---------- Containers ---------- */
 async function renderContainers(){
   const f=S.cf; const d=await stc("containers",{view:f.view,type:f.type,q:f.q});
-  $("#view").innerHTML=head("Containers",`<button class="btn" data-act="stcont">${ic("plus")}Add Container</button>`)+tabs()+`<div class="filters">
+  $("#view").innerHTML=head("Containers",`<button class="btn pri" data-act="stcont">${ic("plus")}Add Container</button>`)+tabs()+`<div class="filters">
     <select data-chg="stcf" data-f="view" aria-label="Show"><option value="all" ${f.view==="all"?"selected":""}>All</option><option value="empty" ${f.view==="empty"?"selected":""}>Empty</option><option value="occupied" ${f.view==="occupied"?"selected":""}>Occupied</option></select>
     <select data-chg="stcf" data-f="type" aria-label="Type"><option value="">All Types</option>${LIST("container_types").map(t=>`<option ${t===f.type?"selected":""}>${esc(t)}</option>`).join("")}</select>
     <input type="search" placeholder="Search containers…" value="${esc(f.q)}" data-chg="stcf" data-f="q" style="min-width:220px;margin-left:auto" aria-label="Search containers"></div>
