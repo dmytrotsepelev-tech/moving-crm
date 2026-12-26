@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 <body>
 <header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
 <main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
-<script src="net.js?v=1"></script>
+<script src="net.js?v=2"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 const CFG={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
@@ -51,10 +51,10 @@ const done=(title,msg)=>{$("#app").innerHTML=`<div class="card"><h1>${esc(title)
 async function rpc2(action,p){const r=await fetch(CFG.url+"/rest/v1/rpc/crm_claim_pub",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({action,p})});
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us.");return j}
 async function uploadAll(b,label){const files=[];
-  for(let i=0;i<PH.length;i++){const f=PH[i];b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
+  for(let i=0;i<PH.length;i++){const f=PH[i];if(f.up){files.push(f.up);continue}/* sent in an earlier try */b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
     const path="claim-form/"+T+"/"+Date.now()+"-"+i+"-"+f.name.replace(/[^A-Za-z0-9._-]/g,"_");
     const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,"Content-Type":f.type||"application/octet-stream"},body:f});
-    if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push({name:f.name,path,size:f.size})}
+    if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push(f.up={name:f.name,path,size:f.size})}
   b.textContent=label;return files}
 const photoBox=`<label class="drop" for="f_ph">Tap to add photos<input id="f_ph" type="file" accept="image/*,.heic,.pdf" multiple hidden></label><div class="thumbs" id="thumbs"></div>`;
 let G=null;
@@ -142,10 +142,10 @@ async function send(){
   if(!items.length&&!prop){msg.textContent="Please add at least one item, or describe the damage to the home.";return}
   const b=$("#send");b.disabled=true;
   try{const files=[];
-    for(let i=0;i<PH.length;i++){const f=PH[i];b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
+    for(let i=0;i<PH.length;i++){const f=PH[i];if(f.up){files.push(f.up);continue}/* sent in an earlier try */b.textContent="Uploading photo "+(i+1)+" of "+PH.length+"…";
       const path="claim-form/"+T+"/"+Date.now()+"-"+i+"-"+f.name.replace(/[^A-Za-z0-9._-]/g,"_");
       const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,"Content-Type":f.type||"application/octet-stream"},body:f});
-      if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push({name:f.name,path,size:f.size})}
+      if(!r.ok)throw new Error("A photo didn't upload. Check your connection and try again.");files.push(f.up={name:f.name,path,size:f.size})}
     b.textContent="Sending…";
     const r=await rpc("crm_claim_form_submit",{t:T,name,phone,email:$("#f_email").value.trim(),property:prop,story:$("#f_story").value.trim(),items,files});
     done("Thank you, we have your claim",`Your claim number is <b>${esc(r.claim_no)}</b>. Our customer service team will review it and contact you within 2 business days.`);scrollTo(0,0);

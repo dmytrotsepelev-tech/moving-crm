@@ -33,7 +33,7 @@ details.inv .fit{overflow:hidden;margin:0 -14px;border-top:1px solid var(--line)
 <body>
 <header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
 <main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
-<script src="net.js?v=1"></script>
+<script src="net.js?v=2"></script>
 <script src="errlog.js?v=1"></script>
 <script src="invdoc.js?v=1"></script>
 <script>
@@ -82,7 +82,7 @@ function showInvoice(el){const f=el.querySelector("iframe"),v=INV;if(!el.open||!
   f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.png",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
 /* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
 function payForm(d,hi){
-  const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??5);let amt=max,pct=null,tip=0;
+  const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??3);let amt=max,pct=null,tip=0;
   card(`<h1>${hi}${d.half?"pay 50% at pickup":"pay your balance"}</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
     <table><tr><td>Move total</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
     <tr class="tot"><td>${d.half?"Due now: 50% at pickup":"Balance due"}</td><td>${money(d.balance)}</td></tr>${d.half?`<tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:""}</table>
@@ -115,6 +115,8 @@ function payForm(d,hi){
   go.onclick=async()=>{go.disabled=true;go.textContent="Opening secure payment…";
     try{const r=await rpc({t:T,action:"checkout",amount:(amt/100).toFixed(2),...(tip?{tip:(tip/100).toFixed(2)}:{})});location.href=r.url}catch(e){draw();$("#err").textContent=e.message;go.disabled=false}};
 }
+/* coming back from the card page with the Back button: phones show the old page with the button still off, so it opens fresh */
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 start();
 </script>
 </body>
