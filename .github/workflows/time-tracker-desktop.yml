@@ -1,5 +1,6 @@
 # Builds the Elite Time Tracker desktop app (tracker/desktop): a Windows installer (.exe) and a Mac disk image (.dmg).
-# Downloads: Actions > "Time Tracker desktop app" > latest run > Artifacts (sign in to GitHub). Nothing is published anywhere.
+# Downloads: a build on main puts both files in the public release "time-tracker-app"; the CRM's Time Tracker page links to them.
+# Builds of other branches stay under Actions > latest run > Artifacts.
 name: Time Tracker desktop app
 on:
   push:
@@ -42,3 +43,21 @@ jobs:
           name: Elite-Time-Tracker-Mac
           path: tracker/desktop/dist/*.dmg
           retention-days: 90
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: d, merge-multiple: true }
+      - name: Put both files in the release, under names without a version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv d/*.exe Elite-Time-Tracker-Setup.exe
+          mv d/*.dmg Elite-Time-Tracker.dmg
+          gh release view time-tracker-app >/dev/null 2>&1 || gh release create time-tracker-app --target "$GITHUB_SHA" --title "Elite Time Tracker" --notes "Desktop time tracker for Windows and Mac. Sign in with your CRM email and password."
+          gh release upload time-tracker-app Elite-Time-Tracker-Setup.exe Elite-Time-Tracker.dmg --clobber

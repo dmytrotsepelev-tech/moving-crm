@@ -62,7 +62,7 @@ const SAFE={
   crm_storage_inv:set("items releases"),
   crm_tpl:set("list"),
   crm_vmdrop:set("get me"),
-  tt_api:set("activity projects report state summary users")
+  tt_api:set("activity beat blocks_delete blocks_move blocks_restore now projects report state summary user_save users")
 };
 const API=set("boot sales_dash opps opp calendar customers reports accounting tasks users portal_preview signed_view doc_signed_view home_dash audit_list sms_usage sm_ref sm_templates mail_status stripe_status setting_save settings_seed activity_done");
 const CLIENT=set("get contacts contact_del link unlink");

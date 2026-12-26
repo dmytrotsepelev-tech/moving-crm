@@ -943,3 +943,37 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - One top bar across the window, 70 px icon menu with names on hover (Marketing and Crew App open a list of their pages), title band with the section name, tab row, cards, tables, job page header. Font Figtree with -0.012em spacing: text widths are within about 1% of Smart Moving's Proxima Soft.
 - Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
 - leads.js v10: the side menu and the search hint are no longer cut off.
+
+## 2026-12-26: Time Tracker compared with Tahometer, five gaps closed (tracker.js v8, net.js v8, desktop app 1.3.0)
+- Staff get "My Time" (own hours, screenshots, reports; never the rate or pay). The server forces their own email on every page; `tt_own_shot()` + storage policy `tt_shots_select_own` let them open only their own pictures.
+- Offline time has a start time and project, can be edited, and minutes the timer already counted are taken off. After an idle pause the timer asks what the person was doing (Add / Skip). Per-person switches: can add offline time (on), can delete own time (off).
+- Activity: tick 10-minute blocks to move them to a project or delete them with their minutes. Deleted blocks stay visible to the admin ("Deleted by", Restore); changes are in `tracker.tt_log`.
+- Reports by person, project, day, week or month, CSV and Excel (written in tracker.js, no library). Weekly hours: limit per person (warns in the last hour, stops at the limit) and budget per project. "Working now" list.
+- The floating timer is a small see-through strip: clicks go through it, only its buttons take clicks: play/pause, ✕ hides it, briefcase = project, wrench opens or drags it. Timer, pages and desktop app are drawn after Tahometer 3.1 (tahometer.com/features).
+- Time is kept on the computer when the internet drops and sent later (`beat` with `late`). `tt_slot_best` skips deleted blocks and uses `project_fix`: read totals from it, never from `tt_slots`.
+- SQL: supabase/migrations/20261226193000_tt_tahometer_gaps.sql. Nobody was switched to tracked by this change.
+- **Works with and without that SQL.** `FULL()` in tracker.js is true once tt_api 'state' returns `week_secs`; until then My Time, ticking blocks, limits, projects in reports and "Working now" are left out. The SQL was NOT applied when this was merged (Daniel pastes it).
+- Desktop app: a build on main puts the .exe and .dmg in the public release `time-tracker-app`; the Time Tracker page links to them.
+
+## 2026-12-26: Apply a task template to a job (tasktpl.js)
+- Sales tab, button "Apply Task Template": picks a list from Settings, Task Templates, shows who and when for each task (all editable, any can be unticked) and creates them as normal follow-ups (crm_sales_tab fu_create, one at a time; after an error only the missing ones are sent again). Office tasks only, nothing goes to customers.
+- Settings, Task Templates (smset.js v28): a task's days count from today, or before / after the move date (`from`). Dates never land in the past.
+- No templates existed in Smart Moving or the CRM. An admin is offered two starter lists (Booked move, Storage move in); they are saved only when the admin presses the button.
+- salestab.js v23: `window.crmSalesTabSet(id, answer)` shows the tab again from another file.
+
+## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
+- Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
+- Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
+- Later the same day (tasktpl.js v2, salestab.js v24): tasks counted from the move date say so in their notes, "(3 days before the move on 01/02/2027)". When the move date changes, the Sales tab lists them with a button that moves them (fu_edit, time of day kept). Nothing moves by itself.
+
+
+## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
+- Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.
+
+## 2026-12-26: Job note templates
+- Settings, Sales Templates (smset.js v29) had only Email and Text; "Job note" is now a type with its own list. Editing a note template there used to turn it into an email. The Subject box is hidden for texts and notes (`hidden` was overridden by CSS).
+- Four built-in note templates in DEF.templates (index.html): Call summary, Access and parking, Special items, Handoff to the crew. They join the saved list once, the next time an admin opens the CRM (seedSettings).
+
+## 2026-12-26 — Smart Moving look, fourth part (branch sm-look-4, smlook.js v5, calendars.js v13)
+- Rate overrides is a day list with the booking %, like Smart Moving (same pop-up and data). Office calendar has the month in the title and + Add Event (admins).
+- Dispatch day columns 312 / chart / 312 at 1440 px.
