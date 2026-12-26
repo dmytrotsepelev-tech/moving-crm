@@ -45,6 +45,7 @@ css.textContent=`
 .cx-legend span{display:inline-flex;align-items:center;gap:6px}
 .cx-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .cx-list td{vertical-align:middle}
+.cl-sw{display:inline-flex;gap:4px;margin-right:8px}.cl-f{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}.cl-f label{min-width:220px;flex:0 1 320px}
 `;
 document.head.appendChild(css);
 
@@ -99,9 +100,27 @@ const tagsFor=(k,tf)=>forDay(k,tf).map(r=>r.type==="closed"
 
 /* ---------- Job calendar: tabs on top + closed days marked ---------- */
 const _jobCal=VIEWS.calendars;
+const calSwitch=()=>`<span class="cl-sw" role="group" aria-label="View">${[["month","Month"],["list","List"]].map(x=>`<button class="btn sm ${(ST.calv||"month")===x[0]?"pri":""}" data-act="calview" data-v="${x[0]}" aria-pressed="${(ST.calv||"month")===x[0]}">${x[1]}</button>`).join("")}</span>`;
+ACT.calview=el=>{ST.calv=el.dataset.v;route()};
+/* List view, like Smart Moving's job calendar list: every job of the month with the trucks and crew assigned to it */
+let CL=[];
+async function calList(){
+  await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
+  const last=new Date(cur);last.setMonth(last.getMonth()+1);last.setDate(0);
+  CL=await api("calendar",{from:iso(cur),to:iso(last)}); if((location.hash||"").slice(1)!=="calendars"||ST.calv!=="list")return;
+  $("#view").innerHTML=ph("Job calendar",cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),calSwitch()+navBtns("calnav"))+calTabs("calendars")
+   +`<div class="cl-f"><label>Show<select data-chg="calf" data-k="st"><option value="job">Booked and done</option><option value="need">Upcoming without a truck or crew</option><option value="all">Everything, also not booked</option></select></label><label>Find<input type="search" data-calq placeholder="Customer, job number, crew or truck" value="${esc(ST.calq||"")}"></label></div><div id="cl_b"></div>`;
+  const s=$('[data-chg="calf"]');s.value=ST.calst||"job";$("[data-calq]").addEventListener("input",e=>{ST.calq=e.target.value;calRows()});calRows()}
+CHG.calf=el=>{ST.calst=el.value;calRows()};
+const names=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean),need=j=>j.status==="booked"&&j.service_date>=BOOT.today&&(!names(j.truck_names).length||!names(j.crew_names).length);
+function calRows(){const b=$("#cl_b");if(!b)return;const f=ST.calst||"job",q=String(ST.calq||"").trim().toLowerCase();
+  const L=CL.filter(j=>(f==="all"||(f==="need"?need(j):j.status!=="opportunity"))&&(!q||[j.customer_name,j.quote_number,j.crew_names,j.truck_names].join(" ").toLowerCase().includes(q)));
+  const cell=(s,j)=>names(s).length?names(s).map(esc).join("<br>"):need(j)?'<span style="color:var(--bad)">Not assigned</span>':'<span class="mut">--</span>',ST_={opportunity:"Not booked",booked:"Booked",completed:"Completed",closed:"Closed"};
+  b.innerHTML=`<p class="mut sml" style="margin:10px 0">${L.length} ${L.length===1?"job":"jobs"}</p><div class="tw cx-list"><table><thead><tr><th>Date</th><th>Job</th><th>Customer</th><th>Arrival</th><th>From and to</th><th>Size</th><th>Trucks</th><th>Crew</th><th>Status</th></tr></thead><tbody>${L.map(j=>`<tr><td class="nw"><a href="#" data-act="day" data-d="${esc(j.service_date)}">${pd(j.service_date).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"})}</a></td><td><a href="#" data-act="open" data-id="${esc(j.id)}">${esc(j.quote_number)}</a></td><td>${esc(j.customer_name||"")}</td><td class="nw">${esc(j.window||"")}</td><td>${esc([j.origin_city,j.dest_city].filter(Boolean).join(" → "))}</td><td>${esc(j.move_size||"")}${num(j.volume)?`<div class="mut sml">${Math.round(num(j.volume)).toLocaleString()} cu ft</div>`:""}</td><td>${cell(j.truck_names,j)}</td><td>${cell(j.crew_names,j)}</td><td>${ST_[j.status]||esc(j.status)}</td></tr>`).join("")||'<tr><td colspan="9" class="mut" style="padding:18px">No jobs here.</td></tr>'}</tbody></table></div>`}
 VIEWS.calendars=async()=>{
+  if(ST.calv==="list")return calList();
   await _jobCal(); const v=$("#view"); if(!v)return;
-  const ph1=v.querySelector(".ph"); if(ph1)ph1.insertAdjacentHTML("afterend",calTabs("calendars"));
+  const ph1=v.querySelector(".ph"); if(ph1){ph1.insertAdjacentHTML("afterend",calTabs("calendars"));const nb=ph1.querySelector('[data-act="calnav"]');if(nb)nb.insertAdjacentHTML("beforebegin",calSwitch())}
   v.querySelectorAll(".day[data-d]").forEach(c=>{const k=c.dataset.d,t=tagsFor(k,"all");if(!t)return;
     if(closedFor(k,ALL))c.classList.add("cx-shut");const top=c.firstElementChild;if(top)top.insertAdjacentHTML("afterend",t)});
 };

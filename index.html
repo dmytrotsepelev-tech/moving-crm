@@ -268,7 +268,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=6"></script>
+<script src="net.js?v=7"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -1947,7 +1947,7 @@ function estView(){
 <script src="settings.js?v=13"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=27"></script>
-<script src="calendars.js?v=10"></script>
+<script src="calendars.js?v=11"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
@@ -1996,7 +1996,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="jobtabs.js?v=5"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=9"></script>
+<script src="leads.js?v=10"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=8"></script>
@@ -2009,8 +2009,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
 <script src="motive.js?v=23"></script>
-<script src="fleet2.js?v=1"></script>
+<script src="fleet2.js?v=2"></script>
 <script src="fleet3.js?v=1"></script>
+<script src="fleet4.js?v=1"></script>
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
@@ -2018,11 +2019,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=1"></script>
 <script src="accounts.js?v=1"></script>
-<script src="customfields.js?v=1"></script>
+<script src="customfields.js?v=2"></script>
 <script src="audience.js?v=1"></script>
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=1"></script>
-<script src="smlook.js?v=1"></script>
+<script src="smlook.js?v=2"></script>
 </body>
 </html>
