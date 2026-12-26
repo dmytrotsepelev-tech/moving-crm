@@ -431,7 +431,7 @@ function drawClaims(b){
   const key={no:r=>r.no,status:r=>r.status||"",assigned:r=>r.assigned||"",date:r=>r.received||"",ack:r=>r.ack?1:0}[CF.sort]||(r=>r.received||"");
   rows.sort((a,c)=>{const x=key(a),y=key(c);return (x>y?1:x<y?-1:0)*CF.dir});
   const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px"><button class="jt-btn o" data-jt="clform">Send Claim Form</button><button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
-  if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico">${sv("claim",26)}</div><div style="font-size:15px;margin-bottom:14px">No claims</div>
+  if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4zm-9 7.500h-2v-2h2zm0-4.500h-2v-2h2zm0-4.500h-2v-2h2z"/></svg></div><div class="jt-none">No claims</div>
      <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button><button class="jt-btn o" data-jt="clform">Send Claim Form</button></div></div></div>`}</div>`;return}
   const th=(k,l)=>k?`<th class="s" data-jt="clsort" data-k="${k}">${l} ${CF.sort===k?(CF.dir>0?"▲":"▼"):"⇅"}</th>`:`<th>${l}</th>`;
   b.innerHTML=`<div class="jt jt-cw">${btns}
