@@ -1221,5 +1221,8 @@ Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, m
 ## 2026-12-26 SmartMoving look, part 21 (dialogs)
 Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
 
+## 2026-12-26: Price good until (goodtil.js, portal.js, estimate.js)
+- Card "Price Good Until" on the Estimate tab: a last day for this price, per job (extra field good_until). The customer sees it under the price. After that day the page asks them to call and has no sign button until the office sets a new date or removes it. No date means nothing changes. No database change.
+
 ## 2026-12-26 SmartMoving look, part 22 (phone check)
 All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
