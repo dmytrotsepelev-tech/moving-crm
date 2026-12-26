@@ -31,6 +31,7 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26: Fleet & GPS part 5 (fleet5.js, crewwalk.js, migration 20261226270000): checklists on the movers' page (both start switched off), weekly driver score with a ready message and bonus points, Cleared to drive (admin), timecards from the Crew App clock, truck details, National Weather Service warnings, truck use report, 7 more downloads.
 
+- 2026-12-26 Fleet & GPS part 6 (fleet6.js, crewpapers.js, migration 20261226280000): stops report, fuel purchase checks and tank sensor fill-ups, tank size, battery, drivers send their papers from the phone page, Monday driving summary (off), satellite and rain on the live map. Motive's fuel percent is only trusted from 0 to 100. Merge only after the migration is in the database.
 - 2026-12-26 Fleet & GPS part 7 (fleet7.js): live map finds the nearest truck to an address, truck checks can be printed. No database change.
 
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
