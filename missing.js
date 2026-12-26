@@ -9,9 +9,13 @@ if(typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
 const E=s=>esc(s==null?"":String(s)),street=s=>/^\s*\d+[\w-]*\s+\S*[a-z]/i.test(String(s||"")),blank=v=>v==null||v==="";
 const CF=()=>SET["smx:custom-information-fields"]||{};
 /* returns [group, text, tab that has the field] */
-function missing(o,cal){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.status==="booked";
+/* a price without an estimate: nothing of the CRM's own, and no email or text with the estimate among Smart Moving's. "Quote for Your Upcoming Move" is only a request to call */
+const EST=/your moving estimate|sign contract|here.{0,40}(estimate|quote)|smartmoving\.com\/(home\/estimate|e\/)|[?&]e=[0-9a-f-]{36}/i;
+const unsent=(o,sm)=>o.status==="opportunity"&&num(o.est_total)>0&&!o.sent_at&&!o.signed_at&&Array.isArray(sm)&&!sm.some(a=>a&&a.direction==="outbound"&&/^(email|text)$/.test(a.kind||"")&&EST.test((a.subject||"")+" "+(a.body||"")));
+function missing(o,cal,sm){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.status==="booked";
   if(blank(o.phone))L.push(["contact","Phone number","profile"]);
   if(blank(o.email))L.push(["contact","Email","profile"]);
+  if(unsent(o,sm))L.push(["unsent","Estimate has a price but was never sent","estimate"]);
   if(blank(o.service_date))L.push(["date","Move date","sales"]);
   if(!street(o.origin_address))L.push(["address","Pickup street address","sales"]);
   if(!street(o.dest_address))L.push(["address","Drop-off street address","sales"]);
@@ -25,7 +29,7 @@ function missing(o,cal){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.st
     if(cal){const w=[cal.truck_names?"":"truck",cal.crew_names?"":"crew"].filter(Boolean);if(w.length)L.push(["crew","No "+w.join(" or ")+" assigned","sales"])}}
   return L}
 window.crmMissing=missing;
-window.crmMissingCard=o=>{if(!/^(lead|opportunity|booked)$/.test(o.status||""))return "";const L=missing(o);
+window.crmMissingCard=o=>{if(!/^(lead|opportunity|booked)$/.test(o.status||""))return "";const L=missing(o,null,typeof P!=="undefined"&&P&&P.opp&&P.opp.id===o.id?P.sm:null);
   return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul>${L.some(x=>x[0]==="items")&&(o.phone||o.email)&&o.portal_token&&ask()?`<p style="margin:10px 0 0">Ask the customer for the item list: ${o.phone&&ask("text")?'<button class="btn" data-act="msask" data-k="text">Write a text</button> ':""}${o.email&&ask("email")?'<button class="btn" data-act="msask" data-k="email">Write an email</button>':""}</p>`:""}</div>`:""};
 /* fills the text or email box with the "Ask for the item list" template and its link. Nothing is sent until someone presses Send */
 const ask=k=>(SET.templates||[]).find(t=>t.name==="Ask for the item list"&&(!k||t.kind===k));
@@ -37,14 +41,14 @@ const st=document.createElement("style");
 st.textContent=`.ms-a{border:0;background:none;color:var(--link);padding:4px 6px;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}.ms-u{margin:0;padding-left:18px;font-size:13px;line-height:1.7}.ms-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.ms-f label{font-size:12px}.ms-f select{min-width:150px}.ms-c{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
 @media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;
 document.head.appendChild(st);
-const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
+const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["unsent","Estimate never sent"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
 const S={days:30,st:"",rep:"",g:"",rows:[],at:0,run:0,done:0,all:0,bad:0};
 const here=()=>(location.hash||"").slice(1)==="missing";
 async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
   const cal=(await api("calendar",{from:BOOT.today,to:addDays(BOOT.today,S.days)})).filter(x=>x.status==="booked"||x.status==="opportunity");
   if(run!==S.run)return;S.all=cal.length;S.at=Date.now();draw();const q=cal.slice();
   await Promise.all([1,2,3,4,5].map(async()=>{while(q.length&&run===S.run&&here()){const c=q.shift();
-    try{const o=(await api("opp",{id:c.id})).opp;if(run!==S.run)return;S.rows.push({id:o.id,q:o.quote_number,cust:o.customer_name,sd:o.service_date,rep:o.sales_rep||"",status:o.status,ph:!!o.phone,em:!!o.email,tok:!!o.portal_token,m:missing(o,c)})}catch(_){S.bad++}
+    try{const B=await api("opp",{id:c.id}),o=B.opp;if(run!==S.run)return;S.rows.push({id:o.id,q:o.quote_number,cust:o.customer_name,sd:o.service_date,rep:o.sales_rep||"",status:o.status,ph:!!o.phone,em:!!o.email,tok:!!o.portal_token,m:missing(o,c,B.sm)})}catch(_){S.bad++}
     S.done++;if(run===S.run)rows()}}));
   if(run===S.run&&S.done<S.all)S.at=0}
 function rows(){const b=$("#ms_b");if(!b||!here())return;
