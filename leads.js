@@ -274,6 +274,7 @@ const GS={tab:"moving",type:"search",q:"",d:null,seq:0};
 const TYPES=[["search","Search"],["lot","Storage Lot / Account #"],["qb","Job # (invoice)"]];
 const JOBST={lead:["NotBooked","Not Booked"],opportunity:["NotBooked","Not Booked"],booked:["Booked","Booked"],completed:["Completed","Completed"],closed:["Closed","Closed"],cancelled:["Cancelled","Cancelled"],lost:["Lost","Lost"],bad_lead:["BadLead","Bad Lead"]};
 function closeSearch(){const a=document.getElementById("gs_bg"),b=document.getElementById("gs");if(a)a.remove();if(b)b.remove()}
+window.closeSearch=closeSearch; /* index.html and client.js close the search when the page changes */
 function openSearch(q){closeSearch();const bg=document.createElement("div");bg.className="gs-bg";bg.id="gs_bg";bg.addEventListener("mousedown",closeSearch);
   const w=document.createElement("div");w.className="gs";w.id="gs";w.setAttribute("role","dialog");w.setAttribute("aria-label","Search");
   document.body.appendChild(bg);document.body.appendChild(w);if(q!=null)GS.q=q;drawSearch(true);if(GS.q)runSearch()}
