@@ -1643,7 +1643,7 @@ OWN[X8CM]=async r=>{if(ST.x8cal&&ST.x8cal.k==="crew")return x8calendar();if(ST.x
  <div class="sx-pg"><a data-act="x8cmpg" data-p="${pg-1}">« Previous</a>${Array.from({length:pages},(_,i)=>`<a class="${i+1===pg?"on":""}" data-act="x8cmpg" data-p="${i+1}">${i+1}</a>`).join("")}<a data-act="x8cmpg" data-p="${pg+1}">Next »</a></div>
  <p class="mut sml" style="text-align:center;margin:0">${rows.length?(pg-1)*per+1:0} - ${(pg-1)*per+sl.length} of ${rows.length} Results</p></div>
  <p class="mut sml">Saving a crew member also updates the Dispatch board. Smart Moving is not changed, and nobody is texted or emailed.</p>`};
-HEAD[X8CM]=()=>ST.x8cm!=null||ST.x8cal?false:(isAdm()?`<button class="btn pri" data-act="x8cmo" data-id="">+ Add Crew Member</button>`:" ");DESC[X8CM]=" ";
+HEAD[X8CM]=()=>ST.x8cm!=null||ST.x8cal?false:(isAdm()?`${VIEWS.crewchecks?'<button class="btn" data-act="ccopen">Background Checks</button> ':""}<button class="btn pri" data-act="x8cmo" data-id="">+ Add Crew Member</button>`:" ");DESC[X8CM]=" ";
 const X8PCT=[["movingLabor","Moving Labor"],["packingLabor","Packing Labor"],["transportation","Transportation"],["materials","Materials"],["services","Services"],["valuation","Valuation"],["tripFees","Trip Fees"],["fuelSurchargeFees","Fuel Surcharge Fees"],["prepaidStorage","Prepaid Storage"],["warehouseHandling","Warehouse Handling"],["tripAndTravel","Trip And Travel"],["bulkyItem","Bulky Item"],["shuttleFee","Shuttle Fee"],["storageInTransit","Storage In Transit"],["tips","Tips"],["split","Split"]];
 const X8LEG=[["travelTimeFees","Travel Time Fees"],["truckFees","Truck Fees"],["otherFees","Other Fees"]];
 function x8cmEdit(id){const base=id?x8cmList().find(x=>x.id===id):null;if(id&&!base){ST.x8cm=null;return "<p class='mut'>Crew member not found.</p>"}
@@ -1718,6 +1718,13 @@ Object.assign(ACT,{
   const e=x8cmEd();e.notes=e.notes||{};(e.notes[id]=e.notes[id]||[]).push({text:t,by:(BOOT.me&&BOOT.me.name)||"",at:new Date().toISOString()});const dirty=ST.x8dirty;try{await s6quiet(X8CM,e);ST.x8dirty=dirty;x8redraw()}catch(err){fail(err)}}});
 /* redraw the edit page keeping typed values (phone rows added/removed) */
 function x8redraw(){const root=document.querySelector("#view .x8-cm");if(!root)return route();root.outerHTML=x8cmEdit(ST.x8cm||"");ST.x8dirty=true}
+/* background checks for crewchecks.js and the Morning Briefing: the same fields as the crew member's page */
+window.crmCrewChecks={
+ list:async()=>{await load();return x8cmList().filter(x8act).map(u=>{const x=Object.assign({},x8cdet(u.id).u||{},u),s=k=>x[k]==null?"":String(x[k]);
+  return {id:u.id,name:s("displayName")||"(no name)",role:s("roleName"),status:s("backgroundCheckStatus"),provider:s("backgroundCheckProvider"),last:x8d8(x.lastBackgroundCheckDate),next:x8d8(x.nextBackgroundCheckDate),auto:!!x.remindMeAutomatically,count:x.backgroundCheckIntervalCount,unit:s("backgroundCheckIntervalUnit"),notes:s("crmBackgroundCheckNotes")}})},
+ save:async(id,c)=>{if(!isAdm())throw new Error("Only an admin can change this.");await load();const e=x8cmEd();e.p=e.p||{};
+  e.p[id]=Object.assign({},e.p[id]||{},{backgroundCheckStatus:c.status||null,backgroundCheckProvider:c.provider||null,lastBackgroundCheckDate:x8d8n(c.last),nextBackgroundCheckDate:x8d8n(c.next),crmBackgroundCheckNotes:c.notes||null,remindMeAutomatically:!!c.auto});
+  await api("setting_save",{key:ckey(X8CM),value:e});SET[ckey(X8CM)]=e;BOOT_AT=0}};
 /* ---------- Capacity (autosave, radios) ---------- */
 OWN[X8CP]=async r=>{const v=cur(r)||{};const adm=isAdm();const cc=v.selectedCapacityCalculation||"ByDispatchSlotHours";const cb=v.crmCrewBasis||"All";const fl=v.foremanLabel||"Crew Foreman",dl=v.driverLabel||"Driver";
  const rad=(name,val,on,title,desc,ex)=>`<label class="x8-rad"><input type="radio" name="x8_${name}" data-chg="x8cap" data-k="${name}" value="${val}" ${on?"checked":""} ${adm?"":"disabled"}><span><b>${title}</b>${desc?`<p>${desc}</p>`:""}${ex?`<p class="mut">${ex}</p>`:""}</span></label>`;
