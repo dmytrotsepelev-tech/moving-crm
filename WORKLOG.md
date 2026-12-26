@@ -921,3 +921,23 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New $50 charge "Additional TV over 50 inches - TV Box and Wrap (each, first TV free)" in crm_settings `services` and on all three tariffs, and the sentence in the estimate, contract and change order texts and the hourly customer page. smdoc.js v23 carries it into the SmartMoving change order template.
 - Estimate page (estimate.js v36): with 2 or more TVs, a reminder under Charges adds the charge with one button. It is not automatic, because the inventory size "46 To 55 Inch" does not say if a TV is over 50. A customer's own inventory Save does not add it either.
 - SQL: 20261226250000_extra_tv_charge.sql (applied). Backup: crm_settings `__backup_extra_tv_20261226`.
+
+## 2026-12-26: Custom field numbers offered from the inventory (customfields.js v2)
+- While a number is empty, the Custom Fields card counts the inventory and offers it with a "Use these numbers" button. Nothing is filled in by itself. If the customer already has the estimate, the card warns first.
+- Rule, from the contract text: only armoires, china cabinets and beds with drawers count as "take apart" ($150 each). Regular beds are included and must NOT be counted. Bunk and loft beds are named but not counted, because the texts do not agree on them. Glass, marble, granite and mirror items count for the second field, boxes never.
+- Open jobs filled in by hand the same day: 17285, 16677, 17308, 17165, 17276, 17121, 17274 (both numbers), 16966, 16400, 17220 (glass only). None had been sent. No charge was added to any estimate.
+
+## 2026-12-26 ~20:30 UTC — Accounting: hours, rate and hourly pay for salespeople (thread "Improve Tahometer time tracking copy")
+- accounting.js v18. Sales Payroll tab of a pay period: hours, rate and Hourly Wages are their own columns (sales hourly pay was counted inside Commissions before, also on wage sheets and in the export; totals are unchanged).
+- New table "Hours worked, from the Time Tracker" under it: tracked, active and offline hours per salesperson for the period's dates, hours × rate, each day on click, and Add to Payroll, which opens a filled-in wage record. Nothing is added by itself.
+- Rate: the person's hourly rate, else $4 (SALES_RATE), the rate on every sales pay sheet so far. People are matched to the tracker by first name (salesMatch). Reads tt_api users + report only; no database change.
+- Google Sheet "Sales pay spreadsheet – копія": new tab "Daily active time" with tracked and active hours per day (Oct 7 to Dec 19) and a total per month.
+
+## 2026-12-26: Job calendar list view (calendars.js)
+- Job calendar has Month and List. List shows every job of the month with arrival, route, size, trucks and crew, like Smart Moving's list with the assigned crew. "Upcoming without a truck or crew" shows booked jobs nobody is assigned to. Search covers customer, job number, crew and truck. Same calendar data as before, nothing new in the database.
+
+## 2026-12-26: Smart Moving's look on every page (smlook.js v2)
+- Sizes and colors come from Smart Moving itself, measured on Daniel's screen: Supabase `sm_reference`, kind `look` (frame, home, leads, opportunity_*, light_theme, tabs_detail, font_widths...). Read those rows before changing the look.
+- One top bar across the window, 70 px icon menu with names on hover (Marketing and Crew App open a list of their pages), title band with the section name, tab row, cards, tables, job page header. Font Figtree with -0.012em spacing: text widths are within about 1% of Smart Moving's Proxima Soft.
+- Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
+- leads.js v10: the side menu and the search hint are no longer cut off.
