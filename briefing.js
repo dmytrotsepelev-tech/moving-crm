@@ -43,11 +43,12 @@ VIEWS.briefing=async()=>{
     <div class="bf-c" id="bf_wx"><h3>Weather</h3><p class="mut" style="margin:0">Loading…</p></div>
     <div class="bf-c"><h3>Needs attention</h3>${row("Customers not confirmed (today, tomorrow)",d.cust_unconf,x=>c(x,dd(x.sd)))}${row("No crew assigned (7 days)",d.no_crew,x=>c(x,dd(x.sd)))}${row("Crew not confirmed",d.crew_unconf,x=>E(x.name)+" "+dd(x.day))}
      ${row("Dispatch not published",d.unpublished,x=>`${fd(x.day,{weekday:"short",month:"short",day:"numeric"})}: ${x.n} job${x.n===1?"":"s"}`)}${row("Follow-ups due today",d.due_today,x=>c(x,[x.title,x.who].filter(Boolean).join(", ")))}${row("Overdue follow-ups",d.followups,x=>c(x,x.title))}
-     ${row("Balance due (60 days)",d.balance,x=>c(x,$0(x.amt)))}${row("Booked, no deposit (14 days)",d.no_deposit,x=>c(x,dd(x.sd)))}${row("Holds running out",d.holds,x=>c(x,dd(x.sd)))}<div id="bf_cc"></div></div>
+     ${row("Balance due (60 days)",d.balance,x=>c(x,$0(x.amt)))}${row("Booked, no deposit (14 days)",d.no_deposit,x=>c(x,dd(x.sd)))}${row("Holds running out",d.holds,x=>c(x,dd(x.sd)))}<div id="bf_hl"></div><div id="bf_cc"></div></div>
     <div class="bf-c"><h3>New leads since yesterday <span class="mut" style="font-size:13px">${d.new_leads.length}</span></h3>${d.new_leads.slice(0,15).map(x=>`<div class="bf-r"><div>${c(x)}<small>${E([x.src,x.sd?"moving "+dd(x.sd):"",x.rep].filter(Boolean).join(" · "))}</small></div></div>`).join("")||'<p class="mut" style="margin:0">None.</p>'}</div>
    </div></div></div>`;
   weather();
   /* admins: background checks that are overdue, due in 30 days or flagged (crewchecks.js) */
+  if(window.crmHealthIssues)window.crmHealthIssues().then(L=>{const b=$("#bf_hl");if(b&&L.length)b.innerHTML=row("CRM problems",L,x=>`<a href="#health">${E(x.t)}</a>`)}).catch(()=>{});
   if(window.crmCrewChecksDue)window.crmCrewChecksDue().then(L=>{const b=$("#bf_cc");if(b&&BOOT.me.role==="admin")b.innerHTML=row("Crew background checks",L,x=>`<a href="#crewchecks">${E(x.name)}</a> ${E(x.s[1])}${x.n?" "+dd(x.n):""}`)}).catch(()=>{});
 };
 let WX=null;
