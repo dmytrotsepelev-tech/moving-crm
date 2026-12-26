@@ -195,7 +195,7 @@ function notify(title, body) { try { new Notification({ title, body }).show(); }
 
 /* ---------- window and tray ---------- */
 /* four sizes: the see-through strip, the full square, the square with the away question, and the first-time notice */
-const SIZE = { mini: [118, 34], full: [210, 262], away: [230, 330], notice: [360, 430] };
+const SIZE = { mini: [143, 40], full: [210, 268], away: [230, 330], notice: [360, 430] };
 function wantMode() {
   if (S.sess && !ackOk()) return "notice";
   if (S.away && S.away.to) return "away";
@@ -210,6 +210,7 @@ function layout() {
   const m = wantMode(); if (!win || win.isDestroyed() || m === S.mode) return;
   S.mode = m; win.setResizable(true); place(); win.setResizable(false);
   win.setIgnoreMouseEvents(m === "mini", { forward: true }); // the page says when the pointer is over a button ("hit")
+  if (m !== "mini" && !win.isVisible()) win.showInactive(); // hidden by the ✕, but there is a question or a problem to show
 }
 function moveTo(x, y) {
   const wa = screen.getPrimaryDisplay().workArea, [w, h] = SIZE[S.mode];
@@ -218,7 +219,7 @@ function moveTo(x, y) {
 }
 function createWindow() {
   try { const p = JSON.parse(fs.readFileSync(posFile, "utf8")); if (p.r >= 0 && p.b >= 0) S.pos = p; } catch (_) {}
-  win = new BrowserWindow({ width: 210, height: 262, frame: false, resizable: false, transparent: true, hasShadow: false, backgroundColor: "#00000000",
+  win = new BrowserWindow({ width: 210, height: 268, frame: false, resizable: false, transparent: true, hasShadow: false, backgroundColor: "#00000000",
     alwaysOnTop: true, skipTaskbar: false, maximizable: false, fullscreenable: false, title: "Elite Time Tracker",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false } });
   win.setAlwaysOnTop(true, "floating");

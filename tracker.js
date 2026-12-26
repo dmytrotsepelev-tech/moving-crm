@@ -33,41 +33,45 @@ const SHOT_URL=()=>CFG.url+"/functions/v1/tt-shot";
 /* ---------------- look ---------------- */
 const css=document.createElement("style");
 css.textContent=`
-#ttw{position:fixed;right:16px;bottom:16px;z-index:900;width:204px;background:#fff;color:#222;border:1px solid #d7dce3;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
-#ttw .hd{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #eef0f3;cursor:move;touch-action:none}#ttw .hd b{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a8594;flex:1}
-#ttw .hd button{border:0;background:none;color:#7a8594;cursor:pointer;font-size:14px;padding:0 2px}
+#ttw{position:fixed;right:16px;bottom:16px;z-index:900;width:204px;background:#fff;color:#222;border:1px solid #c9ced4;border-radius:5px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
+#ttw .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#4a4c4f;border-radius:4px 4px 0 0;cursor:move;touch-action:none}#ttw .hd b{font-size:12.5px;font-weight:500;color:#fff;flex:1}
+#ttw .hd button{border:0;background:none;color:#fff;cursor:pointer;font-size:14px;padding:0 2px}
 #ttw .bd{padding:8px 10px 10px;text-align:center}#ttw .tm{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 #ttw .st{font-size:11.5px;color:#7a8594;margin:2px 0 8px;min-height:15px}#ttw .st.bad{color:#d0392b}
 #ttw .go{width:100%;border:0;border-radius:6px;padding:9px 0;font-weight:600;font-size:14px;cursor:pointer;color:#fff;background:#3fba6c}#ttw .go.pause{background:#f0a030}
 #ttw select{width:100%;margin-top:7px;font-size:12px;padding:3px;border:1px solid #d7dce3;border-radius:4px;background:#fff;color:#222}
 #ttw .act{display:flex;gap:6px;justify-content:center;margin-top:6px;font-size:11px;color:#7a8594}#ttw .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8ced6;margin-right:3px}#ttw .on .dot{background:#3fba6c}
-/* closed: a small see-through strip like Tahometer's; clicks go through it to the page, only its two buttons can be pressed */
-#ttw.min{width:auto;background:rgba(255,255,255,.28);border-color:rgba(120,130,145,.28);box-shadow:none;border-radius:16px;pointer-events:none}
-#ttw.min .bd{display:none}#ttw.min .hd{border:0;padding:3px 5px;gap:5px;cursor:default}#ttw.min .hd b{display:none}
-#ttw .mini,#ttw .hd .pp{display:none}#ttw.min .mini{display:inline;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#1d2530;opacity:.62;text-shadow:0 0 3px #fff,0 0 3px #fff}
-#ttw.min .hd button{pointer-events:auto;opacity:.6}#ttw.min .hd button:hover,#ttw.min .hd button:focus-visible{opacity:1}
-#ttw.min .hd .pp{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#3fba6c;color:#fff;font-size:9px;padding:0}#ttw.min .hd .pp.on{background:#f0a030}
-#ttw.min .hd .gr{min-width:22px;min-height:22px;touch-action:none;cursor:grab}#ttw.min.call{background:rgba(255,236,232,.9);border-color:#d0392b}#ttw.min.call .mini,#ttw.min.call .hd button{opacity:1}#ttw.min.call .mini{color:#d0392b}
+/* closed: Tahometer's timer: a dark glass strip, play or pause with a colored line under it, the time, then hide, project and settings.
+   Clicks go through it to the page; only its buttons can be pressed */
+#ttw .tg{display:none}#ttw.min{width:auto;background:rgba(38,40,43,.5);border:0;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none;color:#fff}
+#ttw.min .hd,#ttw.min .bd{display:none}#ttw.min .tg{display:grid;grid-template-columns:44px 48px 22px 22px;grid-template-rows:18px 18px;align-items:center;justify-items:center;height:38px;padding:1px 3px 1px 2px;box-sizing:border-box}
+#ttw .tg button{pointer-events:auto;border:0;background:none;color:#fff;padding:0;width:22px;height:18px;display:grid;place-items:center;cursor:pointer;opacity:.85;border-radius:2px}#ttw .tg button:hover,#ttw .tg button:focus-visible{opacity:1;background:rgba(0,0,0,.35)}
+#ttw .tg svg{width:13px;height:13px;fill:currentColor;display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+#ttw .tg .pp{grid-row:1/3;width:38px;height:34px;opacity:1;align-content:center;gap:4px}#ttw .tg .pp svg{width:17px;height:17px}#ttw .tg .pp:after{content:"";width:30px;height:2px;background:#f5b93b}#ttw .tg .pp.on:after{background:#35c24a}
+#ttw .tg .mini{grid-row:1/3;grid-column:2;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 0 2px rgba(0,0,0,.8)}
+#ttw .tg .x{grid-row:1;grid-column:4}#ttw .tg .bc{grid-row:2;grid-column:3}#ttw .tg .gr{grid-row:2;grid-column:4;touch-action:none;cursor:grab}
+#ttw.min.call{background:rgba(176,38,26,.9)}#ttw.gone{display:none}
 @media print{#ttw{display:none}}
 .tt{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
-.tt .tt-tabs{grid-column:1/-1;display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line)}.tt .tt-tabs a{padding:14px 14px;color:var(--muted);text-decoration:none;font-size:13.5px;border-bottom:2px solid transparent}.tt .tt-tabs a.on{color:#2a9fd6;border-bottom-color:#2a9fd6}
-.tt .tt-main{min-width:0;border-right:1px solid var(--line)}.tt .tt-ban{background:#43bfe9;color:#fff;font-size:21px;font-weight:600;padding:20px 26px}
+.tt .tt-tabs{display:flex;flex-wrap:wrap;gap:4px 34px;padding:15px 26px}.tt .tt-tabs a{color:var(--muted);opacity:.8;text-decoration:none;font-size:13.5px;font-weight:600}.tt .tt-tabs a.on,.tt .tt-tabs a:hover{color:#2f9fd8;opacity:1}
+.tt .tt-main{min-width:0;border-right:1px solid var(--line)}.tt .tt-ban{background:#43bfec;color:#fff;font-size:21px;font-weight:600;padding:20px 26px}
 .tt .tt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 26px;border-bottom:1px solid var(--line)}.tt .tt-bar .tt-nv{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px}
 .tt .tt-bar .tt-nv button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text,#222);padding:0 4px}.tt .tt-bar select,.tt .tt-bar input{width:auto;max-width:280px;padding:4px 6px;font-size:13px}
 .tt .tt-sum{font-size:12.5px;color:var(--muted);line-height:1.6}.tt .tt-sum b{color:var(--text,#222);font-weight:500}
-.tt .tt-side{padding:18px}.tt .tt-side .tt-me{display:flex;gap:10px;align-items:center;margin-bottom:16px}.tt .tt-side .tt-av{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.tt .tt-side{padding:18px;background:var(--panel2)}.tt .tt-side .tt-me{display:flex;gap:10px;align-items:center;margin-bottom:16px}.tt .tt-side .tt-av{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
 .tt .tt-side .tt-pill{display:block;width:100%;margin:0 0 10px;padding:7px 0;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600;cursor:pointer;color:inherit}
 .tt .tt-side h4{font-size:12.5px;margin:18px 0 6px}.tt .tt-side p{font-size:12.5px;color:var(--muted);margin:0 0 8px}.tt .tt-side a{color:#2a9fd6}
-.tt .tt-cal{padding:16px 26px 24px}.tt .tt-cal table{width:100%;border-collapse:collapse;table-layout:fixed}.tt .tt-cal th{font-size:12px;font-weight:600;padding:6px;text-align:center}
-.tt .tt-cal td{border:1px solid var(--line);height:62px;vertical-align:top;padding:4px 6px;font-size:11px;color:var(--muted)}.tt .tt-cal td.tt-out{background:var(--panel2)}.tt .tt-cal td .tt-v{display:block;text-align:center;margin-top:12px;font-size:13px;color:#2a9fd6;cursor:pointer}.tt .tt-cal td.tt-wk{text-align:center;vertical-align:middle;font-size:13px;color:var(--text,#222)}
+.tt .tt-cal{padding:16px 26px 24px}.tt .tt-cal table{width:100%;border-collapse:collapse;table-layout:fixed}.tt .tt-cal th{font-size:12.5px;font-weight:600;padding:9px 8px;text-align:right;text-transform:none;letter-spacing:0;background:none;color:inherit;border:1px solid var(--line);border-width:1px 0}.tt .tt-cal th:first-child{border-left-width:1px}.tt .tt-cal th:last-child{border-right-width:1px}
+.tt .tt-cal td{border:1px solid var(--line);height:78px;vertical-align:top;padding:7px 8px;font-size:11.5px;color:var(--muted);position:relative}.tt .tt-cal td.tt-out,.tt .tt-cal td.tt-we{background:var(--panel2)}.tt .tt-cal td.tt-td{box-shadow:inset 0 0 0 1.5px #43bfec}
+.tt .tt-cal td .tt-v{position:absolute;right:8px;bottom:7px;font-size:13.5px;font-weight:500;color:#2f9fd8;cursor:pointer}.tt .tt-cal td .tt-v:hover{text-decoration:underline}.tt .tt-cal td.tt-wk{text-align:right;vertical-align:bottom;font-size:13.5px;color:var(--text,#222)}
 .tt .tt-hrs{padding:6px 18px 24px}.tt .tt-hr{display:grid;grid-template-columns:92px repeat(6,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
 .tt .tt-hr .tt-lab{font-size:12px;color:var(--muted)}.tt .tt-hr .tt-lab b{font-size:16px;color:var(--text,#222);font-weight:600}.tt .tt-hr .tt-lab i{font-style:normal;font-size:11px;margin-left:4px}.tt .tt-hr .tt-lab div{margin-top:4px;font-size:11px}
-.tt .tt-cell .tt-t{font-size:11.5px;font-weight:600;display:flex;justify-content:space-between}.tt .tt-cell .tt-t i{font-style:normal;font-weight:400;color:var(--muted);font-size:10.5px}
-.tt .tt-cell .tt-img{margin-top:4px;height:70px;border:1px solid var(--line);border-radius:3px;background:var(--panel2) center/cover no-repeat;cursor:pointer;display:grid;place-items:center;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2}
-.tt .tt-cell .tt-bar2{height:4px;background:var(--panel2);border-radius:2px;margin-top:4px;overflow:hidden}.tt .tt-cell .tt-bar2 span{display:block;height:100%;background:#3fba6c}
-.tt .tt-list{padding:12px 26px 24px}.tt .tt-urow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+.tt .tt-cell .tt-t{font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;min-height:18px}.tt .tt-cell .tt-t label{display:flex;flex-direction:row;align-items:center;gap:5px;margin:0;font:inherit;color:inherit;cursor:pointer}.tt .tt-cell .tt-t i{font-style:normal;font-weight:400;color:var(--muted);font-size:10.5px}
+.tt .tt-cell .tt-img{margin-top:5px;height:70px;border:1px solid var(--line);background:var(--panel2) center/cover no-repeat;cursor:pointer;display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center;line-height:1.3}.tt .tt-cell .tt-img.idle{background:rgba(125,130,138,.2);border-color:transparent;cursor:default}
+.tt .tt-pc{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px;align-items:end;margin-top:5px;font-size:10px;line-height:1.1;color:var(--muted)}.tt .tt-pc .g{height:17px;display:flex;align-items:flex-end;border-bottom:1px solid rgba(240,120,120,.35)}.tt .tt-pc .g span{display:block;width:100%;background:#b9d0f2}.tt .tt-pc.m .g span{background:#c4efc4}.tt .tt-pc em{font-style:normal;white-space:nowrap}
+.tt .tt-list{padding:12px 26px 24px}.tt .tt-urow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);margin-bottom:-1px}
 .tt .tt-urow.usr{grid-template-columns:36px minmax(0,1fr)}.tt .tt-urow.usr .tt-ctl{grid-column:2;justify-content:flex-start;gap:8px 16px;border-top:1px solid var(--line);padding-top:9px}.tt .tt-urow.usr .tt-ctl label{display:inline-flex;flex-direction:row;align-items:center;gap:5px;margin:0;white-space:nowrap}.tt .tt-urow.usr .tt-ctl input[type=checkbox]{width:auto;margin:0}.tt .tt-urow .tt-nm{font-weight:500}.tt .tt-urow .mut{font-size:12px}.tt .tt-urow .tt-ctl{display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap;justify-content:flex-end}.tt .tt-urow .tt-ctl input[type=number]{width:70px;padding:3px 5px}.tt .tt-urow .tt-ctl select{width:auto;padding:3px}
-.tt table.tt-rep{width:100%;border-collapse:collapse;font-size:13px}.tt table.tt-rep th,.tt table.tt-rep td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}.tt table.tt-rep th:first-child,.tt table.tt-rep td:first-child{text-align:left}.tt table.tt-rep tfoot td{font-weight:600}
+.tt table.tt-rep{width:100%;border-collapse:collapse;font-size:13px}.tt table.tt-rep th,.tt table.tt-rep td{padding:9px 10px;border:1px solid var(--line);text-align:right}.tt table.tt-rep th{background:none;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:500;color:var(--muted)}.tt table.tt-rep tbody tr:not(.mut){background:var(--panel2)}.tt table.tt-rep th:first-child,.tt table.tt-rep td:first-child{text-align:left}.tt table.tt-rep tfoot td{font-weight:600}
 .tt .tt-empty{padding:40px 26px;color:var(--muted);text-align:center}
 .ttv{position:fixed;inset:0;z-index:1000;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) 260px}.ttv .tt-pic{position:relative;display:grid;place-items:center;padding:40px 60px;background:var(--panel)}
 .ttv .tt-pic img{max-width:100%;max-height:calc(100vh - 80px);box-shadow:0 2px 12px rgba(0,0,0,.2)}.ttv .tt-pic .tt-bk{position:absolute;left:16px;top:12px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
@@ -76,7 +80,7 @@ css.textContent=`
 #ttw .lim{height:4px;background:#eef0f3;border-radius:2px;margin:6px 0 2px;overflow:hidden}#ttw .lim span{display:block;height:100%;background:#3fba6c}#ttw .lim.near span{background:#f0a030}#ttw .lim.over span{background:#d0392b}
 #ttw .aw{text-align:left;border:1px solid #f0d9a8;background:#fff8e8;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;user-select:text}#ttw .aw b{display:block;margin-bottom:3px}#ttw .aw input{width:100%;box-sizing:border-box;margin-top:5px;font-size:12px;padding:5px;border:1px solid #d7dce3;border-radius:4px;background:#fff;color:#222}
 #ttw .aw .rw{display:flex;gap:6px;margin-top:7px}#ttw .aw button{flex:1;border:1px solid #d7dce3;border-radius:5px;background:#fff;color:#222;padding:6px 0;cursor:pointer;font-weight:600}#ttw .aw button.p{background:#2a9fd6;border-color:#2a9fd6;color:#fff}#ttw a{color:#2a9fd6;text-decoration:none}
-.tt .tt-cell{position:relative}.tt .tt-cell .tt-ck{position:absolute;left:4px;top:22px;z-index:1;width:16px;height:16px;margin:0;opacity:.55;cursor:pointer}.tt .tt-cell .tt-ck:checked,.tt .tt-cell:hover .tt-ck,.tt .tt-cell .tt-ck:focus{opacity:1}.tt .tt-cell.sel .tt-img{outline:2px solid #2a9fd6}
+.tt .tt-cell{position:relative}.tt .tt-ck{width:13px;height:13px;margin:0;padding:0;cursor:pointer;flex:none}.tt .tt-cell.sel .tt-img{outline:2px solid #43bfec}
 .tt .tt-cell .tt-pj{font-size:10.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt .tt-img.off{background:#fff8e8;color:#8a6100;border-color:#f0d9a8}.tt .tt-img.del{border-style:dashed}
 .tt .tt-selbar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 26px;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.08);font-size:13px}.tt .tt-selbar select{width:auto;padding:4px 6px}
 .tt .tt-lim{height:5px;background:var(--panel2);border-radius:3px;margin-top:5px;overflow:hidden;max-width:260px}.tt .tt-lim span{display:block;height:100%;background:#3fba6c}.tt .tt-lim.near span{background:#f0a030}.tt .tt-lim.over span{background:#d0392b}
@@ -108,18 +112,19 @@ const uName=e=>{const u=(T.users||[]).find(x=>x.email===e);return u?(u.demo?u.na
 const dupName=u=>(T.users||[]).filter(x=>x.name===u.name).length>1;
 const hasData=u=>u.active||u.tracked||u.taho||u.role==="tahometer";
 const userOpts=(sel,all)=>(all?`<option value="">All</option>`:"")+(T.users||[]).filter(hasData).map(u=>`<option value="${esc(u.email)}"${u.email===sel?" selected":""}>${esc(uName(u.email))}${u.tracked||u.taho||u.role==="tahometer"?"":" (not tracked)"}</option>`).join("");
-const APP_LINK="https://github.com/dmytrotsepelev-tech/moving-crm/actions/workflows/time-tracker-desktop.yml";
+/* the build of tracker/desktop on main puts both files in this release (.github/workflows/time-tracker-desktop.yml) */
+const APP_REL="https://github.com/dmytrotsepelev-tech/moving-crm/releases/download/time-tracker-app/",APP_WIN=APP_REL+"Elite-Time-Tracker-Setup.exe",APP_MAC=APP_REL+"Elite-Time-Tracker.dmg";
 
+const PERSON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 21c.6-4.300 3.700-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/></svg>';
 function frame(title,bar,body){
   const adm=isAdmin(),tabs=[["summary","Summary"],["activity","Activity"],["projects","Projects"],["users","Users"],["reports","Reports"]].filter(t=>adm||!/^(projects|users)$/.test(t[0]));
-  return `<div class="tt"><nav class="tt-tabs">${tabs.map(t=>`<a href="#" data-act="tttab" data-t="${t[0]}" class="${T.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}</nav>
-  <div class="tt-main"><div class="tt-ban">${esc(title)}</div>${bar?`<div class="tt-bar">${bar}</div>`:""}${body}</div>
-  <aside class="tt-side"><div class="tt-me"><div class="tt-av">${ic("users")}</div><div><b>${esc(adm?BOOT.me.name||"":W.st.name||BOOT.me.name||"")}</b><div class="mut sml">${adm?"administrator":"time reporter"}</div></div></div>
-   ${mayOffline()?`<button class="tt-pill" data-act="ttoffline">Add offline time</button>`:""}
+  return `<div class="tt"><div class="tt-main"><nav class="tt-tabs">${tabs.map(t=>`<a href="#" data-act="tttab" data-t="${t[0]}" class="${T.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}</nav>
+  <div class="tt-ban">${esc(title)}</div>${bar?`<div class="tt-bar">${bar}</div>`:""}${body}</div>
+  <aside class="tt-side"><div class="tt-me"><div class="tt-av">${PERSON}</div><div><b>${esc(adm?BOOT.me.name||"":W.st.name||BOOT.me.name||"")}</b><div class="mut sml">${adm?"administrator":"time reporter"}</div></div></div>
+   ${mayOffline()?`<button class="tt-pill" data-act="ttoffline">Add offline time</button>`:""}${W.st&&W.st.tracked&&W.hidden?`<button class="tt-pill" data-act="ttshow">Show timer</button>`:""}
+   ${adm||mayOffline()?`<h4>${adm?"Track time":"Computer app"}</h4><p>To keep track of the whole computer, download the app. It takes the screenshots by itself. Sign in with the CRM email and password.</p>
+   <p>${ic("box")} <a href="${APP_WIN}">Windows app</a></p><p>${ic("box")} <a href="${APP_MAC}">Mac app</a></p>`:""}
    ${adm?`<h4>Working now</h4><div id="ttnow">${nowHtml()}</div>
-   <h4>Track time</h4><p>To keep track of time, staff need the desktop app. It tracks the whole computer: every screen, keyboard and mouse activity and the window in front.</p>
-   <p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Windows app (installer)</a></p><p>${ic("box")} <a href="${APP_LINK}" target="_blank" rel="noopener">Mac app (disk image)</a></p>
-   <p class="sml">Open the latest run and download it under Artifacts. Staff sign in with their CRM email and password.</p>
    <h4>Screenshots</h4><p>Kept in the CRM's private file storage. Admins can open them, and each person can open their own.</p>
    <h4>Tahometer history</h4><p>Days tracked in Tahometer were copied in with their screenshots and show here like any other day.</p>`
    :`<h4>This week</h4><p>${hmin(W.st.week_secs)}${W.st.week_limit?` of ${hrs(W.st.week_limit)} h`:""}</p>${limBar(W.st.week_secs,W.st.week_limit)}
@@ -144,6 +149,7 @@ VIEWS.tracker=async()=>{
   const f={summary,activity,projects,usersPage,reports}[T.tab==="users"?"usersPage":T.tab]||summary;
   v.innerHTML=await f();loadNow();
 };
+ACT.ttshow=()=>{W.hidden=false;draw(true);route()};
 ACT.tttab=el=>{T.tab=el.dataset.t;T.sel=new Set();route()};
 /* opened straight at #tracker: the CRM routes before this file loads, so route again once it is ready */
 {let n=0;const rt=setInterval(()=>{n++;const v=document.getElementById("view");if(n>40){clearInterval(rt);return}
@@ -156,8 +162,8 @@ async function summary(){
   const first=new Date(m+"-01T12:00:00Z"),dow=(first.getUTCDay()+6)%7,start=addDays(m+"-01",-dow);
   let rows="",day=start;
   for(let w=0;w<6;w++){let tot=0,cells="";
-    for(let i=0;i<7;i++){const s=(d.days||{})[day]||0;tot+=day.slice(0,7)===m?s:0;const lab=day.slice(8)==="01"||(w===0&&i===0)?new Date(day+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}):+day.slice(8);
-      cells+=`<td class="${day.slice(0,7)!==m?"tt-out":""}">${lab}${s&&day.slice(0,7)===m?`<span class="tt-v" data-act="ttday" data-d="${day}">${hm(s)}</span>`:""}</td>`;day=addDays(day,1)}
+    for(let i=0;i<7;i++){const s=(d.days||{})[day]||0;tot+=day.slice(0,7)===m?s:0;const lab=day===today()?"TODAY":day.slice(8)==="01"||(w===0&&i===0)?new Date(day+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"}):+day.slice(8);
+      cells+=`<td class="${day.slice(0,7)!==m?"tt-out":i>4?"tt-we":""}${day===today()?" tt-td":""}">${lab}${s&&day.slice(0,7)===m?`<span class="tt-v" data-act="ttday" data-d="${day}">${hm(s)}</span>`:""}</td>`;day=addDays(day,1)}
     rows+=`<tr>${cells}<td class="tt-wk">${tot?hm(tot):""}</td></tr>`;if(day.slice(0,7)>m)break}
   const mLab=first.toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"});
   const bar=`<div class="tt-nv"><button data-act="ttmon" data-n="-1" aria-label="Previous month">←</button>${mLab}<button data-act="ttmon" data-n="1" aria-label="Next month">→</button></div>
@@ -188,17 +194,16 @@ async function activity(){
   if(keys.length){const h0=Math.floor(Math.min(...keys)/6),h1=Math.floor(Math.max(...keys)/6);
     for(let h=h0;h<=h1;h++){let hs=0,hk=0,hmo=0,cells="";const hSlots=[];
       for(let j=0;j<6;j++){const k=h*6+j,s=bySlot[k],x=delBy[k],o=offBy[k],si=shotBy[k]||[];if(s){hs+=s.secs;hk+=s.kb;hmo+=s.mouse;hSlots.push(s.slot)}
-        const shot=si.length?shots[si[0]]:null,t=shot?ptParts(new Date(shot.taken_at)):null,tl=t?`${pad(t.h)}:${pad(t.m)}`:`${pad(h)}:${j}0`;
+        const shot=si.length?shots[si[0]]:null,t=shot?ptParts(new Date(shot.taken_at)):null,tl=t?`${t.h%12||12}:${pad(t.m)}`:`${h%12||12}:${j}0`;
         const pct=s?pctOf(s.active,s.secs):0,sel=s&&T.sel.has(s.slot);
-        cells+=`<div class="tt-cell${sel?" sel":""}"><div class="tt-t">${tl}<i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
-          ${s?`<input type="checkbox" class="tt-ck" data-chg="ttsel" data-s="${esc(s.slot)}" aria-label="Select ${tl}"${sel?" checked":""}>`:""}
+        cells+=`<div class="tt-cell${sel?" sel":""}"><div class="tt-t"><label>${s?`<input type="checkbox" class="tt-ck" data-chg="ttsel" data-s="${esc(s.slot)}" aria-label="Select ${tl}"${sel?" checked":""}>`:""}${tl}</label><i>${s?"+"+Math.round(s.secs/60)+"m":""}</i></div>
           ${shot?`<div class="tt-img" data-act="ttshot" data-i="${si[0]}" title="${esc(shot.title||"")}" style="background-image:url('${esc(shot.thumb||"")}')">${shot.thumb?"":"open"}</div>`
             :s?`<div class="tt-img">no screenshot</div>`
             :x?`<div class="tt-img del">Deleted by ${esc(x.by||"")}<br>−${Math.round(x.secs/60)}m${adm?`<a href="#" data-act="ttrestore" data-s="${esc(x.slot)}">Restore</a>`:""}</div>`
-            :o?`<div class="tt-img off" title="${esc(o.note||"")}">offline<br>${esc((o.note||"").slice(0,28))}</div>`:`<div class="tt-img">timer off</div>`}
-          ${s?`<div class="tt-bar2" title="Activity ${pct}%"><span style="width:${pct}%"></span></div>`:""}${s&&s.project||o&&!s&&o.project?`<div class="tt-pj">${esc((s||o).project)}</div>`:""}</div>`}
+            :o?`<div class="tt-img off" title="${esc(o.note||"")}">offline<br>${esc((o.note||"").slice(0,28))}</div>`:`<div class="tt-img idle">timer<br>is off</div>`}
+          ${s?pcs(pctOf(s.kb,s.secs),pctOf(s.mouse,s.secs),pct):""}${s&&s.project||o&&!s&&o.project?`<div class="tt-pj">${esc((s||o).project)}</div>`:""}</div>`}
       const h12=((h+11)%12)+1,ap=h<12?"AM":"PM";
-      rows+=`<div class="tt-hr"><div class="tt-lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i><div>⌨ ${pctOf(hk,hs)}%</div><div>🖱 ${pctOf(hmo,hs)}%</div>${hSlots.length?`<div><a href="#" data-act="ttselhour" data-s="${esc(hSlots.join(","))}">Select hour</a></div>`:""}</div>${cells}</div>`}}
+      rows+=`<div class="tt-hr"><div class="tt-lab"><b>${h12}</b> ${ap}<i>+${Math.round(hs/60)}m</i>${hs?pcs(pctOf(hk,hs),pctOf(hmo,hs)):""}${hSlots.length?`<div><a href="#" data-act="ttselhour" data-s="${esc(hSlots.join(","))}">Select hour</a></div>`:""}</div>${cells}</div>`}}
   const bar=`<div class="tt-nv"><button data-act="ttdaynav" data-n="-1" aria-label="Previous day">←</button>${dayLabel(day)}<button data-act="ttdaynav" data-n="1" aria-label="Next day">→</button></div>
    <div class="tt-sum">Total day time: <b>${hmin(tot+offS)}</b>${offS?` (offline ${hmin(offS)})`:""}<br>Active: <b>${hmin(act)} (${pctOf(act,tot)}%)</b><br>Productivity: keyboard <b>${pctOf(kb,tot)}%</b> · mouse <b>${pctOf(ms,tot)}%</b></div>
    ${adm?`<label class="sml mut">User: <select data-chg="ttuser">${userOpts(T.user,false)}</select></label>`:""}
@@ -210,6 +215,8 @@ async function activity(){
   const selbar=`<div class="tt-selbar" id="ttselbar" style="display:none"><b id="ttseltxt"></b><label>Move to <select id="ttmoveto">${projOpts(projs,"")}</select></label><button class="btn sm pri" data-act="ttmove">Move</button>${canDel?`<button class="btn sm" data-act="ttdelblocks" style="color:#d0392b">Delete time</button>`:""}<a href="#" data-act="ttselnone">Clear</a></div>`;
   setTimeout(selDraw,0);
   return frame(adm?"Online activity":"My activity",bar,(rows?`<div class="tt-hrs">${rows}</div>`:`<div class="tt-empty">No time tracked on this day.</div>`)+offHtml+logHtml+selbar)}
+/* keyboard (blue) and mouse (green) use, like under Tahometer's screenshots */
+const pcs=(k,m,a)=>`<div class="tt-pc" title="Keyboard ${k}%${a!=null?`, active ${a}%`:""}"><div class="g"><span style="height:${k}%"></span></div><em>${k}% ⌨</em></div><div class="tt-pc m" title="Mouse ${m}%"><div class="g"><span style="height:${m}%"></span></div><em>${m}% ◧</em></div>`;
 const ptKey=d=>{const p=ptParts(d);return p.h*6+Math.floor(p.m/10)};
 ACT.ttdaynav=el=>{T.day=addDays(T.day||today(),+el.dataset.n);T.sel=new Set();route()};
 CHG.ttuser=el=>{T.user=el.value;T.sel=new Set();route()};
@@ -217,7 +224,7 @@ CHG.ttmon2=el=>{T.mon=el.value;route()};
 /* ticking blocks: move them to another project, or delete them together with their minutes (like Tahometer) */
 const selSecs=()=>((DAY&&DAY.slots)||[]).filter(s=>T.sel.has(s.slot)).reduce((a,s)=>a+s.secs,0);
 function selDraw(){const b=document.getElementById("ttselbar");if(!b)return;const n=T.sel.size;b.style.display=n?"":"none";const t=document.getElementById("ttseltxt");if(t)t.textContent=`${n} block${n===1?"":"s"} · ${hmin(selSecs())}`;
-  document.querySelectorAll(".tt-ck").forEach(c=>{const on=T.sel.has(c.dataset.s);c.checked=on;c.parentElement.classList.toggle("sel",on)})}
+  document.querySelectorAll(".tt-ck").forEach(c=>{const on=T.sel.has(c.dataset.s);c.checked=on;c.closest(".tt-cell").classList.toggle("sel",on)})}
 CHG.ttsel=el=>{el.checked?T.sel.add(el.dataset.s):T.sel.delete(el.dataset.s);selDraw()};
 ACT.ttselhour=el=>{const l=el.dataset.s.split(","),all=l.every(x=>T.sel.has(x));l.forEach(x=>all?T.sel.delete(x):T.sel.add(x));selDraw()};
 ACT.ttselnone=()=>{T.sel=new Set();selDraw()};
@@ -293,7 +300,7 @@ async function usersPage(){
   const arch=T.uArch===true;
   const shown=list.filter(u=>arch?!(u.active||u.tracked):(u.active||u.tracked));
   const body=`<div class="tt-list">${shown.map(u=>{const seen=u.last_seen?new Date(u.last_seen).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"never";
-    return `<div class="tt-urow usr"><div class="tt-av">${ic("users")}</div><div><div class="tt-nm">${esc(uName(u.email))}${u.live?` <span class="sml" style="color:#3a9a5b">● working now</span>`:""}</div>
+    return `<div class="tt-urow usr"><div class="tt-av">${PERSON}</div><div><div class="tt-nm">${esc(uName(u.email))}${u.live?` <span class="sml" style="color:#3a9a5b">● working now</span>`:""}</div>
       <div class="mut">${u.demo?"Test data":u.role==="tahometer"?"Tahometer history (no CRM sign-in)":esc(u.role==="admin"?"Administrator":"Time reporter")} · last activity ${esc(seen)} · today ${hm(u.today_secs)} · this week ${hm(u.week_secs)}${u.week_limit?` of ${hrs(u.week_limit)} h`:""}</div>${limBar(u.week_secs,u.week_limit)}${u.role==="tahometer"||u.demo||!u.tracked?"":shotLine(u)}</div>
       ${u.role==="tahometer"?`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a></div>`:`<div class="tt-ctl"><a href="#" data-act="ttuopen" data-e="${esc(u.email)}">Activity</a><label><input type="checkbox" data-chg="ttutrack" data-e="${esc(u.email)}"${u.tracked?" checked":""}> Tracked</label>
        <label>Screenshot every <select data-chg="ttushot" data-e="${esc(u.email)}">${[10,30,60,120].map(n=>`<option value="${n}"${+u.shot_min===n?" selected":""}>${n<60?n+" min":n/60+" h"}</option>`).join("")}</select></label>
@@ -439,6 +446,12 @@ function otherTabRunning(){try{const o=JSON.parse(localStorage.getItem("tt_owner
 const awayHtml=()=>{const a=W.away,m=Math.floor((a.to-a.from)/60000);return `<div class="aw"><b>You were away ${pt(a.from)} – ${pt(a.to)}</b>Were you working away from the computer?
   <input id="ttw_an" maxlength="300" placeholder="What were you doing? (call, meeting…)" aria-label="What were you doing"><input id="ttw_am" type="number" min="1" max="${m}" value="${m}" aria-label="Minutes" title="Minutes">
   <div class="rw"><button class="p" data-w="awadd">Add time</button><button data-w="awskip">Skip</button></div></div>`};
+const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const TI={play:svg("M5 2l16 10L5 22z"),pause:svg("M5 2h5v20H5zM14 2h5v20h-5z"),x:svg("M20 5.4L18.6 4 12 10.6 5.4 4 4 5.4 10.6 12 4 18.6 5.4 20l6.6-6.6 6.6 6.6 1.4-1.4-6.6-6.6z"),
+  bag:svg("M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6 0h-4V4h4z"),
+  wrench:svg("M22 7.5a6 6 0 0 1-8 5.6L6.500 20.600a2.200 2.200 0 0 1-3.100-3.100L10.900 10A6 6 0 0 1 18.200 2.200L14.800 5.600l.700 2.900 2.900.700 3.400-3.400c.130.550.200 1.120.200 1.700z")};
+/* Tahometer writes 4:26, not 04:26 */
+const hm1=s=>hm(s).replace(/^0(?=\d:)/,"");
 function draw(force){
   let w=document.getElementById("ttw");
   if(!w){w=document.createElement("div");w.id="ttw";document.body.appendChild(w);w.addEventListener("click",onW);
@@ -448,7 +461,9 @@ function draw(force){
   const busyElse=!W.run&&otherTabRunning(),noShot=W.run&&!W.stream,ask=!!(W.away&&W.away.to),lim=limitSecs(),wk=weekSecs(),left=lim-wk;
   const recent=Date.now()-lastInput()<60000,typed=force?null:["ttw_an","ttw_am"].map(id=>{const e=document.getElementById(id);return e&&e.value});
   w.classList.toggle("min",!W.open);w.classList.toggle("call",!!(noShot||W.err||ask));
-  w.innerHTML=`<div class="hd"><b>Time tracker</b>${busyElse?"":`<button class="pp${W.run?" on":""}" data-w="go" aria-label="${W.run?"Pause":"Start"}" title="${W.run?"Pause":"Start"}">${W.run?"❚❚":"▶"}</button>`}<span class="mini">${hm(todaySecs())}</span><button class="gr" data-w="min" aria-label="${W.open?"Make small":"Open"} the timer" title="${W.open?"Make small":"Open (drag to move)"}">${W.open?"▾":"▴"}</button></div>
+  w.classList.toggle("gone",!!W.hidden&&!W.open&&!(noShot||W.err||ask));
+  w.innerHTML=`<div class="tg">${busyElse?"":`<button class="pp${W.run?" on":""}" data-w="go" aria-label="${W.run?"Pause":"Start"}" title="${W.run?"Pause":"Start"}">${W.run?TI.pause:TI.play}</button>`}<span class="mini">${hm1(todaySecs())}</span><button class="x" data-w="hide" aria-label="Hide the timer" title="Hide">${TI.x}</button>${(W.st.projects||[]).length?`<button class="bc" data-w="proj" aria-label="Project" title="${W.proj?"Project: "+esc(W.proj):"Project"}">${TI.bag}</button>`:""}<button class="gr" data-w="min" aria-label="Open the timer" title="Open (drag to move)">${TI.wrench}</button></div>
+   <div class="hd"><b>Time Tracking</b><button data-w="min" aria-label="Make small" title="Make small">✕</button></div>
    <div class="bd">${ask?awayHtml():""}<div class="tm">${hms(todaySecs())}</div>
    <div class="st${noShot||W.err?" bad":""}">${W.err?esc(W.err):busyElse?"Running in another CRM tab":W.run?(noShot?"Running · no screenshots":"Running · screenshots on"):"Paused"}</div>
    ${busyElse?"":`<button class="go${W.run?" pause":""}" data-w="go">${W.run?"Pause":"Start"}</button>`}
@@ -462,6 +477,8 @@ function draw(force){
   if(typed&&typed[1]){const e=document.getElementById("ttw_am");if(e)e.value=typed[1]}
   place(w)}
 function onW(e){const b=e.target.closest("[data-w]");if(!b)return;const a=b.dataset.w;
+  if(a==="hide"){if(W.run&&!W.stream){W.open=true;draw(true);return}/* no screenshots: that must be fixed first */W.hidden=true;if(!W.run)W.err="";draw(true);toast(`Timer hidden${W.run?", it keeps running":""}. ${isAdmin()?"Time Tracker":"My Time"} has a Show timer button.`)}
+  if(a==="proj"){W.open=true;draw(true);const p=document.getElementById("ttw_p");if(p){p.focus();try{p.showPicker()}catch(_){}}}
   if(a==="min"){if(W.dragged){W.dragged=false;return}W.open=!W.open;draw(true)}
   if(a==="go")W.run?pause():start();
   if(a==="shots")shareScreen().then(()=>draw(true));
@@ -477,7 +494,7 @@ function place(w){let p=null;try{p=JSON.parse(localStorage.getItem("tt_pos")||"n
   if(!p){w.style.left=w.style.top="auto";w.style.right=w.style.bottom="";return}
   w.style.left=w.style.top="auto";w.style.right=Math.max(0,Math.min(p.r,innerWidth-w.offsetWidth))+"px";w.style.bottom=Math.max(0,Math.min(p.b,innerHeight-w.offsetHeight))+"px"}
 function dragW(w){let sx,sy,r0,b0,on=false;
-  w.addEventListener("pointerdown",e=>{const g=e.target.closest(".gr"),b=e.target.closest("button");if(!e.target.closest(".hd")||b&&!g)return;on=true;W.dragged=false;sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();r0=innerWidth-r.right;b0=innerHeight-r.bottom});
+  w.addEventListener("pointerdown",e=>{const g=e.target.closest(".gr"),b=e.target.closest("button");if(!g&&(!e.target.closest(".hd")||b))return;on=true;W.dragged=false;sx=e.clientX;sy=e.clientY;const r=w.getBoundingClientRect();r0=innerWidth-r.right;b0=innerHeight-r.bottom});
   document.addEventListener("pointermove",e=>{if(!on||!W.dragged&&Math.hypot(e.clientX-sx,e.clientY-sy)<5)return;W.dragged=true;localStorage.setItem("tt_pos",JSON.stringify({r:Math.max(0,r0-(e.clientX-sx)),b:Math.max(0,b0-(e.clientY-sy))}));place(w)});
   document.addEventListener("pointerup",()=>{if(on){on=false;setTimeout(()=>{W.dragged=false},0)}});
   window.addEventListener("resize",()=>place(w))}
@@ -545,7 +562,7 @@ function tick(){
     const k=t-W.kbAt<1500,m=t-W.msAt<1500;if(k)s.kb++;if(m)s.mouse++;if(k||m||sys)s.active++}
   if(W.nextShot&&now>=W.nextShot)shot();
   localStorage.setItem("tt_owner",JSON.stringify({tab:TAB,at:now}));saveRun();if(now-(W.pendAt||0)>15000){W.pendAt=now;savePend()}
-  const w=document.getElementById("ttw");if(w){const tm=w.querySelector(".tm");if(tm)tm.textContent=hms(todaySecs());const mi=w.querySelector(".mini");if(mi)mi.textContent=hm(todaySecs());if(now%5000<1000)draw()}}
+  const w=document.getElementById("ttw");if(w){const tm=w.querySelector(".tm");if(tm)tm.textContent=hms(todaySecs());const mi=w.querySelector(".mini");if(mi)mi.textContent=hm1(todaySecs());if(now%5000<1000)draw()}}
 /* one screenshot at a random moment inside each N-minute window, like Tahometer */
 function planShot(){const n=(W.st.shot_min||10)*60000,win=Math.floor(Date.now()/n)*n;let at=win+Math.floor(Math.random()*n);if(at<=Date.now()+5000||at-W.lastShot<n/2)at=win+n+Math.floor(Math.random()*n);W.nextShot=at}
 async function beat(unload,exact){

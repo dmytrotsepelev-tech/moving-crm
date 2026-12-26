@@ -3,14 +3,16 @@ const pad = (n) => String(n).padStart(2, "0");
 const hms = (s) => pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hm = (s) => pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60));
+const hm1 = (s) => hm(s).replace(/^0(?=\d:)/, ""); // 4:26, like Tahometer
 const pt = (t) => new Date(t).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
 const mini = document.getElementById("mini"), go = document.getElementById("mgo"), grip = document.getElementById("mup");
 let over = false, V = null, base = 0, at = 0, shownAway = 0;
 function render() {
   if (!V) return;
   document.body.classList.toggle("small", !!V.mini);
-  go.textContent = V.run ? "❚❚" : "▶"; go.title = V.run ? "Pause" : "Start"; go.classList.toggle("on", !!V.run); mini.classList.toggle("off", !!V.err);
-  mini.title = V.err || ""; document.getElementById("mt").textContent = hm(V.run ? base + Math.floor((Date.now() - at) / 1000) : V.today);
+  go.title = V.run ? "Pause" : "Start"; go.classList.toggle("on", !!V.run); mini.classList.toggle("off", !!V.err);
+  mini.title = V.err || ""; document.getElementById("mbag").classList.toggle("none", !V.signedIn || !(V.projects || []).length);
+  document.getElementById("mt").textContent = hm1(V.run ? base + Math.floor((Date.now() - at) / 1000) : V.today);
   if (V.mini) { shownAway = 0; return; }
   over = false;
   if (V.away && V.signedIn && !V.needAck) { if (shownAway !== V.away.to) { shownAway = V.away.to; awayForm(); } return; } // never redrawn while someone types
@@ -54,14 +56,16 @@ function awayForm() {
 function set(v) { V = v; base = v.today; at = Date.now(); render(); }
 document.getElementById("hide").onclick = () => window.tt.hide();
 document.getElementById("less").onclick = () => window.tt.open(false);
-/* the strip: clicks go through it, except on its two buttons; the arrow also drags it */
+/* the strip: clicks go through it, except on its buttons; the wrench also drags it */
 let down = null, dragged = false;
 document.addEventListener("mousemove", (e) => { if (!V || !V.mini || down) return; const h = !!(e.target.closest && e.target.closest("#mini button")); if (h !== over) { over = h; window.tt.hit(h); } });
 document.addEventListener("mouseleave", () => { if (over && !down) { over = false; window.tt.hit(false); } });
 go.onclick = async () => set(await window.tt.toggle());
+document.getElementById("mhide").onclick = () => { over = false; window.tt.hit(false); window.tt.hide(); };
+document.getElementById("mbag").onclick = async () => { over = false; await window.tt.open(true); setTimeout(() => { const p = document.getElementById("pr"); if (p) p.focus(); }, 150); };
 grip.onpointerdown = (e) => { down = { x: e.screenX, y: e.screenY }; dragged = false; grip.setPointerCapture(e.pointerId); window.tt.drag(true); };
 grip.onpointermove = (e) => { if (!down) return; if (!dragged && Math.hypot(e.screenX - down.x, e.screenY - down.y) < 5) return; dragged = true; window.tt.dragmove(); };
 grip.onpointerup = () => { down = null; window.tt.drag(false); if (!dragged) { over = false; window.tt.open(true); } };
 window.tt.onState(set);
 window.tt.view().then(set);
-setInterval(() => { if (V && V.run) { const el = document.getElementById("tm"); const n = base + Math.floor((Date.now() - at) / 1000); if (el) el.textContent = hms(n); document.getElementById("mt").textContent = hm(n); } }, 1000);
+setInterval(() => { if (V && V.run) { const el = document.getElementById("tm"); const n = base + Math.floor((Date.now() - at) / 1000); if (el) el.textContent = hms(n); document.getElementById("mt").textContent = hm1(n); } }, 1000);
