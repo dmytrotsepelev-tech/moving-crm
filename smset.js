@@ -649,7 +649,7 @@ Object.assign(ACT,{
   try{await store("move-room-size",t);if(el.dataset.more)mrsPanel(k,-1);else document.getElementById("sx_panel")?.remove()}catch(e){fail(e)}},
  sxmrsmv:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i,j=i+(+el.dataset.d);const t=mrsOf();if(j<0||j>=t[k].length)return;[t[k][i],t[k][j]]=[t[k][j],t[k][i]];t[k].forEach((x,n)=>x.sortOrder=n+1);try{await store("move-room-size",t)}catch(e){fail(e)}},
  sxmrsdel:async el=>{if(!isAdm())return toast("Only an admin can change settings.",true);const k=el.dataset.k,i=+el.dataset.i;const t=mrsOf();if(!confirm("Delete “"+t[k][i].name+"” in the CRM? Smart Moving is not changed."))return;t[k].splice(i,1);try{await store("move-room-size",t)}catch(e){fail(e)}}});
-async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(_){}}
+async function syncStatuses(list){const v=list.map(s=>s.name).filter(Boolean).join("\n");try{await api("setting_save",{key:"lead_statuses",value:v});SET.lead_statuses=v}catch(e){fail(e)}}
 /* ---------- Tariffs like Smart Moving: Tariff Library cards, then each tariff's own menu with 17 pages ---------- */
 const TSUB=[["Core/Global Setup",[["common","Common"],["periods","Periods"]]],["Core Labor Rates",[["hourly-moving-rates","Hourly Moving Rates"],["materials","Materials"],["packing","Packing Rates"]]],
  ["Transportation Rates",[["distance-rates","Distance Rates"],["trip-and-travel-fees","Trip and Travel Fees"],["fuel-surcharges","Fuel Surcharges"],["shuttle-fees","Shuttle Fees"]]],
@@ -1036,7 +1036,7 @@ OWN["referral-source"]=async r=>{const d=rsAll();const A=d["/settings/referral-s
  <p class="mut sml" style="margin:10px 2px 0">Starting rates and monthly spend for each source are under <a class="sx-lnk" data-act="sxgo" data-r="crm-referral-source">CRM source pricing and spend</a>.</p>`};
 HEAD["referral-source"]=()=>" ";
 DESC["referral-source"]=" ";
-const rsSave=async(d,addName)=>{await store("referral-source",d);if(addName){const o=Object.assign({},SET.sources||{});if(!o[addName]){o[addName]={rate:null,spend:0};try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(_){}}}};
+const rsSave=async(d,addName)=>{await store("referral-source",d);if(addName){const o=Object.assign({},SET.sources||{});if(!o[addName]){o[addName]={rate:null,spend:0};try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(e){fail(e)}}}};
 Object.assign(ACT,{
  sxrstab:el=>{ST.rstab=el.dataset.t;route()},
  sxrskb:el=>{const d=rsAll();const s=d["/settings/referral-sources"].find(x=>x.id===el.dataset.id);if(!s)return;kbMenu(el,`<button data-act="sxrspub" data-id="${esc(s.id)}">▣ ${s.isPublic?"Make Private":"Make Public"}</button>${s.isStatic?"":`<button data-act="sxrsarc" data-id="${esc(s.id)}" style="color:var(--bad)">🗄 Archive</button>`}`)},
@@ -1054,7 +1054,7 @@ const ssAll=()=>{const d=pdata("sales-scripts");d["/settings/sales-scripts"]=d["
 const ssText=d=>{const out=[];const g=d["/settings/sales-script-greetings"]||{};if(g.incomingGreeting)out.push("# Incoming Greeting\n"+s5t(g.incomingGreeting));if(g.outboundGreeting)out.push("# Outgoing Greeting\n"+s5t(g.outboundGreeting));
  d["/settings/sales-scripts"].slice().sort((a,b)=>(a.type===b.type?0:a.type==="Incoming"?-1:1)||(a.sortOrder||0)-(b.sortOrder||0)).forEach(s=>out.push(`# ${s.type==="Incoming"?"Incoming":"Outgoing"} - ${s.name}\n${s5t(s.body)}`));
  d["/settings/rebuttals"].slice().sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0)).forEach(s=>out.push(`# Rebuttal - ${s.name}\n${s5t(s.body)}`));return out.join("\n\n")};
-const ssSave=async d=>{await store("sales-scripts",d);try{const t=ssText(d);await api("setting_save",{key:"x_scripts",value:t});SET.x_scripts=t}catch(_){}};
+const ssSave=async d=>{await store("sales-scripts",d);try{const t=ssText(d);await api("setting_save",{key:"x_scripts",value:t});SET.x_scripts=t}catch(e){fail(e)}};
 OWN["sales-scripts"]=async r=>{const d=ssAll();const S=d["/settings/sales-scripts"].slice().sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));const R=d["/settings/rebuttals"].slice().sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));const adm=isAdm();const who=s=>esc((s.lastUpdatedBy||{}).displayName||"--");
  const card=(inc,title,g,gl)=>`<div class="sx-card sx-ss"><div class="sx-ch"><b>${title}</b><span class="sp"></span>${adm?`<a class="sx-lnk" data-act="sxssed" data-id="" data-t="${inc?"Incoming":"Outbound"}">⊕Add Script</a>`:""}</div><table class="sx-t"><thead><tr><th>TYPE</th><th>NAME</th><th>LAST EDITED BY</th><th>MODIFIED</th><th style="width:34px"></th></tr></thead><tbody>
   <tr><td colspan="4">${gl}</td><td>${adm?`<button class="sx-kb" data-act="sxsgkb" data-g="${g}">⋮</button>`:""}</td></tr>
@@ -1266,7 +1266,7 @@ Object.assign(ACT,{
  sx6msok:async el=>{const raw=document.getElementById("sx_ie").value.trim();if(raw!==""&&!(+raw>=0))return toast("Enter 0 or more, or leave it blank.",true);const {id,f,ym}=el.dataset;
   const e=JSON.parse(JSON.stringify(edited(MS)||{months:{}}));e.months=e.months||{};const mo=e.months[ym]=e.months[ym]||{};const x=msMonth(ym).find(z=>z.id===id)||{};mo[id]=Object.assign({name:x.name,cpl:x.cpl??null,cpm:x.cpm??null},mo[id]||{});mo[id][f]=raw===""?null:+(+raw).toFixed(2);
   try{await store(MS,e)}catch(err){return fail(err)}
-  const n=new Date();if(f==="cpm"&&ym===n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")&&x.name){const o=Object.assign({},SET.sources||{});o[x.name]=Object.assign({rate:null},o[x.name]||{},{spend:mo[id].cpm||0});try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(_){}}}});
+  const n=new Date();if(f==="cpm"&&ym===n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")&&x.name){const o=Object.assign({},SET.sources||{});o[x.name]=Object.assign({rate:null},o[x.name]||{},{spend:mo[id].cpm||0});try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(e){fail(e)}}}});
 /* for reports: spend per source name between two dates (cost per month prorated by days) */
 window.crmMarketingSpend=(from,to)=>{const a=new Date(from),b=new Date(to);const out={};if(isNaN(a)||isNaN(b))return out;
  for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1)){const ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
@@ -1602,7 +1602,7 @@ function x8trPanel(id){const t=id?x8trAll().find(x=>x.id===id):{name:"",branchNa
   `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="x8trok" data-id="${esc(id||"")}">${id?"Update":"Create"}</button>`)}
 const x8trSync=async(list,t)=>{try{await restCall("crm_dispatch_resource_save",{p:{id:t.id,kind:"truck",name:String(t.name).trim(),attrs:{att:t.attributes||[],cap:t.capacity||null,len:t.length||null},end_date:x8d8(t.endOfServiceDate)||"",active:!t.crmDeleted&&x8trAct(t)}},true)}catch(_){}
  const cu=(SET.tariff&&SET.tariff.truck_cuft)||1500;const lines=list.filter(x=>!x.crmDeleted&&x8trAct(x)).map(x=>`${String(x.name).trim()} | ${x.capacity||cu}`).join("\n");
- if(lines){try{await api("setting_save",{key:"trucks",value:lines});SET.trucks=lines}catch(_){}}};
+ if(lines){try{await api("setting_save",{key:"trucks",value:lines});SET.trucks=lines}catch(e){fail(e)}}};
 Object.assign(CHG,{x8trq:el=>{ST.x8tf=Object.assign({act:"active"},ST.x8tf||{},{q:el.value});route()}});
 Object.assign(ACT,{
  x8trf:el=>{const k=el.dataset.k;const items=k==="act"?[["active","Active"],["inactive","Inactive"],["all","All"]]:[["","All Branches"],...x8br().map(b=>[b,b])];s6menu(el,items.map(([v,l])=>`<button data-act="x8trfs" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join(""))},
