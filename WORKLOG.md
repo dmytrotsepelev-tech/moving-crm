@@ -877,6 +877,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
 - Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
 
+## 2026-12-26: Commercial accounts (accounts.js v1)
+- Customers, "Commercial Accounts" (#accounts): one page per company with billing contact, terms, PO numbers, other contacts, all moves, open balance and what is past due, and a statement to print. A job's Sales tab has a card to add the job to an account.
+- Tables crm_accounts and crm_account_jobs, RPC crm_accounts (migration 20261226200000, applied). Balance = finished moves only, final total minus payments. Past due = move date plus the account's terms. Nothing is emailed from here. Archiving is admin only.
 ## 2026-12-26 (Documents chat): every document, invoice, email and tariff page in Smart Moving's own layout
 - Customer link and office copies: all 20 documents now use Smart Moving's templates (crm_sm_tpl maps them). shared-contract uses the long distance contract template, delivery-acceptance uses the waiver template. Our own prices and words still come from the CRM document texts (smdoc.js ownBody, FORMS, formFields). Signed documents keep the template they were signed with.
 - invdoc.js: the invoice page (job and storage), used by invoice.js, storage.js, payplus.js and pay.html.
