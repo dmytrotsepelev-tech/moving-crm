@@ -1112,3 +1112,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
+
+## 2026-12-26 · Crew events on the Dispatch board
+- crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
+- The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
+- Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
