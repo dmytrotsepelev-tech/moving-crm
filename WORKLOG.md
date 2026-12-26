@@ -889,3 +889,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
 
 - 2026-12-26 (Documents chat): the "signed" and "booked" emails of an hourly job show the hourly rate instead of a total (crm_mail_estimate, migration 20261226210000, applied).
+
+## 2026-12-26: Crew background checks (crewchecks.js v1)
+- #crewchecks (Settings, Crew Members, "Background Checks"; admins only): everyone on the crew with status, provider, last and next check. Same fields as the crew member's page, saved in `smx:crew-members` by window.crmCrewChecks (smset.js v27). "Remind me automatically" now really gives the next date.
+- Morning Briefing (briefing.js v2) counts checks that are overdue, due in 30 days or flagged. Admins only. No check is ordered and nobody is messaged.
