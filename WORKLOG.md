@@ -854,6 +854,15 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 - 2026-12-26 ~10:25 PT (Insights chat): JOB RECORD BACKUP now covers ALL finished jobs. It used to skip status "closed" and anything older than 45 days. crm_job_backup_todo order: last 45 days (kept current) -> older GPS maps (from 2025-05-18, every Motive truck on the job) -> older recordings -> one-page record for every older job, once each. New helper crm_job_backup_one(r, p_recs). Cron crm-job-backup is every 3 min while history fills (was 10). RingCentral limit is about 10 recordings a minute, the function takes 9 per run. No Make credits.
 
+## Dec 26, 2026 - Motive's features in Fleet & GPS (fleet2.js v1, motive.js v22, crewfleet.js v1, notify.js v7, net.js v4)
+- fleet2.js adds to motive.js through `window.FLX`: Who drove (Fleet View), coaching, inspections, fuel log with mpg, idling events, Alerts, Documents with expiry dates, work orders, parts, service plan, costs per truck. What the office marks is laid over Motive's trips, safety events, inspections and fuel (`FLX.trips`, `FLX.rec`); Motive's own tables are never changed.
+- A driver suggested from Dispatch counts only after someone confirms it.
+- crewfleet.js: "Truck check" and "Add fuel" on the movers' page. RPC `crm_crew_fleet(token, action, p)`, pictures through the edge function `crew-fleet-upload` into crm-files `fleet/crew/`. Every report carries its own id (`op`), so a second send is not added twice.
+- Alerts: `crm_fleet_alert_scan()` runs every 10 minutes (cron `crm-fleet-alerts`), rules in `crm_fleet_alert_rule` (Alerts > Settings). They go to the flag at the top as kind `fleet_alert`; nothing is texted or emailed.
+- Finishing a work order writes the service history, closes the inspection problem and its alert, takes parts off the shelf and puts the truck back in service.
+- Fixed: the "..." menus on the Vehicles and Trips lists never opened.
+- SQL: 20261226190100_fleet_motive_features.sql, 20261226200000_fleet_work_orders.sql (applied).
+
 ## 2026-12-26 (Smart Moving comparison chat): customer profile, contacts, briefing, forecast, email files, sent estimate
 - client.js: the job's Customer Profile (click the name) and the Customers list open one page per person (RPC crm_client): balance, next move, all opportunities, contacts, claims, tickets, storage, reviews, activity, duplicates with Join / Separate (crm_client_links, nothing is merged or deleted). Contacts card on the Sales tab (crm_contacts). "Show to the crew" puts the contact in crew.html once the job is unlocked.
 - Sales tab, "What the customer sees": index.html?estview=1 draws portal.js from a kept copy. Trigger crm_estimate_sent_keep saves what the customer sees each time an estimate email or text is logged (crm_estimate_sent, RPC crm_estimate_shown). Older sends show today's version and say so. The preview never calls crm_portal, so it is never counted as opened.
@@ -867,3 +876,28 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
 - Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
 - Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
+
+## 2026-12-26: Commercial accounts (accounts.js v1)
+- Customers, "Commercial Accounts" (#accounts): one page per company with billing contact, terms, PO numbers, other contacts, all moves, open balance and what is past due, and a statement to print. A job's Sales tab has a card to add the job to an account.
+- Tables crm_accounts and crm_account_jobs, RPC crm_accounts (migration 20261226200000, applied). Balance = finished moves only, final total minus payments. Past due = move date plus the account's terms. Nothing is emailed from here. Archiving is admin only.
+## 2026-12-26 (Documents chat): every document, invoice, email and tariff page in Smart Moving's own layout
+- Customer link and office copies: all 20 documents now use Smart Moving's templates (crm_sm_tpl maps them). shared-contract uses the long distance contract template, delivery-acceptance uses the waiver template. Our own prices and words still come from the CRM document texts (smdoc.js ownBody, FORMS, formFields). Signed documents keep the template they were signed with.
+- invdoc.js: the invoice page (job and storage), used by invoice.js, storage.js, payplus.js and pay.html.
+- Emails: crm_private.sm_mail_skin wraps every customer email in crm_mail_call; the words are not changed and any error sends the plain old email.
+- Tariff pages (smset.js): same headings, columns, order and cards as Smart Moving's 17 tariff pages; first card open, Reorder, Edit Ranges, Manage Categories, Add Truck. No price was changed. "When cuft > than" in Auto-Pricing Engine shows each count's own highValue.
+- crm_sign_doc / crm_sign_estimate keep answers up to 60,000 characters (was 4,000, a long inventory sheet lost its typed lines).
+- SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
+
+- 2026-12-26 (Documents chat): the "signed" and "booked" emails of an hourly job show the hourly rate instead of a total (crm_mail_estimate, migration 20261226210000, applied).
+
+## 2026-12-26: Email lists for campaigns (audience.js v1)
+- Marketing, Email lists (#audience, admins only): past customers, people who did not book, or cancelled moves, filtered by date, source, size, city and total, in or not in Mailchimp. Download is a file for Mailchimp's import. Nothing is sent from the CRM. People with a booked move, or a lead under 120 days old still being worked on, are left out.
+- RPC crm_audience (migration 20261226220000, applied), read only. crm_mailchimp was last copied 2026-12-08 and holds subscribed people only, so someone who unsubscribed shows as "not in Mailchimp"; Mailchimp's import keeps them unsubscribed.
+## 2026-12-26: Crew background checks (crewchecks.js v1)
+- #crewchecks (Settings, Crew Members, "Background Checks"; admins only): everyone on the crew with status, provider, last and next check. Same fields as the crew member's page, saved in `smx:crew-members` by window.crmCrewChecks (smset.js v27). "Remind me automatically" now really gives the next date.
+- Morning Briefing (briefing.js v2) counts checks that are overdue, due in 30 days or flagged. Admins only. No check is ordered and nobody is messaged.
+
+## 2026-12-26 (Sales chat): 50 follow-ups sent from Smart Moving, ranked by who opens or answers
+- 10:34 to 10:49 AM: 50 emails and 19 texts from the Sales pages, each checked in Smart Moving's activity (one each, no duplicates, 0 bounced). Offer: up to 50 free boxes if they book, plus the how-to-prepare page for some. No date or price promised.
+- Answers by 10:50: Carlo Juntilla (CRM 17363, SM 17345) can talk now; Sandra Merz 16281 February; Leon Cole 17165 still looking for a large one-bedroom.
+- Do not message again (said no or stop): 17215, 17286, 17291, 17355, 17176, 17329, 16846, 17168, 17358, 17147, 17321.

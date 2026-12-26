@@ -243,7 +243,7 @@ VIEWS.customers=async()=>{
   const key=lcKey("customers",p);s.cur=key;const use=d=>{s.rows=d.rows||[];s.total=d.total||0;drawCust()};
   use(await cached("customers",p,d=>{if(s.cur===key&&/^#?customers/.test(location.hash||""))use(d)}))};
 function drawCust(){const s=CS,R=LS.refs||{};
-  const side=`<div class="ll-side">${C_VIEWS.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="lcview" data-v="${v[0]}">${v[1]}</button>`).join("")}</div>`;
+  const side=`<div class="ll-side">${C_VIEWS.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="lcview" data-v="${v[0]}">${v[1]}</button>`).join("")}${VIEWS.accounts?'<button data-act="calist">Commercial Accounts</button>':""}</div>`;
   const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
   const th=(k,l)=>`<th class="s ${s.sort===k?"on":""}" data-act="lcsort" data-k="${k}">${l}<i>${s.sort===k?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`;
   const allOn=s.rows.length&&s.rows.every(r=>s.sel.has(r.id));

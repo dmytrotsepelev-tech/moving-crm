@@ -27,13 +27,14 @@ h2{font-size:17px;margin:20px 0 4px}label.fld{display:block;font-weight:600;marg
 .tips button{background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:11px 6px;font-size:17px;line-height:1.25;min-height:48px}.tips button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
 .tips button:hover{background:var(--bg)}.tips button[aria-pressed=true]{border-color:var(--g);background:#e9f5ed;color:var(--g2)}
 details.inv{border:1px solid var(--line);border-radius:9px;padding:0 14px;margin:14px 0}details.inv summary{cursor:pointer;font-weight:600;color:var(--g);padding:12px 0}
-details.inv table{font-size:14.5px;margin:0 0 8px}details.inv td{vertical-align:top}details.inv td:last-child{white-space:nowrap;padding-left:12px}details.inv .grp td{font-weight:700;text-align:left}
+details.inv .fit{overflow:hidden;margin:0 -14px;border-top:1px solid var(--line)}details.inv iframe{border:0;width:816px;transform-origin:0 0;display:block}details.inv .prt{background:#fff;color:var(--g);border:1.5px solid var(--line);font-size:15px;padding:10px;margin:0 0 12px}
 </style>
 </head>
 <body>
 <header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
 <main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
 <script src="net.js?v=1"></script>
+<script src="invdoc.js?v=1"></script>
 <script>
 const CFG={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
 const Q=new URLSearchParams(location.search),T=Q.get("t")||"",PAID=Q.get("paid")==="1",KIND=Q.get("k")||"";
@@ -43,10 +44,12 @@ const fdate=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{month:"lo
 async function rpc(p){const r=await fetch(CFG.url+"/rest/v1/rpc/crm_portal_pay",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({p})});
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us at (619) 731-0745.");return j}
 const card=h=>$("#app").innerHTML=`<div class="card">${h}</div>`;
+let INV=null; /* the invoice shown under "View invoice" */
 async function start(){
   if(!T)return card(`<h1>Link not found</h1><p>Please use the link we texted or emailed you, or call us at (619) 731-0745.</p>`);
   let d;try{d=await rpc({t:T})}catch(e){return card(`<h1>Something went wrong</h1><p>${esc(e.message)}</p>`)}
   if(d.error)return card(`<h1>Link not valid</h1><p>${esc(d.error)}</p>`);
+  INV=d.invoice||null;
   const hi=d.first_name?`Hi ${esc(d.first_name)}, `:"";
   if(d.verify_pending)return card(`<h1>Payment pending</h1><p>Your card payment for move #${esc(d.job_no)} is pending verification. Our office will contact you shortly, or call us at ${esc(d.phone||"(619) 731-0745")}.</p>`);
   if(PAID)return card(`<h1>Thank you${d.first_name?", "+esc(d.first_name):""}!</h1><p class="ok">Thanks for your payment.${KIND==="deposit"?" Your move date is reserved.":""}</p><p>Our representative will be in contact with you. If you have any questions, call us at ${esc(d.phone||"(619) 731-0745")}.</p><p class="mut sml">Move #${esc(d.job_no)} · Elite Furniture Moving</p>`);
@@ -67,13 +70,15 @@ async function start(){
   if(!d.ready)return card(`<h1>${hi}payment opens on your move day</h1><p>${d.interstate?"Half of the move total is paid at pickup and the rest at delivery.":"Payment is made when the movers arrive, before they start."} This page opens for payment on ${d.move_date?fdate(d.move_date):"your move day"}.</p><p class="mut sml">${d.interstate?"Due at pickup":"Current balance"}: ${money(d.balance)} · Move #${esc(d.job_no)}</p>`);
   payForm(d,hi);
 }
-/* the invoice the office sent, as the customer sees it: every charge, then the total */
+/* the invoice the office sent, on Smart Moving's invoice page (invdoc.js), zoomed to fit the screen */
 function invoiceBox(v){
-  if(!v||!(v.jobs||[]).length)return "";
-  const row=(a,b,c)=>`<tr${c?` class="${c}"`:""}><td>${a}</td><td>${b}</td></tr>`;
-  return `<details class="inv"><summary>View invoice</summary><table>${v.jobs.map(j=>(v.jobs.length>1?`<tr class="grp"><td colspan="2">${esc(j.title)}</td></tr>`:"")+(j.lines||[]).map(l=>row(esc(l.name)+(l.rate?`<br><span class="mut sml">${esc(l.rate)}</span>`:""),money(l.total))).join("")).join("")}
-    ${(v.discs||[]).map(x=>row(esc(x.name),"−"+money(x.amount))).join("")}${+v.tax?row("Sales tax",money(v.tax)):""}${+v.fees?row("Credit card fees",money(v.fees)):""}${row("Invoice total",money(v.grand),"tot")}</table></details>`;
+  if(!v||!(v.jobs||[]).length||!window.smInvDoc)return "";
+  return `<details class="inv" ontoggle="showInvoice(this)"><summary>View invoice</summary><div class="fit"><iframe title="Invoice" scrolling="no"></iframe></div><button type="button" class="prt" onclick="this.parentNode.querySelector('iframe').contentWindow.print()">Print / Save as PDF</button></details>`;
 }
+function showInvoice(el){const f=el.querySelector("iframe"),v=INV;if(!el.open||!v)return;
+  const fit=()=>{const w=el.querySelector(".fit"),k=w.clientWidth/816,h=f.contentDocument.documentElement.scrollHeight;f.style.height=h+"px";f.style.transform=`scale(${k})`;w.style.height=Math.ceil(h*k)+"px"};
+  f.onload=()=>{f.style.height="0px";fit()};window.addEventListener("resize",fit);
+  f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.png",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
 /* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
 function payForm(d,hi){
   const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??5);let amt=max,pct=null,tip=0;

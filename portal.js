@@ -200,7 +200,9 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smt .initial-label{font-size:12px!important}
 .smt-b{display:block;position:relative;height:70px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;box-sizing:border-box;overflow:hidden}
 .smt-b.req,.smt-b.cp-miss{border-bottom-color:#f16313}
-.smt-b.cp-miss{background:#fdeee6}
+.smt-b.cp-miss,.smt-f.cp-miss input{background:#fdeee6!important;border-color:#f16313!important}
+.smt img[src="logo.png"]{max-width:190px;height:auto}
+.smt-f input[type=checkbox]{width:15px;height:15px;margin:0 3px 0 0;vertical-align:-3px;accent-color:#0A3D0F}
 .smt-b.on,.smt-b.req.on{border-bottom-color:#11b90b}
 label.smt-b,.smt-b.main{cursor:pointer}
 .smt-b.main:focus-visible,.smt-b:focus-within{outline:2px solid #7edd7e;outline-offset:1px}
@@ -398,11 +400,13 @@ function smdDoc(el,gen){
    .fillbox, .needbox), in the same order as in the CRM's text of the document, so a signed copy reads the same everywhere. The change order has 26 blanks, the crew lead's name
    is number 25 (just before the date).
    Returns null when a page can't be built: then the CRM's own text is shown (smdDoc). */
-const TPL_OK=/^(binding|nonbinding)-(contract|change-order|estimate)$|^change-order$|^release-of-liability$|^local-estimate$/;
+const TPL_OK=/^(binding|nonbinding)-(contract|change-order|estimate)$|^change-order$|^release-of-liability(-form)?$|^(local|ld)-(estimate|contract)$|^(shared|storage)-contract$|^(change-order-form|full-final-compensation|box-delivery|phone-estimate-waiver|inventory-sheet|delivery-acceptance)$/;
+/* the smaller forms: how many signature boxes, initials, blanks, check boxes and required check boxes Smart Moving's page has */
+const TPL_FORM={"storage-contract":[6,4,12,0,0],"change-order-form":[1,0,4,7,1],"box-delivery":[1,0,11,5,0],"inventory-sheet":[1,0,3,0,0],"full-final-compensation":[1,0,0,0,0],"phone-estimate-waiver":[0,1,0,0,0],"delivery-acceptance":[1,0,0,0,0]};
 const tplHas=id=>TPL_OK.test(id||"")&&(window.__cpTpl||{})[id]&&window.smDocSheet;
 function tplDoc(x,d,o,S,ctx,st){
  const T=tplHas(x.id)&&window.__cpTpl[x.id];if(!T||!T.body)return null;
- const key=x.id,con=/contract$/.test(key),co=/change-order$/.test(key),rel=key==="release-of-liability",est=/estimate$/.test(key);
+ const key=x.id,sto=key==="storage-contract",con=/contract$/.test(key)&&!sto,co=/change-order$/.test(key),rel=/^release-of-liability/.test(key),est=/estimate$/.test(key),form=TPL_FORM[key],shr=key==="shared-contract"?1:0;
  if(key==="local-estimate"&&!ctx.__hourly)return null;
  const {live,done,ans={},sig,at}=st,arr=v=>Array.isArray(v)?v:[],n={boxes:0,groups:0,opts:0,inits:0,fills:0,sig:0,ini:0};
  const mark=`<img src="${esc(sig||"")}" alt="Signature">`,time=done&&at&&window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(at,true))}</i>`:"";
@@ -412,27 +416,29 @@ function tplDoc(x,d,o,S,ctx,st){
   if(kind==="signature"){n.sig++;
    if(rel)return optb(i,"Section "+(i+1)+" applies to my move and I agree to it.","Click to sign this section");
    if(con&&i===2)return optb(0,"I will not be at the destination. I pre-authorize and accept the delivery.","Click only if you will not be at the delivery");
-   if(i===0)return main();
+   if(i===0||sto&&(i===1||i===3||i===4))return main();
    if(co&&i===1){n.fills++;const k=24;return `<div class="smt-b"><b class="smt-f"><input type="text" class="fillbox" maxlength="80" placeholder="${done?"":"Crew lead name"}" value="${esc(done?arr(ans.fills)[k]||"":"")}" ${live?"":"disabled"}></b></div>`}
    return `<div class="smt-b"></div>`}
   n.ini++;
-  if(con){const g=i<2?0:1,v=i<2?i:i-2,on=done&&arr(ans.groups)[g]===v,ch=!done&&key.indexOf("contract")>0&&g===1&&v===0;
+  if(sto||con&&i>=shr){const c=i-shr,g=sto||c<2?0:1,v=sto||c<2?c:c-2,on=done&&arr(ans.groups)[g]===v;
    return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Click to initial</em>`:""}</label>`}
   const k=n.inits++;return `<div class="smt-b req"><b class="smt-i"><input type="text" class="initbox" maxlength="5" placeholder="${live?"Initials":""}" value="${esc(done?arr(ans.inits)[k]||"✓":"")}" ${live?"":"disabled"}></b></div>`};
- const field=(kind,i,k)=>{
+ const field=(kind,i,k,req)=>{
+  if(kind==="must"){n.boxes++;return `<b class="smt-f"><input type="checkbox" class="needbox" ${done?"checked disabled":live?"":"disabled"}></b>`}
+  if(kind==="check"){n.opts++;return `<b class="smt-f"><input type="checkbox" class="optbox" ${done?(arr(ans.opts)[i]===true?"checked ":"")+"disabled":live?"":"disabled"}></b>`}
   if(kind==="choice"){const on=done&&arr(ans.groups)[i]===k;return `<b class="smt-f"><input type="radio" class="choicebox" name="t_g${i}" value="${k}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}></b>`}
-  n.fills++;const q=i;return `<b class="smt-f${kind==="area"?" w":""}"><input type="text" class="fillbox" maxlength="80" value="${esc(done?arr(ans.fills)[q]||"":"")}" ${live?"":"disabled"}></b>`};
+  n.fills++;const q=i;return `<b class="smt-f${kind==="area"?" w":""}"><input type="text" class="fillbox"${req&&live?' data-req="1"':""} maxlength="${kind==="area"?200:80}" value="${esc(done?arr(ans.fills)[q]||"":"")}" ${live?"":"disabled"}></b>`};
  const E=d.estimate||{},over={};
  ["CustomField01","CustomField02"].forEach(k=>{if(ctx[k]!=null&&typeof ctx[k]!=="object")over[k]=esc(ctx[k])});
  over.CompanyLogo='<img src="logo.png" alt="">';
  if(!ctx.__hourly&&ctx.ExtraServicesList)over.ExtraServicesList=ctx.ExtraServicesList.html;
- let R=null;try{R=window.smDocSheet({key,body:T.body,text:x.body,saved:T.edited===true,opp:{...o,signed_total:o.last_signed_total},set:S,est:E,calc:E.calc||{lines:[],total:d.total},valuation:d.valuation,paid:T.paid,over,hourly:est&&!!ctx.__hourly,nb:/^nonbinding-/.test(key)||(est&&ctx.__nb),box:boxf,field:co?field:null})}catch(e){console.warn("template page",e)}
+ let R=null;try{R=window.smDocSheet({key,body:T.body,text:x.body,saved:T.edited===true,opp:{...o,signed_total:o.last_signed_total},set:S,est:E,calc:E.calc||{lines:[],total:d.total},valuation:d.valuation,paid:T.paid,over,hourly:key==="local-estimate",nb:/^nonbinding-/.test(key)||(est&&!/^(ld|local)-/.test(key)&&ctx.__nb),box:boxf,field:co||form?field:null})}catch(e){console.warn("template page",e)}
  if(!R||!R.html)return null;
  /* ☑ lines are boxes the customer ticks: already ticked on the estimate, to be ticked on the change order */
  let h=R.html.replace(/<p style="([^"]*)"><span[^>]*>☑<\/span>([\s\S]*?)<\/p>/g,(m,s,t)=>{n.boxes++;return `<label class="smt-k" style="${s}"><input type="checkbox" class="needbox" ${done?"checked disabled":(co?"":"checked ")+(live?"":"disabled")}> <span>${t}</span></label>`});
- if(con&&(n.sig!==6||n.ini!==5)||rel&&n.sig!==3||co&&(n.sig!==2||n.ini!==1||n.fills!==26)||est&&n.sig!==1)return null; /* the template was changed in a way these fields don't fit */
- n.groups=con||co?2:0;
- return {html:`<div class="smt${est?" smt-e":""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&ctx.__nb?nbText(T.title):T.title}}
+ if(form&&(n.sig!==form[0]||n.ini!==form[1]||n.fills!==form[2]||n.opts!==form[3]||n.boxes!==form[4])||con&&(n.sig!==6||n.ini!==5+shr)||rel&&n.sig!==3||co&&(n.sig!==2||n.ini!==1||n.fills!==26)||est&&n.sig!==1)return null; /* the template was changed in a way these fields don't fit */
+ n.groups=con||co?2:sto?1:0;
+ return {html:`<div class="smt${est?" smt-e":""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,free:!!form,title:shr||key==="delivery-acceptance"?x.title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&!/^ld-/.test(key)&&ctx.__nb?nbText(T.title):T.title}}
 /* after it is on the page: tables that only place text side by side stack on a phone; the drawn signature shows in the box; one click initials a choice */
 function tplInit(box,ini){
  $$(".smt table",box).forEach(t=>{if(t.classList.contains("smi-r")||t.classList.contains("smi-t")||t.closest(".smi"))return;const c=$$("td",t).filter(x=>x.closest("table")===t);if(!c.length)return;
@@ -444,7 +450,7 @@ function tplInit(box,ini){
  $$(".smt .smt-c .choicebox:not([disabled])",box).forEach(r=>r.addEventListener("change",()=>{
   $$(".smt .choicebox",box).filter(b=>b.name===r.name).forEach(b=>{const l=b.closest(".smt-b"),o=$(".smt-i",l);l.classList.toggle("on",b.checked);if(o&&!b.checked)o.remove();
    if(b.checked&&!o){const w=document.createElement("b");w.className="smt-i";w.innerHTML=`<input type="text" class="ginit" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="Your initials">`;const i=w.firstChild;i.value=ini;i.dataset.at=new Date().toISOString();i.addEventListener("input",()=>{i.dataset.at=new Date().toISOString()});l.appendChild(w)}})}));
- $$(".smt .optbox:not([disabled])",box).forEach(b=>b.addEventListener("change",()=>{b.closest(".smt-b").classList.toggle("on",b.checked);tplMirror(box)}))}
+ $$(".smt .optbox:not([disabled])",box).forEach(b=>b.addEventListener("change",()=>{const l=b.closest(".smt-b");if(l)l.classList.toggle("on",b.checked);tplMirror(box)}))}
 function tplMirror(box,url){if(url!==undefined)box.__sig=url;const u=box.__sig;
  $$(".smt .smt-b.main,.smt .smt-o",box).forEach(b=>{const x=$(".smt-m",b);if(x)x.remove();const o=$(".optbox",b),on=!!u&&(!o||o.checked);if(!o){b.classList.toggle("on",on);const s=$("[data-tplsaid]",b);if(s)s.textContent=on?"[Signed by the customer with the signature drawn below]":""}
   if(on)b.insertAdjacentHTML("beforeend",`<img class="smt-m" data-skip="1" alt="" src="${u}">`)})}
@@ -468,7 +474,7 @@ function render(box,d,opt,T){
  const parts=docs.map((x,i)=>tplFor(x,i)||(htmlDoc?{html:String(x.body).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/ on\w+="[^"]*"/gi,""),boxes:0,groups:0,inits:0}:renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false)));
  const isTpl=parts.some(x=>x&&x.tpl);
  const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
- const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
+ const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups&&!parts[0].free;
  const c=(d.estimate||{}).calc||{lines:[],total:d.total}, hourly=!!T.hourly||((d.estimate||{}).method==="hourly");
  const booked=d.status==="booked", hideDates=T.hide_dates&&!booked&&!signed;
  const dep=num(c.deposit)||num(d.deposit), total=d.total, fn=first(d.customer_name);
@@ -567,7 +573,7 @@ function render(box,d,opt,T){
  document.documentElement.classList.toggle("smd-on",!!jd);document.documentElement.classList.toggle("smd-est",!jd);
  if(jd){const need=!signed&&!opt.viewOnly;
   box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
-   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.png" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(ctx.JobDate)}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
+   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.png" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(String(ctx.JobDate||"").replace(/^[A-Za-z]{3,9}, (?=[A-Z])/,""))}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
    <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Next</button>`:""}${window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
    <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(isTpl&&parts[0].title||docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
   $$("#pterms .cp-docbody",box).forEach(b=>$(".smt",b)?0:smdDoc(b,null));
@@ -607,8 +613,8 @@ function render(box,d,opt,T){
  /* one initials box per group of choices, right under the option picked: one tap, or type them */
  if(isCon&&!isTpl)askInitials(box,ini,"cp-btn ghost");
  $$("[data-tplsign]",box).forEach(b=>{b.onclick=()=>{const p=$("#cp-pad",box);if(p)p.scrollIntoView({behavior:"smooth",block:"center"})};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick()}}});
- const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,left=un+gn+ni+$$(".ginit",box).filter(b=>!b.value.trim()).length;
-   {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+new Set($$(".choicebox",box).map(b=>b.name)).size+$$(".initbox",box).length+$$(".ginit",box).length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
+ const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,nf=$$(".fillbox[data-req]",box),left=un+gn+ni+nf.filter(b=>!b.value.trim()).length+$$(".ginit",box).filter(b=>!b.value.trim()).length;
+   {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+new Set($$(".choicebox",box).map(b=>b.name)).size+$$(".initbox",box).length+nf.length+$$(".ginit",box).length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
    if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
    $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length+$$(".ginit",dt).filter(b=>!b.value.trim()).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
  box.addEventListener("change",prog);box.addEventListener("input",prog);prog();
@@ -624,13 +630,14 @@ function render(box,d,opt,T){
  const up=()=>{if(on&&isTpl&&ink)tplMirror(box,cv.toDataURL("image/png"));on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
  $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height);if(isTpl)tplMirror(box,"")};
 
- const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
+ const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k,.smt-f");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
  $("#g_sign",box).onclick=async()=>{
   const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
   const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
   if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
+  const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
   const ngi=$$(".ginit",box).filter(b=>!b.value.trim());if(ngi.length){openTo(ngi[0]);return err("Please initial the option you chose.")}
   const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{})};
@@ -704,10 +711,12 @@ async function start(token){
  try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
  try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
  /* Smart Moving's page for the document on screen. smdoc.js draws it and loads later on this same page. If either is missing the CRM's own text is shown. */
- {const est=(((d.docs||[]).filter(x=>x&&x.active!==false&&x.stage!=="job"&&TPL_OK.test(x.id||"")))[0]||{}).id,hr=(d.estimate||{}).method==="hourly",id=did||(hr?"local-estimate":est);window.__cpTpl={};
-  if(TPL_OK.test(id||""))try{const wait=new Promise(r=>setTimeout(()=>r(null),6000)),ready=(async()=>{for(let i=0;i<60&&!window.smDocSheet;i++)await new Promise(r=>setTimeout(r,100))})();
-   const t=await Promise.race([Promise.all([restCall("crm_portal_tpl",{token,doc:id},false),ready]).then(x=>x[0]),wait]);
-   if(t&&t.body){window.__cpTpl[id]=t;if(!did){window.__cpTpl["binding-estimate"]=window.__cpTpl["nonbinding-estimate"]=window.__cpTpl["local-estimate"]=t}}}catch(_){}}
+ {const hr=(d.estimate||{}).method==="hourly",main=x=>/^(binding|nonbinding|local)-estimate$/.test(x),
+   ids=did?[did]:[...new Set((d.docs||[]).filter(x=>x&&x.active!==false&&x.stage!=="job").map(x=>hr&&main(x.id||"")?"local-estimate":x.id||""))].filter(x=>TPL_OK.test(x));
+  if(!did&&hr&&!ids.length)ids.push("local-estimate");window.__cpTpl={};
+  const ready=(async()=>{for(let i=0;i<60&&!window.smDocSheet;i++)await new Promise(r=>setTimeout(r,100))})(),wait=new Promise(r=>setTimeout(()=>r(null),6000));
+  await Promise.all(ids.filter(x=>TPL_OK.test(x)).map(async id=>{try{const t=await Promise.race([Promise.all([restCall("crm_portal_tpl",{token,doc:id},false),ready]).then(x=>x[0]),wait]);
+   if(t&&t.body){window.__cpTpl[id]=t;if(!did&&main(id))window.__cpTpl["binding-estimate"]=window.__cpTpl["nonbinding-estimate"]=window.__cpTpl["local-estimate"]=t}}catch(_){}}))}
  const draw=()=>{
   if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}

@@ -1,4 +1,4 @@
-/* ============ Invoice document: same layout as Smart Moving's "Invoice" document.
+/* ============ Invoice document: Smart Moving's "Invoice" page (drawn by invdoc.js); the numbers are put together here.
    Smart Moving template (Settings → Documents → Invoice): logo + "@CompanyName - @CompanyPhone" + address,
    "INVOICE @JobNumber" in blue, BILLED TO, INVOICE DATE / INVOICE AMOUNT, @ChargesTableWide (blue header:
    Name, Rate, Subtotal, Discount, Total Cost, one group per job, then Subtotal, Grand Total, Payments,
@@ -52,10 +52,11 @@ function fromOpp(){
   /* payments: Smart Moving (not voided, refunds listed) + CRM */
   const pays=[];
   (window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>{
-    pays.push({amount:N(p.amount),at:p.at,how:p.last4?`${p.brand||"card"} card ending in ${p.last4}`:(p.method||""),ts:p.at||""});
+    const hw=p.last4?`${p.brand||"card"} card ending in ${p.last4}`:(p.method||"");
+    pays.push({amount:N(p.amount),at:p.at,how:hw,ts:p.at||""});
     const rf=p.refunds||[];
-    rf.forEach(r=>pays.push({amount:-N(r.amount),at:r.at,refund:true,ts:r.at||p.at||""}));
-    if(!rf.length&&N(p.refunded))pays.push({amount:-N(p.refunded),at:null,refund:true,ts:p.at||""});
+    rf.forEach(r=>pays.push({amount:-N(r.amount),at:r.at,refund:true,how:hw,ts:r.at||p.at||""}));
+    if(!rf.length&&N(p.refunded))pays.push({amount:-N(p.refunded),at:null,refund:true,how:hw,ts:p.at||""});
   });
   (P.payments||[]).filter(p=>!cardTip(p)).forEach(p=>{const neg=/refund/i.test(p.kind||"")||N(p.amount)<0;
     pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:p.method||"",refund:neg,adj:!!p.adj_of,ts:String(p.paid_at||p.created_at||"")})});
@@ -74,74 +75,19 @@ function finish(D){
   return D;
 }
 
-/* ---------- the document ---------- */
-function invHtml(D){
-  const C=(typeof SET!=="undefined"&&SET&&SET.company)||{};
-  const name=C.name||"Elite Furniture Moving",phone=C.phone||"(619) 731-0745",addr=addrSM(C.address||"1720 Cleveland Avenue, National City, California 91950");
-  const lic=[C.license||"CAL T-0192378",(C.usdot?"USDOT "+C.usdot:"USDOT 3092364")].filter(Boolean).join(" | ");
-  const rows=D.jobs.map(j=>`<tr class="grp"><td colspan="5">${esc(j.title)}</td></tr>`+j.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="rt">${esc(l.rate)}</td><td class="r">${M(l.sub)}</td><td class="r">${l.disc?M(l.disc):"--"}</td><td class="r">${M(l.total)}</td></tr>`).join("")).join("");
-  const tr=(lbl,val,cls)=>`<tr class="tot ${cls||""}"><td colspan="4" class="r">${lbl}</td><td class="r">${val}</td></tr>`;
-  const tots=[tr("Subtotal",M(D.sub),"st"),...D.discs.map(d=>tr(esc(d.name),"("+M(d.amount)+")")),N(D.tax)?tr("Sales Tax",M(D.tax)):"",N(D.fees)?tr("Credit Card Fees",M(D.fees)):"",
-    tr("Grand Total",M(D.grand),"big"),D.paid?tr("Payments","("+M(D.paid)+")"):"",tr("Balance Due",M(Math.max(0,D.bal)),"big due")].join("");
-  const pays=D.pays.map(p=>p.refund?`<div class="p"><b>${M(Math.abs(p.amount))}</b> ${p.adj?"payment adjustment":"was refunded"}${p.at?" on "+day(p.at):""}.</div>`:`<div class="p"><b>${M(p.amount)}</b> was paid${p.at?" on "+day(p.at):""}${p.how?" by "+esc(p.how):""}.</div>`).join("");
-  const paid=D.grand>0&&D.bal<=0.004;
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ${esc(D.quote)}</title><style>
-@page{size:Letter;margin:0}
-*{box-sizing:border-box}
-html{background:#525659}
-body{margin:0;font:15px/1.45 Arial,Helvetica,sans-serif;color:#333;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.bar{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;justify-content:center;background:#323639;color:#e8eaed;padding:8px 12px;font-size:13px}
-.bar button{font:600 13px Arial,sans-serif;background:#1a73e8;color:#fff;border:0;border-radius:4px;padding:7px 16px;cursor:pointer}
-.bar .src{color:#9aa0a6;font-size:12px}
-.page{background:#fff;width:8.5in;min-height:11in;margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5);padding:36px 44px 44px}
-.top,.bill{display:flex;justify-content:space-between;gap:28px}
-.top{padding-bottom:20px;border-bottom:2px solid rgb(44,130,201)}
-.logo{width:190px;height:auto;display:block;margin:0 0 10px}
-.co{font-size:13.5px;line-height:1.55;color:#555}.co b{color:#333;font-size:15px}
-.inv{color:rgb(44,130,201);font-size:24px;font-weight:bold;letter-spacing:.3px;text-align:right;white-space:nowrap}
-.bill{padding:22px 0 26px}
-.lbl{font-size:12px;font-weight:bold;letter-spacing:.6px;color:#777;margin-bottom:4px}
-.who{font-size:17px;font-weight:bold}
-.amt{border-collapse:collapse;font-variant-numeric:tabular-nums}.amt td{padding:3px 0 3px 26px;text-align:right}.amt td:first-child{font-size:12px;font-weight:bold;letter-spacing:.6px;color:#777}.amt .due td:last-child{font-size:19px;font-weight:bold}
-.paidst{display:inline-block;margin-top:8px;border:2px solid #2e7d32;color:#2e7d32;font-weight:bold;font-size:16px;letter-spacing:2px;padding:2px 14px;border-radius:4px}
-.ch{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
-.ch th{background:rgb(44,130,201);color:#fff;font-weight:bold;text-align:left;padding:8px 10px;white-space:nowrap}
-.ch td{padding:9px 10px;vertical-align:top;border-bottom:1px solid #e3e7eb}
-.ch .r{text-align:right;white-space:nowrap}
-.ch tr.grp td{font-weight:bold;background:#f3f7fb}
-.ch td.rt{color:#555}
-.ch tr.tot td{border:0;padding:5px 10px;white-space:normal}
-.ch tr.st td{font-weight:bold;padding-top:14px}
-.ch tr.big td{font-weight:bold;font-size:17px}
-.ch tr.due td{border-top:2px solid rgb(44,130,201);padding-top:10px}
-.ch tr{break-inside:avoid}
-.sec{margin-top:24px;border-top:1px solid #d5dade;padding-top:16px}
-.sec .p{padding:3px 0}
-@media print{html{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;width:auto;min-height:0}.ch thead{display:table-header-group}}
-@media screen and (max-width:700px){.page{width:auto;margin:0;padding:20px 16px}.top,.bill{flex-direction:column;gap:14px}.inv{text-align:left}.amt td:first-child{padding-left:0}.bar .src{display:none}}
-</style></head><body>
-<div class="bar"><span>Invoice ${esc(D.quote)}</span><button onclick="print()">Print / Save as PDF</button><span class="src">Numbers from ${esc(D.src)}${D.pays.length?" · payments from Smart Moving and the CRM":""}</span></div>
-<div class="page">
-<div class="top">
- <div class="co"><img class="logo" src="${LOGO_B}" alt="${esc(name)}"><b>${esc(name)} - ${esc(phone)}</b><br>${esc(addr)}<br>${esc(lic)}</div>
- <div class="inv">INVOICE ${esc(D.quote)}</div>
-</div>
-<div class="bill">
- <div><div class="lbl">BILLED TO</div><div class="who">${esc(D.billed)}</div></div>
- <div style="text-align:right"><table class="amt" align="right"><tbody><tr><td>INVOICE DATE</td><td>${today()}</td></tr><tr class="due"><td>INVOICE AMOUNT</td><td>${M(D.grand)}</td></tr></tbody></table>${paid?`<div style="clear:both"><span class="paidst">PAID</span></div>`:""}</div>
-</div>
-<table class="ch"><colgroup><col><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:13%"></colgroup>
- <thead><tr><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total Cost</th></tr></thead>
- <tbody>${rows}${tots}</tbody></table>
-<div class="sec"><strong>Payment methods accepted: Cash, Debit, Credit, Check.</strong></div>
-${pays?`<div class="sec"><div class="lbl">PAYMENTS</div>${pays}</div>`:""}
-</div></body></html>`;
-}
-function openInvoice(D){
+/* ---------- the document: drawn by invdoc.js, the same page the customer sees ---------- */
+const coInfo=()=>{const C=(typeof SET!=="undefined"&&SET&&SET.company)||{};
+  return {name:C.name||"Elite Furniture Moving",phone:C.phone||"(619) 731-0745",addr:addrSM(C.address||"1720 Cleveland Avenue, National City, California 91950"),logo:LOGO_B}};
+const barHtml=(t,src)=>`<div class="bar"><span>${esc(t)}</span><button onclick="print()">Print / Save as PDF</button>${src?`<span class="src">${esc(src)}</span>`:""}</div>`;
+const invHtml=D=>window.smInvDoc(D,{...coInfo(),bar:barHtml("Invoice "+D.quote,`Numbers from ${D.src}${D.pays.length?" · payments from Smart Moving and the CRM":""}`)});
+function openPage(html){
   const w=window.open("","_blank");
   if(!w)return toast("Allow pop-ups for this page to open the invoice",true);
-  try{w.document.open();w.document.write(invHtml(D));w.document.close()}catch(e){try{w.close()}catch(_){}fail(e)}
+  try{w.document.open();w.document.write(html);w.document.close()}catch(e){try{w.close()}catch(_){}fail(e)}
 }
+
+const openInvoice=D=>openPage(invHtml(D));
+window.smStorageInvOpen=I=>openPage(window.smStorageInvDoc(I,{...coInfo(),bar:barHtml("Invoice "+I.no)}));
 
 /* the invoice on a lead / job ("Send invoice" → Open invoice PDF, and the Invoice PDF buttons) */
 const prevDoc=ACT.sxdoc;

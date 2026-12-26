@@ -22,7 +22,7 @@ const any=()=>true;
 /* database functions that may be sent again: value gets (action, p, whole body) */
 const SAFE={
   /* reads */
-  crm_book_check:any,crm_claim_form_get:any,crm_claim_links_for:any,crm_claim_photos:any,crm_crew_clock:any,crm_crew_points:any,crm_cs_counts:any,
+  crm_audience:any,crm_book_check:any,crm_claim_form_get:any,crm_claim_links_for:any,crm_claim_photos:any,crm_crew_clock:any,crm_crew_points:any,crm_cs_counts:any,
   crm_cs_scorecard:any,crm_dispatch_get:any,crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_pulse:any,
   crm_jobtabs:any,crm_leads:any,crm_marketing:any,crm_mkt_daily_get:any,crm_motive2:any,crm_motive_clips:any,crm_motive_rec:any,crm_mover_rankings:any,
   crm_mover_sheet:any,crm_needs_attention:any,crm_portal_tpl:any,crm_portal_type:any,crm_profit:any,crm_rating_jobs:any,crm_reputation:any,crm_reviews:any,
@@ -31,6 +31,7 @@ const SAFE={
   /* whole-record saves: the second copy writes the same thing */
   crm_dispatch_save:any,crm_dispatch_meta_save:any,crm_inbox:any,crm_my_signature:any,crm_notif:any,
   /* functions that both read and write */
+  crm_accounts:(a,p)=>a==="save"?!!p.id:a!=="save",
   crm_acct:set("balances job jobs period periods"),
   crm_api:(a,p)=>a==="save_opp"?!!p.id:API(a),
   crm_briefing:set("get save"),
@@ -40,6 +41,9 @@ const SAFE={
   crm_client:(a,p)=>a==="contact_save"?!!p.id:CLIENT(a),
   crm_confirm_status:a=>a!=="set",
   crm_dm:set("list"),
+  crm_fleet2:set("boot driver_days inspections fuel alerts docs driver_save coach_save alert_done rule_save"),
+  crm_fleet_work_api:set("list"),
+  crm_crew_fleet:any, /* a report carries its own id (op), so a second copy is not added */
   crm_insights:a=>a!=="email",
   crm_motive:set("day events faults hos jobs_gps service_list status track vehicles"),
   crm_motive_maint:set("list"),
