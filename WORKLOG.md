@@ -1197,3 +1197,7 @@ The Tasks page shows, above its tiles, how many jobs have no next step, are past
 ## 2026-12-26: Three more Settings lists used on the jobs (setlists.js v4, pnljob.js v3, estimate.js v42, accounting.js v22)
 - Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
 - Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
+
+## 2026-12-26 — Settings history (sethist.js)
+- Settings, Company Audit Activity, "Settings History" (#sethist, admins): every change to a CRM setting keeps the version before it, shows what was different and can be put back. Table crm_settings_hist, trigger crm_settings_keep, function crm_settings_hist (migration 20261226430000).
+- 40 versions for each setting; saves by one person within 10 minutes count as one. Keys starting with __ or mkt: and values the server writes by itself are left out. No more hand-made __backup_ keys needed.
