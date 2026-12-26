@@ -520,9 +520,10 @@ async function geocode(q){
   if(!h) throw new Error("Couldn't find this address on the map: "+q); return [num(h.lon),num(h.lat)];
 }
 /* job type from the addresses, Smart Moving's rule: another state = Interstate; same state and over 250 miles origin to destination = Intrastate; otherwise Local */
-async function autoMoveType(od){const o=P.opp;if(!["lead","opportunity"].includes(o.status)||!(od>0))return;
+function moveTypeFor(od){const o=P.opp;if(!(od>0))return o.move_type||"Local";
   const SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],stn=k=>{const x=SL.find(s=>s.k===k)||{};const v=String(x.state||"").trim().toLowerCase();return v==="california"?"ca":v};
-  const a=stn("origin"),b=stn("dest"),t=a&&b&&a!==b?"Interstate":od>250?"Intrastate":"Local";
+  const a=stn("origin"),b=stn("dest");return a&&b&&a!==b?"Interstate":od>250?"Intrastate":"Local"}
+async function autoMoveType(od){const o=P.opp;if(!["lead","opportunity"].includes(o.status)||!(od>0))return;const t=moveTypeFor(od);
   if((o.move_type||"Local")===t)return;
   try{setBundle(await api("save_opp",{id:o.id,patch:{move_type:t}}));CALC=calcEstimate(EST,P.opp);toast("Job type set to "+t+" ("+od+" miles origin to destination)")}catch(e){console.warn(e)}}
 ACT.sxlegs=async el=>{
@@ -714,32 +715,53 @@ window.stopsCard=function(){
    <p class="mut sml" style="margin:12px 0 0">RT = round trip · O → O = office to origin · O → D = origin to destination · D → O = destination to office · Travel = office to origin plus destination to office.${num(EST.rt_miles)?" Fuel uses "+num(EST.rt_miles)+" round-trip miles.":""}</p></div>`;
 };
 ACT.sxcopystops=async()=>{const o=P.opp,t=["Dispatch: "+OFFICE(),"Pick-up: "+addrOf(o,"origin"),"Drop-off: "+addrOf(o,"dest")].join("\n");try{await navigator.clipboard.writeText(t);toast("Stops copied")}catch(_){toast("Couldn't copy",true)}};
-async function calcLegs(silent){
+/* peek = only work the miles out and show them (nothing is saved); known = miles already worked out, now being saved */
+async function calcLegs(silent,peek,known){
   const o=P.opp,a1=addrOf(o,"origin"),a2=addrOf(o,"dest"),SL=typeof window.crmStopList==="function"?window.crmStopList(o):[],mids=SL.filter(x=>x.k==="mid").map(x=>window.crmStopAddress(x)).filter(Boolean),mk=SL.map(x=>window.crmStopAddress(x)).join(" | ");
   if(!a1||!a2){if(!silent)toast("Enter the pick-up and delivery addresses first (Add / edit stops)",true);return}
   try{
+    let legs,rt,od;
+    if(known&&known.mk===mk&&known.a1===a1&&known.a2===a2)({legs,rt,od}=known);else{
     const pts=[]; for(const a of [OFFICE(),a1,...mids,a2]){pts.push(await geocode(a));await new Promise(r=>setTimeout(r,1100))}
     const seq=[...pts,pts[0]];
     const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+seq.map(p=>p.join(",")).join(";")+"?overview=false");
     const j=await r.json(); if(j.code!=="Ok") throw new Error("The route service didn't answer. Try again in a minute.");
     const raw=j.routes[0].legs.map(l=>({mi:r2(l.distance/1609.344),min:Math.round(l.duration/60)}));
     /* office → origin, origin → (extra stops) → destination, destination → office */
-    const midL=raw.slice(1,-1),legs=[raw[0],{mi:r2(midL.reduce((s,l)=>s+l.mi,0)),min:midL.reduce((s,l)=>s+l.min,0)},raw[raw.length-1]];
-    const rt=Math.round(legs.reduce((s,l)=>s+l.mi,0)), od=Math.round(legs[1].mi);
-    if(P.opp.id!==o.id) return;
+    const midL=raw.slice(1,-1);legs=[raw[0],{mi:r2(midL.reduce((s,l)=>s+l.mi,0)),min:midL.reduce((s,l)=>s+l.min,0)},raw[raw.length-1]];
+    rt=Math.round(legs.reduce((s,l)=>s+l.mi,0)); od=Math.round(legs[1].mi)}
+    if(!P||P.opp.id!==o.id) return;
+    if(peek){PEEK={id:o.id,legs,rt,od,a1,a2,mk};return drawPeek()}
+    PEEK=null;
     setBundle(await sapi("extra_save",{id:o.id,key:"legs",value:{legs,at:new Date().toISOString(),a1,a2,m:mk}}));
-    if(!num(EST.rt_miles)||!silent){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
+    if(!num(EST.rt_miles)||(!silent&&!known)){EST.rt_miles=String(rt);EST.od_miles=String(od);if(typeof queueSave==="function")queueSave();CALC=calcEstimate(EST,P.opp)}
     if(!silent)toast(`Round trip ${rt} miles saved`); if(P.opp.id===o.id)await autoMoveType(num(EST.od_miles)||od); if((location.hash||"").slice(1)==="opp")renderOpp();
   }catch(e){if(!silent)fail(e);else console.warn(e)}
 }
+/* Miles worked out by the CRM itself are only shown, with the price they would give. They are saved when someone presses Save. */
+let PEEK=null;
+function peekPrice(){const o=P.opp,ex={...(o.extra||{}),legs:{legs:PEEK.legs,a1:PEEK.a1,a2:PEEK.a2,m:PEEK.mk}},E=JSON.parse(JSON.stringify(EST));
+  if(!num(E.rt_miles)){E.rt_miles=String(PEEK.rt);E.od_miles=String(PEEK.od)}
+  const open=["lead","opportunity"].includes(o.status),t=open?moveTypeFor(num(E.od_miles)||PEEK.od):"";
+  return {type:t&&t!==(o.move_type||"Local")?t:"",now:num(calcEstimate(EST,o).total),then:num(calcEstimate(E,{...o,extra:ex,...(t?{move_type:t}:{})}).total)}}
+function drawPeek(){const old=document.getElementById("sx_peek");if(old)old.remove();
+  if(!PEEK||!P||!P.opp||PEEK.id!==P.opp.id||ST.otab!=="estimate"||(location.hash||"").slice(1)!=="opp")return;const b=document.getElementById("obody");if(!b)return;
+  let p;try{p=peekPrice()}catch(e){console.warn(e);return}
+  b.insertAdjacentHTML("beforebegin",`<div id="sx_peek" class="sx-peek" role="status"><span>${ic("pin")} Driving is <b>${PEEK.rt} miles</b> round trip from the office. It is not on this estimate yet.${p.type?` The job type would become <b>${esc(p.type)}</b>.`:""} ${Math.abs(p.then-p.now)>0.004?`Total now <b>${money(p.now)}</b>, with the miles <b>${money(p.then)}</b>.`:"The total stays the same."}</span><span class="sp"></span><button class="btn pri sm" data-act="sxpeeksave">Save miles</button><button class="btn sm" data-act="sxpeekno">Not now</button></div>`)}
+ACT.sxpeeksave=async el=>{const k=PEEK;if(!k)return;el.disabled=true;await calcLegs(false,false,k);drawPeek()};
+ACT.sxpeekno=()=>{PEEK=null;drawPeek()};
+{const st=document.createElement("style");st.textContent=".sx-peek{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 16px;padding:12px 16px;border-radius:4px;background:var(--panel);border:1px solid var(--line);border-left:3px solid #5096eb;font-size:14px;line-height:21px}.sx-peek .sp{flex:1}.sx-peek svg{width:16px;height:16px;vertical-align:-3px}";document.head.appendChild(st)}
+{const q=window.queueSave;if(typeof q==="function")window.queueSave=function(){const r=q.apply(this,arguments);if(PEEK)drawPeek();return r}}
 ACT.sxlegs=async el=>{el.disabled=true;el.textContent="Calculating…";await calcLegs(false);if(el.isConnected){el.disabled=false;el.textContent="Calculate miles"}};
 const triedLegs=new Set();
-function autoLegs(){const o=P&&P.opp;if(!o||ST.otab!=="estimate")return;const L=(o.extra||{}).legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
+function autoLegs(){const o=P&&P.opp;if(!o||ST.otab!=="estimate")return;if(!["lead","opportunity","booked"].includes(o.status))return;/* finished, lost and cancelled jobs are left alone */
+  const L=(o.extra||{}).legs,a1=addrOf(o,"origin"),a2=addrOf(o,"dest");
   if(!a1||!a2||!/\d/.test(a1)||!/\d/.test(a2))return;
   /* Smart Moving's own miles (copied with the estimate) and miles typed in Change Distance are kept */
   if(L&&(L.src==="sm"||L.src==="manual"))return;
   const mk=typeof window.crmStopList==="function"?window.crmStopList(o).map(x=>window.crmStopAddress(x)).join(" | "):"";
-  if(L&&L.a1===a1&&L.a2===a2&&(L.m==null||L.m===mk))return; const k=o.id+a1+a2+mk; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true)}
+  if(PEEK){if(PEEK.id===o.id&&PEEK.a1===a1&&PEEK.a2===a2&&PEEK.mk===mk)return drawPeek();PEEK=null}
+  if(L&&L.a1===a1&&L.a2===a2&&(L.m==null||L.m===mk))return; const k=o.id+a1+a2+mk; if(triedLegs.has(k))return; triedLegs.add(k); calcLegs(true,true)}
 window.crmCalcLegs=calcLegs;
 
 /* ---- Survey and Box delivery: small widgets with "+ Schedule", like Smart Moving ---- */
