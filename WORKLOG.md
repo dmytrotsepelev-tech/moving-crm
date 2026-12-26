@@ -1074,3 +1074,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: customers who text STOP are not texted again (salestab.js)
 - `crm_text_stopped(phone)` finds the last message that is only STOP, UNSUBSCRIBE or OPT OUT; START lifts it. `crm_sms_send` (every customer text from the CRM) refuses the send and says why. The Sales tab shows it above the text box and turns Send Text off. Migration 20261226310000, applied.
 - "Cancel" and "please stop by" do not block anyone. Keep the word list in salestab.js textStop() and the database function the same.
+
+## 2026-12-26: buttons that stopped working today, and recently opened jobs in the search
+- Fixed: four modules added on Dec 26 reused button names (`data-act`) of older screens, so the older buttons ran the wrong code: Crew payroll "Add line" (casave), Customer Service "Text claim form" and the settlement link (cllink), Settings "Add follow-up rule / lead routing rule" (auadd), and the test job link on the template test page (ttopen). Renamed in accounts.js, client.js, audience.js, tasktpl.js.
+- Before adding an ACT name, search every module for it: `grep -nE "\bname\b" *.js`. All modules share one ACT list and the last one loaded wins.
+- leads.js: the search window lists the last 10 jobs opened before anything is typed (kept in the browser per person, removed on sign out). Arrow keys move through results, Enter opens.
