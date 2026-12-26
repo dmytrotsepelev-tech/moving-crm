@@ -913,3 +913,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - The number is `cuft_rate` on that tariff in crm_settings `tariffs`. Order: typed rate override, day rate (Calendars), tariff's own rate, lead source rate, volume steps. Rule lives twice: tariffRate() (index.html, estimate.js v35) and SQL crm_inv_rerate.
 - calendars.js v10: "Furniture Only" day rates now match estimates with this tariff. Bubble Wrap 1 sqft fallback is 4.95.
 - SQL: 20261226240000_furniture_only_rate.sql (applied).
+
+## 2026-12-26: additional TVs over 50 inches are $50
+- Daniel: the first TV on a job is free, each additional TV over 50 inches is $50. The CRM had no TV charge before.
+- New $50 charge "Additional TV over 50 inches - TV Box and Wrap (each, first TV free)" in crm_settings `services` and on all three tariffs, and the sentence in the estimate, contract and change order texts and the hourly customer page. smdoc.js v23 carries it into the SmartMoving change order template.
+- Estimate page (estimate.js v36): with 2 or more TVs, a reminder under Charges adds the charge with one button. It is not automatic, because the inventory size "46 To 55 Inch" does not say if a TV is over 50. A customer's own inventory Save does not add it either.
+- SQL: 20261226250000_extra_tv_charge.sql (applied). Backup: crm_settings `__backup_extra_tv_20261226`.
