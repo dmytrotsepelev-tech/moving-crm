@@ -268,7 +268,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=2"></script>
+<script src="net.js?v=3"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -804,7 +804,8 @@ async function restCall(fn,body,auth,again){
     if(r.ok) return j;
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
-    if(slow&&tries<1){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
+    /* an email or text may already have gone out before the database gave up, so those are never tried again */
+    if(slow&&tries<1&&!/mail|sms/.test(String(body&&body.action||""))){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
     throw new Error(slow?"The database is busy and took too long to answer. Please try again in a moment.":msg);
   }
 }
@@ -1902,10 +1903,21 @@ async function enter(){
     if(MODE==="rest"&&!busy){SESS=null;try{localStorage.removeItem("crm_sess")}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
   /* a link to one job (staff emails): ?job=<id> */
-  try{const j=new URLSearchParams(location.search).get("job");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
+  try{const q=new URLSearchParams(location.search),j=q.get("job"),t=q.get("t");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;if(/^[a-z]{2,20}$/.test(t||""))ST.otab=t;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
   shell();route();seedSettings();
 }
+/* ?estview=1 inside the CRM (client.js): draws the customer's estimate page from a kept copy. Nothing is signed, paid, changed or
+   counted as opened: the only calls that go out are the two that read the page's layout, and buttons and links do nothing. */
+function estView(){
+  let v=null;try{v=window.parent!==window&&window.parent.__estView}catch(_){}
+  if(!v||!v.token||!v.payload){$("#root").innerHTML='<p class="mut" style="padding:20px">Open this from a job in the CRM.</p>';return}
+  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
+  ["click","submit","pointerdown"].forEach(t=>document.addEventListener(t,e=>{const a=e.target.closest&&e.target.closest("a,button,input,textarea,select,canvas,label");if(a){e.preventDefault();e.stopPropagation()}},true));
+  window.__estPortal=v.token;window.__estGet=Promise.resolve(JSON.parse(JSON.stringify(v.payload)));window.__estType=restCall("crm_portal_type",{token:v.token}).catch(()=>({}));
+  if(window.crmPortalStart)window.crmPortalStart(v.token);
+}
 (async function start(){
+  if(/[?&]estview=1/.test(location.search))return estView();
   let tok=null; try{tok=new URLSearchParams(location.search).get("e")}catch(_){}
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok)&&/[?&]old=1/.test(location.search))return portalPage(tok); /* ?old=1 opens the previous page */
   if(tok&&/^[0-9a-f-]{36}$/i.test(tok)){ /* customer estimate page, drawn by portal.js (phone layout); data is fetched right away */
@@ -1928,7 +1940,7 @@ async function enter(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="portal.js?v=32" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=59"></script>
+<script src="sales.js?v=60"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=25"></script>
@@ -1974,7 +1986,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="dispatch.js?v=17"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=20"></script>
+<script src="salestab.js?v=21"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -1985,7 +1997,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=7"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=4"></script>
+<script src="home.js?v=5"></script>
 <script src="marketing.js?v=9"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -1997,5 +2009,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=2"></script>
+<!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
+<script src="client.js?v=1"></script>
+<script src="mailfiles.js?v=1"></script>
+<script src="briefing.js?v=1"></script>
 </body>
 </html>
