@@ -139,7 +139,7 @@ Object.assign(CHG,{cpper:el=>{CP.pid=el.value;CP.who="";VIEWS.crewpay()},cpwho:e
 const friendly=e=>(typeof window.friendly==="function"?window.friendly(e):(e&&e.message)||String(e));
 
 /* A "Crew pay stubs" button on Accounting's pay period page and Payroll list (added beside its buttons; accounting.js not edited). */
-function addBtn(){if((location.hash||"").slice(1)!=="accper"&&(location.hash||"").slice(1)!=="accounting")return;const anchor=document.querySelector('#view [data-act="perstatus"],#view [data-act="pernew"]');
+function addBtn(){if((location.hash||"").slice(1)!=="accper"&&(location.hash||"").slice(1)!=="accounting")return;const anchor=document.querySelector('#view [data-act="perstatus"],#view [data-act="prmodal"]');
   if(!anchor||document.getElementById("cp-open"))return;const b=document.createElement("button");b.id="cp-open";b.className=anchor.className;b.textContent="Crew pay stubs (per cube)";
   b.onclick=e=>{e.preventDefault();CP.pid=ST.accPer||CP.pid;CP.tab="stubs";go("crewpay")};anchor.parentNode.insertBefore(b,anchor)}
 new MutationObserver(()=>addBtn()).observe(document.documentElement,{childList:true,subtree:true});
