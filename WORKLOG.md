@@ -1197,3 +1197,6 @@ The Tasks page shows, above its tiles, how many jobs have no next step, are past
 ## 2026-12-26: Three more Settings lists used on the jobs (setlists.js v4, pnljob.js v3, estimate.js v42, accounting.js v22)
 - Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
 - Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
+
+## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
+- "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
