@@ -35,6 +35,7 @@ const SAFE={
   crm_acct:set("balances job jobs period periods"),
   crm_api:(a,p)=>a==="save_opp"?!!p.id:API(a),
   crm_briefing:set("get save"),
+  crm_mailchimp_api:set("get switch"),
   crm_claim_pub:set("get"),
   crm_claim_x:set("get"),
   crm_claims_api:set("get list"),
