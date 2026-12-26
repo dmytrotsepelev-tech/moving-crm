@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=18"></script>
+<script src="net.js?v=19"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1242,11 +1242,22 @@ VIEWS.tasks=async()=>{await reboot();return salesTasks(ph("Tasks","Follow-ups an
 
 /* ============ the record page: header, Sales tab (activity), information column, stops ============ */
 let P=null, EST=null, CALC=null, estTimer=null, estSaving=false;
+/* EST is a working copy of one job's estimate. EST_ID = the job it belongs to, EST_REV = the version it was read from:
+   a save for another job, or over a version someone else (the customer, a second window) made meanwhile, never goes through. */
+let EST_ID=null, EST_REV=null, estBusy=null;
+function loadEst(){EST=normEstimate(P.opp.estimate,P.opp);EST_ID=P.opp.id;EST_REV=P.est_rev||null}
+async function loadJob(){await estFlush();P=await api("opp",{id:ST.oppId});loadEst()}
+/* leaving a job within a second of the last change: that change is saved to its own job first */
+function estFlush(){
+  if(!estTimer&&!saveAgain)return estBusy;
+  const id=EST_ID,x=saveExtra;clearTimeout(estTimer);estTimer=null;saveAgain=false;saveExtra=null;if(!P||P.opp.id!==id)return estBusy;
+  const patch=estPatch(x||undefined),before=estBusy;
+  return (async()=>{try{await before}catch(_){}try{const b=await api("save_opp",{id,patch,est_rev:EST_ID===id?EST_REV:undefined});if(EST_ID===id&&b)EST_REV=b.est_rev||null}catch(e){fail(e)}})()}
 const COMP={tab:"note",follow:false};
-async function openOpp(id,tab){try{showOpp(await api("opp",{id}),tab||"sales")}catch(e){fail(e)}}
-function showOpp(b,tab){P=b;ST.oppId=b.opp.id;EST=normEstimate(b.opp.estimate,b.opp);CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
+async function openOpp(id,tab){try{await estFlush();showOpp(await api("opp",{id}),tab||"sales")}catch(e){fail(e)}}
+function showOpp(b,tab){estFlush();P=b;ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
 function setBundle(b){P=b;CALC=calcEstimate(EST,P.opp)}
-VIEWS.opp=async()=>{if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);renderOpp()};
+VIEWS.opp=async()=>{if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);renderOpp()};
 const oppFull=()=>({...P.opp,estimate:{...EST,calc:CALC},total:CALC.total});
 const portalBase=()=>MODE==="rest"?location.origin+location.pathname:(SET.company.portal_base||"");
 const portalLink=()=>portalBase()?portalBase()+"?e="+P.opp.portal_token:"";
@@ -1399,13 +1410,19 @@ function estPatch(extra){const c=CALC=calcEstimate(EST,P.opp);
 function estInd(t){const e=$("#es_ind");if(e)e.textContent=t}
 let saveAgain=false,saveExtra=null;
 async function saveEstimate(quiet,extra){
-  clearTimeout(estTimer); if(estSaving){saveAgain=true;if(extra)saveExtra={...(saveExtra||{}),...extra};return}
-  estSaving=true; estInd("Saving…");
-  try{P=await api("save_opp",{id:P.opp.id,patch:estPatch(extra)});BOOT_AT=0;estInd("All changes saved");if(!quiet)toast("Estimate saved")}
-  catch(e){estInd("Not saved");fail(e)}
-  finally{estSaving=false;if(saveAgain){const x=saveExtra;saveAgain=false;saveExtra=null;await saveEstimate(true,x||undefined)}}
+  clearTimeout(estTimer);estTimer=null; if(estSaving){saveAgain=true;if(extra)saveExtra={...(saveExtra||{}),...extra};return}
+  if(EST_ID!==P.opp.id){loadEst();CALC=calcEstimate(EST,P.opp);if(!extra)return} /* another job's estimate was still in memory: never write it into this one */
+  estSaving=true; estInd("Saving…"); const id=P.opp.id; let clash=false;
+  const go=api("save_opp",{id,patch:estPatch(extra),est_rev:EST_REV||undefined}); estBusy=go.catch(()=>{});
+  try{const b=await go;if(EST_ID===id)EST_REV=b.est_rev||null;BOOT_AT=0;if(P&&P.opp.id===id)P=b;estInd("All changes saved");if(!quiet)toast("Estimate saved")}
+  catch(e){estInd("Not saved");clash=/estimate was changed/i.test(String(e&&e.message||e));fail(e)}
+  finally{estSaving=false;estBusy=null;
+    if(clash){saveAgain=false;saveExtra=null;try{const b=await api("opp",{id});if(P&&P.opp.id===id){P=b;loadEst();CALC=calcEstimate(EST,P.opp);route()}}catch(_){}}
+    else if(saveAgain){const x=saveExtra;saveAgain=false;saveExtra=null;if(P&&P.opp.id===id)await saveEstimate(true,x||undefined)}}
 }
-function queueSave(){CALC=calcEstimate(EST,P.opp);refreshEst();estInd("Saving soon…");clearTimeout(estTimer);estTimer=setTimeout(()=>saveEstimate(true),900)}
+/* closing the window before the last change is saved asks first */
+window.addEventListener("beforeunload",e=>{if(estTimer||estSaving){e.preventDefault();e.returnValue=""}});
+function queueSave(){CALC=calcEstimate(EST,P.opp);refreshEst();estInd("Saving soon…");clearTimeout(estTimer);estTimer=setTimeout(()=>{estTimer=null;saveEstimate(true)},900)}
 function chargesHtml(){const c=CALC;return `<table><thead><tr><th>Name</th><th>Rate</th><th class="r">Total cost</th></tr></thead><tbody>${c.lines.map(l=>`<tr><td>${esc(l.label)}</td><td class="mut">${esc(l.detail)}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}${c.discount?`<tr><td>Discount</td><td></td><td class="r">-${money(c.discount)}</td></tr>`:""}<tr><td><b>Estimated total</b></td><td></td><td class="r"><b>${money(c.total)}</b></td></tr></tbody></table>${c.warnings.map(w=>`<div class="banner warn" style="margin:10px 0 0">${esc(w)}</div>`).join("")}`}
 function estCards(){const c=CALC,o=P.opp,T=SET.tariff;return `
   <div class="card stat"><span class="l">Move size</span><select data-chg="oppf" data-f="move_size" aria-label="Move size" style="margin:4px 0">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select><button class="btn link sml" data-act="sizevol">Use typical volume for this size</button></div>
@@ -1495,7 +1512,7 @@ function invStats(){const c=CALC;return `<div class="n"><b>${c.inv.rooms}</b><sp
 function invCardHtml(room,it){const key=esc(room+"|"+it.n),q=num(it.q),m=String(it.n).match(/^(.*?)\s*\((.*)\)$/);
   return `<div class="icard ${q?"has":""}" data-key="${key}"><div class="nm">${esc(m?m[1]:it.n)}</div><div class="ds">${esc(m?m[2]:"")}</div><div class="ft"><span>${it.c} cuft · ${Math.round(it.c*SET.tariff.lb_per_cuft)} lbs</span><span class="stp"><button data-act="invq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${it.c}" data-d="-1" aria-label="Less">−</button><span class="q">${q}</span><button data-act="invq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${it.c}" data-d="1" aria-label="More">+</button></span></div></div>`}
 VIEWS.inventory=async()=>{
-  if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)} CALC=calcEstimate(EST,P.opp);
+  if(!P||P.opp.id!==ST.oppId)await loadJob(); CALC=calcEstimate(EST,P.opp);
   const rooms=EST.rooms, cur=rooms.find(r=>r.name===INV.room), q=INV.q.toLowerCase(); if(!cur)INV.room="";
   let grid="";
   if(!cur){ // summary
@@ -2002,7 +2019,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=38"></script>
+<script src="estimate.js?v=40"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2010,13 +2027,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="profit.js?v=5"></script>
 <script src="pnljob.js?v=2"></script>
 <script src="smdoc.js?v=23"></script>
-<script src="inventory.js?v=6"></script>
+<script src="inventory.js?v=7"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=21"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=30"></script>
+<script src="salestab.js?v=31"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2046,9 +2063,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=3"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=4"></script>
+<script src="payplus.js?v=5"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=4"></script>
+<script src="client.js?v=5"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasknew.js?v=1"></script>
@@ -2065,10 +2082,12 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="briefing.js?v=3"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
-<script src="salesbrain.js?v=2"></script>
+<script src="salesbrain.js?v=4"></script>
+<script src="callqueue.js?v=1"></script>
+<script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=1"></script>
-<script src="quickgo.js?v=4"></script>
-<script src="smlook.js?v=17"></script>
+<script src="quickgo.js?v=5"></script>
+<script src="smlook.js?v=18"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>

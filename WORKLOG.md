@@ -1144,6 +1144,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
 - salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
+- 2026-12-26: SmartMoving look part 17: customer profile rebuilt (client.js, migration 20261226351000 adds move size, estimate and invoice amounts, claim dates to crm_client), and a job's Sales, Estimate, Files, Storage and Claims tabs. A crm_client section is closed with ACT.clsec.
+
 
 ## 2026-12-26: Hourly Smart Moving copy 14 times faster, differences list (database, health.js v2)
 - crm_sm_fill_details took 10 seconds every hour and kept the copied jobs locked meanwhile, so saving one of them had to wait. Now 0.3 seconds, same result (migration 20261226370000, applied).
@@ -1152,6 +1154,18 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
+## 2026-12-26 — Two people on one estimate
+- The estimate on the screen belongs to one job (EST_ID) and one version (EST_REV). Load a job with `loadJob()` or `loadEst()`; never set `EST` directly. A save made from an old copy is refused, the newest estimate is shown and the person is asked to make the change again. This protects item lists and coverage that customers change by themselves.
+- Changing jobs within a second of the last edit now saves that edit to its own job. Before, a late answer could put the previous job back in memory. Closing the window with an unsaved change asks first.
+- Migration 20261226390000 (`est_rev` in crm_opp_bundle and save_opp).
+
+## 2026-12-26 · Call guide (HubSpot playbooks, Close battle cards) · callguide.js
+- A panel beside an open lead ("Open the call guide" on the Chance to Book card, or Ctrl+K): nine steps from our sales script, what the job already says, a field for each answer, and our rebuttals (crm_scripts list) with a search.
+- What is typed stays in the browser (localStorage crm_cg:<job id>) until "Save to the job" adds one note (activity_add). No database change, nothing goes to the customer. "Open when I press Call" is off until a person ticks it.
 
 ## 2026-12-26 Double leads (doubles.js)
 Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
+
+## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
+- "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
+- One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.

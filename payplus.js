@@ -170,7 +170,7 @@ async function pulse(){
     const a=PU.v.split("|"),b=v.split("|"),signed=a.slice(0,-1).join()!==b.slice(0,-1).join();
     if(PU.told!==v){PU.told=v;toast(signed?"Signatures on this job just changed":"Payments on this job just changed")}
     if(!idle())return;
-    const n=await api("opp",{id});if(!P||P.opp.id!==id||!idle())return;PU.v=v;setBundle(n);renderOpp();
+    const n=await api("opp",{id});if(!P||P.opp.id!==id||!idle())return;PU.v=v;setBundle(n);if(!estTimer&&n.est_rev&&n.est_rev!==EST_REV){loadEst();CALC=calcEstimate(EST,P.opp)}renderOpp();
   }catch(_){}finally{PU.busy=false}}
 setInterval(pulse,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pulse()});
 })();
