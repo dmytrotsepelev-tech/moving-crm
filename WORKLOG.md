@@ -34,6 +34,8 @@ recent branches, and add a line here so the other session can pick something els
 - 2026-12-26 Fleet & GPS part 6 (fleet6.js, crewpapers.js, migration 20261226280000): stops report, fuel purchase checks and tank sensor fill-ups, tank size, battery, drivers send their papers from the phone page, Monday driving summary (off), satellite and rain on the live map. Motive's fuel percent is only trusted from 0 to 100. Merge only after the migration is in the database.
 - 2026-12-26 Fleet & GPS part 7 (fleet7.js): live map finds the nearest truck to an address, truck checks can be printed. No database change.
 
+- 2026-12-26 Fleet & GPS (motive.js v25): filters that did nothing now work or are gone (Live, Drivers, Trips, Speeding, Logs, Fuel, Dispatch, Devices); made-up zeros removed from Logs; IFTA Summary is now a quarterly fuel tax worksheet with CSV. No database change.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1047,3 +1049,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Customer Service: Tickets, Ratings, Claims first. Our own numbers (scorecard, rankings, what we pay for, bonus sheet) open with "More numbers" in the tab row; the choice is remembered in the browser (crm_sv_more). Claims show Branch; claimed and paid amounts show when the mouse is on the menu button and inside the claim.
 - Smart Reputation: Overview and Crew Scoreboard laid out like Smart Moving's. By Site and Waiting For A Reply take the places of its map and its ad.
 - Settings opens on an empty start page until a setting is picked.
+
+## 2026-12-26: surveys and box deliveries show on the Office Calendar (jobdates.js, calendars.js)
+- Saving the Survey or Box Delivery card on a job keeps one task on the job with the same date, time and person (crm_sales_tab fu_create / fu_edit). Found again by the text "(from the Survey card)" / "(from the Box Delivery card)" in its notes. Mark done completes it, clearing the date removes it.
+- The Office Calendar shows them by customer name instead of counting them as open tasks. Nothing is sent to customers.
