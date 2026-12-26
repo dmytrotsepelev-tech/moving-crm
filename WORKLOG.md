@@ -912,3 +912,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - The number is `cuft_rate` on that tariff in crm_settings `tariffs`. Order: typed rate override, day rate (Calendars), tariff's own rate, lead source rate, volume steps. Rule lives twice: tariffRate() (index.html, estimate.js v35) and SQL crm_inv_rerate.
 - calendars.js v10: "Furniture Only" day rates now match estimates with this tariff. Bubble Wrap 1 sqft fallback is 4.95.
 - SQL: 20261226240000_furniture_only_rate.sql (applied).
+
+## 2026-12-26: Smart Moving's look on every page (smlook.js v2)
+- Sizes and colors come from Smart Moving itself, measured on Daniel's screen: Supabase `sm_reference`, kind `look` (frame, home, leads, opportunity_*, light_theme, tabs_detail, font_widths...). Read those rows before changing the look.
+- One top bar across the window, 70 px icon menu with names on hover (Marketing and Crew App open a list of their pages), title band with the section name, tab row, cards, tables, job page header. Font Figtree with -0.012em spacing: text widths are within about 1% of Smart Moving's Proxima Soft.
+- Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
+- leads.js v10: the side menu and the search hint are no longer cut off.
