@@ -366,11 +366,11 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
   return `<div class="kpis">
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
-   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v" style="${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span style="color:var(--link)">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
+   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Vol. &amp; Weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v" style="${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span style="color:var(--link)">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
     <div class="ft">${tv?`${ic("check")} Typical for move size<span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use this volume on the estimate">Use it</a>`:num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
-   <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v">${money(c.total)}</div><div class="sml mut" style="margin-top:2px">Deposit to book ${money0(c.deposit)}</div></div>
+   <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v" title="Deposit to book ${money0(c.deposit)}">${money(c.total)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}">${fx(pf.pct,2)}% (${money(pf.net)})</div><div class="sml mut" style="margin-top:2px">Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||"")).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${fx(pf.pct,2)}% (${money(pf.net)})</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
@@ -655,7 +655,7 @@ window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);retu
 /* the newest signed contract / bill of lading of this job; same = signed for the total the estimate has now */
 window.contractSigned=()=>{const g=(P.signatures||[]).filter(z=>!z.voided&&/contract$/.test(z.doc_id||"")).sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)))[0];
   return g?{...g,same:g.total!=null&&Math.abs(num(g.total)-num(CALC.total))<0.01}:null};
-const signChip=()=>{let x=window.estSignInfo();const k=x[0]==="n"?window.contractSigned():null;if(k)x=[k.same?"g":"y","Contract signed "+new Date(k.signed_at).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})+(k.same?"":", price changed since")];const c={g:["#e6f4ea","#1e7a37"],y:["#fff3cd","#8a5a00"],n:["#fdecea","#b3261e"]}[x[0]];return `<span class="chipg" style="background:${c[0]};color:${c[1]};font-weight:700">${x[0]==="g"?"✓ ":""}${esc(x[1])}</span>`};
+const signChip=()=>{let x=window.estSignInfo();const k=x[0]==="n"?window.contractSigned():null;if(k)x=[k.same?"g":"y","Contract signed "+new Date(k.signed_at).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})+(k.same?"":", price changed since")];return `<span class="es-sg ${x[0]}">${x[0]==="g"?"✓ ":""}${esc(x[1])}</span>`};
 function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,crm=!!o.signed_at;
   const useCrm=crm&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt));
   if(useCrm){if(typeof signState!=="function"||signState()!=="changed")return "";
@@ -665,7 +665,7 @@ function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,cr
   return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
-  return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("flag")} Information</h3></div><div class="kv2">
+  return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
    <span>Binding Type</span><select data-chg="smxbind" aria-label="Binding Type">${bindOpts(o)}</select>
    ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
@@ -677,7 +677,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Source</span>${s("source",BOOT.sources,o.source)}
    <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
-   ${o.signed_at?`<span>Signed at</span><span>${fts(o.signed_at)}</span>`:I.signedAt?`<span>Signed at</span><span>${esc(smTs(I.signedAt))}</span>`:""}
+   <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
    ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
@@ -686,7 +686,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
 function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
   if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
 function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
-  return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">${ic("dollar")} Opportunity Total</h3></div>
+  return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">Opportunity Total</h3></div>
    <div class="l"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>
    <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">${c.discount?"Change discount":"Add Discount"}</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
    <div class="l"><span>Sales Tax</span><span>--</span></div>
@@ -705,7 +705,7 @@ const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>
 function smxEstimate(){
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
-  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span class="chipg">${esc(t?t.name:(SET.tariff||{}).name||"")}</span>${signChip()}<span id="es_ind" class="mut sml"></span><span class="sp"></span>
+  const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span>
    ${window.sfSmartAction?"":`<button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>`}${sx.bookMenu?sx.bookMenu():""}</div>`;
   const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";

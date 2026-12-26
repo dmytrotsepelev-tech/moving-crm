@@ -1058,3 +1058,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Smart Moving look, part 10 (smlook.js, smset.js)
 - Report pages: 24px title, back button box, buttons at the right, large stat cards. Settings: Smart Moving's page titles (SMT in smset.js), 47px fields, visible switches in the dark theme.
+
+## 2026-12-26: Smart Moving look, part 11 (estimate.js, profit.js, smlook.js)
+- Estimate tab: four tiles without extra lines (deposit and crew pay show when the mouse is on the number), tariff and signature badges moved from the title into Information (new row "Signature"). Link lists are as wide as their word.
