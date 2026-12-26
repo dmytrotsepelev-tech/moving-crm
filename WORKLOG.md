@@ -1237,3 +1237,5 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 
 ## 2026-12-26 — A double click counts once
 - index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
+
+- 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).

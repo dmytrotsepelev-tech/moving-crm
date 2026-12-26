@@ -685,7 +685,7 @@ ACT.sxinvoice=async()=>{
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="sxdoc" data-k="invoice">Open invoice PDF</button>${o.email?`<button class="btn" data-act="sxinvmail">Send by email</button>`:""}${o.phone?`<button class="btn pri" data-act="sxinvtext">Send text</button>`:""}</div>`);
 };
 ACT.sxinvmail=async()=>{const o=P.opp;if(!o.email)return toast("This customer has no email address",true);try{setBundle(await api("mail_send",{opp_id:o.id,mail_to:o.email,subject:"Invoice For Your Move",body:$("#iv_msg").value}));toast("Invoice email sent from info@elitefurnituremoving.com")}catch(e){return fail(e)}
-  try{await api("activity_add",{opp_id:o.id,kind:"email",body:"Invoice sent by email"})}catch(_){};closeModal()};
+  try{await api("activity_add",{opp_id:o.id,kind:"email",body:"Invoice sent by email"})}catch(_){toast("The email was sent, but the note about it was not saved on the job",true)};closeModal()};
 ACT.sxinvtext=async el=>{el.disabled=true;try{setBundle(await api("sms_send",{opp_id:P.opp.id,body:$("#iv_msg").value}));closeModal();toast("Invoice texted");renderOpp()}catch(e){el.disabled=false;fail(e)}};
 
 /* put the Book menu + Documents card into the Estimate tab */
