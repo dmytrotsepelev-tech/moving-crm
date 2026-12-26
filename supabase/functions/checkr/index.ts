@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
   const rows = async () => (await db.from("crm_bg_checks").select("id,crew_id,crew_name,package,state,result,invite_url,ordered_by,ordered_at,completed_at").order("ordered_at", { ascending: false }).limit(200)).data || [];
   const packs = async () => ((await ck("/packages?per_page=100")).data || []).map((p: any) => ({ slug: p.slug, name: p.name, price: typeof p.price === "number" ? p.price / 100 : null }));
   try {
-    const { data: st, error } = await db.from("crm_checkr").select("order_on").eq("id", 1).single(); if (error) throw new Error(error.message);
+    const { data: st, error } = await db.from("crm_checkr").select("order_on").eq("id", 1).single(); if (error) throw new Say("This connection is waiting for its database update.");
     if (act === "switch") {
       const { error: e } = await db.from("crm_checkr").update({ order_on: b.on === true }).eq("id", 1); if (e) throw new Error(e.message);
       return J({ order_on: b.on === true });

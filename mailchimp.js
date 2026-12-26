@@ -14,7 +14,10 @@ window.mcSync=async(q,body)=>{if(typeof SESS!=="undefined"&&SESS&&SESS.expires_a
 const css=document.createElement("style");css.textContent=`.mc-sw{display:flex;flex-direction:row;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}.mc-sw:first-of-type{border-top:0}.mc-sw input{width:18px;height:18px;margin:3px 0 0;flex:none}.mc-sw p{margin:3px 0 0;color:var(--muted);font-size:14px}`;document.head.appendChild(css);
 VIEWS.mailchimp=async()=>{if(!BOOT)await reboot();$$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r==="marketing"));
   if(BOOT.me.role!=="admin"){$("#view").innerHTML=ph("","Mailchimp")+'<p class="mut">Only an admin can open the Mailchimp page.</p>';return}
-  D=await restCall("crm_mailchimp_api",{action:"get",p:{}},true);if(here())draw()};
+  try{D=await restCall("crm_mailchimp_api",{action:"get",p:{}},true)}
+  catch(e){if(!/could not find|does not exist|PGRST202/i.test(String(e&&e.message||e)))throw e;
+    if(here())$("#view").innerHTML=ph("","Mailchimp",'<button class="btn" data-act="mclists">Email lists</button>')+'<div class="cl ca"><div class="cl-card"><h3>Almost ready</h3><p style="margin:0">This page opens as soon as its database update is in. Email lists work already.</p></div></div>';return}
+  if(here())draw()};
 const live=s=>/^(sending|live|on|active|started)$/i.test(s||"");
 function draw(){const s=D.stats||{},plan=s.plan||2500,have=(s.subscribed||0)+(s.unsubscribed||0),room=plan-have,J=(D.journeys||[]).slice().sort((a,b)=>live(b.status)-live(a.status)||String(a.name).localeCompare(String(b.name)));
   const sw=(k,on,t,d)=>`<label class="mc-sw"><input type="checkbox" data-chg="mcsw" data-k="${k}" ${on?"checked":""}><span><b>${t}</b><p>${d}</p></span></label>`;
