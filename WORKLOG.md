@@ -1025,3 +1025,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Ask for the item list from the Missing details page
 - missing.js: jobs without an item list have "Write a text" / "Write an email" in the list. It opens the job with the message and the customer's item list link filled in. A person presses Send.
+## 2026-12-26 — Affiliates map works with no internet; driving deductions on the movers bonus
+- affmap/index.html: every change (visit, note, do-not-visit, yard sign) is listed on the phone (`efm-map-pending-v1`) until the database has it; retried when the internet comes back, every 30 s and on each refresh. Yellow pill at the top shows "No internet" / "N changes waiting to sync".
+- The places list is kept on the phone (`efm-map-data-v1`) and used when the database cannot be reached. New `affmap/sw.js` keeps the page, street-map files and map library on the phone.
+- Sign-in: opened by itself (booking.elitefurnituremoving.com/affmap/) or after a 24-hour share link runs out, the map uses the CRM sign-in saved on the phone (`crm_sess`, refreshed inside the shared `crm_sess_refresh` lock). Cause found: phone was on a share link that ran out Dec 17, so nothing reached the database after Dec 16.
+- Database: `crm_drive_points`, `crm_drive_violation`, `crm_drive_violations_run()` (cron `crm-drive-violations`, 11:55 PM PT): Motive driving events -> truck -> dispatch board job and driver -> job log note + movers bonus deduction (daily limit -10).
