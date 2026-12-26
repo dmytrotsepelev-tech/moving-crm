@@ -1186,3 +1186,7 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 - claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
 
 The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
+
+## 2026-12-26 — Unused access closed
+- Migration 20261226420000: 24 office functions can no longer be called without signing in (two of them, crm_book_check and crm_cs_assignee, answered anybody), crm_crew_clock and crm_mkt_daily_get check the CRM user list, and browsers have no table permissions left. The pages must keep using functions, never tables.
+- A function for a page that opens without sign-in (crew, portal, claim, pay, training) needs its own `grant execute ... to anon`.
