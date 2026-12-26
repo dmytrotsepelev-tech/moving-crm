@@ -951,3 +951,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
 - Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
 - Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
+
+## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
+- Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.
