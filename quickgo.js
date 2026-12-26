@@ -7,7 +7,7 @@ if(typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
 const E=s=>esc(s==null?"":String(s)),role=()=>((BOOT||{}).me||{}).role||"",admin=()=>role()==="admin",office=()=>/^(admin|dispatcher|dispatch|office)$/.test(role());
 /* [page, name, other words people type, who] */
 const PAGES=[["home","Home","dashboard start"],["callnext","Who to call next","leads chance score priority"],["winback","Win back","past customers lost leads repeat"],["demand","Busy and slow days","price demand season"],["territory","Territory map","zip area",office],["coach","Call coach","script calls",admin],
- ["calendars","Job Calendar","schedule"],["officecal","Office Calendar","appointments"],["rates","Rate Overrides","prices"],["tasks","Tasks","follow up todo"],["missing","Missing details","incomplete jobs"],["pastdate","Past move date","old"],["customers","Customers","clients profiles"],["accounts","Commercial Accounts","business"],
+ ["calendars","Job Calendar","schedule"],["officecal","Office Calendar","appointments"],["rates","Rate Overrides","prices"],["tasks","Tasks","follow up todo"],["missing","Missing details","incomplete jobs"],["pastdate","Past move date","old"],["doubles","Double leads","duplicate same customer twice"],["customers","Customers","clients profiles"],["accounts","Commercial Accounts","business"],
  ["dispatch","Dispatch","crew trucks board"],["fleet","Fleet & GPS","trucks motive map"],["crewapp","Crew App","movers"],["crewpay","Crew payroll","movers pay"],["accounting","Accounting","jobs payments payroll"],["storage","Storage","containers invoices"],["service","Customer Service","claims tickets"],["reputation","Reputation","reviews google yelp"],
  ["insights","Insights","reports"],["ownreports","Own reports","custom builder group",office],["salesreport","Sales report","speed to lead"],["marketing","Marketing report","ads cost"],["affmap","Affiliates map",""],["directmail","Direct mail","postcards"],["audience","Email Lists","mailchimp"],["briefing","Morning Briefing","today"],["forecast","Revenue Forecast","money ahead"],["tracker","Time Tracker","hours"],["training","Training",""],["settings","Settings","setup",admin]];
 const SALES=[["dashboard","Sales dashboard"],["new","New Leads"],["my","My Leads"],["followups","Follow-ups"],["goals","Sales Goals"]];
@@ -18,6 +18,7 @@ function list(){const L=[],add=(id,g,n,w,run)=>L.push({id,g,n,w:(n+" "+(w||"")).
   const o=(location.hash||"").slice(1)==="opp"&&typeof P!=="undefined"&&P&&P.opp;
   if(o){const nm=o.customer_name||"#"+o.quote_number;if(o.phone&&ACT.sxcall)add("j:call","This job","Call "+nm,"phone dial",()=>ACT.sxcall());
     const on=[...document.querySelectorAll('#view [data-act="otab"][data-t]')].map(b=>b.dataset.t);TABS.filter(t=>on.includes(t[0])).forEach(t=>add("j:"+t[0],"This job",t[1],"open "+nm,()=>ACT.otab({dataset:{t:t[0]}})))}
+  if(o&&ACT.cgopen)add("j:guide","This job","Open the call guide","script playbook rebuttal",()=>ACT.cgopen());
   if(ACT.newlead)add("a:new","Do","New lead or opportunity","create add customer",()=>ACT.newlead());
   add("a:dark","Do","Switch between light and dark","theme color night",()=>ACT.theme&&ACT.theme());
   PAGES.forEach(p=>{if(VIEWS[p[0]]&&(!p[3]||p[3]()))add("p:"+p[0],"Pages",p[1],p[2],()=>go(p[0]))});
