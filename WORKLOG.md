@@ -1186,6 +1186,13 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 - claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
 
 The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
+
+## 2026-12-26 SmartMoving look, part 19 (Reputation tabs, remaining Settings pages)
+Smart Reputation: Reviews is an inbox with the review on the right, Affiliates and Leads (Lead Providers, funnel and return per provider) have SmartMoving's columns. `crm_reputation` also returns `providers` and `affiliate_jobs` (migration 20261226420000, read only). Settings: Integrations, Deposits, Distribution Lists, Social Media, Roles, Automation Rules and Storage lists sized as measured.
+
+## 2026-12-26 — Unused access closed
+- Migration 20261226420000: 24 office functions can no longer be called without signing in (two of them, crm_book_check and crm_cs_assignee, answered anybody), crm_crew_clock and crm_mkt_daily_get check the CRM user list, and browsers have no table permissions left. The pages must keep using functions, never tables.
+- A function for a page that opens without sign-in (crew, portal, claim, pay, training) needs its own `grant execute ... to anon`.
 ## 2026-12-26: Profit targets from Settings on the estimate and the lead lists (setlists.js v3, estimate.js v41, leads.js v14)
 - `crmProfit` in setlists.js reads Settings, Accounting, Gross Profit Targets and Estimated Profitability as saved in the CRM; until saved, Smart Moving's copied target of 51% counts. The estimate's crew rate follows the page only once it is saved here.
 - Estimate: Est. profit is green at the target, amber under it, red under 30%, and shows "Target 51%". Summary breakdown gives the total that would reach the target (fixed costs / (1 - sales share - target)). Internal only, no price is changed. Copied Smart Moving estimates keep Smart Moving's numbers and get no suggested total.
@@ -1193,3 +1200,6 @@ The Tasks page shows, above its tiles, how many jobs have no next step, are past
 ## 2026-12-26: Three more Settings lists used on the jobs (setlists.js v4, pnljob.js v3, estimate.js v42, accounting.js v22)
 - Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
 - Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
+
+## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
+- "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
