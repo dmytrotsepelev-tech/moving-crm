@@ -227,7 +227,7 @@ function ctxOf(est,opp,base){
   return {vol,weight,cwt:weight/100,rt:num(est.rt_miles)||(L?r2(L.reduce((a,l)=>a+num(l.mi),0)):0),od:num(est.od_miles)||(L&&L[1]?num(L[1].mi):0),
    flights:num(so.flights)+num(sd.flights)+MID.reduce((a,x)=>a+num(x.flights),0),elev:(so.elevator?1:0)+(sd.elevator?1:0)+MID.filter(x=>x.elevator).length,walks:num(so.walk)+num(sd.walk)+MID.reduce((a,x)=>a+num(x.walk),0),xstops:MID.length,
    up:base&&base.inv?num(base.inv.up):0,men:num(base&&base.men)||2,trucks:num(base&&base.trucks)||1,hours:num(base&&base.hours),
-   rate:(est.method||"guaranteed")==="guaranteed"&&num(base&&base.rate)?num(base.rate):(vol>=num(T.large_threshold||750)?num(T.rate_large||1.5):num(T.rate_small||1.25)),min_cuft:num(T.min_cuft)||0,
+   rate:(est.method||"guaranteed")==="guaranteed"&&num(base&&base.rate)?num(base.rate):tariffRate(est,SET)||(vol>=num(T.large_threshold||750)?num(T.rate_large||1.5):num(T.rate_small||1.25)),min_cuft:num(T.min_cuft)||0,
    upDefault:num(T.stairs_default_cuft)||250}
 }
 
@@ -316,7 +316,7 @@ function relineFixed(ch,x){
   const tier=v=>v>=(num(T.large_threshold)||750)?(num(T.rate_large)||1.5):(x.src||num(T.rate_small)||1.25),min=num(T.min_cuft),cwt=Math.round(x.v1*num(T.lb_per_cuft||7))/100;
   let m=d.match(/^([\d.,]+) cuft( minimum)? @ \$([\d.,]+) \/ cuft/);
   if(m){const was=n(m[1]);let rate=n(m[3]);if(!near(was)&&!(m[2]&&was<=min))return;
-    if(x.local&&!x.ovr&&x.guaranteed&&Math.abs(rate-tier(was))<0.005)rate=tier(x.v1);
+    if(x.local&&!x.ovr&&x.guaranteed&&(Math.abs(rate-tier(was))<0.005||Math.abs(rate-x.own)<0.005))rate=x.own||tier(x.v1);
     const bill=x.local||m[2]?Math.max(x.v1,min):x.v1;q.price=r2(bill*rate);q.detail=`${bill} cuft${bill>x.v1?" minimum":""} @ $${fx(rate)} / cuft`;
     ch.name=String(ch.name||"").replace(/(Guaranteed Price )\((\d+ cu ft minimum|per cu ft)\)/,(_,a)=>a+(bill>x.v1?`(${min} cu ft minimum)`:"(per cu ft)"));return}
   m=d.match(/^([\d.,]+) cuft @ \$([\d.,]+) \/ ([\d.,]+) cuft$/);
@@ -331,7 +331,7 @@ window.crmInvRerate=function(v0,up0){
   const o=P.opp,T=SET.tariff||{};if(["completed","closed"].includes(o.status))return false;
   const inv=invTotals({...EST,manual_vol:""}),src=SET.sources&&SET.sources[o.source];
   const v1=num(EST.manual_vol)>0?num(EST.manual_vol):inv.vol,typed=(k,was,to)=>q=>{if(q[k]!=null&&q[k]!==""&&Math.abs(num(q[k])-was)<=(k==="cwt"?0.15:1))q[k]=to};
-  const x={v0,v1,up0,up1:inv.up,local:!isLD(o),guaranteed:(EST.method||"guaranteed")==="guaranteed",ovr:num(EST.rate_override),src:src&&num(src.rate)>0?num(src.rate):0};
+  const x={v0,v1,up0,up1:inv.up,local:!isLD(o),guaranteed:(EST.method||"guaranteed")==="guaranteed",ovr:num(EST.rate_override),own:tariffRate(EST,SET),src:src&&num(src.rate)>0?num(src.rate):0};
   if(v0>0&&num(EST.up_cuft)>0&&Math.abs(num(EST.up_cuft)-v0)<=1)EST.up_cuft=v1;
   (Array.isArray(EST.charges)?EST.charges:[]).forEach(ch=>{const q=ch.q=ch.q||{};
     if(ch.type==="Fixed")relineFixed(ch,x);
