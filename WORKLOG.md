@@ -861,4 +861,18 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Alerts: `crm_fleet_alert_scan()` runs every 10 minutes (cron `crm-fleet-alerts`), rules in `crm_fleet_alert_rule` (Alerts > Settings). They go to the flag at the top as kind `fleet_alert`; nothing is texted or emailed.
 - Finishing a work order writes the service history, closes the inspection problem and its alert, takes parts off the shelf and puts the truck back in service.
 - Fixed: the "..." menus on the Vehicles and Trips lists never opened.
-- SQL: 20261226190000_fleet_motive_features.sql, 20261226200000_fleet_work_orders.sql (applied).
+- SQL: 20261226190100_fleet_motive_features.sql, 20261226200000_fleet_work_orders.sql (applied).
+
+## 2026-12-26 (Smart Moving comparison chat): customer profile, contacts, briefing, forecast, email files, sent estimate
+- client.js: the job's Customer Profile (click the name) and the Customers list open one page per person (RPC crm_client): balance, next move, all opportunities, contacts, claims, tickets, storage, reviews, activity, duplicates with Join / Separate (crm_client_links, nothing is merged or deleted). Contacts card on the Sales tab (crm_contacts). "Show to the crew" puts the contact in crew.html once the job is unlocked.
+- Sales tab, "What the customer sees": index.html?estview=1 draws portal.js from a kept copy. Trigger crm_estimate_sent_keep saves what the customer sees each time an estimate email or text is logged (crm_estimate_sent, RPC crm_estimate_shown). Older sends show today's version and say so. The preview never calls crm_portal, so it is never counted as opened.
+- briefing.js: #briefing (RPC crm_briefing) and #forecast (RPC crm_pacing), office logins only, buttons on Home. The daily email (cron crm-briefing-email, setting `briefing`) is OFF until an admin switches it on under Email settings.
+- mailfiles.js: files on Sales tab emails (crm-mail edge function v2, 10 files, 7 MB) and drafts kept in the browser for 30 days. mail_send only accepts files of the same job.
+- restCall never retries an email or text after a slow answer. ?job=<id>&t=<tab> keeps the tab on a fast load.
+- SQL: supabase/migrations/20261226120000_client_briefing_pacing.sql (applied). Old functions: crm_settings `__backup_smgaps_20261226`.
+- smlook.js (loads last): Smart Moving's light 32 px titles on every main page (not Fleet & GPS or Time Tracker, they keep their own look), quiet table headers, one-row top bar on phones, and the top bar and menu order are in place at once instead of after 1.5 seconds.
+
+## 2026-12-26: Dispatch job cards, choose the fields (dispatch.js v18)
+- Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
+- Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
+- Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.

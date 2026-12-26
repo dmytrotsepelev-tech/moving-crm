@@ -117,7 +117,7 @@ async function list(key,extra){
 
 /* ---------- page ---------- */
 const brLabel=()=>H.br.length===BRANCHES.length||!H.br.length?"All":H.br.join(", ");
-function brMenu(){return `<span class="hm-brw"><button class="hm-brb" data-act="hmbr">${svg(ICO.bld)}Branch: ${e(brLabel())} <span style="font-size:9px">▼</span></button><div class="hm-brm" id="hm_brm" hidden>
+function brMenu(){return (typeof window.crmBriefLinks==="function"?window.crmBriefLinks():"")+`<span class="hm-brw"><button class="hm-brb" data-act="hmbr">${svg(ICO.bld)}Branch: ${e(brLabel())} <span style="font-size:9px">▼</span></button><div class="hm-brm" id="hm_brm" hidden>
   <label><input type="checkbox" data-act="hmbrc" data-b="*" ${H.br.length===BRANCHES.length?"checked":""}> All</label>
   ${BRANCHES.map(b=>`<label><input type="checkbox" data-act="hmbrc" data-b="${e(b)}" ${H.br.includes(b)?"checked":""}> ${e(b)}</label>`).join("")}</div></span>`}
 
@@ -362,7 +362,7 @@ const navCss=document.createElement("style");navCss.textContent=`
 @media(min-width:901px){#top.hm-top>#mode,#top.hm-top>#themebtn,#top.hm-top>.mut.sml{display:none!important}}
 #x_acctmenu .hm-live{padding:6px 10px 2px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}`;
 document.head.appendChild(navCss);
-setInterval(navPatch,1500);setTimeout(navPatch,300);
+setInterval(navPatch,1500);window.crmTopPatch=()=>{topPatch();navPatch()};setTimeout(navPatch,300);
 document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.textContent=d?"Light Mode":"Dark Mode"},50)});
 
 /* re-render if the home page is already showing when this file loads */
