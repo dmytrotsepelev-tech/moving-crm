@@ -1230,3 +1230,6 @@ All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off
 - 2026-12-26: the Accounting tab of a lead says "Accounting starts when this job is booked." instead of an error (accounting.js accJobInto).
 ## 2026-12-26 SmartMoving look, part 23 (light theme)
 Card and table lines, header lines and the white background behind list pages use SmartMoving's own light theme colors (`sm_reference` look `light_theme`). Text contrast scanned on 19 screens in light and dark: what is low is SmartMoving's own badge and button colors.
+
+## 2026-12-26 — A double click counts once
+- index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
