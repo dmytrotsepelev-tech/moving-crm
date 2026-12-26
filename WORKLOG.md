@@ -1215,3 +1215,6 @@ Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, m
 - The Service Date window shows "1 truck, 2 movers off" under each day, from the Days Off list on Dispatch, names on hover. The "% booked" still comes from the server (crm_day_load) and is not changed by it.
 ## 2026-12-26: Days off on the Office Calendar, profit target on finished jobs (calendars.js v21, pnljob.js v4)
 - Office Calendar shows "Off: names" on each day from the Days Off list, when no user or type filter is set. The Profitability tab's own-lines percentage is followed by the target from Settings (it is compared with the job's own costs, not with the company cost share).
+
+## 2026-12-26 SmartMoving look, part 21 (dialogs)
+Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
