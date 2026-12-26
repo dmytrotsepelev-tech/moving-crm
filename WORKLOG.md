@@ -1169,3 +1169,10 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 - crew.html: a tap with no answer for 20 seconds (pictures 90) is kept on the phone and sent again, instead of freezing the page. A short overload of the database counts the same way. Tapping while something is still being sent now says so. A picture that the server refuses is tried 5 times before it is given up.
 - crew-sw.js v2 keeps the page and its scripts on the phone; with a signal that hangs, the stored copy opens after 5 seconds. A new script for the crew page must be added to KEEP there.
 - Migration 20261226410000: the same tap arriving twice at once is stored once.
+
+## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
+- "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
+- One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.
+
+## 2026-12-26 No next step (nextstep.js)
+Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
