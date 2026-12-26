@@ -871,3 +871,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Commercial accounts (accounts.js v1)
 - Customers, "Commercial Accounts" (#accounts): one page per company with billing contact, terms, PO numbers, other contacts, all moves, open balance and what is past due, and a statement to print. A job's Sales tab has a card to add the job to an account.
 - Tables crm_accounts and crm_account_jobs, RPC crm_accounts (migration 20261226200000, applied). Balance = finished moves only, final total minus payments. Past due = move date plus the account's terms. Nothing is emailed from here. Archiving is admin only.
+## 2026-12-26 (Documents chat): every document, invoice, email and tariff page in Smart Moving's own layout
+- Customer link and office copies: all 20 documents now use Smart Moving's templates (crm_sm_tpl maps them). shared-contract uses the long distance contract template, delivery-acceptance uses the waiver template. Our own prices and words still come from the CRM document texts (smdoc.js ownBody, FORMS, formFields). Signed documents keep the template they were signed with.
+- invdoc.js: the invoice page (job and storage), used by invoice.js, storage.js, payplus.js and pay.html.
+- Emails: crm_private.sm_mail_skin wraps every customer email in crm_mail_call; the words are not changed and any error sends the plain old email.
+- Tariff pages (smset.js): same headings, columns, order and cards as Smart Moving's 17 tariff pages; first card open, Reorder, Edit Ranges, Manage Categories, Add Truck. No price was changed. "When cuft > than" in Auto-Pricing Engine shows each count's own highValue.
+- crm_sign_doc / crm_sign_estimate keep answers up to 60,000 characters (was 4,000, a long inventory sheet lost its typed lines).
+- SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
