@@ -879,7 +879,7 @@ function typicalVol(size,S){const n=String(size||"").trim();if(!n)return 0;const
 function doubleDrive(o,est){const L=(((o||{}).extra||{}).legs||{}).legs||[],mid=L.length>=3?L.slice(1,-1):[],mi=mid.reduce((a,l)=>a+num(l&&l.mi),0)||num((est||{}).od_miles),min=mid.reduce((a,l)=>a+num(l&&l.min),0)||mi*2;return min>0?Math.max(15,Math.round(min*2)):0}
 const minText=m=>{m=Math.round(num(m));return m?Math.floor(m/60)+"h "+(m%60)+"m":""};
 /* packing materials on an estimate, one row each, then the rest of the price list. The list is saved with an hourly estimate (calc.mats). */
-const HOURLY_MATS=[["Tape",4.5],["Shrink Wrap",45],["Small Box",3],["Medium Box",6],["Large Box",9],["Wardrobe Box",35.5],["Wardrobe bar",5],["Picture box/TV box",35],["Packing Paper",25],["Blanket to buy",30],["Paper Blanket",9.95],["Bubble Wrap 1 sqft",5],["Bubble wrap Roll",95]];
+const HOURLY_MATS=[["Tape",4.5],["Shrink Wrap",45],["Small Box",3],["Medium Box",6],["Large Box",9],["Wardrobe Box",35.5],["Wardrobe bar",5],["Picture box/TV box",35],["Packing Paper",25],["Blanket to buy",30],["Paper Blanket",9.95],["Bubble Wrap 1 sqft",4.95],["Bubble wrap Roll",95]];
 const isMatLine=l=>/material/i.test((l&&l.cat)||"")||/^(materials?\b|small box|medium box|large box|box|tape|bubble|shrink|wardrobe|packing paper|paper|blanket|picture box|mattress bag)/i.test((l&&l.label)||"");
 function estMaterials(est,c,list){const P0=(c&&c.mats)||HOURLY_MATS,used=[];
   ((c&&c.lines)||[]).filter(isMatLine).forEach(l=>{const tot=r2(num(l.amount)-num(l.disc)),m=String(l.detail||"").match(/^([\d.]+)\s*@\s*\$?([\d,.]+)/);
@@ -887,6 +887,9 @@ function estMaterials(est,c,list){const P0=(c&&c.mats)||HOURLY_MATS,used=[];
     const it=Array.isArray(l.items)&&l.items.length?l.items.map(x=>({n:x.name,q:num(x.n),p:num(x.p)})):String(l.detail||"").split(/,\s*/).map(x=>x.match(/^([\d.]+)\s+(.+)$/)).filter(Boolean).map(x=>{const pr=P0.find(a=>a[0]===x[2]);return {n:x[2],q:num(x[1]),p:pr?num(pr[1]):null}});
     if(it.length&&it.every(x=>x.p!=null)&&(num(l.disc)===0)&&Math.abs(it.reduce((a,x)=>a+x.q*x.p,0)-tot)<0.01)it.forEach(x=>used.push({...x,t:r2(x.q*x.p)}));else used.push({n:it.length?l.label+": "+it.map(x=>x.q+" "+x.n).join(", "):l.label,q:null,p:null,t:tot})});
   const rest=list===false?[]:P0.filter(a=>!used.some(u=>u.n===a[0])).map(a=>({n:a[0],q:0,p:num(a[1]),t:0}));return {used,rest}}
+/* a tariff picked on the estimate can have its own price per cu ft at every volume (crm_settings tariffs, cuft_rate: Furniture Only = $2).
+   It goes before the lead source rate and the volume steps; a typed rate override still wins. SQL crm_inv_rerate has the same rule. */
+function tariffRate(est,S){const L=(S||SET).tariffs,t=est&&est.tariff_id&&Array.isArray(L)?L.find(x=>x.id===est.tariff_id):null;return t&&num(t.cuft_rate)>0?num(t.cuft_rate):0}
 function calcEstimate(est,opp,S){
   S=S||SET; const T=S.tariff, L=[], W=[]; opp=opp||{};
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
@@ -895,10 +898,10 @@ function calcEstimate(est,opp,S){
   const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
   const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
   if(method==="guaranteed"){
-    const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0;
-    if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||srcRate||T.rate_small;
+    const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0, ownRate=tariffRate(est,S);
+    if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||ownRate||srcRate||T.rate_small;
       L.push({k:"move",label:"Moving Service - Guaranteed Price ("+T.min_cuft+" cu ft minimum)",detail:T.min_cuft+" cuft minimum @ $"+rate.toFixed(2)+" / cuft",amount:bill*rate})}
-    else{rate=num(est.rate_override)||(vol>=T.large_threshold?T.rate_large:(srcRate||T.rate_small));
+    else{rate=num(est.rate_override)||ownRate||(vol>=T.large_threshold?T.rate_large:(srcRate||T.rate_small));
       L.push({k:"move",label:"Moving Service - Guaranteed Price (per cu ft)",detail:vol+" cuft @ $"+rate.toFixed(2)+" / cuft",amount:vol*rate})}
     if(flights>0||num(est.up_cuft)>0||tot.up>0){const up=num(est.up_cuft)>0?num(est.up_cuft):(tot.up>0?tot.up:T.stairs_default_cuft);
       L.push({k:"stairs",label:"Stairs - upstairs items only (per cu ft)",detail:up+" upstairs cuft @ $"+T.stairs_per_cuft+" / cuft",amount:up*T.stairs_per_cuft})}
@@ -1944,7 +1947,7 @@ function estView(){
 <script src="settings.js?v=13"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=27"></script>
-<script src="calendars.js?v=9"></script>
+<script src="calendars.js?v=10"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
@@ -1973,7 +1976,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=2"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=34"></script>
+<script src="estimate.js?v=35"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>

@@ -906,3 +906,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Sales tab, "Custom Fields" card: the labels from Settings, Custom Information Fields. Fields 1 and 2 (items to take apart, glass items) print on the estimate and contract as before, but until now nobody could type them, so every document said 0. Field 3 is office only and is not sent to the customer's link.
 - smdoc.js v22: the office copy shows the same numbers. A signed copy uses the numbers in the text the customer signed, never today's.
 - SQL: 20261226230000_custom_field_3.sql (applied).
+
+## 2026-12-26: Furniture Only tariff prices at its own $2 per cu ft
+- Picking "Guaranteed Local - FURNITURE ONLY (no boxes)" on an estimate now prices $2 per cu ft at every volume (250 cu ft minimum), like Smart Moving. Before, it only changed the fee list and stayed at $1.25 / $1.50.
+- The number is `cuft_rate` on that tariff in crm_settings `tariffs`. Order: typed rate override, day rate (Calendars), tariff's own rate, lead source rate, volume steps. Rule lives twice: tariffRate() (index.html, estimate.js v35) and SQL crm_inv_rerate.
+- calendars.js v10: "Furniture Only" day rates now match estimates with this tariff. Bubble Wrap 1 sqft fallback is 4.95.
+- SQL: 20261226240000_furniture_only_rate.sql (applied).
