@@ -1035,3 +1035,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - The places list is kept on the phone (`efm-map-data-v1`) and used when the database cannot be reached. New `affmap/sw.js` keeps the page, street-map files and map library on the phone.
 - Sign-in: opened by itself (booking.elitefurnituremoving.com/affmap/) or after a 24-hour share link runs out, the map uses the CRM sign-in saved on the phone (`crm_sess`, refreshed inside the shared `crm_sess_refresh` lock). Cause found: phone was on a share link that ran out Dec 17, so nothing reached the database after Dec 16.
 - Database: `crm_drive_points`, `crm_drive_violation`, `crm_drive_violations_run()` (cron `crm-drive-violations`, 11:55 PM PT): Motive driving events -> truck -> dispatch board job and driver -> job log note + movers bonus deduction (daily limit -10).
+
+## 2026-12-26: Smart Moving look, part 8 (accounting.js, smlook.js)
+- A job in Accounting opens on the Accounting tab of the job itself (customer header and job tabs), not on its own page. #accjob still works.
+- Job accounting is one long card with sections that open and close; Job Time starts closed. Buttons (Finalize, Close Out, Reopen) sit in Job Overview. Job Notes moved to the end of that card.
+- Jobs, Payroll, Account Balances: link filters, count beside the title, no side list on Payroll and Balances. Totals moved below the tables. Collect shows on the row under the mouse (always on touch screens).
+- Payroll columns come from crm_pay_sums (migration 20261226290000, applied, admins only, read only).
