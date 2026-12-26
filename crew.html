@@ -82,9 +82,13 @@ if(TOKEN&&/^[0-9a-f-]{36}$/i.test(TOKEN)){try{localStorage.setItem("crew_k",TOKE
 const S={me:"",today:"",jobs:[],job:null,busy:false,urls:{},chk:{}};
 
 const netErr=()=>{const e=new Error("No signal. Try again when you have signal.");e.net=true;return e};
-async function post(url,body){let r;try{r=await fetch(url,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(_){throw netErr()}
-  if(r.status===0||r.status>=502&&r.status<=504)throw netErr();
-  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"The office system did not accept this. Try again.");return j}
+/* one bar of signal can leave a request hanging for minutes: after a while it counts as "no signal" and the tap waits on the phone.
+   A short overload of the office system counts the same way. */
+const BUSY=/^(57014|53\d\d\d|40001|40P01|55P03|PGRST00\d)$/;
+async function post(url,body){let r,j;const c=new AbortController(),t=setTimeout(()=>c.abort(),body.b64?90000:QA.has(body.action)||body.action==="jobs"?(window.CREW_WAIT||20000):45000);
+  try{r=await fetch(url,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body),signal:c.signal});j=await r.json().catch(e=>{if(c.signal.aborted)throw e;return null})}catch(_){const e=netErr();e.late=c.signal.aborted;throw e}finally{clearTimeout(t)}
+  if(r.status===0||r.status===429||r.status>=502&&r.status<=504||(j&&BUSY.test(j.code||"")))throw netErr();
+  if(!r.ok)throw new Error((j&&(j.message||j.error))||"The office system did not accept this. Try again.");return j}
 const net=(action,p)=>post(API,{token:TOKEN,action,p:p||{}});
 const upnet=body=>post(UP,{token:TOKEN,...body});
 
@@ -92,9 +96,10 @@ const upnet=body=>post(UP,{token:TOKEN,...body});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 const QA=new Set(["log","inv_save","valuation","complete","pay","crew_clock","confirm","text_customer"]);
-let Q=LS.get("crew_q",[]),PQN=0;const saveQ=()=>LS.set("crew_q",Q);
+let Q=LS.get("crew_q",[]),PQN=0;const keepLS=(k,v)=>LS.set(k,v)||(localStorage.removeItem("crew_cache"),LS.set(k,v)); /* phone storage full: the waiting taps matter more than the saved job list */
+const saveQ=()=>keepLS("crew_q",Q);
 const idb=()=>new Promise((res,rej)=>{const o=indexedDB.open("crew_photos",1);o.onupgradeneeded=()=>o.result.createObjectStore("p",{keyPath:"op"});o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
-async function pq(mode,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("p",mode==="all"?"readonly":"readwrite"),st=t.objectStore("p");const r=mode==="put"?st.put(v):mode==="del"?st.delete(v):st.getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function pq(mode,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("p",mode==="all"?"readonly":"readwrite"),st=t.objectStore("p");const r=mode==="put"?st.put(v):mode==="del"?st.delete(v):mode==="get"?st.get(v):st.getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function invSum(d){const it=d.items||[];return {...d,expected:it.reduce((a,x)=>a+Number(x.exp||0),0),checked:it.reduce((a,x)=>a+Number(x.q||0),0),damaged:it.filter(x=>(x.cond||[]).length||x.note).length}}
 function applyOne(j,it){const p=it.p;if(!j||p.id!==j.id)return;j.log=j.log||[];
   const add=(kind,data,name)=>j.log.push({id:"q-"+p.op,name:name||S.me,kind,at:p.at,data:{...(data||{}),op:p.op,queued:true}});
@@ -104,10 +109,10 @@ function applyOne(j,it){const p=it.p;if(!j||p.id!==j.id)return;j.log=j.log||[];
   else if(it.action==="crew_clock")add(p.kind,{by:S.me},p.who);else if(it.action==="confirm")j.confirm={status:"confirmed",at:p.at};
   else if(it.action==="text_customer")add("text_customer",{text:"Sends when the phone has signal"})}
 function withQueue(j){if(!j)return j;if(!Q.some(i=>i.p.id===j.id)&&!PHL.some(x=>x.id===j.id))return j;const c=JSON.parse(JSON.stringify(j));Q.forEach(i=>applyOne(c,i));PHL.filter(x=>x.id===j.id).forEach(x=>c.log.push({id:"q-"+x.op,name:S.me,kind:"photo",at:x.at,data:{cat:x.cat,label:x.label,op:x.op,queued:true}}));return c}
-let PHL=LS.get("crew_phl",[]);const savePHL=()=>LS.set("crew_phl",PHL);
+let PHL=LS.get("crew_phl",[]);const savePHL=()=>keepLS("crew_phl",PHL);
 function queueIt(action,p){Q.push({action,p});saveQ();const j=S.jobs.find(x=>x.id===p.id);netBar();return withQueue(j)}
 async function call(action,p){p={...(p||{})};
-  if(!QA.has(action))return net(action,p);
+  if(!QA.has(action))try{return await net(action,p)}catch(e){if(e.late)e.message="No answer from the office yet. Tap Refresh to see if it went through before you try again.";throw e}
   p.op=p.op||uid();p.at=p.at||new Date().toISOString();
   if(Q.length||!navigator.onLine)return queueIt(action,p);
   try{const j=await net(action,p);return withQueue(j)}catch(e){if(e.net)return queueIt(action,p);throw e}}
@@ -119,8 +124,8 @@ async function upcall(body){if(body.action)return upnet(body);
 let FLUSHING=false;
 async function flush(){if(FLUSHING||!navigator.onLine||(!Q.length&&!PHL.length))return;FLUSHING=true;let last=null,failed=[];
   try{while(Q.length){const it=Q[0];try{last=await net(it.action,it.p)}catch(e){if(e.net)break;failed.push((KIND[it.p.kind]||it.action)+": "+e.message)}Q.shift();saveQ();if(last){const i=S.jobs.findIndex(x=>x.id===last.id);if(i>=0)S.jobs[i]=last}}
-    if(!Q.length)while(PHL.length){const x=PHL[0];let rec=null;try{rec=(await pq("all")).find(r=>r.op===x.op)}catch(_){}
-      if(rec){try{last=await upnet(rec)}catch(e){if(e.net)break;failed.push("Picture: "+e.message)}try{await pq("del",x.op)}catch(_){}}
+    if(!Q.length)while(PHL.length){const x=PHL[0];let rec=null;try{rec=await pq("get",x.op)}catch(_){break}
+      if(rec){try{last=await upnet(rec)}catch(e){if(e.net)break;x.tries=(x.tries||0)+1;if(x.tries<5){savePHL();break}failed.push("Picture: "+e.message)}try{await pq("del",x.op)}catch(_){}}
       PHL.shift();savePHL();if(last){const i=S.jobs.findIndex(y=>y.id===last.id);if(i>=0)S.jobs[i]=last}}
   }finally{FLUSHING=false}
   if(last){S.jobs=S.jobs.map(withQueue);cacheJobs();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j&&!S.busy&&!S.inv&&!(document.activeElement&&document.activeElement.matches("input,textarea,select"))){S.job=j;jobView()}}}
@@ -444,7 +449,7 @@ function sigInit(only){document.querySelectorAll("canvas.sg").forEach(c=>{if(onl
   c.onpointerup=c.onpointercancel=()=>{down=false}});
   SIG=$("#sig")?SIGS.sig:null}
 
-async function act(fn){if(S.busy)return;S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
+async function act(fn){if(S.busy){const m=$("#msg");if(m&&!m.textContent)note("Still sending your last tap. One moment.",true);return}S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
 async function load(){let d;try{d=await net("jobs");}catch(e){const c=LS.get("crew_cache",null);if(!e.net||!c)throw e;d=c;note("No signal. Showing the jobs saved on this phone — you can keep working.",true)}
   S.me=d.me;S.today=d.today;S.jobs=(d.jobs||[]).map(withQueue);if(d!==LS.get("crew_cache",null))cacheJobs();netBar();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}const tj=S.jobs.filter(x=>x.date===S.today);if(!S.auto&&tj.length===1){S.auto=1;S.job=tj[0];S.chk={};S.inv=null;jobView();prefetchGeo(S.job);return}listView()}
 function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;if(S.inv)return invView();jobView()}
