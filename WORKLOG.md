@@ -1144,6 +1144,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
 - salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
+- 2026-12-26: SmartMoving look part 17: customer profile rebuilt (client.js, migration 20261226351000 adds move size, estimate and invoice amounts, claim dates to crm_client), and a job's Sales, Estimate, Files, Storage and Claims tabs. A crm_client section is closed with ACT.clsec.
+
 
 ## 2026-12-26: Hourly Smart Moving copy 14 times faster, differences list (database, health.js v2)
 - crm_sm_fill_details took 10 seconds every hour and kept the copied jobs locked meanwhile, so saving one of them had to wait. Now 0.3 seconds, same result (migration 20261226370000, applied).
@@ -1152,6 +1154,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
+## 2026-12-26 — Two people on one estimate
+- The estimate on the screen belongs to one job (EST_ID) and one version (EST_REV). Load a job with `loadJob()` or `loadEst()`; never set `EST` directly. A save made from an old copy is refused, the newest estimate is shown and the person is asked to make the change again. This protects item lists and coverage that customers change by themselves.
+- Changing jobs within a second of the last edit now saves that edit to its own job. Before, a late answer could put the previous job back in memory. Closing the window with an unsaved change asks first.
+- Migration 20261226390000 (`est_rev` in crm_opp_bundle and save_opp).
 
 ## 2026-12-26 · Call guide (HubSpot playbooks, Close battle cards) · callguide.js
 - A panel beside an open lead ("Open the call guide" on the Chance to Book card, or Ctrl+K): nine steps from our sales script, what the job already says, a field for each answer, and our rebuttals (crm_scripts list) with a search.
@@ -1162,3 +1168,17 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 
 ## 2026-12-26 SmartMoving look, part 18 (reports and Settings)
 Reports: Marketing ROI cards and columns in SmartMoving's order, "Quoted Range" and "Range Result" on Estimate Accuracy Details, "Jobs in Range (%)" and "Jobs Left Out" on the Summary (`ins_in_range`, migration 20261226410000), month name on the date button. Settings: `.setm` carries `data-page`, list pages are 712 wide, Users has the MFA column, Branches has its button on top.
+
+## 2026-12-26 — Movers Portal on a weak signal
+- crew.html: a tap with no answer for 20 seconds (pictures 90) is kept on the phone and sent again, instead of freezing the page. A short overload of the database counts the same way. Tapping while something is still being sent now says so. A picture that the server refuses is tried 5 times before it is given up.
+- crew-sw.js v2 keeps the page and its scripts on the phone; with a signal that hangs, the stored copy opens after 5 seconds. A new script for the crew page must be added to KEEP there.
+- Migration 20261226410000: the same tap arriving twice at once is stored once.
+
+## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
+- "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
+- One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.
+
+## 2026-12-26 No next step (nextstep.js)
+Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
+
+The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).

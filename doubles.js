@@ -18,6 +18,7 @@ function group(rows){const by=new Map(),up=new Map(rows.map(r=>[r.id,r.id])),roo
   rows.forEach(r=>[tel(r.phone),mail(r.email)].filter(Boolean).forEach(k=>{if(by.has(k))up.set(root(r.id),root(by.get(k)));else by.set(k,r.id)}));
   const G=new Map();rows.forEach(r=>{const k=root(r.id);G.has(k)?G.get(k).push(r):G.set(k,[r])});
   return [...G.values()].filter(g=>g.length>1).map(g=>g.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)))).sort((a,b)=>String(b[b.length-1].created_at).localeCompare(String(a[a.length-1].created_at)))}
+window.crmDoubles=rows=>group(rows).length;
 async function load(){const run=++S.run,[a,b]=await Promise.all([bucket("booked"),bucket("active")]);if(run!==S.run)return;S.groups=group([...a,...b]);S.at=Date.now();
   const ok=new Set(S.groups.flat().filter(open).map(r=>r.id));[...S.sel].forEach(i=>{if(!ok.has(i))S.sel.delete(i)});draw()}
 const same=g=>{const t=new Set(g.map(r=>tel(r.phone))),m=new Set(g.map(r=>mail(r.email)));return t.size===1&&!t.has("")?(m.size===1&&!m.has("")?"Same phone and email":"Same phone"):m.size===1&&!m.has("")?"Same email":"Same phone or email"};

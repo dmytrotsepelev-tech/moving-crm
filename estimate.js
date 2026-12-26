@@ -671,15 +671,15 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
-   <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
-   ${P.smx?`<span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>`:""}
+   <span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>
    <span>Source</span>${s("source",BOOT.sources,o.source)}
-   <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
    ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
+   <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
+   <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
    <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
@@ -972,7 +972,7 @@ function sideHtml(){const rooms=EST.rooms||[];
   return `<div class="rm ${IV.room?"":"on"}" data-act="smiroom" data-r=""><b>Summary</b></div>${rooms.map(r=>{const v=r1((r.items||[]).reduce((a,i)=>a+num(i.c)*num(i.q),0));return `<div class="rm ${IV.room===r.name?"on":""}" data-act="smiroom" data-r="${esc(r.name)}"><span style="color:inherit;font-size:13.5px">${esc(r.name)}</span><span>${v||""}</span></div>`}).join("")}
    <h4>Add room</h4><select data-chg="invaddroom" aria-label="Add room"><option value="">+ Add room…</option>${roomTypes().map(r=>`<option>${esc(r)}</option>`).join("")}</select>`}
 VIEWS.inventory=async()=>{
-  if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);
+  if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);
   if(IV.room&&!(EST.rooms||[]).some(r=>r.name===IV.room))IV.room="";
   $("#view").innerHTML=`<div class="smi"><a href="#" class="kick" data-act="backest">‹ Back to opportunity</a>
    <div class="itop"><div><h1 style="font-size:24px">Inventory</h1><div class="mut sml">For ${who(P.opp)} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><div class="st" id="inv_stats">${invStatsHtml()}</div></div>

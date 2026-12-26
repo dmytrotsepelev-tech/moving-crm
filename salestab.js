@@ -356,7 +356,7 @@ function draw(){
    <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${stopsCard2()}${detailsCard()}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${rawCard()}${relCard()}</div></div>`;
   if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   if(window.crmMail)window.crmMail.restore(S.comp);
@@ -404,7 +404,7 @@ window.oppHead=function(){
   return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
     <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(window.sfHeadStatus?window.sfHeadStatus(o,stt[0]):stt[0])}</span></div>
     <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
-     ${o.phone?`<b>Phone</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Phone</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
+     ${o.phone?`<b>Mobile</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Mobile</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
    </div>${nfHtml()}</div>
    <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
