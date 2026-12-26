@@ -1,7 +1,7 @@
 /* Similar moves (Dec 26, 2026): finished leads that look like this one (same type of move, close in size, for long moves the same part of the country) and what they paid. Read only. */
 create or replace function public.crm_similar(p jsonb default '{}'::jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
 #variable_conflict use_column
-declare me crm_users := crm_me(); o crm_opportunities; pr numeric := nullif(p->>'price','')::numeric; vol numeric := nullif(p->>'vol','')::numeric; sz int; mt text; dz text;
+declare me crm_users := crm_office_me(); o crm_opportunities; pr numeric := nullif(p->>'price','')::numeric; vol numeric := nullif(p->>'vol','')::numeric; sz int; mt text; dz text;
 begin
   if nullif(p->>'id','') is null then /* Quick Price: no lead yet, only the size, the type and where to. a made up id, so no lead is left out below */
     o.id := gen_random_uuid(); o.move_type := p->>'type'; o.move_size := left(p->>'size',80); o.dest_zip := substring(p->>'to' from '\m(\d{5})\M');
@@ -84,7 +84,7 @@ begin
 end $f$;
 
 create or replace function public.crm_meet(p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path to 'public' as $f$
-declare me crm_users := crm_me(); cf jsonb; n jsonb := coalesce(p->'cfg','{}'::jsonb); a text := coalesce(p->>'action','get');
+declare me crm_users := crm_office_me(); cf jsonb; n jsonb := coalesce(p->'cfg','{}'::jsonb); a text := coalesce(p->>'action','get');
 begin
   if a in('save','try') then
     if me.role<>'admin' then raise exception 'Only an admin can change this'; end if;
