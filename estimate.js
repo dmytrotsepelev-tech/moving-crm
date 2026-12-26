@@ -349,7 +349,7 @@ let MENU=null;
 /* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
 const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(!EST.ld||EST.ld==="shared"?2:1))):1;
-function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});
+function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});{const cr=window.crmProfit&&window.crmProfit.crewRate();if(cr)R.crew_rate=cr}
   if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
   /* long-distance crew pay, Daniel's rule: $24 an hour for loading and unloading, and $24 an hour for the round-trip drive (map time + 10% for traffic), the drive split between the jobs on the truck */
@@ -360,6 +360,11 @@ function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26
   const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
+/* profit against the target in Settings: green at the target, amber under it, red under 30% */
+const pfTarget=()=>window.crmProfit?window.crmProfit.target(P.opp.move_type):30;
+const pfColor=v=>v>=pfTarget()?"#2e9d48":v<30?"var(--bad)":"#b26a00";
+/* price that would reach the target (CRM estimates only: a copied Smart Moving estimate keeps Smart Moving's numbers) */
+function pfNeed(p){if(p.src!=="crm"||!window.crmProfit||!(p.revenue>0)||p.pct>=pfTarget())return null;const sales=p.comp.filter(x=>x.role==="Salesperson").reduce((a,x)=>a+num(x.total),0);return window.crmProfit.price(p.cost-sales,p.R.sales_pct,pfTarget())}
 function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
   /* Dec 22, 2026: like Smart Moving, show the typical volume for the move size until an inventory or a typed volume exists (display only, the price is not changed) */
   let tv=0;try{if(!(num(c.vol)>0)&&!(num(EST.manual_vol)>0))tv=Math.round(typicalVol(o.move_size,SET)||0)}catch(_){tv=0}
@@ -370,7 +375,7 @@ function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
     <div class="ft">${tv?`${ic("check")} Typical for move size<span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use this volume on the estimate">Use it</a>`:num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v" title="Deposit to book ${money0(c.deposit)}">${money(c.total)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v ${pf.pct<30?"bad":""}" style="${pf.pct>=30?"color:#2e9d48":""}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${fx(pf.pct,2)}% (${money(pf.net)})</div>${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v" style="color:${pfColor(pf.pct)}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${fx(pf.pct,2)}% (${money(pf.net)})</div>${pf.revenue>0?`<div class="sml mut" style="margin-top:2px" title="Gross Profit Targets in Settings">Target ${fx(pfTarget(),0)}%</div>`:""}${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
@@ -771,7 +776,8 @@ Object.assign(ACT,{
    ${T(["Discount Type","Description","Discount %","Estimated Total"],p.disc.map(x=>`<tr><td>${esc(x.type||"")}</td><td>${esc(x.desc||"")}</td><td>${x.pct!=null?fx(x.pct,2)+"%":""}</td><td class="r">${money(x.total)}</td></tr>`),"No discounts added")}
    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid #e3e7ec;padding-top:14px">
     <div><div class="lbl">Total Revenue</div><div style="font-size:16px">${money(p.revenue)}</div></div><div><div class="lbl">Total Cost</div><div style="font-size:16px">${money(p.cost)}</div></div>
-    <div><div class="lbl">Net Profit</div><div style="font-size:16px">${money(p.net)}</div></div><div><div class="lbl">Profit %</div><div style="font-size:16px;color:${p.pct<30?"var(--bad)":"#2e9d48"}">${fx(p.pct,2)}%</div></div></div>
+    <div><div class="lbl">Net Profit</div><div style="font-size:16px">${money(p.net)}</div></div><div><div class="lbl">Profit %</div><div style="font-size:16px;color:${pfColor(p.pct)}">${fx(p.pct,2)}%</div></div></div>
+   ${p.revenue>0?`<p style="margin:12px 0 0">Target for ${esc(P.opp.move_type||"Local")} jobs: <b>${fx(pfTarget(),0)}%</b>. ${p.pct>=pfTarget()?"This estimate meets it.":(n=>n?`A total of about <b>${money0(n)}</b> would reach it, with the same crew, hours and miles.`:"This estimate is under it.")(pfNeed(p))}</p>`:""}
    <p class="sml mut" style="margin:12px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate.":`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>
    <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div></div>`,true)}
 });

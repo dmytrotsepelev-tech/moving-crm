@@ -1186,3 +1186,7 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 - claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
 
 The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
+## 2026-12-26: Profit targets from Settings on the estimate and the lead lists (setlists.js v3, estimate.js v41, leads.js v14)
+- `crmProfit` in setlists.js reads Settings, Accounting, Gross Profit Targets and Estimated Profitability as saved in the CRM; until saved, Smart Moving's copied target of 51% counts. The estimate's crew rate follows the page only once it is saved here.
+- Estimate: Est. profit is green at the target, amber under it, red under 30%, and shows "Target 51%". Summary breakdown gives the total that would reach the target (fixed costs / (1 - sales share - target)). Internal only, no price is changed. Copied Smart Moving estimates keep Smart Moving's numbers and get no suggested total.
+- My Leads: the Est. profit column uses the same targets by local, intrastate or interstate.
