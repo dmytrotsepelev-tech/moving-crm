@@ -1115,6 +1115,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
 
+## 2026-12-26: own reports (ownreports.js, migration 20261226400000_crm_report_builder.sql, applied)
+- Insights has "Own reports" (#ownreports, office only): group by one or two things, pick the number, dates and filters, save, download. One grouping shows bars, two show a shaded grid.
+- A new thing to group by goes in `crm_report_dim` (database) and in DIM (ownreports.js). Saved reports are in crm_saved_reports and shared by the office.
+
 ## 2026-12-26: pipeline board and quick command search (salesbrain.js v2, quickgo.js)
 - Who to call next has a View box: List or Board by stage. The stage comes from calls, texts and the estimate, not from Lead Status, because Lead Status is often left on "Haven't spoken day 1" after an estimate went out. A card is "going cold" after 2 days without contact when the move is within 2 weeks, after 5 days otherwise.
 - Ctrl+K (Command+K) opens a window to jump to any page, report or tab of the open job. New page? Add it to PAGES in quickgo.js.
