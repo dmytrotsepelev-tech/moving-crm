@@ -1953,6 +1953,8 @@ function estView(){
     if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
+  let mtok=null; try{mtok=new URLSearchParams(location.search).get("m")}catch(_){}
+  if(mtok&&/^[0-9a-f-]{36}$/i.test(mtok)){window.__meetPortal=mtok;return} /* the customer picks a time for a call, drawn by meet.js */
   let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
   if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
@@ -2065,6 +2067,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
 <script src="salesbrain.js?v=4"></script>
+<script src="similar.js?v=1"></script>
+<script src="meet.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=1"></script>

@@ -1165,3 +1165,8 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 ## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
 - "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
 - One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.
+
+## 2026-12-26 · Similar moves, customer picks a time, middle price (similar.js, meet.js, migration 20261226410000_crm_similar_moves.sql)
+- Estimate tab, card "Similar Moves" (crm_similar): final totals of the 30 closest booked moves of the last 24 months (same type, close in cu ft, for long moves the same part of the country). It never changes a price.
+- Sales, "Customer picks a time" (#meet, admins, crm_meet): days, hours, switch, preview. OFF until an admin fills in the hours. The customer's page is ?m=<portal token> (crm_meet_pub). A picked time is a timed task on the job made by "Customer", plus a bell notice. Nothing is texted or emailed.
+- Own reports: "Middle booked job" and "Middle price given", because one wrong price moves an average a lot.

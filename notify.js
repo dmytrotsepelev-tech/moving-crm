@@ -13,6 +13,7 @@ const ICO={alert:"M12 8v5M12 16.5v.01M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"};
 const GROUPS=[
   {k:"signed",kinds:["estimate_signed"],one:"Estimate signed",many:"Estimates signed",c:"#3fba6c"},
   {k:"docs",kinds:["document_signed"],one:"Document signed",many:"Documents signed",c:"#3fba6c"},
+  {k:"meeting",kinds:["meeting"],one:"Customer picked a time to talk",many:"Customers picked a time to talk",c:"#2f6db5"},
   {k:"pay",kinds:["payment"],one:"Payment received",many:"Payments received",c:"#3fba6c"},
   {k:"crew",kinds:["crew_payment"],one:"Crew payment to confirm",many:"Crew payments to confirm",c:"#f08a24"},
   {k:"inv",kinds:["inventory_changed"],one:"Inventory changed",many:"Inventories changed",c:"#2f6db5"},
