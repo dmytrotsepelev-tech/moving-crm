@@ -31,6 +31,9 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26: Fleet & GPS part 5 (fleet5.js, crewwalk.js, migration 20261226270000): checklists on the movers' page (both start switched off), weekly driver score with a ready message and bonus points, Cleared to drive (admin), timecards from the Crew App clock, truck details, National Weather Service warnings, truck use report, 7 more downloads.
 
+- 2026-12-26 Fleet & GPS part 6 (fleet6.js, crewpapers.js, migration 20261226280000): stops report, fuel purchase checks and tank sensor fill-ups, tank size, battery, drivers send their papers from the phone page, Monday driving summary (off), satellite and rain on the live map. Motive's fuel percent is only trusted from 0 to 100. Merge only after the migration is in the database.
+- 2026-12-26 Fleet & GPS part 7 (fleet7.js): live map finds the nearest truck to an address, truck checks can be printed. No database change.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1026,3 +1029,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: opening an estimate no longer saves miles or a new price
 - sales.js: when a quote has no driving miles, the Estimate tab still works them out, but only shows them in a line above the estimate with the price now and the price with the miles. "Save miles" stores them; "Not now" hides the line. Finished, lost and cancelled jobs are left alone. Changing the stops still saves the new miles, because a person did that.
+
+## 2026-12-26 — Affiliates map works with no internet; driving deductions on the movers bonus
+- affmap/index.html: every change (visit, note, do-not-visit, yard sign) is listed on the phone (`efm-map-pending-v1`) until the database has it; retried when the internet comes back, every 30 s and on each refresh. Yellow pill at the top shows "No internet" / "N changes waiting to sync".
+- The places list is kept on the phone (`efm-map-data-v1`) and used when the database cannot be reached. New `affmap/sw.js` keeps the page, street-map files and map library on the phone.
+- Sign-in: opened by itself (booking.elitefurnituremoving.com/affmap/) or after a 24-hour share link runs out, the map uses the CRM sign-in saved on the phone (`crm_sess`, refreshed inside the shared `crm_sess_refresh` lock). Cause found: phone was on a share link that ran out Dec 17, so nothing reached the database after Dec 16.
+- Database: `crm_drive_points`, `crm_drive_violation`, `crm_drive_violations_run()` (cron `crm-drive-violations`, 11:55 PM PT): Motive driving events -> truck -> dispatch board job and driver -> job log note + movers bonus deduction (daily limit -10).

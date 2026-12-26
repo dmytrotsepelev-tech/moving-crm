@@ -141,6 +141,7 @@ textarea:focus{outline:2px solid var(--green);outline-offset:1px}
   background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 14px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
 #banner a{background:var(--green);color:var(--green-ink);text-decoration:none;font-weight:600;border-radius:10px;padding:10px 12px;white-space:nowrap}
 #banner button{border:0;background:none;color:var(--muted);font-size:20px;width:36px;height:36px}
+#syncpill{position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);background:#f2c14e;color:#1b1503;font:600 12px/1.2 'IBM Plex Sans',sans-serif;border-radius:999px;padding:6px 12px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--fg);color:var(--bg);
   border-radius:12px;padding:10px 12px 10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:calc(100vw - 32px)}
 #toast button{border:0;background:var(--bg);color:var(--fg);border-radius:9px;padding:8px 12px;font-weight:600}
@@ -200,6 +201,7 @@ textarea:focus{outline:2px solid var(--green);outline-offset:1px}
 
 <div id="banner" hidden></div>
 <div id="toast" hidden></div>
+<div id="syncpill" hidden></div>
 <section class="sheet" id="sheet" hidden aria-live="polite"></section>
 <section class="sheet" id="rsheet" hidden></section>
 
@@ -210,10 +212,27 @@ textarea:focus{outline:2px solid var(--green);outline-offset:1px}
 (function(){
   const P=(()=>{try{return window.parent&&window.parent!==window?window.parent:null}catch(e){return null}})();
   const SHARE=new URLSearchParams(location.search).get("s")||"",PUB={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
-  const auth=async()=>{try{if(P&&typeof P.crmAuth==="function")return await P.crmAuth()}catch(e){}return SHARE?{url:PUB.url,key:PUB.key,tok:PUB.key,share:SHARE}:null};
-  async function rpc(p){const a=await auth();if(!a)throw{code:"no_session"};
-    const r=await fetch(a.url+"/rest/v1/rpc/crm_affmap",{method:"POST",headers:{apikey:a.key,Authorization:"Bearer "+a.tok,"Content-Type":"application/json"},body:JSON.stringify({p:a.share?Object.assign({},p,{share:a.share}):p})});
-    if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw{code:"http_"+r.status,message:m}}return r.json()}
+  /* Opened by itself (full screen, home-screen icon) or after the 24-hour link ran out, the map uses the CRM sign-in
+     saved on this phone (same site, localStorage crm_sess). The refresh runs inside the lock all CRM tabs share. */
+  const stored=()=>{try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(e){return null}};
+  async function ownSess(){const go=async()=>{let s=stored();if(!s||!s.access_token)return null;
+      if(s.expires_at-Date.now()>60000)return s;if(!s.refresh_token)return null;
+      const r=await fetch(PUB.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:PUB.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
+      if(!r.ok){const s2=stored();return s2&&s2.expires_at-Date.now()>60000?s2:null}
+      const j=await r.json();s={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email};
+      try{localStorage.setItem("crm_sess",JSON.stringify(s))}catch(e){}return s};
+    return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
+  let shareDead=false;
+  const auth=async()=>{try{if(P&&typeof P.crmAuth==="function")return await P.crmAuth()}catch(e){}
+    if(SHARE&&!shareDead)return{url:PUB.url,key:PUB.key,tok:PUB.key,share:SHARE};
+    const s=await ownSess();return s?{url:PUB.url,key:PUB.key,tok:s.access_token}:null};
+  async function rpc(p,again){let a;try{a=await auth()}catch(e){throw{code:"offline"}}
+    if(!a)throw{code:shareDead?"share_expired":"no_session"};
+    let r;try{r=await fetch(a.url+"/rest/v1/rpc/crm_affmap",{method:"POST",headers:{apikey:a.key,Authorization:"Bearer "+a.tok,"Content-Type":"application/json"},body:JSON.stringify({p:a.share?Object.assign({},p,{share:a.share}):p})})}
+    catch(e){throw{code:"offline"}}
+    if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}
+      if(a.share&&/expired/i.test(m)&&!again){shareDead=true;return rpc(p,true)}
+      throw{code:"http_"+r.status,message:m}}return r.json()}
   const DB={
     collection(coll){return{onSnapshot(cb,err){let stop=false;
       const tick=async()=>{if(stop)return;try{const j=await rpc({action:"list",coll});cb({docs:(j.rows||[]).map(x=>({id:x.id,data:()=>x.data}))})}catch(e){err&&err(e)}
@@ -241,14 +260,39 @@ let state = {};
 try { state = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { state = {}; }
 function keepLocal(){ try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
 let db = null; const inflight = {}, dirty = {};
+/* Every change is written on this phone first and listed here until the database has it. The list survives closing
+   the page, so changes made with no internet (or with a link that ran out) go up by themselves later. */
+const LSP = 'efm-map-pending-v1';
+let pend = {}, warned = false;
+try { pend = JSON.parse(localStorage.getItem(LSP) || '{}') || {}; } catch (e) { pend = {}; }
+function setPend(k, on){ if (on) pend[k] = 1; else delete pend[k]; try { localStorage.setItem(LSP, JSON.stringify(pend)); } catch (e) {} syncPill(); }
+function syncPill(){
+  const el = document.getElementById('syncpill'); if (!el) return;
+  const n = Object.keys(pend).length, off = navigator.onLine === false;
+  if (!n && !off) { el.hidden = true; if (warned) { warned = false; toast('All changes are synced.'); } return; }
+  el.textContent = off ? ('No internet · ' + (n ? n + ' change' + (n > 1 ? 's' : '') + ' saved on this phone' : 'the map still works'))
+                       : (n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync');
+  el.hidden = false;
+}
+function failNote(err){
+  if (warned) return; warned = true;
+  toast(err && err.code === 'quota_exceeded' ? 'Saving is full. Your change stays on this phone.'
+      : err && (err.code === 'no_session' || err.code === 'share_expired') ? 'Saved on this phone. Sign in to the CRM on this phone and it will sync.'
+      : 'Saved on this phone. It will sync when the connection is back.');
+}
+function flush(){ if (!db || navigator.onLine === false) return; Object.keys(pend).forEach(k => { const id = k.slice(2); if (k[0] === 's') { if (state[id]) push(id); else setPend(k, false); } else { if (signs[id]) pushSign(id); else setPend(k, false); } }); }
+addEventListener('online', () => { syncPill(); flush(); });
+addEventListener('offline', syncPill);
+setInterval(flush, 30000);
 function push(id){
   if (!db) return;
   if (inflight[id]) { dirty[id] = true; dlog('queued', id); return; }
   dlog('push', id, state[id]);
-  inflight[id] = db.doc('stores/' + id).set(state[id]).catch(err => {
-    toast(err && err.code === 'quota_exceeded' ? 'Saving is full. Your change stays on this phone.' : 'Saved on this phone. It will sync when the connection is back.');
+  let ok = false;
+  inflight[id] = db.doc('stores/' + id).set(state[id]).then(() => { ok = true; }).catch(err => {
+    failNote(err);
     dlog('push failed', id, err && (err.code || err.message));
-  }).finally(() => { dlog('push done', id); inflight[id] = null; if (dirty[id]) { dirty[id] = false; push(id); } });
+  }).finally(() => { dlog('push done', id); inflight[id] = null; if (dirty[id]) { dirty[id] = false; push(id); } else if (ok) setPend('s:' + id, false); });
 }
 // older records kept one visited flag (v, vAt); now every visit date is kept
 function norm(c){
@@ -259,7 +303,7 @@ function norm(c){
 }
 // snapshot data can be read-only, so always edit a fresh copy
 function rec(id){ const c = norm(state[id]); state[id] = c; return c; }
-function save(id){ state[id].u = new Date().toISOString(); keepLocal(); push(id); }
+function save(id){ state[id].u = new Date().toISOString(); keepLocal(); setPend('s:' + id, true); push(id); }
 (async () => {
   try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
   dlog('db', !!db);
@@ -269,13 +313,13 @@ function save(id){ state[id].u = new Date().toISOString(); keepLocal(); push(id)
     const seen = new Set(), again = [];
     snap.docs.forEach(d => {
       seen.add(d.id);
-      if (inflight[d.id] || dirty[d.id]) return; // our own newer write is on its way
+      if (inflight[d.id] || dirty[d.id] || pend['s:' + d.id]) return; // our own newer write is on its way
       const remote = d.data() || {}; const local = state[d.id];
       if (local && local.u && (!remote.u || local.u > remote.u)) { again.push(d.id); return; }
       state[d.id] = JSON.parse(JSON.stringify(remote));
     });
     if (first) { Object.keys(state).forEach(id => { if (!seen.has(id)) again.push(id); }); first = false; }
-    again.forEach(push);
+    again.forEach(push); flush();
     keepLocal(); refresh();
   }, () => {});
 })();
@@ -291,12 +335,13 @@ const sInflight = {}, sDirty = {};
 function pushSign(id){
   if (!db || !signs[id]) return;
   if (sInflight[id]) { sDirty[id] = true; return; }
-  sInflight[id] = db.doc('yard_signs/' + id).set(signs[id]).catch(err => {
-    toast('Sign saved on this phone. It will sync when the connection is back.');
+  let ok = false;
+  sInflight[id] = db.doc('yard_signs/' + id).set(signs[id]).then(() => { ok = true; }).catch(err => {
+    failNote(err);
     dlog('sign push failed', id, err && (err.code || err.message));
-  }).finally(() => { sInflight[id] = null; if (sDirty[id]) { sDirty[id] = false; pushSign(id); } });
+  }).finally(() => { sInflight[id] = null; if (sDirty[id]) { sDirty[id] = false; pushSign(id); } else if (ok) setPend('y:' + id, false); });
 }
-function saveSign(id){ signs[id].updated_at = new Date().toISOString(); keepSigns(); pushSign(id); }
+function saveSign(id){ signs[id].updated_at = new Date().toISOString(); keepSigns(); setPend('y:' + id, true); pushSign(id); }
 (async () => {
   let d = null; try { d = await window.claude?.use?.('db'); } catch (e) { d = null; }
   if (!d) return;
@@ -858,7 +903,13 @@ function toast(msg, undo){
   t.hidden = false; if (undo) t.querySelector('button').onclick = () => { t.hidden = true; undo(); };
   tt = setTimeout(() => t.hidden = true, undo ? 6000 : 2500);
 }
-counts();
+counts(); syncPill();
+if (window.__AFF_NOTE) setTimeout(() => toast(window.__AFF_NOTE), 600);
+/* keep every street-map file on the phone, a few at a time, so both areas open with no internet */
+setTimeout(async () => { if (!('caches' in window) || navigator.onLine === false) return;
+  const all = [region, region === 'sd' ? 'bay' : 'sd'].flatMap(r => (MAN[r] || []).map(x => r + '-' + x + '.txt'));
+  for (const f of all) { try { if (!(await caches.match(f))) await fetch(f); } catch (e) { return; } }
+}, 8000);
 let taps = 0, tapT; document.querySelector('.brand').addEventListener('click', () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 800); if (taps >= 3) { DEBUG = !DEBUG; dlog('debug on', Object.keys(state).length + ' saved'); const d = document.getElementById('dbg'); if (d) d.hidden = !DEBUG; } });
 addEventListener('resize', () => map.resize());
 setTimeout(() => map.resize(), 500);
@@ -867,8 +918,16 @@ setTimeout(() => map.resize(), 500);
 (async function(){
   const msg=t=>{let d=document.getElementById("affmsg");if(!d){d=document.createElement("div");d.id="affmsg";d.style.cssText="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#101814;color:#dfe7e2;font:16px sans-serif;z-index:999;text-align:center;padding:24px";document.body.appendChild(d)}d.textContent=t};
   msg("Loading the map…");
-  try{window.__AFF_DATA=await window.__affRpc({action:"data"});if(!window.__AFF_DATA||!window.__AFF_DATA.stores)throw{message:"The map data is missing."}}
-  catch(e){msg(e&&e.code==="no_session"?"Open this map from the CRM: Marketing, then Affiliates map.":((e&&e.message)||"The map could not load. Reload the page and try again."));return}
+  try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}
+  const K="efm-map-data-v1";let D=null,err=null,old=null;
+  try{old=JSON.parse(localStorage.getItem(K)||"null")}catch(_){old=null}
+  const wait=ms=>new Promise((_,no)=>setTimeout(()=>no({code:"offline"}),ms));
+  try{D=await (old&&old.stores?Promise.race([window.__affRpc({action:"data"}),wait(8000)]):window.__affRpc({action:"data"}));
+    if(!D||!D.stores)throw{message:"The map data is missing."};try{localStorage.setItem(K,JSON.stringify(D))}catch(_){}}
+  catch(e){err=e;D=old&&old.stores?old:null}
+  if(!D){msg(err&&(err.code==="no_session"||err.code==="share_expired")?"Sign in to the CRM on this phone once, then open this map again.":err&&err.code==="offline"?"No internet, and the map has not been saved on this phone yet. Open it once with internet.":((err&&err.message)||"The map could not load. Reload the page and try again."));return}
+  window.__AFF_DATA=D;
+  if(err)window.__AFF_NOTE=err.code==="no_session"||err.code==="share_expired"?"Not signed in. Showing the map saved on this phone. Sign in to the CRM here and your changes will sync.":"No internet. Showing the map saved on this phone. Your changes will sync when it is back.";
   const s=document.createElement("script");s.textContent=document.getElementById("affmain").textContent;document.body.appendChild(s);
   const d=document.getElementById("affmsg");if(d)d.remove();
 })();
