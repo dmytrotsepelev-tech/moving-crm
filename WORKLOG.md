@@ -942,6 +942,12 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
 - leads.js v10: the side menu and the search hint are no longer cut off.
 
+## 2026-12-26: Apply a task template to a job (tasktpl.js)
+- Sales tab, button "Apply Task Template": picks a list from Settings, Task Templates, shows who and when for each task (all editable, any can be unticked) and creates them as normal follow-ups (crm_sales_tab fu_create, one at a time; after an error only the missing ones are sent again). Office tasks only, nothing goes to customers.
+- Settings, Task Templates (smset.js v28): a task's days count from today, or before / after the move date (`from`). Dates never land in the past.
+- No templates existed in Smart Moving or the CRM. An admin is offered two starter lists (Booked move, Storage move in); they are saved only when the admin presses the button.
+- salestab.js v23: `window.crmSalesTabSet(id, answer)` shows the tab again from another file.
+
 ## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
 - Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
 - Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
