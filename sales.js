@@ -1195,12 +1195,11 @@ Object.assign(ACT,{
     <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
     <div id="wz_load" style="grid-column:1/-1">${wzLoadHtml()}</div><div id="wz_more" style="grid-column:1/-1;display:contents"></div>
     ${wzs("Sales Person","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}${wzs("Service Type","service",lines(SET.service_types),"",true)}
-    ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}
     <label class="w2" style="grid-column:1/-1">Branch<select disabled><option>${esc((SET.company&&SET.company.city)||"San Diego")}</option></select></label>
     <label class="w2" style="grid-column:1/-1">Origin Address<input data-wz="o_addr" placeholder="Enter a location" autocomplete="off"></label>
     <label class="w2" style="grid-column:1/-1">Destination Address<input data-wz="d_addr" placeholder="Enter a location" autocomplete="off"></label>
     <label class="w2" style="grid-column:1/-1">Notes<textarea data-wz="note" placeholder="Notes"></textarea></label></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="wzleadsave">Save</button></div>`);
+    <div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="wzleadsave">Save</button></div>`);
     const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.classList.add("nl-side")},
   wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
     const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
