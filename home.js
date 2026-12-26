@@ -117,7 +117,7 @@ async function list(key,extra){
 
 /* ---------- page ---------- */
 const brLabel=()=>H.br.length===BRANCHES.length||!H.br.length?"All":H.br.join(", ");
-function brMenu(){return (typeof window.crmBriefLinks==="function"?window.crmBriefLinks():"")+`<span class="hm-brw"><button class="hm-brb" data-act="hmbr">${svg(ICO.bld)}Branch: ${e(brLabel())} <span style="font-size:9px">▼</span></button><div class="hm-brm" id="hm_brm" hidden>
+function brMenu(){return `<span class="hm-brw"><button class="hm-brb" data-act="hmbr">${svg(ICO.bld)}<span class="hm-brl">Branch:</span> ${e(brLabel())} <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg></button><div class="hm-brm" id="hm_brm" hidden>
   <label><input type="checkbox" data-act="hmbrc" data-b="*" ${H.br.length===BRANCHES.length?"checked":""}> All</label>
   ${BRANCHES.map(b=>`<label><input type="checkbox" data-act="hmbrc" data-b="${e(b)}" ${H.br.includes(b)?"checked":""}> ${e(b)}</label>`).join("")}</div></span>`}
 
