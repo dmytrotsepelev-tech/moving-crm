@@ -1165,6 +1165,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 Double leads (doubles.js)
 Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
+## 2026-12-26 — Movers Portal on a weak signal
+- crew.html: a tap with no answer for 20 seconds (pictures 90) is kept on the phone and sent again, instead of freezing the page. A short overload of the database counts the same way. Tapping while something is still being sent now says so. A picture that the server refuses is tried 5 times before it is given up.
+- crew-sw.js v2 keeps the page and its scripts on the phone; with a signal that hangs, the stored copy opens after 5 seconds. A new script for the crew page must be added to KEEP there.
+- Migration 20261226410000: the same tap arriving twice at once is stored once.
 
 ## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
 - "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
