@@ -1239,3 +1239,5 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 - index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
 
 - 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).
+## 2026-12-26 Desktop alerts (alerts.js)
+Name menu, Desktop Alerts: while the CRM is open behind other windows the computer shows new leads, customer texts, opened and signed estimates and payments; the tab name counts them. OFF until a person turns it on, per computer (`crm_alerts` in the browser). Reads `crm_notif` once a minute from one tab only and marks nothing as read. No database change.
