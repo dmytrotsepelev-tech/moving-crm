@@ -332,3 +332,70 @@ end $$;
 revoke all on function public.crm_field_log_trg() from public, anon, authenticated;
 revoke all on function public.crm_field_history(jsonb) from public, anon;
 grant execute on function public.crm_field_history(jsonb) to authenticated;
+
+-- 7. Send later (sendlater.js): a text a salesperson wrote for one customer goes out at the time they picked. Off until an admin turns it on (crm_settings send_later).
+--    Never between 9 PM and 8 AM. Not sent when it is cancelled, when the job was closed or lost, or (as chosen) when the customer writes or calls first. A text is tried once, never twice.
+create table if not exists public.crm_send_later (
+  id uuid primary key default gen_random_uuid(), opp_id uuid not null references public.crm_opportunities(id) on delete cascade, body text not null, send_at timestamptz not null,
+  stop_on_reply boolean not null default true, status text not null default 'waiting' check (status in ('waiting','sending','sent','skipped','cancelled','failed')), note text,
+  created_by text not null, created_at timestamptz not null default now(), done_at timestamptz);
+create index if not exists crm_send_later_due on public.crm_send_later(send_at) where status in ('waiting','sending');
+create index if not exists crm_send_later_opp on public.crm_send_later(opp_id);
+alter table public.crm_send_later enable row level security;
+revoke all on public.crm_send_later from anon, authenticated;
+create or replace function public.crm_send_later(p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); act text := coalesce(p->>'action','get'); is_on boolean := coalesce((select (value->>'on')::boolean from crm_settings where key='send_later'),false);
+  v_opp uuid := (p->>'id')::uuid; ts timestamptz; r crm_opportunities; b text := btrim(coalesce(p->>'body',''));
+begin
+  if act='switch' then
+    if me.role<>'admin' then raise exception 'Only an admin can turn this on or off'; end if;
+    is_on := coalesce((p->>'on')::boolean,false);
+    insert into crm_settings(key,value) values ('send_later',jsonb_build_object('on',is_on,'by',me.name,'at',now())) on conflict (key) do update set value=excluded.value;
+  elsif act='add' then
+    if not is_on then raise exception 'Send later is turned off.'; end if;
+    select * into r from crm_opportunities where id=v_opp; if not found then raise exception 'Job not found'; end if;
+    if length(right(regexp_replace(coalesce(r.phone,''),'\D','','g'),10))<>10 then raise exception 'This job has no valid phone number'; end if;
+    if b='' then raise exception 'Type the text first'; end if; if length(b)>1000 then raise exception 'The text is too long (1,000 characters max)'; end if;
+    if crm_text_stopped(r.phone) is not null then raise exception 'This customer texted STOP. Call or email instead.'; end if;
+    ts := ((p->>'day')::date + (p->>'time')::time) at time zone 'America/Los_Angeles';
+    if ts<now()+interval '1 minute' then raise exception 'Pick a time that is still ahead.'; end if;
+    if ts>now()+interval '60 days' then raise exception 'Pick a time within the next 60 days.'; end if;
+    if (p->>'time')::time < '08:00' or (p->>'time')::time >= '21:00' then raise exception 'Texts go out between 8 AM and 9 PM only.'; end if;
+    if (select count(*) from crm_send_later where opp_id=v_opp and status='waiting')>=5 then raise exception 'Five texts are already waiting for this customer.'; end if;
+    if exists(select 1 from crm_send_later where opp_id=v_opp and status='waiting' and body=b) then raise exception 'The same text is already waiting for this customer.'; end if;
+    insert into crm_send_later(opp_id,body,send_at,stop_on_reply,created_by) values (v_opp,b,ts,coalesce((p->>'stop')::boolean,true),me.name);
+  elsif act='cancel' then
+    update crm_send_later set status='cancelled', done_at=now(), note='Cancelled by '||me.name where id=(p->>'item')::uuid and status='waiting';
+    if not found then raise exception 'This text is not waiting any more. Reload the page to see what happened to it.'; end if;
+  elsif act<>'get' then raise exception 'Unknown action'; end if;
+  return jsonb_build_object('on',is_on,'admin',me.role='admin','rows',case when v_opp is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('id',id,'body',body,'at',send_at,'stop',stop_on_reply,'st',status,'note',note,'by',created_by) order by send_at)
+      from crm_send_later where opp_id=v_opp and (status in ('waiting','sending') or (status in ('failed','skipped') and done_at>now()-interval '7 days'))),'[]'::jsonb) end);
+end $$;
+-- every minute; each text is marked "sending" and saved before it is sent, so a crash can never send it a second time
+create or replace procedure public.crm_send_later_tick() language plpgsql as $$
+declare x public.crm_send_later; o public.crm_opportunities; h int; why text; v_id uuid; i int := 0;
+begin
+  update public.crm_send_later set status='failed', done_at=now(), note='The connection broke while it was being sent. Check in RingCentral if the customer got it.' where status='sending' and done_at<now()-interval '10 minutes';
+  commit;
+  loop
+    i := i+1; exit when i>10; v_id := null; why := null;
+    h := extract(hour from now() at time zone 'America/Los_Angeles');
+    exit when h<8 or h>=21 or not coalesce((select (value->>'on')::boolean from public.crm_settings where key='send_later'),false);
+    select * into x from public.crm_send_later where status='waiting' and send_at<=now() order by send_at limit 1 for update skip locked;
+    exit when x.id is null; v_id := x.id;
+    select * into o from public.crm_opportunities where id=x.opp_id;
+    if o.status in ('lost','bad_lead','cancelled','closed') then why := 'The job is '||replace(o.status,'_',' ')||' now.';
+    elsif x.send_at<now()-interval '12 hours' then why := 'Its time passed while Send later was off.';
+    elsif x.stop_on_reply and exists(select 1 from public.comm_events e where e.direction='Inbound' and e.started_at>x.created_at and right(regexp_replace(coalesce(e.client_phone,''),'\D','','g'),10)=right(regexp_replace(coalesce(o.phone,''),'\D','','g'),10)) then why := 'The customer wrote or called first.'; end if;
+    if why is not null then update public.crm_send_later set status='skipped', done_at=now(), note=why where id=v_id; commit; continue; end if;
+    update public.crm_send_later set status='sending', done_at=now() where id=v_id; commit;
+    begin perform public.crm_sms_send(o, x.body, x.created_by); exception when others then why := left(sqlerrm,300); end;
+    update public.crm_send_later set status=case when why is null then 'sent' else 'failed' end, done_at=now(), note=why where id=v_id;
+    if why is not null then insert into public.crm_activities(opp_id,kind,body,created_by) values (o.id,'status','A text set to go out later was not sent: '||why,'CRM'); end if;
+    commit;
+  end loop;
+end $$;
+revoke all on function public.crm_send_later(jsonb) from public, anon;
+grant execute on function public.crm_send_later(jsonb) to authenticated;
+revoke all on procedure public.crm_send_later_tick() from public, anon, authenticated;
+do $$ begin if exists(select 1 from pg_extension where extname='pg_cron') then perform cron.schedule('crm-send-later','* * * * *','call public.crm_send_later_tick()'); end if; end $$;
