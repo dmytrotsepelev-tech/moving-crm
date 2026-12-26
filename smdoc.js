@@ -61,6 +61,7 @@ function hourlyBody(b,text){
 const WORDS=[[/Packing is not included and is billed separately at \$16 per box\./g,/Packing is not included and is billed separately per box:[^.\n]*\./],
   [/Heavy items over 250 lbs and pianos are charged only when[^<]*?Change Order Form\./g,/Heavy items over 250 lbs[^\n]*/],
   [/Any single item over 250 lb has a heavy item fee of \$150 per item\.(?= Pianos)/g,/Any single item over 250 lb[^\n]*?(?= Pianos)/],
+  [/Included at no charge: one TV box for one TV, and wardrobe boxes\./g,/Included at no charge: one TV box[^\n]*/],
   [/Waiting time caused by access problems[^<]*?may be charged\./g,/Waiting time caused by access problems[^\n]*/]];
 /* typing mistakes in Smart Moving's long distance and local pages that the CRM's text already has right */
 const FIXES=[["Bill of Landing","Bill of Lading"],["beacuse this is a disounted lowcost option","because this is a discounted low-cost option"],["1,5*rate","1.5*rate"],["303 Market St, Ste 102 San Diego, CA 92101","420 w16th St, National City, CA 91950"],["unless you are purchased additional","unless you purchase additional"]];
