@@ -15,6 +15,12 @@ const E=v=>esc(v==null?"":String(v));
 const saved=r=>{const v=SET["smx:"+r];return Array.isArray(v)?[...new Set(v.filter(x=>x&&!x.deletedAtUtc&&!x.crmDeleted&&x.isActive!==false).map(x=>String(x.name||x.description||"").trim()).filter(Boolean))]:null};
 /* an emptied list counts as not set, so a pick box is never left without choices */
 window.crmList=r=>{const L=saved(r);return L&&L.length?L:(COPY[r]||[]).slice()};
+/* Settings, Accounting, Gross Profit Targets and Estimated Profitability. Until a page is saved in the CRM, Smart Moving's numbers as copied: 51% on every kind of job.
+   crewRate is null until the page is saved, the estimate then keeps its own rate. */
+window.crmProfit={target:t=>{const v=SET["smx:profitability/gross-profit-targets"]||{},k=/inter/i.test(t||"")?"interstate":/intra|long/i.test(t||"")?"intrastate":"local",n=parseFloat(v[k+"ProfitTarget"]);return n>=0&&n<100?n:51},
+ crewRate:()=>{const n=parseFloat((SET["smx:profitability/estimated-profitability"]||{}).averageHourlyCrewRate);return n>0?n:null},
+ /* the total that would reach the target: fixed costs / (1 - sales share - target) */
+ price:(fixed,salesPct,target)=>{const d=1-(num(salesPct)+num(target))/100;return d>0&&fixed>0?Math.ceil(fixed/d):null}};
 /* reasons come from the database (Smart Moving's copy); a list changed in Settings wins */
 const real=restCall;
 restCall=async function(fn,b){const res=await real.apply(this,arguments);
