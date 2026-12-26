@@ -1144,6 +1144,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
 - salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
+- 2026-12-26: SmartMoving look part 17: customer profile rebuilt (client.js, migration 20261226351000 adds move size, estimate and invoice amounts, claim dates to crm_client), and a job's Sales, Estimate, Files, Storage and Claims tabs. A crm_client section is closed with ACT.clsec.
+
 
 ## 2026-12-26: Hourly Smart Moving copy 14 times faster, differences list (database, health.js v2)
 - crm_sm_fill_details took 10 seconds every hour and kept the copied jobs locked meanwhile, so saving one of them had to wait. Now 0.3 seconds, same result (migration 20261226370000, applied).
