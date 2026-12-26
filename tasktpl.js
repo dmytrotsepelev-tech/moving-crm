@@ -52,7 +52,7 @@ function show(){const L=list(),o=P.opp;
    <p class="mut sml" style="margin:10px 0 0">These are tasks for the office. Nothing is sent to the customer.</p>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ttgo">Create Tasks</button></div>`,true)}
 Object.assign(ACT,{
- ttopen:()=>{if(typeof P!=="undefined"&&P&&P.opp)show()},
+ tkopen:()=>{if(typeof P!=="undefined"&&P&&P.opp)show()},
  ttstart:async el=>{if(!admin())return;el.disabled=true;
    const v=[...(Array.isArray(SET[KEY])?SET[KEY]:[]),...STARTERS.map(s=>({id:"crm-"+Math.random().toString(36).slice(2,10),...s}))];
    try{await api("setting_save",{key:KEY,value:v});SET[KEY]=v;toast("Task templates added");show()}catch(e){el.disabled=false;fail(e)}},

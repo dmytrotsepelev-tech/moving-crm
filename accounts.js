@@ -66,7 +66,7 @@ function form(a,opp){a=a||{};const reps=(BOOT.reps||[]).map(r=>typeof r==="strin
    ${fld("Billing contact","ca_contact",a.contact||"")}${fld("Phone","ca_phone",a.phone||"","tel")}${fld("Email","ca_email",a.email||"","email")}
    <label>Sales rep<input id="ca_rep" list="ca_reps" value="${E(a.rep||"")}"></label><datalist id="ca_reps">${reps.map(r=>`<option value="${E(r)}">`).join("")}</datalist>
    ${fld("Billing address","ca_addr",a.billing_address||"","text","w2")}<label class="w2">Notes<textarea id="ca_note" rows="3">${E(a.note||"")}</textarea></label></div>
-   <label class="chk" style="margin-top:10px"><input type="checkbox" id="ca_po" ${a.po_required?"checked":""}> This company needs a PO number on every move</label>${foot("casave",a.id?"Save":"Add account",`data-id="${E(a.id||"")}" data-opp="${E(opp||"")}"`)}`)}
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="ca_po" ${a.po_required?"checked":""}> This company needs a PO number on every move</label>${foot("acctsave",a.id?"Save":"Add account",`data-id="${E(a.id||"")}" data-opp="${E(opp||"")}"`)}`)}
 function findForm(){A.find=[];modal(`<h2>Add moves to ${E(A.d.account.name)}</h2><label>Customer name, phone, email or quote number<input id="ca_f" type="search" data-enter="cafind" placeholder="At least 3 letters or numbers"></label><button class="btn" data-act="cafind" style="margin-top:8px">Search</button><div id="ca_fr"></div>${foot("calink","Add chosen moves")}`);const i=$("#ca_f");if(i)i.focus()}
 function perForm(i){const c=i==null?{}:A.d.account.people[i]||{};modal(`<h2>${i==null?"Add contact":"Edit contact"}</h2><div class="grid">${fld("Name","cp_name",c.name||"")}${fld("Role","cp_role",c.role||"")}${fld("Phone","cp_phone",c.phone||"","tel")}${fld("Email","cp_email",c.email||"","email")}</div>${foot("capersave","Save",i==null?"":`data-i="${i}"`)}`)}
 const run=async(el,f,msg)=>{if(el)el.disabled=true;try{await f();if(msg)toast(msg)}catch(e){if(el)el.disabled=false;fail(e)}};
@@ -95,7 +95,7 @@ Object.assign(ACT,{
   caopen:(el,e)=>{if(e)e.stopPropagation();closeModal();A.id=el.dataset.id;A.d=null;go("accounts")},
   caarch:()=>{A.arch=!A.arch;route()},
   canew:()=>form(), caedit:()=>form(A.d.account), caadd:findForm, castmt:statement,
-  casave:el=>run(el,async()=>{const opp=el.dataset.opp;if(!v("ca_name"))throw new Error("Type the company name");
+  acctsave:el=>run(el,async()=>{const opp=el.dataset.opp;if(!v("ca_name"))throw new Error("Type the company name");
     const d=await rpc("save",{id:el.dataset.id||null,opp:opp||null,name:v("ca_name"),kind:v("ca_kind"),terms:v("ca_terms"),contact:v("ca_contact"),phone:v("ca_phone"),email:v("ca_email"),rep:v("ca_rep"),billing_address:v("ca_addr"),note:v("ca_note"),po_required:$("#ca_po").checked});
     closeModal();if(opp){await loadCard(opp)}else show(d)},"Account saved"),
   caarchive:el=>{const on=el.dataset.on==="1";if(on&&!confirm("Archive this account? Its moves stay as they are and you can bring it back."))return;run(el,async()=>show(await rpc("archive",{id:A.id,on})),on?"Account archived":"Account is active again")},
