@@ -1048,6 +1048,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Jobs, Payroll, Account Balances: link filters, count beside the title, no side list on Payroll and Balances. Totals moved below the tables. Collect shows on the row under the mouse (always on touch screens).
 - Payroll columns come from crm_pay_sums (migration 20261226290000, applied, admins only, read only).
 
+## 2026-12-26: Reliability, part 1 (sales.js, leads.js, database rights)
+- Mark Lost (job header menu) failed and "N% booked" on the Service Date window always said 0%: schedflow.js used `sapi`, which lived only inside sales.js. sales.js now shares `sapi`, `meRep`, `docFits`, `oppType`; leads.js shares `closeSearch` (the search now closes when the page changes). A name used by another file must be put on `window`; a `typeof` check hides the mistake.
+- Migration 20261226300000 (applied): twelve helper views could be read with the public key, customer phones and emails among them. Closed, together with internal functions and one leftover insert rule. New tables start closed: screens read through functions.
 ## 2026-12-26: Smart Moving look, part 9 (storage.js, service.js, reputation.js, smset.js, jobtabs.js, smlook.js)
 - Storage: Smart Moving's five tabs, link filters, Aging cards and buttons, bigger Schedule tables. Export and Run billing are links in the tab row. The Storage "Settings" tab is gone from the row (it only pointed to Settings, Storage). The balance per account stays in the export and on Aging.
 - Customer Service: Tickets, Ratings, Claims first. Our own numbers (scorecard, rankings, what we pay for, bonus sheet) open with "More numbers" in the tab row; the choice is remembered in the browser (crm_sv_more). Claims show Branch; claimed and paid amounts show when the mouse is on the menu button and inside the claim.

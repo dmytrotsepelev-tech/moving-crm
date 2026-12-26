@@ -1225,6 +1225,8 @@ Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();
   new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{board();lead();try{sxPhonesDeco()}catch(_){}},250)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>{board();lead()},600)})();
 window.SX=Object.assign(window.SX||{},{surveyCard,boxCard,tasksCard,bookMenu,payOptionsHtml,isLD});
 window.tabProfitBasic=tabProfit;
+/* used by the files loaded after this one (schedflow.js Mark Lost and "N% booked", smdoc.js estimate choice) */
+Object.assign(window,{sapi,meRep,docFits,oppType});
 /* make sure an open lead re-renders with the new tabs once this file loads */
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
