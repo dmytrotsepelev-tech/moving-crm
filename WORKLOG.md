@@ -1119,3 +1119,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Call coach: `crm_call_mark_run()` (cron crm-call-marks, hourly) looks for words in call_transcripts. It is a word search, not AI, and costs nothing.
 - Busy and slow days: price changes are advice, blank until an admin fills them in (crm_settings demand_rules). Nothing changes a price.
 - zips-ca.json: California ZIP centers, from the public list github.com/millbj92/US-Zip-Codes-JSON.
+
+## 2026-12-26 · Crew events on the Dispatch board
+- crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
+- The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
+- Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
