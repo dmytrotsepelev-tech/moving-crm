@@ -36,6 +36,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26 Fleet & GPS (motive.js v25): filters that did nothing now work or are gone (Live, Drivers, Trips, Speeding, Logs, Fuel, Dispatch, Devices); made-up zeros removed from Logs; IFTA Summary is now a quarterly fuel tax worksheet with CSV. No database change.
 
+- 2026-12-26 Fleet & GPS (fleet8.js v1, motive.js v26, fleet5.js v2): click a driver name on any fleet page for miles, score, events, trucks, trips and papers of the last 28 days. No database change.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
