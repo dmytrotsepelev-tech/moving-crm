@@ -126,3 +126,20 @@ window.fetch=function(input,opt){
 };
 window.__netGuard={canRepeat};
 })();
+
+/* A page is many files. When one of them does not arrive (a blink of the connection, a new version going live at that moment), the screens
+   that need it stay broken until someone refreshes. So the page opens itself again, once; if that did not help, it says so. */
+(function(){
+"use strict";
+if(window.__fileGuard)return;window.__fileGuard=true;
+let lost=0;
+const own=t=>t&&t.tagName==="SCRIPT"&&t.src&&t.src.startsWith(location.origin+"/");
+window.addEventListener("error",e=>{if(own(e.target))lost++},true);
+window.addEventListener("load",()=>{
+  if(!lost)return;
+  let last=0;try{last=+sessionStorage.getItem("crm_refile")||0;sessionStorage.setItem("crm_refile",Date.now())}catch(_){last=Date.now()}
+  if(Date.now()-last>120000&&navigator.onLine!==false){location.reload();return}
+  const b=document.createElement("div");b.setAttribute("role","alert");b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;background:#1f2937;color:#fff;padding:10px 14px;border-radius:8px;font:14px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;max-width:92vw";
+  b.append("Part of this page did not load.");const k=document.createElement("button");k.type="button";k.textContent="Open again";k.style.cssText="background:#fff;color:#1f2937;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer";k.onclick=()=>location.reload();b.append(k);document.body.append(b);
+});
+})();

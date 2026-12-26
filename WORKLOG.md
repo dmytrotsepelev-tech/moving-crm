@@ -1154,6 +1154,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
+## 2026-12-26 — Two people on one estimate
+- The estimate on the screen belongs to one job (EST_ID) and one version (EST_REV). Load a job with `loadJob()` or `loadEst()`; never set `EST` directly. A save made from an old copy is refused, the newest estimate is shown and the person is asked to make the change again. This protects item lists and coverage that customers change by themselves.
+- Changing jobs within a second of the last edit now saves that edit to its own job. Before, a late answer could put the previous job back in memory. Closing the window with an unsaved change asks first.
+- Migration 20261226390000 (`est_rev` in crm_opp_bundle and save_opp).
 
 ## 2026-12-26 · Call guide (HubSpot playbooks, Close battle cards) · callguide.js
 - A panel beside an open lead ("Open the call guide" on the Chance to Book card, or Ctrl+K): nine steps from our sales script, what the job already says, a field for each answer, and our rebuttals (crm_scripts list) with a search.
@@ -1161,6 +1165,14 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 Double leads (doubles.js)
 Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
+
+## 2026-12-26 SmartMoving look, part 18 (reports and Settings)
+Reports: Marketing ROI cards and columns in SmartMoving's order, "Quoted Range" and "Range Result" on Estimate Accuracy Details, "Jobs in Range (%)" and "Jobs Left Out" on the Summary (`ins_in_range`, migration 20261226410000), month name on the date button. Settings: `.setm` carries `data-page`, list pages are 712 wide, Users has the MFA column, Branches has its button on top.
+
+## 2026-12-26 — Movers Portal on a weak signal
+- crew.html: a tap with no answer for 20 seconds (pictures 90) is kept on the phone and sent again, instead of freezing the page. A short overload of the database counts the same way. Tapping while something is still being sent now says so. A picture that the server refuses is tried 5 times before it is given up.
+- crew-sw.js v2 keeps the page and its scripts on the phone; with a signal that hangs, the stored copy opens after 5 seconds. A new script for the crew page must be added to KEEP there.
+- Migration 20261226410000: the same tap arriving twice at once is stored once.
 
 ## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
 - "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
@@ -1170,3 +1182,29 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 - Estimate tab, card "Similar Moves" (crm_similar): final totals of the 30 closest booked moves of the last 24 months (same type, close in cu ft, for long moves the same part of the country). It never changes a price.
 - Sales, "Customer picks a time" (#meet, admins, crm_meet): days, hours, switch, preview. OFF until an admin fills in the hours. The customer's page is ?m=<portal token> (crm_meet_pub). A picked time is a timed task on the job made by "Customer", plus a bell notice. Nothing is texted or emailed.
 - Own reports: "Middle booked job" and "Middle price given", because one wrong price moves an average a lot.
+
+## 2026-12-26 No next step (nextstep.js)
+Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
+## 2026-12-26 — Pages repair themselves
+- net.js: when a script of the page does not load, the page opens itself again once; if that did not help, a bar offers "Open again".
+- Card pages: coming back from Stripe with the Back button (or closing its window) no longer leaves the pay button switched off (pay.html, portal.js, storage.js).
+- claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
+
+The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
+
+## 2026-12-26 SmartMoving look, part 19 (Reputation tabs, remaining Settings pages)
+Smart Reputation: Reviews is an inbox with the review on the right, Affiliates and Leads (Lead Providers, funnel and return per provider) have SmartMoving's columns. `crm_reputation` also returns `providers` and `affiliate_jobs` (migration 20261226420000, read only). Settings: Integrations, Deposits, Distribution Lists, Social Media, Roles, Automation Rules and Storage lists sized as measured.
+
+## 2026-12-26 — Unused access closed
+- Migration 20261226420000: 24 office functions can no longer be called without signing in (two of them, crm_book_check and crm_cs_assignee, answered anybody), crm_crew_clock and crm_mkt_daily_get check the CRM user list, and browsers have no table permissions left. The pages must keep using functions, never tables.
+- A function for a page that opens without sign-in (crew, portal, claim, pay, training) needs its own `grant execute ... to anon`.
+## 2026-12-26: Profit targets from Settings on the estimate and the lead lists (setlists.js v3, estimate.js v41, leads.js v14)
+- `crmProfit` in setlists.js reads Settings, Accounting, Gross Profit Targets and Estimated Profitability as saved in the CRM; until saved, Smart Moving's copied target of 51% counts. The estimate's crew rate follows the page only once it is saved here.
+- Estimate: Est. profit is green at the target, amber under it, red under 30%, and shows "Target 51%". Summary breakdown gives the total that would reach the target (fixed costs / (1 - sales share - target)). Internal only, no price is changed. Copied Smart Moving estimates keep Smart Moving's numbers and get no suggested total.
+- My Leads: the Est. profit column uses the same targets by local, intrastate or interstate.
+## 2026-12-26: Three more Settings lists used on the jobs (setlists.js v4, pnljob.js v3, estimate.js v42, accounting.js v22)
+- Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
+- Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
+
+## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
+- "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
