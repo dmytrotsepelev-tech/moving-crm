@@ -1113,6 +1113,13 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
 
+## 2026-12-26: five sales pages from other CRMs (salesbrain.js, migration 20261226340000_crm_sales_brain.sql, already applied)
+- Sales has five more tabs: Who to call next (#callnext), Win back (#winback), Busy and slow days (#demand), Territory map (#territory, office), Call coach (#coach, admins). They are added by `subtabs("stab", …)` in index.html through `window.crmSalesMore`. A lead also shows a "Chance to Book" card, put in front of the Missing Details card.
+- Chance to book: `crm_score_fit()` learns nightly (cron crm-score-fit) from finished leads since Oct 20, 2025, using only what was known at that age of the lead. Checked by learning on leads before Aug 1, 2026 and scoring the later ones: the top fifth on day 1 was given 10.1% on average and 10.7% booked; the lowest two fifths had 1 booking in 390. Move size and "has a price" are left out on purpose: they are filled in because a job books.
+- Call coach: `crm_call_mark_run()` (cron crm-call-marks, hourly) looks for words in call_transcripts. It is a word search, not AI, and costs nothing.
+- Busy and slow days: price changes are advice, blank until an admin fills them in (crm_settings demand_rules). Nothing changes a price.
+- zips-ca.json: California ZIP centers, from the public list github.com/millbj92/US-Zip-Codes-JSON.
+
 ## 2026-12-26 · Crew events on the Dispatch board
 - crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
 - The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
