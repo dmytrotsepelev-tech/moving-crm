@@ -931,6 +931,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Rate: the person's hourly rate, else $4 (SALES_RATE), the rate on every sales pay sheet so far. People are matched to the tracker by first name (salesMatch). Reads tt_api users + report only; no database change.
 - Google Sheet "Sales pay spreadsheet – копія": new tab "Daily active time" with tracked and active hours per day (Oct 7 to Dec 19) and a total per month.
 
+## 2026-12-26: Job calendar list view (calendars.js)
+- Job calendar has Month and List. List shows every job of the month with arrival, route, size, trucks and crew, like Smart Moving's list with the assigned crew. "Upcoming without a truck or crew" shows booked jobs nobody is assigned to. Search covers customer, job number, crew and truck. Same calendar data as before, nothing new in the database.
+
 ## 2026-12-26: Smart Moving's look on every page (smlook.js v2)
 - Sizes and colors come from Smart Moving itself, measured on Daniel's screen: Supabase `sm_reference`, kind `look` (frame, home, leads, opportunity_*, light_theme, tabs_detail, font_widths...). Read those rows before changing the look.
 - One top bar across the window, 70 px icon menu with names on hover (Marketing and Crew App open a list of their pages), title band with the section name, tab row, cards, tables, job page header. Font Figtree with -0.012em spacing: text widths are within about 1% of Smart Moving's Proxima Soft.
