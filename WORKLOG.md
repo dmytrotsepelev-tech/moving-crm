@@ -1004,3 +1004,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Files & Photos as one ZIP
 - zipfiles.js (new, no library): crmZip makes a ZIP in the browser. jobtabs.js v6: "Download All" on Files & Photos, and Manage, Download gives one ZIP when more than one file is picked. Files whose server does not let the page read them (some Smart Moving links) are listed with a button to open each.
+
+## 2026-12-26: Smart Moving look, part 7 (calendars, dispatch, tasks, tickets, smlook.js)
+- Tab names and link filters like Smart Moving; monthly total and Add Event sit in the tab row (`.tb-r` in calTabs). Legends moved below the grid.
+- Job calendar: job type and distance filters work; View has Summary, Job List and Go to Today. Customer names removed from the days; unbooked quotes are an orange "!" with the count on hover.
+- Rate overrides: our rates are $ per cubic foot, so the columns say that instead of Smart Moving's crew columns.
+- Tasks: Not Started / In Progress / Completed. "Start" is stored in crm_activities.started_at through crm_task_stage (migration 20261226280000, applied).
+- Tickets: the weekly cards moved below the list.
