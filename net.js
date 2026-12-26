@@ -42,6 +42,8 @@ const SAFE={
   crm_client:(a,p)=>a==="contact_save"?!!p.id:CLIENT(a),
   crm_confirm_status:a=>a!=="set",
   crm_dm:set("list"),
+  crm_fleet3:set("boot timeline req requests geo geo_visits people thread shares video image send share_stop geo_active"),
+  crm_fleet_book:set("incidents incident_add assets progress place_save asset_remove incident_remove"),
   crm_fleet2:set("boot driver_days inspections fuel alerts docs driver_save coach_save alert_done rule_save"),
   crm_fleet_work_api:set("list"),
   crm_crew_fleet:any, /* a report carries its own id (op), so a second copy is not added */
@@ -60,7 +62,7 @@ const SAFE={
   crm_storage_inv:set("items releases"),
   crm_tpl:set("list"),
   crm_vmdrop:set("get me"),
-  tt_api:set("activity projects report state summary users")
+  tt_api:set("activity beat blocks_delete blocks_move blocks_restore now projects report state summary user_save users")
 };
 const API=set("boot sales_dash opps opp calendar customers reports accounting tasks users portal_preview signed_view doc_signed_view home_dash audit_list sms_usage sm_ref sm_templates mail_status stripe_status setting_save settings_seed activity_done");
 const CLIENT=set("get contacts contact_del link unlink");

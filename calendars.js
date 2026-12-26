@@ -45,6 +45,7 @@ css.textContent=`
 .cx-legend span{display:inline-flex;align-items:center;gap:6px}
 .cx-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .cx-list td{vertical-align:middle}
+.cl-sw{display:inline-flex;gap:4px;margin-right:8px}.cl-f{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}.cl-f label{min-width:220px;flex:0 1 320px}
 `;
 document.head.appendChild(css);
 
@@ -88,9 +89,12 @@ function monthGrid(stKey,cellFn,act){
   const cur=ST[stKey]?pd(ST[stKey]):pd(BOOT.today); cur.setDate(1); ST[stKey]=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); let cells="";
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===cur.getMonth(),c=cellFn(k,inM)||{};
-    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""} ${c.cls||""}" data-act="${act}" data-d="${k}" tabindex="0" data-enter="${act}"><div><span class="dn">${d.getDate()}</span><span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>${c.html||""}</div>`}
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""} ${c.cls||""}" data-act="${act}" data-d="${k}" tabindex="0" data-enter="${act}"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>${c.html||""}</div>`}
   return {cur,start,from:iso(start),to:addDays(iso(start),41),cells};
 }
+/* month arrows inside the page title, like Smart Moving's calendars */
+const titleNav=(act,cur)=>`<span class="cj-nav"><button data-act="${act}" data-d="-1" aria-label="Previous month">‹</button><button data-act="${act}" data-d="1" aria-label="Next month">›</button></span>${cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}`;
+const todayBtn=act=>`<button class="btn sm" data-act="${act}" data-d="0">Today</button>`;
 const navBtns=act=>`<button class="btn sm" data-act="${act}" data-d="-1">‹</button><button class="btn sm" data-act="${act}" data-d="0">Today</button><button class="btn sm" data-act="${act}" data-d="1">›</button>`;
 const monthNav=(stKey,el)=>{const d=+el.dataset.d,c=pd(ST[stKey]||BOOT.today);if(!d)ST[stKey]=BOOT.today;else{c.setDate(1);c.setMonth(c.getMonth()+d);ST[stKey]=iso(c)}route()};
 const tagsFor=(k,tf)=>forDay(k,tf).map(r=>r.type==="closed"
@@ -99,9 +103,27 @@ const tagsFor=(k,tf)=>forDay(k,tf).map(r=>r.type==="closed"
 
 /* ---------- Job calendar: tabs on top + closed days marked ---------- */
 const _jobCal=VIEWS.calendars;
+const calSwitch=()=>`<span class="cl-sw" role="group" aria-label="View">${[["month","Month"],["list","List"]].map(x=>`<button class="btn sm ${(ST.calv||"month")===x[0]?"pri":""}" data-act="calview" data-v="${x[0]}" aria-pressed="${(ST.calv||"month")===x[0]}">${x[1]}</button>`).join("")}</span>`;
+ACT.calview=el=>{ST.calv=el.dataset.v;route()};
+/* List view, like Smart Moving's job calendar list: every job of the month with the trucks and crew assigned to it */
+let CL=[];
+async function calList(){
+  await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
+  const last=new Date(cur);last.setMonth(last.getMonth()+1);last.setDate(0);
+  CL=await api("calendar",{from:iso(cur),to:iso(last)}); if((location.hash||"").slice(1)!=="calendars"||ST.calv!=="list")return;
+  $("#view").innerHTML=ph("Job calendar",cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),calSwitch()+navBtns("calnav"))+calTabs("calendars")
+   +`<div class="cl-f"><label>Show<select data-chg="calf" data-k="st"><option value="job">Booked and done</option><option value="need">Upcoming without a truck or crew</option><option value="all">Everything, also not booked</option></select></label><label>Find<input type="search" data-calq placeholder="Customer, job number, crew or truck" value="${esc(ST.calq||"")}"></label></div><div id="cl_b"></div>`;
+  const s=$('[data-chg="calf"]');s.value=ST.calst||"job";$("[data-calq]").addEventListener("input",e=>{ST.calq=e.target.value;calRows()});calRows()}
+CHG.calf=el=>{ST.calst=el.value;calRows()};
+const names=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean),need=j=>j.status==="booked"&&j.service_date>=BOOT.today&&(!names(j.truck_names).length||!names(j.crew_names).length);
+function calRows(){const b=$("#cl_b");if(!b)return;const f=ST.calst||"job",q=String(ST.calq||"").trim().toLowerCase();
+  const L=CL.filter(j=>(f==="all"||(f==="need"?need(j):j.status!=="opportunity"))&&(!q||[j.customer_name,j.quote_number,j.crew_names,j.truck_names].join(" ").toLowerCase().includes(q)));
+  const cell=(s,j)=>names(s).length?names(s).map(esc).join("<br>"):need(j)?'<span style="color:var(--bad)">Not assigned</span>':'<span class="mut">--</span>',ST_={opportunity:"Not booked",booked:"Booked",completed:"Completed",closed:"Closed"};
+  b.innerHTML=`<p class="mut sml" style="margin:10px 0">${L.length} ${L.length===1?"job":"jobs"}</p><div class="tw cx-list"><table><thead><tr><th>Date</th><th>Job</th><th>Customer</th><th>Arrival</th><th>From and to</th><th>Size</th><th>Trucks</th><th>Crew</th><th>Status</th></tr></thead><tbody>${L.map(j=>`<tr><td class="nw"><a href="#" data-act="day" data-d="${esc(j.service_date)}">${pd(j.service_date).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"})}</a></td><td><a href="#" data-act="open" data-id="${esc(j.id)}">${esc(j.quote_number)}</a></td><td>${esc(j.customer_name||"")}</td><td class="nw">${esc(j.window||"")}</td><td>${esc([j.origin_city,j.dest_city].filter(Boolean).join(" → "))}</td><td>${esc(j.move_size||"")}${num(j.volume)?`<div class="mut sml">${Math.round(num(j.volume)).toLocaleString()} cu ft</div>`:""}</td><td>${cell(j.truck_names,j)}</td><td>${cell(j.crew_names,j)}</td><td>${ST_[j.status]||esc(j.status)}</td></tr>`).join("")||'<tr><td colspan="9" class="mut" style="padding:18px">No jobs here.</td></tr>'}</tbody></table></div>`}
 VIEWS.calendars=async()=>{
+  if(ST.calv==="list")return calList();
   await _jobCal(); const v=$("#view"); if(!v)return;
-  const ph1=v.querySelector(".ph"); if(ph1)ph1.insertAdjacentHTML("afterend",calTabs("calendars"));
+  const ph1=v.querySelector(".ph"); if(ph1){ph1.insertAdjacentHTML("afterend",calTabs("calendars"));const nb=ph1.querySelector('.sp~[data-act="calnav"]');if(nb)nb.insertAdjacentHTML("beforebegin",calSwitch())}
   v.querySelectorAll(".day[data-d]").forEach(c=>{const k=c.dataset.d,t=tagsFor(k,"all");if(!t)return;
     if(closedFor(k,ALL))c.classList.add("cx-shut");const top=c.firstElementChild;if(top)top.insertAdjacentHTML("afterend",t)});
 };
@@ -110,12 +132,18 @@ VIEWS.calendars=async()=>{
 ST.rtf=ST.rtf||"all";
 VIEWS.rates=async()=>{
   await reboot(true); const tf=ST.rtf, adm=isAdmin();
-  const g=monthGrid("rcal",(k,inM)=>{const t=tagsFor(k,tf);return {html:t,cls:closedFor(k,tf==="all"?ALL:tf)?"cx-shut":""}},"rday");
+  const cur=ST.rcal?pd(ST.rcal):pd(BOOT.today); cur.setDate(1); ST.rcal=iso(cur); const g={cur};
+  const n=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(), days=[...Array(n)].map((_,i)=>addDays(iso(cur),i)), cu={};
+  let jobs=null; try{jobs=await api("calendar",{from:days[0],to:days[n-1]})}catch(_){} /* the list still works without the booking % */
+  (jobs||[]).forEach(x=>{if(x.status!=="opportunity")cu[x.service_date]=(cu[x.service_date]||0)+num(x.volume)});
+  const cap=truckList().reduce((a,t)=>a+t.cuft,0)||1, nth=x=>x+(x%100>10&&x%100<14?"th":["th","st","nd","rd"][x%10]||"th");
+  const rows=days.map(k=>{const p=Math.round((cu[k]||0)/cap*100),d=pd(k);
+    return `<tr class="row" data-act="rday" data-d="${k}" tabindex="0" data-enter="rday"><td><b>${nth(d.getDate())} - ${d.toLocaleDateString("en-US",{weekday:"long"})}</b>${k===BOOT.today?' <span class="mut sml">Today</span>':""}</td><td>${jobs?`<span class="cx-bk"><i><u style="width:${Math.min(100,p)}%"></u></i><b>${p}%</b></span>`:"--"}</td><td>${tagsFor(k,tf)||'<span class="mut">--</span>'}</td></tr>`}).join("");
   const up=RO().filter(r=>r.date>=BOOT.today&&(tf==="all"||r.tariff===ALL||r.tariff===tf)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  $("#view").innerHTML=ph("Calendars","Rate overrides",`<label class="sml" style="display:inline-flex;align-items:center;gap:6px">Tariff <select data-chg="rtf">${[["all","Show all"],...TARIFFS.map(t=>[t,t])].map(o=>`<option value="${esc(o[0])}" ${o[0]===tf?"selected":""}>${esc(o[1])}</option>`).join("")}</select></label><span class="mut sml" style="margin-left:6px">${g.cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</span>${navBtns("rnav")}`)
+  $("#view").innerHTML=ph("Rate overrides",titleNav("rnav",g.cur),`<label class="sml" style="display:inline-flex;align-items:center;gap:6px">Tariff <select data-chg="rtf">${[["all","Show all"],...TARIFFS.map(t=>[t,t])].map(o=>`<option value="${esc(o[0])}" ${o[0]===tf?"selected":""}>${esc(o[1])}</option>`).join("")}</select></label>${todayBtn("rnav")}`)
    +calTabs("rates")
    +`<div class="cx-legend"><span><i class="cx-closed"></i>Closed: salespeople cannot book a job on this date</span><span><i class="cx-rate"></i>Special rate: the estimate uses this $/cu ft on this date</span>${adm?`<span class="mut">Click a day to add or remove an override.</span>`:`<span class="mut">Only an admin can change overrides.</span>`}</div>`
-   +`<div class="cal">${g.cells}</div>`
+   +`<div class="tw cx-rates"><table><thead><tr><th>Date</th><th>Booking %</th><th>Override</th></tr></thead><tbody>${rows}</tbody></table></div>`
    +`<h2 style="margin:18px 0 8px">Upcoming overrides</h2><div class="tw cx-list"><table><thead><tr><th>Date</th><th>Tariff</th><th>Override</th><th>Note</th><th>Set by</th><th></th></tr></thead><tbody>${up.map(r=>`<tr><td class="nw">${fdate(r.date)}</td><td>${esc(r.tariff)}</td><td>${r.type==="closed"?'<span class="cx-tag cx-closed" style="display:inline-block">Closed for booking</span>':`<span class="cx-tag cx-rate" style="display:inline-block">$${num(r.rate).toFixed(2)} / cu ft</span>`}</td><td>${esc(r.note||"")}</td><td class="mut sml">${esc(r.by||"")}</td><td>${adm?`<button class="btn sm bad" data-act="rdel" data-id="${esc(r.id)}">Remove</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No overrides coming up.</td></tr>'}</tbody></table></div>`;
 };
 CHG.rtf=el=>{ST.rtf=el.value;route()};
@@ -154,7 +182,7 @@ VIEWS.officecal=async()=>{
   const g=monthGrid("ocal",k=>{const ev=OE().filter(e=>e.date===k),ts=tby[k]||[],open=ts.filter(t=>!t.done);
     return {cls:closedFor(k,ALL)?"cx-shut":"",html:ev.map(e=>`<span class="cx-tag cx-ev" title="${esc(e.title)}${e.note?" · "+esc(e.note):""}">${e.time?esc(e.time)+" ":""}${esc(e.title)}</span>`).join("")
       +(open.length?`<span class="cx-tag cx-task">${open.length} open task${open.length===1?"":"s"}</span>`:"")+(ts.length-open.length?`<span class="mut">${ts.length-open.length} done</span>`:"")+tagsFor(k,"all")}},"oday");
-  $("#view").innerHTML=ph("Calendars","Office calendar",`<span class="mut sml">${g.cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</span>${navBtns("onav")}`)+calTabs("officecal")
+  $("#view").innerHTML=ph("Office calendar",titleNav("onav",g.cur),todayBtn("onav")+(isAdmin()?`<button class="btn cx-add" data-act="oday" data-d="${esc(BOOT.today)}">+ Add Event</button>`:""))+calTabs("officecal")
    +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event (meetings, estimates, time off)</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`
    +`<div class="cal">${g.cells}</div>`;
   VIEWS.officecal._tby=tby;

@@ -56,7 +56,7 @@ css.textContent=`
 /* Laid out with Smart Moving's own sizes and colors (measured from its My Leads page, Dec 2026) */
 .ll-ttl{font-size:32px;font-weight:300;line-height:42px;letter-spacing:0}
 .ll-tot{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--text);margin-left:10px;vertical-align:middle;text-transform:uppercase}
-.ll-wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;min-height:420px;padding-top:6px;border:0;background:none}
+.ll-wrap{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px;min-height:420px;padding-top:6px;border:0;background:none}
 .ll-side{padding:42px 0 0;border:0}
 .ll-side button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 10px;font-size:16px;line-height:24px;color:var(--muted);cursor:pointer;border-radius:3px;white-space:nowrap}
 .ll-side button:hover{color:var(--text)} .ll-side button.on{color:var(--text);font-weight:600;background:var(--panel2)}
@@ -64,7 +64,7 @@ css.textContent=`
 .ll-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:4px 0 12px;min-height:56px}
 .ll-dd{border:0;background:none;color:#306eba;font-size:16px;line-height:24px;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .ll-dd:hover{text-decoration:underline} .ll-dd i{font-style:normal;display:inline-flex}
-.ll-sb{margin-left:auto;position:relative} .ll-sb input{width:170px;height:44px;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px;background:var(--panel)}
+.ll-sb{margin-left:auto;position:relative} .ll-sb input{width:240px;height:44px;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px;background:var(--panel)}
 .ll-sb span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex}
 .ll-menu{position:absolute;z-index:80;background:var(--panel);border:0;border-radius:4.8px;box-shadow:0 2px 2px rgba(0,0,0,.2),0 0 2px rgba(0,0,0,.15);min-width:150px;max-height:330px;overflow:auto;padding:4px 0;margin-top:8px}
 .ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 12px;font-size:14px;line-height:21px;color:var(--text);cursor:pointer;white-space:nowrap}
