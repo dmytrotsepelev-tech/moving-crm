@@ -181,6 +181,7 @@ td.r,th.r{text-align:right} .mut{color:var(--muted)} .sml{font-size:12.5px} .nw{
 .day{min-height:104px;padding:7px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;font-size:12px;display:flex;flex-direction:column;gap:2px}
 .day:nth-child(7n){border-right:0} .day:hover{background:var(--panel2)} .day.off{color:var(--muted);background:var(--panel2)}
 .day .dn{font-size:15px;font-weight:600} .day.today .dn{background:var(--accent);color:var(--accent-ink);border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center}
+.cj-l svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:-2px;margin-right:4px}.cj-l b{font-weight:400;font-size:14px}.cj-m{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--link);margin-left:6px}.cj-b{display:flex;align-items:center;gap:6px;margin-top:auto}.cj-nav{display:inline-flex;gap:2px;margin-right:6px}.cj-nav button{border:0;background:none;cursor:pointer;font-size:1em;line-height:1;padding:0 8px;color:var(--muted)}.cj-tot{margin:0 0 8px;text-align:right}
 .day .dw{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-left:5px}
 .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:auto} .bar i{display:block;height:100%;background:var(--accent)}
 .bar i.hot{background:var(--warn)} .bar i.over{background:var(--bad)}
@@ -1569,16 +1570,17 @@ const jobHrs=o=>num(o.est_hours)||(o.volume?calcEstimate({method:"guaranteed",ma
 const isPM=w=>/1:00|afternoon|pm arrival|12pm|1pm|2pm/i.test(w||"")&&!/8am/i.test(w||"");
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
-  const start=new Date(cur); start.setDate(1-start.getDay()); const end=new Date(start); end.setDate(start.getDate()+41);
+  const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
   const jobs=await api("calendar",{from:iso(start),to:iso(end)}), by={}; jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
   const cap=truckList().reduce((a,t)=>a+t.cuft,0)||1; let cells="",monthJobs=0;
-  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
+  const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
+  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
     if(inM)monthJobs+=bk.length; const cu=bk.reduce((a,j)=>a+num(j.volume),0),pct=Math.min(100,cu/cap*100),pm=bk.filter(j=>isPM(j.window)).length;
-    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div><span class="dn">${d.getDate()}</span><span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
-      <div>${ic("cal")} ${bk.length} job${bk.length===1?"":"s"}</div><div class="mut">${bk.length-pm} morning · ${pm} afternoon</div>${bk.slice(0,2).map(j=>`<div class="sml" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who(j)}</div>`).join("")}${js.length-bk.length?`<div style="color:var(--orange)">${js.length-bk.length} not booked</div>`:""}
-      <div style="display:flex;align-items:center;gap:6px;margin-top:auto"><div class="bar" style="flex:1;margin:0"><i class="${pct>=100?"over":pct>75?"hot":""}" style="width:${pct}%"></i></div><span class="mut">${Math.round(cu/cap*100)}%</span></div></div>`}
-  $("#view").innerHTML=ph("Job calendar",cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),`<span class="mut sml">Total booked moves this month: ${monthJobs}</span><button class="btn sm" data-act="calnav" data-d="-1">‹</button><button class="btn sm" data-act="calnav" data-d="0">Today</button><button class="btn sm" data-act="calnav" data-d="1">›</button>`)
-   +`<div class="cal">${cells}</div><p class="mut sml">The bar is booked cubic feet against the fleet's ${cap.toLocaleString()} cuft per day. Click a day to open it in Dispatch.</p>`;
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
+      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}${bk.slice(0,2).map(j=>`<div class="sml" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who(j)}</div>`).join("")}${js.length-bk.length?`<div style="color:var(--orange)">${js.length-bk.length} not booked</div>`:""}
+      <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i class="${pct>=100?"over":pct>75?"hot":""}" style="width:${pct}%"></i></div><span class="mut">${Math.round(cu/cap*100)}%</span></div></div>`}
+  $("#view").innerHTML=ph("Job calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),`<button class="btn sm" data-act="calnav" data-d="0">Today</button>`)
+   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b></p><div class="cal cal-j">${cells}</div><p class="mut sml">The bar is booked cubic feet against the fleet's ${cap.toLocaleString()} cuft per day. Click a day to open it in Dispatch.</p>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -1947,7 +1949,7 @@ function estView(){
 <script src="settings.js?v=13"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=28"></script>
-<script src="calendars.js?v=11"></script>
+<script src="calendars.js?v=12"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
@@ -2025,6 +2027,6 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=1"></script>
-<script src="smlook.js?v=2"></script>
+<script src="smlook.js?v=3"></script>
 </body>
 </html>

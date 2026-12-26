@@ -947,3 +947,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Settings, Task Templates (smset.js v28): a task's days count from today, or before / after the move date (`from`). Dates never land in the past.
 - No templates existed in Smart Moving or the CRM. An admin is offered two starter lists (Booked move, Storage move in); they are saved only when the admin presses the button.
 - salestab.js v23: `window.crmSalesTabSet(id, answer)` shows the tab again from another file.
+
+## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
+- Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
+- Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
