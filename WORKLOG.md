@@ -1169,3 +1169,6 @@ Tasks, "Double leads" (#doubles) lists customers with two or more open leads, qu
 ## 2026-12-26 · Call queue (HubSpot task queue, Close dialer list) · callqueue.js
 - "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
 - One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.
+
+## 2026-12-26 No next step (nextstep.js)
+Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
