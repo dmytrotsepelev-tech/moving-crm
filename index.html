@@ -1087,7 +1087,14 @@ function route(){
   VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
-document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();return}const el=e.target.closest("[data-act]");if(!el)return;const f=ACT[el.dataset.act];if(!f)return;if(el.tagName==="A"||el.tagName==="BUTTON")e.preventDefault();f(el,e)});
+/* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
+   A new button of this kind belongs in this list, or switches itself off. */
+const ONCE=new Set("savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
+  const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
+  let r;try{r=f(el,e)}catch(x){free();throw x}
+  if(r&&typeof r.then==="function"){if(btn)el.disabled=true;r.then(free,x=>{free();throw x})}else free()}
+document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();return}const el=e.target.closest("[data-act]");if(!el)return;const f=ACT[el.dataset.act];if(!f)return;if(el.tagName==="A"||el.tagName==="BUTTON")e.preventDefault();once(el,e,f)});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-chg]");if(!el)return;const f=CHG[el.dataset.chg];if(f)f(el,e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.enter){const f=ACT[e.target.dataset.enter];if(f){e.preventDefault();f(e.target,e)}}});
 const ph=(kick,title,right)=>`<div class="ph"><div><div class="kick">${esc(kick)}</div><h1>${title}</h1></div><span class="sp"></span>${right||""}</div>`;
