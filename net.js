@@ -23,7 +23,7 @@ const any=()=>true;
 const SAFE={
   /* reads */
   crm_book_check:any,crm_claim_form_get:any,crm_claim_links_for:any,crm_claim_photos:any,crm_crew_clock:any,crm_crew_points:any,crm_cs_counts:any,
-  crm_cs_scorecard:any,crm_dispatch_get:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_pulse:any,
+  crm_cs_scorecard:any,crm_dispatch_get:any,crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_pulse:any,
   crm_jobtabs:any,crm_leads:any,crm_marketing:any,crm_mkt_daily_get:any,crm_motive2:any,crm_motive_clips:any,crm_motive_rec:any,crm_mover_rankings:any,
   crm_mover_sheet:any,crm_needs_attention:any,crm_portal_tpl:any,crm_portal_type:any,crm_profit:any,crm_rating_jobs:any,crm_reputation:any,crm_reviews:any,
   crm_sales_goal_actuals:any,crm_sales_rankings:any,crm_sales_report:any,crm_sign_proof:any,crm_signed_estimate:any,crm_sm_dispatch:any,crm_sm_sales:any,
@@ -33,9 +33,11 @@ const SAFE={
   /* functions that both read and write */
   crm_acct:set("balances job jobs period periods"),
   crm_api:(a,p)=>a==="save_opp"?!!p.id:API(a),
+  crm_briefing:set("get save"),
   crm_claim_pub:set("get"),
   crm_claim_x:set("get"),
   crm_claims_api:set("get list"),
+  crm_client:(a,p)=>a==="contact_save"?!!p.id:CLIENT(a),
   crm_confirm_status:a=>a!=="set",
   crm_dm:set("list"),
   crm_insights:a=>a!=="email",
@@ -56,6 +58,7 @@ const SAFE={
   tt_api:set("activity projects report state summary users")
 };
 const API=set("boot sales_dash opps opp calendar customers reports accounting tasks users portal_preview signed_view doc_signed_view home_dash audit_list sms_usage sm_ref sm_templates mail_status stripe_status setting_save settings_seed activity_done");
+const CLIENT=set("get contacts contact_del link unlink");
 const SALES=set("call_lines day_load days_load doc_applies docs_for followups goals goals_save id_check leads leads2 lost_reasons opp_extra");
 
 function canRepeat(url,opt){
