@@ -21,7 +21,7 @@ const laToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_A
 const hr=h=>(h%12||12)+(h<12?" AM":" PM");
 
 /* tabs: added to the Sales tabs (subtabs in index.html reads crmSalesMore) */
-const MORE=[["callnext","Who to call next"],["winback","Win back"],["demand","Busy and slow days"],["territory","Territory map"],["coach","Call coach"],["meet","Customer picks a time"]];
+const MORE=[["callnext","Who to call next"],["winback","Win back"],["demand","Busy and slow days"],["filltruck","Fill the truck"],["territory","Territory map"],["coach","Call coach"],["meet","Customer picks a time"]];
 window.crmSalesMore=()=>MORE.filter(t=>/^(coach|meet)$/.test(t[0])?admin():t[0]==="territory"?office():true);
 const BASE=[["dashboard","Dashboard"],["new","New Leads"],["my","My Leads"],["followups","Follow-ups"],["goals","Sales Goals"]];
 const head=(k,right)=>ph("Sales",E(MORE.find(t=>t[0]===k)[1]),right)+subtabs("stab",k,BASE);

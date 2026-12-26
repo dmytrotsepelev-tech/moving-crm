@@ -131,7 +131,7 @@ ACT.xibopen=async el=>{const id=el.dataset.id,ph=el.dataset.ph,inDD=!!el.closest
   if(id){if(!inDD)closeModal();openOpp(id)}else{if(!inDD)drawInbox();toast("No lead with this phone number yet: "+fphone(ph))}};
 ACT.xibreadall=async()=>{try{IB.d=await rpc("crm_inbox","read_all");drawInbox()}catch(e){fail(e)}};
 if(typeof CHG!=="undefined")CHG.xibonly=el=>{IB.only=el.checked;drawInbox()};
-function badge(n){const a=document.getElementById("x_inbox");if(!a)return;let b=a.querySelector("b");if(n>0){if(!b){b=document.createElement("b");a.appendChild(b)}b.textContent=n>99?"99+":n;b.style.background="#d9463c"}else if(b)b.remove()}
+function badge(n){if(window.crmUnread)window.crmUnread(n);const a=document.getElementById("x_inbox");if(!a)return;let b=a.querySelector("b");if(n>0){if(!b){b=document.createElement("b");a.appendChild(b)}b.textContent=n>99?"99+":n;b.style.background="#d9463c"}else if(b)b.remove()}
 let last=0,cnt=null;
 async function tick(){const top=document.getElementById("x_topbar");if(!top)return;let a=document.getElementById("x_inbox");
   if(!a){const old=[...top.querySelectorAll('a[href="#tasks"]')].find(x=>!x.closest(".hm-flagm,#hm_flagm,#nt_p,[hidden]"));if(!old)return;a=document.createElement("button");a.className="xib";a.id="x_inbox";a.dataset.act="xinbox";a.title="Inbox: incoming customer messages";a.innerHTML=old.innerHTML;old.replaceWith(a);if(cnt!=null)badge(cnt)}
