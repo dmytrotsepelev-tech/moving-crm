@@ -1,13 +1,17 @@
 # Builds the Elite Time Tracker desktop app (tracker/desktop): a Windows installer (.exe) and a Mac disk image (.dmg).
 # Downloads: a build on main puts both files in the public release "time-tracker-app"; the CRM's Time Tracker page links to them.
-# Builds of other branches stay under Actions > latest run > Artifacts.
+# Other branches build only by hand (Actions > Run workflow); their files stay under that run > Artifacts.
 name: Time Tracker desktop app
 on:
   push:
+    branches: [main] # every new branch used to start a build too, and filled the queue for Mac machines; use "Run workflow" to try a branch
     paths: ["tracker/desktop/**", ".github/workflows/time-tracker-desktop.yml"]
   workflow_dispatch:
+concurrency:
+  group: time-tracker-desktop-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -26,6 +30,18 @@ jobs:
           name: Elite-Time-Tracker-Windows-Setup
           path: tracker/desktop/dist/*.exe
           retention-days: 90
+      # each system puts its own file in the release, so one never waits for the other's machine
+      - name: Put it in the release, under a name without a version
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        working-directory: tracker/desktop/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv *.exe Elite-Time-Tracker-Setup.exe
+          gh release view time-tracker-app >/dev/null 2>&1 || gh release create time-tracker-app --target "$GITHUB_SHA" --title "Elite Time Tracker" --notes "Desktop time tracker for Windows and Mac. Sign in with your CRM email and password."
+          gh release upload time-tracker-app Elite-Time-Tracker-Setup.exe --clobber
   mac:
     runs-on: macos-latest
     steps:
@@ -43,21 +59,15 @@ jobs:
           name: Elite-Time-Tracker-Mac
           path: tracker/desktop/dist/*.dmg
           retention-days: 90
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: [windows, mac]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: d, merge-multiple: true }
-      - name: Put both files in the release, under names without a version
+      # each system puts its own file in the release, so one never waits for the other's machine
+      - name: Put it in the release, under a name without a version
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        working-directory: tracker/desktop/dist
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mv d/*.exe Elite-Time-Tracker-Setup.exe
-          mv d/*.dmg Elite-Time-Tracker.dmg
+          mv *.dmg Elite-Time-Tracker.dmg
           gh release view time-tracker-app >/dev/null 2>&1 || gh release create time-tracker-app --target "$GITHUB_SHA" --title "Elite Time Tracker" --notes "Desktop time tracker for Windows and Mac. Sign in with your CRM email and password."
-          gh release upload time-tracker-app Elite-Time-Tracker-Setup.exe Elite-Time-Tracker.dmg --clobber
+          gh release upload time-tracker-app Elite-Time-Tracker.dmg --clobber

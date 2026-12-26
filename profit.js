@@ -102,21 +102,21 @@ function tabProfitPL(){
   if(!admin||!PM()){if(typeof prevTab()==="function")return prevTab()();ob.innerHTML='<div class="card">Profitability is shown to admins only.</div>';return}
   const o=P.opp,J=jobNumbers(),pm=PM(),D=pm.direct||{};
   const kp=(l,v,sub,cls)=>`<div class="card"><div class="lbl">${l}</div><div class="kv ${cls||""}">${v}${sub?`<small>${sub}</small>`:""}</div></div>`;
-  const tag=l=>l.real?`<span class="chip">actual</span>`:`<span class="chip est">estimate</span>`;
+  const CAT={crew:"Payroll",sales:"Sales Commission",fuel:"Fuel Cost",fees:"Card & Bank Fees",other:"Other Job Costs",lead:"Lead Cost"},jn=o.quote_number+"-1",svc=o.service_type||"Moving",how=l=>l.how+(l.real||/^estimated/.test(l.how)?"":" (estimate)");
+  const CK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Yes"><path d="M5 13l5 5 9-11"/></svg>';
   ob.innerHTML=`<div class="pf"><div class="col">
    <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
    <div class="kp">${kp("Profit",M(J.gross),pct(J.gross,J.rev).toFixed(1)+"%",J.gross<0?"bad":"good")}${kp("Revenue",M(J.rev),"","")}${kp("Expenses",M(J.direct),"","")}</div>
-   <div class="card"><div class="hd"><h3>Expenses</h3><button class="btn sm" data-act="pfaddexp">Add Expense</button><span class="sp"></span><span class="muted" style="font-size:12px">Revenue: ${esc(J.revSrc)}</span></div>
-    <table><thead><tr><th>Category</th><th>Description</th><th class="r">Total</th></tr></thead><tbody>
-    ${J.lines.map(l=>`<tr><td>${esc(l.name)}${tag(l)}</td><td class="muted">${esc(l.how)}${l.k==="man"?` · <a class="lnk" data-act="pfdelexp" data-i="${l.i}">remove</a>`:""}</td><td class="r">${M(l.amt)}</td></tr>`).join("")}
-    <tr class="tot"><td>Total Expenses</td><td></td><td class="r">${M(J.direct)}</td></tr>
-    <tr class="net"><td>Gross profit</td><td class="muted">${pct(J.gross,J.rev).toFixed(1)}% of revenue</td><td class="r ${J.gross<0?"bad":"good"}">${M(J.gross)}</td></tr></tbody></table></div>
+   <div class="card pf-x"><div class="hd"><h3 title="Revenue: ${esc(J.revSrc)}">Expenses</h3><button class="btn sm" data-act="pfaddexp">Add Expense</button></div>
+    <div class="tw"><table><thead><tr>${["Category","Service Type","Job #","Claim #","Description"].map(h=>`<th class="thsort">${h}</th>`).join("")}<th title="Worked out by the CRM">Auto-generated</th><th class="r thsort">Total</th><th></th></tr></thead><tbody>
+    ${J.lines.map(l=>`<tr><td>${esc(CAT[l.k]||l.name)}</td><td>${l.k==="man"?"--":esc(svc)}</td><td>${l.k==="man"?"--":esc(jn)}</td><td>--</td><td>${esc(l.k==="man"?l.how.replace(/^added by hand( · )?/,"")||"--":how(l))}</td><td>${l.k==="man"?"":CK}</td><td class="r" data-s="${R(l.amt)}">${M(l.amt)}</td><td class="r">${l.k==="man"?`<button class="pf-rm" data-act="pfdelexp" data-i="${l.i}" title="Remove this expense" aria-label="Remove this expense">✕</button>`:""}</td></tr>`).join("")}</tbody>
+    <tfoot><tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(J.direct)}</td><td></td></tr></tfoot></table></div></div>
+  </div><details class="pf-m"><summary>Overhead and net profit</summary><div class="col">
    <div class="card"><div class="hd"><h3>Overhead share · ${mName(J.m)}</h3><span class="sp"></span><span class="muted" style="font-size:12px">${J.partial?"month not finished: using the average of "+R(pm.jobs_avg)+" jobs/month":R(J.jobsM)+" jobs done that month"}</span></div>
     <table><tbody>${J.oh.map(l=>`<tr><td>${esc(l.name)}</td><td class="muted">${esc(l.how)}</td><td class="r">${M(l.amt)}</td></tr>`).join("")}
     <tr class="tot"><td>Overhead share</td><td></td><td class="r">${M(J.ohT)}</td></tr>
     <tr class="net"><td>Net profit</td><td class="muted">${pct(J.net,J.rev).toFixed(1)}% of revenue</td><td class="r ${J.net<0?"bad":"good"}">${M(J.net)}</td></tr></tbody></table></div>
    ${monthTable()}
-  </div><div class="col">
    <div class="card"><div class="hd"><h3>Assumptions</h3><span class="sp"></span><a class="lnk" data-act="pfedit">Edit</a></div>
     <table><tbody>
      <tr><td>Crew cost per mover-hour</td><td class="r">${M(D.crew_hour)}</td></tr>
@@ -130,7 +130,7 @@ function tabProfitPL(){
     <p class="muted" style="font-size:12px;margin:10px 0 0">${esc(pm.notes||"")} Source: ${esc(pm.source||"P&L")}.</p></div>
    <div class="card"><div class="hd"><h3>What goes where</h3></div><p class="muted" style="font-size:12.5px;margin:8px 0 0">
     <b>Per job:</b> crew, sales commission, fuel, card fees, lead cost, extra expenses you add.<br><b>Every month:</b> rent & office, utilities, software, office/sales hourly staff, travel, uniforms, dump fees, plus that month's advertising, split over the month's jobs.<br><b>Every year:</b> truck repairs, moving equipment, insurance, taxes & licenses and truck purchases, spread 1/12 per month.</p></div>
-  </div></div>`;
+  </div></details></div>`;
 }
 window.tabProfit=tabProfitPL;
 
