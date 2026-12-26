@@ -1,0 +1,58 @@
+/* Missing details (Dec 26, 2026). What the office still has to find out before a move: full addresses, property types, the item list, the
+   custom fields, the signature, the deposit, a truck and crew.
+   - Sales tab: a card in the right column for a lead, an open quote or a booked job (salestab.js calls window.crmMissingCard)
+   - Tasks, Missing details (#missing): every upcoming job with something missing, filter by salesperson and by what is missing
+   Reads only: crm_api calendar for the dates, then crm_api opp for each job, five at a time, kept for ten minutes. Nothing is sent. */
+(function(){
+"use strict";
+if(typeof VIEWS==="undefined"||typeof ACT==="undefined")return;
+const E=s=>esc(s==null?"":String(s)),street=s=>/^\s*\d+[\w-]*\s+\S*[a-z]/i.test(String(s||"")),blank=v=>v==null||v==="";
+const CF=()=>SET["smx:custom-information-fields"]||{};
+/* returns [group, text, tab that has the field] */
+function missing(o,cal){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.status==="booked";
+  if(blank(o.phone))L.push(["contact","Phone number","profile"]);
+  if(blank(o.email))L.push(["contact","Email","profile"]);
+  if(blank(o.service_date))L.push(["date","Move date","sales"]);
+  if(!street(o.origin_address))L.push(["address","Pickup street address","sales"]);
+  if(!street(o.dest_address))L.push(["address","Drop-off street address","sales"]);
+  const ty=[["origin","Pickup"],["dest","Drop-off"]].filter(x=>blank(o[x[0]+"_type"])).map(x=>x[1]);
+  if(ty.length)L.push(["property",(ty.length===2?"Property type at both stops":ty[0]+" property type"),"sales"]);
+  if(!(est.rooms||[]).some(r=>r&&(r.items||[]).length))L.push(["items","Item list","inventory"]);
+  const c=CF();[["items_to_assemble",1,"Items to take apart"],["glass_items",2,"Glass items"]].forEach(([k,n,t])=>{if(c["customField"+n+"Enabled"]!==false&&blank(ex[k]))L.push(["custom",t,"sales"])});
+  if(booked){if(!o.signed_at)L.push(["paper","Signature on the estimate in the CRM","documents"]);
+    if(!(num(o.payments_total)>0))L.push(["paper","Deposit","payments"]);
+    if(blank(ex.arrival_window))L.push(["date","Arrival window","sales"]);
+    if(cal){const w=[cal.truck_names?"":"truck",cal.crew_names?"":"crew"].filter(Boolean);if(w.length)L.push(["crew","No "+w.join(" or ")+" assigned","sales"])}}
+  return L}
+window.crmMissing=missing;
+window.crmMissingCard=o=>{if(!/^(lead|opportunity|booked)$/.test(o.status||""))return "";const L=missing(o);
+  return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul></div>`:""};
+const st=document.createElement("style");
+st.textContent=`.ms-u{margin:0;padding-left:18px;font-size:13px;line-height:1.7}.ms-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.ms-f label{font-size:12px}.ms-f select{min-width:150px}.ms-c{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
+@media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;
+document.head.appendChild(st);
+const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
+const S={days:30,st:"",rep:"",g:"",rows:[],at:0,run:0,done:0,all:0,bad:0};
+const here=()=>(location.hash||"").slice(1)==="missing";
+async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
+  const cal=(await api("calendar",{from:BOOT.today,to:addDays(BOOT.today,S.days)})).filter(x=>x.status==="booked"||x.status==="opportunity");
+  if(run!==S.run)return;S.all=cal.length;S.at=Date.now();draw();const q=cal.slice();
+  await Promise.all([1,2,3,4,5].map(async()=>{while(q.length&&run===S.run&&here()){const c=q.shift();
+    try{const o=(await api("opp",{id:c.id})).opp;if(run!==S.run)return;S.rows.push({id:o.id,q:o.quote_number,cust:o.customer_name,sd:o.service_date,rep:o.sales_rep||"",status:o.status,m:missing(o,c)})}catch(_){S.bad++}
+    S.done++;if(run===S.run)rows()}}));
+  if(run===S.run&&S.done<S.all)S.at=0}
+function rows(){const b=$("#ms_b");if(!b||!here())return;
+  const L=S.rows.filter(r=>(!S.st||r.status===S.st)&&(!S.rep||r.rep===S.rep)&&(S.g?r.m.some(x=>x[0]===S.g):r.m.length)).sort((a,b)=>String(a.sd).localeCompare(String(b.sd))||a.q-b.q);
+  b.innerHTML=`<p class="mut" style="margin:0 0 8px">${S.done<S.all?`Checked ${S.done} of ${S.all} jobs…`:`${L.length} of ${S.all} upcoming jobs`}${S.bad?`. ${S.bad} could not be opened, press Check again.`:""}</p>`
+   +(L.length?`<div class="tw"><table class="ms-t"><thead><tr><th>Move date</th><th>Job</th><th>Salesperson</th><th>Missing</th></tr></thead><tbody>${L.map(r=>`<tr class="row" data-act="open" data-id="${E(r.id)}"><td class="nw">${sdate(r.sd)}</td><td><b>#${E(r.q)} ${E(r.cust)}</b> ${bdg(r.status)}</td><td>${E(r.rep||"Not assigned")}</td><td>${r.m.map(x=>`<span class="ms-c">${E(x[1])}</span>`).join("")}</td></tr>`).join("")}</tbody></table></div>`:S.done<S.all?"":'<p>Nothing is missing here.</p>')}
+function draw(){const o=(L,v)=>L.map(x=>`<option value="${E(x[0])}" ${String(x[0])===String(v)?"selected":""}>${E(x[1])}</option>`).join("");
+  $("#view").innerHTML=ph("Tasks","Missing details",'<button class="btn" data-act="msre">Check again</button>')+(window.crmTaskTabs?window.crmTaskTabs("missing"):"")
+   +`<div class="ms-f"><label>Move date<select data-chg="msf" data-k="days">${o([[14,"Next 14 days"],[30,"Next 30 days"],[60,"Next 60 days"]],S.days)}</select></label><label>Jobs<select data-chg="msf" data-k="st">${o([["","Booked and open quotes"],["booked","Booked"],["opportunity","Open quotes"]],S.st)}</select></label>
+    <label>Salesperson<select data-chg="msf" data-k="rep">${o([["","Everyone"],...repNames().map(n=>[n,n])],S.rep)}</select></label><label>Missing<select data-chg="msf" data-k="g">${o(G,S.g)}</select></label></div><div id="ms_b"></div>`;rows()}
+VIEWS.missing=async()=>{await reboot();if(!here())return;
+  if(window.can&&!window.can("Tasks")){$("#view").innerHTML=ph("Tasks","Missing details")+'<p>Your role does not have access to tasks.</p>';return}
+  draw();if(Date.now()-S.at>6e5)await load()};
+CHG.msf=async el=>{S[el.dataset.k]=el.dataset.k==="days"?+el.value:el.value;if(el.dataset.k==="days"){try{await load()}catch(e){fail(e)}}else rows()};
+if($("#view")&&here()&&typeof route==="function"&&BOOT)route();
+ACT.msre=async()=>{try{await load()}catch(e){fail(e)}};
+})();
