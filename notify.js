@@ -18,6 +18,7 @@ const GROUPS=[
   {k:"inv",kinds:["inventory_changed"],one:"Inventory changed",many:"Inventories changed",c:"#2f6db5"},
   {k:"claims",kinds:["claim_form","claim_approval","claim_decided","mover_side","claim_stale"],one:"Claim needs attention",many:"Claims need attention",c:"#d9534f"},
   {k:"fleet",kinds:["fleet_alert"],one:"Truck alert",many:"Truck alerts",c:"#f08a24"},
+  {k:"fleetmsg",kinds:["fleet_msg"],one:"Message from a mover",many:"Messages from movers",c:"#2f6db5"},
   {k:"tickets",kinds:["ticket_overdue","cs_overdue"],one:"Overdue service ticket",many:"Overdue service tickets",c:"#d9534f"},
   {k:"reviews",kinds:["bad_review"],one:"Bad review",many:"Bad reviews",c:"#d9534f"}];
 const KINDS=GROUPS.flatMap(g=>g.kinds);
@@ -89,6 +90,7 @@ ACT.ntopen=async el=>{
   const ids=el.dataset.ids.split(",").map(Number),r=ST.rows.find(x=>x.id===ids[0]);if(!r)return;hide();
   call("read",{ids}).then(j=>{ST=j;badge()}).catch(()=>{});
   if(r.kind==="cs_overdue"&&window.svcShowOverdue){window.svcShowOverdue()}
+  else if(r.kind==="fleet_msg"){if(window.FLX&&FLX.open)FLX.open("messages","msgs");else location.hash="#fleet"}
   else if(r.kind==="fleet_alert"){if(window.FLX&&FLX.open)FLX.open("alerts","alopen");else location.hash="#fleet"}
   else if(r.claim_id&&ACT.clopen){ACT.clopen({dataset:{id:r.claim_id}},null)}
   else if(r.ticket_id){location.hash="#service";setTimeout(()=>{try{ACT.svopen({dataset:{id:r.ticket_id}},{target:document.body})}catch(e){fail(e)}},400)}

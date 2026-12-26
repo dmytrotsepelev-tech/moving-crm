@@ -1481,7 +1481,7 @@ const MO={map:tabLive,history:tabHistory2,vehicles:tabVehicles2,drv:tabDrv2,asse
  jobs:pad(tabJobs),trips:pad(tabTrips),geo:pad(tabGeo),engine:pad(tabWh),hosv:pad(tabWh),drivers:pad(tabWh)};
 
 /* fleet2.js (who drove, coaching, inspections, fuel log, alerts, documents, work orders) works with these */
-window.FLX={FL,M,M2,R,MO,SECS2,HBTN,KINDS,F,rng,drPill,pill,srch,tog,sortp,dots,qok,empty,foot,rail,vCell,vehOf,ymmOf,drvCell,unid,moI,mdy,dOnly,dShort,num,n2,hmS,nice,ago,tm,today,dshift,body,fail,isAdmin,behName,sevOf,stName,mph,avOf,avChip,insDef,insOpen,insMajor,moClipFill,upcoming,maintData,csv,loadVInfo,stopTimer,MO_URL,STATES,safetyData};
+window.FLX={FL,M,M2,R,MO,SECS2,HBTN,KINDS,F,rng,drPill,pill,srch,tog,sortp,dots,qok,empty,foot,rail,vCell,vehOf,ymmOf,drvCell,unid,moI,mdy,dOnly,dShort,num,n2,hmS,nice,ago,tm,today,dshift,body,fail,isAdmin,behName,sevOf,stName,mph,avOf,avChip,insDef,insOpen,insMajor,moClipFill,upcoming,maintData,csv,loadVInfo,stopTimer,MO_URL,STATES,safetyData,leaflet,tiles};
 
 /* ---------- #motivesetup: paste the Motive API key (admin) ---------- */
 VIEWS.motivesetup=async()=>{let s;try{s=await loadStatus()}catch(e){$("#view").innerHTML=`<div class="card" style="padding:20px;max-width:640px"><p>${esc(e.message)}</p></div>`;return}
