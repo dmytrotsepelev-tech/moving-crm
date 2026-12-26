@@ -1187,6 +1187,9 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 
 The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
 
+## 2026-12-26 SmartMoving look, part 19 (Reputation tabs, remaining Settings pages)
+Smart Reputation: Reviews is an inbox with the review on the right, Affiliates and Leads (Lead Providers, funnel and return per provider) have SmartMoving's columns. `crm_reputation` also returns `providers` and `affiliate_jobs` (migration 20261226420000, read only). Settings: Integrations, Deposits, Distribution Lists, Social Media, Roles, Automation Rules and Storage lists sized as measured.
+
 ## 2026-12-26 — Unused access closed
 - Migration 20261226420000: 24 office functions can no longer be called without signing in (two of them, crm_book_check and crm_cs_assignee, answered anybody), crm_crew_clock and crm_mkt_daily_get check the CRM user list, and browsers have no table permissions left. The pages must keep using functions, never tables.
 - A function for a page that opens without sign-in (crew, portal, claim, pay, training) needs its own `grant execute ... to anon`.
@@ -1201,3 +1204,25 @@ The Tasks page shows, above its tiles, how many jobs have no next step, are past
 ## 2026-12-26 — Settings history (sethist.js)
 - Settings, Company Audit Activity, "Settings History" (#sethist, admins): every change to a CRM setting keeps the version before it, shows what was different and can be put back. Table crm_settings_hist, trigger crm_settings_keep, function crm_settings_hist (migration 20261226430000).
 - 40 versions for each setting; saves by one person within 10 minutes count as one. Keys starting with __ or mkt: and values the server writes by itself are left out. No more hand-made __backup_ keys needed.
+## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
+- "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
+
+## 2026-12-26 SmartMoving look, part 20 (recheck of every saved measurement)
+Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, migration 20261226430000, read only; calls and texts count by the customer's phone). Create New Lead, Task and Follow-up panels have the measured spacing; form fields no longer take the bold of their label. Test logins are left out of the salesperson lists (`repNames`).
+
+## 2026-12-26: Days off for movers and trucks over several days (new daysoff.js, dispatch.js v22)
+- Dispatch, ⋮, "Days Off" (also "Days off, several days…" on a mover's or truck's own menu, admins): who, first day, last day, optional note. Each one is its own settings entry `days_off:<id>`; removing one keeps a `{removed:true}` record.
+- A day's `off` map now has three values: `true` (marked by hand for that day), `"leave"` (follows the days off list and clears itself when the entry is removed), `false` (called in for that one day). New boards leave the person out of the template's crews; a saved board keeps them and shows a warning on top. The Resource Calendar shows how many are off, names on hover.
+- Nobody is texted and no pay line is made. No database change.
+## 2026-12-26: Who is off, when picking a move date (schedflow.js v4)
+- The Service Date window shows "1 truck, 2 movers off" under each day, from the Days Off list on Dispatch, names on hover. The "% booked" still comes from the server (crm_day_load) and is not changed by it.
+## 2026-12-26: Days off on the Office Calendar, profit target on finished jobs (calendars.js v21, pnljob.js v4)
+- Office Calendar shows "Off: names" on each day from the Days Off list, when no user or type filter is set. The Profitability tab's own-lines percentage is followed by the target from Settings (it is compared with the job's own costs, not with the company cost share).
+
+## 2026-12-26 — The page waits for all its files before it draws
+- index.html `allParts()`: enter() waits until every script has loaded. Before, a quick answer from the server drew the page too early: a refresh on #health, #doubles, #callqueue and other pages in later files opened Home, and the first screen could miss its newer parts.
+## 2026-12-26 SmartMoving look, part 21 (dialogs)
+Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
+
+## 2026-12-26 SmartMoving look, part 22 (phone check)
+All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
