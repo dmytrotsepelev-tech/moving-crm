@@ -100,7 +100,7 @@ const OLD_INV=VIEWS.inventory;
 VIEWS.inventory=async()=>{try{return await newInv()}catch(e){console.warn("inventory.js",e);if(typeof OLD_INV==="function")return OLD_INV();throw e}};
 async function newInv(){
   if(!$(".ivx"))IV.sidFor=null; /* a new visit to this page = a new entry in the history */
-  if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);await cat();
+  if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);await cat();
   EST.rooms=EST.rooms||[];const cur=EST.rooms.find(r=>r.name===IV.room);if(!cur)IV.room="";const S=stats();
   const types=CAT.rooms.map(r=>r.name).concat(roomList().filter(x=>!CAT.rooms.some(r=>r.name===x)));
   let main;

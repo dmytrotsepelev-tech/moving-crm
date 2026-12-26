@@ -972,7 +972,7 @@ function sideHtml(){const rooms=EST.rooms||[];
   return `<div class="rm ${IV.room?"":"on"}" data-act="smiroom" data-r=""><b>Summary</b></div>${rooms.map(r=>{const v=r1((r.items||[]).reduce((a,i)=>a+num(i.c)*num(i.q),0));return `<div class="rm ${IV.room===r.name?"on":""}" data-act="smiroom" data-r="${esc(r.name)}"><span style="color:inherit;font-size:13.5px">${esc(r.name)}</span><span>${v||""}</span></div>`}).join("")}
    <h4>Add room</h4><select data-chg="invaddroom" aria-label="Add room"><option value="">+ Add room…</option>${roomTypes().map(r=>`<option>${esc(r)}</option>`).join("")}</select>`}
 VIEWS.inventory=async()=>{
-  if(!P||P.opp.id!==ST.oppId){P=await api("opp",{id:ST.oppId});EST=normEstimate(P.opp.estimate,P.opp)}CALC=calcEstimate(EST,P.opp);
+  if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);
   if(IV.room&&!(EST.rooms||[]).some(r=>r.name===IV.room))IV.room="";
   $("#view").innerHTML=`<div class="smi"><a href="#" class="kick" data-act="backest">‹ Back to opportunity</a>
    <div class="itop"><div><h1 style="font-size:24px">Inventory</h1><div class="mut sml">For ${who(P.opp)} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><div class="st" id="inv_stats">${invStatsHtml()}</div></div>
