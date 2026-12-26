@@ -1152,3 +1152,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
+
+## 2026-12-26 Double leads (doubles.js)
+Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
