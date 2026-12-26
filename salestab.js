@@ -266,11 +266,14 @@ function composer(){
      ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
      <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
      <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
-  if(t==="text"){c=`<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
+  if(t==="text"){const stop=textStop();c=`${stop?`<div class="banner bad" style="margin:0 0 10px">This customer texted STOP on ${sdate(stop.slice(0,10))}. Texts are blocked until they text START. Call or email instead.</div>`:""}<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
-     <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
+     <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
   return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
+/* same rule as crm_text_stopped() in the database, which refuses the send: the message is only the stop word, and START lifts it */
+function textStop(){const L=(P.comms||[]).filter(e=>e.channel==="sms"&&e.direction==="Inbound"&&/^[^a-z]*(stop|stop ?all|unsubscribe|opt ?out|stop texting( me)?|start|unstop)[^a-z]*$/i.test(e.text||"")).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  return L&&!/^[^a-z]*(start|unstop)/i.test(L.text)?String(L.at):""}
 function footer(){const L=items(),
   /* Dec 22, 2026: a call that was dialed through RingCentral and also logged by hand is one call, not two */
   dial=L.filter(x=>x.k==="call"&&x.src!=="crm").map(x=>[+new Date(x.at),(Number(x.r&&(x.r.dur??x.r.duration_sec))||0)*1000]),
