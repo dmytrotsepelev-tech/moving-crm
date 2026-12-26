@@ -314,7 +314,7 @@ function fill(body){const T=tokens();
 /* One set of page rules for the viewer and for Print / Save PDF, so both look like Smart Moving's PDF:
    US Letter, Arial, narrow margins, borderless template tables, blue headings from the template itself. */
 const PAGE_RULES=S=>`${S}{color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
-${S} table{border-collapse:collapse}${S} td,${S} th{vertical-align:top;text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}
+${S},${S} *{box-sizing:border-box}${S} table{border-collapse:collapse}${S} td,${S} th{vertical-align:top;text-transform:none!important;letter-spacing:normal!important;background-clip:padding-box}
 ${S} h1,${S} h2,${S} h3{text-transform:none;letter-spacing:normal;margin:4px 0;font-weight:bold}${S} h2{font-size:18px}${S} h3{font-size:14px}
 ${S} img{max-width:100%}${S} p{margin:0 0 6px}${S} ul,${S} ol{margin:2px 0 6px;padding-left:22px}${S} li{margin:0}
 ${S} header table td{vertical-align:middle}${S} .signature-wrapper,${S} .initials-wrapper{margin:6px 0 10px;page-break-inside:avoid}
@@ -393,7 +393,7 @@ ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CU
 ACT.smdocrec=()=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r)return;ACT.smdocclose();
   if(r==="signedview")return PREV_SIGNED&&PREV_SIGNED();const b=document.createElement("button");b.dataset.sig=r.sig;return PREV_DOCVIEW&&PREV_DOCVIEW(b)};
 ACT.smdocprint=()=>{if(!CUR)return;const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,"")}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()};
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}/* the same table spacing and lines the viewer gets from the CRM page, so the print is the same as the screen */table{width:100%}td,th{padding:8px 9px;border-bottom:1px solid #e3e6ea}th{text-align:left;font-size:11px;font-weight:600;white-space:nowrap;background:#f7f8fa}tr:last-child td{border-bottom:0}tr{break-inside:avoid}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,"")}</div><script>Promise.race([Promise.all([...document.images].map(i=>i.complete?(i.naturalWidth||i.remove(),0):new Promise(r=>{i.onload=r;i.onerror=()=>{i.remove();r()}}))),new Promise(r=>setTimeout(r,4000))]).then(()=>setTimeout(()=>print(),250))<\/script></body></html>`);w.document.close()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("smdocv"))ACT.smdocclose()});
 
 /* open documents through Smart Moving's templates; anything without a template keeps the old way */

@@ -867,3 +867,11 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
 - Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
 - Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
+
+## 2026-12-26 (Documents chat): every document, invoice, email and tariff page in Smart Moving's own layout
+- Customer link and office copies: all 20 documents now use Smart Moving's templates (crm_sm_tpl maps them). shared-contract uses the long distance contract template, delivery-acceptance uses the waiver template. Our own prices and words still come from the CRM document texts (smdoc.js ownBody, FORMS, formFields). Signed documents keep the template they were signed with.
+- invdoc.js: the invoice page (job and storage), used by invoice.js, storage.js, payplus.js and pay.html.
+- Emails: crm_private.sm_mail_skin wraps every customer email in crm_mail_call; the words are not changed and any error sends the plain old email.
+- Tariff pages (smset.js): same headings, columns, order and cards as Smart Moving's 17 tariff pages; first card open, Reorder, Edit Ranges, Manage Categories, Add Truck. No price was changed. "When cuft > than" in Auto-Pricing Engine shows each count's own highValue.
+- crm_sign_doc / crm_sign_estimate keep answers up to 60,000 characters (was 4,000, a long inventory sheet lost its typed lines).
+- SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
