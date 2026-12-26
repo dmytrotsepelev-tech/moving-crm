@@ -1224,5 +1224,38 @@ Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, m
 ## 2026-12-26 SmartMoving look, part 21 (dialogs)
 Every dialog and the ticket panel use the field lines, font weight and 45 high buttons measured on SmartMoving's panels, with Cancel as a plain link. The New Opportunity window (classes `wz`, `wz-s`, `wz-b`, `wz-f` in sales.js) ran off a phone screen; its steps now sit on top there.
 
+## 2026-12-26: Price good until (goodtil.js, portal.js, estimate.js)
+- Card "Price Good Until" on the Estimate tab: a last day for this price, per job (extra field good_until). The customer sees it under the price. After that day the page asks them to call and has no sign button until the office sets a new date or removes it. No date means nothing changes. No database change.
+
 ## 2026-12-26 SmartMoving look, part 22 (phone check)
 All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
+
+- 2026-12-26: the Accounting tab of a lead says "Accounting starts when this job is booked." instead of an error (accounting.js accJobInto).
+## 2026-12-26 SmartMoving look, part 23 (light theme)
+Card and table lines, header lines and the white background behind list pages use SmartMoving's own light theme colors (`sm_reference` look `light_theme`). Text contrast scanned on 19 screens in light and dark: what is low is SmartMoving's own badge and button colors.
+## 2026-12-26 Type / for a template (slash.js)
+In the note, email, call and text boxes of the Sales tab a slash opens the templates of that kind, typing narrows the list, Enter puts it in with the tags filled. In an empty box it is the same as Apply Template (`ACT.sttpl`), in the middle of a message only the template's words go in. Last picked first, kept in the browser (`crm_slash`). No database change.
+Also `msgFor` (index.html): the text "Estimate reminder" to long distance and hourly customers lost its greeting, because the whole sentence with the price in brackets was replaced. Now only the brackets go and the price summary follows the sentence.
+
+
+## 2026-12-26 — A double click counts once
+- index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
+
+- 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).
+
+- 2026-12-26: moved jobs copied from Smart Moving now carry their final bill in actual_total (crm_sm_final_bills, also run by crm_sync_from_sm), so every screen shows the same total and balance as Accounting. Filled 13 jobs that showed the first estimate: 17203 17178 17166 17156 17119 17110 17107 17089 17007 17002 16869 16533 16420 (actual_total was empty before). Jobs with a $0 bill in Smart Moving (2022 to 2025) were left alone.
+## 2026-12-26 Desktop alerts (alerts.js)
+Name menu, Desktop Alerts: while the CRM is open behind other windows the computer shows new leads, customer texts, opened and signed estimates and payments; the tab name counts them. OFF until a person turns it on, per computer (`crm_alerts` in the browser). Reads `crm_notif` once a minute from one tab only and marks nothing as read. No database change.
+## 2026-12-26 Paste a lead (pastelead.js)
+Create New Lead and New Opportunity have "Paste a lead": an email, a text or a lead notice fills in name, phone, email, move date, size, source, from and to. Only empty fields, nothing is saved until Save is pressed, unclear things ("2 bedrooms" without apartment or house, "asap") are named and left out. Read in the browser only.
+Also `wzAddr` (sales.js): an address with only a city or ZIP ("San Diego, CA, USA") was saved with the city as the street; now it goes to the city.
+## 2026-12-26 Check before sending (sendcheck.js)
+Send Estimate first looks at the job. If the price is $0 or above $30,000 (highest booked ever: $27,000), the email is missing or wrong, the move date is missing or past, Price Good Until ended, an address has not even a city, there is no size, or the driving miles are not saved, a list opens with a button to each place. Nothing is marked as sent until "Send anyway". A job with nothing wrong goes straight on. It wraps `ACT.sendest`. No database part.
+## 2026-12-26 Quick Price (quickprice.js)
++ menu (and Ctrl+K), Quick Price: size, from, to, stairs, elevator and date give the guaranteed and the hourly price range side by side while the customer is on the phone. Uses calcEstimate, the tariff, crmPriceRange and special rates for the day, so the estimate made from it gives the same price. Long distance gets no quick price. Nothing is saved; "Make it an opportunity" opens New Opportunity filled in. sales.js now offers `crmGeo` (map lookup) and `crmNewOpp(values)`.
+## 2026-12-26 Get ready for the move (moveready.js)
+The customer's page of a booked job (move date today or later) has "Get ready for your move": Add to Google Calendar, Add to Apple or Outlook (an .ics file, whole day, reminder the day before) and a 10 point checklist. Ticks stay on the customer's phone; nothing is sent. portal.js calls `window.crmReady`, so moveready.js loads before portal.js.
+## 2026-12-26 Not answered (noanswer.js)
+Tasks, "Not answered" (#noanswer): rows of crm_inbox 'list' with answered=false (no text and no call from us after the last inbound text or voicemail, 30 days), also when somebody already read them. STOP messages are left out, "ok/thanks" kept in a closed group. Hide is kept in this browser only. Write back opens the Sales tab with the text box. Sends nothing.
+## 2026-12-26 Fill the truck (filltruck.js)
+Sales, "Fill the truck" (#filltruck) and a card on the Sales tab of a long move: open jobs that go back the other way (at least 70% of the round trip loaded) or the same way (at most 20% extra miles) within 0 to 7 days of a booked long move, and pairs of open jobs that make a round trip. Reads crm_sales 'leads2'; places come from the ZIP's first three digits or the city (zips-ca.json only for city to ZIP, its coordinates are wrong for the Inland Empire). Miles are rough and never used for a price. salesbrain.js exports window.crmSalesHead. Sends nothing.

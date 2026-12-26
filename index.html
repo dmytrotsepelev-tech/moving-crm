@@ -1033,6 +1033,8 @@ function ldPriceSummary(o,c,ldj){const L=(c&&c.lines)||[],tot=money((c&&c.total)
   const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1];
   return (truck?"Truck fee: "+money(truck):"Truck fee")+", plus "+(r?m$(r[1])+" per hour"+(men?" for "+men+" movers":""):"the hourly rate")+" for loading and unloading.";}
 function msgFor(body,ctx){let b=String(body||"");if(!ctx||!(ctx.__ld||ctx.__hourly||ctx.__nb))return b;if(ctx.__hourly)b=b.replace(/[^.!?\n]*\bnot an hourly estimate\b[^.!?\n]*[.!?]?/gi,"").replace(/guaranteed-price estimate/gi,"hourly moving estimate").replace(/guaranteed moving price/gi,"hourly moving estimate");
+  /* "(@EstimatedJobTotal guaranteed)" inside a sentence: only the brackets go, the greeting around them stays */
+  b=b.replace(/\s*\([^()\n]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal)\b[^()\n]*\)([^.!?\n@]*[.!?])/g,"$1 @PriceSummary");
   b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"\u0001.").replace(/[^.!?\n\u0001]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal|PriceChange|SignedEstimateTotal)\b[^.!?\n\u0001]*[.!?]?/g,"@PriceSummary").replace(/\u0001\./g,"@PriceSummary").replace(/([.!?:])@PriceSummary/g,"$1 @PriceSummary").replace(/(@PriceSummary[\s\S]*?)\s*@PriceSummary/g,"$1").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
   return b}
 function fillTags(text,ctx,html){return String(text).replace(/@([A-Za-z][A-Za-z0-9]*)/g,(m,t)=>{if(!(t in ctx))return html?esc(m):m;const v=ctx[t];if(v&&typeof v==="object")return html?v.html:"";return html?esc(v):String(v)})}
@@ -1087,7 +1089,14 @@ function route(){
   VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
-document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();return}const el=e.target.closest("[data-act]");if(!el)return;const f=ACT[el.dataset.act];if(!f)return;if(el.tagName==="A"||el.tagName==="BUTTON")e.preventDefault();f(el,e)});
+/* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
+   A new button of this kind belongs in this list, or switches itself off. */
+const ONCE=new Set("savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
+  const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
+  let r;try{r=f(el,e)}catch(x){free();throw x}
+  if(r&&typeof r.then==="function"){if(btn)el.disabled=true;r.then(free,x=>{free();throw x})}else free()}
+document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();return}const el=e.target.closest("[data-act]");if(!el)return;const f=ACT[el.dataset.act];if(!f)return;if(el.tagName==="A"||el.tagName==="BUTTON")e.preventDefault();once(el,e,f)});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-chg]");if(!el)return;const f=CHG[el.dataset.chg];if(f)f(el,e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.enter){const f=ACT[e.target.dataset.enter];if(f){e.preventDefault();f(e.target,e)}}});
 const ph=(kick,title,right)=>`<div class="ph"><div><div class="kick">${esc(kick)}</div><h1>${title}</h1></div><span class="sp"></span>${right||""}</div>`;
@@ -1995,13 +2004,14 @@ function estView(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=34" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=66"></script>
+<script src="moveready.js?v=2"></script>
+<script src="portal.js?v=36" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=70"></script>
 <script src="settings.js?v=16"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=37"></script>
+<script src="smset.js?v=38"></script>
 <script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=21"></script>
+<script src="calendars.js?v=23"></script>
 <script src="tasks.js?v=4"></script>
 <script src="service.js?v=20"></script>
 <script src="documents.js?v=3"></script>
@@ -2026,11 +2036,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=22"></script>
+<script src="accounting.js?v=24"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=42"></script>
+<script src="estimate.js?v=44"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2087,6 +2097,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="setlists.js?v=4"></script>
 <script src="missing.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
+<script src="noanswer.js?v=2"></script>
 <script src="doubles.js?v=2"></script>
 <script src="nextstep.js?v=2"></script>
 <script src="audience.js?v=3"></script>
@@ -2095,13 +2106,20 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
 <script src="sethist.js?v=1"></script>
-<script src="salesbrain.js?v=5"></script>
+<script src="salesbrain.js?v=7"></script>
+<script src="filltruck.js?v=2"></script>
+<script src="goodtil.js?v=2"></script>
+<script src="slash.js?v=2"></script>
+<script src="alerts.js?v=2"></script>
+<script src="pastelead.js?v=2"></script>
+<script src="sendcheck.js?v=2"></script>
+<script src="quickprice.js?v=2"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=1"></script>
-<script src="quickgo.js?v=6"></script>
-<script src="smlook.js?v=24"></script>
+<script src="quickgo.js?v=10"></script>
+<script src="smlook.js?v=26"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>
