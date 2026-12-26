@@ -918,3 +918,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - New $50 charge "Additional TV over 50 inches - TV Box and Wrap (each, first TV free)" in crm_settings `services` and on all three tariffs, and the sentence in the estimate, contract and change order texts and the hourly customer page. smdoc.js v23 carries it into the SmartMoving change order template.
 - Estimate page (estimate.js v36): with 2 or more TVs, a reminder under Charges adds the charge with one button. It is not automatic, because the inventory size "46 To 55 Inch" does not say if a TV is over 50. A customer's own inventory Save does not add it either.
 - SQL: 20261226250000_extra_tv_charge.sql (applied). Backup: crm_settings `__backup_extra_tv_20261226`.
+
+## 2026-12-26 ~20:30 UTC — Accounting: hours, rate and hourly pay for salespeople (thread "Improve Tahometer time tracking copy")
+- accounting.js v18. Sales Payroll tab of a pay period: hours, rate and Hourly Wages are their own columns (sales hourly pay was counted inside Commissions before, also on wage sheets and in the export; totals are unchanged).
+- New table "Hours worked, from the Time Tracker" under it: tracked, active and offline hours per salesperson for the period's dates, hours × rate, each day on click, and Add to Payroll, which opens a filled-in wage record. Nothing is added by itself.
+- Rate: the person's hourly rate, else $4 (SALES_RATE), the rate on every sales pay sheet so far. People are matched to the tracker by first name (salesMatch). Reads tt_api users + report only; no database change.
+- Google Sheet "Sales pay spreadsheet – копія": new tab "Daily active time" with tracked and active hours per day (Oct 7 to Dec 19) and a total per month.
