@@ -293,6 +293,7 @@ function stepBody(k,j,st,bal){
   if(k==="go")return `<div style="font-size:18px;font-weight:700">${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>
     <a class="btn go" style="display:block;margin-top:10px" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Directions (Google Maps)</a>
     <div class="row" style="margin-top:8px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a>${st.texted?`<span class="btn" style="opacity:.6">✓ Texted</span>`:`<button class="btn" data-textcust="1">Text: we are on the way</button>`}`:`<span class="mut sml">No phone number. Call the office.</span>`}</div>
+    ${(j.contacts||[]).filter(c=>digits(c.phone)).map(c=>`<a class="btn" style="display:block;margin-top:8px" href="tel:+1${digits(c.phone).slice(-10)}">Call ${esc(c.name||"contact")}${c.relation?` (${esc(c.relation)})`:""}</a>`).join("")}
     <button class="btn go" style="width:100%;margin-top:14px" data-log="arrive">We arrived</button>`;
   if(k==="pics"){const n=(st.cats.before||0)+st.videos.length;
     return `<div class="mut sml">Walk the home with your phone before you touch anything: every room, the furniture, the floors and walls, the doors and stairs.</div>
