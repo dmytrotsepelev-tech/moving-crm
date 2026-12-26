@@ -861,3 +861,12 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - mailfiles.js: files on Sales tab emails (crm-mail edge function v2, 10 files, 7 MB) and drafts kept in the browser for 30 days. mail_send only accepts files of the same job.
 - restCall never retries an email or text after a slow answer. ?job=<id>&t=<tab> keeps the tab on a fast load.
 - SQL: supabase/migrations/20261226120000_client_briefing_pacing.sql (applied). Old functions: crm_settings `__backup_smgaps_20261226`.
+
+## 2026-12-26: Time Tracker compared with Tahometer, five gaps closed (tracker.js v8, net.js v4, desktop app 1.2.0)
+- Staff get "My Time" (own hours, screenshots, reports; never the rate or pay). The server forces their own email on every page; `tt_own_shot()` + storage policy `tt_shots_select_own` let them open only their own pictures.
+- Offline time has a start time and project, can be edited, and minutes the timer already counted are taken off. After an idle pause the timer asks what the person was doing (Add / Skip). Per-person switches: can add offline time (on), can delete own time (off).
+- Activity: tick 10-minute blocks to move them to a project or delete them with their minutes. Deleted blocks stay visible to the admin ("Deleted by", Restore); changes are in `tracker.tt_log`.
+- Reports by person, project, day, week or month, CSV and Excel (written in tracker.js, no library). Weekly hours: limit per person (warns in the last hour, stops at the limit) and budget per project. "Working now" list.
+- The floating timer is a small see-through strip: clicks go through it, only its two buttons take clicks, the arrow drags it. The desktop app has the same strip.
+- Time is kept on the computer when the internet drops and sent later (`beat` with `late`). `tt_slot_best` skips deleted blocks and uses `project_fix`: read totals from it, never from `tt_slots`.
+- SQL: supabase/migrations/20261226190000_tt_tahometer_gaps.sql. Nobody was switched to tracked by this change.
