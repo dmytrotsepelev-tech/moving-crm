@@ -343,7 +343,7 @@ function draw(){
   const bm=S.menu==="send";
   const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
   root.innerHTML=`<div class="st-wrap"><div>
-   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>
+   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="ttopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
    ${composer()}
@@ -423,6 +423,8 @@ function drawer(f){
   document.body.appendChild(w);w.addEventListener("click",e=>{if(e.target===w)w.remove()});$("#fd_title").focus();
 }
 async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
+/* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
+window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.tab=r;if($("#st-root"))draw()};
 
 /* ---------- actions ---------- */
 document.addEventListener("click",e=>{if(!S.menu)return;if(e.target.closest(".st-menu,.st-pop,[data-act=stmenu]"))return;S.menu=null;if($("#st-root"))draw()},true);
