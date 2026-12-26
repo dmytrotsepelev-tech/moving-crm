@@ -283,3 +283,52 @@ revoke all on function public.crm_portal_seen(uuid,jsonb) from public;
 revoke all on function public.crm_est_visits(jsonb) from public, anon;
 grant execute on function public.crm_portal_seen(uuid,jsonb) to anon, authenticated;
 grant execute on function public.crm_est_visits(jsonb) to authenticated;
+
+-- 6. History of changes on a job (fieldlog.js): old and new value of the fields that matter, who and when. Changes copied in from Smart Moving are not a person's change and are left out.
+--    The estimate saves itself while someone types, so changes of one person to one field within 15 minutes become one line. A problem here never stops the save.
+create table if not exists public.crm_field_log (
+  id bigint generated always as identity primary key, opp_id uuid not null references public.crm_opportunities(id) on delete cascade,
+  at timestamptz not null default now(), last_at timestamptz not null default now(), who text not null, field text not null, old text, new text);
+create index if not exists crm_field_log_opp on public.crm_field_log(opp_id, last_at desc);
+alter table public.crm_field_log enable row level security;
+revoke all on public.crm_field_log from anon, authenticated;
+create or replace function public.crm_field_log_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare claims jsonb; v_role text; v_who text; f record; e record;
+begin
+  begin
+    claims := nullif(current_setting('request.jwt.claims', true),'')::jsonb; v_role := coalesce(claims->>'role','');
+    if v_role not in ('authenticated','anon') then return null; end if;
+    if v_role='anon' then v_who := 'Customer or crew page';
+    else select u.name into v_who from crm_users u where lower(u.email)=lower(coalesce(claims->>'email','')) limit 1; v_who := coalesce(v_who, claims->>'email', 'Unknown'); end if;
+    for f in select * from (values
+        ('price', trim_scale(OLD.est_total)::text, trim_scale(NEW.est_total)::text),
+        ('final', trim_scale(OLD.actual_total)::text, trim_scale(NEW.actual_total)::text),
+        ('discount', trim_scale(nullif(crm_inv_num(OLD.estimate#>>'{calc,discount}'),0))::text, trim_scale(nullif(crm_inv_num(NEW.estimate#>>'{calc,discount}'),0))::text),
+        ('volume', trim_scale(OLD.volume)::text, trim_scale(NEW.volume)::text),
+        ('date', OLD.service_date::text, NEW.service_date::text),
+        ('from', nullif(concat_ws(', ',nullif(OLD.origin_address,''),nullif(OLD.origin_city,''),nullif(OLD.origin_zip,'')),''), nullif(concat_ws(', ',nullif(NEW.origin_address,''),nullif(NEW.origin_city,''),nullif(NEW.origin_zip,'')),'')),
+        ('to', nullif(concat_ws(', ',nullif(OLD.dest_address,''),nullif(OLD.dest_city,''),nullif(OLD.dest_zip,'')),''), nullif(concat_ws(', ',nullif(NEW.dest_address,''),nullif(NEW.dest_city,''),nullif(NEW.dest_zip,'')),'')),
+        ('type', OLD.move_type, NEW.move_type), ('size', OLD.move_size, NEW.move_size), ('pricing', OLD.pricing_method, NEW.pricing_method),
+        ('rep', OLD.sales_rep, NEW.sales_rep), ('source', OLD.source, NEW.source), ('crew', OLD.crew::text, NEW.crew::text), ('trucks', OLD.trucks::text, NEW.trucks::text)
+      ) as t(k,a,b) where nullif(t.a,'') is distinct from nullif(t.b,'') loop
+      select * into e from crm_field_log where opp_id=NEW.id and field=f.k order by id desc limit 1;
+      if e.id is not null and e.who=v_who and e.last_at>now()-interval '15 minutes' then
+        if e.old is not distinct from nullif(f.b,'') then delete from crm_field_log where id=e.id;
+        else update crm_field_log set new=nullif(f.b,''), last_at=now() where id=e.id; end if;
+      else insert into crm_field_log(opp_id,who,field,old,new) values (NEW.id,v_who,f.k,left(nullif(f.a,''),300),left(nullif(f.b,''),300)); end if;
+    end loop;
+  exception when others then null; end;
+  return null;
+end $$;
+drop trigger if exists crm_field_log on public.crm_opportunities;
+create trigger crm_field_log after update of est_total, actual_total, estimate, volume, service_date, origin_address, origin_city, origin_zip, dest_address, dest_city, dest_zip, move_type, move_size, pricing_method, sales_rep, source, crew, trucks
+  on public.crm_opportunities for each row execute function public.crm_field_log_trg();
+create or replace function public.crm_field_history(p jsonb default '{}'::jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me();
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object('at',last_at,'who',who,'f',field,'old',old,'new',new) order by last_at desc, id desc)
+    from (select * from crm_field_log where opp_id=(p->>'id')::uuid order by last_at desc, id desc limit 200) x),'[]'::jsonb);
+end $$;
+revoke all on function public.crm_field_log_trg() from public, anon, authenticated;
+revoke all on function public.crm_field_history(jsonb) from public, anon;
+grant execute on function public.crm_field_history(jsonb) to authenticated;
