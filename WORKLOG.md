@@ -941,3 +941,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - One top bar across the window, 70 px icon menu with names on hover (Marketing and Crew App open a list of their pages), title band with the section name, tab row, cards, tables, job page header. Font Figtree with -0.012em spacing: text widths are within about 1% of Smart Moving's Proxima Soft.
 - Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
 - leads.js v10: the side menu and the search hint are no longer cut off.
+
+## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
+- Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
+- Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
