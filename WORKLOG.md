@@ -1155,5 +1155,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
 
+## 2026-12-26 · Call guide (HubSpot playbooks, Close battle cards) · callguide.js
+- A panel beside an open lead ("Open the call guide" on the Chance to Book card, or Ctrl+K): nine steps from our sales script, what the job already says, a field for each answer, and our rebuttals (crm_scripts list) with a search.
+- What is typed stays in the browser (localStorage crm_cg:<job id>) until "Save to the job" adds one note (activity_add). No database change, nothing goes to the customer. "Open when I press Call" is off until a person ticks it.
+
 ## 2026-12-26 Double leads (doubles.js)
 Tasks, "Double leads" (#doubles) lists customers with two or more open leads, quotes or booked jobs under the same phone number or email. The extra one can be closed as Bad lead with the reason "Duplicate" (crm_sales 'bulk'). Signed and booked jobs cannot be selected, and one job per customer always stays open. Contacts nobody, deletes nothing, CRM only. No database change.
