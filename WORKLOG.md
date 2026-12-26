@@ -1070,3 +1070,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: the CRM can mark old quotes lost by itself, like Smart Moving (smset.js)
 - Settings, Sales, Common had the switch "Automatically mark opportunities as lost after move date passes", but only Smart Moving acted on it. `crm_auto_mark_lost()` (cron `crm-auto-mark-lost`, 12:35 UTC daily, migration 20261226300000, applied) does it in the CRM.
 - It does nothing until an admin presses Save Changes on that page with the switch on. Signed or paid jobs and jobs with a task still to come are left alone. The customer is not contacted. `crm_auto_mark_lost(true)` only counts.
+
+## 2026-12-26: customers who text STOP are not texted again (salestab.js)
+- `crm_text_stopped(phone)` finds the last message that is only STOP, UNSUBSCRIBE or OPT OUT; START lifts it. `crm_sms_send` (every customer text from the CRM) refuses the send and says why. The Sales tab shows it above the text box and turns Send Text off. Migration 20261226310000, applied.
+- "Cancel" and "please stop by" do not block anyone. Keep the word list in salestab.js textStop() and the database function the same.
