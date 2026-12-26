@@ -17,7 +17,7 @@ async function load(){const v=$("#view");if(!v)return;const d=days;v.innerHTML=p
 VIEWS.textresults=load;
 CHG.txdays=el=>{days=+el.value;load()};
 ACT.txsort=el=>{by=el.dataset.k;draw()};
-const st=document.createElement("style");st.textContent=".tx-t{min-width:260px;max-width:640px;white-space:normal}.tx-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tx-s{border:0;background:none;font:inherit;color:inherit;text-transform:inherit;cursor:pointer;padding:0}.tx-s[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}";
+const st=document.createElement("style");st.textContent=".tx-t{min-width:260px;max-width:640px;white-space:normal}.tx-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:600px){.tx-t{min-width:150px}}.tx-s{border:0;background:none;font:inherit;color:inherit;text-transform:inherit;cursor:pointer;padding:0}.tx-s[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}";
 document.head.appendChild(st);
 if((location.hash||"").replace("#","").split("/")[0]==="textresults"&&$("#view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{route()}catch(_){}},50);
 })();
