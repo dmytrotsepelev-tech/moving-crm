@@ -1103,3 +1103,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Claims use the lists from Settings
 - service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
+
+## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
+- `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.

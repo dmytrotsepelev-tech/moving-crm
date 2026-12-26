@@ -809,7 +809,7 @@ async function restCall(fn,body,auth,again){
     const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
     const j=await r.json().catch(()=>null);
     if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
-    if(r.ok) return j;
+    if(r.ok){extraKeep(j);return j}
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
     /* an email or text may already have gone out before the database gave up, so those are never tried again */
@@ -820,9 +820,18 @@ async function restCall(fn,body,auth,again){
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
 let busy=0;
 function setBusy(d){busy=Math.max(0,busy+d);const b=$("#busy");if(b)b.classList.toggle("on",busy>0)}
+/* A job's "extra" box holds many separate things (arrival window, files, crew times, receipts), and the crew, the customer and the office
+   write to it at the same time. Saving sends only what changed on this page since it was read, so nobody's newer entry is put back to an old copy. */
+const EXTRA0={};
+function extraKeep(j){try{const o=j&&j.opp;if(o&&o.id&&"extra" in o)EXTRA0[o.id]=JSON.stringify(o.extra||{})}catch(_){}}
+function extraDiff(p){
+  if(!p||!p.id||!p.patch||!p.patch.extra||typeof p.patch.extra!=="object"||!EXTRA0[p.id])return p;
+  const was=JSON.parse(EXTRA0[p.id]),now=JSON.parse(JSON.stringify(p.patch.extra)),set={},patch={...p.patch};delete patch.extra;
+  for(const k in now)if(JSON.stringify(now[k])!==JSON.stringify(was[k]))set[k]=now[k];
+  return {...p,patch,extra_set:set,extra_del:Object.keys(was).filter(k=>!(k in now))}}
 async function api(action,p={}){
-  setBusy(1);
-  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)):await restCall("crm_api",{action,p},true) }
+  setBusy(1);if(action==="save_opp")p=extraDiff(p);
+  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)).then(j=>{extraKeep(j);return j}):await restCall("crm_api",{action,p},true) }
   finally{ setBusy(-1) }
 }
 function toast(msg,bad){const t=$("#toast");if(!t)return;t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",bad?7000:2400)}
