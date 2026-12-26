@@ -1956,7 +1956,7 @@ async function enter(){
 function estView(){
   let v=null;try{v=window.parent!==window&&window.parent.__estView}catch(_){}
   if(!v||!v.token||!v.payload){$("#root").innerHTML='<p class="mut" style="padding:20px">Open this from a job in the CRM.</p>';return}
-  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
+  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type|options)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
   ["click","submit","pointerdown"].forEach(t=>document.addEventListener(t,e=>{const a=e.target.closest&&e.target.closest("a,button,input,textarea,select,canvas,label");if(a){e.preventDefault();e.stopPropagation()}},true));
   window.__estPortal=v.token;window.__estGet=Promise.resolve(JSON.parse(JSON.stringify(v.payload)));window.__estType=restCall("crm_portal_type",{token:v.token}).catch(()=>({}));
   if(window.crmPortalStart)window.crmPortalStart(v.token);
@@ -2085,6 +2085,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
 <script src="salesbrain.js?v=6"></script>
+<script src="estoptions.js?v=1"></script>
 <script src="similar.js?v=1"></script>
 <script src="meet.js?v=1"></script>
 <script src="tvboard.js?v=1"></script>

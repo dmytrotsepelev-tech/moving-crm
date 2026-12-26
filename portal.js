@@ -21,6 +21,7 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp-card h2{font-size:17px;margin:0 0 10px;line-height:1.3}
 .cp-card h3{font-size:15px;margin:14px 0 6px}
 .cp-hero{background:linear-gradient(160deg,#16823f 0%,#0f5f2e 100%);color:#fff;border:0;padding:18px 16px 16px}
+.cp-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.cp-opt{display:flex;flex-direction:column;border:1px solid var(--line,#d9dee3);border-radius:10px;padding:14px}.cp-opt.on{border:2px solid var(--g);padding:13px}.cp-on{font-size:16px}.cp-op{font-size:24px;font-weight:700;margin:2px 0 6px;font-variant-numeric:tabular-nums}.cp-opt p{margin:0 0 8px}.cp-opt ul{margin:0 0 10px;padding-left:18px;font-size:14px}.cp-opt .cp-btn,.cp-oc{margin-top:auto}.cp-oc{color:var(--g);font-weight:700;font-size:14px;padding-top:6px}
 .cp-hi{font-size:14px;opacity:.9}
 .cp-lbl{font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.85;margin-top:8px}
 .cp-price{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-.01em;margin:2px 0 2px}
@@ -502,6 +503,10 @@ function render(box,d,opt,T){
    <div class="cp-sub">Estimate #${esc(d.quote_number)} · ${esc(ctx.EstimateCreatedDate)}${HL?" · Hourly":hourly||NB?" · Non-binding":" · Binding"}</div>
    ${facts}
    ${!signed&&dep?`<div class="cp-dep">Reserve your date with a ${money(dep)} deposit after you sign. It goes toward your ${HL?"final bill":"total"}.</div>`:""}</div>`;
+ /* price options (estoptions.js): the versions the office offers, side by side; a tap puts that one on the estimate */
+ const oL=jd||signed||HL||!Array.isArray(d.options)||d.options.length<2?[]:d.options,oAll=oL.length?oL.map(x=>x.has||[]).reduce((a,b)=>a.filter(l=>b.includes(l))):[];
+ const oPrice=x=>showRange&&Array.isArray(x.range)&&num(x.range[1])>0?money(x.range[0])+" – "+money(x.range[1]):money(x.cur?total:x.total);
+ const optC=!oL.length?"":`<div class="cp-card" id="cp-opt"><h2 style="margin-top:0">Your options</h2><div class="cp-opts">${oL.map(x=>{const more=(x.has||[]).filter(l=>!oAll.includes(l)).slice(0,5);return `<div class="cp-opt${x.cur?" on":""}"><b class="cp-on">${esc(x.name)}</b><div class="cp-op">${oPrice(x)}</div>${x.note?`<p>${esc(x.note)}</p>`:""}${more.length?`<ul>${more.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}${x.cur?'<span class="cp-oc">✓ This is the estimate below</span>':`<button type="button" class="cp-btn full noprint" data-cpopt="${esc(x.id)}">Choose this one</button>`}</div>`}).join("")}</div></div>`;
  const heroAct=signed?"":`<div class="cp-act noprint" style="margin:-4px 0 12px"><button class="cp-btn pri full" type="button" data-cp="go">Review and sign</button></div>`;
 
  const steps=jd?"":`<div class="cp-steps noprint"><span class="${signed?"done":"on"}">1. Review</span><span class="${signed?"done":""}">2. Sign</span><span class="${reserved?"done":signed?"on":""}">3. Reserve</span></div>`;
@@ -583,7 +588,7 @@ function render(box,d,opt,T){
  }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
-   <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
+   <div id="pdocs">${hero}${steps}${hub}${optC}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
@@ -708,6 +713,7 @@ async function start(token){
    if(/sign/.test(action)&&/already signed/i.test(String(e&&e.message||e)))return await restCall("crm_portal",{token,action:"get",p:{}},false);
    if(i>=3||!busy(e))throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}};let d,did=null,vo=false;try{const q=new URLSearchParams(location.search);did=q.get("d");vo=q.get("v")==="1"}catch(_){}
  const tp=(window.__estType||restCall("crm_portal_type",{token},false)).catch(()=>({}));
+ let OPTS=[];const op=did?Promise.resolve([]):restCall("crm_portal_options",{token},false).catch(()=>[]);
  try{try{d=await (window.__estGet||call("get"))}catch(e0){d=await call("get")}}catch(e){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Estimate</h2><div class="cp-err">${esc(friendly(e))}</div><p class="cp-sm">Call ${esc((SET.company||{}).phone||"")} and we will help.</p></div></div></div>`;return}
  try{window.__cpType=await Promise.race([tp,new Promise(r=>setTimeout(()=>r({}),2500))])||{}}catch(_){window.__cpType={}}
  /* Smart Moving's page for the document on screen. smdoc.js draws it and loads later on this same page. If either is missing the CRM's own text is shown. */
@@ -717,13 +723,19 @@ async function start(token){
   const ready=(async()=>{for(let i=0;i<60&&!window.smDocSheet;i++)await new Promise(r=>setTimeout(r,100))})(),wait=new Promise(r=>setTimeout(()=>r(null),6000));
   await Promise.all(ids.filter(x=>TPL_OK.test(x)).map(async id=>{try{const t=await Promise.race([Promise.all([restCall("crm_portal_tpl",{token,doc:id},false),ready]).then(x=>x[0]),wait]);
    if(t&&t.body){window.__cpTpl[id]=t;if(!did&&main(id))window.__cpTpl["binding-estimate"]=window.__cpTpl["nonbinding-estimate"]=window.__cpTpl["local-estimate"]=t}}catch(_){}}))}
- const draw=()=>{
+ const okOpt=x=>{OPTS=Array.isArray(x)?x:[]};let late=false;await Promise.race([op.then(okOpt),new Promise(r=>setTimeout(()=>{late=true;r()},2500))]);
+ const draw=()=>{if(!d.options)d.options=OPTS;
   if(did){const jd=(d.job_docs||[]).find(x=>x.id===did)||((d.signatures||[]).find(g=>g.doc_id===did)||{}).doc;
    if(!jd){$("#root").innerHTML=`<div class="cp"><div class="cp-wrap"><div class="cp-card"><h2>Document</h2><div class="cp-err">This document is not available. Please contact us.</div></div></div></div>`;return}
    document.title=jd.title+" #"+d.quote_number;renderPortal($("#root"),d,{doc:jd,viewOnly:vo,sign:async payload=>{d=await call("doc_sign",payload);draw()}});return}
   document.title="Estimate #"+d.quote_number+" · "+((d.company||{}).name||"");
   renderPortal($("#root"),d,{reserveEmbed:async()=>{const x=await call("reserve",{embedded:"true",auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.client_secret},reserve:async()=>{const x=await call("reserve",{auth:window.__cpAuth?"true":"",ua:navigator.userAgent});return x.reserve_url},sign:async payload=>{d=await call("sign",payload);draw()}})};
- draw();
+ draw();if(late)op.then(x=>{if(Array.isArray(x)&&x.length>1&&!d.signed_at&&window.scrollY<200){d.options=OPTS=x;draw()}});
+ /* customer picks another price option before signing */
+ document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("[data-cpopt]");if(!b||did)return;ev.preventDefault();
+  $$("[data-cpopt]").forEach(x=>x.disabled=true);const was=b.textContent;b.textContent="Updating your estimate…";
+  try{d=await restCall("crm_portal_option_pick",{token,p_id:b.dataset.cpopt},false);OPTS=d.options||[];draw();try{const c=document.getElementById("cp-opt");if(c)c.scrollIntoView({block:"start",behavior:"smooth"})}catch(_){}}
+  catch(e){$$("[data-cpopt]").forEach(x=>x.disabled=false);b.textContent=was;const o=b.parentNode.querySelector(".cp-err");if(o)o.remove();b.insertAdjacentHTML("afterend",`<div class="cp-err">${esc(friendly(e))}</div>`)}});
  /* customer picks another valuation option before signing (Customer Service thread): its price goes on the estimate */
  document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("[data-cpval]");if(!b||did)return;ev.preventDefault();
   b.disabled=true;const was=b.textContent;b.textContent="Updating your estimate…";

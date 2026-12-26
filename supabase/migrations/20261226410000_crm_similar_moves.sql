@@ -135,3 +135,116 @@ begin
 end $f$;
 revoke all on function public.crm_reports_own(jsonb) from public, anon;
 grant execute on function public.crm_reports_own(jsonb) to authenticated;
+
+-- 4. Price options on one estimate (estoptions.js, portal.js): saved versions of the same job's estimate; the customer may pick one before signing.
+--    The option marked active is the estimate that is on the job now and follows every change made to it. The others stay as they were.
+create table if not exists public.crm_est_options (
+  id uuid primary key default gen_random_uuid(), opp_id uuid not null references public.crm_opportunities(id) on delete cascade,
+  name text not null, note text, pos int not null default 1, active boolean not null default false, shown boolean not null default false,
+  estimate jsonb not null, cols jsonb not null default '{}'::jsonb, base text not null,
+  picked_at timestamptz, removed_at timestamptz, created_by text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create index if not exists crm_est_options_opp on public.crm_est_options(opp_id);
+create unique index if not exists crm_est_options_one on public.crm_est_options(opp_id) where active and removed_at is null;
+alter table public.crm_est_options enable row level security;
+revoke all on public.crm_est_options from anon, authenticated;
+
+-- what the price depends on besides the estimate itself: when it changes, the other options have an old price and are not shown to the customer
+create or replace function public.crm_opt_base(r crm_opportunities) returns text language sql stable set search_path to 'public' as $$
+  select md5(concat_ws('|', r.service_date::text, r.move_type, r.origin_address, r.origin_city, r.origin_zip, r.dest_address, r.dest_city, r.dest_zip, coalesce(r.estimate->>'inv_rev','0'))) $$;
+create or replace function public.crm_opt_cols(r crm_opportunities) returns jsonb language sql stable set search_path to 'public' as $$
+  select jsonb_build_object('est_total',r.est_total,'volume',r.volume,'rt_miles',r.rt_miles,'crew',r.crew,'trucks',r.trucks,'est_hours',r.est_hours,'pricing_method',r.pricing_method) $$;
+create or replace function public.crm_opt_sync(r crm_opportunities) returns void language sql security definer set search_path to 'public' as $$
+  update crm_est_options set estimate=r.estimate, cols=crm_opt_cols(r), base=crm_opt_base(r), updated_at=now()
+   where opp_id=r.id and active and removed_at is null and r.estimate is not null and (estimate is distinct from r.estimate or base<>crm_opt_base(r)) $$;
+create or replace function public.crm_opt_use(r crm_opportunities, p_id uuid, who text) returns crm_opportunities language plpgsql security definer set search_path to 'public' as $$
+declare x crm_est_options; n record;
+begin
+  perform crm_opt_sync(r);
+  select * into x from crm_est_options where id=p_id and opp_id=r.id and removed_at is null;
+  if not found then raise exception 'That option is not available any more. Please reload the page.'; end if;
+  if x.active then return r; end if;
+  select * into n from jsonb_to_record(x.cols) as c(est_total numeric, volume numeric, rt_miles numeric, crew int, trucks int, est_hours numeric, pricing_method text);
+  update crm_est_options set active=false where opp_id=r.id and active;
+  update crm_est_options set active=true where id=x.id;
+  update crm_opportunities set estimate=(x.estimate - 'inv_rev') || case when r.estimate ? 'inv_rev' then jsonb_build_object('inv_rev', r.estimate->'inv_rev') else '{}'::jsonb end,
+    est_total=n.est_total, volume=n.volume, rt_miles=n.rt_miles, crew=n.crew, trucks=n.trucks, est_hours=n.est_hours, pricing_method=n.pricing_method, updated_at=now()
+   where id=r.id returning * into r;
+  insert into crm_activities(opp_id,kind,body,created_by) values (r.id,'status',case when who='Customer' then 'Customer picked the price option ' else 'Price option on the estimate now: ' end||'"'||x.name||'"'||coalesce(' ($'||to_char(n.est_total,'FM999,990.00')||')',''),who);
+  return r;
+end $$;
+
+create or replace function public.crm_est_options(p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); r crm_opportunities; act text := coalesce(p->>'action','get'); nm text := left(btrim(coalesce(p->>'name','')),60); k int;
+begin
+  select * into r from crm_opportunities where id=(p->>'id')::uuid for update;
+  if not found then raise exception 'Job not found'; end if;
+  if act<>'get' then
+    if act<>'show' and act<>'remove' and (r.signed_at is not null or r.status not in ('lead','opportunity','booked')) then raise exception 'The estimate is signed or closed, so its options cannot change.'; end if;
+    perform crm_opt_sync(r);
+  end if;
+  if act='add' then
+    if r.estimate is null or coalesce(r.est_total,0)<=0 then raise exception 'Price the estimate first, then add options.'; end if;
+    if coalesce(r.estimate->>'method','')='hourly' then raise exception 'Price options work on estimates with a set price, not on hourly ones.'; end if;
+    if nm='' then raise exception 'Give the new option a name.'; end if;
+    select count(*) into k from crm_est_options where opp_id=r.id and removed_at is null;
+    if k>=4 then raise exception 'Four options is the most a customer can compare. Remove one first.'; end if;
+    if k=0 then
+      insert into crm_est_options(opp_id,name,note,pos,active,estimate,cols,base,created_by)
+      values (r.id,coalesce(nullif(left(btrim(coalesce(p->>'first','')),60),''),'Option 1'),left(btrim(coalesce(p->>'first_note','')),200),1,true,r.estimate,crm_opt_cols(r),crm_opt_base(r),me.name);
+    end if;
+    if exists(select 1 from crm_est_options where opp_id=r.id and removed_at is null and lower(name)=lower(nm)) then raise exception 'There is already an option with that name.'; end if;
+    update crm_est_options set active=false where opp_id=r.id and active;
+    insert into crm_est_options(opp_id,name,note,pos,active,shown,estimate,cols,base,created_by)
+    values (r.id,nm,left(btrim(coalesce(p->>'note','')),200),(select coalesce(max(pos),0)+1 from crm_est_options where opp_id=r.id),true,
+      coalesce((select bool_or(shown) from crm_est_options where opp_id=r.id and removed_at is null),false),r.estimate,crm_opt_cols(r),crm_opt_base(r),me.name);
+  elsif act='use' then r := crm_opt_use(r,(p->>'opt')::uuid,me.name);
+  elsif act='edit' then
+    if nm='' then raise exception 'Give the option a name.'; end if;
+    update crm_est_options set name=nm, note=left(btrim(coalesce(p->>'note','')),200), updated_at=now() where id=(p->>'opt')::uuid and opp_id=r.id;
+  elsif act='show' then update crm_est_options set shown=coalesce((p->>'on')::boolean,false) where opp_id=r.id and removed_at is null;
+  elsif act='remove' then
+    if exists(select 1 from crm_est_options where id=(p->>'opt')::uuid and active) and (select count(*) from crm_est_options where opp_id=r.id and removed_at is null)>1 then
+      raise exception 'This option is on the estimate now. Switch to another one first.'; end if;
+    update crm_est_options set removed_at=now(), active=false, shown=false where id=(p->>'opt')::uuid and opp_id=r.id;
+    if (select count(*) from crm_est_options where opp_id=r.id and removed_at is null)=1 then
+      update crm_est_options set removed_at=now(), active=false, shown=false where opp_id=r.id and removed_at is null; end if;
+  elsif act<>'get' then raise exception 'Unknown action'; end if;
+  return jsonb_build_object('signed',r.signed_at is not null,'opts',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name,'note',note,'active',active,'shown',shown,'picked',picked_at,
+      'total',case when active then r.est_total else (cols->>'est_total')::numeric end,'vol',case when active then r.volume else (cols->>'volume')::numeric end,
+      'old',not active and base<>crm_opt_base(r)) order by pos,created_at) from crm_est_options where opp_id=r.id and removed_at is null),'[]'::jsonb));
+end $$;
+
+-- the customer's page: only when the office switched it on, before signing, and only options whose price is still right
+create or replace function public.crm_portal_options(token uuid) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare r crm_opportunities; a jsonb;
+begin
+  select * into r from crm_opportunities where portal_token=token;
+  if not found or r.signed_at is not null or r.status not in ('lead','opportunity','booked') or coalesce(r.estimate->>'method','')='hourly' then return '[]'::jsonb; end if;
+  select jsonb_agg(jsonb_build_object('id',id,'name',name,'note',note,'cur',active,'total',case when active then r.est_total else (cols->>'est_total')::numeric end,
+      'range',case when active then r.estimate else estimate end#>'{calc,range}',
+      'has',(select jsonb_agg(l) from (select distinct on (x->>'label') x->>'label' l from jsonb_array_elements(coalesce(case when active then r.estimate else estimate end#>'{calc,lines}','[]'::jsonb)) x where coalesce(x->>'label','')<>'' limit 12) z)) order by pos,created_at) into a
+    from crm_est_options where opp_id=r.id and removed_at is null and shown and (active or base=crm_opt_base(r)) and coalesce(estimate->>'method','')<>'hourly';
+  return case when jsonb_array_length(coalesce(a,'[]'::jsonb))>1 then a else '[]'::jsonb end;
+end $$;
+create or replace function public.crm_portal_option_pick(token uuid, p_id uuid) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare r crm_opportunities; o jsonb;
+begin
+  select * into r from crm_opportunities where portal_token=token for update;
+  if not found then raise exception 'This estimate link is not available. Please contact us.'; end if;
+  if r.signed_at is not null then raise exception 'This estimate is already signed. Please call us to change it.'; end if;
+  select x into o from jsonb_array_elements(crm_portal_options(token)) x where x->>'id'=p_id::text;
+  if o is null then raise exception 'That option is not available any more. Please reload the page or call us.'; end if;
+  if not (o->>'cur')::boolean then
+    perform set_config('crm.inv_src','customer',true); perform set_config('crm.inv_by','Customer (price option)',true);
+    r := crm_opt_use(r,p_id,'Customer');
+    update crm_est_options set picked_at=now() where id=p_id;
+    perform crm_notify('est_option',coalesce(r.customer_name,'Customer')||' #'||r.quote_number||' picked a price option',(o->>'name')||coalesce(', $'||to_char(r.est_total,'FM999,990.00'),''),r.id,null,null);
+  end if;
+  return public.crm_portal_payload(r) || jsonb_build_object('can_reserve', exists(select 1 from sm_private_settings where name='STRIPE_SECRET_KEY'), 'paid', coalesce(r.payments_total,0) > 0,
+    'stripe_pk', (select value#>>'{}' from crm_settings where key='stripe_pk'), 'deposit', coalesce(nullif((r.estimate#>>'{calc,deposit}')::numeric,0),300), 'pay_terms', null, 'options', crm_portal_options(token));
+end $$;
+revoke all on function public.crm_opt_base(crm_opportunities), public.crm_opt_cols(crm_opportunities), public.crm_opt_sync(crm_opportunities), public.crm_opt_use(crm_opportunities,uuid,text) from public, anon, authenticated;
+revoke all on function public.crm_est_options(jsonb) from public, anon;
+revoke all on function public.crm_portal_options(uuid), public.crm_portal_option_pick(uuid,uuid) from public;
+grant execute on function public.crm_est_options(jsonb) to authenticated;
+grant execute on function public.crm_portal_options(uuid), public.crm_portal_option_pick(uuid,uuid) to anon, authenticated;
