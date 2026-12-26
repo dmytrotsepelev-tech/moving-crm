@@ -176,7 +176,7 @@ const FS={coll:{},man:null,sel:new Set(),lb:null};
 function drawFiles(b){
   const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
   if(FS.man&&FS.manOpp!==o.id){FS.man=null;FS.sel.clear()}
-  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span><div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
+  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span>${all.length>1?'<button class="jt-lnk" data-jt="fdlall">Download All</button>':""}<div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
    ${!ready()?'<p class="mut">Loading Smart Moving files…</p>':""}
    ${SECS.map(s=>secCard(s,all.filter(f=>f.cat===s.k))).join("")}
    ${ready()&&J.d.files&&J.d.files.synced?`<p class="jt-note">Smart Moving files copied ${e_(mdy(J.d.files.synced))}. Files you add here are stored privately in the CRM.</p>`:""}</div>`;
@@ -247,7 +247,19 @@ async function moveFiles(sel,to){try{const t=SECS.find(s=>s.k===to).t;const crm=
     if(crm.length){const files=[...(extra().files||[])];crm.forEach(f=>{files[f.idx]={...files[f.idx],category:t}});await saveExtra("files",files,crm.length+" file(s) moved to "+t)}
     if(oth.length){const meta={...(extra().file_meta||{})};oth.forEach(f=>{meta[f.id]={...(meta[f.id]||{}),cat:to}});await saveExtra("file_meta",meta,oth.length+" file(s) moved to "+t)}
     FS.sel.clear();FS.man=null;toast("Moved to "+t);draw()}catch(e){fail(e)}}
-H.fdl=async()=>{const sel=fileList().filter(f=>FS.sel.has(f.id));for(const f of sel){try{const u=await fileUrl(f);const a=document.createElement("a");a.href=u;a.download=f.name;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}catch(e){fail(e)}}};
+/* one file opens as before; several come as one ZIP. A file that its server does not let the page read (some Smart Moving links) opens on its own */
+const link1=async f=>{const a=document.createElement("a");a.href=await fileUrl(f);a.download=f.name;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()};
+async function dlFiles(L,what,el){if(!L.length)return;
+  if(L.length===1||typeof window.crmZip!=="function"){for(const f of L){try{await link1(f);await new Promise(r=>setTimeout(r,350))}catch(e){fail(e)}}return}
+  const t=el&&el.textContent,got=[],miss=[],q=L.map((f,i)=>[f,i]);let n=0;if(el)el.disabled=true;setBusy(1);
+  try{await Promise.all([1,2,3,4].map(async()=>{while(q.length){const [f,i]=q.shift();try{const r=await fetch(await fileUrl(f));if(!r.ok)throw new Error(r.status);got.push({i,name:f.name,blob:await r.blob()})}catch(_){miss.push(f)}
+      n++;if(el&&el.isConnected)el.textContent=`${n} of ${L.length}…`}}));
+    if(got.length)window.crmSaveBlob(await window.crmZip(got.sort((a,b)=>a.i-b.i)),`${P.opp.quote_number} ${what}.zip`);
+    if(miss.length)jm(`<h3>${got.length?`${miss.length} ${miss.length===1?"file is":"files are"} not in the ZIP`:"The files could not be put in a ZIP"}</h3><p class="sml" style="margin:0 0 8px">Open ${miss.length===1?"it":"them"} here and save ${miss.length===1?"it":"them"} one by one.</p><div style="max-height:240px;overflow:auto">${miss.map(f=>`<div><button class="jt-lnk" data-jt="fopen1" data-id="${e_(f.id)}">${e_(f.name)}</button></div>`).join("")}</div><div class="bt"><button class="jt-btn" data-jt="jmclose">Close</button></div>`)}
+  catch(e){fail(e)}finally{setBusy(-1);if(el&&el.isConnected){el.disabled=false;el.textContent=t}}}
+H.fopen1=el=>{const f=fById(el.dataset.id);if(f)link1(f).catch(fail)};
+H.fdl=el=>{const L=fileList().filter(f=>FS.sel.has(f.id)),s=SECS.find(x=>x.k===FS.man);return dlFiles(L,s?s.t:"files",el)};
+H.fdlall=el=>dlFiles(fileList(),"files",el);
 C.fup=el=>uploadFiles([...el.files],el.dataset.s);
 document.addEventListener("dragover",ev=>{const z=ev.target.closest&&ev.target.closest("[data-jtdrop]");if(z){ev.preventDefault();z.classList.add("over")}});
 document.addEventListener("dragleave",ev=>{const z=ev.target.closest&&ev.target.closest("[data-jtdrop]");if(z)z.classList.remove("over")});

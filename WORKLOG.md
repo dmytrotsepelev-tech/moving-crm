@@ -995,3 +995,12 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Profitability: Profit, Revenue and Expenses on top in one column, overhead and assumptions below. Claims and Ratings start with the list; our extra cards are below it.
 - Customer profile has no job tabs; click the quote number to go back to the job. New Lead opens as Smart Moving's side panel.
 - Phone, light theme: the selected item in the bottom menu was blue on blue, now white.
+
+## 2026-12-26: Mailchimp connection and Checkr background checks (screens live, database update waiting for Daniel)
+- supabase/migrations/20261226260000_mailchimp_connection.sql is NOT applied yet (Supabase's approval window timed out twice; Daniel has the file to paste). Until then #mailchimp says "Almost ready", Email lists keeps the old filter, and the Checkr card says it is waiting.
+- mailchimp.js (#mailchimp, Marketing folder): list numbers, automatic series, last emails, what the CRM did, and two switches that are OFF: adding people from Email lists, and sending job status as SM_ tags. The status tags start Daniel's automatic emails: keep off while Smart Moving is connected to Mailchimp.
+- Edge Function mc-sync (own sign-in check): copy, add, push. Writes go through Make scenario 7601933, which accepts only the list endpoint and /batches and needs a secret. Plan limit is 2,500 contacts; Make scenario 7178127 archives nightly.
+- Edge Function checkr + crewchecks.js v2: key from Settings, Integrations with the name "Checkr". Finished checks fill in the table. Ordering costs money and emails the person: OFF until an admin turns it on, every order confirmed. Only clear / needs review is kept. Cleared Movers has no way to connect; the page links to it.
+
+## 2026-12-26: Files & Photos as one ZIP
+- zipfiles.js (new, no library): crmZip makes a ZIP in the browser. jobtabs.js v6: "Download All" on Files & Photos, and Manage, Download gives one ZIP when more than one file is picked. Files whose server does not let the page read them (some Smart Moving links) are listed with a button to open each.
