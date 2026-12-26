@@ -49,7 +49,7 @@ const R=[
          ["Booked","sum","Booked","int","# Leads Received"],["Lost","sum","Lost","int","# Leads Received"],["Cancelled","sum","Cancelled","int","# Leads Received"],["Booked Total","sum","Booked Total","money"],
          ["Average Booking","ratio","Booked Total","money","Booked"]]},
  {k:"sp_act_sum",n:"Sales Person Activity Summary",a:"Sales",d:"Aggregate information about your sales team.",per:"thisMonth",
-  cols:["Sales Person","# Booked","# Quotes Sent","# Opportunities","# Emails","# Total Calls","# Calls (Manual)","# Calls (RingCentral)","# Calls - No Answer","# Calls - Connected","# Calls - Other","# Inbound Calls","# Texts Sent","# Follow-ups Completed","# Auto Follow-ups Removed"].map((l,i)=>C(l,i?"int":"txt")).concat([C("$ Booked","money")]),
+  cols:["Sales Person","# Booked","# Quotes Sent","# Opportunities","# Emails","# Total Calls","# Calls (Manual)","# Calls (RingCentral)","# Calls - No Answer","# Calls - Connected","# Calls - Other","# Inbound Calls","# Texts Sent","# Follow-ups Completed","# Auto Follow-ups Removed"].map((l,i)=>C(l,i?"int":"txt",l==="# Auto Follow-ups Removed"?{h:"# Auto Follow-ups Deleted"}:undefined)).concat([C("$ Booked","money")]),
   drill:"sp_act_det"},
  {k:"sp_act_det",n:"Sales Person Activity Details",a:"Sales",d:"Detailed timeline of a sales person for a day.",per:"yesterday",person:true,
   cols:[C("Activity Time","dt"),C("Details")]},
@@ -96,9 +96,10 @@ const R=[
  {k:"login",n:"Login History",a:"Operations",d:"See a detailed list of users who have recently logged into your SmartMoving instance.",per:"thisMonth",exp:"Login History",expd:"Login Time Stamp"},
  {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials.",per:"thisMonth",exp:"Itemized Profitability",expd:"_day"},
  {k:"acc_sum",n:"Estimate Accuracy Summary",a:"Operations",d:"View your accuracy by sales person, foreman, or estimator.",per:"lastWeek",by:[["","By Sales Person"],["foreman","By Foreman"],["estimator","By Estimator"]],
-  cols:[C("Name"),C("Total $ Over/Under","money"),C("Average $ Over/Under","money"),C("Average $ Over/Under (%)","pct"),C("Total Time Over/Under","hrs"),C("Total Time Over/Under (%)","pct")]},
+  cols:[C("Name"),C("Total $ Over/Under","money"),C("Average $ Over/Under","money"),C("Average $ Over/Under (%)","pct"),C("Total Time Over/Under","hrs"),C("Total Time Over/Under (%)","pct"),C("Jobs in Range (%)","pct"),C("Jobs Left Out","int")]},
  {k:"acc_det",n:"Estimate Accuracy Details",a:"Operations",d:"See accuracy information per job.",per:"lastWeek",
-  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Volume (cuft)","int",{h:"Volume (CUFT)"}),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Crew Members")],
+  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Volume (cuft)","int",{h:"Volume (CUFT)"}),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Quoted Range"),C("Range Result"),C("Crew Members")],
+  prep:x=>{const q=quoted(val(x,"Total Estimated")),b=val(x,"Total Billed");x["Quoted Range"]=q?FMT.money(q[0])+" - "+FMT.money(q[1]):"";x["Range Result"]=!q||b==null?"":b<q[0]?"Under Range":b>q[1]?"Over Range":"In Range"},
   cards:[["Billed Variance","sumavg","Total Billed Variance","money"],["Hours Variance","sumavg","Total Hours Variance","hrs"],["Total Estimated","sumavg","Total Estimated","money"],["Total Billed","sumavg","Total Billed","money"],["Estimated Hours","sumavg","Estimated Hours","hrs"],["Actual Hours","sumavg","Actual Hours","hrs"]]},
  {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
   cols:[C("Name"),C("Title"),C("Email"),C("Phone","phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
@@ -125,9 +126,9 @@ const R=[
 
  {k:"mkt_roi",n:"Marketing ROI",a:"Marketing",d:"ROI-related statistics across your referral sources.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Source"),C("Potential Opportunities","int"),C("Booked","int",{of:"Potential Opportunities"}),C("Completed","int",{of:"Potential Opportunities"}),C("Lost","int",{of:"Potential Opportunities"}),C("Cancelled","int",{of:"Potential Opportunities"}),C("Bad","int",{of:"Potential Opportunities"}),
-        C("Actual Revenue","money"),C("Marketing Spent","money"),C("Cost Per Lead","money"),C("ROI","pct"),C("Marketing Spend %","pct"),C("Average Move","money"),C("Acquisition Cost","money")],
+        C("Actual Revenue","money"),C("Marketing Spent","money"),C("Cost Per Lead","money"),C("Marketing Spend %","pct",{h:"% Spent"}),C("Average Move","money"),C("Acquisition Cost","money"),C("ROI","pct")],
   cards:[["Total Number of Opportunities","sum","Potential Opportunities","int"],["Marketing Spent","sum","Marketing Spent","money"],["Average Lead Cost","ratio","Marketing Spent","money","Potential Opportunities"],
-         ["ROI","roi","Actual Revenue","pct","Marketing Spent"],["Marketing Spend %","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
+         ["Average % Spent","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
  {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
    .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",Object.assign(l==="Quote #"?{link:1}:{},{h:l.replace(/^UTM /,"Utm ").replace("Received At","Received at")})))},
@@ -512,6 +513,12 @@ function addSpend(rows,from,to){
     x["Acquisition Cost"]=x.Completed?r2(sp/x.Completed):0});
 }
 const val=(x,k)=>{const v=x[k];if(v==null||v==="")return null;if(typeof v==="number")return v;const n=parseFloat(String(v).replace(/[$,%]/g,""));return isFinite(n)?n:null};
+/* the price range a customer is shown for an estimate (Settings, Price Ranges); same rule as estimate.js and ins_in_range in the database */
+function quoted(t){
+  if(!(t>0))return null;
+  const L=((SET&&SET.sm_est)||{}).price_ranges, p=(Array.isArray(L)?L:[]).slice().sort((a,b)=>num(a.value)-num(b.value)).find(x=>num(x.value)>=t);
+  return p?[num(p.lowValue),num(p.highValue)]:[Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50];
+}
 function cardsHtml(r,rows){
   if(!r.cards||IS.data.export)return"";
   const sum=k=>rows.reduce((a,x)=>a+(val(x,k)||0),0), cnt=k=>rows.filter(x=>val(x,k)!=null).length;
@@ -533,6 +540,7 @@ function cell(c,x,r){
   const v=x[c.l];
   if(c.of&&v!=null){const b=val(x,c.of);return `${fnum(v)} <span class="mut">(${b?Math.round(v/b*100):0}%)</span>`}
   let h=(FMT[c.t]||FMT.txt)(v);
+  if(c.l==="Status"&&typeof v==="string"&&/:\s*$/.test(v))h=esc(v.replace(/:\s*$/,""));
   if(c.link&&v!=null&&v!==""){
     if(x._sid)h=`<a class="ql" data-act="insstor" data-id="${esc(x._sid)}">${h}</a>`;
     else if(x._cid)h=`<a class="ql" data-act="insclaim" data-id="${esc(x._cid)}">${h}</a>`;
@@ -609,6 +617,8 @@ const PGROUPS=[["Past",[["yesterday","Yesterday"],["lastWeek","Last Week"],["las
 const PLABEL=Object.fromEntries(PGROUPS.flatMap(g=>g[1]).concat(PERIODS));
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const sd=v=>{const[y,m,d]=String(v).split("-").map(Number);return MON[m-1]+" "+d+", "+y};
+/* the button shows the month itself, as Smart Moving does ("December") */
+function perBtn(s){if(s.per!=="thisMonth"&&s.per!=="lastMonth")return perLabel(s);const a=range(s.per,s)[0];return a?pd(a).toLocaleDateString("en-US",{month:"long"}):perLabel(s)}
 function perLabel(s){if(s.per==="custom"){const[a,b]=range("custom",s);return a===b?sd(a):sd(a)+" - "+sd(b)}return PLABEL[s.per]||"This Month"}
 
 /* filters: which ones show for a report, their choices, and filtering rows on the page */
@@ -727,7 +737,7 @@ function reportView(r){
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
     r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
-    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perLabel(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perBtn(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
     `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
