@@ -299,7 +299,7 @@ async function renderClaimPage(id){
   <div class="cl-cols"><div class="cl-lf">
     <div class="card"><h3>Claim Details</h3><div class="cl-f">
       ${g("Status",`<select id="cp_status">${[...new Set([...CL_STATUS,c.status].filter(Boolean))].map(x=>`<option ${x===c.status?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
-      ${g("Complaint type",`<select id="cp_ctype">${["Customer Complaint","Damage","Missing Item","Property Damage","Billing","Delay","Other"].map(x=>`<option ${x===(c.complaint_type||"Customer Complaint")?"selected":""}>${x}</option>`).join("")}</select>`)}
+      ${g("Complaint type",`<select id="cp_ctype">${[...new Set([...(window.crmList?window.crmList("claims/complaint-types"):["Customer Complaint"]),"Damage","Missing Item","Property Damage","Billing","Delay","Other",c.complaint_type].filter(Boolean))].map(x=>`<option ${x===(c.complaint_type||"Customer Complaint")?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Claim type",`<select id="cp_type">${[...new Set([...CL_TYPES,c.claim_type].filter(Boolean))].map(x=>`<option ${x===c.claim_type?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Opportunity",o.id?`<a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}</a>`:esc(c.job_no||"--"))}
       ${g("Opportunity type",esc(o.move_type||"--"))}

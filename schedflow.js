@@ -108,8 +108,8 @@ function smartAction(){
   const items={
     send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
-    confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
+    confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
+    confirmed:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
     completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxmarkclosed","Mark Closed"],["sxdup","Duplicate Opportunity"]]
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
