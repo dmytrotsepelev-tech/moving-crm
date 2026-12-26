@@ -350,7 +350,7 @@ function draw(){
    <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${stopsCard2()}${detailsCard()}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
+  </div><div>${infoCard2()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${stopsCard2()}${detailsCard()}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${mailCard()}${rawCard()}${relCard()}</div></div>`;
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   if(window.crmMail)window.crmMail.restore(S.comp);
   seg();
