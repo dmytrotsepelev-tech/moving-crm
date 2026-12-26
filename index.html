@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=15"></script>
+<script src="net.js?v=17"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1091,7 +1091,7 @@ document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();ret
 document.addEventListener("change",e=>{const el=e.target.closest("[data-chg]");if(!el)return;const f=CHG[el.dataset.chg];if(f)f(el,e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.enter){const f=ACT[e.target.dataset.enter];if(f){e.preventDefault();f(e.target,e)}}});
 const ph=(kick,title,right)=>`<div class="ph"><div><div class="kick">${esc(kick)}</div><h1>${title}</h1></div><span class="sp"></span>${right||""}</div>`;
-const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${(act==="stab"&&window.crmSalesMore?tabs.concat(window.crmSalesMore()):tabs).map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
 const pager=(act,off,total,size=50)=>`<div class="pager"><span>${total?off+1:0}–${Math.min(off+size,total)} of ${Number(total).toLocaleString()}</span><button class="btn sm" data-act="${act}" data-d="${-size}" ${off?"":"disabled"}>« Previous</button><button class="btn sm" data-act="${act}" data-d="${size}" ${off+size<total?"":"disabled"}>Next »</button></div>`;
 const who=o=>esc(o.customer_name||("(no name) #"+o.quote_number));
 const routeTxt=o=>{const a=[o.origin_city,o.origin_zip].filter(Boolean).join(" "),b=[o.dest_city,o.dest_zip].filter(Boolean).join(" ");return esc(a)+(b?" → "+esc(b):"")};
@@ -1979,8 +1979,8 @@ function estView(){
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=8"></script>
-<script src="storage.js?v=16"></script>
-<script src="insights.js?v=20"></script>
+<script src="storage.js?v=17"></script>
+<script src="insights.js?v=21"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -1998,7 +1998,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=19"></script>
+<script src="accounting.js?v=20"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -2013,10 +2013,10 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=20"></script>
+<script src="dispatch.js?v=21"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=29"></script>
+<script src="salestab.js?v=30"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2032,7 +2032,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="marketing.js?v=10"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=6"></script>
+<script src="reputation.js?v=7"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
 <script src="motive.js?v=27"></script>
@@ -2052,8 +2052,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasknew.js?v=1"></script>
-<script src="tasktpl.js?v=3"></script>
+<script src="tasktpl.js?v=4"></script>
 <script src="jobdates.js?v=1"></script>
+<script src="crewevents.js?v=1"></script>
 <script src="setlists.js?v=2"></script>
 <script src="missing.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
@@ -2062,7 +2063,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="briefing.js?v=3"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=1"></script>
-<script src="smlook.js?v=15"></script>
+<script src="salesbrain.js?v=1"></script>
+<script src="smlook.js?v=16"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>

@@ -1109,6 +1109,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Claims use the lists from Settings
 - service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
+- 2026-12-26: SmartMoving look part 15: Reputation month labels fixed (they said Invalid Date), Week / Month switch, crew scoreboard tools (migration 20261226340000 adds weeks and boards to crm_reputation), Storage lists and charts, Accounting lists and pager, Insights header, and color samples keep their real color in dark mode.
+
 
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
@@ -1117,3 +1119,17 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Stripe checks (crm_stripe_sync, crm_pay_sync, crm_storage_stripe_sync) dropped their errors and gave up after 2 days, so a paid but unrecorded card payment could vanish. Errors now go to `crm_client_errors` (page 'server', through `crm_srv_err(fn, message, ref, opp)`: use it in other scheduled functions too), the job gets an ATTENTION note after 5 failures, and open payment pages are watched for 14 days.
 - crm_portal_payload no longer sends office-only entries of `extra` or the company's cost numbers to the customer page. A new office-only entry in `extra` must be added to that list.
 - New page #health "System Check" (health.js, RPC crm_health, admins only; button on Settings, Company Audit Activity; the Morning Briefing shows "CRM problems" when something is wrong). Migrations 20261226340000 to 20261226360000, applied.
+## 2026-12-26: five sales pages from other CRMs (salesbrain.js, migration 20261226340000_crm_sales_brain.sql, already applied)
+- Sales has five more tabs: Who to call next (#callnext), Win back (#winback), Busy and slow days (#demand), Territory map (#territory, office), Call coach (#coach, admins). They are added by `subtabs("stab", …)` in index.html through `window.crmSalesMore`. A lead also shows a "Chance to Book" card, put in front of the Missing Details card.
+- Chance to book: `crm_score_fit()` learns nightly (cron crm-score-fit) from finished leads since Oct 20, 2025, using only what was known at that age of the lead. Checked by learning on leads before Aug 1, 2026 and scoring the later ones: the top fifth on day 1 was given 10.1% on average and 10.7% booked; the lowest two fifths had 1 booking in 390. Move size and "has a price" are left out on purpose: they are filled in because a job books.
+- Call coach: `crm_call_mark_run()` (cron crm-call-marks, hourly) looks for words in call_transcripts. It is a word search, not AI, and costs nothing.
+- Busy and slow days: price changes are advice, blank until an admin fills them in (crm_settings demand_rules). Nothing changes a price.
+- zips-ca.json: California ZIP centers, from the public list github.com/millbj92/US-Zip-Codes-JSON.
+
+## 2026-12-26 · Crew events on the Dispatch board
+- crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
+- The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
+- Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
+
+## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
+- salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
