@@ -863,11 +863,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - SQL: supabase/migrations/20261226120000_client_briefing_pacing.sql (applied). Old functions: crm_settings `__backup_smgaps_20261226`.
 - smlook.js (loads last): Smart Moving's light 32 px titles on every main page (not Fleet & GPS or Time Tracker, they keep their own look), quiet table headers, one-row top bar on phones, and the top bar and menu order are in place at once instead of after 1.5 seconds.
 
-## 2026-12-26: Time Tracker compared with Tahometer, five gaps closed (tracker.js v8, net.js v4, desktop app 1.2.0)
-- Staff get "My Time" (own hours, screenshots, reports; never the rate or pay). The server forces their own email on every page; `tt_own_shot()` + storage policy `tt_shots_select_own` let them open only their own pictures.
-- Offline time has a start time and project, can be edited, and minutes the timer already counted are taken off. After an idle pause the timer asks what the person was doing (Add / Skip). Per-person switches: can add offline time (on), can delete own time (off).
-- Activity: tick 10-minute blocks to move them to a project or delete them with their minutes. Deleted blocks stay visible to the admin ("Deleted by", Restore); changes are in `tracker.tt_log`.
-- Reports by person, project, day, week or month, CSV and Excel (written in tracker.js, no library). Weekly hours: limit per person (warns in the last hour, stops at the limit) and budget per project. "Working now" list.
-- The floating timer is a small see-through strip: clicks go through it, only its two buttons take clicks, the arrow drags it. The desktop app has the same strip.
-- Time is kept on the computer when the internet drops and sent later (`beat` with `late`). `tt_slot_best` skips deleted blocks and uses `project_fix`: read totals from it, never from `tt_slots`.
-- SQL: supabase/migrations/20261226190000_tt_tahometer_gaps.sql. Nobody was switched to tracked by this change.
+## 2026-12-26: Dispatch job cards, choose the fields (dispatch.js v18)
+- Dispatch board, three-dot menu, "Choose Card Fields": which fields show on waiting jobs and on jobs on the board. Company-wide, saved in crm_dispatch_meta key `cards`; without a saved choice the cards look as before.
+- Height per job on the board now follows the number of lines, so jobs that overlap in time do not cover each other.
+- Migration 20261226190000_dispatch_card_fields.sql (applied): crm_dispatch_meta_save accepts `cards`.
