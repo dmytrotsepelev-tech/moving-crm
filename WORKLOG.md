@@ -1004,3 +1004,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Files & Photos as one ZIP
 - zipfiles.js (new, no library): crmZip makes a ZIP in the browser. jobtabs.js v6: "Download All" on Files & Photos, and Manage, Download gives one ZIP when more than one file is picked. Files whose server does not let the page read them (some Smart Moving links) are listed with a button to open each.
+
+## 2026-12-26: Tags and search in sales templates, asking for the item list
+- tpltags.js (new): "Insert Tag" with search and examples in the sales template editor. Known tags are read from docContext. Unknown tags are named in the editor and the template list, and a toast shows when such a template is applied.
+- Search box in the template list and in Apply Template (salestab.js, more than 6 templates).
+- New tag @InventoryLink (docContext) = the customer's own item list page (?i=). Two built-in templates "Ask for the item list" (text, email).
+- missing.js: when a job has no item list, the Missing Details card has "Write a text" / "Write an email". It fills the box only; a person presses Send.
