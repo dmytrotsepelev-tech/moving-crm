@@ -889,3 +889,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
 
 - 2026-12-26 (Documents chat): the "signed" and "booked" emails of an hourly job show the hourly rate instead of a total (crm_mail_estimate, migration 20261226210000, applied).
+
+## 2026-12-26: Email lists for campaigns (audience.js v1)
+- Marketing, Email lists (#audience, admins only): past customers, people who did not book, or cancelled moves, filtered by date, source, size, city and total, in or not in Mailchimp. Download is a file for Mailchimp's import. Nothing is sent from the CRM. People with a booked move, or a lead under 120 days old still being worked on, are left out.
+- RPC crm_audience (migration 20261226220000, applied), read only. crm_mailchimp was last copied 2026-12-08 and holds subscribed people only, so someone who unsubscribed shows as "not in Mailchimp"; Mailchimp's import keeps them unsubscribed.
