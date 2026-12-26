@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=14"></script>
+<script src="net.js?v=16"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -809,7 +809,7 @@ async function restCall(fn,body,auth,again){
     const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
     const j=await r.json().catch(()=>null);
     if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
-    if(r.ok) return j;
+    if(r.ok){extraKeep(j);return j}
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
     /* an email or text may already have gone out before the database gave up, so those are never tried again */
@@ -820,9 +820,18 @@ async function restCall(fn,body,auth,again){
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
 let busy=0;
 function setBusy(d){busy=Math.max(0,busy+d);const b=$("#busy");if(b)b.classList.toggle("on",busy>0)}
+/* A job's "extra" box holds many separate things (arrival window, files, crew times, receipts), and the crew, the customer and the office
+   write to it at the same time. Saving sends only what changed on this page since it was read, so nobody's newer entry is put back to an old copy. */
+const EXTRA0={};
+function extraKeep(j){try{const o=j&&j.opp;if(o&&o.id&&"extra" in o)EXTRA0[o.id]=JSON.stringify(o.extra||{})}catch(_){}}
+function extraDiff(p){
+  if(!p||!p.id||!p.patch||!p.patch.extra||typeof p.patch.extra!=="object"||!EXTRA0[p.id])return p;
+  const was=JSON.parse(EXTRA0[p.id]),now=JSON.parse(JSON.stringify(p.patch.extra)),set={},patch={...p.patch};delete patch.extra;
+  for(const k in now)if(JSON.stringify(now[k])!==JSON.stringify(was[k]))set[k]=now[k];
+  return {...p,patch,extra_set:set,extra_del:Object.keys(was).filter(k=>!(k in now))}}
 async function api(action,p={}){
-  setBusy(1);
-  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)):await restCall("crm_api",{action,p},true) }
+  setBusy(1);if(action==="save_opp")p=extraDiff(p);
+  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)).then(j=>{extraKeep(j);return j}):await restCall("crm_api",{action,p},true) }
   finally{ setBusy(-1) }
 }
 function toast(msg,bad){const t=$("#toast");if(!t)return;t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",bad?7000:2400)}
@@ -1082,7 +1091,7 @@ document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();ret
 document.addEventListener("change",e=>{const el=e.target.closest("[data-chg]");if(!el)return;const f=CHG[el.dataset.chg];if(f)f(el,e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.enter){const f=ACT[e.target.dataset.enter];if(f){e.preventDefault();f(e.target,e)}}});
 const ph=(kick,title,right)=>`<div class="ph"><div><div class="kick">${esc(kick)}</div><h1>${title}</h1></div><span class="sp"></span>${right||""}</div>`;
-const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${(act==="stab"&&window.crmSalesMore?tabs.concat(window.crmSalesMore()):tabs).map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
 const pager=(act,off,total,size=50)=>`<div class="pager"><span>${total?off+1:0}–${Math.min(off+size,total)} of ${Number(total).toLocaleString()}</span><button class="btn sm" data-act="${act}" data-d="${-size}" ${off?"":"disabled"}>« Previous</button><button class="btn sm" data-act="${act}" data-d="${size}" ${off+size<total?"":"disabled"}>Next »</button></div>`;
 const who=o=>esc(o.customer_name||("(no name) #"+o.quote_number));
 const routeTxt=o=>{const a=[o.origin_city,o.origin_zip].filter(Boolean).join(" "),b=[o.dest_city,o.dest_zip].filter(Boolean).join(" ");return esc(a)+(b?" → "+esc(b):"")};
@@ -2004,7 +2013,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=20"></script>
+<script src="dispatch.js?v=21"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="salestab.js?v=29"></script>
@@ -2045,6 +2054,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="tasknew.js?v=1"></script>
 <script src="tasktpl.js?v=3"></script>
 <script src="jobdates.js?v=1"></script>
+<script src="crewevents.js?v=1"></script>
 <script src="setlists.js?v=2"></script>
 <script src="missing.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
@@ -2052,6 +2062,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=3"></script>
+<script src="salesbrain.js?v=1"></script>
 <script src="smlook.js?v=16"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>

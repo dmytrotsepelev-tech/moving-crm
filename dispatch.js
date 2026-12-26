@@ -202,7 +202,7 @@ async function rcal(){
     label=start.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" – "+end.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
   else{const b=new Date((ST.mon||today.slice(0,7))+"-01T12:00:00"),y=b.getFullYear(),m=b.getMonth();start=new Date(y,m,1);start.setDate(1-start.getDay());
     const last=new Date(y,m+1,0);end=new Date(last);end.setDate(last.getDate()+(6-last.getDay()));label=b.toLocaleDateString("en-US",{month:"long",year:"numeric"})}
-  const from=isoOf(start),to=isoOf(end),d=await load(from,to);
+  const from=isoOf(start),to=isoOf(end),[d,cev]=await Promise.all([load(from,to),window.crewEvCount?crewEvCount(from,to):{}]);
   if(!d||!(d.summary||[]).length)return false;
   const sum={},cap={};(d.summary||[]).forEach(s=>sum[s.date]=s);(d.capacity||[]).forEach(c=>cap[c.date]=c);
   const tk=key8(today),days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
@@ -211,7 +211,7 @@ async function rcal(){
     const wd=i<7?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
     const num=k===tk?`<span class="t">${dn}</span>`:dn;
     const un=n0(s.totalUnscheduledJobs),bk=n0(s.totalBookedJobs),pct=Math.round(n0(s.percentBooked)*100);
-    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><em class="hv">Unscheduled Jobs</em><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events"><em class="hv">Scheduled Crew Events</em>${n0(s.totalBookedCrewEvents)}${IC.ev}</div>`;
+    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><em class="hv">Unscheduled Jobs</em><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events"><em class="hv">Scheduled Crew Events</em>${n0(s.totalBookedCrewEvents)+n0(cev[isoOf(x)])}${IC.ev}</div>`;
     if(fut&&c)rows+=`<div class="dx-r" title="Trucks free / total"><em>Trucks Avail</em>${n0(c.truckCountToDisplay)} / ${n0(c.totalTruckCount)}${IC.truck}</div><div class="dx-r" title="Drivers free / total"><em>Driver Avail</em>${n0(c.crewDriverCountToDisplay)} / ${n0(c.totalCrewDriverCount)}${IC.wheel}</div><div class="dx-r" title="Crew foremen free / total"><em>Crew Foreman Avail</em>${n0(c.foremanCountToDisplay)} / ${n0(c.totalCrewForemanCount)}${IC.hat}</div>`;
     return `<div class="dx-c" data-act="gotoday" data-d="${isoOf(x)}" tabindex="0"><div class="dx-dn">${num}${mon}${wd}</div>${rows}<div class="dx-pb"><div><i style="width:${Math.min(100,pct)}%"></i></div>${pct}%</div></div>`}).join("");
   const right=`<a class="dx-flt">San Diego ▾</a><a class="dx-flt">All Service Types ▾</a><a class="dx-flt">All Distances ▾</a><span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
@@ -447,7 +447,7 @@ function rcard(r){
   const k=slotsWith(r.id).length,off=!!B.row.off[r.id],ed=canEdit();
   const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):r.name.trim().split(/\s+/).slice(0,3).map(x=>x[0]).join("").toUpperCase(); /* Smart Moving: first letter of up to 3 words */
   const sub=r.kind==="truck"?((r.attrs||{}).att||[]).join(", "):"";
-  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE"):+resHours(r.id).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small>${sub?`<span class="a">${esc(sub)}</span>`:""}</div>`;
+  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE"):+(resHours(r.id)+(window.crewEvHours?crewEvHours(B.day,r.id):0)).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small>${sub?`<span class="a">${esc(sub)}</span>`:""}</div>`;
 }
 function bleft(){
   const tab=ST.dres==="crew"?"crew":"trucks",trucks=B.res.filter(r=>r.kind==="truck"),crew=B.res.filter(r=>r.kind==="crew");
@@ -509,7 +509,7 @@ function btimeline(ro,mon){
   const hrs=[...Array(ctx.HN)].map((_,i)=>`<span>${hlong(8+i)}</span>`).join("");
   const slots=B.row.slots.slice().sort((a,b)=>n0(a.no)-n0(b.no));
   B.ctx=ctx;
-  return `<div class="dx-box dx-tl"><div class="dx-tlin" style="--hrs:${ctx.HN}">${mon?nowLine(ctx):""}<div class="dx-th"><div class="n">${ro?"":`<a href="#" data-act="dxtpl">Templates</a>`}</div><div class="h">${hrs}</div></div>${slots.map(s=>brow(s,ctx,ro)).join("")||'<div class="mut" style="padding:16px">No slots on this day.</div>'}${ro||!canEdit()?"":`<a href="#" class="dx-adds" data-act="dxaddslot">+ Add Slot</a>`}</div></div>`;
+  return `<div class="dx-box dx-tl"><div class="dx-tlin" style="--hrs:${ctx.HN}">${mon?nowLine(ctx):""}<div class="dx-th"><div class="n">${ro?"":`<a href="#" data-act="dxtpl">Templates</a>`}</div><div class="h">${hrs}</div></div>${slots.map(s=>brow(s,ctx,ro)).join("")||'<div class="mut" style="padding:16px">No slots on this day.</div>'}${window.crewEvRow?crewEvRow(B.day,ctx,canEdit()&&!ro,B.res.filter(x=>x.kind==="crew").map(x=>({id:x.id,name:x.name,off:!!B.row.off[x.id],on:slotsWith(x.id).map(s=>s.n).join(", ")}))):""}${ro||!canEdit()?"":`<a href="#" class="dx-adds" data-act="dxaddslot">+ Add Slot</a>`}</div></div>`;
 }
 function bright(){
   const uns=unsched(),placed=Object.values(B.jobs).length-uns.length,ed=canEdit();
