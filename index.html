@@ -809,7 +809,7 @@ async function restCall(fn,body,auth,again){
     const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
     const j=await r.json().catch(()=>null);
     if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
-    if(r.ok) return j;
+    if(r.ok){extraKeep(j);return j}
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
     /* an email or text may already have gone out before the database gave up, so those are never tried again */
@@ -820,9 +820,18 @@ async function restCall(fn,body,auth,again){
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
 let busy=0;
 function setBusy(d){busy=Math.max(0,busy+d);const b=$("#busy");if(b)b.classList.toggle("on",busy>0)}
+/* A job's "extra" box holds many separate things (arrival window, files, crew times, receipts), and the crew, the customer and the office
+   write to it at the same time. Saving sends only what changed on this page since it was read, so nobody's newer entry is put back to an old copy. */
+const EXTRA0={};
+function extraKeep(j){try{const o=j&&j.opp;if(o&&o.id&&"extra" in o)EXTRA0[o.id]=JSON.stringify(o.extra||{})}catch(_){}}
+function extraDiff(p){
+  if(!p||!p.id||!p.patch||!p.patch.extra||typeof p.patch.extra!=="object"||!EXTRA0[p.id])return p;
+  const was=JSON.parse(EXTRA0[p.id]),now=JSON.parse(JSON.stringify(p.patch.extra)),set={},patch={...p.patch};delete patch.extra;
+  for(const k in now)if(JSON.stringify(now[k])!==JSON.stringify(was[k]))set[k]=now[k];
+  return {...p,patch,extra_set:set,extra_del:Object.keys(was).filter(k=>!(k in now))}}
 async function api(action,p={}){
-  setBusy(1);
-  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)):await restCall("crm_api",{action,p},true) }
+  setBusy(1);if(action==="save_opp")p=extraDiff(p);
+  try{ return MODE==="mcp"?await mcpCall(action,p,READS.has(action)).then(j=>{extraKeep(j);return j}):await restCall("crm_api",{action,p},true) }
   finally{ setBusy(-1) }
 }
 function toast(msg,bad){const t=$("#toast");if(!t)return;t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",bad?7000:2400)}
@@ -1184,19 +1193,17 @@ async function salesDash(head){
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
   const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
-  $("#view").innerHTML=head+`<div class="hm"><div class="smtiles">
+  $("#view").innerHTML=head+`<div class="hm sd"><div class="smtiles">
     ${tile("g",P.check,"Moves","This month",`${m.moves_n} / ${money0(m.moves_amt)}`,"moves")}
     ${tile("t",P.list,"Booked","This month",`${m.booked_n} / ${money0(m.booked_amt)}`,"booked","month")}
     ${tile("p",P.nb,"Moves Not Booked","This month",`${m.open_n} / ${money0(m.open_amt)}`,"not_booked")}
     ${tile("b",P.avg,"Avg. Move Value",m._hs?"This month":"90 days",money0(m.avg_move),"avg")}</div>
   <div class="smrow" style="grid-template-columns:1fr 1fr">
-   <div class="smcard"><div class="smh">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Calls","call")}${row("Texts","text")}${row("Emails","email")}${row("Notes","note")}${row("Quotes Sent","quote")}</tbody></table>
-     <p class="mut sml" style="margin:4px 16px 12px">Calls and texts include RingCentral activity, copied once a day.</p></div>
+   <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
-     ${oi(P.nl,"New Leads <small>(nobody assigned)</small>",m.new_leads,go("new","new"))}${oi(P.fu,"Following up <small>(due now)</small>",d.followups_due,go("","followups"))}
+     ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
      ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
      ${oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
-     ${oi(P.sent,"Estimates Sent <small>(not signed)</small>",m.unsigned_sent,go("sent"))}
    </div></div></div>
   <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
    <div class="smcard"><div class="smh">Job Revenue - Last 30 Days</div>${chart}</div>
@@ -1967,7 +1974,7 @@ function estView(){
 <script src="smset.js?v=34"></script>
 <script src="tpltags.js?v=1"></script>
 <script src="calendars.js?v=18"></script>
-<script src="tasks.js?v=3"></script>
+<script src="tasks.js?v=4"></script>
 <script src="service.js?v=20"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
@@ -2055,7 +2062,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=3"></script>
-<script src="smlook.js?v=14"></script>
+<script src="smlook.js?v=15"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>

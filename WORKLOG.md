@@ -1101,5 +1101,14 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - `crmList(route)` returns a list as changed in Settings, or Smart Moving's copy. Now used for lost and bad lead reasons, cancellation reasons, parking options and complaint types; before, changing those lists in Settings did nothing on the jobs.
 - Discounts saved in Settings show as buttons in the Discount window of the estimate. Expired ones are left out.
 
+## 2026-12-26: Smart Moving look, part 14 (service, tasks, dispatch, calendars, sales dashboard)
+- All link filters have one arrow right after the word. Table headings with class "thsort" sort the rows on the page (smlook.js).
+- Tickets, Ratings, Claims: sortable headings, row menu, overdue tickets are now a choice in the status filter, tick boxes appear with "More numbers", Save Filters on Claims.
+- Tasks: filters for association and priority, sort button per lane, card buttons show under the mouse. crm_api tasks returns claim_id (migration 20261226330000, applied).
+- Dispatch day shows 8 AM to midnight like Smart Moving, about 70 px an hour. Sales dashboard has Smart Moving's rows and six open items.
+
 ## 2026-12-26 · Claims use the lists from Settings
 - service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
+
+## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
+- `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
