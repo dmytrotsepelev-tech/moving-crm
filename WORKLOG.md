@@ -1113,6 +1113,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Saving a job no longer puts back old entries (index.html, crm_api)
 - `extra` of a job (arrival window, files, crew times, receipts, holds) was saved whole, from the copy the page had read. A crew entry or a receipt that came in meanwhile was lost. `api("save_opp")` now sends only the changed entries (`extra_set`, `extra_del`) and the database applies them to the current row. Nothing to change in modules: keep passing `patch.extra` as before. Migration 20261226330000, applied.
 
+## 2026-12-26: pipeline board and quick command search (salesbrain.js v2, quickgo.js)
+- Who to call next has a View box: List or Board by stage. The stage comes from calls, texts and the estimate, not from Lead Status, because Lead Status is often left on "Haven't spoken day 1" after an estimate went out. A card is "going cold" after 2 days without contact when the move is within 2 weeks, after 5 days otherwise.
+- Ctrl+K (Command+K) opens a window to jump to any page, report or tab of the open job. New page? Add it to PAGES in quickgo.js.
+
 ## 2026-12-26: five sales pages from other CRMs (salesbrain.js, migration 20261226340000_crm_sales_brain.sql, already applied)
 - Sales has five more tabs: Who to call next (#callnext), Win back (#winback), Busy and slow days (#demand), Territory map (#territory, office), Call coach (#coach, admins). They are added by `subtabs("stab", …)` in index.html through `window.crmSalesMore`. A lead also shows a "Chance to Book" card, put in front of the Missing Details card.
 - Chance to book: `crm_score_fit()` learns nightly (cron crm-score-fit) from finished leads since Oct 20, 2025, using only what was known at that age of the lead. Checked by learning on leads before Aug 1, 2026 and scoring the later ones: the top fifth on day 1 was given 10.1% on average and 10.7% booked; the lowest two fifths had 1 booking in 390. Move size and "has a price" are left out on purpose: they are filled in because a job books.
