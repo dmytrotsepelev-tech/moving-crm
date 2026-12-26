@@ -6,6 +6,8 @@
 "use strict";
 if(typeof ACT==="undefined"||typeof SET==="undefined")return;
 const COPY={"job-cancellation":["Didn't close on house","Unable to confirm move date","Decided to go with another mover"],
+ "profitability/manual-expense-categories":["Claims","Equipment Rental","Parking Fees, Tickets and Tolls","Parking Permits","Per Diem, Hotel, Airfare","Subcontractors","Weight Tickets"],
+ "time-deduction-reasons":["Clock-out","Lunch break","Other"],
  "parking-options":["Private Driveway","Garage","Street","Other","Parking Lot"],
  "claims/commodities":["HHG","Vehicle","Interior Property","Exterior Property","Miscellaneous"],
  "claims/statuses":["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"],
@@ -21,6 +23,8 @@ window.crmProfit={target:t=>{const v=SET["smx:profitability/gross-profit-targets
  crewRate:()=>{const n=parseFloat((SET["smx:profitability/estimated-profitability"]||{}).averageHourlyCrewRate);return n>0?n:null},
  /* the total that would reach the target: fixed costs / (1 - sales share - target) */
  price:(fixed,salesPct,target)=>{const d=1-(num(salesPct)+num(target))/100;return d>0&&fixed>0?Math.ceil(fixed/d):null}};
+/* Settings, Estimates, Common, "Default note selection": the note tab an estimate opens on */
+window.crmNoteTab=()=>({Internal:"internal",Customer:"customer",CrewNote:"crew",CrewFeedback:"crew_feedback",DispatcherNote:"dispatcher"})[(SET["smx:estimate-common"]||{}).defaultNoteSelection]||"internal";
 /* reasons come from the database (Smart Moving's copy); a list changed in Settings wins */
 const real=restCall;
 restCall=async function(fn,b){const res=await real.apply(this,arguments);
