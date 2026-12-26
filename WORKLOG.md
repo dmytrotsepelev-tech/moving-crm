@@ -1023,3 +1023,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26: Ask for the item list from the Missing details page
 - missing.js: jobs without an item list have "Write a text" / "Write an email" in the list. It opens the job with the message and the customer's item list link filled in. A person presses Send.
+
+## 2026-12-26: opening an estimate no longer saves miles or a new price
+- sales.js: when a quote has no driving miles, the Estimate tab still works them out, but only shows them in a line above the estimate with the price now and the price with the miles. "Save miles" stores them; "Not now" hides the line. Finished, lost and cancelled jobs are left alone. Changing the stops still saves the new miles, because a person did that.
