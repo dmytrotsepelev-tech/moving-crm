@@ -108,10 +108,11 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .gs-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(0,1fr) 130px minmax(0,1fr);gap:10px;align-items:center;padding:9px 18px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 .gs-row:hover{background:var(--panel2)}
 .gs-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-row>span.ll-mu{white-space:normal} .gs-row a{color:#2d6cc0;display:inline-flex;align-items:center;gap:4px}
+.gs-row.r{grid-template-columns:minmax(120px,1.4fr) 110px 80px 125px 90px}.gs-row.on{background:var(--panel2);box-shadow:inset 3px 0 0 #2d6cc0}
 .gs-row.j{grid-template-columns:minmax(150px,1.2fr) 110px 90px minmax(0,1.3fr) 125px 90px 90px}
 .gs-mu{color:var(--muted);font-size:13px;padding:10px 18px}
 .gs .ll-menu{top:48px}
-@media(max-width:800px){.ll-wrap{grid-template-columns:1fr}.ll-side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}.ll-side button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}.ll-side button.on{border-bottom-color:#306eba}.gs-row,.gs-row.j{grid-template-columns:1fr 1fr}.ll-sb{margin-left:0}}
+@media(max-width:800px){.ll-wrap{grid-template-columns:1fr}.ll-side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}.ll-side button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}.ll-side button.on{border-bottom-color:#306eba}.gs-row,.gs-row.j,.gs-row.r{grid-template-columns:1fr 1fr}.ll-sb{margin-left:0}}
 `;
 document.head.appendChild(css);
 
@@ -284,7 +285,13 @@ function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
     <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Search by name, phone, email, or job #":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
   if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
   const b=document.getElementById("gs_body");if(!b)return;b.innerHTML=results()}
-function results(){const q=GS.q.trim();if(q.length<2)return `<div class="gs-mu">Type at least 2 letters or numbers.</div>`;
+/* the last jobs opened on this computer by this person, shown before anything is typed. Forgotten on sign out. */
+const RKEY=()=>"crm_recent_"+((BOOT&&BOOT.me&&BOOT.me.email)||"");
+const recent=()=>{try{const L=JSON.parse(localStorage.getItem(RKEY())||"[]");return Array.isArray(L)?L:[]}catch(_){return []}};
+const _so=window.showOpp;if(typeof _so==="function")window.showOpp=function(b){try{const o=b&&b.opp;if(o&&o.id){const L=recent().filter(x=>x.id!==o.id);L.unshift({id:o.id,quote:o.quote_number,name:o.customer_name||"",status:o.status,service_date:o.service_date||"",phone:o.phone||""});localStorage.setItem(RKEY(),JSON.stringify(L.slice(0,10)))}}catch(_){}return _so.apply(this,arguments)};
+const _out=window.signOut;if(typeof _out==="function")window.signOut=function(){try{localStorage.removeItem(RKEY())}catch(_){}return _out.apply(this,arguments)};
+const recentRows=()=>{const L=recent();return L.length?`<div class="gs-sec">RECENTLY OPENED</div>`+L.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row r" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}</span><span>${fphone(j.phone)}</span><span>${j.service_date?fmtD3(j.service_date):""}</span></div>`}).join(""):""};
+function results(){const q=GS.q.trim();if(q.length<2)return `<div class="gs-mu">Type at least 2 letters or numbers.</div>`+(GS.tab==="moving"&&GS.type==="search"?recentRows():"");
   const d=GS.d;if(!d)return `<div class="gs-mu">Searching…</div>`;
   let h="";
   const stor=GS.tab==="storage"||GS.type==="lot";
@@ -298,6 +305,11 @@ async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch(
   try{const stor=GS.tab==="storage"||GS.type==="lot";
    const [d,ac]=await Promise.all([lrpc("search",{q}),stor?restCall("crm_storage",{action:"accounts",p:{status:"Any",q}},true).catch(()=>({rows:[]})):Promise.resolve(null)]);if(my!==GS.seq)return;
    d.accounts=ac?(ac.rows||[]).slice(0,25):[];if(GS.type==="qb"){d.customers=[];d.leads=[];d.jobs=d.jobs.filter(j=>String(j.quote)===q.replace(/-\d+$/,""))}GS.d=d;drawSearch()}catch(e){if(my===GS.seq){GS.d={customers:[],jobs:[],leads:[],accounts:[]};drawSearch()}fail(e)}}
+/* arrows move through the results, Enter opens the marked one */
+document.addEventListener("keydown",e=>{const w=document.getElementById("gs");if(!w||!["ArrowDown","ArrowUp","Enter"].includes(e.key)||!e.target||e.target.id!=="gs_q")return;
+  const R=[...w.querySelectorAll(".gs-row")],i=R.findIndex(r=>r.classList.contains("on"));
+  if(e.key==="Enter"){const r=R[i]||(R.length===1&&GS.q.trim().length>1?R[0]:null);if(r){e.preventDefault();r.click()}return}
+  if(!R.length)return;e.preventDefault();if(i>=0)R[i].classList.remove("on");const n=e.key==="ArrowDown"?Math.min(i+1,R.length-1):Math.max(i-1,0);R[n].classList.add("on");R[n].scrollIntoView({block:"nearest"})});
 let gst=null;
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="gs_q"){GS.q=e.target.value;clearTimeout(gst);gst=setTimeout(runSearch,300)}});
 Object.assign(ACT,{
