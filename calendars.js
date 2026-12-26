@@ -184,16 +184,18 @@ ACT.radd=async el=>{
 ACT.rdel=async el=>{try{await saveKey("rate_overrides",RO().filter(r=>r.id!==el.dataset.id));closeModal();toast("Override removed");route()}catch(e){fail(e)}};
 
 /* ---------- Office calendar: office events + follow-up tasks + overrides ---------- */
+const DATED=t=>/^(Survey: |Box delivery)/.test(t.body||"");
 VIEWS.officecal=async()=>{
   await reboot(true); let tasks=[]; try{tasks=await api("tasks",{all:true})}catch(_){}
   const users=[...new Set(tasks.map(t=>t.sales_rep).concat(OE().map(e=>e.who)).filter(Boolean))].sort(),okU=u=>!ST.ocu||u===ST.ocu; tasks=tasks.filter(t=>okU(t.sales_rep)&&ST.oct!=="ev");
   const tby={}; tasks.forEach(t=>{if(t.due_at)(tby[t.due_at]=tby[t.due_at]||[]).push(t)});
   const g=monthGrid("ocal",k=>{const ev=OE().filter(e=>e.date===k&&okU(e.who)&&ST.oct!=="task"),ts=tby[k]||[],open=ts.filter(t=>!t.done);
     return {cls:closedFor(k,ALL)?"cx-shut":"",html:ev.map(e=>`<span class="cx-tag cx-ev" title="${esc(e.title)}${e.note?" · "+esc(e.note):""}">${e.time?esc(e.time)+" ":""}${esc(e.title)}</span>`).join("")
-      +(open.length?`<span class="cx-tag cx-task">${open.length} open task${open.length===1?"":"s"}</span>`:"")+(ts.length-open.length?`<span class="mut">${ts.length-open.length} done</span>`:"")+tagsFor(k,"all")}},"oday");
+      +open.filter(DATED).map(t=>`<span class="cx-tag cx-ev" title="${esc(t.body)}">${esc(t.customer_name||"")} · ${esc(t.body)}</span>`).join("") /* surveys and box deliveries (jobdates.js) by name */
+      +(open.filter(t=>!DATED(t)).length?`<span class="cx-tag cx-task">${open.filter(t=>!DATED(t)).length} open task${open.filter(t=>!DATED(t)).length===1?"":"s"}</span>`:"")+(ts.length-open.length?`<span class="mut">${ts.length-open.length} done</span>`:"")+tagsFor(k,"all")}},"oday");
   $("#view").innerHTML=ph("Office Calendar",titleNav("onav",g.cur),"")+calTabs("officecal",lsel("cjf","ocu",[["","Any User"],...users.map(u=>[u,u])],ST.ocu||"")+lsel("cjf","oct",[["","Any Type"],["ev","Office Events"],["task","Tasks"]],ST.oct||"")+lsel("cjf","ocb",[["","Any Branch"],["San Diego","San Diego"]],ST.ocb||"")+(isAdmin()?`<button class="btn cx-add" data-act="oday" data-d="${esc(BOOT.today)}">+ Add Event</button>`:""))
    +`<div class="cal">${g.cells}</div>`
-   +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event (meetings, estimates, time off)</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`;
+   +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event, survey or box delivery</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`;
   VIEWS.officecal._tby=tby;
 };
 ACT.onav=el=>monthNav("ocal",el);

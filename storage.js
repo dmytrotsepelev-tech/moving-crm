@@ -84,9 +84,10 @@ const pill=(s,cls)=>`<span class="st-pill ${esc(cls||s)}">${esc(s)}</span>`;
 const today=()=>BOOT.today||iso(new Date());
 const invState=i=>i.status==="Unpaid"&&i.due&&i.due<today()?"Overdue":i.status;
 const initials=n=>String(n||"?").split(/[\s,&]+/).filter(Boolean).slice(0,3).map(w=>w[0]).join("").toUpperCase();
-const head=(title,extra)=>ph("Storage",title,title==="Containers"?extra:`${extra||""}<button class="btn pri" data-act="stnew">${ic("plus")}Create Account</button>`);
+const head=(title,extra)=>ph("Storage",title,["Containers","Aging","Invoices"].includes(title)?extra||"":`${extra||""}<button class="btn pri" data-act="stnew">Create Account</button>`);
 const isAdm=()=>((BOOT&&BOOT.me)||{}).role==="admin";
-const tabs=()=>subtabs("sttab",S.page,[["dash","Dashboard"],["accounts","Accounts"],["containers","Containers"],["aging","Aging"],["invoices","Invoices"],...(isAdm()?[["settings","Settings"]]:[])])+(["accounts","containers","aging","invoices"].includes(S.page)?`<div style="text-align:right;margin:-4px 0 8px"><a href="#" data-act="stexport" class="sml">Export this list (opens in Excel)</a></div>`:"");
+const tabs=()=>subtabs("sttab",S.page,[["dash","Dashboard"],["accounts","Accounts"],["containers","Containers"],["aging","Aging"],["invoices","Invoices"]])
+  .replace(/<\/div>$/,["accounts","containers","invoices"].includes(S.page)?`<span class="tb-r keep">${S.page==="invoices"?'<button class="ac-lnk" data-act="strunbill" title="Create the invoices that are due today for active accounts">Run billing</button>':""}<button class="ac-lnk" data-act="stexport" title="Opens in Excel">Export</button></span></div>`:"</div>");
 
 VIEWS.storage=async()=>{await reboot();
   if(S.page==="acct"&&S.acct)return renderAcct();
@@ -113,7 +114,7 @@ function bars(pts,fmt){const max=niceMax(Math.max(0,...pts.map(p=>num(p.v))));co
 function line(pts){const W=360,H=120,L=38,T=8,b=18,w=(W-L-8)/(pts.length-1||1);const y=v=>T+H-num(v)/100*H;
   return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Occupancy by month" style="max-height:190px">${[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+3}" font-size="8" text-anchor="end" fill="var(--muted)">${v}%</text>`).join("")}
   <polyline fill="none" stroke="var(--info)" stroke-width="1.5" points="${pts.map((p,i)=>`${L+i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${L+i*w}" cy="${y(p.v)}" r="2" fill="var(--info)"><title>${p.v}%</title></circle><text x="${L+i*w}" y="${T+H+12}" font-size="8" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
-function agingChart(a){const parts=[["0-30 days",a.b1,"#bfe3cc"],["31-60 days",a.b2,"#7cc49a"],["61-90 days",a.b3,"#2f8f5b"],["90+ days",a.b4,"#14532d"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
+function agingChart(a){const parts=[["0-30 days",a.b1,"#a9cdf5"],["31-60 days",a.b2,"#5096eb"],["61-90 days",a.b3,"#e37f46"],["90+ days",a.b4,"#e94b35"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
   return `<div style="display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--panel2);margin:18px 0 14px">${tot?parts.map(p=>`<div style="width:${num(p[1])/tot*100}%;background:${p[2]}" title="${p[0]}: ${money(p[1])}"></div>`).join(""):""}</div>
   <div class="st-kv" style="gap:6px">${parts.map(p=>`<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span style="width:11px;height:11px;background:${p[2]};border-radius:2px"></span>${p[0]}<span class="sp" style="flex:1"></span>${money(p[1])}</div>`).join("")}</div>`}
 
@@ -124,7 +125,7 @@ async function renderDash(){
   $("#view").innerHTML=head("Dashboard")+tabs()+`
   <div class="st-cards">
     ${card("Release Requests",`<div class="st-big">${ic("doc")}${d.requests}</div><a href="#" data-act="streq" class="sml">View All Requests</a>`)}
-    ${card("Needs Account",`<div class="st-big ${d.needs?"st-warn":""}">${ic("flag")}${d.needs}</div>`)}
+    ${card("Needs Account",`<div class="st-big">${ic("flag")}${d.needs}</div>`)}
     ${card("Today",`<div class="st-split"><div><div class="st-big">${d.today_in}</div><div class="sml">Move Ins</div></div><div><div class="st-big">${d.today_out}</div><div class="sml">Move Outs</div><div class="mut sml">${d.today_out_c} containers</div></div></div>`)}
     ${card("Tomorrow",`<div class="st-split"><div><div class="st-big">${d.tomorrow_in}</div><div class="sml">Move Ins</div></div><div><div class="st-big">${d.tomorrow_out}</div><div class="sml">Move Outs</div><div class="mut sml">${d.tomorrow_out_c} containers</div></div></div>`)}
   </div>
@@ -133,7 +134,7 @@ async function renderDash(){
     <div class="card"><h4>Occupancy<span class="sp"></span><span class="mut sml">Current: <b style="color:var(--link)">${d.occ_now}%</b></span></h4>${line(d.occupancy||[])}</div>
     <div class="card"><h4>Aging<span class="sp"></span><span class="mut sml">Past Due: <b style="color:var(--link)">${money(num(d.aging.b1)+num(d.aging.b2)+num(d.aging.b3)+num(d.aging.b4))}</b></span></h4>${agingChart(d.aging)}</div>
   </div>
-  <h2 style="margin:4px 0 10px">Schedule <span class="mut sml" style="font-weight:400">Next 7 days</span></h2>
+  <h2 class="st-sch">Schedule <span>Next 7 days</span></h2>
   <div class="st-sched">
     <div class="st-sec"><div class="hd">Move Ins</div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Job</th><th class="r">Vol/Weight</th><th>Status</th><th></th></tr></thead><tbody>
       ${(d.move_ins||[]).map(m=>`<tr><td>${dt(m.service_date)}</td><td class="clip" style="max-width:260px"><a href="#" data-act="stjob" data-id="${m.id}">${esc(m.quote_number)} - ${esc(m.customer_name||"")}</a></td>
@@ -155,27 +156,27 @@ ACT.stpicksheet=()=>{const d=S.lastDash||{};const w=window.open("","_blank");if(
 /* ---------- Accounts ---------- */
 async function renderAccounts(){
   const f=S.f; const d=await stc("accounts",{type:f.type,status:f.status,card:f.card,req:f.req,q:f.q});
-  const s=(k,list,lbl)=>`<select data-chg="stf" data-f="${k}" aria-label="${lbl}">${list.map(o=>`<option value="${o[0]}" ${o[0]===f[k]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+  const s=(k,list,lbl)=>`<select class="cj-f" data-chg="stf" data-f="${k}" aria-label="${lbl}">${list.map(o=>`<option value="${o[0]}" ${o[0]===f[k]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
   $("#view").innerHTML=head("Accounts")+tabs()+`<div class="filters">
     ${s("type",[["","All Types"],["Residential","Residential"],["Commercial","Commercial"]],"Type")}
     ${s("status",[["Any","Any Status"],["Creating","Creating"],["Active","Active"],["Closed","Closed"]],"Status")}
     ${s("card",[["","Any Card Status"],["on","Card On File"],["off","Card Not On File"]],"Card")}
-    ${s("req",[["","Any Release Requests"],["yes","Has Requests"],["no","No Requests"]],"Release requests")}
+    ${s("req",[["","Any"],["yes","Has Requests"],["no","No Requests"]],"Release requests")}
     <input type="search" placeholder="Search accounts…" value="${esc(f.q)}" data-chg="stf" data-f="q" aria-label="Search accounts" style="min-width:220px;margin-left:auto"></div>
-  <div class="tw"><table class="tight"><thead><tr><th>Account</th><th>Status</th><th>Client</th><th>Type</th><th>Move In</th><th>Est. Move Out</th><th>Next Invoice</th><th class="r">Balance</th><th>Card on File</th><th>Release Requests</th></tr></thead><tbody>
+  <div class="tw"><table class="tight"><thead><tr><th>Account</th><th>Status</th><th>Client</th><th>Type</th><th>Move In</th><th>Est. Move Out</th><th>Next Invoice</th><th class="xp-only">Balance</th><th>Card on File</th><th>Release Requests</th></tr></thead><tbody>
   ${d.rows.map(r=>`<tr class="row" data-act="stacct" data-id="${r.id}"><td><a href="#" data-act="stacct" data-id="${r.id}">${esc(r.acct_no)}</a></td><td>${pill(r.status)}</td>
     <td class="clip" style="max-width:260px">${esc(r.customer_name||"")}</td><td>${esc(r.customer_type)}</td><td>${dts(r.date_in)}</td><td>${dts(r.est_date_out)}</td><td>${r.status==="Active"?dts(r.next_invoice):"--"}</td>
-    <td class="r" style="${num(r.balance)>0?"color:var(--warn)":""}">${money(r.balance)}</td><td class="clip">${esc(r.card_on_file||"--")}</td><td>${num(r.release_requests)||""}</td></tr>`).join("")||'<tr><td colspan="10" class="mut">No accounts match your filters. Try choosing a different filter or changing your search.</td></tr>'}
-  </tbody></table></div><p class="mut sml" style="margin-top:6px">${d.rows.length} account${d.rows.length===1?"":"s"}</p>`;
+    <td class="xp-only">${money(r.balance)}</td><td class="clip">${esc(r.card_on_file||"--")}</td><td>${num(r.release_requests)||""}</td></tr>`).join("")||'<tr><td colspan="10" class="mut">No accounts match your filters. Try choosing a different filter or changing your search.</td></tr>'}
+  </tbody></table></div>`;
 }
 CHG.stf=el=>{S.f[el.dataset.f]=el.value;clearTimeout(CHG.stf.t);CHG.stf.t=setTimeout(route,el.dataset.f==="q"?300:0)};
 
 /* ---------- Containers ---------- */
 async function renderContainers(){
   const f=S.cf; const d=await stc("containers",{view:f.view,type:f.type,q:f.q});
-  $("#view").innerHTML=head("Containers",`<button class="btn pri" data-act="stcont">${ic("plus")}Add Container</button>`)+tabs()+`<div class="filters">
-    <select data-chg="stcf" data-f="view" aria-label="Show"><option value="all" ${f.view==="all"?"selected":""}>All</option><option value="empty" ${f.view==="empty"?"selected":""}>Empty</option><option value="occupied" ${f.view==="occupied"?"selected":""}>Occupied</option></select>
-    <select data-chg="stcf" data-f="type" aria-label="Type"><option value="">All Types</option>${LIST("container_types").map(t=>`<option ${t===f.type?"selected":""}>${esc(t)}</option>`).join("")}</select>
+  $("#view").innerHTML=head("Containers",`<button class="btn pri" data-act="stcont">Add Container</button>`)+tabs()+`<div class="filters">
+    <select class="cj-f" data-chg="stcf" data-f="view" aria-label="Show"><option value="all" ${f.view==="all"?"selected":""}>All</option><option value="empty" ${f.view==="empty"?"selected":""}>Empty</option><option value="occupied" ${f.view==="occupied"?"selected":""}>Occupied</option></select>
+    <select class="cj-f" data-chg="stcf" data-f="type" aria-label="Type"><option value="">All Types</option>${LIST("container_types").map(t=>`<option ${t===f.type?"selected":""}>${esc(t)}</option>`).join("")}</select>
     <input type="search" placeholder="Search containers…" value="${esc(f.q)}" data-chg="stcf" data-f="q" style="min-width:220px;margin-left:auto" aria-label="Search containers"></div>
   <div class="tw"><table class="tight"><thead><tr><th>Container Number</th><th>Type</th><th>Accounts</th><th>Zone</th><th>Location</th></tr></thead><tbody>
   ${d.rows.map(c=>`<tr class="row" data-act="stcont" data-id="${c.id}"><td><b>${esc(c.number)}</b></td><td>${esc(c.ctype||"")}</td><td>${c.account_id?`<a href="#" data-act="stacct" data-id="${c.account_id}">${esc(c.acct_no)} · ${esc(c.customer_name||"")}</a>`:'<span class="mut">Empty</span>'}</td><td>${esc(c.zone||"")}</td><td>${esc(c.location||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No containers match your filters. Try choosing a different filter or changing your search.</td></tr>'}
@@ -193,9 +194,9 @@ ACT.stcontdel=async el=>{if(!confirm("Delete this empty container?"))return;try{
 /* ---------- Aging ---------- */
 async function renderAging(){
   const d=await stc("aging",{q:S.ag.q}); const sum=k=>d.rows.reduce((s,r)=>s+num(r[k]),0);
-  const box=(l,k)=>`<div class="card"><h4>${l}</h4><div class="mut sml">Overdue</div><div class="st-big">${money(sum(k))}</div></div>`;
-  $("#view").innerHTML=head("Aging")+tabs()+`<div class="st-cards">${box("0-30 Days","b1")}${box("31-60 Days","b2")}${box("61-90 Days","b3")}${box("90+ Days","b4")}</div>
-  <div class="filters"><input type="search" placeholder="Search…" value="${esc(S.ag.q)}" data-chg="stag" style="min-width:220px;margin-left:auto" aria-label="Search aging"></div>
+  const box=(l,k)=>`<div class="card"><h4>${l}</h4><div class="st-ov"><span>Overdue</span><b>${money(sum(k))}</b></div></div>`;
+  $("#view").innerHTML=head("Aging",`<button class="btn pri" data-act="stprint">Print</button><button class="btn ol" data-act="stexport">Export</button>`)+tabs()+`<div class="st-cards ag">${box("0-30 Days","b1")}${box("31-60 Days","b2")}${box("61-90 Days","b3")}${box("90+ Days","b4")}</div>
+  <div class="filters"><input type="search" placeholder="Name..." value="${esc(S.ag.q)}" data-chg="stag" style="min-width:220px;margin-left:auto" aria-label="Search aging"></div>
   <div class="tw"><table class="tight"><thead><tr><th>Account</th><th>Phone</th><th class="r">0-30 Days</th><th class="r">31-60 Days</th><th class="r">61-90 Days</th><th class="r">90+ Days</th><th class="r">Total</th></tr></thead><tbody>
   ${d.rows.map(r=>`<tr class="row" data-act="stacct" data-id="${r.id}"><td>${esc(r.acct_no)} · ${esc(r.customer_name||"")}</td><td>${esc(r.phone||"")}</td><td class="r">${money(r.b1)}</td><td class="r">${money(r.b2)}</td><td class="r">${money(r.b3)}</td><td class="r">${money(r.b4)}</td><td class="r"><b>${money(r.total)}</b></td></tr>`).join("")||'<tr><td colspan="7" class="mut">No overdue accounts for the selected warehouse and search.</td></tr>'}
   </tbody></table></div>`;
@@ -206,13 +207,13 @@ CHG.stag=el=>{S.ag.q=el.value;clearTimeout(CHG.stag.t);CHG.stag.t=setTimeout(rou
 async function renderInvoices(){
   const f=S.inv; const d=await stc("invoices",{view:f.view,q:f.q});
   const views=[["all","All Invoices"],["paid","Paid"],["unpaid","All Unpaid"],["o30","0-30 Days Overdue"],["o60","31-60 Days Overdue"],["o90","61-90 Days Overdue"],["o90p","90+ Days Overdue"]];
-  $("#view").innerHTML=head("Invoices",`<button class="btn" data-act="strunbill" title="Create the invoices that are due today for active accounts">${ic("doc")}Run billing</button>`)+tabs()+`<div class="filters">
-    <select data-chg="stinvf" data-f="view" aria-label="Show">${views.map(v=>`<option value="${v[0]}" ${v[0]===f.view?"selected":""}>${v[1]}</option>`).join("")}</select>
+  $("#view").innerHTML=head("Invoices")+tabs()+`<div class="filters">
+    <select class="cj-f" data-chg="stinvf" data-f="view" aria-label="Show">${views.map(v=>`<option value="${v[0]}" ${v[0]===f.view?"selected":""}>${v[1]}</option>`).join("")}</select>
     <input type="search" placeholder="Search invoices…" value="${esc(f.q)}" data-chg="stinvf" data-f="q" style="min-width:220px;margin-left:auto" aria-label="Search invoices"></div>
   <div class="tw"><table class="tight"><thead><tr><th>Invoice #</th><th>Invoiced</th><th>Status</th><th class="r">Orig. Amount</th><th class="r">Balance</th><th>Account</th><th>Last Sent</th><th>Paid On</th><th>Viewed</th></tr></thead><tbody>
   ${d.rows.map(i=>`<tr class="row" data-act="stinv" data-id="${i.id}"><td><a href="#" data-act="stinv" data-id="${i.id}">${esc(i.inv_no)}</a></td><td>${dts(i.invoiced)}</td><td>${pill(invState(i))}</td><td class="r">${money(i.amount)}</td><td class="r">${num(i.balance)?money(i.balance):"--"}</td>
     <td class="clip" style="max-width:240px"><a href="#" data-act="stacct" data-id="${i.account_id}">${esc(i.customer_name||i.acct_no)}</a></td><td>${dts(i.last_sent)}</td><td>${dts(i.paid_on)}</td><td>${i.viewed_at?dtt(i.viewed_at):"--"}</td></tr>`).join("")||'<tr><td colspan="9" class="mut">No invoices match your filters. Try choosing a different filter or changing your search.</td></tr>'}
-  </tbody></table></div><p class="mut sml" style="margin-top:6px">${d.rows.length} invoice${d.rows.length===1?"":"s"} · ${money(d.rows.reduce((s,i)=>s+num(i.amount),0))}</p>`;
+  </tbody></table></div><p class="mut sml" style="margin-top:6px" ${d.rows.length?"":"hidden"}>${d.rows.length} invoice${d.rows.length===1?"":"s"} · ${money(d.rows.reduce((s,i)=>s+num(i.amount),0))}</p>`;
 }
 CHG.stinvf=el=>{S.inv[el.dataset.f]=el.value;clearTimeout(CHG.stinvf.t);CHG.stinvf.t=setTimeout(route,el.dataset.f==="q"?300:0)};
 ACT.strunbill=async()=>{try{const r=await stc("run_billing");toast(r.created?`${r.created} invoice${r.created>1?"s":""} created`:"Nothing is due today");route()}catch(e){fail(e)}};
@@ -708,6 +709,7 @@ ACT.stitprint=()=>{const a=cur(),its=S.inv2.items,w=window.open("","_blank");if(
   w.document.write(`<title>Inventory ${esc(a.acct_no)}</title><body style="font-family:Arial;padding:24px"><h2>Elite Furniture Moving – storage inventory</h2><p><b>${esc(a.customer_name||"")}</b> · account ${esc(a.acct_no)} · printed ${esc(dt(today()))}</p><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:13px"><tr><th>#</th><th>Item</th><th>Room</th><th>Qty</th><th>Condition</th><th>Container / location</th><th>Tag</th><th>Status</th></tr>${its.map(i=>`<tr><td>${i.item_no}</td><td>${esc(i.name)}</td><td>${esc(i.room||"")}</td><td>${num(i.qty)}</td><td>${esc([i.condition,i.condition_notes].filter(Boolean).join(": "))}</td><td>${esc([i.container,i.location].filter(Boolean).join(" · "))}</td><td>${esc(i.tag||"")}</td><td>${esc(i.status)}</td></tr>`).join("")}</table><p style="margin-top:40px">Customer signature: ______________________ &nbsp; Date: __________</p></body>`);w.document.close();setTimeout(()=>w.print(),300)};
 
 /* ---------- Export, storage settings, card refunds ---------- */
+ACT.stprint=()=>print();
 ACT.stexport=()=>{const t=$("#view table");if(!t){toast("Nothing to export",true);return}
   const rows=[...t.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>'"'+c.innerText.replace(/\s+/g," ").trim().replace(/"/g,'""')+'"').join(","));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv"}));a.download="storage-"+S.page+"-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};

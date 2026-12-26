@@ -184,11 +184,15 @@ const oldOnScreen=()=>location.hash==="#settings"&&!!document.querySelector("#vi
 let FIXAT=0;const fixOld=()=>{if(INFLIGHT||!oldOnScreen()||Date.now()-FIXAT<2500)return;FIXAT=Date.now();Promise.resolve(VIEWS.settings()).catch(()=>{})};
 setInterval(fixOld,800);
 VIEWS.settings=async function(){INFLIGHT++;try{return await render.apply(this,arguments)}finally{INFLIGHT--;if(!INFLIGHT)setTimeout(fixOld,0)}};
+/* page titles as Smart Moving writes them (measured 2026-12-26) */
+const SMT={trucks:"Fleet",tariffs:"Tariffs",branches:"Branches Settings","quote-form":"Embedded Form","range-tables":"Price Ranges","sales-common":"Sales Settings","lead-statuses":"Lead Status","sales-scripts":"Sales Script & Rebuttals","job-attributes":"Tags","move-room-size":"Move & Room Size Presets","credit-card-fee":"Credit Card Fees","dispatch-common":"Dispatch Settings","javascript-form":"JavaScript Form","referral-source":"Referral Sources","truck-trip-fees":"Trip / Truck Fees","user-management":"Users","document-library":"Documents","job-cancellation":"Job Cancellation Reasons","accounting-common":"Accounting Settings","crew-truck-estimation":"Crew & Truck Estimation","customer-portal-types":"Configure Online Estimate Portal","customer-portal-common":"Customer Portal Settings","estimate-common-legacy":"Estimate Settings","user-application-licenses":"Application Access","tariff-opportunity-type-settings":"Opportunity Types","accounting/pre-authorization":"Pre-authorization","profitability/gross-profit-targets":"Gross Profit Targets","profitability/automatic-expense-rules":"Automatic Expense Rules"};
 const render=async function(){const my=++RENDER;
  await reboot();await load();if(my!==RENDER)return;const adm=BOOT.me.role==="admin";
  if(!SMS||!Object.keys(SMS).length){$("#view").innerHTML=`<div class="banner bad" style="margin:16px">The Settings pages could not load just now because the database is busy. <button class="btn sm" data-act="sxretry">Try again</button></div>`;return}
- let r=ST.sxr||"company";const work=WORKING[r];
- const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=String(title0).replace(/\s+help$/,"");
+ if(!ST.sxr){/* like Smart Moving: an empty start page until a setting is picked */
+  $("#view").innerHTML=`<div class="sx"><div class="sx-wrap">${menuHtml("")}<div class="sx-right"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-main sx-start"><h2 class="sx-h">Settings</h2><p>Search settings or choose a setting type from the menu.</p></div></div></div></div>`;return}
+ let r=ST.sxr;const work=WORKING[r];
+ const pg=pageOf(r);const uh=UI(r)&&(UI(r).h||[]).find(x=>x.length<60&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(x));const title0=uh||(pg&&pg.title&&!/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/.test(pg.title)&&pg.title.length<60?pg.title:labelOf(r))||"Settings";const title=SMT[r]||String(title0).replace(/\s+help$/,"");
  const desc=DESC[r]||(pg&&pg.desc&&!/\n/.test(pg.desc)&&!/^\+|^Add /.test(pg.desc)&&pg.desc.length<300?pg.desc:"");
  const shell=content=>`<div class="sx"><div class="sx-wrap">${r==="tariffs"&&ST.sxt&&typeof tmenuHtml==="function"?tmenuHtml():menuHtml(r)}<div class="sx-right"><div class="sx-search"><input id="sx_q" placeholder="Search settings..." value="${esc(SMQ)}" data-chg="sxq"></div><div class="sx-main">${content}</div></div></div></div>`;
  if(work){ST.set=work;await PREV.apply(this,arguments);
@@ -224,7 +228,7 @@ Object.assign(ACT,{
  sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
  sxgo:el=>{ST.sxr=el.dataset.r;ST.tplid="";ST.sxu=null;ST.sxcamp=null;route()},
- sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;ST.sxgFor=ST.sxr||"company";const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
+ sxgrp:el=>{ST.sxg=ST.sxg===el.dataset.g?"":el.dataset.g;ST.sxgFor=ST.sxr||"";const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"")},
  sxrow:el=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);panel(el.dataset.r,+el.dataset.i)},
  sxkb:el=>{document.getElementById("sx_kbm")?.remove();const m=document.createElement("div");m.id="sx_kbm";const b=el.getBoundingClientRect();m.style.cssText=`position:fixed;top:${b.bottom+2}px;left:${b.right-130}px`;
   m.innerHTML=`<button data-act="sxrow" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}">Edit</button>${el.dataset.r==="lead-statuses"?`<button data-act="sxdefault" data-i="${el.dataset.i}">Make Default</button>`:""}<button data-act="sxdel" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},
@@ -257,7 +261,7 @@ Object.assign(ACT,{
  sxtpltab:el=>{/* keep what was typed when switching tabs */const d=ST.tpldraft&&ST.tpldraft.id===ST.tplid?ST.tpldraft:{id:ST.tplid};if($("#sx_tsub"))d.subject=$("#sx_tsub").value;if($("#sx_tbody"))d.body=$("#sx_tbody").value;if($("#sx_tsms"))d.sms=$("#sx_tsms").value;ST.tpldraft=d;ST.tpltab=el.dataset.k;route()}
 });
 Object.assign(CHG,{
- sxq:el=>{SMQ=el.value;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"company")},
+ sxq:el=>{SMQ=el.value;const m=document.querySelector("#view .sx-menu");if(m)m.outerHTML=menuHtml(ST.sxr||"")},
  sxuse:async el=>{try{await api("setting_save",{key:el.dataset.k,value:el.checked});SET[el.dataset.k]=el.checked;toast("Saved")}catch(e){fail(e)}},
  sxtplon:async el=>{if(BOOT.me.role!=="admin"){el.checked=!el.checked;return toast("Only an admin can change this.",true)}
   if(el.checked&&!confirm("Smart Moving still sends this template. If the CRM sends it too, customers get it twice. Turn it on in the CRM anyway?")){el.checked=false;return}
@@ -497,11 +501,12 @@ OWN["estimate-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
  {k:"defaultNoteSelection",l:"Default note selection",t:"sel",cap:"Default note selection",o:SL(r,"/select-lists/default-note-selections")},
  {k:"customerCanEditInventoryByDefault",l:"Customer can edit inventory on new jobs by default",t:"tog",tip:"New jobs let the customer change their inventory in the customer portal."},
  {k:"autoConfirmNewCalendarEvents",l:"Auto-confirm new surveys and box deliveries",t:"tog",tip:"Surveys and box deliveries are marked confirmed as soon as they are booked."}],v)};
-OWN["sales-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
+/* the CRM marks old quotes lost itself (crm_auto_mark_lost, every night) only once this page was saved here with the switch on */
+OWN["sales-common"]=async r=>{const v=cur(r)||{},own=SET["smx:"+r],on=own&&own.useAutoMarkEstimatesLost;const h=hcard(r,"Common",[
  {k:"useCombinedEstimatorAndSalesPerson",l:"Enable combined sales and estimator statistics and notifications",t:"tog"},
  {k:"useAutoMarkEstimatesLost",l:"Automatically mark opportunities as lost after move date passes",t:"tog"},
- {k:"daysToWaitForAutoMarkEstimatesLost",l:"Days to wait",t:"num",req:1,colon:false},
- {k:"payCommissionToValuationSeller",l:"Pay Commission to Valuation Seller",t:"tog"}],v)};
+ {k:"daysToWaitForAutoMarkEstimatesLost",l:"Days to wait",t:"num",req:1,colon:false,note:on?"The CRM does this every night. Jobs that are signed, have a payment or have a task still to come are left alone. The customer is not contacted.":own?"This is off in the CRM.":"The CRM does not do this yet, only Smart Moving does. Press Save Changes with the switch on to start it here too."},
+ {k:"payCommissionToValuationSeller",l:"Pay Commission to Valuation Seller",t:"tog"}],v);return own?h:h.replace(' disabled>Save Changes','>Save Changes')};
 OWN["accounting-common"]=async r=>{const v=cur(r)||{};return hcard(r,"Common",[
  {k:"payCommissionsOnSurveys",l:"Pay commission to estimators",t:"tog"},
  {k:"defaultOpportunityInvoiceDate",l:"Default Opportunity Invoice Date",t:"sel",colon:false,o:SL(r,"/select-lists/default-opportunity-invoice-date-options"),note:"Note: This setting doesn’t apply to version 1 opportunities."}],v)};

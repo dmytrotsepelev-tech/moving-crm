@@ -36,6 +36,10 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26 Fleet & GPS (motive.js v25): filters that did nothing now work or are gone (Live, Drivers, Trips, Speeding, Logs, Fuel, Dispatch, Devices); made-up zeros removed from Logs; IFTA Summary is now a quarterly fuel tax worksheet with CSV. No database change.
 
+- 2026-12-26 Fleet & GPS (fleet8.js v1, motive.js v26, fleet5.js v2): click a driver name on any fleet page for miles, score, events, trucks, trips and papers of the last 28 days. No database change.
+
+- 2026-12-26 Fleet & GPS (motive.js v27): Motive sends the same state miles again under new ids, so copies piled up in motive_records (ifta_trips). R() now leaves the copies out; add state miles only through R(), never straight from the table.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1047,3 +1051,19 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Reliability, part 1 (sales.js, leads.js, database rights)
 - Mark Lost (job header menu) failed and "N% booked" on the Service Date window always said 0%: schedflow.js used `sapi`, which lived only inside sales.js. sales.js now shares `sapi`, `meRep`, `docFits`, `oppType`; leads.js shares `closeSearch` (the search now closes when the page changes). A name used by another file must be put on `window`; a `typeof` check hides the mistake.
 - Migration 20261226300000 (applied): twelve helper views could be read with the public key, customer phones and emails among them. Closed, together with internal functions and one leftover insert rule. New tables start closed: screens read through functions.
+## 2026-12-26: Smart Moving look, part 9 (storage.js, service.js, reputation.js, smset.js, jobtabs.js, smlook.js)
+- Storage: Smart Moving's five tabs, link filters, Aging cards and buttons, bigger Schedule tables. Export and Run billing are links in the tab row. The Storage "Settings" tab is gone from the row (it only pointed to Settings, Storage). The balance per account stays in the export and on Aging.
+- Customer Service: Tickets, Ratings, Claims first. Our own numbers (scorecard, rankings, what we pay for, bonus sheet) open with "More numbers" in the tab row; the choice is remembered in the browser (crm_sv_more). Claims show Branch; claimed and paid amounts show when the mouse is on the menu button and inside the claim.
+- Smart Reputation: Overview and Crew Scoreboard laid out like Smart Moving's. By Site and Waiting For A Reply take the places of its map and its ad.
+- Settings opens on an empty start page until a setting is picked.
+
+## 2026-12-26: surveys and box deliveries show on the Office Calendar (jobdates.js, calendars.js)
+- Saving the Survey or Box Delivery card on a job keeps one task on the job with the same date, time and person (crm_sales_tab fu_create / fu_edit). Found again by the text "(from the Survey card)" / "(from the Box Delivery card)" in its notes. Mark done completes it, clearing the date removes it.
+- The Office Calendar shows them by customer name instead of counting them as open tasks. Nothing is sent to customers.
+
+## 2026-12-26: Smart Moving look, part 10 (smlook.js, smset.js)
+- Report pages: 24px title, back button box, buttons at the right, large stat cards. Settings: Smart Moving's page titles (SMT in smset.js), 47px fields, visible switches in the dark theme.
+
+## 2026-12-26: the CRM can mark old quotes lost by itself, like Smart Moving (smset.js)
+- Settings, Sales, Common had the switch "Automatically mark opportunities as lost after move date passes", but only Smart Moving acted on it. `crm_auto_mark_lost()` (cron `crm-auto-mark-lost`, 12:35 UTC daily, migration 20261226300000, applied) does it in the CRM.
+- It does nothing until an admin presses Save Changes on that page with the switch on. Signed or paid jobs and jobs with a task still to come are left alone. The customer is not contacted. `crm_auto_mark_lost(true)` only counts.
