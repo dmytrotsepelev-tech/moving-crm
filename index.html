@@ -1927,7 +1927,7 @@ async function enter(){
 
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
-<script src="portal.js?v=32" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=33" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=59"></script>
 <script src="settings.js?v=12"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
@@ -1938,7 +1938,7 @@ async function enter(){
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=6"></script>
-<script src="storage.js?v=13"></script>
+<script src="storage.js?v=14"></script>
 <script src="insights.js?v=20"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
@@ -1964,10 +1964,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="estimate.js?v=34"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
-<script src="invoice.js?v=5"></script>
+<script src="invdoc.js?v=1"></script>
+<script src="invoice.js?v=6"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=20"></script>
+<script src="smdoc.js?v=21"></script>
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
@@ -1996,6 +1997,6 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=2"></script>
+<script src="payplus.js?v=3"></script>
 </body>
 </html>

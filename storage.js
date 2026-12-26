@@ -219,7 +219,7 @@ ACT.strunbill=async()=>{try{const r=await stc("run_billing");toast(r.created?`${
 
 /* invoice viewer (printable) */
 ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try{
-  const d=await stc("invoice",{id:el.dataset.id}); const i=d.i, a=d.a, co=d.company||{};
+  const d=await stc("invoice",{id:el.dataset.id}); S.invDoc=d; const i=d.i, a=d.a, co=d.company||{};
   modal(`<div class="st-inv" id="st_invdoc"><div style="display:flex;align-items:flex-start;gap:12px"><img src="${typeof LOGO!=="undefined"?LOGO:"logo.png"}" alt="" style="height:44px;background:#fff;border-radius:4px;padding:2px 4px">
     <div><b>${esc(co.name||"Elite Furniture Moving")}</b><div class="mut sml">${esc(co.address||"")}<br>${esc(co.phone||"")} · ${esc(co.email||"")}</div></div><span style="flex:1"></span>
     <div style="text-align:right"><h2>Invoice ${esc(i.inv_no)}</h2><div class="sml">Invoiced ${dt(i.invoiced)} · Due ${dt(i.due)}</div><div style="margin-top:4px">${pill(invState(i))}</div></div></div>
@@ -239,8 +239,10 @@ ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try
 ACT.stinvcharge=async el=>{if(!confirm(`Charge ${money(withFee(el.dataset.amt))} to ${el.dataset.card||"the saved card"} now?\n(${money(el.dataset.amt)} invoice + ${FEE()}% card fee)`))return;
   try{const r=await stc("charge",{id:el.dataset.id,invoice_id:el.dataset.inv});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));closeModal();toast("Charged "+money(r.amount));route()}catch(e){fail(e)}};
 ACT.stinvlink=async el=>{try{if(!S.cur||S.cur.a.id!==el.dataset.id)S.cur=await stc("account",{id:el.dataset.id});const r=await stc("card_link",{id:el.dataset.id,invoice_id:el.dataset.inv});S.lastCard=S.cur.a.stripe_pm?S.cur.a.card_on_file:null;cardModal(r,el.dataset.inv)}catch(e){fail(e)}};
-ACT.stprintinv=()=>{const doc=$("#st_invdoc");if(!doc)return;const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print",true);return}
-  w.document.write(`<title>Invoice</title><style>body{font-family:Arial;padding:28px;color:#111}table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}.mut{color:#666}.sml{font-size:12px}.st-pill{font-weight:bold}</style>${doc.innerHTML}`);w.document.close();setTimeout(()=>w.print(),300)};
+/* the printed invoice is Smart Moving's "Storage Invoice" page (invdoc.js) */
+ACT.stprintinv=()=>{const d=S.invDoc;if(!d)return;const i=d.i,a=d.a;
+  window.smStorageInvOpen({no:i.inv_no,due:i.due,amount:i.amount,bal:i.balance,status:invState(i),from:i.period_from,to:i.period_to,billed:a.customer_name||"",acct:a.acct_no,
+    lines:(i.lines||[]).map(l=>({name:l.item+(l.note?` (${l.note})`:""),rate:l.units!=null&&l.units!==""?`${l.units} @ ${money(l.price)}`:"",sub:l.amount,disc:0,total:l.amount}))})};
 ACT.stsend=async el=>{if(!confirm("Email this invoice to the customer now?"))return;try{const r=await stc("invoice_send",{id:el.dataset.id});if(r&&r.ok===false)throw new Error(r.error||"The email did not send");toast("Invoice emailed");closeModal();route()}catch(e){fail(e)}};
 ACT.stvoid=async el=>{if(!confirm("Void this invoice? Its balance goes to $0."))return;try{await stc("invoice_void",{id:el.dataset.id});closeModal();toast("Invoice voided");route()}catch(e){fail(e)}};
 
