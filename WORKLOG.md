@@ -875,3 +875,5 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Tariff pages (smset.js): same headings, columns, order and cards as Smart Moving's 17 tariff pages; first card open, Reorder, Edit Ranges, Manage Categories, Add Truck. No price was changed. "When cuft > than" in Auto-Pricing Engine shows each count's own highValue.
 - crm_sign_doc / crm_sign_estimate keep answers up to 60,000 characters (was 4,000, a long inventory sheet lost its typed lines).
 - SQL: supabase/migrations/20261226200000_mail_and_document_look.sql (applied). Old functions: table __backup_mail_look_20261226.
+
+- 2026-12-26 (Documents chat): the "signed" and "booked" emails of an hourly job show the hourly rate instead of a total (crm_mail_estimate, migration 20261226210000, applied).
