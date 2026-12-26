@@ -572,6 +572,8 @@ function render(box,d,opt,T){
  }
  const hub=hubRows.length?`<div class="cp-card cp-hub noprint"><h2>${booked?"Your move is booked":reserved?"Your date is reserved":"Your estimate is signed"}</h2>
    <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
+ /* calendar and checklist for a booked move (moveready.js) */
+ const ready=!jd&&booked&&typeof window.crmReady==="function"?window.crmReady({quote:d.quote_number,date:String(d.service_date||"").slice(0,10),days:daysTo,window:ctx.ArrivalWindow,from:shortAddr(d,"origin"),phone,company:C.name}):"";
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":HL?esc(ctx.HourlyRate):money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
 
  const homeUrl=location.pathname+"?e="+encodeURIComponent(window.__estPortal||"");
@@ -588,7 +590,7 @@ function render(box,d,opt,T){
  }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
-   <div id="pdocs">${hero}${steps}${hub}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
+   <div id="pdocs">${hero}${steps}${hub}${ready}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
    ${signC}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
