@@ -20,13 +20,13 @@ async function page(){
   const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
   const root=$("#root"),q=new URLSearchParams(location.search),get=k=>String(q.get(k)||"").slice(0,80);let d={},busy=false;
   document.title="Get a moving quote";
-  try{d=await restCall("crm_quote_form",{action:"get",p:{}},false)||{}}catch(_){}
+  try{d=await restCall("crm_quote_form",{action:"get",p:{by:get("by")}},false)||{}}catch(_){}
   const C=DEF.company,name=d.name||C.name,tel=d.phone||C.phone,call=`<a href="tel:${E(String(tel).replace(/[^\d+]/g,""))}">${E(tel)}</a>`;
   const top=`<header><img src="logo.png" alt="${E(name)}">${call}</header>`;
   if(!d.on){root.innerHTML=`<div class="qf">${top}<h1>Please call us for a quote</h1><p>The online form is closed right now. Call us at ${call}.</p></div>`;return}
   const sizes=plist(DEF.sizes).map(x=>x[0]).filter(x=>!/\(Large\)/.test(x)),link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${E(u)}" target="_blank" rel="noopener">${t}</a>`:"";
   const rules=[link(d.terms,"Terms"),link(d.privacy,"Privacy policy")].filter(Boolean).join(" · ");
-  root.innerHTML=`<div class="qf">${top}<main><h1>Get a moving quote</h1><p>It takes about a minute. We will contact you with your price.</p>
+  root.innerHTML=`<div class="qf">${top}<main><h1>Get a moving quote</h1>${d.friend?`<p><b>${E(d.friend)} moved with us and thought of you.</b></p>`:""}<p>It takes about a minute. We will contact you with your price.</p>
    <form novalidate><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label><label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required></label>
    <label class="w">Email (optional)<input name="email" type="email" autocomplete="email" maxlength="120"></label>
    <label>Moving from<input name="from" autocomplete="off" maxlength="160" placeholder="City or ZIP code"></label><label>Moving to<input name="to" autocomplete="off" maxlength="160" placeholder="City or ZIP code"></label>
@@ -42,7 +42,7 @@ async function page(){
     if(v("phone").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"").length!==10)return bad("Please type a phone number with 10 digits.","phone");
     if(!v("date")&&!f.elements.nodate.checked)return bad("Please pick a move date, or tick “I do not know yet”.","date");
     const b=f.querySelector("button");busy=true;b.disabled=true;b.textContent="Sending…";
-    try{const r=await restCall("crm_quote_form",{action:"send",p:{name:v("name"),phone:v("phone"),email:v("email"),from:v("from"),to:v("to"),date:v("date"),size:v("size"),notes:v("notes"),website:v("website"),source:get("src"),ref:get("ref")}},false)||{};
+    try{const r=await restCall("crm_quote_form",{action:"send",p:{name:v("name"),phone:v("phone"),email:v("email"),from:v("from"),to:v("to"),date:v("date"),size:v("size"),notes:v("notes"),website:v("website"),source:get("src"),ref:get("ref"),by:get("by")}},false)||{};
       root.querySelector("main").innerHTML=`<h1 tabindex="-1">Thank you, ${E(v("name").split(/\s+/)[0])}</h1><p>We have your request${r.quote?` (number ${E(r.quote)})`:""} and will contact you soon. You can also call us at ${call}.</p>${/^[0-9a-f-]{36}$/i.test(r.list||"")?`<p>Want an exact price sooner? Add your furniture and boxes now. It takes a few minutes.</p><a class="go" href="?i=${E(r.list)}">Add my items</a>`:""}`;
       root.querySelector("h1").focus();scrollTo(0,0)}
     catch(e){busy=false;b.disabled=false;b.textContent="Get my quote";bad(String(e&&e.message||"The form could not be sent. Please try again or call us."))}}}
@@ -80,6 +80,14 @@ ACT.qfpng=async()=>{try{const q=await code(),n=q.getModuleCount(),m=4,s=Math.max
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
   const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="quote-form-"+((ref||src||"website").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"link")+".png";a.click()}catch(e){fail(e)}};
 CHG.qfsrc=el=>{src=el.value;paint()};CHG.qfref=el=>{ref=el.value.trim();paint()};
+/* Sales tab of a booked or finished job: the customer's own link for friends, and who came through it */
+{const C={},prev=window.crmMissingCard,ok=o=>/^(booked|completed|closed)$/.test(o.status||"");
+ const lk=o=>base()+"?quote=1&by="+C[o.id].code;
+ const card=o=>{const c=C[o.id];if(!c||!c.on)return "";return `<div class="card" style="margin-bottom:16px"><h3 style="margin:0 0 8px;font-size:16px">Link for Friends</h3><p class="mut sml" style="margin:0 0 10px">When a friend asks for a quote with this link, you see who sent them.</p><div class="qf-b" style="margin:0"><button class="btn sm" data-act="qffr">Copy link</button></div>${c.came.length?`<div style="margin-top:12px"><b>Came through it</b>${c.came.map(x=>`<div><a href="#opp" data-act="qfopen" data-id="${E(x.id)}">#${E(x.q)} ${E(x.name||"")}</a> <span class="mut sml">${E(String(x.st||"").replace(/_/g," "))}</span></div>`).join("")}</div>`:""}</div>`};
+ window.crmMissingCard=o=>{let h="";if(o&&o.id&&ok(o)){const c=C[o.id];if(!c||Date.now()-c.t>6e5){C[o.id]={...(c||{on:false,came:[]}),t:Date.now()};restCall("crm_quote_form_office",{p:{action:"friend",id:o.id}},true).then(r=>{C[o.id]={...r,came:r.came||[],t:Date.now()};const b=document.getElementById("qf_fr");if(b&&P.opp&&P.opp.id===o.id)b.innerHTML=card(o)}).catch(()=>{})}h=`<div id="qf_fr">${card(o)}</div>`}
+  return h+(typeof prev==="function"?prev(o):"")};
+ ACT.qffr=async()=>{const u=lk(P.opp);try{await navigator.clipboard.writeText(u);toast("Copied. Send it to the customer.")}catch(_){modal(`<h2>Link for Friends</h2><input readonly value="${E(u)}" style="width:100%" onfocus="this.select()">`)}};
+ ACT.qfopen=el=>openOpp(el.dataset.id,"sales")}
 const st=document.createElement("style");st.textContent=".qfo{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:16px;align-items:start}.qfo h3{margin:0 0 8px}.qf-w{grid-column:1/-1}.qf-g{display:grid;grid-template-columns:1fr 220px;gap:20px}.qf-g input,.qf-g select{width:100%}.qf-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.qf-q{background:#fff;border:1px solid var(--line);border-radius:8px;width:220px;height:220px;overflow:hidden;color:#444}.qf-q svg{width:100%;height:100%;display:block}@media(max-width:900px){.qfo,.qf-g{grid-template-columns:minmax(0,1fr)}}";
 document.head.appendChild(st);
 if((location.hash||"").replace("#","").split("/")[0]==="quoteform"&&$("#view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{route()}catch(_){}},50);

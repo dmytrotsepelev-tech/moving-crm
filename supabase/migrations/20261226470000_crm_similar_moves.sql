@@ -401,13 +401,17 @@ revoke all on procedure public.crm_send_later_tick() from public, anon, authenti
 do $$ begin if exists(select 1 from pg_extension where extname='pg_cron') then perform cron.schedule('crm-send-later','* * * * *','call public.crm_send_later_tick()'); end if; end $$;
 
 -- 8. Quote form page (?quote=1), off until an admin turns it on. A new lead goes the same way as every other one (crm_intake_lead).
+-- a customer's own link for friends (&by=<code>). The code is not the job's link and opens nothing.
+create or replace function public.crm_ref_code(p_id uuid) returns text language sql immutable set search_path to 'public' as $$ select substr(md5('friend:'||p_id::text),1,14) $$;
+revoke all on function public.crm_ref_code(uuid) from public, anon, authenticated;
 create or replace function public.crm_quote_form(action text, p jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare s jsonb := coalesce((select value from crm_settings where key='quote_form'),'{}'::jsonb); c jsonb := coalesce((select value from crm_settings where key='company'),'{}'::jsonb);
   is_on boolean; ph text := right(regexp_replace(coalesce(p->>'phone',''),'\D','','g'),10); nm text := left(btrim(regexp_replace(coalesce(p->>'name',''),'\s+',' ','g')),80); em text := left(lower(btrim(coalesce(p->>'email',''))),120);
-  src text := left(btrim(coalesce(p->>'source','')),60); rf text := left(btrim(coalesce(p->>'ref','')),80); f text := left(btrim(coalesce(p->>'from','')),160); t text := left(btrim(coalesce(p->>'to','')),160); d date; x jsonb; r crm_opportunities; dup uuid;
+  src text := left(btrim(coalesce(p->>'source','')),60); rf text := left(btrim(coalesce(p->>'ref','')),80); f text := left(btrim(coalesce(p->>'from','')),160); t text := left(btrim(coalesce(p->>'to','')),160); d date; x jsonb; r crm_opportunities; dup uuid; fr crm_opportunities;
 begin
   is_on := coalesce((s->>'on')::boolean,false);
-  if action='get' then return jsonb_build_object('on',is_on,'name',c->>'name','phone',c->>'phone','terms',s->>'terms','privacy',s->>'privacy'); end if;
+  if is_on and p->>'by' ~ '^[0-9a-f]{14}$' then select * into fr from crm_opportunities where crm_ref_code(id)=p->>'by' and status in ('booked','completed','closed') limit 1; end if;
+  if action='get' then return jsonb_build_object('on',is_on,'friend',nullif(split_part(btrim(coalesce(fr.customer_name,'')),' ',1),''),'name',c->>'name','phone',c->>'phone','terms',s->>'terms','privacy',s->>'privacy'); end if;
   if action<>'send' then raise exception 'Unknown action'; end if;
   if not is_on then raise exception 'This form is closed right now. Please call us.'; end if;
   if coalesce(p->>'website','')<>'' then return jsonb_build_object('ok',true); end if;  -- a field people do not see: only robots fill it in
@@ -421,13 +425,15 @@ begin
   if dup is not null and (select count(*) from crm_activities where opp_id=dup and created_by='Lead intake' and created_at>now()-interval '1 day')>=4 then return jsonb_build_object('ok',true); end if;
   -- only a source the office has on its own list; anything else in the link is not trusted
   src := coalesce((select o.source from crm_opportunities o where lower(o.source)=lower(src) and coalesce(o.extra->'intake'->>'form','')<>'quote' limit 1),'Your Website');
+  if fr.id is not null and right(crm_digits(fr.phone),10)<>ph then src := 'Customer referral'; rf := left(coalesce(fr.customer_name,'')||' (#'||fr.quote_number||')',80); else fr := null; end if;
   x := crm_intake_lead(jsonb_strip_nulls(jsonb_build_object('source',src,'name',nm,'phone','('||left(ph,3)||') '||substr(ph,4,3)||'-'||right(ph,4),'email',nullif(em,''),'move_date',d::text,'move_size',nullif(left(btrim(coalesce(p->>'size','')),60),''),
     'origin_zip',substring(f from '(\d{5})(?!\d)'),'dest_zip',substring(t from '(\d{5})(?!\d)'),
     'notes',nullif(concat_ws(E'\n','Filled in our quote form.','From: '||nullif(f,''),'To: '||nullif(t,''),'Sent by: '||nullif(rf,''),case when d is null then 'Move date not known yet.' end,nullif(left(btrim(coalesce(p->>'notes','')),1000),'')),''),
-    'raw',jsonb_build_object('form','quote','consent_at',now(),'ref',nullif(rf,'')))));
+    'raw',jsonb_strip_nulls(jsonb_build_object('form','quote','consent_at',now(),'ref',nullif(rf,''),'friend',fr.id)))));
   if coalesce((x->>'duplicate')::boolean,false) then return jsonb_build_object('ok',true); end if;   -- never the link of a job that was there before
   update crm_opportunities set origin_address=case when f ~ '^\d+\s+\D' then f end, origin_city=case when f<>'' and f !~ '^\d' then f end, dest_address=case when t ~ '^\d+\s+\D' then t end, dest_city=case when t<>'' and t !~ '^\d' then t end,
     extra=case when rf='' then extra else coalesce(extra,'{}'::jsonb)||jsonb_build_object('referral',rf) end where id=(x->>'id')::uuid returning * into r;
+  if fr.id is not null then insert into crm_activities(opp_id,kind,body,created_by) values (fr.id,'status','Sent us a new customer: '||nm||' (#'||r.quote_number||')','Quote form'); end if;
   return jsonb_build_object('ok',true,'quote',r.quote_number,'list',r.portal_token);
 end $$;
 revoke all on function public.crm_quote_form(text,jsonb) from public;
@@ -441,6 +447,10 @@ begin
     foreach k in array array['terms','privacy'] loop if coalesce(p->>k,'')<>'' and p->>k !~* '^https://[^\s<>"'']+$' then raise exception 'A link must start with https://'; end if; end loop;
     s := s||jsonb_build_object('on',coalesce((p->>'on')::boolean,(s->>'on')::boolean,false),'terms',coalesce(p->>'terms',s->>'terms',''),'privacy',coalesce(p->>'privacy',s->>'privacy',''),'by',me.name,'at',now());
     insert into crm_settings(key,value) values('quote_form',s) on conflict(key) do update set value=excluded.value;
+  end if;
+  if p->>'action'='friend' then
+    return jsonb_build_object('on',coalesce((s->>'on')::boolean,false),'code',crm_ref_code((p->>'id')::uuid),
+      'came',coalesce((select jsonb_agg(jsonb_build_object('id',id,'q',quote_number,'name',customer_name,'st',status,'at',created_at) order by created_at desc) from crm_opportunities where extra->'intake'->>'friend'=p->>'id'),'[]'::jsonb));
   end if;
   return jsonb_build_object('on',coalesce((s->>'on')::boolean,false),'terms',s->>'terms','privacy',s->>'privacy','admin',me.role='admin',
     'rows',coalesce((select jsonb_agg(y) from (select source src, nullif(extra->>'referral','') ref, count(*) n, count(*) filter(where status in ('booked','completed','closed')) won, max(created_at) last from crm_opportunities where extra->'intake'->>'form'='quote' and created_at>now()-interval '365 days' group by 1,2 order by 3 desc limit 60) y),'[]'::jsonb));
