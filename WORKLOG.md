@@ -1180,3 +1180,5 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 - net.js: when a script of the page does not load, the page opens itself again once; if that did not help, a bar offers "Open again".
 - Card pages: coming back from Stripe with the Back button (or closing its window) no longer leaves the pay button switched off (pay.html, portal.js, storage.js).
 - claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
+
+The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).

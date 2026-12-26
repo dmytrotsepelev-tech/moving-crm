@@ -9,13 +9,21 @@ const E=v=>esc(v==null?"":v),S={rows:null,at:0,run:0,rep:"",st:"",sel:new Set(),
 const here=()=>(location.hash||"").slice(1)==="nextstep";
 const TYPES=[["call","Phone call"],["text","Text"],["email","Email"]];
 const ago=t=>{const n=Math.floor((Date.now()-new Date(t))/864e5);return n<1?"today":n===1?"yesterday":n+" days ago"};
-async function load(){const run=++S.run,out=new Map();
-  const leads=(async()=>{for(let off=0;off<2000;){const d=await restCall("crm_sales",{action:"leads2",p:{bucket:"active",sort:"service",limit:200,offset:off,rep:"",status:"",lead_status:"",source:"",q:""}},true),L=(d&&d.rows)||[];L.forEach(r=>out.set(r.id,r));off+=L.length;if(!L.length||off>=num(d.total))break}})();
-  const [T]=await Promise.all([api("tasks",{}),leads]);if(run!==S.run)return;
-  const has=new Set((T||[]).filter(t=>!t.done).map(t=>t.opp_id));
-  /* a move date that has gone by belongs to the page Past move date. The task list stops at 300, so the date on the job is checked as well */
-  S.rows=[...out.values()].filter(r=>!has.has(r.id)&&!(r.follow_up_at&&String(r.follow_up_at).slice(0,10)>=BOOT.today)&&(!r.service_date||r.service_date>=BOOT.today)).sort((a,b)=>(a.service_date||"9").localeCompare(b.service_date||"9"));
+async function bucket(b){const out=new Map();for(let off=0;off<2000;){const d=await restCall("crm_sales",{action:"leads2",p:{bucket:b,sort:"service",limit:200,offset:off,rep:"",status:"",lead_status:"",source:"",q:""}},true),L=(d&&d.rows)||[];L.forEach(r=>out.set(r.id,r));off+=L.length;if(!L.length||off>=num(d.total))break}return [...out.values()]}
+/* a move date that has gone by belongs to the page Past move date. The task list stops at 300, so the date on the job is checked as well */
+const without=(rows,T)=>{const has=new Set((T||[]).filter(t=>!t.done).map(t=>t.opp_id));return rows.filter(r=>!has.has(r.id)&&!(r.follow_up_at&&String(r.follow_up_at).slice(0,10)>=BOOT.today)&&(!r.service_date||r.service_date>=BOOT.today)).sort((a,b)=>(a.service_date||"9").localeCompare(b.service_date||"9"))};
+async function load(){const run=++S.run,[T,L]=await Promise.all([api("tasks",{}),bucket("active")]);if(run!==S.run)return;S.rows=without(L,T);
   S.at=Date.now();const ok=new Set(S.rows.map(r=>r.id));[...S.sel].forEach(i=>{if(!ok.has(i))S.sel.delete(i)});draw()}
+/* counts of the other Tasks pages, on top of the Tasks page. Kept for five minutes; if they cannot be read, nothing is shown */
+let C=null,cAt=0;
+const onTasks=()=>(location.hash||"").slice(1)==="tasks";
+function strip(){if(!onTasks()||!C)return;let b=$("#ns_strip");if(!b){b=document.createElement("div");b.id="ns_strip";b.className="ns-s";const at=$("#view .tk-tiles");if(!at)return;at.before(b)}
+  const L=[["nextstep",C.next,"with no next step"],["pastdate",C.past,"past the move date"],["doubles",C.twice,C.twice===1?"customer with two open jobs":"customers with two open jobs"]].filter(x=>x[1]);
+  b.innerHTML=L.map(x=>`<a href="#${x[0]}"><b>${x[1]}</b> ${x[0]==="doubles"?"":x[1]===1?"job ":"jobs "}${x[2]}</a>`).join("");b.hidden=!L.length}
+async function counts(){if(C&&Date.now()-cAt<3e5)return strip();const [T,a,k]=await Promise.all([api("tasks",{}),bucket("active"),bucket("booked")]);
+  C={next:without(a,T).length,past:[...a,...k].filter(r=>r.service_date&&r.service_date<BOOT.today).length,twice:window.crmDoubles?window.crmDoubles([...k,...a]):0};cAt=Date.now();strip()}
+{const prev=VIEWS.tasks;if(prev)VIEWS.tasks=async(...x)=>{const r=await prev(...x);if(onTasks()&&!(window.can&&!window.can("Tasks")))counts().catch(e=>console.warn(e));return r}}
+const st=document.createElement("style");st.textContent=".ns-s{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px}.ns-s[hidden]{display:none}.ns-s a{color:var(--link)}";document.head.appendChild(st);
 const shown=()=>(S.rows||[]).filter(r=>(!S.rep||(r.sales_rep||"")===S.rep)&&(!S.st||r.status===S.st));
 const picked=()=>shown().filter(r=>S.sel.has(r.id));
 function draw(){if(!here())return;const o=(L,v)=>L.map(x=>`<option value="${E(x[0])}" ${x[0]===v?"selected":""}>${E(x[1])}</option>`).join("");
@@ -43,7 +51,7 @@ ACT.nsadd=()=>{S.go=picked();if(!S.go.length||S.busy)return;
 ACT.nsgo=async el=>{const f=form(),L=S.go,me=(BOOT.me&&BOOT.me.name)||"";if(S.busy)return;if(!f.title)return toast("Write what the task is",true);if(!f.first||f.first<BOOT.today)return toast("Pick today or a later day",true);if(!(f.per>0))return toast("How many a day must be 1 or more",true);
   S.busy=true;el.disabled=true;let done=0,err=null;
   for(let i=0;i<L.length;i++){try{await restCall("crm_task_new",{p:{opp_id:L[i].id,type:f.type,title:f.title,due:addDays(f.first,Math.floor(i/f.per)),who:L[i].sales_rep||me}},true);done++;S.sel.delete(L[i].id);if(el.isConnected)el.textContent=`${done} of ${L.length}`}catch(e){err=e;break}}
-  S.busy=false;BOOT_AT=0;closeModal();if(err){toast(`${done} of ${L.length} added, then it stopped: ${err.message||err}. Check the list before trying again.`,true)}else toast(`${done} follow-up${done===1?"":"s"} added`);
+  S.busy=false;BOOT_AT=0;C=null;closeModal();if(err){toast(`${done} of ${L.length} added, then it stopped: ${err.message||err}. Check the list before trying again.`,true)}else toast(`${done} follow-up${done===1?"":"s"} added`);
   try{await load()}catch(e){fail(e)}};
 VIEWS.nextstep=async()=>{await reboot();if(!here())return;
   if(window.can&&!window.can("Tasks")){$("#view").innerHTML=ph("Tasks","No next step")+'<p>Your role does not have access to tasks.</p>';return}
