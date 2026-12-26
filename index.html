@@ -1992,6 +1992,7 @@ function estView(){
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
   let mtok=null; try{mtok=new URLSearchParams(location.search).get("m")}catch(_){}
   if(mtok&&/^[0-9a-f-]{36}$/i.test(mtok)){window.__meetPortal=mtok;return} /* the customer picks a time for a call, drawn by meet.js */
+  if(/[?&]quote=1(&|$)/.test(location.search)){window.__quoteForm=1;return} /* customer quote form, drawn by quoteform.js */
   let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
   if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
@@ -2070,6 +2071,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="home.js?v=7"></script>
 <script src="marketing.js?v=11"></script>
 <script src="directmail.js?v=2"></script>
+<script src="quoteform.js?v=1"></script>
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=8"></script>
 <script src="vmdrop.js?v=5"></script>
