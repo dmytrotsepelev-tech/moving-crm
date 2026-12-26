@@ -3,8 +3,10 @@ create or replace function public.crm_similar(p jsonb default '{}'::jsonb) retur
 #variable_conflict use_column
 declare me crm_users := crm_me(); o crm_opportunities; pr numeric := nullif(p->>'price','')::numeric; vol numeric := nullif(p->>'vol','')::numeric; sz int; mt text; dz text;
 begin
-  select * into o from crm_opportunities where id = nullif(p->>'id','')::uuid;
-  if not found then raise exception 'Lead not found'; end if;
+  if nullif(p->>'id','') is null then /* Quick Price: no lead yet, only the size, the type and where to. a made up id, so no lead is left out below */
+    o.id := gen_random_uuid(); o.move_type := p->>'type'; o.move_size := left(p->>'size',80); o.dest_zip := substring(p->>'to' from '\m(\d{5})\M');
+    if o.dest_zip is null then select x.dest_zip into o.dest_zip from crm_opportunities x where lower(x.dest_city)=lower(trim(split_part(p->>'to',',',1))) and x.dest_zip ~ '^\d{5}' group by x.dest_zip order by count(*) desc, x.dest_zip limit 1; end if;
+  else select * into o from crm_opportunities where id = (p->>'id')::uuid; if not found then raise exception 'Lead not found'; end if; end if;
   mt := coalesce(nullif(o.move_type,''),'Local'); dz := substring(o.dest_zip from '^\d{5}'); sz := crm_size_rank(o.move_size);
   vol := coalesce(nullif(vol,0), nullif(o.volume,0)); pr := coalesce(nullif(pr,0), nullif(o.est_total,0));
   return (with c as materialized (
@@ -17,7 +19,7 @@ begin
     n as (select * from c where dist<=.7 order by dist, sd desc nulls last limit 80),
     /* the paid prices come from the closest booked moves, looked up on their own so a rare kind of move still has some */
     b as (select * from c where w and paid>0 and dist<=.7 order by dist, sd desc nulls last limit 30)
-   select jsonb_build_object('mt',mt,'vol',vol,'price',pr,'n',(select count(*) from n),'won',(select count(*) from n where w),'nb',(select count(*) from b),
+   select jsonb_build_object('mt',mt,'area',dz is not null,'vol',vol,'price',pr,'n',(select count(*) from n),'won',(select count(*) from n where w),'nb',(select count(*) from b),
      'lo',(select percentile_cont(.25) within group (order by paid) from b),'mid',(select percentile_cont(.5) within group (order by paid) from b),'hi',(select percentile_cont(.75) within group (order by paid) from b),
      'paids',(select jsonb_agg(round(paid) order by paid) from b),
      'rows',(select coalesce(jsonb_agg(jsonb_build_object('id',z.id,'q',z.q,'paid',z.paid,'vol',z.v,'ms',z.ms,'sd',z.sd,'a',z.a,'b',z.b) order by z.dist, z.sd desc),'[]'::jsonb) from (select * from b order by dist, sd desc nulls last limit 8) z)));

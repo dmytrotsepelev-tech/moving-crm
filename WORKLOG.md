@@ -1266,3 +1266,5 @@ Send Estimate first looks at the job. If the price is $0 or above $30,000 (highe
 + menu (and Ctrl+K), Quick Price: size, from, to, stairs, elevator and date give the guaranteed and the hourly price range side by side while the customer is on the phone. Uses calcEstimate, the tariff, crmPriceRange and special rates for the day, so the estimate made from it gives the same price. Long distance gets no quick price. Nothing is saved; "Make it an opportunity" opens New Opportunity filled in. sales.js now offers `crmGeo` (map lookup) and `crmNewOpp(values)`.
 ## 2026-12-26 Get ready for the move (moveready.js)
 The customer's page of a booked job (move date today or later) has "Get ready for your move": Add to Google Calendar, Add to Apple or Outlook (an .ics file, whole day, reminder the day before) and a 10 point checklist. Ticks stay on the customer's phone; nothing is sent. portal.js calls `window.crmReady`, so moveready.js loads before portal.js.
+
+On branch similar-moves, Quick Price also shows what similar booked customers paid (crm_similar without an id: size, cu ft, type and the ZIP or city going to), for long distance too, where there is no quick price.
