@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=11"></script>
+<script src="net.js?v=12"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
 const TERMS_BINDING=`(1) Section 1 of contract terms and conditions.
@@ -1577,16 +1577,17 @@ const isPM=w=>/1:00|afternoon|pm arrival|12pm|1pm|2pm/i.test(w||"")&&!/8am/i.tes
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
-  const jobs=await api("calendar",{from:iso(start),to:iso(end)}), by={}; jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+  const all=await api("calendar",{from:iso(start),to:iso(end)}), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||j.move_type===ST.cjd)); jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+  const sel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${(ST[k]&&!L.includes(ST[k])?L.concat(ST[k]):L).map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
   const cap=truckList().reduce((a,t)=>a+t.cuft,0)||1; let cells="",monthJobs=0;
   const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
   for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
     if(inM)monthJobs+=bk.length; const cu=bk.reduce((a,j)=>a+num(j.volume),0),pct=Math.min(100,cu/cap*100),pm=bk.filter(j=>isPM(j.window)).length;
-    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
-      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}${bk.slice(0,2).map(j=>`<div class="sml" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who(j)}</div>`).join("")}${js.length-bk.length?`<div style="color:var(--orange)">${js.length-bk.length} not booked</div>`:""}
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}${js.length-bk.length?`<span class="cj-w" title="${js.length-bk.length} not booked yet" aria-label="${js.length-bk.length} not booked yet"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#e37f46"/><path d="M12 6v7.5M12 16.6v1.4" stroke="#fff" stroke-width="2.6"/></svg></span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
+      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}
       <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i class="${pct>=100?"over":pct>75?"hot":""}" style="width:${pct}%"></i></div><span class="mut">${Math.round(cu/cap*100)}%</span></div></div>`}
-  $("#view").innerHTML=ph("Job calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),`<button class="btn sm" data-act="calnav" data-d="0">Today</button>`)
-   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b></p><div class="cal cal-j">${cells}</div><p class="mut sml">The bar is booked cubic feet against the fleet's ${cap.toLocaleString()} cuft per day. Click a day to open it in Dispatch.</p>`;
+  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",opts("service_type"))+sel("cjd","All Distances",opts("move_type")))
+   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div><p class="mut sml">The bar is booked cubic feet against the fleet's ${cap.toLocaleString()} cuft per day. Click a day to open it in Dispatch.</p>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -1956,9 +1957,9 @@ function estView(){
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=31"></script>
 <script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=15"></script>
-<script src="tasks.js?v=2"></script>
-<script src="service.js?v=15"></script>
+<script src="calendars.js?v=17"></script>
+<script src="tasks.js?v=3"></script>
+<script src="service.js?v=16"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=8"></script>
@@ -1996,7 +1997,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=18"></script>
+<script src="dispatch.js?v=19"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="salestab.js?v=27"></script>
@@ -2024,6 +2025,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet4.js?v=1"></script>
 <script src="fleet5.js?v=1"></script>
 <script src="fleet6.js?v=1"></script>
+<script src="fleet7.js?v=1"></script>
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
@@ -2033,12 +2035,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="accounts.js?v=1"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasktpl.js?v=2"></script>
-<script src="missing.js?v=2"></script>
+<script src="missing.js?v=3"></script>
+<script src="pastdate.js?v=1"></script>
 <script src="audience.js?v=2"></script>
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=2"></script>
-<script src="smlook.js?v=7"></script>
+<script src="smlook.js?v=8"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
 </html>

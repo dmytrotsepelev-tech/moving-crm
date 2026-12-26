@@ -32,6 +32,7 @@ recent branches, and add a line here so the other session can pick something els
 - 2026-12-26: Fleet & GPS part 5 (fleet5.js, crewwalk.js, migration 20261226270000): checklists on the movers' page (both start switched off), weekly driver score with a ready message and bonus points, Cleared to drive (admin), timecards from the Crew App clock, truck details, National Weather Service warnings, truck use report, 7 more downloads.
 
 - 2026-12-26 Fleet & GPS part 6 (fleet6.js, crewpapers.js, migration 20261226280000): stops report, fuel purchase checks and tank sensor fill-ups, tank size, battery, drivers send their papers from the phone page, Monday driving summary (off), satellite and rain on the live map. Motive's fuel percent is only trusted from 0 to 100. Merge only after the migration is in the database.
+- 2026-12-26 Fleet & GPS part 7 (fleet7.js): live map finds the nearest truck to an address, truck checks can be printed. No database change.
 
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
@@ -1007,8 +1008,21 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Files & Photos as one ZIP
 - zipfiles.js (new, no library): crmZip makes a ZIP in the browser. jobtabs.js v6: "Download All" on Files & Photos, and Manage, Download gives one ZIP when more than one file is picked. Files whose server does not let the page read them (some Smart Moving links) are listed with a button to open each.
 
+## 2026-12-26: Smart Moving look, part 7 (calendars, dispatch, tasks, tickets, smlook.js)
+- Tab names and link filters like Smart Moving; monthly total and Add Event sit in the tab row (`.tb-r` in calTabs). Legends moved below the grid.
+- Job calendar: job type and distance filters work; View has Summary, Job List and Go to Today. Customer names removed from the days; unbooked quotes are an orange "!" with the count on hover.
+- Rate overrides: our rates are $ per cubic foot, so the columns say that instead of Smart Moving's crew columns.
+- Tasks: Not Started / In Progress / Completed. "Start" is stored in crm_activities.started_at through crm_task_stage (migration 20261226280000, applied).
+- Tickets: the weekly cards moved below the list.
+
 ## 2026-12-26: Tags and search in sales templates, asking for the item list
 - tpltags.js (new): "Insert Tag" with search and examples in the sales template editor. Known tags are read from docContext. Unknown tags are named in the editor and the template list, and a toast shows when such a template is applied.
 - Search box in the template list and in Apply Template (salestab.js, more than 6 templates).
 - New tag @InventoryLink (docContext) = the customer's own item list page (?i=). Two built-in templates "Ask for the item list" (text, email).
 - missing.js: when a job has no item list, the Missing Details card has "Write a text" / "Write an email". It fills the box only; a person presses Send.
+
+## 2026-12-26: Past move date
+- pastdate.js (new), Tasks, "Past move date" (#pastdate): booked jobs whose move day passed and are not closed out, and leads and quotes that never booked. Reads crm_sales leads2, "Mark lost" uses the existing bulk action with a reason. Signed ones are named before anything is marked. No customer is contacted.
+
+## 2026-12-26: Ask for the item list from the Missing details page
+- missing.js: jobs without an item list have "Write a text" / "Write an email" in the list. It opens the job with the message and the customer's item list link filled in. A person presses Send.
