@@ -1154,6 +1154,10 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Third area "Los Angeles" (LA County, Orange County, Ventura, Inland Empire, Temecula, Lancaster/Palmdale, Victorville): 1,485 self-storages from Overture Maps public data (release 2026-12-16), open, confidence 0.7+, duplicates within 50 m removed, in 149 routes of 10 stops with a Google Maps link each. File `affmap/la-places.json` (public listings only; nothing private). Places within ~80 m of an existing San Diego storage are dropped at load.
 - Street map for LA built from Overture roads and water with tippecanoe (zoom 6 to 13), packed into `affmap/la-*.txt` in the same format as San Diego and Bay Area (23 MB). LA's wide-view tiles include San Diego's part of the shared squares.
 - Not done for LA: jobs referred (Smart Moving address match), postcard history, emails, and his own Google Maps saved list (he has none for LA).
+## 2026-12-26 — Two people on one estimate
+- The estimate on the screen belongs to one job (EST_ID) and one version (EST_REV). Load a job with `loadJob()` or `loadEst()`; never set `EST` directly. A save made from an old copy is refused, the newest estimate is shown and the person is asked to make the change again. This protects item lists and coverage that customers change by themselves.
+- Changing jobs within a second of the last edit now saves that edit to its own job. Before, a late answer could put the previous job back in memory. Closing the window with an unsaved change asks first.
+- Migration 20261226390000 (`est_rev` in crm_opp_bundle and save_opp).
 
 ## 2026-12-26 · Call guide (HubSpot playbooks, Close battle cards) · callguide.js
 - A panel beside an open lead ("Open the call guide" on the Chance to Book card, or Ctrl+K): nine steps from our sales script, what the job already says, a field for each answer, and our rebuttals (crm_scripts list) with a search.
