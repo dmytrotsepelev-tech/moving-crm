@@ -70,7 +70,7 @@ const dt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numer
 const dtt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"})+" @ "+new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"--";
 const stars=n=>`<span class="sv-stars" title="${n} of 5">${"★".repeat(n||0)}${"☆".repeat(5-(n||0))}</span>`;
 const tabs=()=>subtabs("svtab",SV.tab,[["tickets","Tickets"],["qc","QC Calls"],["ratings","Ratings"],["claims","Claims"],["reviews","Reviews & Marketing"]]);
-const head=(title)=>ph("Customer Service",title,`<button class="btn pri" data-act="svnew">${ic("plus")}New Ticket</button>`);
+const head=(title)=>ph("Customer Service",title,title==="Claims"?`<button class="btn pri" data-act="clnew">${ic("plus")}New Claim</button>`:title==="Ratings"?"":`<button class="btn pri" data-act="svnew">${ic("plus")}New Ticket</button>`);
 
 VIEWS.service=async()=>{await reboot();loadCounts(true);
   if(SV.tab==="qc")return renderQC();
@@ -237,16 +237,12 @@ async function renderClaims(){
     ${card("Valuation balance total",money0(K.valuation_open),"$0.60/lb limit on open claims' items","","What you owe at most under the $0.60 per pound valuation, from the item weights on open claims")}
     ${card("Claims paid",money0(K.paid_12m),`last 12 months · ${money0(K.paid_all)} all time`,K.paid_12m?"var(--bad)":"")}
   </div>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px">
-    ${await claimBreakdown()}
-  </div>
   <div class="filters">
     <select data-chg="cff" data-f="life" aria-label="Lifecycle"><option value="">All Lifecycles</option>${CL_LIFE.map(x=>opt(x,F.life)).join("")}</select>
     <select data-chg="cff" data-f="status" aria-label="Status"><option value="">All Statuses</option>${statuses.map(x=>opt(x,F.status)).join("")}</select>
     <select data-chg="cff" data-f="assigned" aria-label="Assigned"><option value="">All Assigned</option>${["(nobody)",...users].map(x=>opt(x,F.assigned)).join("")}</select>
     <select data-chg="cff" data-f="ack" aria-label="Acknowledged"><option value="">Any Acknowledgements</option>${opt("yes",F.ack,"Acknowledged")}${opt("no",F.ack,"Not acknowledged")}</select>
-    <input type="search" placeholder="Search Claim Number or Claimant Name" value="${esc(F.q)}" data-chg="cff" data-f="q" aria-label="Search claims" style="min-width:250px;margin-left:auto">
-    <button class="btn pri" data-act="clnew">${ic("plus")}New Claim</button></div>
+    <input type="search" placeholder="Search Claim Number or Claimant Name" value="${esc(F.q)}" data-chg="cff" data-f="q" aria-label="Search claims" style="min-width:250px;margin-left:auto"></div>
   <div class="tw"><table class="tight"><thead><tr><th>Claim number</th><th>Lifecycle</th><th>Status</th><th>Type</th><th>Claimant</th><th>Assigned to</th><th>Reference #</th><th>Received</th><th class="r">Days open</th><th class="r" title="Days since anyone last touched the claim">Quiet days</th><th>Acknowledged</th><th>Due date</th><th class="r">Claimed</th><th class="r">Paid</th></tr></thead><tbody>
   ${rows.map(c=>`<tr class="row" data-act="clopen" data-id="${c.id}"><td><a href="#" data-act="clopen" data-id="${c.id}">${esc(c.claim_no)}</a></td><td>${lifeB(c.lifecycle)}</td><td>${esc(c.status||"")}</td><td>${esc(c.claim_type||"")}</td>
     <td class="clip">${esc(c.customer_name||"")}</td><td class="clip">${esc(c.assigned_to||"--")}</td><td>${c.opp_id?`<a href="#" data-act="svjob" data-id="${c.opp_id}">${esc(c.job_no||"")}</a>`:esc(c.job_no||"")}</td>
@@ -255,7 +251,10 @@ async function renderClaims(){
     <td>${c.acknowledged_at?dt(c.acknowledged_at):(c.lifecycle==="Closed"?"--":'<span style="color:var(--bad)">✕</span>')}</td>
     <td style="${c.due_date&&c.lifecycle!=="Closed"&&c.due_date<BOOT.today?"color:var(--bad)":""}">${c.due_date?sdate(c.due_date):"--"}</td>
     <td class="r">${money0(c.amount_requested)}</td><td class="r" style="${c.amount_paid?"color:var(--bad)":""}">${c.amount_paid?money0(c.amount_paid):"—"}</td></tr>`).join("")||'<tr><td colspan="14" class="mut">No claims match.</td></tr>'}
-  </tbody></table></div><p class="mut sml" style="margin-top:6px">${rows.length} claim${rows.length===1?"":"s"}. Paid amounts in red are money that went out.</p>`;
+  </tbody></table></div><p class="mut sml" style="margin-top:6px">${rows.length} claim${rows.length===1?"":"s"}. Paid amounts in red are money that went out.</p>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:24px">
+    ${await claimBreakdown()}
+  </div>`;
 }
 async function claimBreakdown(){const d=await svc("claims");const bm=(d.by_month||[]).slice(-12),mx=Math.max(1,...bm.map(x=>Number(x.paid)||0));
   return `<div class="card"><h3>What we pay for</h3><table class="tight"><thead><tr><th>Claim type</th><th class="r">Claims</th><th class="r">Paid</th></tr></thead><tbody>
@@ -446,12 +445,12 @@ async function renderRatings(){
   const [d,jobs,mr,sr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings"),svc("",{from:mrFrom},"crm_sales_rankings").catch(()=>[])]); const S=d.summary||{};
   const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   $("#view").innerHTML=head("Ratings")+tabs()+`
-  <div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
   <div class="filters"><select data-chg="svrm" aria-label="Period">${[["cur","Current Month"],["last","Last Month"],["3m","Last 3 Months"],["year","This Year"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.rmonth?"selected":""}>${o[1]}</option>`).join("")}</select>
     <input type="search" placeholder="Search job #, customer, crew…" value="${esc(SV.rq)}" data-chg="svrq" aria-label="Search ratings" style="min-width:240px;margin-left:auto"></div>
   <div class="tw" style="margin-bottom:14px"><table class="tight"><thead><tr><th>Job #</th><th>Customer</th><th>Service date</th><th>Job type</th><th>Move size</th><th>Rating</th><th>Crew</th></tr></thead><tbody>
   ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}-1</a></td><td class="clip">${esc(o.customer_name||"")}</td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${starPick(o)}</td><td class="clip" title="${esc(o.crew_names||"")}">${esc(o.crew_names||"—")}</td></tr>`).join("")||'<tr><td colspan="7" class="mut">No completed jobs in this period.</td></tr>'}
   </tbody></table></div>
+  <div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
   <div class="card"><div class="ch"><h3 style="margin:0">Mover rankings</h3><span class="mut sml">movers paid for each job in payroll (dispatch crew when a job has no payroll)</span><span class="sp"></span>
       <select data-chg="mrp" aria-label="Period" style="width:auto">${[["12m","Last 12 months"],["year","This year"],["all","All time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.mrp?"selected":""}>${o[1]}</option>`).join("")}</select>
       <label class="chk sml"><input type="checkbox" data-chg="mrall" ${SV.mrall?"checked":""}> Show movers under 80 paid hours</label></div>
