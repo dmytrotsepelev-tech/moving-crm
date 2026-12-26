@@ -982,3 +982,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Tasks, "Missing details": upcoming booked jobs and open quotes that still lack a street address, property type, item list, take-apart or glass count, signature, deposit, truck or crew. Filters for date range, booked or quote, salesperson and what is missing. Reads crm_api calendar, then crm_api opp per job (five at a time, kept ten minutes); no database change.
 - The same check is a "Missing Details" card on the Sales tab (salestab.js calls window.crmMissingCard).
 - calendars.js: new item in the Tasks folder; the selected sub-item in the phone menu was dark blue on dark blue, now readable.
+
+## 2026-12-26: Smart Moving look, part 5 (smlook.js v6, client.js v2, settings.js v14)
+- Side panels (new ticket, follow-up, charges, storage, settings) are 525 wide with the blue header and gray footer. Pop-ups use the same field size.
+- Quick add menu is a 2x2 grid with icons. New Task and New Follow-up open the Add Task pop-up instead of a hint.
+- Job page content stops at 1452 in the middle, header bands run full width. The customer profile fills the window, with contacts and activity in the left quarter.
