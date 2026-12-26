@@ -893,3 +893,11 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Email lists for campaigns (audience.js v1)
 - Marketing, Email lists (#audience, admins only): past customers, people who did not book, or cancelled moves, filtered by date, source, size, city and total, in or not in Mailchimp. Download is a file for Mailchimp's import. Nothing is sent from the CRM. People with a booked move, or a lead under 120 days old still being worked on, are left out.
 - RPC crm_audience (migration 20261226220000, applied), read only. crm_mailchimp was last copied 2026-12-08 and holds subscribed people only, so someone who unsubscribed shows as "not in Mailchimp"; Mailchimp's import keeps them unsubscribed.
+## 2026-12-26: Crew background checks (crewchecks.js v1)
+- #crewchecks (Settings, Crew Members, "Background Checks"; admins only): everyone on the crew with status, provider, last and next check. Same fields as the crew member's page, saved in `smx:crew-members` by window.crmCrewChecks (smset.js v27). "Remind me automatically" now really gives the next date.
+- Morning Briefing (briefing.js v2) counts checks that are overdue, due in 30 days or flagged. Admins only. No check is ordered and nobody is messaged.
+
+## 2026-12-26 (Sales chat): 50 follow-ups sent from Smart Moving, ranked by who opens or answers
+- 10:34 to 10:49 AM: 50 emails and 19 texts from the Sales pages, each checked in Smart Moving's activity (one each, no duplicates, 0 bounced). Offer: up to 50 free boxes if they book, plus the how-to-prepare page for some. No date or price promised.
+- Answers by 10:50: Carlo Juntilla (CRM 17363, SM 17345) can talk now; Sandra Merz 16281 February; Leon Cole 17165 still looking for a large one-bedroom.
+- Do not message again (said no or stop): 17215, 17286, 17291, 17355, 17176, 17329, 16846, 17168, 17358, 17147, 17321.
