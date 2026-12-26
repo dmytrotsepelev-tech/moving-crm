@@ -92,16 +92,15 @@ async function renderTickets(){
   const emps=[...new Set([...(SV.users||[]),...(d.rows||[]).map(r=>r.assigned_to).filter(Boolean)])].sort();
   const now=Date.now();
   const th=(l,k)=>k?`<th class="srt" data-act="svsort" data-k="${k}">${l}<i>${SV.sort===k?"▼":"↕"}</i></th>`:`<th>${l}</th>`;
-  $("#view").innerHTML=head("Tickets")+tabs()+`<div id="cs_score"></div>
-  <div class="filters">
+  $("#view").innerHTML=head("Tickets")+tabs()+`<div class="filters">
     <select data-chg="svf" data-f="type" aria-label="Type"><option value="">All Types</option>${TYPES.map(t=>`<option ${t===SV.type?"selected":""}>${t}</option>`).join("")}</select>
     <select data-chg="svf" data-f="status" aria-label="Status"><option value="">All Statuses</option>${STATUSES.map(t=>`<option ${t===SV.status?"selected":""}>${t}</option>`).join("")}</select>
     <select data-chg="svf" data-f="emp" aria-label="Employee"><option value="">All Employees</option>${["(unassigned)",...emps].map(t=>`<option ${t===SV.emp?"selected":""}>${esc(t)}</option>`).join("")}</select>
-    <input type="search" placeholder="Search tickets, job #, customer…" value="${esc(SV.q)}" data-chg="svf" data-f="q" aria-label="Search tickets" style="min-width:240px;margin-left:auto">
+    <input type="search" placeholder="Search..." value="${esc(SV.q)}" data-chg="svf" data-f="q" aria-label="Search tickets" title="Search tickets, job # or customer" style="margin-left:auto">
   </div>
   <div class="side"><div class="vlist">
-    <button class="${SV.view==="active"&&!SV.od?"on":""}" data-act="svview" data-v="active">Active <span class="mut">${c.active??""}</span></button>
-    <button class="${SV.view==="completed"?"on":""}" data-act="svview" data-v="completed">Completed <span class="mut">${c.completed??""}</span></button>
+    <button class="${SV.view==="active"&&!SV.od?"on":""}" data-act="svview" data-v="active" title="${c.active??""} active">Active</button>
+    <button class="${SV.view==="completed"?"on":""}" data-act="svview" data-v="completed" title="${c.completed??""} completed">Completed</button>
     ${c.overdue?`<button class="${SV.view==="active"&&SV.od?"on":""}" data-act="svod" style="color:var(--bad)" title="Active tickets whose follow-up date has passed">Overdue <span class="sv-cnt">${c.overdue}</span></button>`:""}
   </div>
   <div>${npick?`<div class="sv-bulk"><b>${npick} selected</b>
@@ -122,7 +121,7 @@ async function renderTickets(){
   </tbody></table></div><p class="mut sml" style="margin-top:6px">${rows.length} ticket${rows.length===1?"":"s"}${K.tickets_12m!=null?` · last 12 months: ${K.tickets_12m} tickets on ${K.jobs_12m} completed jobs (${K.jobs_12m?Math.round(K.tickets_12m/K.jobs_12m*100):0} per 100 jobs) · a ticket takes ${K.median_close_days??"—"} days to close (middle value) · ${K.open} open now, ${K.avg_open_days??"—"} days old on average`:""}</p>
   ${(M.by_reason||[]).length?`<div class="card" style="margin-top:12px;max-width:640px"><h3>Why customers complain <span class="mut sml" style="font-weight:400">· tickets opened in the last 12 months</span></h3>
     ${(()=>{const mx=Math.max(1,...M.by_reason.map(x=>x.n));return M.by_reason.map(x=>`<div style="display:grid;grid-template-columns:230px 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:4px 0"><span class="clip ${x.reason.startsWith("(")?"mut":""}">${esc(x.reason)}</span><span style="background:var(--panel2);border-radius:4px;height:12px"><span style="display:block;height:12px;border-radius:4px;background:${x.reason.startsWith("(")?"var(--muted)":"var(--bad)"};width:${Math.round(x.n/mx*100)}%"></span></span><span class="r">${x.n}${x.open?` <span class="mut sml">(${x.open} open)</span>`:""}</span></div>`).join("")})()}
-    <p class="mut sml" style="margin-top:8px">Set the reason in a ticket, or tick several tickets and use "Set reason".</p></div>`:""}</div></div>`;
+    <p class="mut sml" style="margin-top:8px">Set the reason in a ticket, or tick several tickets and use "Set reason".</p></div>`:""}</div></div><div id="cs_score" style="margin-top:24px"></div>`;
 }
 ACT.svpick=(el,e)=>{e.stopPropagation();if(el.checked)SV.pick[el.dataset.id]=1;else delete SV.pick[el.dataset.id];route()};
 ACT.svpickall=el=>{SV.pick={};if(el.checked)document.querySelectorAll('[data-act="svpick"]').forEach(x=>SV.pick[x.dataset.id]=1);route()};
