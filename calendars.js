@@ -35,6 +35,7 @@ css.textContent=`
 #rail .fold.open .sub{display:block}
 #rail .sub a{padding:7px 2px;text-align:center;font-size:9.5px;font-weight:600;gap:2px}
 #rail .sub a svg{width:15px;height:15px}
+@media(max-width:900px){#app #rail .sub a.on{background:#fff!important;color:#2d6cc0!important}}
 .cx-tag{display:block;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cx-closed{background:var(--bad);color:#fff}
 .cx-rate{background:var(--info);color:#fff}
@@ -52,11 +53,11 @@ document.head.appendChild(css);
 /* ---------- left rail: folders ---------- */
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
-  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["tasksdone","Completed","doc"]]},
+  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["missing","Missing details","search"],["tasksdone","Completed","doc"]]},
   marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"],["audience","Email lists","users"]]},
   crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",audience:"marketing",crewapp:"crewapp",training:"crewapp"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",audience:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
   const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{
@@ -82,7 +83,7 @@ if(document.getElementById("rail"))folderRail();
 
 const calTabs=cur=>subtabs("cxtab",cur,[["calendars","Job calendar"],["officecal","Office calendar"],["rates","Rate overrides"]]);
 ACT.cxtab=el=>go(el.dataset.t);
-const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["tasksdone","Completed"]]);
+const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["missing","Missing details"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
 
 /* ---------- month grid helper ---------- */
 function monthGrid(stKey,cellFn,act){
