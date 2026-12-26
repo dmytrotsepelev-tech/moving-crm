@@ -1186,3 +1186,6 @@ Tasks, "No next step" (#nextstep) lists leads and open quotes with the move stil
 - claim.html: pictures that were already sent are not uploaded again when the form is sent a second time.
 
 The Tasks page shows, above its tiles, how many jobs have no next step, are past the move date, or belong to a customer with two open jobs, each a link to its page (nextstep.js, counts kept five minutes).
+
+## 2026-12-26 SmartMoving look, part 19 (Reputation tabs, remaining Settings pages)
+Smart Reputation: Reviews is an inbox with the review on the right, Affiliates and Leads (Lead Providers, funnel and return per provider) have SmartMoving's columns. `crm_reputation` also returns `providers` and `affiliate_jobs` (migration 20261226420000, read only). Settings: Integrations, Deposits, Distribution Lists, Social Media, Roles, Automation Rules and Storage lists sized as measured.
