@@ -172,7 +172,7 @@ Object.assign(ACT,{
  pjrecalc:async()=>{const q=+P.opp.quote_number;S.d=null;await load(q,true);tabPnlJob();toast("Expenses recalculated")},
  pjadd:()=>{closePanel();const q=P.opp.quote_number;
    document.body.insertAdjacentHTML("beforeend",`<div class="pjbg" data-act="pjclose"></div><div class="pjp"><div class="ph">Add Expense<span class="sp"></span><button data-act="pjclose" title="Close">×</button></div>
-    <div class="pb"><label>Category *<select id="pj_c"><option value=""></option>${MANUAL.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
+    <div class="pb"><label>Category *<select id="pj_c"><option value=""></option>${((window.crmList&&window.crmList("profitability/manual-expense-categories"))||MANUAL).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
      <label>Job Name *<select id="pj_j"><option value="${esc(q)}-1">Moving - ${esc(q)}-1</option></select></label>
      <label>Description<textarea id="pj_d" rows="3"></textarea></label>
      <label>Total *<div class="dl"><span>$</span><input id="pj_t" type="number" step="0.01" min="0"></div></label></div>
