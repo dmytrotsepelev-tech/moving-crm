@@ -187,6 +187,7 @@ const quoteOf=n=>String(n||"").split("-")[0];
 
 function header(title,right,tab,d){
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
+  if(tab==="rcal")return ph("Dispatch",title,right)+tabs;
   return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}${tab==="sched"||tab==="monitor"?jLegend():""}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
 }
 const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
@@ -210,12 +211,12 @@ async function rcal(){
     const wd=i<7?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
     const num=k===tk?`<span class="t">${dn}</span>`:dn;
     const un=n0(s.totalUnscheduledJobs),bk=n0(s.totalBookedJobs),pct=Math.round(n0(s.percentBooked)*100);
-    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events">${n0(s.totalBookedCrewEvents)}${IC.ev}</div>`;
-    if(fut&&c)rows+=`<div class="dx-r" title="Trucks free / total">${n0(c.truckCountToDisplay)} / ${n0(c.totalTruckCount)}${IC.truck}</div><div class="dx-r" title="Drivers free / total">${n0(c.crewDriverCountToDisplay)} / ${n0(c.totalCrewDriverCount)}${IC.wheel}</div><div class="dx-r" title="Crew foremen free / total">${n0(c.foremanCountToDisplay)} / ${n0(c.totalCrewForemanCount)}${IC.hat}</div><div class="dx-r" title="Crew members free / total">${n0(c.crewMemberCountToDisplay)} / ${n0(c.totalCrewMemberCount)}${IC.user}</div>`;
-    return `<div class="dx-c" data-act="gotoday" data-d="${isoOf(x)}" tabindex="0"><div class="dx-dn">${mon}${num}${wd}</div>${rows}<div class="dx-pb"><div><i style="width:${Math.min(100,pct)}%"></i></div>${pct}%</div></div>`}).join("");
+    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><em class="hv">Unscheduled Jobs</em><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events"><em class="hv">Scheduled Crew Events</em>${n0(s.totalBookedCrewEvents)}${IC.ev}</div>`;
+    if(fut&&c)rows+=`<div class="dx-r" title="Trucks free / total"><em>Trucks Avail</em>${n0(c.truckCountToDisplay)} / ${n0(c.totalTruckCount)}${IC.truck}</div><div class="dx-r" title="Drivers free / total"><em>Driver Avail</em>${n0(c.crewDriverCountToDisplay)} / ${n0(c.totalCrewDriverCount)}${IC.wheel}</div><div class="dx-r" title="Crew foremen free / total"><em>Crew Foreman Avail</em>${n0(c.foremanCountToDisplay)} / ${n0(c.totalCrewForemanCount)}${IC.hat}</div>`;
+    return `<div class="dx-c" data-act="gotoday" data-d="${isoOf(x)}" tabindex="0"><div class="dx-dn">${num}${mon}${wd}</div>${rows}<div class="dx-pb"><div><i style="width:${Math.min(100,pct)}%"></i></div>${pct}%</div></div>`}).join("");
   const right=`<a class="dx-flt">San Diego ▾</a><a class="dx-flt">All Service Types ▾</a><a class="dx-flt">All Distances ▾</a><span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
   const nav=`<button class="btn sm" data-act="dxnav" data-d="-1" aria-label="Previous">‹</button><button class="btn sm" data-act="dxnav" data-d="1" aria-label="Next">›</button> `;
-  $("#view").innerHTML=header(nav+label,right,"rcal",d)+`<div class="dx"><div class="dx-grid ${wk?"dx-wk":""}">${cells}</div></div>`;
+  $("#view").innerHTML=header(nav+label,right,"rcal",d)+`<div class="dx"><div class="dx-grid ${wk?"dx-wk":""}">${cells}</div></div><div class="dx-top" style="margin-top:14px">${syncLine(d)}<span class="sp"></span></div>`;
   return true;
 }
 
