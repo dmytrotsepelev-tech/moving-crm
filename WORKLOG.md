@@ -1206,3 +1206,12 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 
 ## 2026-12-26 SmartMoving look, part 20 (recheck of every saved measurement)
 Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, migration 20261226430000, read only; calls and texts count by the customer's phone). Create New Lead, Task and Follow-up panels have the measured spacing; form fields no longer take the bold of their label. Test logins are left out of the salesperson lists (`repNames`).
+
+## 2026-12-26: Days off for movers and trucks over several days (new daysoff.js, dispatch.js v22)
+- Dispatch, ⋮, "Days Off" (also "Days off, several days…" on a mover's or truck's own menu, admins): who, first day, last day, optional note. Each one is its own settings entry `days_off:<id>`; removing one keeps a `{removed:true}` record.
+- A day's `off` map now has three values: `true` (marked by hand for that day), `"leave"` (follows the days off list and clears itself when the entry is removed), `false` (called in for that one day). New boards leave the person out of the template's crews; a saved board keeps them and shows a warning on top. The Resource Calendar shows how many are off, names on hover.
+- Nobody is texted and no pay line is made. No database change.
+## 2026-12-26: Who is off, when picking a move date (schedflow.js v4)
+- The Service Date window shows "1 truck, 2 movers off" under each day, from the Days Off list on Dispatch, names on hover. The "% booked" still comes from the server (crm_day_load) and is not changed by it.
+## 2026-12-26: Days off on the Office Calendar, profit target on finished jobs (calendars.js v21, pnljob.js v4)
+- Office Calendar shows "Off: names" on each day from the Days Off list, when no user or type filter is set. The Profitability tab's own-lines percentage is followed by the target from Settings (it is compared with the job's own costs, not with the company cost share).

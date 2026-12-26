@@ -173,6 +173,9 @@ const SD={};
 const rateNote=d=>{const R=Array.isArray(SET.rate_overrides)?SET.rate_overrides:[];const t=R.filter(r=>r.date===d);
   if(t.find(r=>r.type==="closed"))return {closed:true,txt:"Closed"};const r=t.find(r=>r.type==="rate"&&Number(r.rate)>0);
   if(r)return {txt:"$"+Number(r.rate).toFixed(2)+"/cuft"};const h=Number((SET.tariff||{}).hourly_rate)||0;return {txt:h?"$"+h.toFixed(2):""}};
+/* movers and trucks with a day off (daysoff.js), so nobody promises a day without them; the % stays the server's */
+const offNote=d=>{const L=window.crmDaysOff?Object.values(window.crmDaysOff(d)):[],t=L.filter(x=>x.kind==="truck").length,c=L.length-t;
+  return L.length?`<span class="mut sml" style="display:block;text-align:center" title="${e(L.map(x=>x.name).join(", "))}">${[t?t+" truck"+(t===1?"":"s"):"",c?c+" mover"+(c===1?"":"s"):""].filter(Boolean).join(", ")} off</span>`:""};
 async function sdDraw(){
   const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
   try{L=(typeof sapi==="function"?await sapi("days_load",{from:days[0],to:days[4]}):null)||{}}catch(_){}
@@ -181,7 +184,7 @@ async function sdDraw(){
     const tip=l.jobs!=null?`${l.jobs} booked local job${l.jobs===1?"":"s"}, ${Math.round((Number(l.man_hours)||0)*10)/10} of ${Number(l.capacity_man_hours)||0} man-hours${l.locked?". Locked until the empty day next to it has a job.":""}`:"";
     return `<div class="sf-day ${d===SD.d?"on":""}"><div class="sf-dh"><span>${e(lab)}</span><span>${rn.closed?`<span class="sf-cl">Closed</span>`:e(rn.txt)}</span></div>
      ${W.map(w=>`<button class="sf-tile ${d===SD.d&&w===SD.w?"on":""}" data-act="sfsdpick" data-d="${d}" data-w="${e(w)}" ${rn.closed&&!isAdmin()?"disabled":""}>${e(w)}</button>`).join("")}
-     <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span></div>`}).join("");
+     <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span>${offNote(d)}</div>`}).join("");
   const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&(SD.d!==SD.d0||SD.w!==SD.w0));
 }
 ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
