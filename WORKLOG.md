@@ -854,6 +854,15 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 - 2026-12-26 ~10:25 PT (Insights chat): JOB RECORD BACKUP now covers ALL finished jobs. It used to skip status "closed" and anything older than 45 days. crm_job_backup_todo order: last 45 days (kept current) -> older GPS maps (from 2025-05-18, every Motive truck on the job) -> older recordings -> one-page record for every older job, once each. New helper crm_job_backup_one(r, p_recs). Cron crm-job-backup is every 3 min while history fills (was 10). RingCentral limit is about 10 recordings a minute, the function takes 9 per run. No Make credits.
 
+## Dec 26, 2026 - Motive's features in Fleet & GPS (fleet2.js v1, motive.js v22, crewfleet.js v1, notify.js v7, net.js v4)
+- fleet2.js adds to motive.js through `window.FLX`: Who drove (Fleet View), coaching, inspections, fuel log with mpg, idling events, Alerts, Documents with expiry dates, work orders, parts, service plan, costs per truck. What the office marks is laid over Motive's trips, safety events, inspections and fuel (`FLX.trips`, `FLX.rec`); Motive's own tables are never changed.
+- A driver suggested from Dispatch counts only after someone confirms it.
+- crewfleet.js: "Truck check" and "Add fuel" on the movers' page. RPC `crm_crew_fleet(token, action, p)`, pictures through the edge function `crew-fleet-upload` into crm-files `fleet/crew/`. Every report carries its own id (`op`), so a second send is not added twice.
+- Alerts: `crm_fleet_alert_scan()` runs every 10 minutes (cron `crm-fleet-alerts`), rules in `crm_fleet_alert_rule` (Alerts > Settings). They go to the flag at the top as kind `fleet_alert`; nothing is texted or emailed.
+- Finishing a work order writes the service history, closes the inspection problem and its alert, takes parts off the shelf and puts the truck back in service.
+- Fixed: the "..." menus on the Vehicles and Trips lists never opened.
+- SQL: 20261226190100_fleet_motive_features.sql, 20261226200000_fleet_work_orders.sql (applied).
+
 ## 2026-12-26 (Smart Moving comparison chat): customer profile, contacts, briefing, forecast, email files, sent estimate
 - client.js: the job's Customer Profile (click the name) and the Customers list open one page per person (RPC crm_client): balance, next move, all opportunities, contacts, claims, tickets, storage, reviews, activity, duplicates with Join / Separate (crm_client_links, nothing is merged or deleted). Contacts card on the Sales tab (crm_contacts). "Show to the crew" puts the contact in crew.html once the job is unlocked.
 - Sales tab, "What the customer sees": index.html?estview=1 draws portal.js from a kept copy. Trigger crm_estimate_sent_keep saves what the customer sees each time an estimate email or text is logged (crm_estimate_sent, RPC crm_estimate_shown). Older sends show today's version and say so. The preview never calls crm_portal, so it is never counted as opened.
