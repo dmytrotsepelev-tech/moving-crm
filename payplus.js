@@ -134,12 +134,12 @@ async function sendInvoice(oppId,D){
    <label>Another email<input id="px_e2" type="email" placeholder="Optional"></label>
    <label style="margin-top:8px">Message<textarea id="px_msg" maxlength="900" style="min-height:90px">${esc(msg)}</textarea></label>
    <div class="ft"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="pxinvopen">Open / Print PDF</button><button class="btn pri" data-act="pxinvsend">Send</button></div></div>`,true);
-  const f=el$("px_if");if(f)f.srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">')}
+  const f=el$("px_if");if(f)f.srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">').replace("html{background:#525659}","html{background:#fff;zoom:.8}")}
 ACT.pxinvopen=()=>IV&&window.smInvoiceOpen(IV.D);
 ACT.pxinvsend=async el=>{if(el.disabled||!IV)return;const c=id=>el$(id)&&el$(id).checked,e2=el$("px_e2").value.trim(),message=el$("px_msg").value.trim(),I=IV.I;
   const to=[];if(c("px_ph")&&!el$("px_ph").disabled)to.push(["text",I.phone,"px_ph"]);if(c("px_em")&&!el$("px_em").disabled)to.push(["email",I.email,"px_em"]);if(e2&&!el$("px_e2").disabled)to.push(["email",e2,"px_e2"]);
   if(!to.length)return toast("Pick who gets the invoice",true);if(!message)return toast("Type a message",true);
-  const {jobs,discs,tax,fees,grand,paid,bal,sub}=IV.D,data={jobs,discs,tax,fees,grand,paid,bal,sub};el.disabled=true;el.textContent="Sending…";const sent=[];
+  const {jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays}=IV.D,data={jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays};el.disabled=true;el.textContent="Sending…";const sent=[];
   try{for(const [via,addr,id] of to){const r=await px("invoice_send",{opp_id:IV.opp,via,to:addr,message,data});sent.push(via+" to "+addr);el$(id).disabled=true;/* a retry after an error does not send this one twice */
       const J=accJ();if(inAcc()&&J&&J.job.id===IV.opp)J.acct={...(J.acct||{}),invoiced_at:r.invoiced_at}}
     closeModal();toast("Invoice sent by "+sent.join(" and "));if(inAcc())await accRefresh();else{setBundle(await api("opp",{id:IV.opp}));renderOpp()}}
