@@ -951,6 +951,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26 — Smart Moving look, second part (branch sm-look-2, smlook.js v3, calendars.js v12)
 - Job, office and dispatch calendars, accounting lists, tasks, customer service, storage and customer profile sized from the `sm_reference` look rows.
 - Month cells use `cj-*` classes in index.html and calendars.js (`cl-*` belongs to client.js, do not reuse it).
+- Later the same day (tasktpl.js v2, salestab.js v24): tasks counted from the move date say so in their notes, "(3 days before the move on 01/02/2027)". When the move date changes, the Sales tab lists them with a button that moves them (fu_edit, time of day kept). Nothing moves by itself.
+
 
 ## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
 - Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.

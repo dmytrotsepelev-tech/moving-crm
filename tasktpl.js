@@ -27,7 +27,13 @@ function due(t,o){const n=Math.max(0,Number(t.days)||0),mv=String(o.service_date
 function who(t,o){const names=repNames(),ex=o.extra||{},rep=o.sales_rep||BOOT.me.name,
   v=t.assign==="move_coordinator"?ex.coordinator||rep:!t.assign||t.assign==="sales_rep"||t.assign==="cs_rep"?rep:t.assign;
   return {v,names:names.includes(v)?names:[v,...names]}}
-let cur=null;
+/* Tasks that count from the move date carry it in their notes, so they can follow when the date changes (Smart Moving moves them too). */
+const us=d=>d.slice(5,7)+"/"+d.slice(8,10)+"/"+d.slice(0,4),MARK=/\((\d+) days? (before|after) the move on (\d\d)\/(\d\d)\/(\d{4})\)/;
+const mark=(t,o)=>{const mv=String(o.service_date||"").slice(0,10),n=Math.max(0,Number(t.days)||0);return t.from&&mv?`(${n} day${n===1?"":"s"} ${t.from} the move on ${us(mv)})`:""};
+function moved(o,tasks){const mv=String(o.service_date||"").slice(0,10);if(!mv)return [];
+  return (tasks||[]).map(t=>{const m=!t.done&&MARK.exec(t.notes||"");if(!m||`${m[5]}-${m[3]}-${m[4]}`===mv)return null;const k={days:+m[1],from:m[2]};return {t,due:due(k,o),notes:t.notes.replace(MARK,mark(k,o))}}).filter(Boolean)}
+window.crmTaskShift=(o,tasks)=>{const L=moved(o,tasks);TASKS=tasks;return L.length?`<div class="st-card" style="margin:10px 0"><b>The move date changed to ${us(String(o.service_date).slice(0,10))}</b><div class="sml mut" style="margin:4px 0 8px">${L.length===1?"One task counts":L.length+" tasks count"} from the old date: ${L.map(x=>`${E(x.t.title)} (to ${sdate(x.due)})`).join(", ")}</div><button class="btn" data-act="ttshift">Move ${L.length===1?"it":"them"} to the new date</button></div>`:""};
+let cur=null,TASKS=[];
 const lines=()=>{const o=P.opp,t=list().find(x=>x.id===cur)||list()[0];if(!t)return "";
   return t.tasks.map((k,i)=>{const w=who(k,o);return `<div class="tt-l" data-i="${i}"><input type="checkbox" class="tt-on" checked aria-label="Create this task">
    <div><input class="tt-t" value="${E(k.title)}" aria-label="Title">${k.notes?`<div class="sml mut">${E(k.notes)}</div>`:""}</div>
@@ -54,11 +60,16 @@ Object.assign(ACT,{
    if(!R.length)return toast("Tick at least one task",true);
    if(R.some(r=>!$(".tt-t",r).value.trim()))return toast("Each task needs a title",true);
    if(R.some(r=>!$(".tt-d",r).value))return toast("Pick a due date for each task",true);
-   const t=list().find(x=>x.id===cur);el.disabled=true;let n=0,last=null;
-   try{for(const r of R){last=await restCall("crm_sales_tab",{p:{opp_id:id,action:"fu_create",type:"other",title:$(".tt-t",r).value.trim(),who:$(".tt-w",r).value,due:$(".tt-d",r).value,time:"",notes:(t&&t.tasks[+r.dataset.i]||{}).notes||""}},true);
+   const t=list().find(x=>x.id===cur),note=(t,i)=>{const k=(t&&t.tasks[i])||{};return [k.notes,mark(k,P.opp)].filter(Boolean).join(" ")};el.disabled=true;let n=0,last=null;
+   try{for(const r of R){last=await restCall("crm_sales_tab",{p:{opp_id:id,action:"fu_create",type:"other",title:$(".tt-t",r).value.trim(),who:$(".tt-w",r).value,due:$(".tt-d",r).value,time:"",notes:note(t,+r.dataset.i)}},true);
       n++;r.dataset.done="1";r.style.opacity=".45";$(".tt-on",r).disabled=true}
     closeModal();toast(n+(n===1?" task":" tasks")+" added")}
    catch(e){el.disabled=false;fail(e)}
-   if(n){BOOT_AT=0;window.crmSalesTabSet&&window.crmSalesTabSet(id,last)}}});
+   if(n){BOOT_AT=0;window.crmSalesTabSet&&window.crmSalesTabSet(id,last)}},
+ ttshift:async el=>{const id=P.opp.id,L=moved(P.opp,TASKS);el.disabled=true;let last=null;
+   const hm=ts=>ts?new Date(ts).toLocaleTimeString("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit"}):"";
+   try{for(const x of L)last=await restCall("crm_sales_tab",{p:{opp_id:id,action:"fu_edit",id:x.t.id,type:x.t.type||"other",title:x.t.title,who:x.t.who||"",due:x.due,time:hm(x.t.ts),notes:x.notes}},true);toast("Tasks moved")}
+   catch(e){el.disabled=false;fail(e)}
+   if(last){BOOT_AT=0;window.crmSalesTabSet&&window.crmSalesTabSet(id,last)}}});
 CHG.ttpick=el=>{cur=el.value;$("#tt_l").innerHTML=lines()};
 })();
