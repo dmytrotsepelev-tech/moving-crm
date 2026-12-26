@@ -7,6 +7,9 @@
 if(typeof ACT==="undefined"||typeof SET==="undefined")return;
 const COPY={"job-cancellation":["Didn't close on house","Unable to confirm move date","Decided to go with another mover"],
  "parking-options":["Private Driveway","Garage","Street","Other","Parking Lot"],
+ "claims/commodities":["HHG","Vehicle","Interior Property","Exterior Property","Miscellaneous"],
+ "claims/statuses":["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"],
+ "claims/settlement-types":["Insurance","Denied","Repair","Replace","Valuation","Payout","No Claim Filed","Other"],
  "claims/complaint-types":["Customer Complaint","BBB","DOT","County","State","Attorney Letter","Chargeback","Lawsuit","Online Review"]};
 const E=v=>esc(v==null?"":String(v));
 const saved=r=>{const v=SET["smx:"+r];return Array.isArray(v)?[...new Set(v.filter(x=>x&&!x.deletedAtUtc&&!x.crmDeleted&&x.isActive!==false).map(x=>String(x.name||x.description||"").trim()).filter(Boolean))]:null};

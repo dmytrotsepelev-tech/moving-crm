@@ -1106,3 +1106,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Tickets, Ratings, Claims: sortable headings, row menu, overdue tickets are now a choice in the status filter, tick boxes appear with "More numbers", Save Filters on Claims.
 - Tasks: filters for association and priority, sort button per lane, card buttons show under the mouse. crm_api tasks returns claim_id (migration 20261226330000, applied).
 - Dispatch day shows 8 AM to midnight like Smart Moving, about 70 px an hour. Sales dashboard has Smart Moving's rows and six open items.
+
+## 2026-12-26 · Claims use the lists from Settings
+- service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
