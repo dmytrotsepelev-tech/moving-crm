@@ -1,11 +1,15 @@
 # Builds the Elite Time Tracker desktop app (tracker/desktop): a Windows installer (.exe) and a Mac disk image (.dmg).
 # Downloads: a build on main puts both files in the public release "time-tracker-app"; the CRM's Time Tracker page links to them.
-# Builds of other branches stay under Actions > latest run > Artifacts.
+# Other branches build only by hand (Actions > Run workflow); their files stay under that run > Artifacts.
 name: Time Tracker desktop app
 on:
   push:
+    branches: [main] # every new branch used to start a build too, and filled the queue for Mac machines; use "Run workflow" to try a branch
     paths: ["tracker/desktop/**", ".github/workflows/time-tracker-desktop.yml"]
   workflow_dispatch:
+concurrency:
+  group: time-tracker-desktop-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
