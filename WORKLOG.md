@@ -967,3 +967,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 — Smart Moving look, third part (branch sm-look-3, smlook.js v4, reputation.js v5)
 - Settings menu and forms, Smart Reputation cards, Smart Insights badges, Payroll and Account Balances (no one-item side list), the job's Accounting, Claims and Profitability tabs.
+
+## 2026-12-26: Job note templates
+- Settings, Sales Templates (smset.js v29) had only Email and Text; "Job note" is now a type with its own list. Editing a note template there used to turn it into an email. The Subject box is hidden for texts and notes (`hidden` was overridden by CSS).
+- Four built-in note templates in DEF.templates (index.html): Call summary, Access and parking, Special items, Handoff to the crew. They join the saved list once, the next time an admin opens the CRM (seedSettings).
