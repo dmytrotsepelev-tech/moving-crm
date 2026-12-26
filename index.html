@@ -1033,6 +1033,8 @@ function ldPriceSummary(o,c,ldj){const L=(c&&c.lines)||[],tot=money((c&&c.total)
   const men=lab&&(/(\d+)\s*movers?/i.exec(lab.detail||"")||[])[1];
   return (truck?"Truck fee: "+money(truck):"Truck fee")+", plus "+(r?m$(r[1])+" per hour"+(men?" for "+men+" movers":""):"the hourly rate")+" for loading and unloading.";}
 function msgFor(body,ctx){let b=String(body||"");if(!ctx||!(ctx.__ld||ctx.__hourly||ctx.__nb))return b;if(ctx.__hourly)b=b.replace(/[^.!?\n]*\bnot an hourly estimate\b[^.!?\n]*[.!?]?/gi,"").replace(/guaranteed-price estimate/gi,"hourly moving estimate").replace(/guaranteed moving price/gi,"hourly moving estimate");
+  /* "(@EstimatedJobTotal guaranteed)" inside a sentence: only the brackets go, the greeting around them stays */
+  b=b.replace(/\s*\([^()\n]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal)\b[^()\n]*\)([^.!?\n@]*[.!?])/g,"$1 @PriceSummary");
   b=b.replace(/\bguaranteed[- ]price estimate\b/gi,"moving estimate").replace(/Total:\s*@EstimatedJobTotal\.?/g,"\u0001.").replace(/[^.!?\n\u0001]*@(?:EstimatedJobTotal|PriceRange|EstimatedSubtotal|PriceChange|SignedEstimateTotal)\b[^.!?\n\u0001]*[.!?]?/g,"@PriceSummary").replace(/\u0001\./g,"@PriceSummary").replace(/([.!?:])@PriceSummary/g,"$1 @PriceSummary").replace(/(@PriceSummary[\s\S]*?)\s*@PriceSummary/g,"$1").replace(/(?<!not (?:a )?)\bGuaranteed Price\b/g,"Estimated Price").replace(/(?<!not (?:a )?)\bguaranteed[- ]price\b/gi,"estimated price");
   return b}
 function fillTags(text,ctx,html){return String(text).replace(/@([A-Za-z][A-Za-z0-9]*)/g,(m,t)=>{if(!(t in ctx))return html?esc(m):m;const v=ctx[t];if(v&&typeof v==="object")return html?v.html:"";return html?esc(v):String(v)})}
@@ -2096,6 +2098,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="health.js?v=2"></script>
 <script src="salesbrain.js?v=5"></script>
 <script src="goodtil.js?v=1"></script>
+<script src="slash.js?v=1"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
