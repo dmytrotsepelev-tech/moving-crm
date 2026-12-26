@@ -1126,3 +1126,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
 - The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
 - Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
+- 2026-12-26: SmartMoving look part 16: a job's Accounting tab (one main button with a menu, one-line charges, crew rows that open, Stops strip, Payments with Transactions / Cards / E-Check, Weights opened by a button) and the Profitability tab (one expense table; overhead and net profit behind a link).
