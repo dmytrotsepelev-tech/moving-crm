@@ -1221,3 +1221,6 @@ Every dialog and the ticket panel use the field lines, font weight and 45 high b
 
 ## 2026-12-26 SmartMoving look, part 22 (phone check)
 All main screens, job tabs and 52 dialogs opened at 390 wide: no screen runs off the side. Five dialogs did (create and publish document, close a day, oversized item, publish several days) and now fit.
+
+## 2026-12-26 SmartMoving look, part 23 (light theme)
+Card and table lines, header lines and the white background behind list pages use SmartMoving's own light theme colors (`sm_reference` look `light_theme`). Text contrast scanned on 19 screens in light and dark: what is low is SmartMoving's own badge and button colors.
