@@ -54,10 +54,10 @@ document.head.appendChild(css);
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
   tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["nextstep","No next step","clock"],["missing","Missing details","search"],["pastdate","Past move date","calendar"],["doubles","Double leads","users"],["tasksdone","Completed","doc"]]},
-  marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"],["quoteform","Quote form","chart"],["audience","Email lists","users"],["mailchimp","Mailchimp","mail"]]},
+  marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"],["quoteform","Quote form","chart"],["textresults","Text results","chart"],["audience","Email lists","users"],["mailchimp","Mailchimp","mail"]]},
   crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",quoteform:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",quoteform:"marketing",textresults:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
   const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{

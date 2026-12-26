@@ -1247,3 +1247,7 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 
 ## 2026-12-26 — A double click counts once
 - index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
+## 2026-12-26 Quote form (quoteform.js, qrlib.js; section 8 of migration 20261226410000)
+Customer page `?quote=1` (`&src=` one of our sources, `&ref=` partner) makes a lead through `crm_intake_lead`, so new lead messages and rules work as for any lead. OFF until an admin turns it on (setting `quote_form`). A customer who already has an open lead from the last 3 days gets a note on it and never sees that job's link. Limits: 40 forms an hour, a hidden field for robots. A new lead's page offers "Add my items" (`?i=`). Office page Marketing, Quote form: switch, link, QR code (qrlib.js, MIT, loaded only there), website code, what each link brought.
+## 2026-12-26 Text results (textresults.js; section 9 of the same migration)
+Marketing, Text results: texts with the same words counted together, answers within 48 hours, usual wait, asked to stop. Reads `comm_events` only. Phones that get the "You have a missed call from" notices are the office's own and are left out.

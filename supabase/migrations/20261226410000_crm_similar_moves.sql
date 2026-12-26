@@ -447,3 +447,22 @@ begin
 end $$;
 revoke all on function public.crm_quote_form_office(jsonb) from public, anon;
 grant execute on function public.crm_quote_form_office(jsonb) to authenticated;
+
+-- 9. Which texts get answers: reads only
+create or replace function public.crm_text_results(p jsonb default '{}'::jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); dd int := least(greatest(coalesce((p->>'days')::int,365),7),730); res jsonb;
+begin
+  with j as (select distinct right(crm_digits(phone),10) ph from crm_opportunities where length(right(crm_digits(phone),10))=10),
+  ev as materialized (select e.id,e.started_at at,e.direction d,right(crm_digits(e.client_phone),10) ph,e.message_text t from comm_events e where e.channel='sms' and e.started_at>now()-make_interval(days=>dd) and coalesce(e.message_text,'')<>''),
+  own as (select distinct ph from ev where d='Outbound' and t ~* '^\s*you have a missed call from'),  -- phones of the office: they get the missed call notices
+  o as (select ev.*, btrim(regexp_replace(lower(regexp_replace(t,'^\s*(hi|hello|hey|good (morning|afternoon|evening))[ ,]+[^ ,.!?]*[ ,.!?]*','','i')),'[^a-z]+',' ','g')) m from ev join j using(ph) where d='Outbound' and not exists(select 1 from own where own.ph=ev.ph)),
+  tp as (select x->>'name' n, (select btrim(regexp_replace(lower(f),'[^a-z]+',' ','g')) from regexp_split_to_table(x->>'body','@[A-Za-z]+|\n') f order by length(f) desc limit 1) frag from crm_settings s, jsonb_array_elements(case when jsonb_typeof(s.value)='array' then s.value else '[]'::jsonb end) x where s.key='templates' and x->>'kind'='text'),
+  g as (select o.*, (select n from tp where length(frag)>=12 and position(frag in o.m)>0 order by length(frag) desc limit 1) tpl, array_to_string((string_to_array(m,' '))[1:7],' ') k from o where m<>''),
+  r as (select g.id, bool_or(i.t ~* '^\W*(stop|stop all|unsubscribe|opt ?out)\W*$') stop, min(i.at-g.at) w from g join ev i on i.ph=g.ph and i.d='Inbound' and i.at>g.at and i.at<g.at+interval '48 hours' group by g.id),
+  z as (select tpl, count(*) sent, count(r.id) filter(where not r.stop) rep, count(*) filter(where r.stop) stop, round((percentile_cont(.5) within group(order by extract(epoch from r.w))/60)::numeric) mins, max(g.at) last, left((array_agg(g.t order by g.at desc))[1],220) sample
+    from g left join r using(id) group by tpl, case when tpl is null then k end having count(*)>=5)
+  select jsonb_build_object('days',dd,'all',(select jsonb_build_object('sent',count(*),'rep',count(r.id) filter(where not r.stop)) from g left join r using(id)),'rows',coalesce((select jsonb_agg(q) from (select * from z order by sent desc limit 60) q),'[]'::jsonb)) into res;
+  return res;
+end $$;
+revoke all on function public.crm_text_results(jsonb) from public, anon;
+grant execute on function public.crm_text_results(jsonb) to authenticated;
