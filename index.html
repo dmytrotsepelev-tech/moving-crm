@@ -376,7 +376,7 @@ Job #@JobNumber | Move date: @JobDate | Customer: @CustomerName
 Pickup: @OriginFormatted
 Delivery: @DestinationFormatted
 Your guaranteed price is based on the cubic feet on your estimate. Anything extra the crew finds is added at the same Guaranteed Local rates.
-Included at no charge: one TV box for one TV, and wardrobe boxes.
+Included at no charge: one TV box for one TV, and wardrobe boxes. Each additional TV over 50 inches is $50.
 Assembly or disassembly (bunk beds, beds, armoires and other items) $150 per item. Heavy items over 250 lb $150 per item.
 
 # New Price
@@ -712,7 +712,7 @@ const DEF={
   cuft_per_man_hour:50,max_hours:8,truck_cuft:1700,crew_steps:"1000,1800,2600,3200,3500,4500,5500,6500",
   hc_stairs:9,hc_elevator:18,hc_walk:9,wage:20,burden_pct:20,fuel_cost_mile:1,min_hours:3,labor_target_pct:30,hourly_rate:150,card_fee_pct:3},
  deposits:{Local:300,Intrastate:500,Interstate:500},
- services:"Heavy Item over 250 lbs (each) | 150\nMirror Box and Bubble Wrap - Marble/Glass/Mirror (each) | 50\nBed with Drawers (Storage Bed) Disassembly/Reassembly | 150\nArmoire Full Disassembly/Reassembly | 150\nChina Cabinet Full Disassembly/Reassembly | 150\nBookcase/Wall Unit Full Disassembly/Reassembly | 150\nPacking - Small Box (box + packing, each) | 16\nPacking - Medium Box (box + packing, each) | 16\nPacking - Large Box (box + packing, each) | 16\nTrash Removal | 75\nAdministrative Fee | 40",
+ services:"Heavy Item over 250 lbs (each) | 150\nMirror Box and Bubble Wrap - Marble/Glass/Mirror (each) | 50\nAdditional TV over 50 inches - TV Box and Wrap (each, first TV free) | 50\nBed with Drawers (Storage Bed) Disassembly/Reassembly | 150\nArmoire Full Disassembly/Reassembly | 150\nChina Cabinet Full Disassembly/Reassembly | 150\nBookcase/Wall Unit Full Disassembly/Reassembly | 150\nPacking - Small Box (box + packing, each) | 16\nPacking - Medium Box (box + packing, each) | 16\nPacking - Large Box (box + packing, each) | 16\nTrash Removal | 75\nAdministrative Fee | 40",
  valuation:"Basic .60c per lbs per article | 0 | I release this shipment to a value of 60 cents per pound per article, at no cost to me. This means I will be paid 60 cents per pound for the net weight of the lost or damaged item, regardless of the actual weight of the item.\nValuation Protection cost $2450 per shipment up to $25000 in value, deductible $500. | 2450 | Valuation protection up to $25,000 in value with a $500 deductible, for a flat $2,450 per shipment.\nI will use my home insurance | 0 | I will rely on my own home or renter's insurance for this move.",
  sources:{},
  sizes:"Room or Less | 75\nStudio Apartment | 288\n1 Bedroom Apartment | 432\n2 Bedroom Apartment | 864\n3 Bedroom Apartment | 1296\n1 Bedroom House | 576\n1 Bedroom House (Large) | 720\n2 Bedroom House | 1008\n2 Bedroom House (Large) | 1152\n3 Bedroom House | 1440\n3 Bedroom House (Large) | 1612\n4 Bedroom House | 1872\n4 Bedroom House (Large) | 2016\n5 Bedroom House | 3168\n5 Bedroom House (Large) | 3812\n5 x 10 Storage Unit | 400\n5 x 15 Storage Unit | 600\n10 x 10 Storage Unit | 800\n10 x 15 Storage Unit | 1200\n10 x 20 Storage Unit | 1600\nOffice | \nCommercial | \nPartial Move / Other | ",
@@ -879,7 +879,7 @@ function typicalVol(size,S){const n=String(size||"").trim();if(!n)return 0;const
 function doubleDrive(o,est){const L=(((o||{}).extra||{}).legs||{}).legs||[],mid=L.length>=3?L.slice(1,-1):[],mi=mid.reduce((a,l)=>a+num(l&&l.mi),0)||num((est||{}).od_miles),min=mid.reduce((a,l)=>a+num(l&&l.min),0)||mi*2;return min>0?Math.max(15,Math.round(min*2)):0}
 const minText=m=>{m=Math.round(num(m));return m?Math.floor(m/60)+"h "+(m%60)+"m":""};
 /* packing materials on an estimate, one row each, then the rest of the price list. The list is saved with an hourly estimate (calc.mats). */
-const HOURLY_MATS=[["Tape",4.5],["Shrink Wrap",45],["Small Box",3],["Medium Box",6],["Large Box",9],["Wardrobe Box",35.5],["Wardrobe bar",5],["Picture box/TV box",35],["Packing Paper",25],["Blanket to buy",30],["Paper Blanket",9.95],["Bubble Wrap 1 sqft",5],["Bubble wrap Roll",95]];
+const HOURLY_MATS=[["Tape",4.5],["Shrink Wrap",45],["Small Box",3],["Medium Box",6],["Large Box",9],["Wardrobe Box",35.5],["Wardrobe bar",5],["Picture box/TV box",35],["Packing Paper",25],["Blanket to buy",30],["Paper Blanket",9.95],["Bubble Wrap 1 sqft",4.95],["Bubble wrap Roll",95]];
 const isMatLine=l=>/material/i.test((l&&l.cat)||"")||/^(materials?\b|small box|medium box|large box|box|tape|bubble|shrink|wardrobe|packing paper|paper|blanket|picture box|mattress bag)/i.test((l&&l.label)||"");
 function estMaterials(est,c,list){const P0=(c&&c.mats)||HOURLY_MATS,used=[];
   ((c&&c.lines)||[]).filter(isMatLine).forEach(l=>{const tot=r2(num(l.amount)-num(l.disc)),m=String(l.detail||"").match(/^([\d.]+)\s*@\s*\$?([\d,.]+)/);
@@ -887,6 +887,9 @@ function estMaterials(est,c,list){const P0=(c&&c.mats)||HOURLY_MATS,used=[];
     const it=Array.isArray(l.items)&&l.items.length?l.items.map(x=>({n:x.name,q:num(x.n),p:num(x.p)})):String(l.detail||"").split(/,\s*/).map(x=>x.match(/^([\d.]+)\s+(.+)$/)).filter(Boolean).map(x=>{const pr=P0.find(a=>a[0]===x[2]);return {n:x[2],q:num(x[1]),p:pr?num(pr[1]):null}});
     if(it.length&&it.every(x=>x.p!=null)&&(num(l.disc)===0)&&Math.abs(it.reduce((a,x)=>a+x.q*x.p,0)-tot)<0.01)it.forEach(x=>used.push({...x,t:r2(x.q*x.p)}));else used.push({n:it.length?l.label+": "+it.map(x=>x.q+" "+x.n).join(", "):l.label,q:null,p:null,t:tot})});
   const rest=list===false?[]:P0.filter(a=>!used.some(u=>u.n===a[0])).map(a=>({n:a[0],q:0,p:num(a[1]),t:0}));return {used,rest}}
+/* a tariff picked on the estimate can have its own price per cu ft at every volume (crm_settings tariffs, cuft_rate: Furniture Only = $2).
+   It goes before the lead source rate and the volume steps; a typed rate override still wins. SQL crm_inv_rerate has the same rule. */
+function tariffRate(est,S){const L=(S||SET).tariffs,t=est&&est.tariff_id&&Array.isArray(L)?L.find(x=>x.id===est.tariff_id):null;return t&&num(t.cuft_rate)>0?num(t.cuft_rate):0}
 function calcEstimate(est,opp,S){
   S=S||SET; const T=S.tariff, L=[], W=[]; opp=opp||{};
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
@@ -895,10 +898,10 @@ function calcEstimate(est,opp,S){
   const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
   const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
   if(method==="guaranteed"){
-    const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0;
-    if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||srcRate||T.rate_small;
+    const src=S.sources&&S.sources[opp.source], srcRate=src&&num(src.rate)>0?num(src.rate):0, ownRate=tariffRate(est,S);
+    if(vol<T.min_cuft){bill=T.min_cuft;rate=num(est.rate_override)||ownRate||srcRate||T.rate_small;
       L.push({k:"move",label:"Moving Service - Guaranteed Price ("+T.min_cuft+" cu ft minimum)",detail:T.min_cuft+" cuft minimum @ $"+rate.toFixed(2)+" / cuft",amount:bill*rate})}
-    else{rate=num(est.rate_override)||(vol>=T.large_threshold?T.rate_large:(srcRate||T.rate_small));
+    else{rate=num(est.rate_override)||ownRate||(vol>=T.large_threshold?T.rate_large:(srcRate||T.rate_small));
       L.push({k:"move",label:"Moving Service - Guaranteed Price (per cu ft)",detail:vol+" cuft @ $"+rate.toFixed(2)+" / cuft",amount:vol*rate})}
     if(flights>0||num(est.up_cuft)>0||tot.up>0){const up=num(est.up_cuft)>0?num(est.up_cuft):(tot.up>0?tot.up:T.stairs_default_cuft);
       L.push({k:"stairs",label:"Stairs - upstairs items only (per cu ft)",detail:up+" upstairs cuft @ $"+T.stairs_per_cuft+" / cuft",amount:up*T.stairs_per_cuft})}
@@ -980,7 +983,7 @@ function docContext(o,S,link){
   return {__ld:ldj,__hourly:hrl,__nb:nb,__mats:mats,__more:hMore,HourlyJobTable:{html:jTable},MaterialsTable:{html:mTable},DoubleDriveTimeFormatted:minText(dd),PriceSummary:hrl?hSum:nb?"Estimated price: "+money(c.total??o.est_total)+" (non-binding estimate).":ldPriceSummary(o,c,ldj),HourlyRate:money(hRate)+"/hr",CrewCount:String(hMen),TruckCount:String(hTrk),CostForMinHours:money(hRate*hMin),FuelSurchargeFee:money(hFuel),MoveSizeName:o.move_size||"",HourlyChargesTable:{html:hTable},CompanyLogo:{html:`<b>${esc(C.name)}</b>`},CompanyName:C.name,CompanyPhone:C.phone,CompanyAddress:C.address,CompanyStateLicenseNumber:C.license||"",CompanyEmail:C.email,
    CustomerName:o.customer_name||"",FirstName:first,CustomerPhoneNumber:o.phone||"",CustomerEmail:o.email||"",
    JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
-   PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),OriginFlightsOfStairs:String(((ex.stops||{}).origin||{}).flights||"0"),DestinationFlightsOfStairs:String(((ex.stops||{}).dest||{}).flights||"0"),OriginHasElevator:((ex.stops||{}).origin||{}).elevator?"Yes":"No",DestinationHasElevator:((ex.stops||{}).dest||{}).elevator?"Yes":"No",OriginWalkDistance:String(((ex.stops||{}).origin||{}).walk||"Normal"),DestinationWalkDistance:String(((ex.stops||{}).dest||{}).walk||"Normal"),CustomField01:String(ex.items_to_assemble??"0"),CustomField02:String(ex.glass_items??"0"),ValuationValue:(()=>{const n=String(c.valuationText||est.valuation||""),w=fw;if(ex.declared_value)return money(ex.declared_value);if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(w*0.6)})(),ValuationFee:money(Number(c.valuation)||0),MaterialsTableAll:hrl?{html:mTable}:"Packing materials are listed in the charges.",CustomerInitials:String(o.customer_name||"").trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join(""),ValuationDate:fdate(String(o.created_at||new Date().toISOString()).slice(0,10)),DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:ldj?"Non-Binding":est.method==="hourly"?"Hourly":nb?"Non-Binding":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:ldj||nb||est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
+   PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),OriginFlightsOfStairs:String(((ex.stops||{}).origin||{}).flights||"0"),DestinationFlightsOfStairs:String(((ex.stops||{}).dest||{}).flights||"0"),OriginHasElevator:((ex.stops||{}).origin||{}).elevator?"Yes":"No",DestinationHasElevator:((ex.stops||{}).dest||{}).elevator?"Yes":"No",OriginWalkDistance:String(((ex.stops||{}).origin||{}).walk||"Normal"),DestinationWalkDistance:String(((ex.stops||{}).dest||{}).walk||"Normal"),CustomField01:String(ex.items_to_assemble||"0"),CustomField02:String(ex.glass_items||"0"),ValuationValue:(()=>{const n=String(c.valuationText||est.valuation||""),w=fw;if(ex.declared_value)return money(ex.declared_value);if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(w*0.6)})(),ValuationFee:money(Number(c.valuation)||0),MaterialsTableAll:hrl?{html:mTable}:"Packing materials are listed in the charges.",CustomerInitials:String(o.customer_name||"").trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join(""),ValuationDate:fdate(String(o.created_at||new Date().toISOString()).slice(0,10)),DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:ldj?"Non-Binding":est.method==="hourly"?"Hourly":nb?"Non-Binding":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:ldj||nb||est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:(Array.isArray((ex.stops||{}).mid)&&ex.stops.mid.length?ex.stops.mid.map(m=>(m.type==="DropOff"?"Drop-off: ":"Pick-up: ")+[addrFull(m.address,m.city,m.zip),m.unit?"Unit "+String(m.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):""].filter(Boolean).join(", ")).join("; "):Array.isArray(ex.legs)&&ex.legs.length?ex.legs.map(l=>[l.address,l.city].filter(Boolean).join(", ")).filter(Boolean).join("; "):"None"),MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
    Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmPriceRange(c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
@@ -1944,12 +1947,12 @@ function estView(){
 <script src="settings.js?v=13"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=27"></script>
-<script src="calendars.js?v=9"></script>
+<script src="calendars.js?v=10"></script>
 <script src="tasks.js?v=2"></script>
 <script src="service.js?v=14"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
-<script src="notify.js?v=7"></script>
+<script src="notify.js?v=8"></script>
 <script src="storage.js?v=14"></script>
 <script src="insights.js?v=20"></script>
 <script src="crewapp.js?v=2"></script>
@@ -1969,25 +1972,25 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=9"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=17"></script>
+<script src="accounting.js?v=18"></script>
 <script src="crewpay.js?v=2"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=34"></script>
+<script src="estimate.js?v=36"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invoice.js?v=6"></script>
 <script src="profit.js?v=2"></script>
 <script src="pnljob.js?v=2"></script>
-<script src="smdoc.js?v=21"></script>
+<script src="smdoc.js?v=23"></script>
 <script src="inventory.js?v=6"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=18"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=21"></script>
+<script src="salestab.js?v=22"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2005,8 +2008,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="reputation.js?v=4"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
-<script src="motive.js?v=22"></script>
+<script src="motive.js?v=23"></script>
 <script src="fleet2.js?v=1"></script>
+<script src="fleet3.js?v=1"></script>
 <script src="keepplace.js?v=1"></script>
 <script src="schedflow.js?v=2"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
@@ -2014,6 +2018,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=1"></script>
 <script src="accounts.js?v=1"></script>
+<script src="customfields.js?v=1"></script>
 <script src="audience.js?v=1"></script>
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>

@@ -17,7 +17,9 @@ const isAdmin=()=>!!(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="a
 const RO=()=>Array.isArray(SET.rate_overrides)?SET.rate_overrides:[];
 const OE=()=>Array.isArray(SET.office_events)?SET.office_events:[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const oppTariff=o=>{o=o||{};const x=o.extra||{},e=o.estimate||{};return x.tariff||((e.furniture_only||(typeof EST!=="undefined"&&EST&&P&&P.opp===o&&EST.furniture_only))?"Furniture Only":"Move Rates")};
+const isFurn=e=>{e=e||{};const t=e.tariff_id&&Array.isArray(SET.tariffs)?SET.tariffs.find(x=>x.id===e.tariff_id):null;return !!(e.furniture_only||(t&&/furniture only/i.test(t.name||"")))};
+/* est = the estimate being priced; without it, the one open on the screen, then the saved one */
+const oppTariff=(o,est)=>{o=o||{};const x=o.extra||{},live=typeof EST!=="undefined"&&EST&&typeof P!=="undefined"&&P&&P.opp===o?EST:null;return x.tariff||(isFurn(est||live||o.estimate)?"Furniture Only":"Move Rates")};
 const forDay=(d,tf)=>RO().filter(r=>r.date===d&&(!tf||tf==="all"||r.tariff===ALL||r.tariff===tf));
 const closedFor=(d,tf)=>forDay(d,tf).find(r=>r.type==="closed");
 const rateFor=(d,tf)=>{const r=forDay(d,tf).filter(r=>r.type==="rate"&&num(r.rate)>0);return r.find(x=>x.tariff===tf)||r[0]};
@@ -205,7 +207,7 @@ if(typeof calcEstimate==="function"){
   calcEstimate=function(est,opp,S){
     est=est||{};const o=opp||{};
     if((est.method||"guaranteed")==="guaranteed"&&!num(est.rate_override)&&o.service_date){
-      const r=rateFor(o.service_date,oppTariff(o));
+      const r=rateFor(o.service_date,oppTariff(o,est));
       if(r){const res=_calc.call(this,Object.assign({},est,{rate_override:num(r.rate)}),opp,S);
         if(res&&Array.isArray(res.warnings))res.warnings.push("Special rate on "+sdate(o.service_date)+": $"+num(r.rate).toFixed(2)+" / cu ft (Calendars → Rate overrides).");
         return res}

@@ -26,6 +26,7 @@ recent branches, and add a line here so the other session can pick something els
 
 | 2026-12-19 07:40 | claude/project-thread-ico3ij ("payroll" channel) | Crew pay stubs with per-cube pay (new crewpay.js, route #crewpay, button "Crew pay stubs (per cube)" added beside Accounting's pay period buttons by DOM, accounting.js not edited). Uses crm_acct period/periods/wage_save/wage_del only. Per cube = commission line, rate = $ per cu ft, description "Per cube: 270 cu ft × $0.21"; % lines "Extras: 15% of $143.64" / "Fuel: ..." / "Materials: ..." / "Labor: ...". Calculator uses crm_settings payrules_cube (2 movers driver 21¢ helper 17¢; 3 movers lead 15¢ driver 13¢ helper 10¢; extras 30% split evenly; fuel 2-man 20/10, 3-man 15/7.5/7.5). Period 11/28-12/11 crew lines replaced with Smart Moving's final pay12/18 lines (48 lines, $5,050.06, source sm_final); old 34 lines copied to backup_20261219_pay1218_lines (RLS on). | live crewpay.js?v=2 |
 | 2026-12-20 05:00 | claude/project-thread-k0vc06 ("payroll" channel) | Time Tracker, Tahometer-style (new tracker.js, route #tracker, nav "Time Tracker" for admins only; Start/Pause square bottom right only for people with tracker.tt_cfg.tracked = true, default off). Data in its own schema "tracker" (tt_cfg, tt_slots, tt_shots, tt_offline, tt_projects, tt_conf) via RPC tt_api; screenshots via edge function tt-shot -> Daniel's Google Drive (Apps Script tracker/drive-uploader.gs, URL in tracker.tt_conf drive_hook, not set yet) or private storage bucket "tracker". Desktop app source in tracker/desktop (Electron). Demo data: demo.tracker@example.com (source demo). index.html: one script tag only. | LIVE on main since 2026-12-20 ~06:20 UTC; owner now thread "Tahometer time tracking in the CRM" (main chat) |
+| 2026-12-26 20:00 | claude/motive-features-2 (Motive features thread) | Fleet & GPS part 3 (new fleet3.js after fleet2.js; crewmsg.js on crew.html; public track.html): dash cam video and picture requests, geofences with visits, messages with movers and Motive drivers, live location links. RPCs crm_fleet3, crm_crew_msg, crm_truck_share; edge function motive-act sends to Motive from the queue crm_fleet_motive_req; cron crm-fleet-motive-act (2 min) and crm-fleet-geo (10 min). Migration 20261226250000. net.js v6, notify.js v8, motive.js v23 (FLX also hands out leaflet, tiles) | live 2026-12-26 |
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -901,3 +902,26 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - 10:34 to 10:49 AM: 50 emails and 19 texts from the Sales pages, each checked in Smart Moving's activity (one each, no duplicates, 0 bounced). Offer: up to 50 free boxes if they book, plus the how-to-prepare page for some. No date or price promised.
 - Answers by 10:50: Carlo Juntilla (CRM 17363, SM 17345) can talk now; Sandra Merz 16281 February; Leon Cole 17165 still looking for a large one-bedroom.
 - Do not message again (said no or stop): 17215, 17286, 17291, 17355, 17176, 17329, 16846, 17168, 17358, 17147, 17321.
+
+## 2026-12-26: Custom information fields on the job (customfields.js v1)
+- Sales tab, "Custom Fields" card: the labels from Settings, Custom Information Fields. Fields 1 and 2 (items to take apart, glass items) print on the estimate and contract as before, but until now nobody could type them, so every document said 0. Field 3 is office only and is not sent to the customer's link.
+- smdoc.js v22: the office copy shows the same numbers. A signed copy uses the numbers in the text the customer signed, never today's.
+- SQL: 20261226230000_custom_field_3.sql (applied).
+
+## 2026-12-26: Furniture Only tariff prices at its own $2 per cu ft
+- Picking "Guaranteed Local - FURNITURE ONLY (no boxes)" on an estimate now prices $2 per cu ft at every volume (250 cu ft minimum), like Smart Moving. Before, it only changed the fee list and stayed at $1.25 / $1.50.
+- The number is `cuft_rate` on that tariff in crm_settings `tariffs`. Order: typed rate override, day rate (Calendars), tariff's own rate, lead source rate, volume steps. Rule lives twice: tariffRate() (index.html, estimate.js v35) and SQL crm_inv_rerate.
+- calendars.js v10: "Furniture Only" day rates now match estimates with this tariff. Bubble Wrap 1 sqft fallback is 4.95.
+- SQL: 20261226240000_furniture_only_rate.sql (applied).
+
+## 2026-12-26: additional TVs over 50 inches are $50
+- Daniel: the first TV on a job is free, each additional TV over 50 inches is $50. The CRM had no TV charge before.
+- New $50 charge "Additional TV over 50 inches - TV Box and Wrap (each, first TV free)" in crm_settings `services` and on all three tariffs, and the sentence in the estimate, contract and change order texts and the hourly customer page. smdoc.js v23 carries it into the SmartMoving change order template.
+- Estimate page (estimate.js v36): with 2 or more TVs, a reminder under Charges adds the charge with one button. It is not automatic, because the inventory size "46 To 55 Inch" does not say if a TV is over 50. A customer's own inventory Save does not add it either.
+- SQL: 20261226250000_extra_tv_charge.sql (applied). Backup: crm_settings `__backup_extra_tv_20261226`.
+
+## 2026-12-26 ~20:30 UTC — Accounting: hours, rate and hourly pay for salespeople (thread "Improve Tahometer time tracking copy")
+- accounting.js v18. Sales Payroll tab of a pay period: hours, rate and Hourly Wages are their own columns (sales hourly pay was counted inside Commissions before, also on wage sheets and in the export; totals are unchanged).
+- New table "Hours worked, from the Time Tracker" under it: tracked, active and offline hours per salesperson for the period's dates, hours × rate, each day on click, and Add to Payroll, which opens a filled-in wage record. Nothing is added by itself.
+- Rate: the person's hourly rate, else $4 (SALES_RATE), the rate on every sales pay sheet so far. People are matched to the tracker by first name (salesMatch). Reads tt_api users + report only; no database change.
+- Google Sheet "Sales pay spreadsheet – копія": new tab "Daily active time" with tracked and active hours per day (Oct 7 to Dec 19) and a total per month.

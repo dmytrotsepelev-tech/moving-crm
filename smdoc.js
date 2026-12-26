@@ -61,6 +61,7 @@ function hourlyBody(b,text){
 const WORDS=[[/Packing is not included and is billed separately at \$16 per box\./g,/Packing is not included and is billed separately per box:[^.\n]*\./],
   [/Heavy items over 250 lbs and pianos are charged only when[^<]*?Change Order Form\./g,/Heavy items over 250 lbs[^\n]*/],
   [/Any single item over 250 lb has a heavy item fee of \$150 per item\.(?= Pianos)/g,/Any single item over 250 lb[^\n]*?(?= Pianos)/],
+  [/Included at no charge: one TV box for one TV, and wardrobe boxes\./g,/Included at no charge: one TV box[^\n]*/],
   [/Waiting time caused by access problems[^<]*?may be charged\./g,/Waiting time caused by access problems[^\n]*/]];
 /* typing mistakes in Smart Moving's long distance and local pages that the CRM's text already has right */
 const FIXES=[["Bill of Landing","Bill of Lading"],["beacuse this is a disounted lowcost option","because this is a discounted low-cost option"],["1,5*rate","1.5*rate"],["303 Market St, Ste 102 San Diego, CA 92101","420 w16th St, National City, CA 91950"],["unless you are purchased additional","unless you purchase additional"]];
@@ -201,7 +202,10 @@ function tokens(){
   const cust=o.customer_name||(P.smx&&P.smx.cust)||"";
   const addr=String(C.address||"").split(/,\s*/);const caddr=addr.length>=3?addr.slice(0,-2).join(" ")+" "+addr[addr.length-2]+", "+addr[addr.length-1].replace(/^California\b/,"CA"):(C.address||"");
   const fmt=a=>a.map(esc).join("<br>");const hcLine=s=>`<br><span style="font-size:.92em">Stairs: ${FLIGHTS[Math.min(6,N((s||{}).flights))]||"No Stairs"} · Elevator: ${(s||{}).elevator?"Yes":"No"} · Walk distance: ${walkTxt((s||{}).walk)}</span>`;const ol=addrLines(o,"origin"),dl=addrLines(o,"dest");
-  const custom=(I.custom||[]).map(x=>x.value);const hourly=E.method==="hourly";
+  const custom=(I.custom||[]).map(x=>x.value);
+  /* the numbers typed on the Sales tab; a signed copy uses the ones in the text the customer had on the screen, never today's */
+  if(!CTX||CTX.web){[ex.items_to_assemble,ex.glass_items].forEach((v,i)=>{if(v!=null&&v!=="")custom[i]=v})}
+  else{const said=String((CTX.cert||{}).rendered||"");[/take apart[^|\n]*[|\s]+(\d+)/i,/glass[^|\n]*to wrap[^|\n]*[|\s]+(\d+)/i].forEach((q,i)=>{const m=said.match(q);if(m)custom[i]=m[1]})}const hourly=E.method==="hourly";
   const T={
     CompanyLogo:`<img src="${location.origin}/logo-black.png" alt="" style="max-width:120px;max-height:62px">`,CompanyName:esc(C.name||"Elite Furniture Moving"),CompanyPhone:esc(C.phone||"(619) 731-0745"),
     CompanyStateLicenseNumber:esc(C.license||"CAL T-0192378"),CompanyAddress:esc(caddr),CompanyEmail:esc(C.email||""),CompanyWebsite:"elitefurnituremoving.com",
