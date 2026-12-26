@@ -1,0 +1,51 @@
+/* Lists from Settings used on the jobs, and Cancel Job with a reason (Dec 26, 2026).
+   Settings let an admin change lost reasons, bad lead reasons, cancellation reasons, parking options, complaint types and discounts,
+   but the job screens kept their own fixed lists. crmList() gives the list saved in the CRM, or Smart Moving's list as copied.
+   Cancel Job writes extra.cancel_reason, which the Cancellation reports already read. Nothing here texts or emails anyone. */
+(function(){
+"use strict";
+if(typeof ACT==="undefined"||typeof SET==="undefined")return;
+const COPY={"job-cancellation":["Didn't close on house","Unable to confirm move date","Decided to go with another mover"],
+ "parking-options":["Private Driveway","Garage","Street","Other","Parking Lot"],
+ "claims/complaint-types":["Customer Complaint","BBB","DOT","County","State","Attorney Letter","Chargeback","Lawsuit","Online Review"]};
+const E=v=>esc(v==null?"":String(v));
+const saved=r=>{const v=SET["smx:"+r];return Array.isArray(v)?[...new Set(v.filter(x=>x&&!x.deletedAtUtc&&!x.crmDeleted&&x.isActive!==false).map(x=>String(x.name||x.description||"").trim()).filter(Boolean))]:null};
+/* an emptied list counts as not set, so a pick box is never left without choices */
+window.crmList=r=>{const L=saved(r);return L&&L.length?L:(COPY[r]||[]).slice()};
+/* reasons come from the database (Smart Moving's copy); a list changed in Settings wins */
+const real=restCall;
+restCall=async function(fn,b){const res=await real.apply(this,arguments);
+  if(fn==="crm_sales"&&b&&b.action==="lost_reasons"&&res&&typeof res==="object"){const l=saved("lead-lost-reasons"),x=saved("bad-lead-reasons");if(l&&l.length)res.lost=l;if(x&&x.length)res.bad=x}
+  return res};
+
+/* ---------- Cancel Job ---------- */
+function ask(){const o=P.opp,paid=num(o.payments_total),L=window.crmList("job-cancellation");
+  modal(`<h2>Cancel this job?</h2><p>#${E(o.quote_number)} ${E(o.customer_name)}${o.service_date?", move date "+sdate(o.service_date):""}. It leaves the calendars and the dispatch board.</p>
+   ${paid>0?`<div class="banner warn" style="margin:10px 0">The customer paid ${money(paid)}. Cancelling does not refund it.</div>`:""}
+   <label>Reason<select id="cj_r"><option value="">Pick a reason…</option>${L.map(x=>`<option>${E(x)}</option>`).join("")}<option value="*">Another reason</option></select></label>
+   <label style="display:block;margin-top:8px">Note (optional)<input id="cj_n" maxlength="300" placeholder="What the customer said"></label>
+   <p class="mut sml">The customer and the crew are not told. Contact them yourself.</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Keep the job</button><button class="btn bad" data-act="cjgo">Cancel job</button></div>`)}
+ACT.cjopen=()=>{if(P&&P.opp)ask()};
+ACT.cjgo=async el=>{const s=$("#cj_r").value,n=$("#cj_n").value.trim(),why=s==="*"?n:s;
+  if(!s)return toast("Pick a reason",true);if(!why)return toast("Type the reason in the note",true);
+  const id=P.opp.id;el.disabled=true;
+  try{const b=await api("save_opp",{id,patch:{status:"cancelled",extra:{...(P.opp.extra||{}),cancel_reason:why,cancel_note:s==="*"?"":n,cancel_by:BOOT.me.name||"",cancel_at:new Date().toISOString()}}});
+    closeModal();if(P&&P.opp&&P.opp.id===id)setBundle(b);BOOT_AT=0;toast("Job cancelled");
+    try{const c=await api("activity_add",{opp_id:id,kind:"note",body:"Job cancelled: "+why+(s!=="*"&&n?". "+n:"")});if(P&&P.opp&&P.opp.id===id)setBundle(c)}catch(_){/* the reason is saved on the job either way */}
+    if(P&&P.opp&&P.opp.id===id)renderOpp()}
+  catch(e){el.disabled=false;fail(e)}};
+/* the Status box on the job asks for the reason too */
+const _f=CHG.oppf;
+if(_f)CHG.oppf=function(el){if(el.dataset.f==="status"&&el.value==="cancelled"&&P&&P.opp&&P.opp.status==="booked"){el.value=P.opp.status;return ask()}return _f.apply(this,arguments)};
+
+/* ---------- Discounts from Settings as buttons in the Discount window ---------- */
+const DISC=[{name:"Local Coupon",amount:50,discountType:"Amount"},{name:"Long Distance coupon",amount:100,discountType:"Amount"}];
+const discs=()=>{const v=SET["smx:discounts"],L=v&&Array.isArray(v.list)?v.list:DISC,t=BOOT.today;return L.filter(x=>x&&num(x.amount)>0&&!(x.expiresAtUtc&&String(x.expiresAtUtc).slice(0,10)<t))};
+const _d=ACT.smxdisc;
+if(_d)ACT.smxdisc=function(){const r=_d.apply(this,arguments),i=$("#smx_disc"),L=discs();
+  if(i&&L.length)i.closest("label").insertAdjacentHTML("afterend",`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${L.map(x=>{const pc=x.discountType==="Percentage",v=pc?Math.round(num(CALC&&CALC.subtotal)*num(x.amount)*100)/100:num(x.amount);
+    return `<button type="button" class="btn sm" data-act="dcpick" data-v="${v}">${E(String(x.name||"Discount").trim())}: ${pc?Math.round(num(x.amount)*1000)/10+"% ("+money(v)+")":money(v)}</button>`}).join("")}</div>`);
+  return r};
+ACT.dcpick=el=>{const i=$("#smx_disc");if(i){i.value=el.dataset.v;i.focus()}};
+})();
