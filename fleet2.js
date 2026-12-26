@@ -317,6 +317,8 @@ MO.mcost=async b=>{const[a,c]=rng(90,0);const[mx,r,tr]=await Promise.all([restCa
   const T=k=>rows.reduce((s,x)=>s+x[k],0),per=x=>x.mi>=50&&x.mt+x.fu?money((x.mt+x.fu)/x.mi):"—";
   b.innerHTML=`<div class="mo-fb">${drPill(90,0)}</div><div class="fx-top"><div><b>${money(T("mt"))}</b><small>Maintenance</small></div><div><b>${money(T("fu"))}</b><small>Fuel</small></div><div><b>${n2(T("mi"))} mi</b><small>Driven</small></div><div><b>${per({mi:T("mi"),mt:T("mt"),fu:T("fu")})}</b><small>Cost per mile</small></div></div>
    <div class="mo-tw">${rows.length?`<table class="mo-t"><thead><tr><th>Vehicle</th><th class="r">Services</th><th class="r">Maintenance</th><th class="r">Fuel</th><th class="r">Miles</th><th class="r">Cost per mile</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${vCell(x.v.id)}</td><td class="r">${x.n}</td><td class="r">${money(x.mt)}</td><td class="r">${money(x.fu)}</td><td class="r">${n2(x.mi)}</td><td class="r">${per(x)}</td></tr>`).join("")}</tbody></table>`:empty()}</div><p class="mo-note" style="padding:0 26px">Only what is entered in the CRM counts: the service history and the fuel log.</p>`};
+/* the later parts (fleet3.js, fleet4.js) use the same boxes for files, trucks and names */
+Object.assign(X,{filesBox,drawFiles,thumbs,fillTh,truckOpts,nameInp,cancel,upWait});
 /* if Fleet & GPS is already on the screen when this file arrives, draw it again with the new sections */
 if((location.hash||"").slice(1)==="fleet"&&document.querySelector(".mo-nav"))VIEWS.fleet().catch(fail);
 })();

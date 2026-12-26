@@ -10,7 +10,7 @@ const css=document.createElement("style");css.textContent=`#cm{position:fixed;in
 #cm .sd{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#cm textarea{flex:1;margin:0;font-size:16px}#cm .sd .btn{min-width:84px}#cmnew{margin-bottom:12px;cursor:pointer;text-align:left;width:100%}
 #cfbar .n{background:#dc2626;color:#fff;border-radius:10px;font-size:12px;padding:1px 7px;margin-left:6px}`;document.head.appendChild(css);
 const bar=document.getElementById("cfbar"),view=document.getElementById("view");if(!bar)return;
-const btn=document.createElement("button");btn.className="btn sm";btn.style.flex="1";btn.dataset.cm="open";btn.textContent="Messages";bar.appendChild(btn);
+const btn=document.createElement("button");btn.className="btn sm";btn.style.flex="1 1 40%";btn.dataset.cm="open";btn.textContent="Messages";bar.appendChild(btn);
 const ban=document.createElement("button");ban.id="cmnew";ban.className="btn warn";ban.dataset.cm="open";ban.hidden=true;bar.parentNode.insertBefore(ban,bar);
 let D=LS.get("crew_msgs",null),box=null,busy=false,op=null;
 function paint(){const n=D?D.unread:0;btn.innerHTML="Messages"+(n?`<span class="n">${n}</span>`:"");const last=n&&[...D.rows].reverse().find(m=>!m.out);ban.hidden=!last||bar.hidden;if(last)ban.textContent=(n>1?n+" new messages from the office: ":"Message from the office: ")+last.body.slice(0,120)}
