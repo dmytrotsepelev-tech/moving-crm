@@ -901,3 +901,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - 10:34 to 10:49 AM: 50 emails and 19 texts from the Sales pages, each checked in Smart Moving's activity (one each, no duplicates, 0 bounced). Offer: up to 50 free boxes if they book, plus the how-to-prepare page for some. No date or price promised.
 - Answers by 10:50: Carlo Juntilla (CRM 17363, SM 17345) can talk now; Sandra Merz 16281 February; Leon Cole 17165 still looking for a large one-bedroom.
 - Do not message again (said no or stop): 17215, 17286, 17291, 17355, 17176, 17329, 16846, 17168, 17358, 17147, 17321.
+
+## 2026-12-26: Custom information fields on the job (customfields.js v1)
+- Sales tab, "Custom Fields" card: the labels from Settings, Custom Information Fields. Fields 1 and 2 (items to take apart, glass items) print on the estimate and contract as before, but until now nobody could type them, so every document said 0. Field 3 is office only and is not sent to the customer's link.
+- smdoc.js v22: the office copy shows the same numbers. A signed copy uses the numbers in the text the customer signed, never today's.
+- SQL: 20261226230000_custom_field_3.sql (applied).
