@@ -57,7 +57,7 @@ css.textContent=`
 .ll-ttl{font-size:32px;font-weight:300;line-height:42px;letter-spacing:0}
 .ll-tot{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--text);margin-left:10px;vertical-align:middle;text-transform:uppercase}
 .ll-wrap{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px;min-height:420px;padding-top:6px;border:0;background:none}
-.ll-side{padding:42px 0 0;border:0}
+.ll-side{padding:42px 0 0;border:0} .ll-svh{font-size:12px;color:var(--muted);padding:14px 10px 4px} #view .ll-side .ll-svb{color:var(--link);font-size:14px}
 .ll-side button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 10px;font-size:16px;line-height:24px;color:var(--muted);cursor:pointer;border-radius:3px;white-space:nowrap}
 .ll-side button:hover{color:var(--text)} .ll-side button.on{color:var(--text);font-weight:600;background:var(--panel2)}
 .ll-main{min-width:0}
@@ -123,6 +123,15 @@ const LS={new:{view:"all",src:"",q:"",sort:"age",dir:"desc",page:1},
 const CS={view:"opportunities",status:"",user:"",q:"",sort:"",dir:"asc",page:1,sel:new Set(),rows:[],total:0};
 async function refs(){if(!LS.refs){LS.refs=await cached("refs",{},d=>{LS.refs=d;if(!Array.isArray(d.users))d.users=[]});if(!Array.isArray(LS.refs.users))LS.refs.users=[]}return LS.refs}
 
+/* ---------- saved views (Dec 26, 2026), like Close smart views and HubSpot saved filters: a list with its filters, search and sort under a name.
+   Kept in this browser for the signed-in person. */
+const SVK="crm_lead_views",SVF=["view","user","opp","lead","job","src","br","q","sort","dir"],svWho=()=>((BOOT||{}).me||{}).email||"";
+const svAll=()=>{try{const a=JSON.parse(localStorage.getItem(SVK)||"[]");return Array.isArray(a)?a:[]}catch(_){return[]}},svPut=a=>{try{localStorage.setItem(SVK,JSON.stringify(a.slice(0,60)));return true}catch(_){return false}};
+const svPick=s=>{const o={};SVF.forEach(k=>{if(k in s)o[k]=s[k]==null?"":s[k]});return o},svSame=(a,b)=>SVF.every(k=>String(a[k]||"")===String(b[k]||""));
+const svMine=tab=>svAll().filter(x=>x.who===svWho()&&x.tab===tab);
+function savedHtml(tab,s){const L=svMine(tab),cur=svPick(s),hit=L.some(x=>svSame(x.s,cur)),set=["opp","lead","job","src","br","q"].some(k=>s[k])||(tab==="my"&&s.user!==null&&s.user!==((LS.refs||{}).me||"")&&(LS.refs||{}).users&&LS.refs.users.includes(LS.refs.me));
+  return (L.length?'<div class="ll-svh">Saved</div>':"")+L.map(x=>`<button class="${svSame(x.s,cur)?"on":""}" data-act="llsaved" data-id="${E(x.id)}">${E(x.n)}</button>`).join("")+(hit?'<button class="ll-svb" data-act="llsvdel">Delete this view</button>':set||s.sort!==(tab==="my"?"default":"age")?'<button class="ll-svb" data-act="llsave">Save this view</button>':"")}
+
 /* ---------- dropdown menus (link style, like Smart Moving) ---------- */
 let MENU=null;
 function closeMenu(){if(MENU){MENU.remove();MENU=null}}
@@ -170,7 +179,7 @@ function drawLeads(){
   const tab=LS.tab,s=LS[tab],R=LS.refs||{};
   const head=ph("Sales",`<span class="ll-ttl">${tab==="my"?"My Leads":"New Leads"}</span><span class="ll-tot">${(LS.total||0).toLocaleString()} TOTAL</span>`)+subtabs("stab",tab,SALES_TABS);
   const views=tab==="my"?MY_VIEWS:NEW_VIEWS;
-  const side=`<div class="ll-side">${views.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="llview" data-v="${v[0]}">${v[1]}</button>`).join("")}</div>`;
+  const side=`<div class="ll-side">${views.map(v=>`<button class="${v[0]===s.view?"on":""}" data-act="llview" data-v="${v[0]}">${v[1]}</button>`).join("")}${savedHtml(tab,s)}</div>`;
   let bar="";
   if(tab==="my"){
     const oppList=OPP_BY_VIEW[s.view]||ALL_ST;
@@ -201,6 +210,10 @@ function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"
   return h+`<button data-act="${act}" data-p="${cur+1}" ${cur>=n?"disabled":""}>Next »</button></div>`}
 
 Object.assign(ACT,{
+  llsave:()=>modal(`<div class="ll-dlg"><h2>Save this view</h2><p>Keeps the list you see now, with its filters, search and order. Only for you, in this browser.</p><label style="font-size:12px">Name<input id="ll_svn" maxlength="40" data-enter="llsavego" autocomplete="off"></label><div class="ft"><a data-act="closemodal">Not Now</a><button data-act="llsavego">Save</button></div></div>`),
+  llsavego:()=>{const n=(($("#ll_svn")||{}).value||"").trim();if(!n)return toast("Give it a name first",true);if(!svPut([...svAll(),{id:Date.now().toString(36),who:svWho(),tab:LS.tab,n,s:svPick(LS[LS.tab])}]))return toast("This browser cannot keep saved views",true);closeModal();toast("Saved");drawLeads()},
+  llsaved:el=>{const x=svAll().find(v=>v.id===el.dataset.id);if(!x)return;Object.assign(LS[x.tab],x.s,{page:1});LS.sel.clear();route()},
+  llsvdel:()=>{const cur=svPick(LS[LS.tab]);svPut(svAll().filter(x=>!(x.who===svWho()&&x.tab===LS.tab&&svSame(x.s,cur))));toast("View deleted. The leads stay as they are.");drawLeads()},
   llview:el=>{const s=LS[LS.tab];s.view=el.dataset.v;s.page=1;const ol=OPP_BY_VIEW[s.view]||ALL_ST;if(s.opp&&!ol.includes(s.opp))s.opp="";const vd=VIEW_DD[s.view]||[];if(!vd.includes("job"))s.job="";if(!vd.includes("opp"))s.opp="";if(!vd.includes("src"))s.src="";if(!vd.includes("br"))s.br="";LS.sel.clear();route()},
   llsort:el=>{const s=LS[LS.tab],k=el.dataset.k;if(s.sort===k)s.dir=s.dir==="asc"?"desc":"asc";else{s.sort=k;s.dir="asc"}s.page=1;route()},
   llpage:el=>{const s=LS[LS.tab];s.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},

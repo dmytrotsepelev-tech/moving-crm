@@ -63,7 +63,7 @@ window.crmMissingCard=o=>{const base=typeof prev==="function"?prev(o):"";if(!/^(
   if(!D.rows||Date.now()-D.at>6e5)load().then(()=>{const b=$("#ft_card");if(b&&b.dataset.id===o.id){b.innerHTML=cardHtml(o);b.hidden=!b.innerHTML}}).catch(()=>{});
   const c=cardHtml(o);return base+`<div class="st-card" id="ft_card" data-id="${E(o.id)}" ${c?"":"hidden"}>${c}</div>`};
 const st=document.createElement("style");
-st.textContent=`.ft-p{max-width:820px;margin:0 0 12px}.ft-f{margin:0 0 8px}.ft-f label{font-size:12px;color:var(--muted)}.ft-f select{display:block;margin-top:3px}.ft-h{margin:22px 0 8px;font-size:16px}.ft-h span{font-weight:400;color:var(--muted)}.ft-b{margin:0 0 18px}.ft-b>p{margin:0 0 6px}.ft-t td{vertical-align:top}.ft-t small,.ft-u small{display:block;color:var(--muted)}.ft-u{margin:0;padding-left:18px;font-size:13px;line-height:1.5}.ft-u li+li{margin-top:6px}#ft_card[hidden]{display:none}
+st.textContent=`.ft-p{max-width:820px;margin:0 0 12px}.ft-f{margin:0 0 8px}.ft-f label{font-size:12px;color:var(--muted)}.ft-f label{display:inline-block}.ft-f select{display:block;width:170px;margin-top:3px}.ft-h{margin:22px 0 8px;font-size:16px}.ft-h span{font-weight:400;color:var(--muted)}.ft-b{margin:0 0 18px}.ft-b>p{margin:0 0 6px}.ft-t td{vertical-align:top}.ft-t small,.ft-u small{display:block;color:var(--muted)}.ft-u{margin:0;padding-left:18px;font-size:13px;line-height:1.5}.ft-u li+li{margin-top:6px}#ft_card[hidden]{display:none}
 @media(max-width:700px){.ft-t thead{display:none}.ft-t tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.ft-t td{display:block;border:0!important;padding:3px 10px!important;text-align:left!important}}`;
 document.head.appendChild(st);
 if($("#view")&&here()&&typeof route==="function"&&BOOT)route();
