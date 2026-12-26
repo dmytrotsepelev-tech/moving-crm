@@ -210,7 +210,7 @@ Object.assign(ACT,{
    modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">Sales scripts & rebuttals</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><pre style="white-space:pre-wrap;font:inherit;max-height:70vh;overflow:auto">${esc(t||"No scripts saved yet. Add them in Settings → Sales → Sales Scripts.")}</pre>`,true)},
  xlookup:()=>{const t=document.getElementById("top");t.classList.toggle("xsearch");const s=$("#gsearch");if(s&&t.classList.contains("xsearch")){s.focus();s.select()}},
  xnew:el=>{const m=$("#x_newmenu");if(m)m.hidden=!m.hidden},
- xnewgo:el=>{$("#x_newmenu").hidden=true;const w=el.dataset.w;if(w==="task"||w==="follow"){if(ACT.tkadd)ACT.tkadd();else location.hash="#tasks"}else{const b=document.querySelector('[data-act="newlead"]');if(b)b.click()}},
+ xnewgo:el=>{$("#x_newmenu").hidden=true;const w=el.dataset.w;if(w==="task"||w==="follow"){const k=w==="follow"&&ACT.tnfollow?"tnfollow":"tkadd";if(ACT[k])ACT[k]();else location.hash="#tasks"}else{const b=document.querySelector('[data-act="newlead"]');if(b)b.click()}},
  xacct:()=>{const m=$("#x_acctmenu");if(m)m.hidden=!m.hidden}
 });
 /* top bar: Lookup, New leads, Inbox, Sales scripts, + menu, account menu */

@@ -1075,3 +1075,18 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Reviews page: 1.5 s to 0.1 s, Reputation 0.4 s to 0.1 s. `crm_job_movers` read the whole payroll for each job; now by index (migration 20261226310000, applied, same rows).
 - Settings (700 KB) are sent only when they changed: `boot` answers with `sv` (fingerprint), the page sends it back and uses its own copy (localStorage crm_set / crm_setv, removed at sign out). Migration 20261226320000, applied.
 - errlog.js (loaded right after net.js on every page) reports page errors to `crm_err`, saved in `crm_client_errors` (one row per different error per day; phone numbers and emails blanked). Look there first when something is reported: `select * from crm_client_errors order by last_at desc`.
+## 2026-12-26: customers who text STOP are not texted again (salestab.js)
+- `crm_text_stopped(phone)` finds the last message that is only STOP, UNSUBSCRIBE or OPT OUT; START lifts it. `crm_sms_send` (every customer text from the CRM) refuses the send and says why. The Sales tab shows it above the text box and turns Send Text off. Migration 20261226310000, applied.
+- "Cancel" and "please stop by" do not block anyone. Keep the word list in salestab.js textStop() and the database function the same.
+
+## 2026-12-26: Smart Moving look, part 12 (tasknew.js, service.js, sales.js, settings.js, smlook.js)
+- New Task and New Follow-up are side panels like Smart Moving's (tasknew.js): find a customer or job, link a claim, time, type, status, priority, person, notes. Saved with crm_task_new (migration 20261226310000, applied; one call, never sent twice).
+- The Tasks list shows the person a task is assigned to (before: always the job's salesperson).
+- Claim page: header with Acknowledge and a menu for the other buttons, Claim Details and Key Dates on the left, items, Tasks (new, crm_claim_tasks), notes, documents and photos on the right; our own cards (process, approval, calculator, settlement, links) follow below.
+- New Lead panel: Opportunity Type is gone (stays Local, change it on the job), fixed foot with Cancel and Save.
+
+## 2026-12-26: buttons that stopped working today, and recently opened jobs in the search
+- Fixed: four modules added on Dec 26 reused button names (`data-act`) of older screens, so the older buttons ran the wrong code: Crew payroll "Add line" (casave), Customer Service "Text claim form" and the settlement link (cllink), Settings "Add follow-up rule / lead routing rule" (auadd), and the test job link on the template test page (ttopen). Renamed in accounts.js, client.js, audience.js, tasktpl.js.
+- Before adding an ACT name, search every module for it: `grep -nE "\bname\b" *.js`. All modules share one ACT list and the last one loaded wins.
+- leads.js: the search window lists the last 10 jobs opened before anything is typed (kept in the browser per person, removed on sign out). Arrow keys move through results, Enter opens.
+- Two more of the same: Crew App "Add" person (caadd) and Crew payroll "Add these lines" (ccsave). Renamed in accounts.js and crewchecks.js. All ACT and CHG names were then compared across modules: the clashes left are older screens replaced on purpose.
