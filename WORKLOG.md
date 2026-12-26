@@ -1074,3 +1074,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: customers who text STOP are not texted again (salestab.js)
 - `crm_text_stopped(phone)` finds the last message that is only STOP, UNSUBSCRIBE or OPT OUT; START lifts it. `crm_sms_send` (every customer text from the CRM) refuses the send and says why. The Sales tab shows it above the text box and turns Send Text off. Migration 20261226310000, applied.
 - "Cancel" and "please stop by" do not block anyone. Keep the word list in salestab.js textStop() and the database function the same.
+
+## 2026-12-26: Smart Moving look, part 12 (tasknew.js, service.js, sales.js, settings.js, smlook.js)
+- New Task and New Follow-up are side panels like Smart Moving's (tasknew.js): find a customer or job, link a claim, time, type, status, priority, person, notes. Saved with crm_task_new (migration 20261226310000, applied; one call, never sent twice).
+- The Tasks list shows the person a task is assigned to (before: always the job's salesperson).
+- Claim page: header with Acknowledge and a menu for the other buttons, Claim Details and Key Dates on the left, items, Tasks (new, crm_claim_tasks), notes, documents and photos on the right; our own cards (process, approval, calculator, settlement, links) follow below.
+- New Lead panel: Opportunity Type is gone (stays Local, change it on the job), fixed foot with Cancel and Save.
