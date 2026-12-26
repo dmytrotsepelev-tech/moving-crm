@@ -1070,3 +1070,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: the CRM can mark old quotes lost by itself, like Smart Moving (smset.js)
 - Settings, Sales, Common had the switch "Automatically mark opportunities as lost after move date passes", but only Smart Moving acted on it. `crm_auto_mark_lost()` (cron `crm-auto-mark-lost`, 12:35 UTC daily, migration 20261226300000, applied) does it in the CRM.
 - It does nothing until an admin presses Save Changes on that page with the switch on. Signed or paid jobs and jobs with a task still to come are left alone. The customer is not contacted. `crm_auto_mark_lost(true)` only counts.
+
+## 2026-12-26: Speed and error log (index.html, errlog.js, database)
+- Reviews page: 1.5 s to 0.1 s, Reputation 0.4 s to 0.1 s. `crm_job_movers` read the whole payroll for each job; now by index (migration 20261226310000, applied, same rows).
+- Settings (700 KB) are sent only when they changed: `boot` answers with `sv` (fingerprint), the page sends it back and uses its own copy (localStorage crm_set / crm_setv, removed at sign out). Migration 20261226320000, applied.
+- errlog.js (loaded right after net.js on every page) reports page errors to `crm_err`, saved in `crm_client_errors` (one row per different error per day; phone numbers and emails blanked). Look there first when something is reported: `select * from crm_client_errors order by last_at desc`.
