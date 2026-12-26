@@ -12,6 +12,8 @@ const STATUSES=["Not Started","In Progress","Waiting on Customer","Completed"];
 const PRIOS=["Not Set","Low","Medium","High","Urgent"];
 const CTYPES=["Customer","Residential","Commercial","Storage","Long Distance"];
 const CL_STATUS=["New","Waiting for information","In Progress","Negotiation","Offer Made","Settled","Denied","Closed"];
+/* the lists an admin edits under Settings, Claims (setlists.js) */
+const setList=r=>window.crmList?window.crmList(r):[];
 const CL_TYPES=["Damage","Missing Item","Theft / Loss","Property Damage","Overcharge / Refund","Other"];
 const PAID_BY=["Company","Cargo insurance","General liability insurance","Storage insurance","Mover (deduction)","Other"];
 
@@ -298,7 +300,7 @@ async function renderClaimPage(id){
      <span class="cl-sp">${c.acknowledged_at?`<button class="btn pri" data-act="clmtask">Add Task</button>`:`<button class="btn pri" data-act="clack">Acknowledge</button>`}<details class="cl-mn"><summary class="btn pri" aria-label="More actions">▾</summary><div>${c.lifecycle==="Closed"?`<button class="btn" data-act="clreopen">Reopen</button>`:`<button class="btn" data-act="clclose">Close claim</button>`}<button class="btn" data-act="cllink" data-kind="form" title="Text the customer a link to describe the damage and upload photos">Send claim form</button><button class="btn" data-act="cllink" data-kind="release" title="Text the customer the settlement agreement to sign online">Send agreement to sign</button><button class="btn" data-act="cstpl" data-src="claim" title="Ready-made texts and emails for this claim">Message templates</button><button class="btn" data-act="clportal" title="The customer's own page for this claim: status, add pictures, documents to sign">Customer claim page</button></div></details></span></div></div>
   <div class="cl-cols"><div class="cl-lf">
     <div class="card"><h3>Claim Details</h3><div class="cl-f">
-      ${g("Status",`<select id="cp_status">${[...new Set([...CL_STATUS,c.status].filter(Boolean))].map(x=>`<option ${x===c.status?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
+      ${g("Status",`<select id="cp_status">${[...new Set([...CL_STATUS,...setList("claims/statuses"),c.status].filter(Boolean))].map(x=>`<option ${x===c.status?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Complaint type",`<select id="cp_ctype">${[...new Set([...(window.crmList?window.crmList("claims/complaint-types"):["Customer Complaint"]),"Damage","Missing Item","Property Damage","Billing","Delay","Other",c.complaint_type].filter(Boolean))].map(x=>`<option ${x===(c.complaint_type||"Customer Complaint")?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Claim type",`<select id="cp_type">${[...new Set([...CL_TYPES,c.claim_type].filter(Boolean))].map(x=>`<option ${x===c.claim_type?"selected":""}>${esc(x)}</option>`).join("")}</select>`)}
       ${g("Opportunity",o.id?`<a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}</a>`:esc(c.job_no||"--"))}
@@ -337,7 +339,7 @@ async function renderClaimPage(id){
     <div class="card"><h3>Settlement</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${fld("Amount claimed $","cp_req",c.amount_requested??"","number")}${fld("Amount offered $","cp_off",c.amount_offered??"","number")}
       ${fld("Amount paid $","cp_paid",c.amount_paid??"","number")}${sel("Paid by","cp_by",c.paid_by,PAID_BY)}
-      ${sel("Settlement","cp_set",c.settlement_type,["Refund","Check","Repair","Replacement","Credit on invoice","Denied"])}
+      ${sel("Settlement","cp_set",c.settlement_type,[...new Set(["Refund","Check","Repair","Replacement","Credit on invoice","Denied",...setList("claims/settlement-types")])])}
     </div><p class="mut sml" style="margin-top:8px">Leave "Amount claimed" empty to use the total of the items.</p></div>
   <div class="card" style="margin-bottom:12px" id="cl_links"><h3>Claim form &amp; agreement links</h3><p class="mut sml">Loading…</p></div>
   <div class="card"><h3>Activity</h3>${(c.log||[]).slice().reverse().map(l=>`<div class="sv-note system">${esc(l.what||"")}<div class="m">${dtt(l.at)}${l.by?" · "+esc(l.by):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>'}</div></div></div></div>`;
@@ -376,8 +378,8 @@ function drawItems(){const L=CL.item_list, box=$("#cl_items"); if(!box)return;
   const tot={amount:L.reduce((a,i)=>a+n(i.amount),0), lim:L.reduce((a,i)=>a+lim(i),0), set:L.reduce((a,i)=>a+n(i.settled),0)};
   const inp=(i,k,t,w)=>`<input data-chg="clitem" data-i="${i}" data-k="${k}" type="${t||"text"}" value="${esc(L[i][k]??"")}" style="width:${w||"100%"}">`;
   box.innerHTML=L.length?`<div class="tw" style="box-shadow:none"><table class="tight"><thead><tr><th>Commodity</th><th>Item</th><th class="r">Qty</th><th>Damage</th><th class="r">Claim amount</th><th class="r">Weight (lbs)</th><th class="r" title="$0.60 per pound x weight x quantity">$0.60/lb limit</th><th>Crew</th><th>Settlement</th><th class="r">Settlement amount</th><th>Paid</th><th></th></tr></thead><tbody>
-    ${L.map((it,i)=>`<tr><td>${inp(i,"commodity")}</td><td>${inp(i,"item")}</td><td>${inp(i,"qty","number","60px")}</td><td>${inp(i,"damage")}</td><td>${inp(i,"amount","number","90px")}</td><td>${inp(i,"weight","number","70px")}</td>
-      <td class="r">${money(lim(it))}</td><td>${inp(i,"crew")}</td><td><select data-chg="clitem" data-i="${i}" data-k="settlement"><option value=""></option>${SETTLE.map(x=>`<option ${x===it.settlement?"selected":""}>${x}</option>`).join("")}</select></td>
+    ${L.map((it,i)=>`<tr><td>${inp(i,"commodity").replace("<input ",'<input list="cl_com" ')}${i?"":`<datalist id="cl_com">${setList("claims/commodities").map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}</td><td>${inp(i,"item")}</td><td>${inp(i,"qty","number","60px")}</td><td>${inp(i,"damage")}</td><td>${inp(i,"amount","number","90px")}</td><td>${inp(i,"weight","number","70px")}</td>
+      <td class="r">${money(lim(it))}</td><td>${inp(i,"crew")}</td><td><select data-chg="clitem" data-i="${i}" data-k="settlement"><option value=""></option>${[...new Set([...SETTLE,...setList("claims/settlement-types"),it.settlement].filter(Boolean))].map(x=>`<option ${x===it.settlement?"selected":""}>${esc(x)}</option>`).join("")}</select></td>
       <td>${inp(i,"settled","number","90px")}</td><td><input type="checkbox" data-chg="clitem" data-i="${i}" data-k="paid" ${it.paid?"checked":""} aria-label="Paid"></td><td><button class="btn sm" data-act="cldel" data-i="${i}" aria-label="Remove item">✕</button></td></tr>`).join("")}
     </tbody><tfoot><tr><td colspan="4"><b>Totals</b></td><td class="r"><b>${money(tot.amount)}</b></td><td></td><td class="r"><b>${money(tot.lim)}</b></td><td colspan="2"></td><td class="r"><b>${money(tot.set)}</b></td><td colspan="2"></td></tr></tfoot></table></div>
     ${tot.set>tot.lim&&tot.lim>0?`<p class="sml" style="color:var(--bad);margin-top:6px">Settlement is ${money(tot.set-tot.lim)} more than the $0.60/lb limit - that part is goodwill.</p>`:""}`:'<p class="mut sml">No inventory item found. Add each damaged or missing item with its weight to see the $0.60/lb limit.</p>';
