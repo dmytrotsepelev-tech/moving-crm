@@ -31,6 +31,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26: Fleet & GPS part 5 (fleet5.js, crewwalk.js, migration 20261226270000): checklists on the movers' page (both start switched off), weekly driver score with a ready message and bonus points, Cleared to drive (admin), timecards from the Crew App clock, truck details, National Weather Service warnings, truck use report, 7 more downloads.
 
+- 2026-12-26 Fleet & GPS part 7 (fleet7.js): live map finds the nearest truck to an address, truck checks can be printed. No database change.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
