@@ -60,8 +60,8 @@ Object.assign(ACT,{
       const c=L.find(x=>x.id===id);if(c){await window.crmCrewChecks.save(id,{...c,status:"Pending",provider:"Checkr"});L=await window.crmCrewChecks.list()}if(here())draw()}catch(e){el.disabled=false;fail(e)}},
   ccedit:el=>{const c=L.find(x=>x.id===el.dataset.id);if(!c)return;const f=(l,id,v,t)=>`<label>${l}<input id="${id}" type="${t||"text"}" value="${E(v)}"></label>`;
     modal(`<h2>${E(c.name)}</h2><div class="grid"><label>Status<select id="cc_st"><option value="">No check on file</option>${STS.map(s=>`<option ${s===c.status?"selected":""}>${s}</option>`).join("")}</select></label>${f("Provider","cc_pr",c.provider)}${f("Last check","cc_la",c.last,"date")}${f("Next check","cc_ne",next(c),"date")}<label class="w2">Notes<textarea id="cc_no" rows="3">${E(c.notes)}</textarea></label></div>
-     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ccsave" data-id="${E(c.id)}">Save</button></div>`)},
-  ccsave:async el=>{const c=L.find(x=>x.id===el.dataset.id),v=i=>$("#"+i).value.trim(),n=v("cc_ne"),la=v("cc_la");if(n&&la&&n<la)return toast("The next check is before the last one",true);
+     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="chksave" data-id="${E(c.id)}">Save</button></div>`)},
+  chksave:async el=>{const c=L.find(x=>x.id===el.dataset.id),v=i=>$("#"+i).value.trim(),n=v("cc_ne"),la=v("cc_la");if(n&&la&&n<la)return toast("The next check is before the last one",true);
     /* a date typed by hand replaces the automatic interval; untouched, the interval keeps working */
     const auto=c.auto&&n===next(c);el.disabled=true;
     try{await window.crmCrewChecks.save(c.id,{status:v("cc_st"),provider:v("cc_pr"),last:la,next:n,notes:v("cc_no"),auto});closeModal();toast("Saved");L=await window.crmCrewChecks.list();if(here())draw()}catch(e){el.disabled=false;fail(e)}}
