@@ -1061,6 +1061,9 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26: Smart Moving look, part 10 (smlook.js, smset.js)
 - Report pages: 24px title, back button box, buttons at the right, large stat cards. Settings: Smart Moving's page titles (SMT in smset.js), 47px fields, visible switches in the dark theme.
 
+## 2026-12-26: Smart Moving look, part 11 (estimate.js, profit.js, smlook.js)
+- Estimate tab: four tiles without extra lines (deposit and crew pay show when the mouse is on the number), tariff and signature badges moved from the title into Information (new row "Signature"). Link lists are as wide as their word.
+
 ## 2026-12-26: the CRM can mark old quotes lost by itself, like Smart Moving (smset.js)
 - Settings, Sales, Common had the switch "Automatically mark opportunities as lost after move date passes", but only Smart Moving acted on it. `crm_auto_mark_lost()` (cron `crm-auto-mark-lost`, 12:35 UTC daily, migration 20261226300000, applied) does it in the CRM.
 - It does nothing until an admin presses Save Changes on that page with the switch on. Signed or paid jobs and jobs with a task still to come are left alone. The customer is not contacted. `crm_auto_mark_lost(true)` only counts.
