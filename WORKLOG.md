@@ -1109,3 +1109,4 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 
 ## 2026-12-26 · Claims use the lists from Settings
 - service.js, setlists.js: the claim page now offers the claim statuses, settlement types and commodities an admin keeps under Settings, Claims, next to the ones it already had. Existing claims keep their values.
+- 2026-12-26: SmartMoving look part 15: Reputation month labels fixed (they said Invalid Date), Week / Month switch, crew scoreboard tools (migration 20261226340000 adds weeks and boards to crm_reputation), Storage lists and charts, Accounting lists and pager, Insights header, and color samples keep their real color in dark mode.
