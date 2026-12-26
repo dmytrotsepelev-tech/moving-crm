@@ -1043,3 +1043,7 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Job accounting is one long card with sections that open and close; Job Time starts closed. Buttons (Finalize, Close Out, Reopen) sit in Job Overview. Job Notes moved to the end of that card.
 - Jobs, Payroll, Account Balances: link filters, count beside the title, no side list on Payroll and Balances. Totals moved below the tables. Collect shows on the row under the mouse (always on touch screens).
 - Payroll columns come from crm_pay_sums (migration 20261226290000, applied, admins only, read only).
+
+## 2026-12-26: surveys and box deliveries show on the Office Calendar (jobdates.js, calendars.js)
+- Saving the Survey or Box Delivery card on a job keeps one task on the job with the same date, time and person (crm_sales_tab fu_create / fu_edit). Found again by the text "(from the Survey card)" / "(from the Box Delivery card)" in its notes. Mark done completes it, clearing the date removes it.
+- The Office Calendar shows them by customer name instead of counting them as open tasks. Nothing is sent to customers.
