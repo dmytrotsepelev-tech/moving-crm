@@ -1233,3 +1233,7 @@ Card and table lines, header lines and the white background behind list pages us
 ## 2026-12-26 Type / for a template (slash.js)
 In the note, email, call and text boxes of the Sales tab a slash opens the templates of that kind, typing narrows the list, Enter puts it in with the tags filled. In an empty box it is the same as Apply Template (`ACT.sttpl`), in the middle of a message only the template's words go in. Last picked first, kept in the browser (`crm_slash`). No database change.
 Also `msgFor` (index.html): the text "Estimate reminder" to long distance and hourly customers lost its greeting, because the whole sentence with the price in brackets was replaced. Now only the brackets go and the price summary follows the sentence.
+
+
+## 2026-12-26 — A double click counts once
+- index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
