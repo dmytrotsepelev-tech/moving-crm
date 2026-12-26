@@ -942,6 +942,17 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Dark mode is Smart Moving's dark theme. Fixed light colors in ANY module's <style> or inline style become `var(--d-xxx, <old color>)` when the page loads, and those names exist only in dark mode. New modules need nothing special. Paper (.doc, .ivx, #smdocv, contenteditable) stays white. Fleet & GPS and Time Tracker keep their own look.
 - leads.js v10: the side menu and the search hint are no longer cut off.
 
+## 2026-12-26: Time Tracker compared with Tahometer, five gaps closed (tracker.js v8, net.js v8, desktop app 1.3.0)
+- Staff get "My Time" (own hours, screenshots, reports; never the rate or pay). The server forces their own email on every page; `tt_own_shot()` + storage policy `tt_shots_select_own` let them open only their own pictures.
+- Offline time has a start time and project, can be edited, and minutes the timer already counted are taken off. After an idle pause the timer asks what the person was doing (Add / Skip). Per-person switches: can add offline time (on), can delete own time (off).
+- Activity: tick 10-minute blocks to move them to a project or delete them with their minutes. Deleted blocks stay visible to the admin ("Deleted by", Restore); changes are in `tracker.tt_log`.
+- Reports by person, project, day, week or month, CSV and Excel (written in tracker.js, no library). Weekly hours: limit per person (warns in the last hour, stops at the limit) and budget per project. "Working now" list.
+- The floating timer is a small see-through strip: clicks go through it, only its buttons take clicks: play/pause, ✕ hides it, briefcase = project, wrench opens or drags it. Timer, pages and desktop app are drawn after Tahometer 3.1 (tahometer.com/features).
+- Time is kept on the computer when the internet drops and sent later (`beat` with `late`). `tt_slot_best` skips deleted blocks and uses `project_fix`: read totals from it, never from `tt_slots`.
+- SQL: supabase/migrations/20261226193000_tt_tahometer_gaps.sql. Nobody was switched to tracked by this change.
+- **Works with and without that SQL.** `FULL()` in tracker.js is true once tt_api 'state' returns `week_secs`; until then My Time, ticking blocks, limits, projects in reports and "Working now" are left out. The SQL was NOT applied when this was merged (Daniel pastes it).
+- Desktop app: a build on main puts the .exe and .dmg in the public release `time-tracker-app`; the Time Tracker page links to them.
+
 ## 2026-12-26: Apply a task template to a job (tasktpl.js)
 - Sales tab, button "Apply Task Template": picks a list from Settings, Task Templates, shows who and when for each task (all editable, any can be unticked) and creates them as normal follow-ups (crm_sales_tab fu_create, one at a time; after an error only the missing ones are sent again). Office tasks only, nothing goes to customers.
 - Settings, Task Templates (smset.js v28): a task's days count from today, or before / after the move date (`from`). Dates never land in the past.
