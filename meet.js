@@ -26,7 +26,7 @@ function page(el,d,send){const S={d:"",t:"",kind:"phone",err:"",change:!d.mine,n
     <h2>Time on ${E(long(S.d))}</h2><div class="mt-h">${(day?day.t:[]).map(t=>`<button data-mt="time" data-v="${t}" aria-pressed="${t===S.t}">${hm(t)}</button>`).join("")}</div><p class="sub" style="font-size:14px;margin-top:8px">San Diego time (Pacific).</p>
     <h2><label for="mt_note">Anything we should know? (optional)</label></h2><textarea id="mt_note" rows="3" maxlength="500">${E(S.note)}</textarea><button class="big" data-mt="save" ${S.t&&!S.busy?"":"disabled"}>${S.t?`Set ${hm(S.t)} on ${dl(S.d,{weekday:"long"})}`:"Pick a time"}</button>${d.mine?'<div style="margin-top:10px"><button data-mt="keep">Keep my old time</button></div>':""}`:`<p>There are no free times right now.${tel?` Please call us at ${tel}.`:""}</p>`}`}`}</div>`};
   el.oninput=e=>{if(e.target.id==="mt_note")S.note=e.target.value};
-  el.onclick=async e=>{const b=e.target.closest("[data-mt]");if(!b||S.busy)return;const k=b.dataset.mtg,v=b.dataset.v;S.err="";
+  el.onclick=async e=>{const b=e.target.closest("[data-mt]");if(!b||S.busy)return;const k=b.dataset.mt,v=b.dataset.v;S.err="";
     if(k==="day"){S.d=v;S.t=""}else if(k==="time")S.t=v;else if(k==="kind")S.kind=v;else if(k==="change")S.change=true;else if(k==="keep")S.change=false;
     else if(k==="save"||k==="cancel"){if(!send)return toast("This is only a preview");if(k==="cancel"&&!confirm("Cancel this time?"))return;S.busy=true;b.disabled=true;
       try{const r=await send(k==="save"?"pick":"cancel",{d:S.d,time:S.t,kind:S.kind,note:S.note});if(r.error){S.err=r.error;if(r.days)d.days=r.days}else{d=r;S.change=!d.mine;S.t=""}}catch(x){S.err="This did not go through. Please check your internet and try again."}S.busy=false}
