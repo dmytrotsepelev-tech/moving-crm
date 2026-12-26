@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=14"></script>
+<script src="net.js?v=15"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1091,7 +1091,7 @@ document.addEventListener("click",e=>{if(e.target.id==="modal"){closeModal();ret
 document.addEventListener("change",e=>{const el=e.target.closest("[data-chg]");if(!el)return;const f=CHG[el.dataset.chg];if(f)f(el,e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.enter){const f=ACT[e.target.dataset.enter];if(f){e.preventDefault();f(e.target,e)}}});
 const ph=(kick,title,right)=>`<div class="ph"><div><div class="kick">${esc(kick)}</div><h1>${title}</h1></div><span class="sp"></span>${right||""}</div>`;
-const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+const subtabs=(act,cur,tabs)=>`<div class="subtabs" role="tablist">${(act==="stab"&&window.crmSalesMore?tabs.concat(window.crmSalesMore()):tabs).map(t=>`<button role="tab" class="${t[0]===cur?"on":""}" data-act="${act}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`;
 const pager=(act,off,total,size=50)=>`<div class="pager"><span>${total?off+1:0}–${Math.min(off+size,total)} of ${Number(total).toLocaleString()}</span><button class="btn sm" data-act="${act}" data-d="${-size}" ${off?"":"disabled"}>« Previous</button><button class="btn sm" data-act="${act}" data-d="${size}" ${off+size<total?"":"disabled"}>Next »</button></div>`;
 const who=o=>esc(o.customer_name||("(no name) #"+o.quote_number));
 const routeTxt=o=>{const a=[o.origin_city,o.origin_zip].filter(Boolean).join(" "),b=[o.dest_city,o.dest_zip].filter(Boolean).join(" ");return esc(a)+(b?" → "+esc(b):"")};
@@ -2061,6 +2061,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="mailfiles.js?v=1"></script>
 <script src="briefing.js?v=2"></script>
 <script src="crewchecks.js?v=3"></script>
+<script src="salesbrain.js?v=1"></script>
 <script src="smlook.js?v=15"></script>
 <script src="mailchimp.js?v=1"></script>
 </body>
