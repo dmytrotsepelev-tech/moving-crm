@@ -975,3 +975,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 ## 2026-12-26 — Smart Moving look, fourth part (branch sm-look-4, smlook.js v5, calendars.js v13)
 - Rate overrides is a day list with the booking %, like Smart Moving (same pop-up and data). Office calendar has the month in the title and + Add Event (admins).
 - Dispatch day columns 312 / chart / 312 at 1440 px.
+
+## 2026-12-26: Missing details (missing.js, #missing)
+- Tasks, "Missing details": upcoming booked jobs and open quotes that still lack a street address, property type, item list, take-apart or glass count, signature, deposit, truck or crew. Filters for date range, booked or quote, salesperson and what is missing. Reads crm_api calendar, then crm_api opp per job (five at a time, kept ten minutes); no database change.
+- The same check is a "Missing Details" card on the Sales tab (salestab.js calls window.crmMissingCard).
+- calendars.js: new item in the Tasks folder; the selected sub-item in the phone menu was dark blue on dark blue, now readable.
