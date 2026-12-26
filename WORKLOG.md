@@ -1126,3 +1126,6 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - crewevents.js (new), dispatch.js, net.js, crew.html, migration 20261226330000_crew_events.sql (applied): "+ Add Crew Event" under the slots plans work that is not a customer job (office work, warehouse delivery). Templates come from Settings, Crew Event Templates.
 - The people on the event see it in the Crew App under "Other work" (14 days ahead, without the rate). Nobody is texted and no pay line is made.
 - Reduce Capacity adds the hours to the person's day. The Resource Calendar counts these events next to Smart Moving's.
+
+## 2026-12-26 · Move coordinator set by an automation rule shows on the Sales tab
+- salestab.js, tasktpl.js: the rule "Booked goes to moving coordinator" saves the person as move_coordinator, but the Sales tab and task templates only read the hand-picked field, so the job looked unassigned. Both now read it; a hand-picked person still wins. Task templates also use the job's customer service person.
