@@ -1086,3 +1086,8 @@ Settings note for estimate-v3 (2026-12-12 09:40): Document Library in smset.js i
 - Before adding an ACT name, search every module for it: `grep -nE "\bname\b" *.js`. All modules share one ACT list and the last one loaded wins.
 - leads.js: the search window lists the last 10 jobs opened before anything is typed (kept in the browser per person, removed on sign out). Arrow keys move through results, Enter opens.
 - Two more of the same: Crew App "Add" person (caadd) and Crew payroll "Add these lines" (ccsave). Renamed in accounts.js and crewchecks.js. All ACT and CHG names were then compared across modules: the clashes left are older screens replaced on purpose.
+
+## 2026-12-26: Smart Moving look, part 13 (home, leads, follow-ups)
+- Home: Open Items and card sizes, branch picker and logo as Smart Moving. Morning Briefing and Revenue Forecast moved to the menu under the initials.
+- New Leads: no #, Create Date, Last Contact columns. Follow-ups: checkbox (mark several complete), Last Contact, Lead Owner, row menu, All view. The 3-2-1 / 5x plan columns and filter are behind "Show the 3-2-1 and 5x call plan".
+- Database: crm_sales followups also returns last_contact, task_id, task_who (migration 20261226320000, applied).

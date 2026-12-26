@@ -148,7 +148,7 @@ const NEW_VIEWS=[["all","All"],["hot","Hot"]];
 const OPP_BY_VIEW={active:["NewLead","LeadInProgress","Opportunity"],booked:["Booked"],closed:["Completed","Closed","Cancelled","Lost","BadLead"],unassigned:["NewLead","LeadInProgress","Opportunity","Booked","Completed"]};
 const ALL_ST=["NewLead","LeadInProgress","Opportunity","Booked","Completed","Closed","Cancelled","Lost","BadLead"];
 const MY_COLS=[["quote","#"],["opp_status","Opp Status"],["lead_status","Lead Status"],["name","Name"],["type","Type"],[null,"Move Size"],["service_date","Service Date"],["est_rev","Est. Revenue"],["est_profit","Est. Profit"],[null,"Address"],[null,"Messages"],["created","Create Date"],["last_contact","Last Contact"],["source","Source"],["branch","Branch"],["opp_type","Opportunity Type"],["assigned","Assigned To"]];
-const NEW_COLS=[["quote","#"],[null,"Opp Status"],["type","Type"],["service_date","Service Date"],["name","Name"],["branch","Branch"],["opp_type","Opportunity Type"],[null,"Address"],[null,"Move Size"],["source","Source"],["created","Create Date"],["last_contact","Last Contact"],["age","Age"]];
+const NEW_COLS=[[null,"Opp Status"],["type","Type"],["service_date","Service Date"],["name","Name"],["branch","Branch"],["opp_type","Opportunity Type"],[null,"Address"],[null,"Move Size"],["source","Source"],["age","Age"]];
 
 const origSales=VIEWS.sales;
 VIEWS.sales=async()=>{
@@ -187,12 +187,12 @@ function drawLeads(){
     :`<tr>${ck}${cols.map(c=>c[0]?`<th class="s ${s.sort===c[0]?"on":""}" data-act="llsort" data-k="${c[0]}">${c[1]}<i>${s.sort===c[0]?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`:`<th>${c[1]}</th>`).join("")}</tr>`;
   const row=r=>{const c=`<td class="ck"><input type="checkbox" data-chg="llone" data-id="${E(r.id)}" ${LS.sel.has(r.id)?"checked":""} aria-label="Select"></td>`;
     const st=`<td>${stBadge(r)}</td>`,nm=`<td><a class="nm" data-act="llopen" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a></td>`;
-    if(tab==="new")return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(typL(r.typ))}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size||"--")}</td><td>${E(r.source)}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${ago(r.created)}</td></tr>`;
+    if(tab==="new")return `<tr title="Quote ${E(r.quote)}">${c}${st}<td>${E(typL(r.typ))}</td><td>${fmtD(r.service_date)}</td>${nm}<td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${addr(r)}</td><td>${E(r.move_size||"--")}</td><td>${E(r.source)}</td><td>${ago(r.created)}</td></tr>`;
     const pf=r.est_profit==null?'<span class="ll-mu">--</span>':`<span class="${Number(r.est_profit)<0?"ll-dn":"ll-up"}">${(Number(r.est_profit)*100).toFixed(2)}%</span>`;
     const msg=(r.ut?`<span class="ll-un" title="Unread text">${IC.txt}</span> `:"")+(r.ue?`<span class="ll-un" title="Unread email">${IC.mail}</span>`:"");
     return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(typL(r.typ))}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
-  $("#view").innerHTML=head+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}</div></div>`;
+  $("#view").innerHTML=head+`<div class="ll-wrap${tab==="new"?" ll-nw":""}">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}</div></div>`;
 }
 function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"";let a=Math.max(1,cur-4),b=Math.min(n,a+9);a=Math.max(1,b-9);
   let h=`<div class="ll-pg"><button data-act="${act}" data-p="${cur-1}" ${cur<=1?"disabled":""}>« Previous</button>`;
