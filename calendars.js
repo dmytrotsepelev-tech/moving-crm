@@ -237,12 +237,15 @@ VIEWS.officecal=async()=>{
    +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event, survey or box delivery</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`;
   VIEWS.officecal._tby=tby;
 };
+/* a survey opens on its own form, on the job */
+ACT.osurvey=async el=>{closeModal();const id=el.dataset.id;await openOpp(id,"sales");await new Promise(r=>setTimeout(r,250)); /* the page change closes open windows first */
+  if(typeof P!=="undefined"&&P&&P.opp&&String(P.opp.id)===id)ACT.sxsurveyform()};
 ACT.onav=el=>monthNav("ocal",el);
 ACT.oday=el=>{
   const k=el.dataset.d, okU=u=>!ST.ocu||u===ST.ocu, ev=ST.oct==="task"?[]:OE().filter(e=>e.date===k&&okU(e.who)).sort(byTime), ts=(VIEWS.officecal._tby||{})[k]||[], adm=isAdmin();
   modal(`<h2>${fdate(k)}</h2>
    <h3 style="margin:10px 0 6px">Office events</h3>${ev.length?ev.map(e=>`<div class="line" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span class="cx-tag cx-ev" style="display:inline-block">${esc(evTime(e)||"All day")}</span><b>${esc(e.title)}</b><span class="mut sml" style="flex:1">${esc(e.note||"")}${e.who?" · "+esc(e.who):""}</span>${adm?`<button class="btn sm" data-act="oedit" data-id="${esc(e.id)}">Edit</button>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
-   <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}</div>`).join(""):'<p class="mut sml">None.</p>'}
+   <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}${/^survey/i.test(t.body||"")&&!t.done&&ACT.sxsurveyform?` <a href="#" data-act="osurvey" data-id="${esc(t.opp_id)}">Open survey</a>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
    ${forDay(k,"all").length?`<h3 style="margin:12px 0 6px">Rate overrides</h3><div class="chips">${tagsFor(k,"all")}</div>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button>${adm?`<button class="btn pri" data-act="oedit" data-d="${k}">Add Event</button>`:""}</div>`,true);
 };
