@@ -1384,3 +1384,8 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - Lead Providers: switching one on or off also makes its referral source active or archived.
 - Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
 - Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
+
+## 2026-12-27 Email, text and sales templates
+- Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
+- Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
+- Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
