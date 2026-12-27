@@ -1325,3 +1325,6 @@ Going cold has "Start calling" (the call queue with that list) and "Write to the
 - Smart Moving attached public booklets to every online estimate; the CRM page did not, while the customer confirms receiving the "Your Rights and Responsibilities" flyer. "Important documents" now stands above the signature.
 - A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
 - Files added in Settings, Online Estimates show there once crm_portal_type returns `attachments` (migration waits for approval).
+
+## 2026-12-27: SmartMoving look, part 24 (status label colors)
+Every status label now has the colors of SmartMoving's lists, in light and dark: Lead In Progress orange, Opportunity, Booked and Completed green, Closed, Lost and Bad Lead black, Cancelled gray (`smlook.js`, `.bdg.s-*`). Before, Opportunity and Booked were both blue in light, and Booked was green on one list and blue on another. The screens added on Dec 26 were looked at in both themes and at phone size; about 60 windows opened at 390 wide, none runs off the side.
