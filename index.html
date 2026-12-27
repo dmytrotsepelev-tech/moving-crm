@@ -980,7 +980,10 @@ function fmtStop(o,p,full){const ex=((o.extra||{}).stops||{})[p==="origin"?"orig
   return (a||"—")+(bits.length?" ("+bits.join(", ")+")":"")}
 /* said instead of an empty inventory page */
 function noItems(o,v,w){return "No separate item list for this move. "+(v?"The estimate is based on the move size"+(o.move_size?": "+o.move_size:"")+", about "+v+" cubic feet ("+num(w).toLocaleString("en-US")+" lbs).":"Tell us what you are moving and we will add it here.")}
+/* leads arrive with "gustine" or "luis ortega": in messages and papers a name or city written all in small letters starts with capitals. The saved words stay as they are */
+const capWords=v=>typeof v==="string"&&/[a-z]/.test(v)&&v===v.toLowerCase()?v.replace(/(^|[\s\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):v;
 function docContext(o,S,link){
+  o={...o,customer_name:capWords(o.customer_name),origin_city:capWords(o.origin_city),dest_city:capWords(o.dest_city)};
   const est=o.estimate||{}, c=est.calc||{lines:[],total:o.total??o.est_total}, C=S.company, T=S.tariff, ex=o.extra||{};
   const lst=o.last_signed_total??o.signed_total??null;
   const me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};
