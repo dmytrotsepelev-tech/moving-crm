@@ -1344,3 +1344,11 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 ## 2026-12-27 Weekly Review
 `weekreview.js`, page #weekly (Home, Weekly Review; Ctrl+K). One Monday to Sunday week next to the week before, the average of the four weeks before and the same week last year (364 days back). Opens on the last full week; the running week is compared with the same days. Reads `crm_reports_own`, no new database parts.
+
+## 2026-12-27: SmartMoving look, part 25 (top bar menus)
+The inbox list ran off the right side of the screen: it now ends at the right side of the top bar. Inbox and plus menu open at the measured height (49) right under the buttons and no longer cover them. On a phone: both menus fit at 390 and 360 wide, the search box has its own full line, and the name menu has even rows (`smlook.js`).
+
+## 2026-12-27: tell the customer after a cancel or a new move date (jobnotice.js)
+- Smart Moving offers to notify the customer when a booked job is cancelled or rescheduled. The CRM saved the change and said nothing.
+- `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
+- A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
