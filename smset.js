@@ -1325,6 +1325,8 @@ window.crmMarketingSpend=(from,to)=>{const day=x=>new Date(/^\d{4}-\d\d-\d\d$/.t
  /* cpl: cost per lead over the period, averaged by days when it changed */
  Object.values(out).forEach(o=>{o.monthly=Math.round(o.monthly*100)/100;o.cpl=o.cd?o.cs/o.cd:null});return out};
 window.crmSpendReady=()=>load().catch(()=>null);
+/* price per lead by lead provider name (Settings, Lead Providers) */
+window.crmLeadPrices=()=>{const o={};(pdata("lead-providers")["/leads/providers"]||[]).forEach(p=>{if(p.isEnabled&&p.pricePerLead)o[p.name]=+p.pricePerLead});return o};
 
 /* --- Smart Reputation: Review Settings --- */
 const RV="smart-reputation/review-settings",RVR="/settings/subpar-review-reasons",RVS="/settings/marketing/review-screening",RVN="/settings/marketing/review-notification";
