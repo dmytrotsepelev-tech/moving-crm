@@ -24,6 +24,7 @@ const NEW=[
  ["story","The story so far","A few lines on every open job: calls and talks, who has to answer, the price, the next step and the last note. For anyone who picks up a job of somebody else.","A job, Sales, right side, and in the Preview","",""],
  ["keys","Keyboard shortcuts","On a job press N for a note, T for a text, E for an email, C for a call or F for a follow-up. Press ? to see all keys.","Everywhere, on a computer","",""],
  ["copy","Copy a phone number or email","Point at a phone number or an email address and press Copy.","Everywhere, on a computer","",""],
+ ["drafts","Unsent messages","Texts, emails and notes you typed on a job and never sent, in one list. The Morning Briefing shows them too.","Tasks, Unsent messages","drafts",""],
  ["keepnew","Unfinished new leads are kept","If the New Opportunity or New Lead window closes before you save, open it again and press Continue it. Kept for 12 hours in this browser.","New Opportunity or New Lead","","o"],
  ["undosend","Undo Send","After Send Text or Send Email there are 5 seconds to press Undo. Clicking in the message also stops it. Anything else you do sends it at once.","A job, Sales tab","","o"],
  ["starred","Starred jobs","Press the star beside a customer's name to keep the job at hand, with a note to yourself. Only you see the list, in this browser.","Search, Starred jobs","starred","o"],

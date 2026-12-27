@@ -27,7 +27,7 @@ Object.assign(ACT,{mfpick:()=>{const i=$("#mf_in");if(i)i.click()},mfmenu:()=>{m
   mfuse:el=>{const f=own().find(x=>x.path===el.dataset.p);menu=false;if(f&&room(list(),num(f.mb)))list().push(f);redraw()},mfrm:el=>{list().splice(+el.dataset.i,1);redraw()}});
 /* drafts */
 const get=()=>{try{return JSON.parse(localStorage.getItem(KEY+id())||"{}")||{}}catch(_){return {}}};
-function put(d){try{if(["note","email","call","text"].some(k=>d[k])){d.at=Date.now();localStorage.setItem(KEY+id(),JSON.stringify(d))}else localStorage.removeItem(KEY+id())}catch(_){}}
+function put(d){try{if(["note","email","call","text"].some(k=>d[k])){d.at=Date.now();d.q=P.opp.quote_number;d.n=P.opp.customer_name||"";localStorage.setItem(KEY+id(),JSON.stringify(d))}else localStorage.removeItem(KEY+id())}catch(_){}}
 try{for(const k of Object.keys(localStorage))if(k.startsWith(KEY)){const d=JSON.parse(localStorage.getItem(k)||"{}");if(!(Date.now()-d.at<2592e6))localStorage.removeItem(k)}}catch(_){}
 const val=s=>{const e=$(s);return e?e.value:""};
 function save(k){if(!id())return;const d=get(),ed=$("#st_ed");if(k==="email"){const v={s:val("#st_subj"),e:ed?ed.innerHTML:"",c:val("#st_cc")};if(v.s.trim()||(ed&&ed.innerText.trim())||v.c.trim())d.email=v;else delete d.email}else{const b=val("#st_body");if(b.trim())d[k]=b;else delete d[k]}put(d)}
@@ -37,7 +37,7 @@ function restore(k){const v=get()[k];if(!v)return;let did=false;
   if(did&&!$("#mf_dr")){const f=$(".st-comp .st-cb");if(f)f.insertAdjacentHTML("beforeend",`<div class="mut sml" id="mf_dr" style="padding-top:6px">Your saved draft. <button class="st-lnk" data-act="mfdrop" data-k="${E(k)}">Discard</button></div>`)}}
 ACT.mfdrop=el=>{const k=el.dataset.k;clear(k);if(k==="email"){$("#st_subj").value="";$("#st_ed").innerHTML="";if($("#st_cc"))$("#st_cc").value=""}else $("#st_body").value="";const n=$("#mf_dr");if(n)n.remove()};
 /* from: the job the message belonged to, when the person has gone to another one in the meantime */
-function clear(k,from){if(from&&from!==id()){try{const d=JSON.parse(localStorage.getItem(KEY+from)||"{}")||{};delete d[k];Object.keys(d).length?localStorage.setItem(KEY+from,JSON.stringify(d)):localStorage.removeItem(KEY+from)}catch(_){}if(k==="email")M[from]=[];return}
+function clear(k,from){if(from&&from!==id()){try{const d=JSON.parse(localStorage.getItem(KEY+from)||"{}")||{};delete d[k];["note","email","call","text"].some(x=>d[x])?localStorage.setItem(KEY+from,JSON.stringify(d)):localStorage.removeItem(KEY+from)}catch(_){}if(k==="email")M[from]=[];return}
   const d=get();delete d[k];put(d);if(k==="email")M[id()]=[]}
 window.crmMail={html,save,restore,clear,files:()=>list().map(f=>({name:f.name,path:f.path})),busy:()=>!!busy};
 })();
