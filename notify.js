@@ -23,9 +23,11 @@ const GROUPS=[
   {k:"tickets",kinds:["ticket_overdue","cs_overdue"],one:"Overdue service ticket",many:"Overdue service tickets",c:"#d9534f"},
   {k:"reviews",kinds:["bad_review"],one:"Bad review",many:"Bad reviews",c:"#d9534f"}];
 const KINDS=GROUPS.flatMap(g=>g.kinds);
+/* switched off by this person under My Account */
+const offKinds=()=>{const o=window.crmNotifOff?window.crmNotifOff():[];return GROUPS.filter(g=>o.includes(g.k)).flatMap(g=>g.kinds)};
 let ST_={unread:0,rows:[],admin:false,sm_in_use:true},open=false,busy=false,exp=null;
-const set=j=>{ST_=j;if(j&&j.overdue_n!=null)window.CRM_TASK2=true};
-const call=(action,p)=>restCall("crm_notif",{action,p:Object.assign({kinds:KINDS},p||{})},true);
+const set=j=>{ST_=Object.assign({rows:[]},j);if(j&&j.overdue_n!=null)window.CRM_TASK2=true};
+const call=(action,p)=>restCall("crm_notif",{action,p:Object.assign({kinds:KINDS.filter(k=>!offKinds().includes(k))},p||{})},true);
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 const svg=d=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const css=document.createElement("style");css.textContent=`
@@ -80,6 +82,7 @@ function draw(){
    <div class="nt-l">${h||`<div class="nt-e">You have no notifications</div>`}</div>
    ${ST_.admin?`<div class="nt-f"><label title="While this is on, the CRM does not send its automatic customer emails and texts (Smart Moving sends them). Messages your team sends by hand and payment receipts still go out."><input type="checkbox" data-chg="ntsm" ${ST_.sm_in_use?"checked":""}> Smart Moving in use: hold automatic customer messages</label></div>`:""}`;
 }
+window.crmNotifLoad=()=>load();
 async function load(){
   if(busy||typeof SESS==="undefined"||!SESS)return;busy=true;
   try{set(await call("list"));badge();if(open)draw()}catch(_){}finally{busy=false}

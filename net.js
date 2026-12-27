@@ -29,7 +29,7 @@ const SAFE={
   crm_sales_goal_actuals:any,crm_sales_rankings:any,crm_sales_report:any,crm_sign_proof:any,crm_signed_estimate:any,crm_sm_dispatch:any,crm_sm_sales:any,
   crm_health:any,crm_sm_settings:any,crm_smacct:any,crm_storage_portal_info:any,crm_training_list:any,crm_web_list:any,
   /* whole-record saves: the second copy writes the same thing */
-  crm_dispatch_save:any,crm_dispatch_meta_save:any,crm_inbox:any,crm_my_signature:any,crm_notif:any,
+  crm_dispatch_save:any,crm_dispatch_meta_save:any,crm_inbox:any,crm_my_signature:any,crm_my_account:any,crm_notif:any,
   /* functions that both read and write */
   crm_accounts:(a,p)=>a==="save"?!!p.id:a!=="save",
   crm_acct:set("balances job jobs period periods"),
