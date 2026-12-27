@@ -104,7 +104,8 @@ function stage(o){const x=o.extra||{};if(o.status==="lead"||o.status==="opportun
 function smartAction(){
   const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);
   const holdItem=["sxhold",hold&&hold.on?"Release Dispatch Slot":"Hold Dispatch Slot"];
-  const main={send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"]}[st];
+  const RE=["sfreopen",svg.ok,"Reopen"];
+  const main={send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
     send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
@@ -147,9 +148,17 @@ ACT.sfconfirmgo=async el=>{if(el)el.disabled=true;const o=P.opp,ex={...(o.extra|
   ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
 
 /* ---------- Unbook ---------- */
-ACT.sfunbook=()=>dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
+const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);
+ACT.sfunbook=()=>may("UnbookJobs")&&dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
 ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+
+/* ---------- Reopen a cancelled job, a lost quote or a bad lead: back to an open one, not booked, without the old reasons ---------- */
+ACT.sfreopen=()=>{const o=P.opp,back=o.sent_at||num(o.est_total)>0?"opportunity":"lead";
+  dlg(`<h2>Reopen this ${o.status==="cancelled"?"job":back}?</h2><p class="sf-p">It becomes an open ${back==="lead"?"lead":"opportunity"} again${o.status==="cancelled"?". It is not booked and not on the dispatch board until you book it":""}.</p>
+  <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfreopengo" data-s="${back}">Yes, proceed</button></div>`)};
+ACT.sfreopengo=async el=>{el.disabled=true;const ex={...(P.opp.extra||{})};["confirmed","cust_confirm","cancel_reason","cancel_note","cancel_by","cancel_at","lost_reason"].forEach(k=>delete ex[k]);closeModal();
+  await patchOpp({status:el.dataset.s,extra:ex},"Reopened")};
 
 /* ---------- Mark Lost (one lead, with a reason, like the leads list) ---------- */
 let LR=null;

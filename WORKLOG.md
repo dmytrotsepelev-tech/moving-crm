@@ -1371,3 +1371,9 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 1
+- Dashboard (all salespeople): Stale, Accepted, Quotes Sent, the revenue days and the referral sources use the Home dashboard's numbers and open their own lists.
+- New Opportunity: a pasted lead keeps its two addresses when saved from step 1, Property Name shows on the stop, stairs and walk choices are those of Edit Stop, up to 6 phone numbers (`extra.phones`), opens on the Estimate tab. New Lead keeps the state.
+- Job header: phone types, each number once. Reopen for cancelled, lost and bad leads. Mark Lost / Bad Lead only on open leads and quotes, Bad Lead asks for a reason. Unbook and Cancel Job follow the role settings.
+- Estimate: opening a charge no longer switches automatic pricing off; Re-rate shows both totals first.

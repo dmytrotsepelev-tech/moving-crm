@@ -1211,7 +1211,9 @@ async function salesDash(head){
   const rp=ST.dashRep||"";
   const sq=repNames().length?`<span class="tb-r keep sd-rep"><span>Salesperson:</span><select data-chg="sdrep" aria-label="Salesperson"><option value="">All</option>${opts(repNames(),rp,false)}</select></span>`:"";
   head=head.replace(/<\/div>$/,sq+"</div>");
-  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[];
+  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{};
+  /* all salespeople: the same counts, days and referral sources as the Home dashboard, so every number opens its own list */
+  const H=(!rp&&hs&&hs.moves)?hs:null, rev=H&&H.rev30?H.rev30:d.revenue_30||[];
   if(rp)m.avg_move=(m.moves_n+m.open_n)?(num(m.moves_amt)+num(m.open_amt))/(m.moves_n+m.open_n):0;
   else if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0};Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1})}
   const ho=(!rp&&hs&&hs.open)||{};
@@ -1220,13 +1222,15 @@ async function salesDash(head){
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
   const hk=(k,per)=>m._hs?` data-act="hmdd" data-k="${k}"${per?` data-per="${per}"`:""} title="Show the list"`:"";
   const tile=(c,ico,l,sub,val,k,per)=>`<div class="smt smt-${c}"${hk(k,per)} style="${m._hs?"cursor:pointer":""}"><span class="smt-i">${sv(ico)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
-  const row=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`};
+  const row=(label,k)=>{const v=a[k]||[0,0,0],L=k==="quote"&&m._hs;return `<tr><td>${label}</td>${["day","week","month"].map((p,i)=>`<td ${L?`class="hm-n" ${dd("quote",` data-per="${p}"`)}`:""}>${v[i]}</td>`).join("")}</tr>`};
   const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
+  const dd=(k,x)=>`data-act="hmdd" data-k="${k}"${x||""} title="Show the list"`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
   const unread=(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
   [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
-  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const hs0=(H&&H.sources)||[],hst=hs0.reduce((s,x)=>s+num(x.amt),0)||1,hsrc=hs0.map(x=>`<div class="smb" ${dd("source",` data-name="${esc(x.name)}"`)}><div class="smb-h"><span>${esc(x.name)}</span><span>${x.n} move${x.n==1?"":"s"} / ${money0(x.amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.amt)/hst*100))}%"></i></div></div>`).join("")||'<p class="mut">No moves booked this month.</p>';
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
   $("#view").innerHTML=head+`<div class="hm sd"><div class="smtiles">
     ${tile("g",P.check,"Moves","This month",`${m.moves_n} / ${money0(m.moves_amt)}`,"moves")}
@@ -1237,12 +1241,12 @@ async function salesDash(head){
    <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
      ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
-     ${oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
+     ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted")):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
    </div></div></div>
   <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
    <div class="smcard"><div class="smh">Job Revenue - Last 30 Days</div>${chart}</div>
-   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
+   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${H?hsrc:src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
   </div></div>`;
 }
 async function salesList(head,isNew){

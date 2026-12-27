@@ -350,7 +350,7 @@ function draw(){
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
-    <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button><button data-act="stlost">Mark Lost</button></div>`:""}</span></div>
+    <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
    ${composer()}
    <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
@@ -402,12 +402,12 @@ function phoneMenu(o){const open=S.menu==="hphone",r=(()=>{try{return JSON.parse
 window.oppHead=function(){
   const o=P.opp,ex=o.extra||{},stt=HSTAT[o.status]||[words(o.status),"ok"];
   if(ST.otab!=="profile"&&!HTABS.some(t=>t[0]===ST.otab))ST.otab="sales";
-  const ph2=ex.phone2||ex.alt_phone;
+  const more=(window.crmPhones?window.crmPhones(o):[]).concat(ex.alt_phone?[{n:ex.alt_phone,type:"Mobile"}]:[]).filter((p,i,L)=>L.findIndex(q=>String(q.n).replace(/\D/g,"")===String(p.n).replace(/\D/g,""))===i);
   const lockAcc=!["booked","completed","closed"].includes(o.status);
   return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
     <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(window.sfHeadStatus?window.sfHeadStatus(o,stt[0]):stt[0])}</span></div>
     <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
-     ${o.phone?`<b>Mobile</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${ph2?` <b>Mobile</b> <a class="sh-lnk" href="tel:${esc2(String(ph2).replace(/[^\d+]/g,""))}">${esc2(ph(ph2))}</a>`:""}
+     ${o.phone?`<b>${esc2(ex.phone_type||"Mobile")}</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${more.map(p=>` <b>${esc2(p.type||"Other")}</b> <a class="sh-lnk" href="tel:${esc2(String(p.n).replace(/[^\d+]/g,""))}">${esc2(ph(p.n))}</a>`).join("")}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
    </div>${nfHtml()}</div>
    <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
@@ -519,8 +519,11 @@ Object.assign(ACT,{
  stlost:()=>{S.menu=null;draw();modal(`<h2>Mark Lost</h2><p>Mark quote #${P.opp.quote_number} as lost?</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
  stlostyes:()=>{closeModal();patchOpp({status:"lost"},"Marked lost")},
  stdelq:()=>{S.menu=null;draw();modal(`<h2>Delete quote #${P.opp.quote_number}</h2><p>Quotes aren't deleted from the CRM, so its history, payments and signed documents stay safe. To take it off the lists, mark it lost or as a bad lead.</p>
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="stbadyes">Mark Bad Lead</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
- stbadyes:()=>{closeModal();patchOpp({status:"bad_lead"},"Marked bad lead")},
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button>${["lead","opportunity"].includes(P.opp.status)?`<button class="btn" data-act="stbadyes">Mark Bad Lead</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button>`:""}</div>`)},
+ stbadyes:async()=>{closeModal();let L;try{L=((await sapi2("lost_reasons",{}))||{}).bad||[]}catch(e){return fail(e)}
+   modal(`<h2>Mark Bad Lead</h2><label style="display:block">Reason<select id="st_bad" style="width:100%;margin-top:4px"><option value="">Pick a reason…</option>${L.map(x=>`<option>${esc2(x)}</option>`).join("")}</select></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stbadgo">Mark Bad Lead</button></div>`)},
+ stbadgo:async el=>{const v=($("#st_bad")||{}).value,id=P.opp.id;if(!v)return toast("Pick a reason",true);el.disabled=true;
+   try{const r=await sapi2("bulk",{ids:[id],status:"bad_lead",reason:v});closeModal();if(r&&r.changed===0)return toast("Only an open lead or quote can be marked as a bad lead.",true);BOOT_AT=0;openOpp(id,ST.otab||"sales");toast("Marked bad lead")}catch(e){el.disabled=false;fail(e)}},
  stpick:async el=>{const s=el.dataset.s,v=el.dataset.v;S.menu=null;
    if(s.startsWith("x:")){try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
    else patchOpp({[s]:v||null},"Saved")},
