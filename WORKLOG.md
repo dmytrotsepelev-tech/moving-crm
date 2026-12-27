@@ -1334,6 +1334,9 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
 
+## 2026-12-27 Search in a job's activity
+`actsearch.js`: a search box above Activity on the Sales tab (jobs with 8 or more entries). All typed words must be in the entry; prices and phone numbers match with or without commas and dashes. The words are marked, months without a hit are hidden, and the search stays when the tab redraws. `salestab.js` calls `crmActBox` and `crmActFind`.
+
 ## 2026-12-27: Email and SMS Templates says who really sends each message (smset.js)
 - The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
 - Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
