@@ -1491,3 +1491,8 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
+
+## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
+- Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
+- Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
+- Tested with made-up data and rolled-back calls; no customer was emailed.
