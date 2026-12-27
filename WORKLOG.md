@@ -1438,3 +1438,9 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Only the driver or foreman can record a payment or make a card link (now also checked in the database).
 - A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
 - Daniel's own step order was not touched.
+
+## 2026-12-27: Trips like Smart Moving (trips.js new, dispatch.js, net.js, migration 20261227500000)
+- Dispatch, Trips works in the CRM: create, edit, close, reopen, delete; trucks (fill the capacity), drivers, dates and times, mileage, notes; Active / Closed / All, search, sort.
+- Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
+- Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
+- Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
