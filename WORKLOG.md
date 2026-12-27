@@ -1469,3 +1469,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 
 ## 2026-12-27: Dispatch windows on a phone (holds.js, daysoff.js, calendars.js)
 - Dispatch Holds, Days Off and the Rate Overrides day window fit a 390 wide phone; Days Off shows full dates on a computer.
+
+## 2026-12-27: tips and refunds typed in by hand
+- Migration 20261227210000_crm_tips_refunds_totals.sql (applied): a tip recorded by hand no longer lowers the customer's balance (same as card tips, kept in extra.card_tips); a refund always lowers what was paid. SmartMoving's own invoice date shows in Account Balances. invoice.js and payplus.js treat every tip that way.
