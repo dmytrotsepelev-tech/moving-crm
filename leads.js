@@ -70,6 +70,7 @@ css.textContent=`
 .ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 12px;font-size:14px;line-height:21px;color:var(--text);cursor:pointer;white-space:nowrap}
 .ll-menu button:hover{background:var(--panel2)} .ll-menu button.on{font-weight:600}
 .ll-tw{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+@media(min-width:801px){#view .ll-cust{max-height:max(300px,calc(100vh - 350px));overflow:auto}#view .ll-cust thead th{position:sticky;top:0;z-index:2}#view .ll-cust .ll-t{table-layout:fixed}#view .ll-cust .ll-t .ck{width:auto}#view .ll-cust .ll-t td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-t th{font-size:12px;font-weight:500;line-height:18px;text-transform:uppercase;color:var(--text);text-align:left;padding:12px 12px 12px 14px;white-space:nowrap;border-bottom:1.5px solid var(--line);background:var(--panel2)}
 .ll-t th.s{cursor:pointer} .ll-t th.s i{font-style:normal;opacity:.7;margin-left:4px;font-size:10px}
@@ -263,15 +264,23 @@ function drawCust(){const s=CS,R=LS.refs||{};
   const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
   const th=(k,l)=>`<th class="s ${s.sort===k?"on":""}" data-act="lcsort" data-k="${k}">${l}<i>${s.sort===k?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`;
   const allOn=s.rows.length&&s.rows.every(r=>s.sel.has(r.id));
-  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b></div></th></tr>`
+  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b><button data-act="lcmerge" ${s.sel.size===2?"":'disabled title="Tick exactly two profiles"'}>Merge Profiles</button><button data-act="lcclear">Clear</button></div></th></tr>`
     :`<tr><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""} aria-label="Select all"></th><th>Status</th>${th("name","Name")}<th>Open Opportunity</th><th>Balance</th>${th("source","Source")}<th>Latest Assigned To</th></tr>`;
   const body=s.rows.length?s.rows.map(r=>{const st=r.st||(r.has_storage?"Storage":"");
-    const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(r.cur_type):'<span class="ll-mu">--</span>';
+    const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(typL(r.cur_type)):'<span class="ll-mu">--</span>';
     return `<tr><td class="ck"><input type="checkbox" data-chg="lcone" data-id="${E(r.id)}" ${s.sel.has(r.id)?"checked":""}></td><td>${st?badge(st,st==="Storage"?"Storage Only":null):""}</td>
     <td><a data-act="lcopen" data-id="${E(r.opp_id||"")}" data-q="${E(r.quote||"")}">${E(r.name||"(no name)")}</a></td><td>${open}</td><td>${money2(r.balance)}</td><td>${E(r.source)}</td><td>${E(r.rep)}</td></tr>`}).join("")
     :`<tr><td colspan="7" class="ll-empty">No customer profiles match your filters. Try choosing a different filter or changing your search.</td></tr>`;
-  $("#view").innerHTML=ph("",`<span class="ll-ttl">Customer Profiles</span><span class="ll-tot">${s.total.toLocaleString()} TOTAL</span>`)+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,s.total,30,"lcpage")}</div></div>`}
+  $("#view").innerHTML=ph("",`<span class="ll-ttl">Customer Profiles</span><span class="ll-tot">${s.total.toLocaleString()} TOTAL</span>`)+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw ll-cust"><table class="ll-t"><colgroup>${[6.8,13.7,19.2,16.3,10.2,15.4,18.4].map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,s.total,30,"lcpage")}</div></div>`}
+/* what is known about the ticked rows, also after a page change */
+const CPICK={};
 Object.assign(ACT,{
+  lcclear:()=>{CS.sel.clear();drawCust()},
+  lcmerge:()=>{const A=[...CS.sel].map(i=>CS.rows.find(r=>r.id===i)||CPICK[i]).filter(Boolean);if(A.length!==2)return toast("Tick exactly two profiles",true);
+    if(A.some(a=>!a.opp_id))return toast("One of these customers has no move in the CRM, so there is nothing to merge",true);
+    modal(`<div class="ll-dlg"><h2>Merge Profiles</h2><p>${A.map(a=>`<b>${E(a.name||"(no name)")}</b>${a.quote?" #"+E(a.quote):""}`).join(" and ")} will share one customer profile with all of their moves. Names, phones and emails on the moves stay as they are. You can separate them again on the profile.</p>
+      <div class="ft"><a data-act="closemodal">Not Now</a><button data-act="lcmergego" data-a="${E(A[0].opp_id)}" data-b="${E(A[1].opp_id)}">Merge Profiles</button></div></div>`)},
+  lcmergego:async el=>{el.disabled=true;try{await restCall("crm_client",{action:"link",p:{opp:el.dataset.a,other:el.dataset.b}},true);closeModal();CS.sel.clear();toast("Profiles merged");lcClear();openOpp(el.dataset.a,"profile")}catch(e){el.disabled=false;fail(e)}},
   lcview:el=>{CS.view=el.dataset.v;CS.page=1;CS.sel.clear();route()},
   lcsort:el=>{const k=el.dataset.k;if(CS.sort===k)CS.dir=CS.dir==="asc"?"desc":"asc";else{CS.sort=k;CS.dir="asc"}CS.page=1;route()},
   lcpage:el=>{CS.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
@@ -281,8 +290,8 @@ Object.assign(ACT,{
 ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...C_ST.map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
   if(k==="cuser")return openMenu(el,[["","Any User"],...((LS.refs||{}).users||[]).map(u=>[u,u])],CS.user,v=>{CS.user=v;CS.page=1;route()});return orig(el)})(ACT.lldd);
 Object.assign(CHG,{
-  lcone:el=>{if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
-  lcall:el=>{CS.rows.forEach(r=>el.checked?CS.sel.add(r.id):CS.sel.delete(r.id));drawCust()}
+  lcone:el=>{CPICK[el.dataset.id]=CS.rows.find(r=>r.id===el.dataset.id);if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
+  lcall:el=>{CS.rows.forEach(r=>{CPICK[r.id]=r});CS.rows.forEach(r=>el.checked?CS.sel.add(r.id):CS.sel.delete(r.id));drawCust()}
 });
 
 /* ---------- Global search overlay ---------- */
