@@ -12,5 +12,8 @@ contextBridge.exposeInMainWorld("tt", {
   view: () => ipcRenderer.invoke("view"),
   hide: () => ipcRenderer.invoke("hide"),
   signout: () => ipcRenderer.invoke("signout"),
+  pref: (k, v) => ipcRenderer.invoke("pref", k, v),
+  panel: (on) => ipcRenderer.invoke("panel", on),
+  link: (w) => ipcRenderer.invoke("link", w),
   onState: (f) => ipcRenderer.on("state", (_e, s) => f(s)),
 });

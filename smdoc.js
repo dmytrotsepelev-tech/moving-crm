@@ -32,6 +32,8 @@ async function tpl(id){
    Same header, addresses, columns, colors, terms and signature box; the words come from the "local-estimate" document
    (Settings, Documents), the same text the customer reads and signs online. Returns "" when the layout can't be built,
    and then Smart Moving's own local estimate template is used. */
+/* Truck fee jobs (truckFee in index.html): only the long-distance estimate, and a signed copy only when it was signed in the truck fee layout */
+const tfOn=(o,c)=>((CTX&&CTX.key)||KEY)==="ld-estimate"&&typeof truckFee==="function"&&(CTX&&CTX.web?CTX.tf===true:!(CTX&&CTX.sig)||String((CTX.sig.answers||{}).tf||"")==="1")?truckFee(o,c):null;
 const isHourlyLayout=t=>/^# Hourly Rate/m.test(t||"")||/Hourly Rate \(Non-Binding Estimate\)/i.test(t||"");
 function hourlyBody(b,text){
   const cut=b.indexOf(">Form of Payment<"),t0=b.lastIndexOf("<table",cut),sig=b.indexOf('<div class="signature-wrapper"'),pb=b.search(/<div class="layout-helper page-break-after/);
@@ -157,6 +159,10 @@ function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
   const b=`border:1px solid #b5b5b5;padding:${CTX&&CTX.web?"8px":"4px 5px"};font-family:Arial,Helvetica,sans-serif;font-size:${CTX&&CTX.web?"11px":"9px"};color:#000;vertical-align:top`;
   const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
+  /* Dec 26, 2026: a truck fee job's estimate shows the truck fee and the hourly rate, no totals. A signed copy keeps what was signed; contracts keep their totals */
+  const tf=tfOn(P.opp,c);
+  if(tf){const th=`${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center`,r=(x,y,v)=>`<tr><td style="${b}">${esc(x)}</td><td style="${b}">${esc(y||"")}</td><td style="${b};text-align:right">${v}</td></tr>`,net=l=>money(R2(N(l.amount)-N(l.disc)));
+    return `<table style="width:100%;border-collapse:collapse"><tr><th style="${th};width:34%">Item</th><th style="${th};width:33%">Rate</th><th style="${th}">Cost</th></tr>${tf.trucks.map(l=>r(l.label,l.detail,net(l))).join("")}${r("Loading and unloading",[tf.men?tf.men+" movers":"",tf.incT].filter(Boolean).join(". "),tf.rate?money(tf.rate)+"/hr":"hourly")}${tf.rest.map(l=>r(l.label,l.detail,net(l))).join("")}${tf.disc?r("Discount","","-"+money(R2(tf.disc))):""}${paid?r("Payments","","("+money(paid)+")"):""}<tr><td colspan="3" style="${b};font-weight:bold">${tf.note}</td></tr></table>`}
   const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(nb?nbText(l.label):l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
@@ -244,7 +250,7 @@ function tokens(){
     Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable});
     /* hourly is never sold as a total: the hourly contract shows the rate, the 3 hour minimum and the fuel, like the hourly estimate */
     if(((CTX&&CTX.key)||KEY)==="local-contract"&&T.HourlyChargesTable)T.ChargesTableNarrow=T.EstimatedChargesTableNarrow=T.HourlyChargesTable}
-  if(typeof isNonBinding==="function"&&isNonBinding(o,E)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
+  if((typeof isNonBinding==="function"&&isNonBinding(o,E))||tfOn(o,E.calc)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
   if(CTX&&CTX.over)Object.assign(T,CTX.over);
   return T;
 }
@@ -489,7 +495,7 @@ window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
     if(o.hourly){b=hourlyBody(b,o.text);if(!b)return null}else if(!o.saved||/^(shared-contract|delivery-acceptance)$/.test(o.key))b=ownBody(o.key,crmWords(b,o.text),o.text);
     if(!b)return null;
     if(o.nb)b=nbText(b);
-    CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field};
+    CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true};
     return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
 window.smDocStamp=stamp;
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
