@@ -1341,3 +1341,6 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 - The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
 - Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
 - A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.
+
+## 2026-12-27 Weekly Review
+`weekreview.js`, page #weekly (Home, Weekly Review; Ctrl+K). One Monday to Sunday week next to the week before, the average of the four weeks before and the same week last year (364 days back). Opens on the last full week; the running week is compared with the same days. Reads `crm_reports_own`, no new database parts.
