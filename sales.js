@@ -15,6 +15,7 @@ async function sapi(action,p={}){
     return await restCall("crm_sales",{action,p},true);
   }finally{setBusy(-1)}
 }
+window.crmLeadsAll=()=>{SS.leads.mode="new_all";SS.leads.off=0};
 const SS={leads:{mode:"new_all",rep:"",source:"",q:"",sort:"created",off:0,stat:"all"},fu:{rep:"",track:"all"},goals:{month:""}};
 const X={id:null,data:null,loading:false};           // extra data for the open lead
 const cap=s=>s?String(s)[0].toUpperCase()+String(s).slice(1):"";

@@ -213,6 +213,10 @@ Object.assign(ACT,{
  xnewgo:el=>{$("#x_newmenu").hidden=true;const w=el.dataset.w;if(w==="task"||w==="follow"){const k=w==="follow"&&ACT.tnfollow?"tnfollow":"tkadd";if(ACT[k])ACT[k]();else location.hash="#tasks"}else{const b=document.querySelector('[data-act="newlead"]');if(b)b.click()}},
  xacct:()=>{const m=$("#x_acctmenu");if(m)m.hidden=!m.hidden}
 });
+/* the plus and the avatar menu close on a click elsewhere, on Escape and when the page changes */
+const tbMenus=[["x_acctmenu","xacct"],["x_newmenu","xnew"]],tbShut=()=>tbMenus.forEach(([i])=>{const m=document.getElementById(i);if(m)m.hidden=true});
+document.addEventListener("click",e=>{for(const [i,b] of tbMenus){const m=document.getElementById(i);if(!m||m.hidden)continue;if(e.target.closest("#"+i)){if(e.target.closest("[data-act=pwmodal],a"))setTimeout(()=>{m.hidden=true})}else if(!e.target.closest(`[data-act="${b}"]`))m.hidden=true}},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")tbShut()});addEventListener("hashchange",tbShut);
 /* top bar: Lookup, New leads, Inbox, Sales scripts, + menu, account menu */
 function topBar(){const top=document.getElementById("top");if(!top||top.querySelector("#x_topbar"))return;const nl=document.querySelector('#top [data-act="newlead"]');if(!nl)return;
   const cnt=(BOOT&&BOOT.counts&&BOOT.counts.lead)||0;
