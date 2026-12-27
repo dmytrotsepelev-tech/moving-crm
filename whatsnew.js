@@ -35,6 +35,7 @@ const NEW=[
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
  ["mentioned","What the customer mentioned","The Inventory page names things the customer wrote about in texts and emails that are not on the list.","Inventory","",""],
  ["pricecheck","Check the price in a message","When a text or email says a price that is not the price saved on the job, such as the minimum price on a lead with no estimate, the CRM stops and asks before it goes out.","Sales tab, Send","",""],
+ ["actsearch","Search in a job","Type a word, a price or a phone number above the Activity of a job, and only the notes, texts, emails and calls with it stay on the screen.","Sales tab, Activity","",""],
  ["repeatcheck","Already sent","When the customer got the same text or email in the last 7 days, the CRM says when and asks before it goes out again.","Sales tab, Send","",""],
  ["sendcheck","Check before sending","Before an estimate goes out, the CRM names what is missing, such as the date, the items or a phone number.","Send Estimate","",""],
  ["goodtil","Price good until","Give an estimate an end date. The customer sees it, and after that day has to call before signing.","Estimate, Price Good Until","",""],
@@ -48,7 +49,8 @@ const NEW=[
  ["tasktpl","Task templates","Add a list of tasks to a job in one step, with dates counted from the move date.","Sales tab, Apply Task Template","",""],
  ["jobdates","Surveys and box deliveries on the calendar","A survey or a box delivery with a date now shows on the Office Calendar.","Office Calendar","officecal",""],
  ["zip","All files in one ZIP","Select several photos or files of a job and download them together.","Files & Photos of a job","",""],
- ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""]]],
+ ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
+ ["jobnotice","Tell the customer","After you cancel a booked job or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Cancel Job or a new move date","",""]]],
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
