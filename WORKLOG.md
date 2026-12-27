@@ -1277,3 +1277,5 @@ On a computer, pointing at a job in any list shows a "Preview" button; the panel
 New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.
 ## 2026-12-26 What's New (whatsnew.js, #whatsnew)
 Name menu, What's New: every new feature in one or two sentences, where it is and an Open button, with search. An orange dot on the name button until the person has looked (kept in the browser). When a feature goes live, add a line at the end of its group in NEW with a new id. Office-only and admin-only lines are hidden from salespeople.
+## 2026-12-26 Keyboard shortcuts and Copy (keys.js)
+On a job: N, T, E, C open the note, text, email and call box, F a follow-up, J and K go through the list (listnav.js). "/" opens the Ctrl+K search, "?" shows the keys. Ignored while typing, with Ctrl/Alt/Cmd, or with a window open; a key never saves or sends. On a computer, pointing at a phone number or email link shows "Copy".
