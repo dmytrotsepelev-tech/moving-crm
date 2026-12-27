@@ -161,7 +161,7 @@ function render(d){
   const ld=d.leaders||[],tot=ld.reduce((s,x)=>s+Number(x.amt||0),0)||1,src=(d.sources||[]),stot=src.reduce((s,x)=>s+Number(x.amt||0),0)||1;
   const bar=(name,n,amt,w,k)=>`<div class="smb" data-act="hmdd" data-k="${k}" data-name="${e(name)}"><div class="smb-h"><span>${e(name)}</span><span>${n} move${n==1?"":"s"} / ${money0(amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(w*100))}%"></i></div></div>`;
   $("#view").innerHTML=`<div class="hm">`+ph("Home","Dashboard",brMenu())+
-  (H.fb?`<p class="hm-note">These numbers use the CRM's older counting. Smart Moving's exact counting turns on once the new dashboard database function is added.</p>`:"")+
+  (H.fb?`<p class="hm-note">These numbers use the CRM's older counting. Smart Moving's exact counting turns on once the new dashboard database function is added.</p>`:"")+(window.crmLeadAlert?window.crmLeadAlert():"")+
   `<div class="smtiles">
     ${tile("g",ICO.check,"Moves","This month",mv.n+" / "+money0(mv.amt),"moves","moves")}
     ${tile("t",ICO.list,"Jobs","Today",d.jobs_today??0,"jobs_today","jobs")}

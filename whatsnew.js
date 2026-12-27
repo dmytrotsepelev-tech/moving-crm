@@ -32,6 +32,7 @@ const NEW=[
  ["pastelead","Paste a lead","Paste an email or a text, and the name, phone, date and places go into the form. Check them, then save.","Create New Lead and New Opportunity","",""],
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
  ["mentioned","What the customer mentioned","The Inventory page names things the customer wrote about in texts and emails that are not on the list.","Inventory","",""],
+ ["pricecheck","Check the price in a message","When a text or email says a price that is not the price saved on the job, such as the minimum price on a lead with no estimate, the CRM stops and asks before it goes out.","Sales tab, Send","",""],
  ["sendcheck","Check before sending","Before an estimate goes out, the CRM names what is missing, such as the date, the items or a phone number.","Send Estimate","",""],
  ["goodtil","Price good until","Give an estimate an end date. The customer sees it, and after that day has to call before signing.","Estimate, Price Good Until","",""],
  ["slash","Type / for a template","In a text, email or note, type / and a word to find a template.","Sales tab of a job","",""],
@@ -48,6 +49,7 @@ const NEW=[
  ["callwords","Said on the calls","Prices, doubts, call backs and other movers the customer talked about, and the whole text of each call.","Sales tab of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""]]],
 ["Running the company",[
+ ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
  ["forecast","Revenue Forecast","Booked money by month next to the same time last year, and how each month filled up.","Name menu, Revenue Forecast","forecast","o"],
  ["ownreports","Own reports","Choose what to count and how to group it, and save the report for the office.","Reporting, Own reports","ownreports","o"],
