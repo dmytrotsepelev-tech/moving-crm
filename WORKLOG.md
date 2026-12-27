@@ -1453,6 +1453,10 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
 - Daniel's own step order was not touched.
 
+## 2026-12-27: Customer history, primary contact and Mark Read (client.js, extras.js, salestab.js, noanswer.js)
+- Profile: the clock opens Customer Activity (all, one opportunity, one claim, Load more). A contact can become the primary contact.
+- Inbox lists emails too; opening a job no longer marks messages read; Mark Read / Mark UnRead on each incoming text and email of a job.
+- All of it waits for a database update (home, tasks, customers, inbox, search in one file) and stays hidden until the answers carry `v2`.
 ## 2026-12-27: Accounting database part and Profitability like SmartMoving
 - Migration 20261227200000_crm_acct_match_smartmoving.sql (applied). Recalculating wages never touches a closed pay period; a tip or deduction no longer blocks a person's hourly wage; tips are the greater of the final bill's tip and the tips paid, split to the cent. A job closed in SmartMoving counts as closed until it is reopened in the CRM. Pay periods of one type cannot overlap. Lump Payments no longer include tips.
 - Job lists: All also shows scheduled jobs, search finds phone and email, column headings sort across all pages.

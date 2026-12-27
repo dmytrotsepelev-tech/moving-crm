@@ -127,11 +127,13 @@ const css=document.createElement("style");css.textContent=`
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
   try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});S.at=Date.now();if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});S.at=Date.now();loadIb(id);if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
 /* coming back to a job: a task may have been finished on another page meanwhile */
 async function fresh(){const id=P.opp.id;S.at=Date.now();const tb=await st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null);if(!tb||!P||P.opp.id!==id||S.id!==id||JSON.stringify(tb)===JSON.stringify(S.tab))return;S.tab=tb;headRefresh();const a=document.activeElement,b=$("#st_body"),r=$("#st-root");if(r&&!(a&&r.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a&&a.isContentEditable)&&!(b&&b.value)&&!$("#st_ed"))draw()}
+/* which incoming messages are unread (one list for the whole office, crm_inbox): Mark Read and Mark UnRead on each of them */
+async function loadIb(id,act,msg){for(let i=0;i<8&&window.crmIbx2===undefined;i++)await new Promise(r=>setTimeout(r,700));if(!window.crmIbx2)return;try{const d=await restCall("crm_inbox",{action:act||"state",p:{opp:id,id:msg||undefined}},!act);if(!P||P.opp.id!==id)return;const was=S.ib&&S.ib.id===id?S.ib.key:"";S.ib={id,un:new Set(d.unread_ids),all:new Set(d.in_ids),key:JSON.stringify([d.unread_ids,d.in_ids])};if((act||S.ib.key!==was)&&ST.otab==="sales"&&$("#st-root")){const b=$("#st_body"),e=$("#st_ed");if(act||!(b&&b.value)&&!e)draw()}}catch(e){if(act)fail(e)}}
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
 const uname=id=>(S.sm&&S.sm.users&&S.sm.users[id])||"";
 
@@ -218,6 +220,7 @@ function evHtml(it){
     if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
     body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
+  if((it.k==="text"||it.k==="email"||it.k==="call")&&S.ib&&S.ib.id===o.id&&S.ib.all.has(it.id)){const un=S.ib.un.has(it.id);if(un)cls="unr";menu=[[un?"read":"unread",un?"Mark Read":"Mark UnRead"],...menu]}
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
   const icon={call:"phone",text:"sms",email:"mail",note:"note",audit:"user",cube:"cube"}[av];
   const ico=av==="cube"?sv("cube"):av==="audit"?sv("user"):ic(icon);
@@ -501,6 +504,7 @@ Object.assign(ACT,{
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;
    if(d==="reply")return ACT.streply(el);
+   if(d==="read"||d==="unread"){await loadIb(P.opp.id,d+"_one",id);if(window.crmInboxTick)window.crmInboxTick();return}
    if(d==="del"){try{setBundle(await api("activity_del",{id}));draw();toast("Deleted")}catch(e){fail(e)}return}
    if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||"";
      modal(`<h2>Edit Call</h2><label style="display:block;margin-top:8px">Call Notes<textarea id="cn_v" rows="5">${esc2(cur)}</textarea></label><p class="mut sml">Saved in the CRM. Smart Moving keeps its own copy.</p>
