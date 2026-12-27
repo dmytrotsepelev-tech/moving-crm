@@ -469,7 +469,7 @@ PRET["text-message-usage"]="Texts on your RingCentral numbers (CRM)";
 PRE["text-message-usage"]=async()=>{ /* Daniel, Dec 13: show RingCentral's numbers only, not Smart Moving's texting bill */
  let u=[];try{u=await api("sms_usage")}catch(_){}
  const now=new Date(),key=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),m=u.find(x=>x.m===key)||{},n=x=>Number(x||0).toLocaleString("en-US");
- return `<div class="card sx-host"><div class="sx-ph"><div><div class="mut" style="font-size:10px;letter-spacing:.04em">TEXT MESSAGE USAGE · RINGCENTRAL</div><h2 class="sx-h">${esc(now.toLocaleString("en-US",{month:"long",year:"numeric"}))}</h2></div></div>
+ return `<div class="card sx-host"><div class="sx-ph"><div><div class="mut" style="font-size:10px;letter-spacing:.04em">TEXT MESSAGE USAGE · RINGCENTRAL</div><h2 class="sx-h">${esc(now.toLocaleString("en-US",{month:"long",year:"numeric"}))}</h2></div><button class="btn" data-act="sxgo" data-r="email-and-sms-templates">View SMS Templates</button></div>
  <div style="display:flex;gap:34px;margin:6px 0 4px"><div class="sx-leg"><i></i><div><small>SENT</small><b>${n(m.sent)}</b></div></div><div class="sx-leg"><i class="fc"></i><div><small>RECEIVED</small><b>${n(m.received)}</b></div></div><div class="sx-leg"><div><small>PEOPLE TEXTED</small><b>${n(m.people)}</b></div></div></div>
  <p class="mut sml">Counted from your RingCentral numbers (texts are read every 15 minutes). The CRM sends its texts from (619) 731-0745 through RingCentral.</p></div>`};
 /* ---- Social Media: SM's one card of links ---- */
@@ -515,12 +515,12 @@ const DL=[["bookedAndCancelledEmailListCommaDelimited","Booked & Cancelled Job N
 OWN["distribution-lists"]=async r=>{const v=cur("distribution-lists")||{};const pgd=pageOf("distribution-lists");const brs=(pgd&&pgd.data&&pgd.data["/select-lists/branches"])||[];const b=ST.dlbr||"";const o=b?((v.byBranch||{})[b]||{}):v;
  return `<div class="sx-card" style="max-width:410px"><div style="text-align:right"><select class="sx-fsel" data-chg="sxdlbr"><option value="">All Branches</option>${brs.map(x=>`<option value="${esc(x.id)}" ${b===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
  ${DL.map(([k,l,t])=>`<label class="sx-f"><span>${esc(l)} <span class="sx-i" title="${esc(t)}">ⓘ</span></span><input data-chg="sxdl" data-k="${k}" value="${esc(o[k]||"")}" placeholder="${b?"Uses the All Branches list":""}"></label>`).join("")}
- <p class="mut sml" style="margin:6px 0 0">Separate emails with commas. Changes save when you leave a box.</p></div>`};
+ <p class="mut sml" style="margin:6px 0 0">Separate emails with commas. Changes save when you leave a box. The CRM emails the Estimate Accepted and Document Signed lists itself; the other lists are used by Smart Moving only for now.</p></div>`};
 HEAD["distribution-lists"]=()=>" ";
 Object.assign(CHG,{
  sxlab:async el=>{const v=JSON.parse(JSON.stringify(cur("smartmoving-labs")||[]));if(v[+el.dataset.i])v[+el.dataset.i].isEnabled=el.checked;await store("smartmoving-labs",v)},
  sxdlbr:el=>{ST.dlbr=el.value;route()},
- sxdl:async el=>{const val=el.value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);if(val.some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))return toast("One of those emails doesn't look right");const v=JSON.parse(JSON.stringify(cur("distribution-lists")||{}));const b=ST.dlbr||"";if(b){v.byBranch=v.byBranch||{};v.byBranch[b]=v.byBranch[b]||{};v.byBranch[b][el.dataset.k]=val.join(",")}else v[el.dataset.k]=val.join(",");await api("setting_save",{key:ckey("distribution-lists"),value:v});SET[ckey("distribution-lists")]=v;toast("Saved")}
+ sxdl:async el=>{const val=el.value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);if(val.some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))return toast("One of those emails doesn't look right",true);const v=JSON.parse(JSON.stringify(cur("distribution-lists")||{}));const b=ST.dlbr||"";if(b){v.byBranch=v.byBranch||{};v.byBranch[b]=v.byBranch[b]||{};v.byBranch[b][el.dataset.k]=val.join(",")}else v[el.dataset.k]=val.join(",");await api("setting_save",{key:ckey("distribution-lists"),value:v});SET[ckey("distribution-lists")]=v;toast("Saved")}
 });
 /* ---------- "Common" pages: Smart Moving's small cards (label on the left, control on the right) ---------- */
 const SL=(r,p)=>{const pg=pageOf(r);return ((pg&&pg.data&&pg.data[p])||[]).map(x=>[x.id,x.name])};
@@ -1337,7 +1337,7 @@ OWN[RV]=async r=>{const d=rvAll(),s=d[RVS];const adm=isAdm();const N=d[RVN];
   <div class="sx6-chips">${d[RVR].map(x=>`<span class="sx6-chip"><a data-act="sx6rved" data-id="${esc(x.id)}">${esc(x.description)}</a>${adm?`<button data-act="sx6rvdel" data-id="${esc(x.id)}" title="Remove">✕</button>`:""}</span>`).join("")}<span class="sx6-chip sx6-fixed">Other</span>${adm?`<a class="sx-lnk" data-act="sx6rved" data-id="">+ Add Reason</a>`:""}</div></div>`:"";
  return `<div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Review Screening</h3><span class="sp"></span>${s6tog(s.isReviewScreeningEnabled,`data-chg="sx6rvon" ${adm?"":"disabled"}`)}</div>
   <p class="sml" style="margin:8px 0 2px">When enabled, low-rated internal reviews are captured privately instead of being sent to a public review site.</p>
-  <p class="mut sml" style="margin:0 0 6px">The CRM has no rating page for customers yet, so screening starts working when that page is added. Until then Smart Moving's own page does it.</p>
+  <p class="mut sml" style="margin:0 0 6px">This works on the CRM's rating page (Customer Service, Ratings, the ⋮ menu of a job, Rating Link). The CRM does not send that page by itself; Smart Moving still sends its own.</p>
   <p class="mut sml" style="margin:0 0 6px">Intercept low-rated reviews before they reach Google or Facebook. Set your threshold, capture private feedback, and route happy customers to leave a public review. <a class="sx-lnk" data-act="sx6rvhow">How does screening work?</a></p>${scr}</div>
  <div class="sx-card"><div class="sx6-edh"><div><h3 class="sx6-ct" style="margin:0">Review Notifications</h3><p class="mut sml" style="margin:2px 0 0">Get notified when reviews meet certain conditions.</p></div><span class="sp"></span>${adm?`<button class="btn pri" data-act="sx6rvn" data-i="-1">Create Notification</button>`:""}</div>
   <p class="mut sml" style="margin:10px 0 6px">${N.length} notification setting${N.length===1?"":"s"}</p>
