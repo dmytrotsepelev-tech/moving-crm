@@ -291,9 +291,13 @@ H.lbclose=closeLb;H.lbprev=()=>lbStep(-1);H.lbnext=()=>lbStep(1);
    STORAGE ESTIMATE
    ===================================================================== */
 const RM={ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
-const REC_M=["ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["ByCWT","ByFlatRate","ByCubicFoot"];
+const REC_M=["ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["","ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["","ByCWT","ByFlatRate","ByCubicFoot"],rmN=m=>RM[m]||"None";
 const setOf=k=>(J.d&&J.d.settings&&J.d.settings[k])||[];
-function whDefaults(){const w=setOf("warehouses");return (Array.isArray(w)&&(w.find(x=>x.isDefault)||w[0]))||{}}
+/* defaults come from our own Settings: the warehouse's Storage Rate fills the methods and the prices */
+function whDefaults(id){const wl=setOf("warehouse_list"),w=(Array.isArray(wl)&&(wl.find(x=>x.id===id)||wl.find(x=>x.isDefault)||wl[0]))||{},r=(setOf("storage_rates")||[]).find(x=>x.id===w.defaultTariffId);
+  if(!r){const o=setOf("warehouses");return (Array.isArray(o)&&(o.find(x=>x.isDefault)||o[0]))||{}}
+  const d=p=>({method:r[p+"DefaultMethod"]||"ByCWT",perContainer:r[p+"PerContainer"],flat:r[p+"PerContainer"],perCubicFoot:r[p+"PerCubicFoot"],perHundredWeightFirstDayAmount:r[p+"PerHundredWeightFirstDayAmount"],perHundredWeightAdditionalDayAmount:r[p+"PerHundredWeightAdditionalDayAmount"]});
+  return {rate:r.name,sitDefaults:d("sit"),permDefaults:d("permanent"),warehouseHandlingDefaults:{method:r.warehouseDefaultMethod||"",perHour:r.warehouseHandlingPerHour,perContainer:r.warehouseHandlingPerContainer,perCubicFoot:r.warehouseHandlingPerCubicFoot,perHundredWeightAmount:r.warehouseHandlingPerHundredWeightAmount},valuationDefaults:{method:r.storageValuationDefaultMethod||"",perHundredWeightAmount:r.storageValuationPerHundredWeightAmount,perCubicFoot:r.storageValuationPerCubicFoot}}}
 function volWeight(){const c=typeof CALC!=="undefined"&&CALC||{},o=P.opp,lbpc=(SET&&SET.tariff&&SET.tariff.lb_per_cuft)||7;
   const ms=(setOf("move_sizes")||[]).find(m=>String(m.name||"").trim().toLowerCase()===String(o.move_size||"").trim().toLowerCase());
   const vol=Math.round(n_(c.vol)||n_(o.volume)||(ms?n_(ms.volume):0)),wt=Math.round(n_(c.weight)||vol*lbpc);return {vol,wt}}
@@ -302,15 +306,25 @@ function storeState(){
   if(sv0)return {...sv0};
   const smSaved=sm&&!sm.unsaved?sm:null,s=smSaved||{};const wl=setOf("warehouse_list");
   if(sm&&sm.unsaved&&n_(sm.volume)>0){vw.vol=Math.round(n_(sm.volume));vw.wt=Math.round(n_(sm.weight)||vw.vol*7)}
-  return {warehouseId:s.warehouseId||(wl[0]&&wl[0].id)||"",moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
+  const wid=s.warehouseId||(wl[0]&&wl[0].id)||"",D=whDefaults(wid),dm=(k,d)=>smSaved?s[k]||"":d||"";
+  const S0={warehouseId:wid,moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
     storageType:s.storageType||"SIT",volume:s.volume??vw.vol,weight:s.weight??vw.wt,
-    storageRecurringMethod:s.storageRecurringMethod||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??0,recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??0,
+    storageRecurringMethod:s.storageRecurringMethod||(!smSaved&&D.sitDefaults&&D.sitDefaults.method)||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??0,recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??0,
     recurringPerContainer:s.recurringPerContainer??"",numContainers:s.numContainers??"",recurringFlatRate:s.recurringFlatRate??"",recurringPerCubicFoot:s.recurringPerCubicFoot??"",
-    warehouseHandlingMethod:s.warehouseHandlingMethod||"ByCWT",warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??0,warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
+    warehouseHandlingMethod:dm("warehouseHandlingMethod",D.rate?D.warehouseHandlingDefaults.method:"ByCWT"),warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??0,warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
     warehouseHandlingHourlyRate:s.warehouseHandlingHourlyRate??"",warehouseHandlingNumberOfCrew:s.warehouseHandlingNumberOfCrew??"",warehouseHandlingMinutes:s.warehouseHandlingMinutes??"",warehouseHandlingCubicFootRate:s.warehouseHandlingCubicFootRate??"",
-    storageValuationMethod:s.storageValuationMethod||"ByFlatRate",valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
-    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved}}
+    storageValuationMethod:dm("storageValuationMethod",D.rate?D.valuationDefaults.method:"ByFlatRate"),valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
+    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved};
+  if(!smSaved)["storageRecurringMethod","warehouseHandlingMethod","storageValuationMethod"].forEach(f=>applyDefaults(f,S0));return S0}
 let SS=null,SSopp=null,saveT=null;
+const stOnly=d=>/StorageOnly$/.test(d.discountAppliesTo||"")||d.name==="First Month 50% off";
+/* fields with a * that are still empty */
+function stMissing(s){const e=k=>s[k]===""||s[k]==null,out=[],need=(l,...ks)=>{if(ks.some(e))out.push(l)};need("Date In","moveInDate");
+  need("Recurring Storage",...({ByCWT:s.storageType==="SIT"?["recurringPerHundredWeightFirstDayAmount","recurringPerHundredWeightAdditionalDayAmount"]:["recurringPerHundredWeightFirstDayAmount"],ByContainer:["recurringPerContainer","numContainers"],ByFlatRate:["recurringFlatRate"],ByCubicFoot:["recurringPerCubicFoot"]}[s.storageRecurringMethod]||[]));
+  need("Warehouse Handling",...({ByCWT:["warehouseHandlingPerCWTFee"],ByContainer:["warehouseHandlingPerContainerFee","warehouseHandlingNumContainers"],ByHour:["warehouseHandlingHourlyRate","warehouseHandlingNumberOfCrew","warehouseHandlingMinutes"],ByCubicFoot:["warehouseHandlingCubicFootRate"]}[s.warehouseHandlingMethod]||[]));
+  need("Valuation",...({ByCWT:["valuationPerHundredWeightAmount"],ByFlatRate:["valuationFlatRate"],ByCubicFoot:["valuationPerCubicFoot"]}[s.storageValuationMethod]||[]));return out}
+const missHtml=s=>{const m=stMissing(s);return m.length?`<span style="color:var(--warn,#b45309)">Not complete: ${m.map(e_).join(", ")}</span>`:""};
+const dinWarn=s=>{const i=J.d&&J.d.settings&&J.d.settings.inbound,d=i&&i.date?String(i.date).slice(0,10):"";return d&&s.moveInDate&&s.moveInDate!==d?`<p class="sml" style="margin:6px 0 0;color:var(--warn,#b45309)">⚠ The storage inbound job${i.quote?" #"+e_(i.quote):""} is on ${e_(mdy(d))}, not on this Date In.</p>`:""};
 function stTotals(s){const cwt=n_(s.weight)/100,vol=n_(s.volume);let rec=0,wh=0,val=0;
   switch(s.storageRecurringMethod){
     case "ByCWT":rec=s.storageType==="SIT"?cwt*(n_(s.recurringPerHundredWeightFirstDayAmount)+29*n_(s.recurringPerHundredWeightAdditionalDayAmount)):cwt*n_(s.recurringPerHundredWeightFirstDayAmount);break;
@@ -320,11 +334,12 @@ function stTotals(s){const cwt=n_(s.weight)/100,vol=n_(s.volume);let rec=0,wh=0,
     case "ByHour":wh=n_(s.warehouseHandlingHourlyRate)*Math.max(1,n_(s.warehouseHandlingNumberOfCrew)||1)*n_(s.warehouseHandlingMinutes)/60;break;case "ByCubicFoot":wh=vol*n_(s.warehouseHandlingCubicFootRate);break}
   switch(s.storageValuationMethod){case "ByCWT":val=cwt*n_(s.valuationPerHundredWeightAmount);break;case "ByFlatRate":val=n_(s.valuationFlatRate);break;case "ByCubicFoot":val=vol*n_(s.valuationPerCubicFoot);break}
   const over=(s.oversizedItems||[]).reduce((a,x)=>a+n_(x.price)*Math.max(1,n_(x.quantity)||1),0);
-  let disc=0;(s.discounts||[]).forEach(d=>{const base=d.discountAppliesTo==="StorageOnly"?rec:rec+val;disc+=d.discountAmountType==="Percentage"?base*n_(d.amount):n_(d.amount)});
+  /* same rule as the storage invoice: "storage only" is the monthly storage charges, "entire bill" also has the handling fee */
+  let disc=0;(s.discounts||[]).forEach(d=>{const base=stOnly(d)?rec+val+over:rec+val+over+wh;disc+=Math.min(d.discountAmountType==="Percentage"?base*n_(d.amount):n_(d.amount),Math.max(0,base-disc))});
   const r2=x=>Math.round(x*100)/100;return {rec:r2(rec),wh:r2(wh),val:r2(val),over:r2(over),disc:r2(disc),first:r2(rec+val+wh+over-disc)}}
 function drawStorage(b){
   const o=P.opp;if(SSopp!==o.id||!SS||(!SS._touched&&ready()&&!SS._fromLoad)){SS=storeState();SSopp=o.id;SS._fromLoad=!!ready()}
-  const s=SS,t=stTotals(s),wl=setOf("warehouse_list"),wh=wl.find(w=>w.id===s.warehouseId)||wl[0],whd=whDefaults();
+  const s=SS,t=stTotals(s),wl=setOf("warehouse_list"),wh=wl.find(w=>w.id===s.warehouseId)||wl[0],whd=whDefaults(s.warehouseId),sc=J.d&&J.d.settings&&J.d.settings.storage_containers,occ=sc&&n_(sc.total)?Math.round((n_(sc.total)-n_(sc.empty))/n_(sc.total)*100)+"%":whd.warehouseOccupancy?whd.warehouseOccupancy+"%":"",avail=sc&&n_(sc.total)?String(n_(sc.empty)):whd.availableContainers||"";
   const dd=(f,val,opts,lbl)=>`<button class="jt-dd" data-jt="stdd" data-f="${f}" data-o="${e_(JSON.stringify(opts))}" data-jtmenu aria-label="${e_(lbl||f)}">${e_(val)} ${sv("chev",12)}</button>`;
   const inp=(f,pre,suf,cls)=>`<span class="jt-in ${cls||""}">${pre?`<em>${pre}</em>`:""}<input type="number" step="any" data-jti="stf" data-f="${f}" value="${e_(s[f]??"")}" aria-label="${f}">${suf?`<em>${suf}</em>`:""}</span>`;
   const fc=(lbl,f,pre,suf,cls)=>`<div class="jt-fieldcol"><span class="jt-lbl">${lbl}</span>${inp(f,pre,suf,cls)}</div>`;
@@ -344,17 +359,17 @@ function drawStorage(b){
     case "ByFlatRate":val=`<label><span class="jt-lbl">Flat Rate *</span>${inp("valuationFlatRate","$","","s")}</label>`;break;
     case "ByCubicFoot":val=`<label><span class="jt-lbl">Per Cubic Foot *</span>${inp("valuationPerCubicFoot","$","","s")}</label>`;break}
   const card=(icon,title,body)=>`<div class="jt-card"><div class="jt-ch"><h3>${sv(icon,17)} ${title}</h3></div><div class="jt-cb">${body}</div></div>`;
-  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Storage - #${e_(o.quote_number)}</h2><span class="sp"></span><span class="sml mut" id="jt_stsaved">${s.savedAt?"Saved "+e_(mdy(s.savedAt)):s.fromSM?"From Smart Moving":""}</span></div>
+  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Storage - #${e_(o.quote_number)}</h2><span class="sp"></span><span class="sml" id="jt_stmiss" style="margin-right:12px">${missHtml(s)}</span><span class="sml mut" id="jt_stsaved">${s.savedAt?"Saved "+e_(mdy(s.savedAt)):s.fromSM?"From Smart Moving":""}</span></div>
    <div class="jt-two">
-    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${whd.warehouseOccupancy?e_(whd.warehouseOccupancy)+"%":"–"}</span><span class="jt-lbl">Available Containers: ${whd.availableContainers?e_(whd.availableContainers):"–"}</span></div>
-      <div class="jt-row" style="justify-content:space-between;position:relative">${date("moveInDate","Date In",1)}${date("estimatedMoveOutDate","Date Out")}</div>`)}
+    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${occ?e_(occ):"–"}</span><span class="jt-lbl">Available Containers: ${avail!==""?e_(avail):"–"}</span></div>
+      <div class="jt-row" style="justify-content:space-between;position:relative">${date("moveInDate","Date In",1)}${date("estimatedMoveOutDate","Date Out")}</div>${dinWarn(s)}`)}
     ${card("door","Storage Needs",`<div class="jt-row"><label><span class="jt-lbl">Storage Type</span>${dd("storageType",s.storageType==="SIT"?"SIT":"Permanent",[["SIT","SIT"],["Permanent","Permanent"]],"Storage type")}</label></div>
       <div class="jt-row"><label><span class="jt-lbl">Volume:</span>${inp("volume","","cuft","w")}</label><label><span class="jt-lbl">Weight:</span>${inp("weight","","lbs","w")}</label></div>`)}
     ${card("dollar","Recurring Storage",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageRecurringMethod",RM[s.storageRecurringMethod],REC_M.map(m=>[m,RM[m]]),"Recurring rate type")}</div><div class="jt-row" style="align-items:flex-start">${rec}</div>`)}
-    ${card("walk","Warehouse Handling",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("warehouseHandlingMethod",RM[s.warehouseHandlingMethod],WH_M.map(m=>[m,RM[m]]),"Handling rate type")}</div><div class="jt-row" style="align-items:flex-start">${whh}</div>`)}
+    ${card("walk","Warehouse Handling",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("warehouseHandlingMethod",rmN(s.warehouseHandlingMethod),WH_M.map(m=>[m,rmN(m)]),"Handling rate type")}</div><div class="jt-row" style="align-items:flex-start">${whh}</div>`)}
     ${card("heavy","Oversized Items",`${(s.oversizedItems||[]).length?`<table class="jt-list"><tbody>${s.oversizedItems.map((x,i)=>`<tr><td>${e_(x.name)}</td><td class="r">${inp2("ovq",i,x.quantity||1)} × ${m2(x.price)}</td><td class="r" style="width:24px"><button class="jt-x" data-jt="stdelov" data-i="${i}" aria-label="Remove">${sv("x",14)}</button></td></tr>`).join("")}</tbody></table>`:""}
       <button class="jt-lnk" data-jt="staddov" style="text-decoration:underline;margin-top:${(s.oversizedItems||[]).length?8:0}px">+ Add Oversized Items</button>`)}
-    ${card("dollar","Valuation",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageValuationMethod",RM[s.storageValuationMethod],VAL_M.map(m=>[m,RM[m]]),"Valuation rate type")}</div><div class="jt-row">${val}</div>`)}
+    ${card("dollar","Valuation",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageValuationMethod",rmN(s.storageValuationMethod),VAL_M.map(m=>[m,rmN(m)]),"Valuation rate type")}</div><div class="jt-row">${val}</div>`)}
     ${card("dollar","Discounts",`${(s.discounts||[]).length?`<table class="jt-list"><tbody>${s.discounts.map((d,i)=>`<tr><td>${e_(d.name)}<div class="jt-note" style="margin:0">${e_(discDesc(d))}</div></td><td class="r" style="width:24px"><button class="jt-x" data-jt="stdeldisc" data-i="${i}" aria-label="Remove">${sv("x",14)}</button></td></tr>`).join("")}</tbody></table>`:""}
       <button class="jt-lnk" data-jt="stadddisc" style="text-decoration:underline;margin-top:${(s.discounts||[]).length?8:0}px">+ Add Discounts</button>`)}
     ${card("dollar","Totals",`<div id="jt_sttot">${totHtml(t)}</div>`)}
@@ -362,20 +377,24 @@ function drawStorage(b){
 }
 const inp2=(k,i,v)=>`<span class="jt-in s"><input type="number" min="1" step="1" data-jti="${k}" data-i="${i}" value="${e_(v)}" aria-label="Quantity" style="width:44px"></span>`;
 function discDesc(d){const a=d.discountAmountType==="Percentage"?Math.round(n_(d.amount)*100)+"% off":m2(d.amount)+" off";const occ=d.storageDiscountType==="OneTime"?"one time":(d.occurrences?d.occurrences+" months":"every month");
-  return a+" · "+occ+" · "+(d.discountAppliesTo==="EntireBill"?"entire bill":"storage only")}
+  return a+" · "+occ+" · "+(stOnly(d)?"storage only":"entire bill")}
 function totHtml(t){return `<div class="jt-tot"><span>Recurring Storage Charges</span><b>${m2(t.rec)} /Month</b></div><div class="jt-tot"><span>WHSE Handling Fee</span><b>${m2(t.wh)}</b></div>
   ${t.val?`<div class="jt-tot"><span>Valuation</span><b>${m2(t.val)} /Month</b></div>`:""}${t.over?`<div class="jt-tot"><span>Oversized Items</span><b>${m2(t.over)}</b></div>`:""}
   ${t.disc?`<div class="jt-tot"><span>Discounts (first month)</span><b>-${m2(t.disc)}</b></div>`:""}${t.val||t.over||t.disc?`<div class="jt-tot" style="border-top:1px solid var(--line);margin-top:4px;padding-top:7px"><span><b>First Month Total</b></span><b>${m2(t.first)}</b></div>`:""}`}
-function stChanged(redraw){SS._touched=true;if(redraw)draw();else{const el=$("#jt_sttot");if(el)el.innerHTML=totHtml(stTotals(SS))}
+function stChanged(redraw){SS._touched=true;if(redraw)draw();else{const el=$("#jt_sttot");if(el)el.innerHTML=totHtml(stTotals(SS));const ms=$("#jt_stmiss");if(ms)ms.innerHTML=missHtml(SS)}
   clearTimeout(saveT);const opp=P.opp.id;saveT=setTimeout(async()=>{if(P.opp.id!==opp)return;const v={...SS,savedAt:new Date().toISOString()};delete v._touched;delete v._fromLoad;
     try{await saveExtra("storage_estimate",v,"Storage estimate updated");SS.savedAt=v.savedAt;const sv_=$("#jt_stsaved");if(sv_)sv_.textContent="Saved";}catch(e){fail(e)}},900)}
 C.stf=el=>{SS[el.dataset.f]=el.value;stChanged(false)};
 C.ovq=el=>{SS.oversizedItems[+el.dataset.i].quantity=el.value;stChanged(false)};
-H.stdd=el=>{const f=el.dataset.f,opts=JSON.parse(el.dataset.o||"[]");openMenu(el,opts.map(([v,l])=>({label:l,cur:SS[f]===v,go:()=>{if(SS[f]===v)return;SS[f]=v;applyDefaults(f);stChanged(true)}})))};
-function applyDefaults(f){const w=whDefaults(),s=SS,isSit=s.storageType==="SIT",d=(isSit?w.sitDefaults:w.permDefaults)||{};
+H.stdd=el=>{const f=el.dataset.f,opts=JSON.parse(el.dataset.o||"[]");openMenu(el,opts.map(([v,l])=>({label:l,cur:SS[f]===v,go:()=>{if(SS[f]===v)return;if(f==="storageType")swapType(v);SS[f]=v;applyDefaults(f);stChanged(true)}})))};
+/* SIT and Permanent have their own prices: a price nobody changed follows the new type */
+function swapType(v){const w=whDefaults(SS.warehouseId);if(!w.rate)return;const a=SS.storageType==="SIT"?w.sitDefaults:w.permDefaults,b=v==="SIT"?w.sitDefaults:w.permDefaults,K={recurringPerContainer:"perContainer",recurringFlatRate:"flat",recurringPerCubicFoot:"perCubicFoot",recurringPerHundredWeightFirstDayAmount:"perHundredWeightFirstDayAmount",recurringPerHundredWeightAdditionalDayAmount:"perHundredWeightAdditionalDayAmount"};
+  const same=k=>SS[k]===""||SS[k]==null||n_(SS[k])===n_(a[K[k]]);if(!Object.keys(K).every(same))return;Object.keys(K).forEach(k=>{SS[k]=n_(b[K[k]])||""});SS.storageRecurringMethod=b.method;if(b.method==="ByCWT"){SS.recurringPerHundredWeightFirstDayAmount=n_(b.perHundredWeightFirstDayAmount);SS.recurringPerHundredWeightAdditionalDayAmount=n_(b.perHundredWeightAdditionalDayAmount)}}
+function applyDefaults(f,st){const s=st||SS,w=whDefaults(s.warehouseId),isSit=s.storageType==="SIT",d=(isSit?w.sitDefaults:w.permDefaults)||{};
   const blank=k=>s[k]===""||s[k]==null||n_(s[k])===0;
   if(f==="storageRecurringMethod"||f==="storageType"){
     if(s.storageRecurringMethod==="ByContainer"&&blank("recurringPerContainer")&&d.perContainer)s.recurringPerContainer=d.perContainer;
+    if(s.storageRecurringMethod==="ByFlatRate"&&blank("recurringFlatRate")&&d.flat)s.recurringFlatRate=d.flat;
     if(s.storageRecurringMethod==="ByCubicFoot"&&blank("recurringPerCubicFoot")&&d.perCubicFoot)s.recurringPerCubicFoot=d.perCubicFoot;
     if(s.storageRecurringMethod==="ByCWT"&&blank("recurringPerHundredWeightFirstDayAmount")&&d.perHundredWeightFirstDayAmount)s.recurringPerHundredWeightFirstDayAmount=d.perHundredWeightFirstDayAmount;
     if(s.storageRecurringMethod==="ByCWT"&&blank("recurringPerHundredWeightAdditionalDayAmount")&&d.perHundredWeightAdditionalDayAmount)s.recurringPerHundredWeightAdditionalDayAmount=d.perHundredWeightAdditionalDayAmount}
@@ -390,12 +409,13 @@ function applyDefaults(f){const w=whDefaults(),s=SS,isSit=s.storageType==="SIT",
 H.stdate=el=>{const i=el.parentElement.querySelector('input[type="date"]');if(!i)return;try{i.showPicker()}catch(_){i.style.pointerEvents="auto";i.focus();i.click()}};
 C.stdatev=el=>{SS[el.dataset.f]=el.value;stChanged(true)};
 H.staddov=()=>{const L=setOf("oversized");
-  side("Add Oversized Items",`${L.length?`<div class="jt-f"><span>Oversized Item</span><select id="jt_ovsel">${L.map((x,i)=>`<option value="${i}">${e_(x.name)} (${m2(x.price??x.amount)})</option>`).join("")}</select></div>`
-      :`<p class="jt-note" style="margin:0 0 12px">No oversized items are set up in Smart Moving's storage settings yet, so type one in.</p>`}
+  side("Add Oversized Items",`${L.length?`<div class="jt-f"><span>Oversized Item</span><select id="jt_ovsel" data-jtc="ovsel">${L.map((x,i)=>`<option value="${i}">${e_(x.name)} (${m2(x.price??x.amount)})</option>`).join("")}</select></div>`
+      :`<p class="jt-note" style="margin:0 0 12px">No oversized items are set up yet (Settings › Storage › Oversized Items), so type one in.</p>`}
     <div class="jt-f"><span>Item Name${L.length?" (or type a new one)":" *"}</span><input id="jt_ovname" placeholder="Piano, safe, pool table…"></div>
-    <div class="jt-f"><span>Price *</span><div class="grp"><input id="jt_ovprice" type="number" step="any" placeholder="0.00"><em>each</em></div></div>
+    <div class="jt-f"><span>Price *</span><div class="grp"><input id="jt_ovprice" type="number" step="any" placeholder="0.00" value="${L.length?n_(L[0].price??L[0].amount)||"":""}"><em>each</em></div></div>
     <div class="jt-f"><span>Quantity</span><input id="jt_ovqty" type="number" min="1" step="1" value="1"></div>`,
     `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="staddovgo">Add</button>`)};
+C.ovsel=el=>{const x=setOf("oversized")[+el.value],p=$("#jt_ovprice");if(x&&p)p.value=n_(x.price??x.amount)||""};
 H.staddovgo=()=>{const L=setOf("oversized"),sel=$("#jt_ovsel"),nm=$("#jt_ovname").value.trim();let it;
   if(nm){const pr=$("#jt_ovprice").value;if(pr==="")return toast("Enter a price",true);it={name:nm,price:n_(pr)}}else if(sel&&L[+sel.value]){const x=L[+sel.value];it={id:x.id,name:x.name,price:n_($("#jt_ovprice").value||x.price||x.amount)}}else return toast("Enter an item name",true);
   it.quantity=Math.max(1,n_($("#jt_ovqty").value)||1);SS.oversizedItems=[...(SS.oversizedItems||[]),it];closeSide();stChanged(true)};

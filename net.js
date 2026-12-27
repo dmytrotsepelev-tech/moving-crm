@@ -63,7 +63,8 @@ const SAFE={
   crm_service:set("claims job list rankings ticket"),
   crm_signed_doc:a=>!a,
   crm_storage:set("account accounts aging containers dash for_opp invoice invoices search_customers search_jobs"),
-  crm_storage_inv:set("items releases"),
+  crm_storage_inv:set("import_list items releases"),
+  crm_storage_ui:set("config containers dash next_contact"),
   crm_tpl:set("list"),
   crm_vmdrop:set("get me"),
   tt_api:set("activity beat blocks_delete blocks_move blocks_restore now projects report state summary user_save users")
