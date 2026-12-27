@@ -59,11 +59,11 @@ document.head.appendChild(css);
 /* ---------- left rail: folders ---------- */
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
-  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["noanswer","Not answered","chat"],["nextstep","No next step","clock"],["missing","Missing details","search"],["pastdate","Past move date","calendar"],["doubles","Double leads","users"],["tasksdone","Completed","doc"]]},
+  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["noanswer","Not answered","chat"],["nextstep","No next step","clock"],["missing","Missing details","search"],["pastdate","Past move date","calendar"],["doubles","Double leads","users"],["drafts","Unsent messages","chat"],["tasksdone","Completed","doc"]]},
   marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"],["quoteform","Quote form","chart"],["textresults","Text results","chart"],["emailresults","Email results","chart"],["phonelines","Phone numbers","chart"],["audience","Email lists","users"],["mailchimp","Mailchimp","mail"]]},
   crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",noanswer:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",quoteform:"marketing",textresults:"marketing",emailresults:"marketing",phonelines:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",noanswer:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",drafts:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",quoteform:"marketing",textresults:"marketing",emailresults:"marketing",phonelines:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
   const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{
@@ -94,7 +94,7 @@ CHG.cjf=el=>{ST[el.dataset.k]=el.value;route()};
 const viewSel=()=>`<select class="cj-f" data-chg="cjview" aria-label="View">${[["month","Summary"],["list","Job List"],["today","Go to Today"]].map(o=>`<option value="${o[0]}" ${(ST.calv||"month")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
 CHG.cjview=el=>{if(el.value==="today")ST.cal=BOOT.today;else{ST.calv=el.value;ST.calday=null}route()};
 ACT.cxtab=el=>go(el.dataset.t);
-const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["noanswer","Not answered"],["nextstep","No next step"],["missing","Missing details"],["pastdate","Past move date"],["doubles","Double leads"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
+const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["noanswer","Not answered"],["nextstep","No next step"],["missing","Missing details"],["pastdate","Past move date"],["doubles","Double leads"],["drafts","Unsent messages"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
 
 /* ---------- month grid helper ---------- */
 function monthGrid(stKey,cellFn,act){
