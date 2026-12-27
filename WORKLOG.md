@@ -1331,3 +1331,9 @@ Marketing, Email results: emails sent from Smart Moving grouped by subject (firs
 
 ## 2026-12-26 Photos from the customer (custphotos.js, crm_portal_photos, crm_cust_upload_ok)
 A card on `?e=` until the move day. Pictures are shrunk to 1600 px JPEG on the phone and stored in the private bucket at `customer/<portal token>/<time>-<random>.jpg` (storage policy "crm customer photo add": only that path, open jobs, 60 per job, add only). crm_portal_photos puts them in extra.files under Customer, with an activity line and one bell line per half hour.
+
+## 2026-12-27 Long moves marked Local (farroute.js)
+Leads arrive as Local and the job type only changes when someone opens the job and the miles are worked out, so a San Diego to Sacramento lead could get "$372.50 guaranteed". `crmFar(o)` compares the ZIP codes (rough miles, 300 or more, or another state). Missing details shows it ("Job type looks wrong") with a button that sets Intrastate or Interstate, and the price check stops the message. Nothing changes by itself.
+
+## 2026-12-27 Capital letters in messages and papers (index.html, docContext)
+Of 2,099 leads in 180 days 174 came with a city in small letters ("gustine") and 15 with the name that way, and the templates sent it like that. `capWords` puts capitals in what the templates and papers print when the whole name or city is in small letters. The saved job is not changed; names in all capitals stay.

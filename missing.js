@@ -27,6 +27,7 @@ window.crmLowLong=lowLong;
 function missing(o,cal,sm,acts){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.status==="booked";
   if(blank(o.phone))L.push(["contact","Phone number","profile"]);
   if(blank(o.email))L.push(["contact","Email","profile"]);
+  const far=window.crmFar?window.crmFar(o):null;if(far)L.push(["type",far.say,"sales"]);
   if(lowLong(o))L.push(["price",`Price ${money(o.est_total)} is too low for a long-distance move`,"estimate"]);
   if(unsent(o,sm,acts))L.push(["unsent","Estimate has a price but was never sent","estimate"]);
   if(unopened(o,sm,acts))L.push(["unopened","Customer never opened the estimate email","sales"]);
@@ -44,7 +45,7 @@ function missing(o,cal,sm,acts){const L=[],ex=o.extra||{},est=o.estimate||{},boo
   return L}
 window.crmMissing=missing;
 window.crmMissingCard=o=>{if(!/^(lead|opportunity|booked)$/.test(o.status||""))return "";const me=typeof P!=="undefined"&&P&&P.opp&&P.opp.id===o.id,L=missing(o,null,me?P.sm:null,me?P.activities:null);
-  return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul>${L.some(x=>x[0]==="items")&&(o.phone||o.email)&&o.portal_token&&ask()?`<p style="margin:10px 0 0">Ask the customer for the item list: ${o.phone&&ask("text")?'<button class="btn" data-act="msask" data-k="text">Write a text</button> ':""}${o.email&&ask("email")?'<button class="btn" data-act="msask" data-k="email">Write an email</button>':""}</p>`:""}</div>`:""};
+  return L.length?`<div class="st-card" id="ms_card"><h3>Missing Details <span class="mut" style="font-weight:400;font-size:12px">${L.length}</span></h3><ul class="ms-u">${L.map(x=>`<li>${E(x[1])}</li>`).join("")}</ul>${L.some(x=>x[0]==="type")?`<button class="ms-a" data-act="farfix">Set job type to ${E(window.crmFar(o).type)}</button>`:""}${L.some(x=>x[0]==="items")&&(o.phone||o.email)&&o.portal_token&&ask()?`<p style="margin:10px 0 0">Ask the customer for the item list: ${o.phone&&ask("text")?'<button class="btn" data-act="msask" data-k="text">Write a text</button> ':""}${o.email&&ask("email")?'<button class="btn" data-act="msask" data-k="email">Write an email</button>':""}</p>`:""}</div>`:""};
 /* fills the text or email box with the "Ask for the item list" template and its link. Nothing is sent until someone presses Send */
 const ask=k=>(SET.templates||[]).find(t=>t.name==="Ask for the item list"&&(!k||t.kind===k));
 const askBtns=r=>r.tok&&r.m.some(x=>x[0]==="items")?[["text",r.ph],["email",r.em]].filter(x=>x[1]&&ask(x[0])).map(x=>`<button class="ms-a" data-act="msaskrow" data-id="${E(r.id)}" data-k="${x[0]}">Write ${x[0]==="text"?"a text":"an email"}</button>`).join(""):"";
@@ -55,7 +56,7 @@ const st=document.createElement("style");
 st.textContent=`.ms-a{border:0;background:none;color:var(--link);padding:4px 6px;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}.ms-u{margin:0;padding-left:18px;font-size:13px;line-height:1.7}.ms-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.ms-f label{font-size:12px}.ms-f select{min-width:150px}.ms-c{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
 @media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;
 document.head.appendChild(st);
-const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["price","Price too low"],["unsent","Estimate never sent"],["unopened","Estimate email never opened"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
+const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["type","Job type looks wrong"],["price","Price too low"],["unsent","Estimate never sent"],["unopened","Estimate email never opened"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
 const S={days:30,st:"",rep:"",g:"",rows:[],at:0,run:0,done:0,all:0,bad:0};
 const here=()=>(location.hash||"").slice(1)==="missing";
 async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
