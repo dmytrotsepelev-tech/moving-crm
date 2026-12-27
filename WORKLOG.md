@@ -1381,6 +1381,10 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
 
+## 2026-12-27: Accounting lists and pay periods like SmartMoving
+- Jobs lists: 30 rows a page, Closed in black, "Scheduled" in green. Payroll list: Net Revenue column, Create Period starts after the newest period of its kind (sales = calendar month), a message when the totals can't load.
+- A crew pay period opens on the Department List with SmartMoving's five tiles; a department opens its people. People show Lump Sum Payments, Last Payment Date and Payment Type; payments show under the wages and on the wage sheet. Hours to two decimals.
+- The Close Payroll Period button was cut off on normal screens; Include crew, Export and Edit Period moved into the ⋮ menu.
 ## 2026-12-27: Dispatch like Smart Moving, part 2 (dispatch.js, net.js, crm_dispatch_steps)
 - Board: a driver for each truck (pencil on the truck, saved as slot.td), a color for each job (jobs[key].col; Smart Moving's shades by default, intrastate red and interstate purple kept), holds in Unscheduled with a banner, jobs cancelled in the CRM under Cancelled, trucks out of service at the end of the list, the tag icon shows crew tags (resource attrs.tags), Today's Notes can be edited, Print prints only the board.
 - Publish is off while no job is on the board.
@@ -1409,3 +1413,13 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - A day opens a window: booked percent, who is free, "Block this day" (admin), View Details. List and Availability buttons on hover. Job List for one day or the month, same filters, one Trucks / Crew column, Print.
 - Office events have start time, duration, target user, and can be edited; older events with a typed time still show.
 - Rate Overrides: the rate is typed in the list. New Opportunity says when the date is blocked.
+## 2026-12-27 Customers list and customer profile like Smart Moving, part 2 (client.js, leads.js, sales.js)
+Profile: Outstanding Balance is one number (charges of finished moves minus every payment, so deposits and overpayments show as a minus), the street no longer repeats the city, account/ticket/claim numbers open their record, ticket dates in Pacific time, the activity filter starts fresh for each customer, the menu marks Customers. Contacts: the customer is "(Primary)", people with scope "job" go under Opportunity Contacts (the scope is stored once the database part is applied; until then everybody is a customer contact), Delete moved into the edit window. Edit customer stops on an empty name, a short phone or a bad email. Customers list: fixed column shares, the table scrolls in its own box with the header in place, and two ticked profiles can be merged (crm_client link, can be separated on the profile).
+## 2026-12-27 Email, text and sales templates
+- Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
+- Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
+- Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
+
+## 2026-12-27 Lead source and first status come from Settings
+- `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
+- Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.
