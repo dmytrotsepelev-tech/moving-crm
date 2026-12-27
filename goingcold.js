@@ -40,6 +40,8 @@ const ph10=n=>{const d=String(n||"").replace(/\D/g,"").slice(-10);return d.lengt
 const picked=()=>of("stage").filter(r=>S.sel.has(r.id));
 function bar(){const b=$("#gc_b");if(!b)return;const n=picked().length,m=of("stage").length,a=$("#gc_all");b.disabled=!n||S.busy;b.textContent=n?`Change status of ${n}`:"Change status";if(a){a.checked=!!n&&n===m;a.indeterminate=!!n&&n<m}}
 async function load(){S.d=await restCall("crm_next",{p:{}},true);S.at=Date.now();draw()}
+/* for the Morning Briefing: quotes without contact for 4 days, highest price first */
+window.crmQuietQuotes=async()=>{if(!S.d||Date.now()-S.at>6e4){S.d=await restCall("crm_next",{p:{}},true);S.at=Date.now()}return pick(S.d.rows,"quotes",{days:4}).sort(by.money).map(r=>({...r,last:last(r)}))};
 ACT.gcre=async el=>{el.disabled=true;try{await load()}catch(e){fail(e)}finally{if(el.isConnected)el.disabled=false}};
 const sorted=()=>of(S.g).sort(by[S.sort]);
 ACT.gcwrite=()=>window.crmWriteTo(sorted());ACT.gcstart=()=>window.crmQueueStart(sorted());
