@@ -389,21 +389,8 @@ async function heldTexts(day){
   return `<div class="dx-sec" style="margin-top:24px"><h2>CRM board: crew texts</h2><span class="sp"></span><span class="mut sml">Crew with a phone saved in the CRM are texted when you publish. When they reply C the status turns Confirmed (replies are read every 15 minutes). Held means no phone is saved here, so Smart Moving texts that person.</span></div><div class="tw"><table><thead><tr><th>Status</th><th>Name</th><th>Template</th><th>Made</th><th>Text</th></tr></thead><tbody>${last.map(row).join("")||'<tr><td colspan="5" class="mut">The CRM board for this day has not been published yet.</td></tr>'}</tbody></table></div>`;
 }
 
-/* ---------- trips ---------- */
-async function trips(){
-  const t=BOOT.today,d=await load(t,t),T=d&&d.trips;if(!T)return false;
-  const list=T.trips||[],opps=((T.opps||{}).pageResults||[]).filter(o=>!o.assignedTripId),pg=Math.max(0,ST.dxtp||0),per=10,pages=Math.max(1,Math.ceil(opps.length/per)),p=Math.min(pg,pages-1);
-  const used=tr=>(tr.opportunities||[]).reduce((a,o)=>a+n0(o.volume),0);
-  const trow=tr=>`<tr><td>› ${esc(tr.name||"")}</td><td>${esc(tr.branchName||"")}</td><td>${esc(tr.route||"–")}</td><td class="nw">${Math.round(used(tr))} / ${n0(tr.capacity)} cuft</td><td>${dk(tr.departureDate)}</td><td>${dk(tr.returnDate)}</td><td>${esc(tr.notes||"")}</td></tr>`;
-  const ti=o=>o.tripInfo||{},dt=v=>v?esc(String(v).slice(0,10)):"Not Set",dash=v=>v?esc(v):"–";
-  const orow=o=>`<tr><td>${esc(o.quoteNumber)}</td><td>${n0(o.opportunityBalance)?cash(o.opportunityBalance):"–"}</td><td class="nw">${n0(o.volume)} cuft</td><td class="nw">${n0(o.weight)} lbs</td><td>${esc(o.customerName||"")}</td><td>${esc(o.originCity||"")} ${esc(o.originState||"")} → ${esc(o.destinationCity||"")} ${esc(o.destinationState||"")}</td><td>${dash(ti(o).pickupWindowRangeShort||ti(o).pickupDateRangeShort)}</td><td style="color:var(--dxb)">${dt(ti(o).confirmedPickupDate)}</td><td>${dash(ti(o).deliveryWindowRangeShort||ti(o).deliveryDateRangeShort)}</td><td style="color:var(--dxb)">${dt(ti(o).confirmedDeliveryDate)}</td></tr>`;
-  const pgs=[...Array(pages)].map((_,i)=>`<button class="btn sm ${i===p?"pri":""}" data-act="dxtp" data-d="${i-p}">${i+1}</button>`).join("");
-  $("#view").innerHTML=header("Trips",`<a class="dx-flt" style="color:#2f6db5">Active Trips</a>`+brNav()+`<button class="btn sm dx-green" disabled title="Create trips in Smart Moving">+ Create Trip</button>`,"trips",d)+
-   `<div class="dx dx-tbl"><div class="dx-sec"><h2>Trips</h2></div><div class="tw"><table><thead><tr><th>Name</th><th>Branch</th><th>Route</th><th>Capacity</th><th>Departure</th><th>Return</th><th>Notes</th></tr></thead><tbody>${list.map(trow).join("")||'<tr><td colspan="7" class="mut">No active trips.</td></tr>'}</tbody></table></div>
-   <div class="dx-sec" style="margin-top:28px"><h2>Unassigned Long Distance Jobs</h2></div><div class="tw"><table><thead><tr><th>Quote #</th><th>Opportunity Balance</th><th>Volume</th><th>Weight</th><th>Customer Name</th><th>Route</th><th>Pick-up Window</th><th>Confirmed Pick-up Date</th><th>Delivery Window</th><th>Confirmed Delivery Date</th></tr></thead><tbody>${opps.slice(p*per,p*per+per).map(orow).join("")||'<tr><td colspan="10" class="mut">None.</td></tr>'}</tbody></table></div>
-   <div class="dx-pg" style="justify-content:flex-start"><button class="btn sm" data-act="dxtp" data-d="-1" ${p?"":"disabled"}>« Previous</button>${pgs}<button class="btn sm" data-act="dxtp" data-d="1" ${p<pages-1?"":"disabled"}>Next »</button></div></div>`;
-  return true;
-}
+/* ---------- trips (trips.js) ---------- */
+const trips=()=>window.crmTripsView?window.crmTripsView({header,brNav,drawer,closeDrawer,openMenu,canEdit}):false;
 
 /* ========== CRM's own editable board, in Smart Moving's layout ==========
    Saved in crm_dispatch_days (RPC crm_dispatch_save). A day with no saved board starts as a copy of
@@ -424,7 +411,8 @@ const DXC="crm-dispatch-v1",ckey=k=>"/__dx/"+encodeURIComponent(k);
 async function cget(k){try{if(!window.caches)return null;const r=await (await caches.open(DXC)).match(ckey(k));return r?await r.json():null}catch(_){return null}}
 function cput(k,v){try{if(window.caches)caches.open(DXC).then(c=>c.put(ckey(k),new Response(JSON.stringify(v),{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(_){}}
 const holdsOf=day=>restCall("crm_dispatch_hold",{p:{action:"list",from:day,to:day}},true).then(r=>((r&&r.holds)||[]).filter(h=>!h.expired)).catch(()=>[]);
-async function fetchDay(day){const [g,sm,crm,holds]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day),holdsOf(day)]);const f={g,sm,crm,holds};cput("day:"+day,f);return f}
+const tripsOf=()=>window.crmTripsOn?window.crmTripsOn().catch(()=>[]):Promise.resolve([]);
+async function fetchDay(day){const [g,sm,crm,holds,tl]=await Promise.all([restCall("crm_dispatch_get",{p:{day}},true),load(day,day).catch(()=>null),crmJobs(day,day),holdsOf(day),tripsOf()]);const f={g,sm,crm,holds,trips:tl.filter(t=>t.active&&t.departure_date<=day&&t.return_date>=day)};cput("day:"+day,f);return f}
 const LIVE={};
 async function bload(day,fast){
   if(fast){const c=LIVE[day]||await cget("day:"+day);
@@ -433,7 +421,7 @@ async function bload(day,fast){
       return}}
   const f=await fetchDay(day);LIVE[day]=f;applyDay(day,f);B.ver=(B.ver||0)+1;
 }
-function applyDay(day,{g,sm,crm,holds}){
+function applyDay(day,{g,sm,crm,holds,trips}){
   const S=(sm&&sm.static)||{},smDay=sm&&sm.days&&sm.days[key8(day)];
   B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};if(B.meta.smsync&&B.meta.smsync.on&&isAdmin())smBridge();B.outbox=g.outbox||[];
   B.res=(g.resources||[]).filter(r=>r.active!==false&&(!r.end_date||r.end_date>=day));B.R={};(g.resources||[]).forEach(r=>B.R[r.id]=r);
@@ -441,7 +429,7 @@ function applyDay(day,{g,sm,crm,holds}){
   const jobs={},smJobs=(smDay&&smDay.jobs)||[];
   smJobs.filter(onBoard).forEach(j=>{const q=quoteOf(j.n);jobs[j.n]={key:j.n,q,sm:j,opp:byQ[q]||null};delete byQ[q]});
   Object.values(byQ).forEach(o=>{const k=o.quote_number+"-1";jobs[k]={key:k,q:String(o.quote_number),sm:null,opp:o}});
-  B.jobs=jobs;B.holds=holds||[];
+  B.jobs=jobs;B.holds=holds||[];B.trips=trips||[];
   const cq=byQuote((crm||[]).filter(o=>o.status==="cancelled")),canc={};
   smJobs.filter(j=>j.os==="Cancelled").forEach(j=>{const q=quoteOf(j.n);if(!jobs[j.n])canc[j.n]={key:j.n,q,sm:j,opp:cq[q]||null};delete cq[q]});
   Object.values(cq).forEach(o=>{const k=o.quote_number+"-1";if(!jobs[k])canc[k]={key:k,q:String(o.quote_number),sm:null,opp:o}});
@@ -538,7 +526,7 @@ function rcard(r){
   const k=slotsWith(r.id).length,off=!!B.row.off[r.id],ed=canEdit();
   const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):r.name.trim().split(/\s+/).slice(0,3).map(x=>x[0]).join("").toUpperCase(); /* Smart Moving: first letter of up to 3 words */
   const tg=r.kind==="truck"?((r.attrs||{}).att||[]):ST.dxtags?((r.attrs||{}).tags||[]):[];
-  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE")+(B.row.off[r.id]==="leave"&&(B.leave||{})[r.id]&&B.leave[r.id].to>B.day?" UNTIL "+esc(sdate(B.leave[r.id].to)):""):+(resHours(r.id)+(window.crewEvHours?crewEvHours(B.day,r.id):0)).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}</small>${tg.length?`<span class="dx-tgs">${tg.map(t=>`<span class="a">${esc(t)}</span>`).join("")}</span>`:""}</div>`;
+  return `<div class="dx-rc ${off?"off":""}" ${ed&&!off?`draggable="true" data-dxdrag="${r.kind}" data-id="${esc(r.id)}"`:""}><span class="dx-avw">${badge(bd,r.name)}${r.kind==="crew"&&!off?'<i class="dx-ok" title="Available"></i>':""}</span><b>${esc(r.name)}${k?` (${k})`:""}</b><span class="dx-rr">${k?'<span class="dx-dot"></span>':""}${ed?`<button class="dx-kb" data-act="dxmenu" data-m="res" data-id="${esc(r.id)}" aria-label="Options for ${esc(r.name)}">⋮</button>`:""}</span><small>${off?(r.kind==="truck"?"OUT OF SERVICE":"UNAVAILABLE")+(B.row.off[r.id]==="leave"&&(B.leave||{})[r.id]&&B.leave[r.id].to>B.day?" UNTIL "+esc(sdate(B.leave[r.id].to)):""):+(resHours(r.id)+(window.crewEvHours?crewEvHours(B.day,r.id):0)).toFixed(2)+" HRS"}${r.temp?" · TEMP":""}${(tp=>tp?` · <span title="${esc(tp.name)}">ON TRIP</span>`:"")((B.trips||[]).find(t=>(t.trucks||[]).includes(r.id)||(t.drivers||[]).some(d=>d.id===r.id)))}</small>${tg.length?`<span class="dx-tgs">${tg.map(t=>`<span class="a">${esc(t)}</span>`).join("")}</span>`:""}</div>`;
 }
 function bleft(){
   const tab=ST.dres==="crew"?"crew":"trucks",trucks=B.res.filter(r=>r.kind==="truck"),crew=B.res.filter(r=>r.kind==="crew");
@@ -957,7 +945,6 @@ Object.assign(ACT,{
   dxsrc:el=>{ST.dxsrc=el.dataset.v==="sm"?"sm":"";route()},
   dxwk:el=>{ST.dxwk=el.dataset.v;if(el.dataset.v==="week")ST.dxw=ST.dxw||BOOT.today;route()},
   dxnav:el=>{const d=+el.dataset.d;if(!d){ST.dxw=BOOT.today;return route()}if(ST.dxwk==="week"){ST.dxw=addDays(ST.dxw||BOOT.today,7*d)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
-  dxtp:el=>{ST.dxtp=Math.max(0,(ST.dxtp||0)+ +el.dataset.d);route()},
   gotoday:el=>{ST.day=el.dataset.d;ST.disp="sched";route()}
 });
 })();
