@@ -1273,3 +1273,5 @@ Opening a job from a list (data-act open, llopen, insopp or rpopp) remembers the
 Before Send Estimate, "The customer mentioned Bed, Treadmill, not on the item list." when a job has an item list and crmTypeList.notListed() finds more. "Open Inventory" goes to the Inventory page.
 ## 2026-12-26 Preview (peek.js)
 On a computer, pointing at a job in any list shows a "Preview" button; the panel on the right has phone, move, price, next follow-up and the last contacts, with next/previous row, a note with a follow-up day, lead status and salesperson. It reads the job with crm_api opp and does not open the Estimate. Lists need data-act open, llopen, insopp or rpopp with a job id.
+## 2026-12-26 Columns and Export on the lead lists (listcols.js, leads.js)
+New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.

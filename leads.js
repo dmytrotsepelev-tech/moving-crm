@@ -170,7 +170,7 @@ VIEWS.sales=async()=>{
   if(tab==="my"&&s.user===null)s.user=(R.users||[]).includes(R.me)?R.me:"";
   const p=tab==="my"?{view:s.view,user:s.user,opp_status:s.opp,lead_status:s.lead,job_status:s.job,source:s.src,branch:s.br,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50}
                     :{view:s.view==="hot"?"hot":"new",source:s.src,q:s.q,sort:s.sort,dir:s.dir,page:s.page,size:50};
-  const key=lcKey("list",p);LS.cur=key;
+  const key=lcKey("list",p);LS.cur=key;LS.more=n=>lrpc("list",{...p,page:n}); /* listcols.js: the other pages of this list */
   const use=d=>{LS.rows=d.rows||[];LS.total=d.total||0;LS.tab=tab;
     const ids=new Set(LS.rows.map(r=>r.id));[...LS.sel].forEach(x=>{if(!ids.has(x))LS.sel.delete(x)});drawLeads()};
   use(await cached("list",p,d=>{if(LS.cur===key&&/^#?sales/.test(location.hash||""))use(d)}));
@@ -203,6 +203,7 @@ function drawLeads(){
     return `<tr>${c}<td><a class="q" data-act="llopen" data-id="${E(r.id)}">${E(r.quote)} ${IC.ext}</a></td>${st}<td>${E(r.lead_status)}</td>${nm}<td>${E(typL(r.typ))}</td><td>${E(r.move_size)}</td><td>${fmtD(r.service_date)}</td><td>${money2(r.est_rev)}</td><td>${pf}</td><td>${addr(r)}</td><td>${msg}</td><td>${fmtD2(r.created)}</td><td>${ago(r.last_comm)}</td><td>${E(r.source)}</td><td>${E(r.branch)}</td><td>${E(r.opp_type)}</td><td>${E(r.rep)}</td></tr>`};
   const body=LS.rows.length?LS.rows.map(row).join(""):`<tr><td colspan="${cols.length+1}" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>`;
   $("#view").innerHTML=head+`<div class="ll-wrap${tab==="new"?" ll-nw":""}">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,LS.total,50,"llpage")}</div></div>`;
+  if(window.crmLeadCols)window.crmLeadCols(tab,cols,LS.total,LS.more);
 }
 function pages(cur,total,size,act){const n=Math.ceil(total/size);if(n<=1)return"";let a=Math.max(1,cur-4),b=Math.min(n,a+9);a=Math.max(1,b-9);
   let h=`<div class="ll-pg"><button data-act="${act}" data-p="${cur-1}" ${cur<=1?"disabled":""}>« Previous</button>`;
