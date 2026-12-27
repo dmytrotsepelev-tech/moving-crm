@@ -26,7 +26,7 @@ const KINDS=GROUPS.flatMap(g=>g.kinds);
 /* switched off by this person under My Account */
 const offKinds=()=>{const o=window.crmNotifOff?window.crmNotifOff():[];return GROUPS.filter(g=>o.includes(g.k)).flatMap(g=>g.kinds)};
 let ST_={unread:0,rows:[],admin:false,sm_in_use:true},open=false,busy=false,exp=null;
-const set=j=>{ST_=j;if(j&&j.overdue_n!=null)window.CRM_TASK2=true};
+const set=j=>{ST_=Object.assign({rows:[]},j);if(j&&j.overdue_n!=null)window.CRM_TASK2=true};
 const call=(action,p)=>restCall("crm_notif",{action,p:Object.assign({kinds:KINDS.filter(k=>!offKinds().includes(k))},p||{})},true);
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 const svg=d=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
