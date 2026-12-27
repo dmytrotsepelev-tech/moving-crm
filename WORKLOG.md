@@ -1340,6 +1340,10 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 - Pay periods: Recalculate payroll really recalculates; Pay only pays people of the open tab and period; a stopped batch says who it stopped at; printed wage sheets show only the person's own numbers.
 - Jobs: the selection clears when the list changes; Close Out Jobs skips jobs that are not finalized; Mark Finalized saves the estimated charges.
 - A refund typed as a positive number is saved as money going back. A texted statement no longer counts as an invoice sent. Typed notes stay when the page is drawn again.
+2026-12-27 (Match Marketing thread), Reputation and Ratings compared with Smart Moving field by field (PR "Reputation and Ratings work like Smart Moving"):
+- reputation.js: affiliates can be added, edited, tagged and removed (setting `smx:affiliates` = {add, edit by id, del}, admins only, nobody is emailed), Smart Moving's columns, own period per tab, reply/link/ticket from the Review Inbox (`rpdo` borrows the windows of service.js), branch filter on the scoreboard.
+- service.js Ratings: one row per job number, branch filter, star click keeps the comment and the sorting, same star clears it, 3 stars or less offers a ticket, row menu, last year and all time (Smart Moving's 87 old ratings show).
+- Database (applied): `marketing_match` (crm_reputation, crm_rating_jobs, crm_service rating_save, crm_ratings.job_number) and `job_extras_save`: crm_sales extra_save refused "Omit Review Request", job expenses, file names and folders, the storage estimate, coordinator and affiliate with "Unknown field". They save now, and omitted jobs are not offered for a review text.
 ## 2026-12-27 Search in a job's activity
 `actsearch.js`: a search box above Activity on the Sales tab (jobs with 8 or more entries). All typed words must be in the entry; prices and phone numbers match with or without commas and dashes. The words are marked, months without a hit are hidden, and the search stays when the tab redraws. `salestab.js` calls `crmActBox` and `crmActFind`.
 
