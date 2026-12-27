@@ -75,8 +75,8 @@ const css=document.createElement("style");css.textContent=`
 .st-foot b{color:var(--text)}
 .st-filt{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:10px 0 10px}
 .st-month{font-weight:700;font-size:15px;margin:16px 0 8px}
-.st-ev{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
-.st-ev.unr{border-left-color:#2f80ed}.st-ev.pin{box-shadow:0 0 0 1px var(--link) inset}
+.st-ev{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.st-ev.unr{border-left-color:#2f80ed}.st-ev.pin{position:relative}.st-pinb{position:absolute;right:-9px;top:-9px;width:22px;height:22px;border-radius:50%;background:#f2994a;color:#fff;display:flex;align-items:center;justify-content:center}
 .st-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
 .st-av .st-i{width:17px;height:17px}
 .a-call{background:#2f80ed}.a-text{background:#8e5bd6}.a-email{background:#27a35a}.a-audit{background:#8a96a3}.a-note{background:#e3a008}.a-fu{background:#f2994a}
@@ -100,8 +100,8 @@ const css=document.createElement("style");css.textContent=`
 .st-fu .st-circ.done{color:#27a35a}
 .st-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
 .st-card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
-.st-kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}.st-kv>span:nth-child(odd){color:var(--muted)}.st-kv>span:nth-child(even){text-align:right;overflow-wrap:anywhere}
-.st-lnk{background:none;border:0;color:var(--link);cursor:pointer;font-weight:600;padding:0;display:inline-flex;align-items:center;gap:2px;text-align:right}
+.st-kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}.st-kv>span:nth-child(odd){color:var(--muted)}.st-kv>span:nth-child(even){text-align:left;overflow-wrap:anywhere}
+.st-lnk{background:none;border:0;color:var(--link);cursor:pointer;font-weight:600;padding:0;display:inline-flex;align-items:center;gap:2px;text-align:left}
 .st-pop{position:absolute;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);width:260px;right:0;top:calc(100% + 4px);text-align:left}
 .st-pop input{border:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding:9px 11px}
 .st-pop .st-opts{max-height:260px;overflow:auto;padding:4px 0}.st-pop .st-opts button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 12px;cursor:pointer;color:var(--text)}
@@ -140,10 +140,10 @@ const uname=id=>(S.sm&&S.sm.users&&S.sm.users[id])||"";
 function items(){
   const out=[],o=P.opp,sm=(S.sm&&S.sm.act)||[],synced=S.sm&&S.sm.act_synced;
   sm.forEach(a=>{
-    const k=a.k==="created"||a.k==="edited"?"audit":a.k;
+    const k=a.k==="created"||a.k==="edited"||a.k==="deleted"?"audit":a.k;
     out.push({src:"sm",id:a.id,k,at:a.at,a});
   });
-  (P.activities||[]).forEach(a=>{if(a.kind==="task")return;if(!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:a.kind,at:a.created_at,c:a})});
+  (P.activities||[]).forEach(a=>{if(a.kind==="task")return;const sys=a.kind==="status"||a.kind==="payment";if(!sys&&!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:sys?"sys":a.kind,at:a.created_at,c:a})});
   const smCalls=sm.filter(a=>a.k==="call"||a.k==="text").map(a=>+new Date(a.at));
   const legs=(P.comms||[]).filter(c=>c.channel!=="sms").map(c=>({c,t:+new Date(c.at)}));
   (P.comms||[]).forEach(c=>{const t=+new Date(c.at);const old=synced&&t<=+new Date(synced),end=t+(Number(c.dur??c.duration_sec)||0)*1000;
@@ -182,6 +182,9 @@ function followups(){
 }
 
 /* ---------- rendering one activity like Smart Moving ---------- */
+const OUTC=["Connected","No Answer","Left Voicemail","Left Live Message","Busy","Wrong Number","Number Disconnected"];
+/* a call logged by hand is saved as "Outcome: notes" ("Not In Service" is the older name of Number Disconnected) */
+function callParts(b){const s=String(b||""),o=[...OUTC,"Not In Service"].find(x=>s===x||s.startsWith(x+": "));return o?{out:o,note:s.slice(o.length+2)}:{out:"",note:s}}
 function kebab(it,opts){if(!opts.length)return "";const open=S.menu===it.id;
   return `<div class="st-act">${opts.some(o=>o[0]==="reply")?`<button data-act="streply" data-k="${it.k}" data-id="${esc2(it.id)}" title="Reply">${sv("reply")}</button>`:""}<button data-act="stmenu" data-id="${esc2(it.id)}" aria-label="More">${sv("more","f")}</button>
    ${open?`<div class="st-menu">${opts.map(o=>`<button data-act="stdo" data-do="${o[0]}" data-id="${esc2(it.id)}" data-k="${it.k}" class="${o[2]||""}">${o[1]}</button>`).join("")}</div>`:""}</div>`}
@@ -211,11 +214,13 @@ function evHtml(it){
       if(a.info){title='Email <span class="chip gray" style="font-size:11px;padding:1px 7px;margin-left:6px" title="This email came straight to info@elitefurnituremoving.com and is not in Smart Moving">Sent straight to info@ · not in SM</span>';sub=`${esc2(a.fn||a.f||cust)} (${esc2(a.f||"")}) emailed info@elitefurnituremoving.com`}
     }else if(it.k==="note"){av="note";title="Note";sub=`${esc2(a.by||uname(a.byid)||"System User")} updated a note.`;body=a.body;menu=[pinOpt];}
     else{title=esc2(words(it.k));body=a.body}
+  }else if(it.k==="sys"){title=esc2(it.c.created_by||"System User");body=it.c.body;
   }else if(it.src==="crm"){const c=it.c;av={note:"note",call:"call",text:"text",email:"email"}[it.k];
     title={note:"Note",call:"Call",text:"Outgoing SMS",email:"Email"}[it.k];
     sub={note:`${esc2(c.created_by||"You")} added a note.`,call:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
     if((it.k==="email"||it.k==="text")&&typeof window.crmEstVersion==="function")extra=window.crmEstVersion(c.id);
-    body=c.body;menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:[]),["del","Delete","bad"]];
+    body=c.body;if(it.k==="call"){const p=callParts(c.body),cn=mark(it.id,"callnote");if(p.out)extra=`<div class="st-sub">Call Outcome: ${esc2(p.out)}</div>`;body=cn?cn.value:p.note}
+    menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:it.k==="call"?[["callnote","Edit"]]:[]),["del","Delete","bad"]];
   }else{const r=it.r,inb=/^in/i.test(r.direction||"");av=it.k;
     if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
@@ -224,7 +229,7 @@ function evHtml(it){
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
   const icon={call:"phone",text:"sms",email:"mail",note:"note",audit:"user",cube:"cube"}[av];
   const ico=av==="cube"?sv("cube"):av==="audit"?sv("user"):ic(icon);
-  return `<div class="st-ev ${cls}${pin?" pin":""}"><div class="st-av a-${av==="cube"?"audit":av}">${ico}</div><div class="st-bd"><b>${title}</b>${sub?`<div class="st-sub">${sub}</div>`:""}${extra}
+  return `<div class="st-ev ${cls}${pin?" pin":""}">${pin?'<span class="st-pinb" title="Pinned"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 3h8v2l-1 1v5l3 3v2h-5v5l-1 1-1-1v-5H6v-2l3-3V6L8 5z"/></svg></span>':""}<div class="st-av a-${av==="cube"?"audit":av}">${ico}</div><div class="st-bd"><b>${title}</b>${sub?`<div class="st-sub">${sub}</div>`:""}${extra}
     ${body?`<p class="${long?"st-clamp":""}">${esc2(body)}</p>${long?'<button class="st-lnk" data-act="stexp">Expand</button>':""}`:""}</div>
     <div class="st-r"><div class="st-when">${D(it.at)}</div>${kebab(it,menu)}</div></div>`;
 }
@@ -238,7 +243,7 @@ function fuHtml(f){
     <div class="st-sub">Assigned to ${esc2(f.who||"")}</div>${f.title?`<p>${esc2(f.title)}</p>`:""}${f.notes?`<p class="st-sub">${esc2(f.notes)}</p>`:""}</div>
     <div class="st-r"><div class="st-when" style="color:${over?"var(--bad)":"inherit"}">${f.type?esc2(f.type):""}</div>
      <div class="st-act"><button data-act="stmenu" data-id="${esc2(id)}" aria-label="More">${sv("more","f")}</button>${open?`<div class="st-menu">
-      <button data-act="stfuedit" data-src="${f.src}" data-id="${esc2(f.id)}">Edit</button><button data-act="stfudel" data-src="${f.src}" data-id="${esc2(f.id)}" class="bad">Delete</button>
+      ${f.src==="sm"&&f.done?"":`<button data-act="stfuedit" data-src="${f.src}" data-id="${esc2(f.id)}">Edit</button>`}<button data-act="stfudel" data-src="${f.src}" data-id="${esc2(f.id)}" class="bad">Delete</button>
       <button data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?"Mark Incomplete":"Mark Complete"}</button></div>`:""}</div></div></div>`;
 }
 
@@ -247,13 +252,17 @@ function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);cons
   return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="${kind==="note"?"right:0;left:auto":"left:0;right:auto"};max-height:300px;overflow:auto;min-width:240px">${L.length>6?`<div style="padding:8px 10px"><input type="search" placeholder="Search templates" aria-label="Search templates" data-ttq="#st-root [data-act=sttpl]" style="width:100%;box-sizing:border-box;padding:7px 9px"></div>`:""}${L.length?L.map(t=>`<button data-act="sttpl" data-q="${esc2(t.name+" "+(t.body||""))}" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
 function mySig(){const m=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};return ((SET.signatures||{})[String(m.email||"admin").toLowerCase()])||{}}
 function sigText(k){const s=mySig(),t=(k==="email"?s.email_sig:s.text_sig)||"";if(!t.trim())return "";try{return fillTags(t,docContext(oppFull(),SET,portalLink()||""),false)}catch(_){return t}}
+/* @YourSignature in a template: the signature of the person who is signed in */
+if(typeof docContext==="function"){const dc=docContext;docContext=function(){const c=dc.apply(this,arguments);if(c&&!("YourSignature" in c)){c.YourSignature="";const s=mySig();c.YourSignature=fillTags(s.email_sig||s.text_sig||"",c,false)}return c}}
 function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
   if(S.comp==="email"){const ed=$("#st_ed"),t=sigText("email");if(!ed||!t)return;if(!force&&ed.innerText.trim())return;if(force&&ed.innerText.includes(t.split("\n")[0]))return toast("The signature is already in this email");ed.innerText=(ed.innerText.trim()?ed.innerText.replace(/\s+$/,"")+"\n\n":"\n\n")+t}
   else if(S.comp==="text"){const b=$("#st_body"),t=sigText("text");if(!b||!t)return;if(!force&&b.value.trim())return;if(force&&b.value.includes(t))return toast("The signature is already in this text");b.value=(b.value.trim()?b.value.replace(/\s+$/,"")+"\n":"\n")+t;seg()}}
 function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
 function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
 /* what was sent or saved is no longer a draft */
-function sent(k){if(window.crmMail)window.crmMail.clear(k)}
+function sent(k,id){if(window.crmMail)window.crmMail.clear(k,id)}
+/* the message went out while the person had already gone to another page or job: nothing on that screen may change, only the kept draft goes */
+function goneFrom(nb,id,box,k,say){if(P&&P.opp&&P.opp.id===id&&(location.hash||"").slice(1)==="opp"&&$(box))return false;if(P&&P.opp&&P.opp.id===id)setBundle(nb);sent(k,id);toast(say);return true}
 document.addEventListener("input",ev=>{if(window.crmMail&&ev.target.closest&&ev.target.closest(".st-comp"))window.crmMail.save(S.comp)});
 function composer(){
   const o=P.opp,t=S.comp;
@@ -268,7 +277,7 @@ function composer(){
      <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stsendmail" title="Sends this email to the customer from info@elitefurnituremoving.com and saves it to the activity list">Send Email</button></div>`}
   if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button><span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">${S.logcall?"Hide call log":"Log a Call"}</button></div>
      ${S.dial?`<div class="st-row"><input id="st_dial" type="tel" placeholder="Phone number" style="max-width:220px"><button class="btn sm" data-act="stdialgo">Call</button></div>`:""}
-     ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${["Connected","No Answer","Left Voicemail","Busy","Wrong Number","Not In Service"].map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
+     ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${OUTC.map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
      <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
      <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
   if(t==="text"){const stop=textStop();c=`${stop?`<div class="banner bad" style="margin:0 0 10px">This customer texted STOP on ${sdate(stop.slice(0,10))}. Texts are blocked until they text START. Call or email instead.</div>`:""}<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
@@ -338,25 +347,25 @@ ACT.mcmail=async el=>{const i=+el.dataset.i,x=(MCL.rows||[])[i];if(!x||!x.campai
   try{MCL.mail[x.campaign_id]=await mcGet("opp="+encodeURIComponent(P.opp.id)+"&mail="+encodeURIComponent(x.campaign_id))}catch(e){MCL.mail[x.campaign_id]={error:e.message}}if($("#modal.open"))mcDraw()};
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
 function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
-  return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn" data-act="straw">View Inbound Lead Raw Body</button></div>`}
+  return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn pri" data-act="straw">View Inbound Lead Raw Body</button></div>`}
 
 /* ---------- the tab ---------- */
 function draw(){
   headRefresh();const root=$("#st-root");if(!root)return;const o=P.opp,f=S.f;
   const all=items(),fus=followups();
   const shown=all.filter(x=>f==="all"||(f==="notes"&&x.k==="note")||(f==="emails"&&x.k==="email")||(f==="calls"&&x.k==="call")||(f==="texts"&&x.k==="text")||(f==="inventory"&&(x.k==="inv"||x.k==="audit"&&/inventory/i.test(x.a.body||""))));
-  let tl="";
+  let tl="";const pins=f==="followups"?[]:shown.filter(x=>mark(x.id,"pin"));if(pins.length)tl+=`<div class="st-month">Pinned</div>`+pins.map(evHtml).join("");
   if(f==="all"||f==="followups"){const up=fus.filter(x=>f==="followups"||!x.done);if(up.length)tl+=`<div class="st-month">${f==="followups"?"Follow-ups":"Upcoming"}</div>`+up.map(fuHtml).join("")}
-  if(f!=="followups"){const pins=shown.filter(x=>mark(x.id,"pin"));if(pins.length)tl+=`<div class="st-month">Pinned</div>`+pins.map(evHtml).join("");
+  if(f!=="followups"){
     let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
   const bm=S.menu==="send";
-  const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  const keep={b:S.drawn===S.comp&&$("#st_body")?$("#st_body").value:"",o:$("#st_out")&&$("#st_out").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
   const af=document.activeElement&&document.activeElement.id==="af_q"?document.activeElement.selectionStart:null;
   const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${typeof window.crmQuickBtn==="function"?window.crmQuickBtn():""}${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
-    <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
+    <span class="st-split">${window.crmRawLead&&crmRawLead(o)?'<button class="btn pri" data-act="sxleadest">Create Estimate</button>':'<button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button>'}<button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
    ${composer()}
    <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
@@ -367,6 +376,7 @@ function draw(){
   </div><div>${infoCard2()}${stopsCard2()}${typeof window.crmStoryCard==="function"?window.crmStoryCard(o):""}${detailsCard()}${mailCard()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${rawCard()}${relCard()}</div></div>`;
   if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
+  if(keep.o&&$("#st_out"))$("#st_out").value=keep.o;S.drawn=S.comp;
   if(window.crmMail)window.crmMail.restore(S.comp);
   seg();if(af!=null&&$("#af_q")){const q=$("#af_q");q.focus();try{q.setSelectionRange(af,af)}catch(_){}}
   if(typeof window.crmActFind==="function")window.crmActFind();
@@ -449,6 +459,22 @@ document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="sts
   if(el.dataset.inp==="stpopq"){const q=el.value.toLowerCase();el.parentNode.querySelectorAll(".st-opts button").forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?"":"none")}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
 const need=()=>P&&P.opp;
+/* the email goes out as plain text: a link keeps its address and a list keeps its marks */
+/* the same email with its bold, lists and links, for the database that can send them (crm_mail_html there lets only these tags through) */
+function edHtml(){const ed=$("#st_ed");if(!ed||!ed.querySelector("b,strong,i,em,u,a[href],li"))return "";const e=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  /* crm_mail_html escapes every sign itself, so words go in as they are: a typed tag must not turn into a real one */
+  const raw=t=>/<\/?(b|i|u|ul|ol|li|br|a)\b/i.test(t)?t.replace(/</g,"\u2039").replace(/>/g,"\u203a"):t;
+  const T={B:"b",STRONG:"b",I:"i",EM:"i",U:"u",UL:"ul",OL:"ol",LI:"li"};
+  const w=n=>{if(n.nodeType===3)return raw(n.data.replace(/\s*\n\s*/g," ").replace(/\u00a0/g," "));if(n.nodeType!==1)return "";const g=n.tagName,x=[...n.childNodes].map(w).join("");
+    if(g==="BR")return "\n";if(T[g])return x||g==="LI"?`<${T[g]}>${x.replace(/\n+$/,"")}</${T[g]}>`:"";
+    if(g==="A"){const u=n.getAttribute("href")||"";return /^https?:\/\/[^\s"<>]+$/i.test(u)?`<a href="${u}">${x}</a>`:x}
+    if(/^(DIV|P)$/.test(g))return (n.previousSibling?"\n":"")+x.replace(/\n$/,"")+(n.nextSibling&&!/^(DIV|P)$/.test(n.nextSibling.tagName||"")?"\n":"");return x};
+  const h=[...ed.childNodes].map(w).join("").trim();return h.length>39000?"":h}
+function edText(){const ed=$("#st_ed");if(!ed)return "";if(!ed.querySelector("a[href],li"))return ed.innerText;
+  const c=ed.cloneNode(true);c.removeAttribute("id");c.style.cssText="position:absolute;left:-9999px;top:0;width:600px";ed.parentNode.appendChild(c);
+  c.querySelectorAll("a[href]").forEach(a=>{const u=a.getAttribute("href"),t=a.textContent.trim();if(t&&!u.includes(t.replace(/^https?:\/\//,"")))a.append(" ("+u+")");else a.textContent=u});
+  c.querySelectorAll("li").forEach(l=>l.prepend(l.parentNode.tagName==="OL"?[...l.parentNode.children].indexOf(l)+1+". ":"- "));
+  const t=c.innerText;c.remove();return t}
 Object.assign(ACT,{
  stmenu:el=>{const id=el.dataset.id;S.menu=S.menu===id?null:id;draw()},
  stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw();addSig(false)},
@@ -461,8 +487,8 @@ Object.assign(ACT,{
  stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
  sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
-   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}
+   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),ownSig=/@YourSignature\b/.test(t.body||"");ctx.YourSignature=sigText(S.comp==="email"?"email":"text");const body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"&&!ownSig){const s=mySig();if(s.auto!==false)addSig(true)}
    const un=typeof crmTagCheck==="function"?crmTagCheck(t.body).unknown:[];if(un.length)toast("Replace @"+un.join(", @")+" before you send. The CRM cannot fill it in.",true)},
  stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
  stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
@@ -476,7 +502,7 @@ Object.assign(ACT,{
  stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
    const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;sent(k);$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
- stlog:async el=>{const s=$("#st_subj").value.trim(),b=$("#st_ed").innerText.trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
+ stlog:async el=>{const s=$("#st_subj").value.trim(),b=edText().trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
    try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
    try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
@@ -491,22 +517,25 @@ Object.assign(ACT,{
     box.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();sp=+b.dataset.sp;au.playbackRate=sp;try{localStorage.setItem("crm_rec_speed",sp)}catch(_){}box.querySelectorAll("[data-sp]").forEach(x=>x.classList.toggle("on",x===b))}))}
    catch(e){el.disabled=false;el.innerHTML="&#9654;";fail(e)}},
  stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
-   const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
+   const subj=$("#st_subj").value.trim(),body=edText().trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
    if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[];
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
-   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body,...(files.length?{files}:{})}));BOOT_AT=0;sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   const id=P.opp.id;
+   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,html:edHtml()||undefined,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
- streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id);subj=it&&it.a&&it.a.sub||""}draw();
+   el.disabled=true;el.textContent="Sending…";try{const nb=await api("sms_send",{opp_id:o.id,body});if(goneFrom(nb,o.id,"#st_body","text","Text sent to "+(o.customer_name||o.phone)))return;setBundle(nb);sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+ streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id),a=it&&it.a;subj=a&&a.sub||"";
+   /* answer the address that wrote (or that we wrote to), which is not always the one on the job */
+   const m=a&&!a.sys&&/[^\s<>"',;()]+@[^\s<>"',;()]+\.[a-z]{2,}/i.exec(String((/^in/i.test(a.dir||"")?a.f:a.to)||""));if(m&&!/@elitefurnituremoving\.com$/i.test(m[0]))S.toEmail=m[0]}draw();
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;
    if(d==="reply")return ACT.streply(el);
    if(d==="read"||d==="unread"){await loadIb(P.opp.id,d+"_one",id);if(window.crmInboxTick)window.crmInboxTick();return}
    if(d==="del"){try{setBundle(await api("activity_del",{id}));draw();toast("Deleted")}catch(e){fail(e)}return}
-   if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||"";
+   if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||(it&&it.c&&callParts(it.c.body).note)||"";
      modal(`<h2>Edit Call</h2><label style="display:block;margin-top:8px">Call Notes<textarea id="cn_v" rows="5">${esc2(cur)}</textarea></label><p class="mut sml">Saved in the CRM. Smart Moving keeps its own copy.</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcnsave" data-id="${esc2(id)}">Save</button></div>`);return}
    const kind=d==="pin"||d==="unpin"?"pin":d==="reviewed"?"reviewed":null;if(!kind)return draw();

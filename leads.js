@@ -70,6 +70,7 @@ css.textContent=`
 .ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 12px;font-size:14px;line-height:21px;color:var(--text);cursor:pointer;white-space:nowrap}
 .ll-menu button:hover{background:var(--panel2)} .ll-menu button.on{font-weight:600}
 .ll-tw{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+@media(min-width:801px){#view .ll-tw{max-height:max(320px,calc(100vh - 300px));overflow:auto}#view .ll-tw thead th{position:sticky;top:0;z-index:2;background:var(--panel)}#view .ll-tw .ck{position:sticky;left:0;z-index:1;background:var(--panel)}#view .ll-tw thead .ck{z-index:3}}
 @media(min-width:801px){#view .ll-cust{max-height:max(300px,calc(100vh - 350px));overflow:auto}#view .ll-cust thead th{position:sticky;top:0;z-index:2}#view .ll-cust .ll-t{table-layout:fixed}#view .ll-cust .ll-t .ck{width:auto}#view .ll-cust .ll-t td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-t th{font-size:12px;font-weight:500;line-height:18px;text-transform:uppercase;color:var(--text);text-align:left;padding:12px 12px 12px 14px;white-space:nowrap;border-bottom:1.5px solid var(--line);background:var(--panel2)}
@@ -247,6 +248,7 @@ function bulkDlg(k){const n=LS.sel.size,R=LS.refs||{},w=n===1?"1 lead":n+" leads
 async function bulkGo(k){const v=($("#ll_to")||{}).value;if(!v)return toast(k==="assign"?"Pick a salesperson first":"Pick a status first",true);
   const ids=[...LS.sel];try{const r=await srpc("bulk",k==="assign"?{ids,sales_rep:v}:{ids,status:v});closeModal();LS.sel.clear();
     toast(k==="assign"?`Reassigned ${r.changed} to ${v}`:`${r.changed} marked ${v==="lost"?"Lost":"Bad Lead"}`);
+    const left=ids.length-(Number(r.changed)||0);if(left>0)toast(`${r.changed} changed, ${left} skipped. Booked and finished jobs keep their ${k==="assign"?"salesperson":"status"} here; change those on the job.`,true);
     lcClear();try{await lrpc("refresh")}catch(_){}route()}catch(e){fail(e)}}
 
 /* ---------- Customers: Customer Profiles ---------- */

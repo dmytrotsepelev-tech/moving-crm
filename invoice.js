@@ -122,6 +122,6 @@ window.smInvoiceFinalData=function(d){
   return D;
 };
 window.smInvoiceFinal=d=>openInvoice(window.smInvoiceFinalData(d));
-window.smInvoiceHtml=invHtml;window.smInvoiceOpen=openInvoice; /* used by the Send Invoice panel (payplus.js) */
+window.smInvoicePdf=D=>window.smDocPdf(window.smInvDoc(D,coInfo()));window.smInvoiceHtml=invHtml;window.smInvoiceOpen=openInvoice; /* used by the Send Invoice panel (payplus.js) */
 window.smInvoiceData=fromOpp; /* for checking numbers from the console */
 })();
