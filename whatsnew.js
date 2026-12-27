@@ -15,6 +15,7 @@ const NEW=[
  ["nextstep","No next step","Open leads without a follow-up. You can add one to many leads at once.","Tasks, No next step","nextstep",""],
  ["cold","Going cold","Open quotes and leads nobody has been in touch with for days, leads that were never called, and jobs whose lead status is behind.","Sales, Going cold","cold",""],
  ["writeto","Write to them","Go through that list with a text or email template. Each job opens with the message ready, you read it and press Send yourself.","Going cold, Write to them","cold",""],
+ ["lostinfo","Why a job was lost","Mark Lost now asks who got the job and at what price, and can plan one more call before the move.","A job, Mark Lost","",""],
  ["winback","Win back","Lost leads and past customers who are worth another call.","Sales, Win back","winback",""],
  ["coach","Call coach","Which steps of the script were heard on each call.","Sales, Call coach","coach","a"]]],
 ["Work faster in the lists",[
