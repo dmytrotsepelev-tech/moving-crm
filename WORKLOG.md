@@ -1306,3 +1306,6 @@ Send on the Sales tab (text, email, Open in Texting App) stops when the first 10
 
 ## 2026-12-27 Going cold (goingcold.js, #cold)
 Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.
+
+## 2026-12-27 Write to them (writequeue.js)
+Going cold has "Start calling" (the call queue with that list) and "Write to them": pick Text or Email and a template, then up to 50 jobs open one after another with the template in the box. A person reads each message and presses Send; nothing is sent by the file. Texts cannot be started before 8 AM or after 9 PM Pacific. An existing draft on a job is kept. `crmWriteTo(rows)` starts it from any list with id, q, name, phone, email.
