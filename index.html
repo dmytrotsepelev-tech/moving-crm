@@ -801,7 +801,7 @@ async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.n
   return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
 window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
 /* calls that move money or change storage bills: a charge may have reached Stripe although the database gave no answer, so the page never sends one twice by itself */
-const MONEY1=(fn,a)=>/^crm_storage/.test(fn)?!/^(|get|info|account|accounts|aging|containers|dash|for_opp|invoice|invoices|items|releases|search_\w+|bill_rules|bill_preview|card_check)$/.test(a)
+const MONEY1=(fn,a)=>/^crm_storage/.test(fn)?!/^(|get|info|account|accounts|aging|containers|dash|for_opp|invoice|invoices|items|releases|search_\w+|bill_rules|bill_preview|card_check|config|next_contact|import_list)$/.test(a)
   :/^crm_(api|pay|payx|portal_pay)$/.test(fn)&&/charge|refund|checkout|capture|setup_card|payment_add|stripe_reserve/.test(a);
 async function restCall(fn,body,auth,again){
   if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
@@ -2060,7 +2060,7 @@ function estView(){
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=10"></script>
-<script src="storage.js?v=19"></script>
+<script src="storage.js?v=20"></script>
 <script src="insights.js?v=26"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
