@@ -35,6 +35,7 @@ const NEW=[
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
  ["mentioned","What the customer mentioned","The Inventory page names things the customer wrote about in texts and emails that are not on the list.","Inventory","",""],
  ["pricecheck","Check the price in a message","When a text or email says a price that is not the price saved on the job, such as the minimum price on a lead with no estimate, the CRM stops and asks before it goes out.","Sales tab, Send","",""],
+ ["actsearch","Search in a job","Type a word, a price or a phone number above the Activity of a job, and only the notes, texts, emails and calls with it stay on the screen.","Sales tab, Activity","",""],
  ["repeatcheck","Already sent","When the customer got the same text or email in the last 7 days, the CRM says when and asks before it goes out again.","Sales tab, Send","",""],
  ["sendcheck","Check before sending","Before an estimate goes out, the CRM names what is missing, such as the date, the items or a phone number.","Send Estimate","",""],
  ["goodtil","Price good until","Give an estimate an end date. The customer sees it, and after that day has to call before signing.","Estimate, Price Good Until","",""],
