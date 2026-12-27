@@ -252,13 +252,17 @@ function tplMenu(kind){const L=(SET.templates||[]).filter(t=>t.kind===kind);cons
   return `<div class="st-dd"><button class="st-chip" data-act="stmenu" data-id="tpl">Apply Template ${sv("caret")}</button>${open?`<div class="st-menu" style="${kind==="note"?"right:0;left:auto":"left:0;right:auto"};max-height:300px;overflow:auto;min-width:240px">${L.length>6?`<div style="padding:8px 10px"><input type="search" placeholder="Search templates" aria-label="Search templates" data-ttq="#st-root [data-act=sttpl]" style="width:100%;box-sizing:border-box;padding:7px 9px"></div>`:""}${L.length?L.map(t=>`<button data-act="sttpl" data-q="${esc2(t.name+" "+(t.body||""))}" data-n="${esc2(t.name)}">${esc2(t.name)}</button>`).join(""):'<div class="mut sml" style="padding:8px 14px">No templates yet (Settings, Templates)</div>'}</div>`:""}</div>`}
 function mySig(){const m=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};return ((SET.signatures||{})[String(m.email||"admin").toLowerCase()])||{}}
 function sigText(k){const s=mySig(),t=(k==="email"?s.email_sig:s.text_sig)||"";if(!t.trim())return "";try{return fillTags(t,docContext(oppFull(),SET,portalLink()||""),false)}catch(_){return t}}
+/* @YourSignature in a template: the signature of the person who is signed in */
+if(typeof docContext==="function"){const dc=docContext;docContext=function(){const c=dc.apply(this,arguments);if(c&&!("YourSignature" in c)){c.YourSignature="";const s=mySig();c.YourSignature=fillTags(s.email_sig||s.text_sig||"",c,false)}return c}}
 function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
   if(S.comp==="email"){const ed=$("#st_ed"),t=sigText("email");if(!ed||!t)return;if(!force&&ed.innerText.trim())return;if(force&&ed.innerText.includes(t.split("\n")[0]))return toast("The signature is already in this email");ed.innerText=(ed.innerText.trim()?ed.innerText.replace(/\s+$/,"")+"\n\n":"\n\n")+t}
   else if(S.comp==="text"){const b=$("#st_body"),t=sigText("text");if(!b||!t)return;if(!force&&b.value.trim())return;if(force&&b.value.includes(t))return toast("The signature is already in this text");b.value=(b.value.trim()?b.value.replace(/\s+$/,"")+"\n":"\n")+t;seg()}}
 function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
 function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
 /* what was sent or saved is no longer a draft */
-function sent(k){if(window.crmMail)window.crmMail.clear(k)}
+function sent(k,id){if(window.crmMail)window.crmMail.clear(k,id)}
+/* the message went out while the person had already gone to another page or job: nothing on that screen may change, only the kept draft goes */
+function goneFrom(nb,id,box,k,say){if(P&&P.opp&&P.opp.id===id&&(location.hash||"").slice(1)==="opp"&&$(box))return false;if(P&&P.opp&&P.opp.id===id)setBundle(nb);sent(k,id);toast(say);return true}
 document.addEventListener("input",ev=>{if(window.crmMail&&ev.target.closest&&ev.target.closest(".st-comp"))window.crmMail.save(S.comp)});
 function composer(){
   const o=P.opp,t=S.comp;
@@ -361,7 +365,7 @@ function draw(){
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${typeof window.crmQuickBtn==="function"?window.crmQuickBtn():""}${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
-    <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
+    <span class="st-split">${window.crmRawLead&&crmRawLead(o)?'<button class="btn pri" data-act="sxleadest">Create Estimate</button>':'<button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button>'}<button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
    ${composer()}
    <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
@@ -456,6 +460,16 @@ document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="sts
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
 const need=()=>P&&P.opp;
 /* the email goes out as plain text: a link keeps its address and a list keeps its marks */
+/* the same email with its bold, lists and links, for the database that can send them (crm_mail_html there lets only these tags through) */
+function edHtml(){const ed=$("#st_ed");if(!ed||!ed.querySelector("b,strong,i,em,u,a[href],li"))return "";const e=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  /* crm_mail_html escapes every sign itself, so words go in as they are: a typed tag must not turn into a real one */
+  const raw=t=>/<\/?(b|i|u|ul|ol|li|br|a)\b/i.test(t)?t.replace(/</g,"\u2039").replace(/>/g,"\u203a"):t;
+  const T={B:"b",STRONG:"b",I:"i",EM:"i",U:"u",UL:"ul",OL:"ol",LI:"li"};
+  const w=n=>{if(n.nodeType===3)return raw(n.data.replace(/\s*\n\s*/g," ").replace(/\u00a0/g," "));if(n.nodeType!==1)return "";const g=n.tagName,x=[...n.childNodes].map(w).join("");
+    if(g==="BR")return "\n";if(T[g])return x||g==="LI"?`<${T[g]}>${x.replace(/\n+$/,"")}</${T[g]}>`:"";
+    if(g==="A"){const u=n.getAttribute("href")||"";return /^https?:\/\/[^\s"<>]+$/i.test(u)?`<a href="${u}">${x}</a>`:x}
+    if(/^(DIV|P)$/.test(g))return (n.previousSibling?"\n":"")+x.replace(/\n$/,"")+(n.nextSibling&&!/^(DIV|P)$/.test(n.nextSibling.tagName||"")?"\n":"");return x};
+  const h=[...ed.childNodes].map(w).join("").trim();return h.length>39000?"":h}
 function edText(){const ed=$("#st_ed");if(!ed)return "";if(!ed.querySelector("a[href],li"))return ed.innerText;
   const c=ed.cloneNode(true);c.removeAttribute("id");c.style.cssText="position:absolute;left:-9999px;top:0;width:600px";ed.parentNode.appendChild(c);
   c.querySelectorAll("a[href]").forEach(a=>{const u=a.getAttribute("href"),t=a.textContent.trim();if(t&&!u.includes(t.replace(/^https?:\/\//,"")))a.append(" ("+u+")");else a.textContent=u});
@@ -473,8 +487,8 @@ Object.assign(ACT,{
  stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
  sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
-   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
-   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"){const s=mySig();if(s.auto!==false)addSig(true)}
+   const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)"),ownSig=/@YourSignature\b/.test(t.body||"");ctx.YourSignature=sigText(S.comp==="email"?"email":"text");const body=fillTags(typeof msgFor==="function"?msgFor(t.body,ctx):t.body,ctx,false);draw();
+   if(S.comp==="email"){$("#st_ed").innerText=body;if(t.subject)$("#st_subj").value=fillTags(typeof msgFor==="function"?msgFor(t.subject,ctx):t.subject,ctx,false)}else{$("#st_body").value=body;seg()}if(S.comp!=="note"&&!ownSig){const s=mySig();if(s.auto!==false)addSig(true)}
    const un=typeof crmTagCheck==="function"?crmTagCheck(t.body).unknown:[];if(un.length)toast("Replace @"+un.join(", @")+" before you send. The CRM cannot fill it in.",true)},
  stsig:()=>{if(!sigText(S.comp==="email"?"email":"text"))return ACT.stsigedit();addSig(true)},
  stsigedit:async()=>{let s=mySig();try{s=await restCall("crm_my_signature",{p:{}},true)||s}catch(_){}
@@ -506,12 +520,13 @@ Object.assign(ACT,{
    const subj=$("#st_subj").value.trim(),body=edText().trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
    if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[];
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
-   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body,...(files.length?{files}:{})}));BOOT_AT=0;sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   const id=P.opp.id;
+   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,html:edHtml()||undefined,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+   el.disabled=true;el.textContent="Sending…";try{const nb=await api("sms_send",{opp_id:o.id,body});if(goneFrom(nb,o.id,"#st_body","text","Text sent to "+(o.customer_name||o.phone)))return;setBundle(nb);sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
  streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id),a=it&&it.a;subj=a&&a.sub||"";
    /* answer the address that wrote (or that we wrote to), which is not always the one on the job */
    const m=a&&!a.sys&&/[^\s<>"',;()]+@[^\s<>"',;()]+\.[a-z]{2,}/i.exec(String((/^in/i.test(a.dir||"")?a.f:a.to)||""));if(m&&!/@elitefurnituremoving\.com$/i.test(m[0]))S.toEmail=m[0]}draw();

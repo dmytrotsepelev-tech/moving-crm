@@ -42,6 +42,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-27: Fleet & GPS compared with Motive page by page (22 pages) and the differences fixed: live map (idle, lost signal, grouped trucks, geofences layer), history by day in San Diego time, truck page tabs, safety, speeding, coaching, fuel, maintenance, compliance, alerts, geofences, sharing, messages, accidents (print, dash cam collisions), equipment, jobs on the road. Motive's speeding status "invalid" is NOT dismissed: all stored events have it, only coaching_status "dismissed" counts. Miles per gallon uses only truck days with measured fuel (mpgOf in motive.js).
 
+- 2026-12-27: Fleet & GPS second round. Menu search, reports on screen with dates and truck, devices page (disconnects, cameras), export buttons, coaching page, driver papers, timecards totals, phone layout, page kept after reload. DEF never counts as fuel for MPG or IFTA. Movers' phone (crewfleet.js, crewwalk.js): pictures and finished reports are kept in the phone's IndexedDB (window.CREWQ) and sent when signal returns; the same `op` stops duplicates; checklists send the truck; odd odometer numbers are asked about.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1501,6 +1503,10 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
 
+## 2026-12-27 Undo Send
+`undosend.js`: Send Text and Send Email on the Sales tab wait 5 seconds with Undo and Send now. A click or key in the message takes it back; anything else the person does, or leaving the page, sends it at once. Loads before sendcheck.js, pricecheck.js and repeatcheck.js so their questions come first.
+Also fixed in salestab.js (`goneFrom`): when a send finished after the person had opened another job, the old job was put behind the new job on the screen, or an error showed although the message went out.
+
 ## 2026-12-27: Sales pages compared with Smart Moving, part 3 (messages, activity, follow-ups, information)
 - Composer: what is typed under Note or Call no longer shows up under Text (`S.drawn` remembers which box was drawn). Reply on an email answers the address that wrote. Emails go out as plain text, so a link keeps its address and lists keep their marks (`edText`).
 - Activity: system entries saved by the CRM (signed online, opened, payments) are listed as in Smart Moving, Pinned comes first with the orange pin, logged calls show "Call Outcome:" and can be edited, outcomes have Smart Moving's names, the chosen outcome survives a redraw.
@@ -1511,3 +1517,30 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
 - Tested with made-up data and rolled-back calls; no customer was emailed.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 4 (leads, charges, stops, confirming)
+- A lead without an estimate shows "Create Estimate": the three New Opportunity steps filled in from the lead (`crmLeadEst`, sales.js). Saving changes that lead, everything else in `extra` stays.
+- Charges can be dragged into another order. A mileage fee counts only the parts of the drive its Smart Moving settings name (`milesOf`); no saved estimate has such a fee today.
+- Stops use the property types from Settings. Confirming an opportunity with several jobs confirms only the ticked ones.
+- Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
+## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
+- A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
+## 2026-12-27: Sales matched to SmartMoving, part 5 (screens for the database file sales_match)
+- The database file waits for Daniel: /mnt/project-files/crm-sales/sales-match/sales_match.sql. `crmSalesDb()` in sales.js asks once whether `crm_fu_list` is there. Without it everything works as before.
+- With it: Follow-ups lists every follow-up (Smart Moving copies too) with its own Completed list; emails keep bold, lists and links; a changed message in Send Estimate goes into the email; Locked/Unlocked on the Inventory card.
+- Works now: "Request" on the Inventory card opens the message to the customer with the item list template filled in. A person still presses Send.
+
+## 2026-12-27 Unfinished new leads are kept
+`keepnew.js`: what is typed in New Opportunity and New Lead is kept in the browser (12 hours, per signed-in person) and offered with "Continue it" the next time the window opens. Thrown away once the job is created. Editing an existing lead (crmLeadEst) is left alone.
+- @YourSignature in a template puts in the signature of the person signed in, once.
+
+## 2026-12-27 A late answer from a save no longer replaces the open job
+`setBundle` in index.html: when a save on job A comes back after job B was opened, it is left out. Before, `P` became job A behind the screen of job B, and the next note, text or price was saved on job A. A new job is always opened through `showOpp` or `loadJob`, never through `setBundle`.
+
+## 2026-12-27 The job pressed last is the one that opens
+`openOpp`: when two jobs are opened quickly one after the other, a slow answer for the first one is ignored.
+## 2026-12-27: Customer Service and Storage like Smart Moving (service.js v24, storage.js v20, jobtabs.js v9, smset.js v47, tasknew.js v4, net.js v27, claim.html; migrations 20261227100000, 20261227110000, 20261227120000, apply in this order BEFORE merging)
+- Tickets and Claims: list columns, filters and row menus, New Claim, claim page with one line per item, notes with author, claim tasks with a gear menu, claim emails that open for reading before Send, Claim Form to chosen contacts, Claims settings and audit log. crm_claims_api got item, note_add, mail_tpl, mailed, task_save, delete (admins, never a claim with a payment).
+- Storage billing: "billed through" on each account so no day is skipped or billed twice; crm_storage_applied remembers which invoice a payment paid, so void and refund give it back; Invoice Now, final invoice, edit and void with a preview; each account is saved on its own in the nightly run; Stripe gets an Idempotency-Key. Payment reminders are OFF until an admin turns them on (Settings, Storage, Common).
+- Storage screens: dashboard counts, container table with warehouse, zone and place, item panel, bulk actions, item import, damage notes, files, release requests with numbers, customer page can cancel a request. A waived card fee also shows as no fee on the customer page. New function crm_storage_ui.
+- Tested on a local database and in a headless browser with made-up data. Not tested: real Stripe, real email, the nightly timer.

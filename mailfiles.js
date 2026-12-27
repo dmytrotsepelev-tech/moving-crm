@@ -36,6 +36,8 @@ function restore(k){const v=get()[k];if(!v)return;let did=false;
   else{const b=$("#st_body");if(!b||b.value.trim())return;b.value=v;did=true}
   if(did&&!$("#mf_dr")){const f=$(".st-comp .st-cb");if(f)f.insertAdjacentHTML("beforeend",`<div class="mut sml" id="mf_dr" style="padding-top:6px">Your saved draft. <button class="st-lnk" data-act="mfdrop" data-k="${E(k)}">Discard</button></div>`)}}
 ACT.mfdrop=el=>{const k=el.dataset.k;clear(k);if(k==="email"){$("#st_subj").value="";$("#st_ed").innerHTML="";if($("#st_cc"))$("#st_cc").value=""}else $("#st_body").value="";const n=$("#mf_dr");if(n)n.remove()};
-function clear(k){const d=get();delete d[k];put(d);if(k==="email")M[id()]=[]}
+/* from: the job the message belonged to, when the person has gone to another one in the meantime */
+function clear(k,from){if(from&&from!==id()){try{const d=JSON.parse(localStorage.getItem(KEY+from)||"{}")||{};delete d[k];Object.keys(d).length?localStorage.setItem(KEY+from,JSON.stringify(d)):localStorage.removeItem(KEY+from)}catch(_){}if(k==="email")M[from]=[];return}
+  const d=get();delete d[k];put(d);if(k==="email")M[id()]=[]}
 window.crmMail={html,save,restore,clear,files:()=>list().map(f=>({name:f.name,path:f.path})),busy:()=>!!busy};
 })();

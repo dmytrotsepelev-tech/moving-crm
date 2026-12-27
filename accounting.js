@@ -739,11 +739,11 @@ Object.assign(ACT,{
  /* print only; payplus.js replaces it with the Send Invoice panel, which records the sent date */
  /* payplus.js opens Send Invoice in its place */
  ajinvoice:()=>{if(typeof window.smInvoiceFinal==="function")window.smInvoiceFinal(ACCJ);else toast("The invoice page did not load. Refresh and try again.",true)},
- accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);const h=$("#acchead");if(h)h.innerHTML=jobsHead(ACC_ROWS)},
+ accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);$$(`[data-act="accsel"][data-id="${id}"]`).forEach(i=>i.checked=el.checked);const h=$("#acchead");if(h)h.innerHTML=jobsHead(ACC_ROWS)},
  accsort:el=>{const s=accState(),k=el.dataset.k;s.dir=s.srt===k&&s.dir==="asc"?"desc":"asc";s.srt=k;s.off=0;route()},
  accselall:el=>{ACC_ROWS.filter(j=>j.stage!=="upcoming").forEach(j=>el.checked?ACC_SEL.add(j.id):ACC_SEL.delete(j.id));route()},
  accselclr:()=>{ACC_SEL.clear();route()},
- accbulk:async el=>{const st=el.dataset.s,sel=ACC_ROWS.filter(j=>ACC_SEL.has(j.id)),n=x=>x+" job"+(x===1?"":"s");
+ accbulk:async el=>{const st=el.dataset.s,sel=ACC_ROWS.filter((j,i,A)=>ACC_SEL.has(j.id)&&A.findIndex(x=>x.id===j.id)===i) /* jobs of one quote share the bill and the status */,n=x=>x+" job"+(x===1?"":"s");
    /* like Smart Moving: a job is finalized first, then closed */
    const rows=st==="closed"?sel.filter(j=>["finalized","paid"].includes(j.stage)):st==="finalized"?sel.filter(j=>["pending","closed"].includes(j.stage)):sel.filter(j=>j.stage!=="pending"),skip=sel.length-rows.length;
    if(!rows.length)return toast(st==="closed"?"Finalize these jobs first, then close them out":"Nothing to change on these jobs",true);
