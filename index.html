@@ -1294,7 +1294,9 @@ function estFlush(){
   const patch=estPatch(x||undefined),before=estBusy;
   return (async()=>{try{await before}catch(_){}try{const b=await api("save_opp",{id,patch,est_rev:EST_ID===id?EST_REV:undefined});if(EST_ID===id&&b)EST_REV=b.est_rev||null}catch(e){fail(e)}})()}
 const COMP={tab:"note",follow:false};
-async function openOpp(id,tab){try{await estFlush();showOpp(await api("opp",{id}),tab||"sales")}catch(e){fail(e)}}
+/* two jobs opened one after the other: the last one pressed is shown, even when the first one answers later */
+let OPENING=0;
+async function openOpp(id,tab){const n=++OPENING;try{await estFlush();const b=await api("opp",{id});if(n===OPENING)showOpp(b,tab||"sales")}catch(e){if(n===OPENING)fail(e)}}
 function showOpp(b,tab){estFlush();P=b;ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
 /* The answer to a save on the job that is open. When it comes back after the person has opened another job, it is left out:
    it would put the first job behind the screen of the second one, and the next note, text or price would go to the wrong customer. */
