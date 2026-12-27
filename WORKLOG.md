@@ -1500,3 +1500,7 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Office Calendar, a day: "Open survey" beside a survey opens the job with its survey form.
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
+
+## 2026-12-27 Undo Send
+`undosend.js`: Send Text and Send Email on the Sales tab wait 5 seconds with Undo and Send now. A click or key in the message takes it back; anything else the person does, or leaving the page, sends it at once. Loads before sendcheck.js, pricecheck.js and repeatcheck.js so their questions come first.
+Also fixed in salestab.js (`goneFrom`): when a send finished after the person had opened another job, the old job was put behind the new job on the screen, or an error showed although the message went out.

@@ -253,7 +253,9 @@ function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
 function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
 function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
 /* what was sent or saved is no longer a draft */
-function sent(k){if(window.crmMail)window.crmMail.clear(k)}
+function sent(k,id){if(window.crmMail)window.crmMail.clear(k,id)}
+/* the message went out while the person had already gone to another page or job: nothing on that screen may change, only the kept draft goes */
+function goneFrom(nb,id,box,k,say){if(P&&P.opp&&P.opp.id===id&&(location.hash||"").slice(1)==="opp"&&$(box))return false;if(P&&P.opp&&P.opp.id===id)setBundle(nb);sent(k,id);toast(say);return true}
 document.addEventListener("input",ev=>{if(window.crmMail&&ev.target.closest&&ev.target.closest(".st-comp"))window.crmMail.save(S.comp)});
 function composer(){
   const o=P.opp,t=S.comp;
@@ -494,12 +496,13 @@ Object.assign(ACT,{
    const subj=$("#st_subj").value.trim(),body=$("#st_ed").innerText.trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
    if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[];
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
-   try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:to,cc,subject:subj,body,...(files.length?{files}:{})}));BOOT_AT=0;sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   const id=P.opp.id;
+   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
  stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{setBundle(await api("sms_send",{opp_id:o.id,body}));sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+   el.disabled=true;el.textContent="Sending…";try{const nb=await api("sms_send",{opp_id:o.id,body});if(goneFrom(nb,o.id,"#st_body","text","Text sent to "+(o.customer_name||o.phone)))return;setBundle(nb);sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
  streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id);subj=it&&it.a&&it.a.sub||""}draw();
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;
