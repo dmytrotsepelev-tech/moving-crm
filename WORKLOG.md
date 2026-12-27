@@ -1334,6 +1334,12 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
 
+## 2026-12-27: Accounting against Smart Moving, part 1: amounts (accounting.js v24)
+- Finalize: hourly charges follow the billable time (rounded up to 15 minutes, as in Smart Moving); a tip or another field no longer changes the final total; Re-Finalize no longer takes the deductions off twice; time that can't be read is refused; a note shows when the charges don't add up to the final total.
+- Wages: changing hours, rate, base or percent changes the amount; a wage of someone who left keeps its person, pay period and rate; Add Sales Wage starts on the job's salesperson and the monthly period.
+- Pay periods: Recalculate payroll really recalculates; Pay only pays people of the open tab and period; a stopped batch says who it stopped at; printed wage sheets show only the person's own numbers.
+- Jobs: the selection clears when the list changes; Close Out Jobs skips jobs that are not finalized; Mark Finalized saves the estimated charges.
+- A refund typed as a positive number is saved as money going back. A texted statement no longer counts as an invoice sent. Typed notes stay when the page is drawn again.
 2026-12-27 (Match Marketing thread), Reputation and Ratings compared with Smart Moving field by field (PR "Reputation and Ratings work like Smart Moving"):
 - reputation.js: affiliates can be added, edited, tagged and removed (setting `smx:affiliates` = {add, edit by id, del}, admins only, nobody is emailed), Smart Moving's columns, own period per tab, reply/link/ticket from the Review Inbox (`rpdo` borrows the windows of service.js), branch filter on the scoreboard.
 - service.js Ratings: one row per job number, branch filter, star click keeps the comment and the sorting, same star clears it, 3 stars or less offers a ticket, row menu, last year and all time (Smart Moving's 87 old ratings show).
