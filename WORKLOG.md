@@ -1545,3 +1545,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 See the place
 `placelook.js`: beside the Zillow link of a stop with a house number, a link that opens the address on Google Maps with the street photo. Nothing is sent before it is pressed.
+
+## 2026-12-27 A slow note no longer wipes the text typed on the next job
+salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons do: when the answer comes after another job was opened, only the draft of the first job goes.
