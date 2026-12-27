@@ -33,7 +33,7 @@ const may=k=>typeof window.can==="function"?window.can(k):BOOT.me.role==="admin"
 const inAcc=()=>(location.hash||"").slice(1)==="accjob";
 const REF=/(cs_|pi_)[A-Za-z0-9_]+/;
 const refOf=p=>(String(p.note||"").match(REF)||[""])[0];
-const isTip=p=>p.kind==="tip"&&/^Tip for the crew, added by the customer/.test(p.note||"");
+const isTip=p=>p.kind==="tip";
 const accJ=()=>window.accJobApi?window.accJobApi.get():null,accRefresh=()=>window.accJobApi?window.accJobApi.refresh():null;
 const list=()=>inAcc()?((accJ()||{}).payments||[]):((P&&P.payments)||[]);
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
@@ -133,16 +133,23 @@ async function sendInvoice(oppId,D){
    <div style="font-weight:600;margin-top:12px">Send to</div>
    ${I.phone?`<label class="chk"><input type="checkbox" id="px_ph"> ${esc(phoneTxt(I.phone))} (Text)</label>`:'<p class="sml mut" style="margin:6px 0">No phone number on this job.</p>'}
    ${I.email?`<label class="chk"><input type="checkbox" id="px_em" checked> ${esc(I.email)} (Email)</label>`:'<p class="sml mut" style="margin:6px 0">No email on this job.</p>'}
+   <p class="sml mut" style="margin:6px 0 0">Emails carry the invoice as a PDF file.</p>
    <label>Another email<input id="px_e2" type="email" placeholder="Optional"></label>
    <label style="margin-top:8px">Message<textarea id="px_msg" maxlength="900" style="min-height:90px">${esc(msg)}</textarea></label>
    <div class="ft"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="pxinvopen">Open / Print PDF</button><button class="btn pri" data-act="pxinvsend">Send</button></div></div>`,true);
   const f=el$("px_if");if(f)f.srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">').replace("html{background:#525659}","html{background:#fff;zoom:.8}")}
 ACT.pxinvopen=()=>IV&&window.smInvoiceOpen(IV.D);
+/* the invoice as a PDF file, saved with the job's files; the email carries it */
+async function invoicePdf(D){const blob=await window.smInvoicePdf(D),q=String(IV.I.quote),name=`Invoice ${q}.pdf`,path=`${q}/invoices/${Date.now()}-invoice-${q}.pdf`;
+  const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/pdf"},body:blob});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("The invoice PDF could not be saved, so nothing was sent: "+(j.message||r.status))}
+  return {name,path}}
 ACT.pxinvsend=async el=>{if(el.disabled||!IV)return;const c=id=>el$(id)&&el$(id).checked,e2=el$("px_e2").value.trim(),message=el$("px_msg").value.trim(),I=IV.I;
   const to=[];if(c("px_ph")&&!el$("px_ph").disabled)to.push(["text",I.phone,"px_ph"]);if(c("px_em")&&!el$("px_em").disabled)to.push(["email",I.email,"px_em"]);if(e2&&!el$("px_e2").disabled)to.push(["email",e2,"px_e2"]);
   if(!to.length)return toast("Pick who gets the invoice",true);if(!message)return toast("Type a message",true);
   const {jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays}=IV.D,data={jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays};el.disabled=true;el.textContent="Sending…";const sent=[];
-  try{for(const [via,addr,id] of to){const r=await px("invoice_send",{opp_id:IV.opp,via,to:addr,message,data});sent.push(via+" to "+addr);el$(id).disabled=true;/* a retry after an error does not send this one twice */
+  try{if(!IV.pdf&&to.some(x=>x[0]==="email")&&MODE==="rest"&&window.smInvoicePdf){await px("invoice_info",{opp_id:IV.opp}); /* refreshes the sign-in if needed */IV.pdf=await invoicePdf(IV.D)}
+    for(const [via,addr,id] of to){const r=await px("invoice_send",{opp_id:IV.opp,via,to:addr,message,data,file:via==="email"?IV.pdf||null:null});sent.push(via+" to "+addr);el$(id).disabled=true;/* a retry after an error does not send this one twice */
       const J=accJ();if(inAcc()&&J&&J.job.id===IV.opp)J.acct={...(J.acct||{}),invoiced_at:r.invoiced_at}}
     closeModal();toast("Invoice sent by "+sent.join(" and "));if(inAcc())await accRefresh();else{setBundle(await api("opp",{id:IV.opp}));renderOpp()}}
   catch(e){if(el.isConnected){el.disabled=false;el.textContent="Send"}fail(sent.length?new Error("Sent by "+sent.join(" and ")+". The rest was not sent: "+e.message):e)}};

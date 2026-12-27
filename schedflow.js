@@ -100,13 +100,16 @@ const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
   dn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'};
-function stage(o){const x=o.extra||{};if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
+/* a lead that nobody made an estimate for yet: the button is "Create Estimate" */
+const rawLead=window.crmRawLead=o=>o.status==="lead"&&!o.sent_at&&(o.extra||{}).created_as!=="opportunity"&&!(num(o.est_total)>0)&&!!window.crmLeadEst;
+function stage(o){const x=o.extra||{};if(rawLead(o))return "create";if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
 function smartAction(){
   const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);
   const holdItem=["sxhold",hold&&hold.on?"Release Dispatch Slot":"Hold Dispatch Slot"];
   const RE=["sfreopen",svg.ok,"Reopen"];
-  const main={send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
+  const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
+    create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
     send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
@@ -144,7 +147,11 @@ ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_dat
   dlg(`<h2>Confirm Opportunity?</h2>${many?`<p class="sf-p">Choose which job(s) are confirmed.</p>${J.map((j,i)=>`<label class="sf-ct"><span>${e(j.type||svc(o))} ${e(mdy(j.date||o.service_date))}</span><input type="checkbox" class="sf-jb" value="${i}" checked></label>`).join("")}`:`<p class="sf-p">Confirm the ${e(svc(o))} job for ${e(mdy(o.service_date))}?</p>`}
    <p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
-ACT.sfconfirmgo=async el=>{if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
+ACT.sfconfirmgo=async el=>{
+  /* several jobs on one opportunity: only the ticked ones are confirmed. The first is the move itself, the others keep their own mark */
+  const T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
+  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
+  if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
   ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
 
 /* ---------- Unbook ---------- */
@@ -185,6 +192,8 @@ const rateNote=d=>{const R=Array.isArray(SET.rate_overrides)?SET.rate_overrides:
 /* movers and trucks with a day off (daysoff.js), so nobody promises a day without them; the % stays the server's */
 const offNote=d=>{const L=window.crmDaysOff?Object.values(window.crmDaysOff(d)):[],t=L.filter(x=>x.kind==="truck").length,c=L.length-t;
   return L.length?`<span class="mut sml" style="display:block;text-align:center" title="${e(L.map(x=>x.name).join(", "))}">${[t?t+" truck"+(t===1?"":"s"):"",c?c+" mover"+(c===1?"":"s"):""].filter(Boolean).join(", ")} off</span>`:""};
+/* a closed day: only an admin can move a job onto it, also when the date is typed */
+const sdShut=()=>!isAdmin()&&SD.d!==SD.d0&&!!rateNote(SD.d).closed;
 async function sdDraw(){
   const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
   try{L=(typeof sapi==="function"?await sapi("days_load",{from:days[0],to:days[4]}):null)||{}}catch(_){}
@@ -194,7 +203,7 @@ async function sdDraw(){
     return `<div class="sf-day ${d===SD.d?"on":""}"><div class="sf-dh"><span>${e(lab)}</span><span>${rn.closed?`<span class="sf-cl">Closed</span>`:e(rn.txt)}</span></div>
      ${W.map(w=>`<button class="sf-tile ${d===SD.d&&w===SD.w?"on":""}" data-act="sfsdpick" data-d="${d}" data-w="${e(w)}" ${rn.closed&&!isAdmin()?"disabled":""}>${e(w)}</button>`).join("")}
      <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span>${offNote(d)}</div>`}).join("");
-  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&(SD.d!==SD.d0||SD.w!==SD.w0));
+  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&!sdShut()&&(SD.d!==SD.d0||SD.w!==SD.w0));
 }
 ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
   dlg(`<div class="sf-l" style="margin-top:0;font-size:14px">Service Date</div><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
@@ -205,7 +214,7 @@ ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.ar
 ACT.sfsdnav=el=>{SD.base=addD(SD.base,+el.dataset.n);sdDraw()};
 ACT.sfsdpick=el=>{SD.d=el.dataset.d;SD.w=el.dataset.w;const i=document.getElementById("sf_sd");if(i)i.value=SD.d;sdDraw()};
 CHG.sfsddate=el=>{if(!el.value)return;SD.d=el.value;SD.base=el.value;sdDraw()};
-ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
+ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
   await patchOpp({service_date:SD.d,extra:ex},"Changes saved!")};
 ACT.smxdateok=ACT.sfsdok;
 })();

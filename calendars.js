@@ -59,11 +59,11 @@ document.head.appendChild(css);
 /* ---------- left rail: folders ---------- */
 const FOLDERS={
   calendars:{label:"Calendars",icon:"cal",items:[["calendars","Job calendar","cal"],["officecal","Office calendar","clock"],["rates","Rate overrides","dollar"]]},
-  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["noanswer","Not answered","chat"],["nextstep","No next step","clock"],["missing","Missing details","search"],["pastdate","Past move date","calendar"],["doubles","Double leads","users"],["tasksdone","Completed","doc"]]},
+  tasks:{label:"Tasks",icon:"tasks",items:[["tasks","Open tasks","check"],["noanswer","Not answered","chat"],["nextstep","No next step","clock"],["missing","Missing details","search"],["pastdate","Past move date","calendar"],["doubles","Double leads","users"],["drafts","Unsent messages","chat"],["tasksdone","Completed","doc"]]},
   marketing:{label:"Marketing",icon:"mkt",items:[["marketing","Marketing report","chart"],["salesreport","Sales report","chart"],["affmap","Affiliates map","pin"],["directmail","Direct mail","mail"],["audience","Email lists","users"],["mailchimp","Mailchimp","mail"]]},
   crewapp:{label:"Crew App",icon:"users",items:[["crewapp","Crew App","users"],["training","Training","doc"]]}
 };
-const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",noanswer:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
+const ROUTE_FOLDER={calendars:"calendars",officecal:"calendars",rates:"calendars",tasks:"tasks",missing:"tasks",noanswer:"tasks",nextstep:"tasks",pastdate:"tasks",doubles:"tasks",drafts:"tasks",tasksdone:"tasks",marketing:"marketing",salesreport:"marketing",affmap:"marketing",directmail:"marketing",audience:"marketing",mailchimp:"marketing",crewapp:"crewapp",training:"crewapp"};
 function folderRail(){
   const rail=document.getElementById("rail"); if(!rail)return; const first=!rail.dataset.cx; rail.dataset.cx="1";
   Object.keys(FOLDERS).forEach(k=>{
@@ -94,7 +94,7 @@ CHG.cjf=el=>{ST[el.dataset.k]=el.value;route()};
 const viewSel=()=>`<select class="cj-f" data-chg="cjview" aria-label="View">${[["month","Summary"],["list","Job List"],["today","Go to Today"]].map(o=>`<option value="${o[0]}" ${(ST.calv||"month")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
 CHG.cjview=el=>{if(el.value==="today")ST.cal=BOOT.today;else{ST.calv=el.value;ST.calday=null}route()};
 ACT.cxtab=el=>go(el.dataset.t);
-const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["noanswer","Not answered"],["nextstep","No next step"],["missing","Missing details"],["pastdate","Past move date"],["doubles","Double leads"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
+const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["noanswer","Not answered"],["nextstep","No next step"],["missing","Missing details"],["pastdate","Past move date"],["doubles","Double leads"],["drafts","Unsent messages"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
 
 /* ---------- month grid helper ---------- */
 function monthGrid(stKey,cellFn,act){
@@ -203,7 +203,7 @@ ACT.rday=el=>{
 };
 CHG.rotype=el=>{const w=$("#ro_rate_w");if(w)w.style.display=el.value==="rate"?"":"none"};
 ACT.ropick=el=>{document.querySelectorAll(".ro-opt").forEach(b=>b.classList.toggle("on",b===el));const t=$("#ro_type");t.value=el.dataset.v;CHG.rotype(t);if(el.dataset.v==="rate"){const r=$("#ro_rate");r&&r.focus()}};
-(()=>{const st=document.createElement("style");st.textContent=".ro-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.ro-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit}.ro-opt b{font-size:15px}.ro-opt span{font-size:12px;color:var(--muted)}.ro-opt:hover{border-color:var(--link)}.ro-opt.on{border-color:#1f9d55;background:rgba(31,157,85,.10)}.ro-opt.on[data-v=closed]{border-color:#d64545;background:rgba(214,69,69,.10)}.cal .cx-shut{cursor:pointer}";document.head.appendChild(st)})();
+(()=>{const st=document.createElement("style");st.textContent=".ro-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}@media(max-width:700px){.ro-pick{grid-column:1/-1}}.ro-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit}.ro-opt b{font-size:15px}.ro-opt span{font-size:12px;color:var(--muted)}.ro-opt:hover{border-color:var(--link)}.ro-opt.on{border-color:#1f9d55;background:rgba(31,157,85,.10)}.ro-opt.on[data-v=closed]{border-color:#d64545;background:rgba(214,69,69,.10)}.cal .cx-shut{cursor:pointer}";document.head.appendChild(st)})();
 ACT.radd=async el=>{
   const k=el.dataset.d,type=$("#ro_type").value,tariff=$("#ro_tf").value,rate=num($("#ro_rate").value),note=$("#ro_note").value.trim(),until=$("#ro_until").value;
   if(type==="rate"&&!(rate>0))return toast("Enter the $ per cu ft rate",true);
@@ -237,12 +237,15 @@ VIEWS.officecal=async()=>{
    +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event, survey or box delivery</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`;
   VIEWS.officecal._tby=tby;
 };
+/* a survey opens on its own form, on the job */
+ACT.osurvey=async el=>{closeModal();const id=el.dataset.id;await openOpp(id,"sales");await new Promise(r=>setTimeout(r,250)); /* the page change closes open windows first */
+  if(typeof P!=="undefined"&&P&&P.opp&&String(P.opp.id)===id)ACT.sxsurveyform()};
 ACT.onav=el=>monthNav("ocal",el);
 ACT.oday=el=>{
   const k=el.dataset.d, okU=u=>!ST.ocu||u===ST.ocu, ev=ST.oct==="task"?[]:OE().filter(e=>e.date===k&&okU(e.who)).sort(byTime), ts=(VIEWS.officecal._tby||{})[k]||[], adm=isAdmin();
   modal(`<h2>${fdate(k)}</h2>
    <h3 style="margin:10px 0 6px">Office events</h3>${ev.length?ev.map(e=>`<div class="line" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span class="cx-tag cx-ev" style="display:inline-block">${esc(evTime(e)||"All day")}</span><b>${esc(e.title)}</b><span class="mut sml" style="flex:1">${esc(e.note||"")}${e.who?" · "+esc(e.who):""}</span>${adm?`<button class="btn sm" data-act="oedit" data-id="${esc(e.id)}">Edit</button>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
-   <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}</div>`).join(""):'<p class="mut sml">None.</p>'}
+   <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}${/^survey/i.test(t.body||"")&&!t.done&&ACT.sxsurveyform?` <a href="#" data-act="osurvey" data-id="${esc(t.opp_id)}">Open survey</a>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
    ${forDay(k,"all").length?`<h3 style="margin:12px 0 6px">Rate overrides</h3><div class="chips">${tagsFor(k,"all")}</div>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button>${adm?`<button class="btn pri" data-act="oedit" data-d="${k}">Add Event</button>`:""}</div>`,true);
 };

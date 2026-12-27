@@ -224,13 +224,19 @@ function ctxOf(est,opp,base){
   const MID=Array.isArray(st.mid)?st.mid:[];
   const L=(o.extra&&o.extra.legs&&o.extra.legs.legs)||null;
   const vol=num(base&&base.vol), weight=Math.round(vol*num(T.lb_per_cuft||7));
-  return {vol,weight,cwt:weight/100,rt:num(est.rt_miles)||(L?r2(L.reduce((a,l)=>a+num(l.mi),0)):0),od:num(est.od_miles)||(L&&L[1]?num(L[1].mi):0),
+  return {vol,weight,legs:L,cwt:weight/100,rt:num(est.rt_miles)||(L?r2(L.reduce((a,l)=>a+num(l.mi),0)):0),od:num(est.od_miles)||(L&&L[1]?num(L[1].mi):0),
    flights:num(so.flights)+num(sd.flights)+MID.reduce((a,x)=>a+num(x.flights),0),elev:(so.elevator?1:0)+(sd.elevator?1:0)+MID.filter(x=>x.elevator).length,walks:num(so.walk)+num(sd.walk)+MID.reduce((a,x)=>a+num(x.walk),0),xstops:MID.length,
    up:base&&base.inv?num(base.inv.up):0,men:num(base&&base.men)||2,trucks:num(base&&base.trucks)||1,hours:num(base&&base.hours),
    rate:(est.method||"guaranteed")==="guaranteed"&&num(base&&base.rate)?num(base.rate):tariffRate(est,SET)||(vol>=num(T.large_threshold||750)?num(T.rate_large||1.5):num(T.rate_small||1.25)),min_cuft:num(T.min_cuft)||0,
    upDefault:num(T.stairs_default_cuft)||250}
 }
 
+/* the miles of a fee: Smart Moving's fee says which parts of the drive count (office to origin, origin to destination, back to the office).
+   A fee that counts them all, or has no such setting, uses the whole round trip, or origin to destination by its name. */
+function milesOf(ch,c,od){const m=(ch.s||{}).mileageMethodSettings,L=c.legs;
+  if(m&&m.method!=="MaxRadiusFromOffice"&&L&&L.length>1&&!(m.includeOfficeToOrigin&&m.includeOriginToDestination&&m.includeDestinationToOffice)&&(m.includeOfficeToOrigin||m.includeOriginToDestination||m.includeDestinationToOffice))
+    return r2((m.includeOfficeToOrigin?num(L[0].mi):0)+(m.includeOriginToDestination?L.slice(1,-1).reduce((a,l)=>a+num(l.mi),0):0)+(m.includeDestinationToOffice?num(L[L.length-1].mi):0));
+  return od.test(ch.name)?c.od:c.rt}
 /* price one charge line: returns {sub, detail} */
 function priceCharge(ch,c){
   const q=ch.q||{},s=ch.s||{},t=ch.type;let sub=0,detail="";
@@ -240,11 +246,11 @@ function priceCharge(ch,c){
   else if(t==="FlatFeeTwoFactor"){const cf=N(q.cost)??num(s.costFactor),mf=N(q.mult)??(/upstairs/i.test(ch.name)?(c.up||c.upDefault):num(s.multiplierFactor));sub=cf*mf;detail=`${r1(mf)} ${s.multiplierLabel||""} @ $${fx(cf,cf<1?3:2)} ${s.costLabel||""}`.replace(/\s+/g," ").trim()}
   else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     const n=N(q.units)??(auto||(ch.manual?1:0)),cost=N(q.cost)??num(s.cost),cwt=N(q.cwt)??c.cwt,mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost*cwt):0;
-    detail=`${n} ${unitName(s.unit)}${n===1?"":"s"} @ $${fx(cost)} per cwt and per ${unitName(s.unit)} (${r1(cwt)} cwt${mn?", $"+fx(mn)+" min":""})`}
-  else if(t==="PerItem"){const n=N(q.units)??1,cost=N(q.cost)??num(s.cost),mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost):0;detail=`${n} @ $${fx(cost)}${mn?" ($"+fx(mn)+" min)":""}`}
-  else if(t==="PerMile"){const mi=N(q.miles)??(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt),per=N(q.cost)??num(s.costPerMile),mn=N(q.min)??num(s.minimumCost),inc=num(s.includedMiles);
+    detail=`${n} ${n===1?unitName(s.unit):s.unit==="PerFlightOfStairs"?"flights of stairs":unitName(s.unit)+"s"} @ $${fx(cost)} per cwt and per ${unitName(s.unit)} (${r1(cwt)} cwt${mn?", $"+fx(mn)+" min":""})`}
+  else if(t==="PerItem"){const n=N(q.units)??(s.unit==="PerAdditionalStop"?num(c.xstops)||1:1),cost=N(q.cost)??num(s.cost),mn=N(q.min)??num(s.minimumPrice);sub=n>0?Math.max(mn,n*cost):0;detail=`${n} @ $${fx(cost)}${mn?" ($"+fx(mn)+" min)":""}`}
+  else if(t==="PerMile"){const mi=N(q.miles)??(milesOf(ch,c,/origin|destination|truck fee 500/i)),per=N(q.cost)??num(s.costPerMile),mn=N(q.min)??num(s.minimumCost),inc=num(s.includedMiles);
     sub=Math.max(mn,Math.max(0,mi-inc)*per);detail=`${r2(mi)} miles @ $${fx(per)} per mile ($${fx(mn)} min)`}
-  else if(t==="MileageTable"){const mi=N(q.miles)??(/truck fee/i.test(ch.name)?c.od:c.rt),rows=(s.distanceRangeStartValues||[]).slice().sort((a,b)=>a.rangeStart-b.rangeStart);
+  else if(t==="MileageTable"){const mi=N(q.miles)??(milesOf(ch,c,/truck fee/i)),rows=(s.distanceRangeStartValues||[]).slice().sort((a,b)=>a.rangeStart-b.rangeStart);
     let v=0;rows.forEach(r=>{if(mi>=num(r.rangeStart))v=num(r.value)});const per=v>0&&v<=10;const amt=N(q.price)??(per?v*mi:v);sub=amt;detail=per?`${r2(mi)} miles @ $${fx(v)} per mile`:`${r2(mi)} miles (table)`}
   else if(t==="Hourly"){const crew=N(q.crew)??c.men,trucks=N(q.trucks)??c.trucks,rate=N(q.rate)??hourlyFor(crew),hrs=N(q.hours)??Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3),mh=N(q.minh)??0;
     const h=Math.max(hrs,mh);sub=rate*h;detail=`${trucks} truck${trucks===1?"":"s"}, ${crew} movers @ $${fx(rate)} / hr × ${r2(h)} hrs`}
@@ -363,19 +369,22 @@ function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26
 /* profit against the target in Settings: green at the target, amber under it, red under 30% */
 const pfTarget=()=>window.crmProfit?window.crmProfit.target(P.opp.move_type):30;
 const pfColor=v=>v>=pfTarget()?"#2e9d48":v<30?"var(--bad)":"#b26a00";
+/* the eye on Est. profit: hides the numbers on this computer and leaves only a thumb up or down */
+const pfHid=()=>{try{return localStorage.getItem("es_pf")==="0"}catch(_){return false}};
+ACT.smxpfeye=()=>{try{localStorage.setItem("es_pf",pfHid()?"1":"0")}catch(_){}refreshEst()};
 /* price that would reach the target (CRM estimates only: a copied Smart Moving estimate keeps Smart Moving's numbers) */
 function pfNeed(p){if(p.src!=="crm"||!window.crmProfit||!(p.revenue>0)||p.pct>=pfTarget())return null;const sales=p.comp.filter(x=>x.role==="Salesperson").reduce((a,x)=>a+num(x.total),0);return window.crmProfit.price(p.cost-sales,p.R.sales_pct,pfTarget())}
-function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit();
+function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit(),hid=pfHid(),pok=pf.pct>=pfTarget();
   /* Dec 22, 2026: like Smart Moving, show the typical volume for the move size until an inventory or a typed volume exists (display only, the price is not changed) */
   let tv=0;try{if(!(num(c.vol)>0)&&!(num(EST.manual_vol)>0))tv=Math.round(typicalVol(o.move_size,SET)||0)}catch(_){tv=0}
   return `<div class="kpis">
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
     <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
-   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Vol. &amp; Weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v" style="${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span style="color:var(--link)">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
+   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Vol. &amp; Weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v" data-act="smxvol" title="Change the volume" style="cursor:pointer;${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span style="color:var(--link)">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
     <div class="ft">${tv?`${ic("check")} Typical for move size<span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use this volume on the estimate">Use it</a>`:num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
    <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v" title="Deposit to book ${money0(c.deposit)}">${money(c.total)}</div></div>
     <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Est. profit <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v" style="color:${pfColor(pf.pct)}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${fx(pf.pct,2)}% (${money(pf.net)})</div>${pf.revenue>0?`<div class="sml mut" style="margin-top:2px" title="Gross Profit Targets in Settings">Target ${fx(pfTarget(),0)}%</div>`:""}${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between"><span>Est. profit <button class="kb" data-act="smxpfeye" style="width:22px;height:18px;vertical-align:middle" title="${hid?"Show":"Hide"} the profit" aria-label="${hid?"Show":"Hide"} the profit"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hid?"":'<path d="M4 4l16 16"/>'}</svg></button></span> <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v" style="color:${pfColor(pf.pct)}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${hid?`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="${pok?"At or over the target":"Under the target"}" style="${pok?"":"transform:rotate(180deg)"}"><path d="M7 11v9H3v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>`:`${fx(pf.pct,2)}% (${money(pf.net)})`}</div>${pf.revenue>0&&!hid?`<div class="sml mut" style="margin-top:2px" title="Gross Profit Targets in Settings">Target ${fx(pfTarget(),0)}%</div>`:""}${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
     <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
@@ -396,7 +405,7 @@ function docsCompact(){if(typeof window.smxDocsCard==="function")return window.s
   return `<div class="card"><div class="doccol" data-act="smxdocs"><h3 class="ct" style="margin:0">${ic("doc")} Documents</h3><span class="lnk">Show ▾</span></div>
    <div class="sml mut" style="margin-top:6px">${n} documents${tot?` · <b style="color:${sg===tot?"#1e7a37":"rgba(0,0,0,.75)"}">${sg} of ${tot} signed</b>`:""}</div></div>`}
 
-const svcTypes=()=>{const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
+const svcTypes=()=>{const S=window.crmList?window.crmList("service-types"):[];if(S.length)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
 const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
 let JOB="j1";
 function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff||{};const J=jobsOf();if(!J.some(j=>j.id===JOB))JOB="j1";const cur=J.find(j=>j.id===JOB);
@@ -414,7 +423,7 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff
   <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
     ${window.sfJobBadge?window.sfJobBadge(o):`<span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span>`}<span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span>${inprog?`<span class="chipg st-ok">In Progress</span>`:""}<button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
    <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${c.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${c.men}</span><span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${c.hours?hfmt(c.hours):"--"} (Min. Hrs. ${num((SET.tariff||{}).min_hours)?hfmt(num(SET.tariff.min_hours)):"--"})</span></div>
-   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this move date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(c.total)}</b></span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this move date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(J.length>1?c.lines.filter(l=>(l.job||"j1")==="j1").reduce((a,l)=>a+l.amount-(l.disc||0),0):c.total)}</b></span></div>
    ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>End date (multi-day)<input type="date" data-chg="estx" data-f="end_date" value="${esc(ex.end_date||"")}"></label>
@@ -441,6 +450,8 @@ const ST_PT=[["House","House"],["Apartment","Apartment"],["Commercial","Commerci
 const ST_PK=["Private Driveway","Garage","Street","Other","Parking Lot"];
 const ST_FL=["No Stairs","One Flight","Two Flights","Three Flights","Four Flights","Five Flights","Six Flights"];
 const walkLabel=i=>{i=Math.round(num(i));return i<=0?"Less than 100 feet":i>=10?"More than 1000 feet":`${i*100} to ${(i+1)*100-1} feet`};
+/* the property types from Settings; Smart Moving's ids for its own ones */
+const ptList=()=>{const L=lines(SET.property_types);return L.length?L.map(n=>ST_PT.find(x=>x[1]===n)||[n,n]):ST_PT.slice()};
 const ptName=v=>{const f=ST_PT.find(x=>x[0]===v||x[1]===v);return f?f[1]:(v||"")};
 const hasAddr=(o,p)=>!!(o[p+"_address"]||o[p+"_city"]||o[p+"_zip"]);
 const inStr=(hay,needle)=>new RegExp("(^|[^a-z0-9])"+String(needle).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9]|$)","i").test(hay);
@@ -484,13 +495,16 @@ async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.ext
   patch.extra=ex;STMENU=null;
   try{setBundle(await api("save_opp",{id:o.id,patch}));hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
+/* an hourly job has none of these: stairs, elevator and walk make it longer. */
 /* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */
-function hcEnsure(){if(!Array.isArray(EST.charges))return;const c=ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices";
-  [[c.flights,"PerFlightOfStairs",/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
+function hcEnsure(){if(!Array.isArray(EST.charges)||(EST.method==="hourly"&&!isLD(P.opp)))return;const c=ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices",UP=/stairs.*upstairs items only/i;
+  /* the last flight was removed: an untouched "upstairs items only" line goes too (the per-flight ones fall to $0 on their own) */
+  if(!(c.flights>0)&&!(num(c.up)>0))EST.charges=EST.charges.filter(ch=>!(UP.test(ch.name||"")&&!ch.manual&&!Object.values(ch.q||{}).some(v=>v!==""&&v!=null)));
+  [[c.flights,"PerFlightOfStairs",/stair/i,{name:"Stairs - upstairs items only (per cu ft)",type:"FlatFeeTwoFactor",cat,s:{costFactor:num(T.stairs_per_cuft),costLabel:"/ cuft",multiplierLabel:"upstairs cuft",multiplierFactor:num(T.stairs_default_cuft)}},UP],
    [c.elev,"PerElevator",/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
    [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
-  .forEach(([n,unit,re,std])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
-    const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
+  .forEach(([n,unit,re,std,pick])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
+    const g=((G.fees)||[]).find(f=>f.cat===cat&&(pick||re).test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
 async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
   const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
   const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
@@ -502,7 +516,7 @@ function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)
   const d=s||{type:S.some(x=>x.k==="origin")?"DropOff":"PickUp",flights:0,walk:0,elevator:false};
   STF={i,custom:false,verified:s?{address:s.address,city:s.city,state:s.state,zip:s.zip}:null,q:s?fullAddr(s):""};
   const op=(arr,v,blank)=>(blank!=null?`<option value="">${blank}</option>`:"")+arr.map(a=>{const [id,nm]=Array.isArray(a)?a:[a,a];return `<option value="${esc(id)}" ${String(v)===String(id)?"selected":""}>${esc(nm)}</option>`}).join("");
-  const pts=ST_PT.slice();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(ST_PT.find(x=>x[1]===d.ptype)||[d.ptype])[0];
+  const pts=ptList();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(pts.find(x=>x[1]===d.ptype)||[d.ptype])[0];
   const pks=(window.crmList?window.crmList("parking-options"):ST_PK).slice(); /* the list in Settings, setlists.js */if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
   modal(`<div class="stm"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
    <div class="stmrow"><label for="stm_q">Address</label><a href="#" class="lnk sml" data-act="stcustom" id="stm_cl">Custom Address</a></div>
@@ -619,7 +633,7 @@ function tvNote(){const o=P.opp;if(["completed","closed"].includes(o.status))ret
   return `<div class="warn" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">This job has ${t.all} TVs. The first is free, each additional TV over 50 inches is ${money(num(f[1]))}.${t.maybe?` Check the size of ${t.maybe}: the inventory does not say if ${t.maybe===1?"it is":"they are"} over 50 inches.`:""}</span><button class="btn sm" data-act="smxtv" data-n="${add}">Add ${add} × ${money(num(f[1]))}</button></div>`}
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
-  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr">${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
+  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr" ${manual?`draggable="true" data-drag="${i}" title="Drag to change the order" style="cursor:grab"`:""}>${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
    <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
@@ -629,6 +643,13 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
     <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
     <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
    ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}${tvNote()}</div>`}
+
+/* drag a charge by its dots to another place in the list */
+let DRAG=null;const dragRow=e=>e.target.closest&&e.target.closest("#obody table.ch tbody tr[data-i]");
+document.addEventListener("dragstart",e=>{const h=e.target.closest&&e.target.closest("#obody [data-drag]");if(!h)return;DRAG=+h.dataset.drag;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","charge");const r=h.closest("tr");if(r)e.dataTransfer.setDragImage(r,10,10)});
+document.addEventListener("dragover",e=>{if(DRAG==null)return;const r=dragRow(e);if(r){e.preventDefault();e.dataTransfer.dropEffect="move"}});
+document.addEventListener("dragend",()=>{DRAG=null});
+document.addEventListener("drop",e=>{if(DRAG==null)return;const from=DRAG,r=dragRow(e);DRAG=null;if(!r||!Array.isArray(EST.charges))return;e.preventDefault();const to=+r.dataset.i;if(to===from||!EST.charges[from]||!EST.charges[to])return;EST.charges.splice(to,0,EST.charges.splice(from,1)[0]);save()});
 
 /* Long-distance jobs (over 250 miles, or another state): no local price. The tariff picks the start on its own:
    over 550 miles origin to destination (or interstate) = $5 per mile; 750 cu ft or more = expedited (dedicated) truck; under 750 = shared truck. The three buttons stay to switch by hand. */
@@ -645,10 +666,14 @@ ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];E
   if(t!=="shared")EST.charges.push({id:uid(),cat:"MovingLabor",name:"Moving Labor - Hourly (loading and unloading)",type:"Hourly",q:{crew:2,rate:149,hours:Math.max(2,Math.ceil(num(c.hours)||3))}});
   save();toast(el.dataset.auto?"Long-distance price set from the tariff":"Charges started from the long-distance tariff")};
 function notesCard(){const nt=EST.notes||{},k=COMP.ntab||(window.crmNoteTab?window.crmNoteTab():"internal");
-  return `<div class="card notes"><div class="hd"><h3 class="ct">Job Notes</h3></div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
+  return `<div class="card notes"><div class="hd"><h3 class="ct">Job Notes</h3></div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}${String(nt[t[0]]||"").trim()?' <span title="Has a note" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#306eba;vertical-align:middle"></span>':""}</button>`).join("")}</div>
    <textarea data-chg="estnote" data-f="${k}" placeholder="Please click to edit">${esc(nt[k]||"")}</textarea>
-   <div class="sml mut" style="text-align:right;margin-top:6px">${k==="customer"?"Visible to the customer on the estimate":k==="crew"?"Shown to the crew":"Visible to office only"}</div></div>`}
+   <div class="sml mut" style="text-align:right;margin-top:6px">Visibility: ${k==="customer"?"Visible to the customer on the estimate":k==="crew"?"Shown to the crew":"Visible to office only"}</div></div>`}
 
+/* notes save a moment after the typing stops, without drawing the page again under the cursor */
+let NOTE_T=null;
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.chg!=="estnote"||!EST||!P||!P.opp)return;EST.notes=EST.notes||{};EST.notes[t.dataset.f]=t.value;const id=P.opp.id;clearTimeout(NOTE_T);
+  NOTE_T=setTimeout(()=>{if(!P||!P.opp||P.opp.id!==id)return;if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}saveEstimate(true)},1200)});
 const SMI=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{});
 const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:"America/Los_Angeles"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"})};
 /* "Estimate has changed since signed" (SM's banner). Uses the newest signature: the CRM's own (o.signed_at, change orders
@@ -670,19 +695,22 @@ function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,cr
   return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
+  /* branch, estimator, coordinator and the custom fields: the CRM's own value first (saved like on the Sales tab), Smart Moving's copy after it */
+  const ex=o.extra||{},x=(k,L,v,must)=>`<select data-chg="sxextra" data-k="${k}" aria-label="${k}">${must?"":`<option value="">Unassigned</option>`}${(v&&!L.includes(v)?[v,...L]:L).map(n=>`<option value="${esc(n)}" ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const CK=["items_to_assemble","glass_items","custom_field_3"];
   return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
    <span>Binding Type</span><select data-chg="smxbind" aria-label="Binding Type">${bindOpts(o)}</select>
-   ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
+   <span>Branch</span>${x("branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),1)}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
-   <span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>
+   <span>Estimator</span>${x("estimator",repNames(),ex.estimator||I.estimator||"")}<span>Move Coordinator</span>${x("coordinator",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"")}
    <span>Source</span>${s("source",crmSources(),o.source)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
-   ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
+   ${(I.custom||[]).map((c,i)=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span>${CK[i]?`<input data-chg="sxextra" data-k="${CK[i]}" ${i<2?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(ex[CK[i]]!=null&&ex[CK[i]]!==""?ex[CK[i]]:c.value==null?"":c.value)}" placeholder="--" aria-label="${esc(c.label)}">`:`<span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`}`).join("")}
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
    <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
@@ -701,13 +729,20 @@ function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
    <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
 
+const invLock=()=>`<a href="#" class="lnk" data-act="invlock" title="Locked: the customer can look at the list but not change it">${ic("lock")}${(P.opp.extra||{}).inv_locked==="yes"?"Locked":"Unlocked"}</a>`;
 function invSide(){const c=CALC,i=c.inv||{};
-  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3><span class="sp"></span><a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
+  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3>${window.crmSalesDbOn?invLock():""}<span class="sp"></span>${ACT.msask&&(P.opp.phone||P.opp.email)?`<a href="#" class="lnk" data-act="invask" title="Write to the customer and ask for the item list">Request</a>`:""}<a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
    <div class="nums"><div><b>${r1(c.vol)} cuft</b><span class="sml mut">Volume</span></div><div><b>${c.weight.toLocaleString()} lbs</b><span class="sml mut">Weight</span></div>
    <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">CP</span> ${packCount("cp")}</div><div><span class="mut">Items</span> ${i.items||0}</div><div><span class="mut">PBO</span> ${packCount("pbo")}</div></div></div>`}
-const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+num(it[k]),0),0);
+const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+num(it[k])+((k==="cp"?/\(CP\)/:/\(PBO\)/).test(it.n||"")?num(it.q):0),0),0);
 
+ACT.invlock=async()=>{const on=(P.opp.extra||{}).inv_locked==="yes";try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"inv_locked",value:on?null:"yes"}));smxEstimate();toast(on?"The customer can change the inventory again":"The customer can no longer change the inventory")}catch(e){fail(e)}};
+/* opens the message on the Sales tab with the template filled in: a person still presses Send */
+ACT.invask=()=>{const o=P.opp,k=o.email?"email":"text";ACT.otab({dataset:{t:"sales"}});let n=0;const go=()=>{if($("#st-root"))ACT.msask({dataset:{k}});else if(n++<20)setTimeout(go,100)};go()};
+let UI_ID=null;
 function smxEstimate(){
+  if(P&&P.opp&&UI_ID!==P.opp.id){UI_ID=P.opp.id;JOBEDIT=TRIPOPEN=false;JOB="j1"} /* what was open on the last customer stays there */
+  if(window.crmSalesDbOn===undefined&&window.crmSalesDb){const id=P.opp.id;window.crmSalesDbOn=false;window.crmSalesDb().then(on=>{const h=$(".smx .inv .hd h3");if(on&&h&&P.opp&&P.opp.id===id&&!$('[data-act="invlock"]'))h.insertAdjacentHTML("afterend",invLock())})}
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
   const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span>
@@ -762,6 +797,14 @@ Object.assign(ACT,{
  smxedit:el=>{MENU=null;const ch=chargesNow()[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
  smxdel:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,ch=EST.charges[i];if(!ch)return;EST.charges.splice(i,1);save();toast("Removed: "+ch.name)},
  smxmove:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,j=i+ +el.dataset.d;if(j<0||j>=EST.charges.length)return refreshEst();const a=EST.charges;[a[i],a[j]]=[a[j],a[i]];save()},
+ /* Volume and weight, Smart Moving's three ways: Move Size, Inventory or Manual */
+ smxvol:()=>{const o=P.opp,inv=num((CALC.inv||{}).inv),tv=Math.round(typicalVol(o.move_size,SET)||0),m=num(EST.manual_vol),lb=num((SET.tariff||{}).lb_per_cuft)||7,on=m>0?(m===tv?"size":"man"):"inv";
+   const r=(k,t,n,off)=>`<label class="chk" style="padding:8px 0"><input type="radio" name="smx_vw" value="${k}" ${on===k?"checked":""} ${off?"disabled":""}> ${t} <span class="mut" style="margin-left:6px">${n}</span></label>`;
+   modal(`<h2>Volume &amp; Weight</h2><p class="mut sml" style="margin:0 0 6px">Calculation. The charges follow the volume you choose.</p>${r("size","Move Size",tv?`${esc(o.move_size)}, ${tv} cuft, ${Math.round(tv*lb).toLocaleString()} lbs`:"Pick a move size first",!tv)}${r("inv","Inventory",`${r1(inv)} cuft`)}${r("man","Manual","")}
+    <label>Cubic feet<input id="smx_vc" type="number" min="1" step="any" value="${on==="man"?esc(m):""}" placeholder="${r1(CALC.vol)}" onfocus="document.querySelector('[name=smx_vw][value=man]').checked=true"></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxvolok">Save</button></div>`)},
+ smxvolok:()=>{const k=($('input[name="smx_vw"]:checked')||{}).value,v=num($("#smx_vc").value);if(k==="man"&&!(v>0))return toast("Type the cubic feet",true);const was=CALC.total;
+   EST.manual_vol=k==="man"?v:k==="size"?Math.round(typicalVol(P.opp.move_size,SET)||0):"";closeModal();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`);else toast(Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")},
  smxadd:()=>{MENU=null;openDrawer({mode:"cats"})},
  smxauto:()=>modal(`<h2>Use automatic pricing?</h2><p>The charges you edited will be replaced by the automatic price from the tariff (volume, stairs, elevator, miles and additional services).</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxautoyes">Use automatic pricing</button></div>`),
  smxautoyes:()=>{closeModal();delete EST.charges;save();toast("Automatic pricing")},
@@ -805,13 +848,14 @@ Object.assign(ACT,{
    modal(`<h2>Remove the spread?</h2><p style="margin:0">The pick-up and delivery dates, preferred times and windows will be cleared.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxspdelgo">Remove</button></div>`)},
  smxspdelgo:()=>{closeModal();const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));delete ex.spread;TRIPOPEN=false;patchOpp({extra:ex},"Spread removed")},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
- smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
+ smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move. It is priced on the estimate only: the calendar and the dispatch board still show the first job, so tell dispatch about this day.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
  smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
  smxjobmenu:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];modal(`<h2>${esc(cur.type)} · job ${P.opp.quote_number}-${J.indexOf(cur)+1}</h2><label>Change service type<select id="smx_st">${opts(svcTypes(),cur.type,false)}</select></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">${cur.main?"":`<button class="btn bad" data-act="smxjobdel" style="margin-right:auto">Delete job</button>`}<button class="btn" data-act="smxjobdup">Duplicate</button><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobtype">Save</button></div>`)},
  smxjobtype:()=>{const v=$("#smx_st").value,J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];closeModal();if(cur.main){patchOpp({service_type:v},"Service type: "+v)}else{cur.type=v;EST.jobs=J.filter(j=>!j.main);save()}},
  smxjobdup:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];EST.jobs=J.filter(j=>!j.main);const n={id:"j"+(Date.now()%1e6),type:cur.type,date:cur.date,window:cur.window};EST.jobs.push(n);ensureCharges();EST.charges.filter(ch=>(ch.job||"j1")===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;closeModal();save();toast("Job duplicated")},
- smxjobdel:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
+ smxjobdel:()=>modal(`<h2>Remove job?</h2><p>This job and its charges are removed from the estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobdelyes">Yes, proceed</button></div>`),
+ smxjobdelyes:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
  smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. For the office, it is not printed on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
  smxnteok:()=>{EST.nte=num($("#smx_nte").value)||"";closeModal();save()},
  smxdate:async()=>{const o=P.opp,base=o.service_date||BOOT.today,days=[-2,-1,0,1,2].map(d=>addDays(base,d));let jobs=[];try{jobs=await api("calendar",{from:days[0],to:days[4]})}catch(_){}
@@ -906,8 +950,8 @@ function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;l
   else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
     h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
   else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
-  else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(/origin|destination|truck fee 500/i.test(ch.name)?c.od:c.rt))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
-  else if(t==="MileageTable")h+=`<div class="g2">${inp("Miles","miles",q.miles,r2(/truck fee/i.test(ch.name)?c.od:c.rt))}${inp("Price $ (override)","price",q.price,"")}</div><div class="hint">${(s.distanceRangeStartValues||[]).map(r=>`from ${r.rangeStart} mi: $${r.value}`).join(" · ")}</div>`;
+  else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/origin|destination|truck fee 500/i)))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
+  else if(t==="MileageTable")h+=`<div class="g2">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/truck fee/i)))}${inp("Price $ (override)","price",q.price,"")}</div><div class="hint">${(s.distanceRangeStartValues||[]).map(r=>`from ${r.rangeStart} mi: $${r.value}`).join(" · ")}</div>`;
   else if(t==="Hourly")h+=`<div class="g3">${inp("Number of trucks","trucks",q.trucks,c.trucks)}${inp("Number of crew","crew",q.crew,c.men)}${inp("Hourly rate $","rate",q.rate,hourlyFor(N(q.crew)??c.men))}</div>
     <div class="g2">${inp("Estimated hours (labor + travel)","hours",q.hours,Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3))}${inp("Minimum hours","minh",q.minh,"0")}</div>`;
   else if(t==="Flat")h+=`<div class="g2">${inp("Price $","price",q.price,fx(s.amount))}</div>`;

@@ -40,12 +40,13 @@ const css=document.createElement("style");css.textContent=`
 .es-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 16px;font-size:13.5px}.es-h b{font-size:15px;font-weight:600}.es-h .sp{flex:1}.es-h select{width:auto;padding:4px 8px}
 .es-w{padding:8px 16px;background:var(--panel2);border-top:1px solid var(--line);font-size:13px}
 .es iframe{display:block;width:100%;height:340px;border:0;border-top:1px solid var(--line);background:#fff}.es.big iframe{height:calc(100vh - 150px)}
+.cl-ck svg{width:20px;height:20px;display:block}.cl-h{display:grid;grid-template-columns:minmax(0,130px) 13px minmax(0,1fr);gap:0 14px;font-size:14px}.cl-hl{text-align:right;color:var(--muted);padding-bottom:22px;font-size:13px;overflow-wrap:anywhere}.cl-hl b{display:block;color:var(--text);font-weight:500}.cl-hl span{display:block}.cl-h>i{position:relative;display:block}.cl-h>i:before{content:"";position:absolute;left:6px;top:0;bottom:0;width:1px;background:var(--line)}.cl-h>i:after{content:"";position:absolute;left:1px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--link)}.cl-hr{padding-bottom:22px;min-width:0}.cl-hr p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.cl-hr b{font-weight:500}
 @media(max-width:980px){.cl-k{grid-template-columns:1fr 1fr}.cl-g{grid-template-columns:1fr}}
 @media(max-width:520px){.cl-k{grid-template-columns:1fr}.cl-row{flex-wrap:wrap}}`;document.head.appendChild(css);
 
 /* ---------- profile page ---------- */
 const ICN={call:"phone",text:"sms",email:"mail",note:"note",voicemail:"phone",payment:"money",status:"edit",created:"plus"};
-const KN={call:"Call",text:"Text",email:"Email",note:"Note",voicemail:"Voicemail",payment:"Payment",status:"Change",created:"Created"};
+const KN={call:"Call",text:"Text",email:"Email",note:"Note",voicemail:"Voicemail",payment:"Payment",status:"Change",created:"Created",claim:"Claim",ticket:"Ticket",storage:"Storage"};
 const onProfile=()=>ST.otab==="profile"&&P&&P.opp&&(location.hash||"").slice(1)==="opp";
 async function loadProfile(){const id=P.opp.id;if(C.who!==id){C.who=id;C.k="all";C.all=false}
   try{const d=await rpc("get",{opp:id});if(!P||P.opp.id!==id)return;C.opp=id;C.d=d;C.err="";K[id]=d.contacts}catch(e){C.opp=id;C.err=friendly(e)}
@@ -84,10 +85,10 @@ function drawProfile(){
     ${sec("rev","Reviews",(d.ratings.map(x=>`<div class="cl-row"><div><b>${E(x.r)} of 5</b> ${E(x.src||"")}<small>${E(day(x.at))}</small>${x.c?E(x.c):""}</div></div>`).join("")||none("There are no reviews from this customer"))+'<button class="cl-l" data-act="sxreview" style="margin-top:10px">Send review request</button>')}
    </div><div>
     <div class="cl-card"><h3>Contacts<span class="sp"></span><button class="cl-add" data-act="clcnew" title="Add contact" aria-label="Add contact">+</button></h3>
-     <div class="cl-row"><div><b>${E(d.name||"(no name)")} (Primary)</b><small>${[d.phone?`<a href="tel:${E(String(d.phone).replace(/[^\d+]/g,""))}">${E(tel(d.phone))}</a>`:"",d.email?`<a href="mailto:${E(d.email)}">${E(d.email)}</a>`:""].filter(Boolean).join(" · ")||"No phone or email"}</small></div><div class="a"><button class="cl-l" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button></div></div>
+     <div class="cl-row"><div><b>${E(d.primary||d.name||"(no name)")} (Primary)</b><small>${[d.phone?`<a href="tel:${E(String(d.phone).replace(/[^\d+]/g,""))}">${E(tel(d.phone))}</a>`:"",d.email?`<a href="mailto:${E(d.email)}">${E(d.email)}</a>`:""].filter(Boolean).join(" · ")||"No phone or email"}</small></div><div class="a"><button class="cl-l" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button></div></div>
      ${contactRows(d.contacts.filter(c=>c.scope!=="job"))}
      <h4>Opportunity Contacts</h4>${contactRows(d.contacts.filter(c=>c.scope==="job"),c=>qOf(c.opp_id))||'<p class="cl-nc">No opportunity contacts.</p>'}</div>
-    <div class="cl-card cl-ra"><h3>${ic("clock")}Recent Activity<span class="sp"></span><select data-chg="clkind" aria-label="Show">${kinds.map(k=>`<option value="${k}" ${C.k===k?"selected":""}>${k==="all"?"All":KN[k]+"s"}</option>`).join("")}</select></h3>
+    <div class="cl-card cl-ra"><h3>${d.v2?"":ic("clock")}Recent Activity<span class="sp"></span><select data-chg="clkind" aria-label="Show">${kinds.map(k=>`<option value="${k}" ${C.k===k?"selected":""}>${k==="all"?"All":KN[k]+"s"}</option>`).join("")}</select>${d.v2?`<button class="cl-l cl-ck" data-act="clhist" title="Customer Activity" aria-label="Customer Activity">${ic("clock")}</button>`:""}</h3>
      <div class="cl-act">${act}</div>
      ${A.length>shown.length?`<button class="cl-l" data-act="clall" style="margin-top:8px">Show ${A.length-shown.length} more</button>`:""}</div>
    </div></div></div>`;
@@ -97,16 +98,32 @@ function contactForm(c){c=c||{};
     <label>Relationship<input id="cc_rel" list="cc_rl" value="${E(c.relation||"")}" placeholder="Spouse, realtor, building manager"></label><datalist id="cc_rl">${["Spouse","Partner","Parent","Son or daughter","Roommate","Realtor","Building manager","Assistant"].map(x=>`<option value="${x}">`).join("")}</datalist>
     ${fld("Phone Number","cc_phone",c.phone||"","tel")}${fld("Email Address","cc_email",c.email||"","email")}${fld("Note","cc_note",c.note||"","text","w2")}</div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="cc_mv" ${c.on_move?"checked":""}> Show to the crew on moving day (needs a phone number)</label>
+    ${onProfile()&&C.d&&C.d.v2&&c.scope!=="job"?'<label class="chk" style="margin-top:8px"><input type="checkbox" id="cc_pr"> Primary Contact</label>':""}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${c.id?`<button class="cl-l bad" data-act="clcdel" data-id="${E(c.id)}">Delete</button><span style="flex:1"></span>`:""}<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="clcsave" data-id="${E(c.id||"")}">${c.id?"Update Contact":"Add Contact"}</button></div>`)}
+/* ---------- Customer Activity: the full history beside the page, for everything, one job or one claim ---------- */
+const H={rec:"",rows:[],more:false,run:0};
+const histClose=()=>{const w=$("#cl_hist");if(w)w.remove()};
+const HD={weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:TZ},HT={hour:"numeric",minute:"2-digit",timeZone:TZ};
+function histDraw(){const b=$("#cl_hb");if(!b)return;
+  b.innerHTML=(H.rows.map(a=>{const t=new Date(a.at),L=String(a.t||"").trim()||KN[a.k]||cap1(a.k),dir=/^in/i.test(a.dir||"")?"Incoming ":/^out/i.test(a.dir||"")?"Outgoing ":"";
+    return `<div class="cl-h"><div class="cl-hl"><b>${E(t.toLocaleDateString("en-US",HD))}</b>${E(t.toLocaleTimeString("en-US",HT))}${a.who?`<span>${E(a.who)}</span>`:""}</div><i></i><div class="cl-hr">${["call","text","email","voicemail","note"].includes(a.k)?`<b>${dir}${dir?KN[a.k].toLowerCase():KN[a.k]}</b>`:""}<p>${E(L)}</p></div></div>`}).join("")||'<p class="mut">Nothing here yet.</p>')+(H.busy?'<p class="mut">Loading…</p>':H.more?'<button class="btn" data-act="clhmore">Load more</button>':"")}
+async function histLoad(add){const id=P.opp.id,run=++H.run;H.busy=true;if(!add)H.rows=[];histDraw();
+  try{const r=await rpc("activity",{opp:id,rec:H.rec||null,before:add&&H.rows.length?H.rows[H.rows.length-1].at:null});if(run!==H.run)return;H.rows=H.rows.concat(r.rows||[]);H.more=(r.rows||[]).length>=100}catch(e){if(run===H.run)fail(e)}
+  if(run===H.run){H.busy=false;histDraw()}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")histClose()});
+CHG.clhrec=el=>{H.rec=el.value;histLoad()};
+Object.assign(ACT,{clhclose:histClose,clhmore:()=>histLoad(true),clhist:()=>{const d=C.d;if(!d)return;histClose();H.rec="";const w=document.createElement("div");w.id="cl_hist";w.className="st-dr";
+  w.innerHTML=`<div class="st-drb" role="dialog" aria-modal="true" aria-label="Customer Activity"><div class="st-drh"><h2>Customer Activity</h2><button class="btn link" data-act="clhclose" aria-label="Close">×</button></div><div class="st-drc"><select data-chg="clhrec" aria-label="Show"><option value="">All Activity</option><option value="opps">All Opportunities</option><option value="claims">All Claims</option>${d.jobs.map(j=>`<option value="${E(j.id)}">Opp #${E(j.q)}</option>`).join("")}${d.claims.map(c=>`<option value="${E(c.id)}">Claim #${E(c.no||"")}</option>`).join("")}</select><div id="cl_hb"></div></div></div>`;
+  w.addEventListener("mousedown",e=>{if(e.target===w)histClose()});document.body.appendChild(w);histLoad()}});
 const setContacts=(id,L)=>{K[id]=L;if(C.opp===id&&C.d)C.d.contacts=L;if(onProfile())drawProfile();cardFill()};
 const byId=id=>((K[P.opp.id]||[])).find(x=>x.id===id);
 Object.assign(ACT,{
   clretry:()=>{C.opp=null;drawProfile();loadProfile()},
   clsec:el=>{const k=el.dataset.k,S=C.shut=C.shut||{};S[k]=!S[k];el.closest(".cl-card").classList.toggle("shut",S[k]);el.setAttribute("aria-expanded",!S[k])}, clall:()=>{C.all=true;drawProfile()},
   clcnew:()=>contactForm(), clcedit:el=>contactForm(byId(el.dataset.id)),
-  clcsave:async el=>{const id=P.opp.id,v=x=>$("#"+x).value.trim(),mv=$("#cc_mv").checked;if(mv&&!v("cc_phone"))return toast("Add a phone number so the crew can call",true);
+  clcsave:async el=>{const id=P.opp.id,v=x=>$("#"+x).value.trim(),mv=$("#cc_mv").checked,pr=!!($("#cc_pr")||{}).checked;if(pr&&!v("cc_phone")&&!v("cc_email"))return toast("The primary contact needs a phone number or an email",true);if(mv&&!v("cc_phone"))return toast("Add a phone number so the crew can call",true);
     if(!v("cc_name"))return toast("Type the contact's name",true);
-    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,scope:onProfile()?"profile":"job",id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),email:v("cc_email"),note:v("cc_note"),on_move:mv});closeModal();setContacts(id,r.contacts);toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
+    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,scope:onProfile()?"profile":"job",id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),email:v("cc_email"),note:v("cc_note"),on_move:mv,...(pr?{primary:true}:{})});closeModal();setContacts(id,r.contacts);if(pr){C.opp=null;await openOpp(id,"profile")}toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
   clcdel:async el=>{const c=byId(el.dataset.id);if(!c||!confirm("Delete "+c.name+" from this customer's contacts?"))return;const id=P.opp.id;try{const r=await rpc("contact_del",{opp:id,id:c.id});closeModal();setContacts(id,r.contacts);toast("Contact deleted")}catch(e){fail(e)}},
   clpjoin:async el=>{if(!confirm("Join this profile with "+(el.dataset.n||"the other one")+"? Their moves will show together here. You can separate them again."))return;const id=P.opp.id;try{C.d=await rpc("link",{opp:id,other:el.dataset.id});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles joined")}catch(e){fail(e)}},
   clunlink:async el=>{const id=P.opp.id;try{C.d=await rpc("unlink",{opp:id,a:el.dataset.a,b:el.dataset.b});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles separated")}catch(e){fail(e)}}

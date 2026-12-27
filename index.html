@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=24"></script>
+<script src="net.js?v=26"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -892,10 +892,10 @@ function normEstimate(e,o){
   e.method=e.method||"guaranteed"; e.v=2; return e;
 }
 function invTotals(est){
-  let vol=0,items=0,rooms=0,up=0;
-  (est.rooms||[]).forEach(r=>{let n=0;(r.items||[]).forEach(i=>{const v=num(i.c)*num(i.q);vol+=v;items+=num(i.q);n+=num(i.q);if(i.up||r.up)up+=v});if(n)rooms++});
+  let vol=0,items=0,rooms=0,up=0,lb=0;const pc=num((SET.tariff||{}).lb_per_cuft)||7;
+  (est.rooms||[]).forEach(r=>{let n=0;(r.items||[]).forEach(i=>{const v=num(i.c)*num(i.q);vol+=v;lb+=num(i.q)*(num(i.lb)>0?num(i.lb):num(i.c)*pc);items+=num(i.q);n+=num(i.q);if(i.up||r.up)up+=v});if(n)rooms++});
   const inv=r1(vol); if(num(est.manual_vol)>0) vol=num(est.manual_vol);
-  return {vol:r1(vol),inv,items,rooms,up:r1(up)};
+  return {vol:r1(vol),inv,items,rooms,up:r1(up),lb:Math.round(lb)};
 }
 /* the usual volume of a move size (Settings, Move & Room Sizes), so an hourly job without an item list still has a volume, weight, crew and time */
 function typicalVol(size,S){const n=String(size||"").trim();if(!n)return 0;const L=plist((S&&S.sizes)||DEF.sizes),get=x=>{const a=L.find(a=>a[0].toLowerCase()===x.toLowerCase());return a?num(a[1]):0};
@@ -918,7 +918,7 @@ function tariffRate(est,S){const L=(S||SET).tariffs,t=est&&est.tariff_id&&Array.
 function calcEstimate(est,opp,S){
   S=S||SET; const T=S.tariff, L=[], W=[]; opp=opp||{};
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
-  const tot=invTotals(est), hourlyLocal=(est.method||"")==="hourly"&&!isLDMove(opp), volAuto=hourlyLocal&&!tot.vol&&typicalVol(opp.move_size,S)>0, vol=volAuto?typicalVol(opp.move_size,S):tot.vol, weight=Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
+  const tot=invTotals(est), hourlyLocal=(est.method||"")==="hourly"&&!isLDMove(opp), volAuto=hourlyLocal&&!tot.vol&&typicalVol(opp.move_size,S)>0, vol=volAuto?typicalVol(opp.move_size,S):tot.vol, weight=!volAuto&&tot.lb&&!(num(est.manual_vol)>0)?tot.lb:Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
   const method=est.method||"guaranteed"; let bill=vol, rate=0;
   const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
   const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
@@ -1226,8 +1226,9 @@ async function salesDash(head){
   const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
   const dd=(k,x)=>`data-act="hmdd" data-k="${k}"${x||""} title="Show the list"`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
-  const unread=(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
-  [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
+  const unread=rp&&window.crmIbx2?"…":(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
+  if(rp&&window.crmIbx2)restCall("crm_inbox",{action:"count",p:{rep:rp}},true).then(x=>{const e=document.querySelector("#sd_unread b");if(e)e.textContent=x.unread}).catch(()=>{const e=document.querySelector("#sd_unread b");if(e)e.textContent="–"});
+  else [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
   const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
   const hs0=(H&&H.sources)||[],hst=hs0.reduce((s,x)=>s+num(x.amt),0)||1,hsrc=hs0.map(x=>`<div class="smb" ${dd("source",` data-name="${esc(x.name)}"`)}><div class="smb-h"><span>${esc(x.name)}</span><span>${x.n} move${x.n==1?"":"s"} / ${money0(x.amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.amt)/hst*100))}%"></i></div></div>`).join("")||'<p class="mut">No moves booked this month.</p>';
@@ -1241,7 +1242,7 @@ async function salesDash(head){
    <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
      ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="${rp&&window.crmIbx2?"xinboxall":"xinbox"}" data-rep="${esc(rp||"")}" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
      ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted")):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
    </div></div></div>
   <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
@@ -1293,9 +1294,13 @@ function estFlush(){
   const patch=estPatch(x||undefined),before=estBusy;
   return (async()=>{try{await before}catch(_){}try{const b=await api("save_opp",{id,patch,est_rev:EST_ID===id?EST_REV:undefined});if(EST_ID===id&&b)EST_REV=b.est_rev||null}catch(e){fail(e)}})()}
 const COMP={tab:"note",follow:false};
-async function openOpp(id,tab){try{await estFlush();showOpp(await api("opp",{id}),tab||"sales")}catch(e){fail(e)}}
+/* two jobs opened one after the other: the last one pressed is shown, even when the first one answers later */
+let OPENING=0;
+async function openOpp(id,tab){const n=++OPENING;try{await estFlush();const b=await api("opp",{id});if(n===OPENING)showOpp(b,tab||"sales")}catch(e){if(n===OPENING)fail(e)}}
 function showOpp(b,tab){estFlush();P=b;ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
-function setBundle(b){P=b;CALC=calcEstimate(EST,P.opp)}
+/* The answer to a save on the job that is open. When it comes back after the person has opened another job, it is left out:
+   it would put the first job behind the screen of the second one, and the next note, text or price would go to the wrong customer. */
+function setBundle(b){if(P&&P.opp&&b&&b.opp&&b.opp.id!==P.opp.id&&(location.hash||"").slice(1)==="opp")return;P=b;CALC=calcEstimate(EST,P.opp)}
 VIEWS.opp=async()=>{if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);renderOpp()};
 const oppFull=()=>({...P.opp,estimate:{...EST,calc:CALC},total:CALC.total});
 const portalBase=()=>MODE==="rest"?location.origin+location.pathname:(SET.company.portal_base||"");
@@ -1431,7 +1436,9 @@ Object.assign(ACT,{
    EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
    try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
 });
-CHG.oppf=el=>{const v=el.value===""?null:el.value;patchOpp({[el.dataset.f]:v},el.dataset.f==="status"?"Status: "+STAT[v]:"Saved")};
+CHG.oppf=async el=>{const v=el.value===""?null:el.value,f=el.dataset.f,id=P.opp.id,was=CALC&&EST_ID===id?CALC.total:null;await patchOpp({[f]:v},f==="status"?"Status: "+STAT[v]:"Saved");
+  /* an hourly job without inventory is priced from its move size: save the new total too, lists and reports read it */
+  if(f==="move_size"&&P&&P.opp.id===id&&EST_ID===id&&was!=null&&["lead","opportunity"].includes(P.opp.status)&&CALC&&Math.abs(num(CALC.total)-num(was))>0.004)saveEstimate(true)};
 CHG.cfollow=el=>{COMP.follow=el.checked;const b=$("#c_body").value;tabSales();$("#c_body").value=b};
 CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)return;const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)");$("#c_body").value=fillTags(msgFor(t.body,ctx),ctx,false);if($("#c_subj")&&t.subject)$("#c_subj").value=fillTags(t.subject,ctx,false)};
 
@@ -1448,6 +1455,10 @@ function estPatch(extra){const c=CALC=calcEstimate(EST,P.opp);
   return {estimate:doc,est_total:c.total,volume:c.vol||null,rt_miles:num(EST.rt_miles)||null,crew:c.men,trucks:c.trucks,est_hours:c.hours,pricing_method:EST.method==="guaranteed"?"Guaranteed":EST.method==="hourly"?"Hourly":"Flat",...(extra||{})}}
 function estInd(t){const e=$("#es_ind");if(e)e.textContent=t}
 let saveAgain=false,saveExtra=null;
+/* the estimate went to the customer: only an open lead or quote changes its status, a booked or signed job keeps its own. mailed: the database wrote the time itself */
+async function estSent(mailed){const o=P.opp,x={};if(!mailed&&(!o.sent_at||signState()==="changed"))x.sent_at=new Date().toISOString();
+  if(["lead","opportunity"].includes(o.status)){if(o.lead_status!=="Estimate Sent")x.lead_status="Estimate Sent";if(o.status==="lead")x.status="opportunity"}
+  if(Object.keys(x).length)await saveEstimate(true,x)}
 async function saveEstimate(quiet,extra){
   clearTimeout(estTimer);estTimer=null; if(estSaving){saveAgain=true;if(extra)saveExtra={...(saveExtra||{}),...extra};return}
   if(EST_ID!==P.opp.id){loadEst();CALC=calcEstimate(EST,P.opp);if(!extra)return} /* another job's estimate was still in memory: never write it into this one */
@@ -1595,13 +1606,16 @@ Object.assign(ACT,{
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecharges">Save charges</button></div>`)},
  savecharges:()=>{const sv=plist(SET.services);EST.services={};sv.forEach((a,i)=>{const q=num($("#sv_"+i).value);if(q>0)EST.services[a[0]]=q});
    EST.extras=[0,1,2].map(i=>({label:$("#xl_"+i).value.trim(),amount:num($("#xa_"+i).value)})).filter(x=>x.label&&x.amount);closeModal();queueSave()},
- sendest:async()=>{const o=P.opp,extra={lead_status:"Estimate Sent"};if(!o.sent_at||signState()==="changed")extra.sent_at=new Date().toISOString();if(o.status==="lead")extra.status="opportunity";
-   await saveEstimate(true,extra);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
+ /* opening the window only saves the price. The job counts as sent once the email went out, the link or message was copied, or "Log as sent" was pressed:
+    the follow-up rules start from that moment */
+ sendest:async()=>{const o=P.opp;
+   await saveEstimate(true);if(window.crmSalesDb)await window.crmSalesDb();renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
    modal(`<h2>Send the estimate</h2>${link?`<label>Customer link<input id="se_url" readonly value="${esc(link)}"></label>`:`<div class="banner warn">Customer links need a public web address for the CRM, and that is not set up yet (Settings → Company → CRM website address). Until then, use “Preview / sign in person” and let the customer sign on your screen.</div>`}
-    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label>
+    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label><p class="mut sml" style="margin:4px 0 0">${window.crmSalesDbOn?"If you change this message, the email carries your words. If not, it uses the estimate email from Settings, Templates.":"This message is for a text or your own email. The email button uses the estimate email from Settings, Templates."}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">${link?`<button class="btn" data-act="copyfrom" data-src="se_url">Copy link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open as customer</a>`:""}<button class="btn" data-act="copyfrom" data-src="se_msg">Copy message</button><button class="btn" data-act="logsent">Log as sent</button>${link?`<button class="btn pri" data-act="emailest">Email it to the customer</button>`:""}</div>${link?`<p class="mut sml" style="margin:8px 0 0;text-align:right">Emails ${esc(o.email||"(no email on this lead)")} from info@elitefurnituremoving.com with the link.</p>`:""}`)},
- copyfrom:async el=>{const s=$("#"+el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast("Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}},
- logsent:async()=>{try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
+ copyfrom:async el=>{const s=$("#"+el.dataset.src);const se=/^se_/.test(el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast(se?"Copied. The estimate is marked as sent.":"Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}
+   if(se)await estSent()},
+ logsent:async()=>{try{await estSent();setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
  preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
    renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
@@ -1854,7 +1868,7 @@ Object.assign(ACT,{
  stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
  mailsave:async()=>{const k=$("#ml_pass").value;if(!k)return toast("Paste the password first",true);toast("Checking with the mailbox...");try{await api("mail_pass_save",{pass:k});toast("Email connected");route()}catch(e){fail(e)}},
  mailoff:async()=>{try{await api("mail_pass_save",{pass:""});toast("Email disconnected");route()}catch(e){fail(e)}},
- emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{await api("mail_estimate",{id:o.id});closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
+ emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{const mb=$("#se_msg"),msg=window.crmSalesDbOn&&mb&&mb.value.trim()!==mb.defaultValue.trim()?mb.value.trim().replace(/^(hi|hello|dear)\b[^,\n]{0,40},\s*/i,""):"";await api("mail_estimate",{id:o.id,...(msg?{message:msg}:{})});await estSent(true);closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
  homeper:el=>{ST.home=el.dataset.p;VIEWS.home()},
  go:el=>{location.hash="#"+el.dataset.r},
  monnav:el=>{const d=+el.dataset.d;if(!d){ST.mon=BOOT.today.slice(0,7)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
@@ -2035,17 +2049,17 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="portal.js?v=40" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=73"></script>
+<script src="sales.js?v=78"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=45"></script>
-<script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=23"></script>
+<script src="smset.js?v=46"></script>
+<script src="tpltags.js?v=2"></script>
+<script src="calendars.js?v=26"></script>
 <script src="tasks.js?v=5"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
-<script src="notify.js?v=9"></script>
+<script src="notify.js?v=10"></script>
 <script src="storage.js?v=18"></script>
 <script src="insights.js?v=26"></script>
 <script src="crewapp.js?v=3"></script>
@@ -2063,80 +2077,85 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=11"></script>
+<script src="extras.js?v=12"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=26"></script>
+<script src="accounting.js?v=29"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=46"></script>
+<script src="estimate.js?v=50"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
-<script src="invoice.js?v=7"></script>
+<script src="invpdf.js?v=1"></script>
+<script src="invoice.js?v=9"></script>
 <script src="profit.js?v=5"></script>
-<script src="pnljob.js?v=4"></script>
+<script src="pnljob.js?v=5"></script>
 <script src="smdoc.js?v=24"></script>
-<script src="inventory.js?v=9"></script>
+<script src="inventory.js?v=10"></script>
 <script src="typelist.js?v=3"></script>
+<script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=27"></script>
+<script src="dispatch.js?v=28"></script>
 <script src="trips.js?v=1"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=37"></script>
+<script src="starred.js?v=1"></script>
+<script src="salestab.js?v=45"></script>
 <script src="checklist.js?v=1"></script>
-<script src="holds.js?v=1"></script>
+<script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
-<script src="jobtabs.js?v=7"></script>
+<script src="jobtabs.js?v=8"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=18"></script>
+<script src="leads.js?v=19"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=9"></script>
+<script src="home.js?v=10"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=9"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
-<script src="motive.js?v=28"></script>
-<script src="fleet2.js?v=4"></script>
-<script src="fleet3.js?v=2"></script>
-<script src="fleet4.js?v=2"></script>
-<script src="fleet5.js?v=2"></script>
+<script src="motive.js?v=30"></script>
+<script src="fleet2.js?v=6"></script>
+<script src="fleet3.js?v=4"></script>
+<script src="fleet4.js?v=3"></script>
+<script src="fleet5.js?v=4"></script>
 <script src="fleet6.js?v=2"></script>
 <script src="fleet7.js?v=2"></script>
-<script src="fleet8.js?v=2"></script>
+<script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=1"></script>
-<script src="schedflow.js?v=5"></script>
+<script src="schedflow.js?v=7"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=6"></script>
+<script src="payplus.js?v=8"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=6"></script>
+<script src="client.js?v=7"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=2"></script>
-<script src="tasktpl.js?v=5"></script>
+<script src="tasknew.js?v=3"></script>
+<script src="tasktpl.js?v=6"></script>
+<script src="myaccount.js?v=1"></script>
 <script src="jobdates.js?v=1"></script>
-<script src="crewevents.js?v=1"></script>
-<script src="daysoff.js?v=1"></script>
+<script src="crewevents.js?v=2"></script>
+<script src="daysoff.js?v=2"></script>
 <script src="setlists.js?v=7"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>
 <script src="pastdate.js?v=1"></script>
-<script src="noanswer.js?v=3"></script>
+<script src="drafts.js?v=1"></script>
+<script src="noanswer.js?v=4"></script>
 <script src="doubles.js?v=2"></script>
 <script src="nextstep.js?v=2"></script>
 <script src="audience.js?v=3"></script>
-<script src="mailfiles.js?v=1"></script>
-<script src="briefing.js?v=6"></script>
+<script src="mailfiles.js?v=3"></script>
+<script src="briefing.js?v=7"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
 <script src="salesbrain.js?v=7"></script>
@@ -2149,9 +2168,12 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=16"></script>
+<script src="whatsnew.js?v=22"></script>
 <script src="pastelead.js?v=3"></script>
-<script src="sendcheck.js?v=3"></script>
+<script src="keepnew.js?v=1"></script>
+<script src="placelook.js?v=1"></script>
+<script src="undosend.js?v=1"></script>
+<script src="sendcheck.js?v=4"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
 <script src="actsearch.js?v=1"></script>
@@ -2165,8 +2187,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=16"></script>
-<script src="smlook.js?v=28"></script>
+<script src="quickgo.js?v=18"></script>
+<script src="smlook.js?v=30"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
 <script src="peek.js?v=2"></script>

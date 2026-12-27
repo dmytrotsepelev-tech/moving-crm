@@ -155,30 +155,41 @@ function cadence(x){
     boxes:PLAN5.map(s=>`<span class="${s.day<day?"done":s.day===day?"now":""}" title="#${s.n}: ${s.t}">${s.n}</span>`).join(""),
     next:step===6?"All 5 follow-ups done: mark as lost with a reason if no answer":cur.length?cur.map(c=>"#"+c.n+" "+c.t).join(", ")+" (call, message, email, text)":"Nothing due today"};
 }
+/* the database file sales_match brings one row per follow-up, emails with bold and links, a typed estimate message and the inventory lock.
+   Until it is in, crm_fu_list does not exist and the older ways below are used. Resolves to true or false, asked once */
+let SM5=null;
+window.crmSalesDb=()=>SM5||(SM5=restCall("crm_fu_list",{p:{rep:"(none)"}},true).then(r=>window.crmSalesDbOn=Array.isArray(r),e=>{if(!/could not find|does not exist|PGRST202/i.test(String(e&&e.message||e)))SM5=null;return false}));
+async function fuList(f){
+  if(localStorage.getItem("crm_fu_plan")==="1"||!await window.crmSalesDb())return null;
+  return ((await restCall("crm_fu_list",{p:{rep:f.rep,done:f.view==="done"}},true))||[]).map(x=>({...x,task_id:x.fid,task:x.title,task_who:x.who,task_due:x.due,nc:{need:0,done:0,next:"",label:"",boxes:""}}));
+}
 async function sxFollowups(head){
-  const f=SS.fu, d=await sapi("followups",{rep:f.rep});
-  const rows=d.map(x=>({...x,c:cadence(x)})).filter(x=>f.track==="all"||(f.track==="321"&&x.c.track==="3-2-1")||(f.track==="5x"&&x.c.track==="5x"));
+  const f=SS.fu, nl=await fuList(f);if(!nl&&f.view==="done")f.view="open";const d=nl||await sapi("followups",{rep:f.rep}),DN=f.view==="done";
+  const rows=d.map(x=>({...x,c:x.nc||cadence(x)})).filter(x=>f.track==="all"||(f.track==="321"&&x.c.track==="3-2-1")||(f.track==="5x"&&x.c.track==="5x"));
   const today=BOOT.today,wk=addDays(today,7),tday=x=>x.task_due?ptDay(x.task_due):(x.c.need?today:"");
   rows.forEach(x=>{x.day=tday(x)});
   const PL=localStorage.getItem("crm_fu_plan")==="1";if(!PL&&f.track!=="all")f.track="all";
   const VW=[["open","Open",()=>true],["today","Due Today",x=>x.day===today||x.c.need>0],["week","Due This Week",x=>x.day&&x.day<=wk],["over","Overdue",x=>x.day&&x.day<today],...(PL?[["behind","Behind Today",x=>x.c.done<x.c.need]]:[])],AL=["all","All",()=>true];
-  const cur=(f.view==="all"?AL:VW.find(v=>v[0]===f.view))||VW[0],q=(f.q||"").trim().toLowerCase();
-  const list=rows.filter(cur[2]).filter(x=>!q||[x.quote_number,x.customer_name,x.phone,x.task,x.lead_status].join(" ").toLowerCase().includes(q)).sort((a,b)=>(a.day||"9").localeCompare(b.day||"9"));
-  const reps=[...new Set(d.map(x=>x.sales_rep||"(Unassigned)"))].sort();
+  const cur=DN?["done","Completed",()=>true]:(f.view==="all"?AL:VW.find(v=>v[0]===f.view))||VW[0],q=(f.q||"").trim().toLowerCase();
+  const list=rows.filter(cur[2]).filter(x=>!q||[x.quote_number,x.customer_name,x.phone,x.task,x.lead_status].join(" ").toLowerCase().includes(q)).sort((a,b)=>DN?(b.day||"").localeCompare(a.day||""):(a.day||"9").localeCompare(b.day||"9"));
+  const reps=[...new Set([...repNames(),...d.map(x=>x.sales_rep).filter(Boolean),...(f.rep&&f.rep!=="(Unassigned)"?[f.rep]:[])])].sort().concat("(Unassigned)");
   const sel=(act,label,val,arr)=>`<select class="ll-dds" data-chg="${act}" aria-label="${label}">${arr.map(o=>`<option value="${esc(o[0])}" ${o[0]===val?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
-  const row=x=>{const c=x.c,late=x.day&&x.day<today,ok=c.done>=c.need;return `<tr><td class="ck">${x.task_id?`<input type="checkbox" class="fu-ck" value="${esc(x.task_id)}" data-chg="sxfuck" aria-label="Select">`:""}</td><td><a class="q" href="#" data-act="open" data-id="${x.id}">${esc(x.quote_number)}</a></td><td>${bdg(x.status)}</td><td>${esc(x.lead_status||"--")}</td><td>${who(x)}</td>
-    <td class="fu-t" title="${esc(x.task||c.next)}">${ic("phone")}${esc((x.task||c.next).replace(/^\w+: /,""))}</td><td class="${late?"fu-late":""}">${x.day?sdate(x.day):"--"}</td><td>${esc(x.task_who||x.sales_rep||"(Unassigned)")}</td><td>${sdate(x.service_date)||"--"}</td><td>${x.last_contact?agoL(x.last_contact):"--"}</td><td>${esc(x.sales_rep||"--")}</td>${PL?`
-    <td title="${esc(c.label+". "+c.next)}"><span class="fu-p"><b>${c.track}</b><span class="sx-cad">${c.boxes}</span></span></td><td>${c.need?`<span class="${ok?"sx-good":"sx-badc"}">${c.done} / ${c.need}</span>`:"--"}</td><td>${esc(x.phone||"")}</td><td class="r">${x.est_total!=null?money0(x.est_total):"--"}</td>`:""}<td class="fu-m"><details><summary aria-label="More">⋮</summary><div><button data-act="open" data-id="${x.id}">Open</button>${x.phone?`<a href="tel:${esc(String(x.phone).replace(/[^0-9+]/g,""))}">Call ${esc(x.phone)}</a>`:""}${x.task_id?`<button data-act="taskdone" data-id="${x.task_id}">Mark complete</button>`:""}</div></details></td></tr>`};
-  $("#view").innerHTML=ph("Sales",`<span class="ll-ttl">Follow-ups</span><span class="ll-tot">${list.length.toLocaleString()} TOTAL</span>`)+subtabs("stab","followups",SALES_TABS)+`<div class="ll-wrap"><div class="ll-side">${VW.map(v=>`<button class="${v===cur?"on":""}" data-act="sxfuview" data-v="${v[0]}">${v[1]}</button>`).join("")}<button data-act="sxfudone">Completed</button><button class="${cur===AL?"on":""}" data-act="sxfuview" data-v="all">All</button></div>
+  const row=x=>{const c=x.c,late=!DN&&x.day&&x.day<today,ok=c.done>=c.need;return `<tr><td class="ck">${x.task_id&&!DN?`<input type="checkbox" class="fu-ck" value="${esc(x.task_id)}" data-src="${esc(x.src||"crm")}" data-opp="${esc(x.id)}" data-chg="sxfuck" aria-label="Select">`:""}</td><td><a class="q" href="#" data-act="open" data-id="${x.id}">${esc(x.quote_number)}</a></td><td>${bdg(x.status)}</td><td>${esc(x.lead_status||"--")}</td><td>${who(x)}</td>
+    <td class="fu-t" title="${esc(x.task||c.next)}">${ic({text:"sms",email:"mail"}[x.ftype]||(x.ftype&&x.ftype!=="call"?"check":"phone"))}${esc((x.task||c.next).replace(/^\w+: /,""))}</td><td data-s="${x.day||"--"}" class="${late?"fu-late":""}">${x.day?sdate(x.day):"--"}</td><td>${esc(x.task_who||x.sales_rep||"(Unassigned)")}</td><td data-s="${esc(x.service_date||"--")}">${sdate(x.service_date)||"--"}</td><td data-s="${esc(x.last_contact||"--")}">${x.last_contact?agoL(x.last_contact):"--"}</td><td>${esc(x.sales_rep||"--")}</td>${PL?`
+    <td title="${esc(c.label+". "+c.next)}"><span class="fu-p"><b>${c.track}</b><span class="sx-cad">${c.boxes}</span></span></td><td>${c.need?`<span class="${ok?"sx-good":"sx-badc"}">${c.done} / ${c.need}</span>`:"--"}</td><td>${esc(x.phone||"")}</td><td class="r">${x.est_total!=null?money0(x.est_total):"--"}</td>`:""}<td class="fu-m"><details><summary aria-label="More">⋮</summary><div><button data-act="open" data-id="${x.id}">Open</button>${x.phone?`<a href="tel:${esc(String(x.phone).replace(/[^0-9+]/g,""))}">Call ${esc(x.phone)}</a>`:""}${x.task_id&&!(DN&&x.src==="sm")?`<button data-act="sxfuone" data-id="${esc(x.task_id)}" data-src="${esc(x.src||"crm")}" data-opp="${esc(x.id)}" data-on="${DN?1:0}">Mark ${DN?"incomplete":"complete"}</button>`:""}</div></details></td></tr>`};
+  $("#view").innerHTML=ph("Sales",`<span class="ll-ttl">Follow-ups</span><span class="ll-tot">${list.length.toLocaleString()} TOTAL</span>`)+subtabs("stab","followups",SALES_TABS)+`<div class="ll-wrap"><div class="ll-side">${VW.map(v=>`<button class="${v===cur?"on":""}" data-act="sxfuview" data-v="${v[0]}">${v[1]}</button>`).join("")}${nl?`<button class="${DN?"on":""}" data-act="sxfuview" data-v="done">Completed</button>`:'<button data-act="sxfudone">Completed</button>'}<button class="${cur===AL?"on":""}" data-act="sxfuview" data-v="all">All</button></div>
    <div class="ll-main"><div class="ll-bar">${sel("sxfurep","Salesperson",f.rep,[["","Any Salesperson"],...reps.map(r=>[r,r])])}${PL?sel("sxfutrack","Plan",f.track,[["all","Any Plan"],["321","3-2-1 (not reached)"],["5x","5x (quoted)"]]):""}<button class="btn sm" id="fu_done" data-act="sxfubulk" hidden>Mark complete</button><div class="ll-sb"><input type="search" placeholder="Search leads..." value="${esc(f.q||"")}" data-chg="sxfuq" aria-label="Search follow-ups"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span></div></div>
-   <div class="ll-tw"><table class="ll-t"><thead><tr><th class="ck"><input type="checkbox" data-chg="sxfuall" aria-label="Select all"></th><th style="min-width:89px">#</th><th>Opp Status</th><th>Lead Status</th><th class="fu-n">Name</th><th>Title</th><th style="min-width:127px">Date</th><th>Assigned To</th><th>Service Date</th><th>Last Contact</th><th>Lead Owner</th>${PL?`<th>Plan</th><th title="Calls and texts sent today, out of what the plan asks">Today</th><th>Phone</th><th class="r">Est.</th>`:""}<th style="width:58px"></th></tr></thead><tbody>${list.map(row).join("")||'<tr><td colspan="16" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>'}</tbody></table></div>
+   <div class="ll-tw"><table class="ll-t"><thead><tr><th class="ck"><input type="checkbox" data-chg="sxfuall" aria-label="Select all"></th><th class="thsort" style="min-width:89px">#</th><th class="thsort">Opp Status</th><th class="thsort">Lead Status</th><th class="fu-n thsort">Name</th><th class="thsort">Title</th><th class="thsort up" style="min-width:127px">Date</th><th class="thsort">Assigned To</th><th class="thsort">Service Date</th><th class="thsort">Last Contact</th><th class="thsort">Lead Owner</th>${PL?`<th>Plan</th><th title="Calls and texts sent today, out of what the plan asks">Today</th><th>Phone</th><th class="r">Est.</th>`:""}<th style="width:58px"></th></tr></thead><tbody>${list.map(row).join("")||'<tr><td colspan="16" class="ll-empty">No leads match your filters. Try choosing a different filter or changing your search.</td></tr>'}</tbody></table></div>
    <p style="margin:12px 0 0"><a href="#" class="sml" data-act="sxfuplan">${PL?"Hide":"Show"} the 3-2-1 and 5x call plan</a></p>${PL?`<p class="mut sml" style="margin:6px 0 0"><b>3-2-1</b> (until the customer picks up): 3 touches on day 1, 2 on day 2, 1 on day 3. <b>5x</b> (after they pick up): the quote call, later that day, next morning, skip a day, the day after. Every touch is a call, voicemail, email and text.</p>`:""}</div></div>`;
 }
 const agoL=t=>{const m=Math.max(0,(Date.now()-new Date(t))/6e4),p=(n,u)=>{n=Math.floor(n);return `${n} ${u}${n===1?"":"s"} ago`};return m<60?p(m,"minute"):m<1440?p(m/60,"hour"):p(m/1440,"day")};
 const fuSel=()=>[...document.querySelectorAll(".fu-ck:checked")];
 CHG.sxfuck=()=>{const n=fuSel().length,b=$("#fu_done");b.hidden=!n;b.textContent=`Mark ${n} complete`};
 CHG.sxfuall=el=>{document.querySelectorAll(".fu-ck").forEach(x=>{x.checked=el.checked});CHG.sxfuck()};
-ACT.sxfubulk=async el=>{const L=fuSel().map(x=>x.value);if(!L.length)return;el.disabled=true;let n=0;try{for(const id of L){await api("activity_done",{id,done:true});n++}toast(n+(n===1?" follow-up":" follow-ups")+" marked complete")}catch(e){fail(e)}BOOT_AT=0;route()};
+/* a follow-up copied from Smart Moving is ticked off with a mark on the job, one made here on the task itself */
+const fuMark=(id,src,opp,done)=>src==="sm"?restCall("crm_sales_tab",{p:{opp_id:opp,action:"mark",act:id,kind:"fudone"}},true):api("activity_done",{id,done});
+ACT.sxfuone=async el=>{const on=el.dataset.on==="1";el.disabled=true;try{await fuMark(el.dataset.id,el.dataset.src,el.dataset.opp,!on);toast(on?"Follow-up is open again":"Follow-up done")}catch(e){el.disabled=false;return fail(e)}BOOT_AT=0;route()};
+ACT.sxfubulk=async el=>{const L=fuSel().map(x=>[x.value,x.dataset.src,x.dataset.opp]);if(!L.length)return;el.disabled=true;let n=0;try{for(const x of L){await fuMark(...x,true);n++}toast(n+(n===1?" follow-up":" follow-ups")+" marked complete")}catch(e){fail(e)}BOOT_AT=0;route()};
 ACT.sxfuplan=()=>{const on=localStorage.getItem("crm_fu_plan")==="1";localStorage.setItem("crm_fu_plan",on?"":"1");if(on&&SS.fu.view==="behind")SS.fu.view="open";route()};
 const ptDay=t=>/^\d{4}-\d\d-\d\d$/.test(t)?t:new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
 Object.assign(ACT,{sxfuview:el=>{SS.fu.view=el.dataset.v;route()},sxfudone:()=>{const b=document.createElement("button");b.dataset.t="tasksdone";ACT.cxtab(b)}});
@@ -558,7 +569,7 @@ function surveyCard(){
    <div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm pri" data-act="sxsurvey">Save survey</button>${s.date?'<button class="btn sm" data-act="sxsurveydone">Mark done</button>':""}${s.done?'<span class="sml sx-good" style="align-self:center">Done</span>':""}</div></div>`;
 }
 ACT.sxsurvey=async()=>{const v={kind:$("#sv_kind").value,date:$("#sv_date").value,time:$("#sv_time").value,by:$("#sv_by").value,note:$("#sv_note").value};
-  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:v.date?`Survey scheduled: ${v.kind} ${v.date} ${v.time||""}`:"Survey updated"}));toast("Survey saved");renderOpp()}catch(e){fail(e)}};
+  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:v.date?`Survey scheduled: ${v.kind} ${v.date} ${v.time||""}`:"Survey updated"}));toast("Survey saved");renderOpp();return true}catch(e){fail(e)}};
 ACT.sxsurveydone=async()=>{const v={...(((P.opp.extra||{}).survey)||{}),done:true};try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:"Survey done"}));renderOpp()}catch(e){fail(e)}};
 function boxCard(){
   const b=((P.opp.extra||{}).box_delivery)||{};
@@ -568,7 +579,7 @@ function boxCard(){
    <div style="margin-top:8px"><button class="btn sm pri" data-act="sxbox">Save box delivery</button></div></div>`;
 }
 ACT.sxbox=async()=>{const v={date:$("#bx_date").value,win:$("#bx_win").value,s:$("#bx_s").value,m:$("#bx_m").value,l:$("#bx_l").value,w:$("#bx_w").value,note:$("#bx_note").value};
-  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"box_delivery",value:v,log:v.date?`Box delivery set for ${v.date} ${v.win||""}`:"Box delivery updated"}));toast("Box delivery saved");renderOpp()}catch(e){fail(e)}};
+  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"box_delivery",value:v,log:v.date?`Box delivery set for ${v.date} ${v.win||""}`:"Box delivery updated"}));toast("Box delivery saved");renderOpp();return true}catch(e){fail(e)}};
 function tasksCard(){
   const open=P.activities.filter(a=>a.kind==="task"&&!a.done).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
   const done=P.activities.filter(a=>a.kind==="task"&&a.done).slice(0,3);
@@ -778,14 +789,14 @@ surveyCard=function(){const s=((P.opp.extra||{}).survey)||{};
    ${s.date?`<div class="line"><span>${esc(s.kind||"Survey")}<small>${sdate(s.date)} ${esc(s.time||"")}${s.by?" · "+esc(s.by):""}${s.note?" · "+esc(s.note):""}</small></span>${s.done?'<span class="sx-good sml">Done</span>':'<a href="#" class="sml" data-act="sxsurveydone">mark done</a>'}</div>`:'<p class="mut sml" style="margin:0;text-align:center">No Survey Scheduled</p>'}</div>`};
 ACT.sxsurveyform=()=>{const s=((P.opp.extra||{}).survey)||{};modal(`<h2>Schedule survey</h2><div class="grid" style="margin-top:8px"><label>Type<select id="sv_kind">${opts(["Virtual (video call)","In person","Photos / video from customer"],s.kind)}</select></label>${fld("Date","sv_date",s.date,"date")}${fld("Time","sv_time",s.time,"time")}<label>Surveyor<select id="sv_by">${opts(repNames(),s.by)}</select></label>${fld("Notes","sv_note",s.note,"text","w2")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxsurvey">Save</button></div>`,true)};
-const _sv=ACT.sxsurvey; ACT.sxsurvey=async()=>{await _sv();closeModal()};
+const _sv=ACT.sxsurvey; ACT.sxsurvey=async()=>{if(await _sv())closeModal()};
 boxCard=function(){const b=((P.opp.extra||{}).box_delivery)||{},n=num(b.s)+num(b.m)+num(b.l)+num(b.w);
   return `<div class="card"><div class="ch"><h3>${ic("box")} Box Delivery</h3><span class="sp"></span><button class="btn link sml" data-act="sxboxform">${ic("plus")}${b.date?"Edit":"Schedule"}</button></div>
    ${b.date?`<div class="line"><span>${sdate(b.date)} ${esc(b.win||"")}<small>${n} boxes (free)${b.note?" · "+esc(b.note):""}</small></span></div>`:'<p class="mut sml" style="margin:0;text-align:center">No Box Delivery Scheduled</p>'}</div>`};
 ACT.sxboxform=()=>{const b=((P.opp.extra||{}).box_delivery)||{};modal(`<h2>Schedule box delivery</h2><p class="mut sml" style="margin:4px 0 8px">Boxes are free: up to 50, depending on the size of the move. There is no delivery charge. Only packing is charged, on the estimate.</p>
   <div class="grid">${fld("Delivery date","bx_date",b.date,"date")}${fld("Time window","bx_win",b.win,"text","",'placeholder="e.g. 9-11am"')}${fld("Small boxes","bx_s",b.s,"number")}${fld("Medium boxes","bx_m",b.m,"number")}${fld("Large boxes","bx_l",b.l,"number")}${fld("Wardrobe boxes","bx_w",b.w,"number")}${fld("Notes","bx_note",b.note,"text","w2")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxbox">Save</button></div>`,true)};
-const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);await _bx();closeModal()};
+const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);if(await _bx())closeModal()};
 
 /* ---- Payments: list + "Payment" button that opens a Customer Payments panel, like Smart Moving ---- */
 const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total)));
@@ -1031,7 +1042,7 @@ function sxPhonesDeco(){if((location.hash||"").slice(1)!=="opp"||typeof P==="und
   const s=document.createElement("span");s.id="sx_phones";s.dataset.sig=sig;s.style.cssText="margin-left:10px;font-size:12.5px";
   s.innerHTML=ph.map(p=>`<a href="tel:${esc(String(p.n).replace(/[^\d+]/g,""))}" title="${esc(p.type||"")}">${esc(p.n)}</a> <span class="mut">${esc(p.type||"")}</span>`).join(" · ");a.after(s)}
 /* sales logins: no Home (company dashboard), Accounting, Customer Service, Smart Reputation, Insights or Sales report; no Accounting / Profitability tabs on a job */
-const SX_BLOCK=/^(home|briefing|forecast|accounting|accjob|accper|service|reputation|insights|salesreport)$/;
+const SX_BLOCK=/^(home|briefing|forecast|accounting|accjob|accper|smacct|crewpay|service|reputation|insights|salesreport)$/;
 function sxSalesGuard(){if(typeof BOOT==="undefined"||!BOOT||!BOOT.me||SX_OFFICE())return;
   if(!document.getElementById("sx_salescss")){const s=document.createElement("style");s.id="sx_salescss";
     s.textContent=["home","accounting","service","reputation","insights","salesreport"].map(r=>`#rail a[href="#${r}"]`).join(",")+',[data-act="otab"][data-t="accounting"],[data-act="otab"][data-t="profit"]{display:none!important}';document.head.appendChild(s)}
@@ -1167,7 +1178,7 @@ function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
    ${custom?"":`<input data-wz="${k("addr")}" value="${esc(v[k("addr")]||"")}" placeholder="Enter a location" autocomplete="off">`}</label>
    ${custom?`<label style="grid-column:1/-1">Street<input data-wz="${k("street")}" value="${esc(v[k("street")]||"")}" placeholder="Street"></label>${wzf("City",k("city"))}${wzf("State",k("state"))}${wzf("Zip Code",k("zip"))}`:""}
    ${wzf("Property Name",k("pname"))}${wzf("Unit Number",k("unit"))}
-   ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),lines(SET.parking),"Private Driveway")}
+   ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),window.crmList?window.crmList("parking-options"):lines(SET.parking),"Private Driveway")}
    <label style="grid-column:1/-1">Stairs<select data-wz="${k("stairs")}">${opts(WZ_STAIRS,v[k("stairs")]||"No Stairs",false)}</select></label>
    ${wzs("Walk Distance",k("walk"),WZ_WALK,"Less than 100 feet")}${wzs("Elevator(s)",k("elev"),["No","Yes"],"No")}</div>`}
 const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input ${key==="phone"||key==="email"?`id="n_${key}" autocomplete="off"`:""} data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
@@ -1203,6 +1214,14 @@ function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+
 const wzStopExtra=p=>{const v=WZ.v,g=k=>v[p+"_"+k];return{unit:String(g("unit")||"").trim()||null,name:String(g("pname")||"").trim()||null,parking:g("parking")||"Private Driveway",flights:Math.max(0,WZ_STAIRS.indexOf(g("stairs")||"No Stairs")),walk:Math.max(0,WZ_WALK.indexOf(g("walk")||WZ_WALK[0])),walk_label:g("walk")||WZ_WALK[0],elevator:g("elev")==="Yes",state:wzAddr(p).state||null}};
 /* for quickprice.js: the map lookup, and New Opportunity opened with fields already filled in */
 window.crmGeo={geocode,office:OFFICE};window.crmWz=()=>WZ.v;window.crmNewOpp=v=>{ACT.sxnewopp();Object.assign(WZ.v,v);["o_stairs","d_stairs"].forEach(k=>{const n=parseInt(WZ.v[k]);if(n>0)WZ.v[k]=WZ_STAIRS[Math.min(6,n)]});wzRender();if(WZ.v.date)wzLoad()};
+/* Create Estimate on a lead: the same three steps, filled in with what the lead already has; saving changes this lead, it does not make a second one */
+const wzLines=(p,o,e)=>{const s=[o[p+"_address"],o[p+"_city"],[e.state,o[p+"_zip"]].filter(Boolean).join(" ")].map(x=>String(x||"").trim()).filter(Boolean);return s.length>1&&s[0].toLowerCase().includes(s[1].toLowerCase())?s[0]:s.join(", ")};
+window.crmLeadEst=()=>{const o=P&&P.opp;if(!o)return;const x=o.extra||{},S=x.stops||{},v={_id:o.id,name:o.customer_name,phone:o.phone,email:o.email,ptype:x.phone_type||"Mobile",date:o.service_date||"",tbd:!!x.date_tbd&&!o.service_date,service:o.service_type,size:o.move_size,source:o.source,mtype:o.move_type||"Local",rep:o.sales_rep};
+  (x.phones||[]).slice(0,5).forEach((p,i)=>{v["phone"+(i+2)]=p.n;v["ptype"+(i+2)]=p.type;v.phones_n=i+2});
+  if(x.affiliate)v.aff=x.affiliate.id;
+  [["o","origin"],["d","dest"]].forEach(([k,p])=>{const e=S[p]||{};v[k+"_addr"]=wzLines(p,o,e);v[k+"_type"]=o[p+"_type"]||"House";v[k+"_unit"]=e.unit;v[k+"_pname"]=e.name;v[k+"_parking"]=e.parking;v[k+"_stairs"]=WZ_STAIRS[Math.min(6,num(e.flights))];v[k+"_walk"]=WZ_WALK.includes(e.walk_label)?e.walk_label:WZ_WALK[num(e.walk)]||WZ_WALK[0];v[k+"_elev"]=e.elevator?"Yes":"No"});
+  WZ.step=1;WZ.load=null;WZ.more=false;WZ.v=v;wzRender();if(v.date)wzLoad()};
+ACT.sxleadest=()=>window.crmLeadEst();
 Object.assign(ACT,{
   newlead:()=>{const w=WZ.want;WZ.want=null;if(w&&Date.now()-w.at<1500){if(w.w==="opp"||w.w==="opportunity")return ACT.sxnewopp();if(w.w==="lead")return ACT.sxnewlead()}modal(`<h2>Create</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn pri" style="padding:22px 10px;font-size:15px" data-act="sxnewopp">New Opportunity</button><button class="btn" style="padding:22px 10px;font-size:15px" data-act="sxnewlead">New Lead</button></div><p class="mut sml" style="margin:10px 0 0">Opportunity: you have the move details (3 steps). Lead: just the contact, to qualify later.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Cancel</button></div>`)},
   sxnewopp:()=>{WZ.step=1;WZ.v={ptype:"Mobile"};WZ.load=null;WZ.more=false;wzRender()},
@@ -1214,10 +1233,11 @@ Object.assign(ACT,{
   wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
   wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
     const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
+    const X=v._id&&P&&P.opp.id===v._id?P.opp.extra||{}:null;if(v._id&&!X){if(el)el.disabled=false;return toast("Another job is open now. Open the lead again.",true)}const Y=X&&X.stops||{};
+    try{const b=await api("save_opp",{...(X?{id:v._id}:{}),patch:{...(X?{}:{status:"lead",lead_status:crmLeadDefault()}),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
-        extra:{...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
-      closeModal();BOOT_AT=0;showOpp(b,"estimate");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
+        extra:{...(X||{}),...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{...Y,origin:{...(Y.origin||{}),...wzStopExtra("o")},dest:{...(Y.dest||{}),...wzStopExtra("d")}}}}});
+      closeModal();BOOT_AT=0;showOpp(b,"estimate");toast(X?"Estimate started":"Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
   sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div class="nl-h"><b>Create New Lead</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents"></div>

@@ -92,6 +92,7 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .fzbtn{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px}.fzsplit{position:relative;display:inline-flex}.fzsplit>.btn{border-radius:0}.fzsplit>.btn:first-child{border-radius:4px 0 0 4px}.fzsplit>.btn:nth-child(2){border-radius:0 4px 4px 0;border-left:1px solid rgba(255,255,255,.3);padding:0 8px}
 .fzr label.chk{display:flex!important;gap:8px;align-items:center;font-size:13px;color:var(--text)}.fzr label.chk input{width:auto}
 #fz_menu{position:absolute;right:0;bottom:110%;white-space:nowrap}
+.fzone{min-height:0}.fzone .fzr{min-width:0}
 @media(max-width:720px){.fzw{flex-direction:column;margin:-14px}.fzl{flex:none;border-radius:0}.fz3{grid-template-columns:1fr 1fr}}
 .ac-btn{border:1px solid #2d6cc0;background:var(--panel);color:#2d6cc0;border-radius:3px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;min-height:0}
 .ac-btn.p{background:#2d6cc0;color:#fff}.ac-btn.s{padding:3px 8px;font-size:12px}.ac-btn:disabled{opacity:.45;cursor:default}
@@ -131,14 +132,14 @@ const roleOf=(role,kind)=>kind==="sales"||/sales/i.test(role||"")?"sales":/drive
 const roleName=r=>(ROLES.find(x=>x[0]===r)||["","",""])[2];
 const isTravel=l=>l.kind==="labor"&&/travel|trip/i.test(l.description||"");
 /* Wage types as Smart Moving names them. b = paid as base × %, pc = default %, a = default amount. */
-const WTYPES=[["Crew",[["hourly","labor","Hourly Wage"],["travel","labor","Hourly Wage - Trip/Travel Time"],["office","labor","Hourly Payment - Office work"],["dispatch","labor","Hourly Payment - Dispatch"],["event","labor","Crew Event"],["flat","flat","Lump sum payment"],
-   ["comm","commission","Commission",{b:1}],["comm_mat","commission","Materials Commission",{b:1,pc:20}],["comm_pack","commission","Packing Materials Commission",{b:1,pc:10}],["tip","tip","Tips"]]],
+const WTYPES=[["Crew",[["hourly","labor","Hourly Wage"],["travel","labor","Hourly Wage - Trip/Travel Time"],["office","labor","Hourly Payment - Office work"],["dispatch","labor","Hourly Payment - Dispatch"],["event","labor","Crew Event"],["flat","flat","Lump Sum Payment"],["extra","flat","Extra Payment"],
+   ["comm","commission","Commission",{b:1}],["comm_sub","commission","Commission - Invoice Subtotal",{b:1}],["comm_mat","commission","Commission - Materials",{b:1,pc:20,al:"materials commission"}],["comm_pack","commission","Commission - Packing Materials",{b:1,pc:10,al:"packing materials commission"}],["tip","tip","Tip",{al:"tips"}]]],
  ["Bonuses",[["bonus","bonus","Bonus"],["rev_yelp","bonus","Review bonus - Yelp",{a:30}],["rev_google","bonus","Review bonus - Google",{a:20}],["sheet","bonus","Bonus per sheet"],["reimb","reimbursement","Reimbursement"]]],
- ["Deductions",[["ded_job","deduction","Job deduction"],["ded_truck","deduction","Deduction - Damaged truck"],["ded_other","deduction","Deduction - Other"],["advance","advance","Deduction - Other - Advance"]]],
+ ["Deductions",[["ded_job","deduction","Job deduction"],["ded_truck","deduction","Deduction - Damaged truck"],["ded_furn","deduction","Deduction - Damaged furniture"],["ded_other","deduction","Deduction - Other"],["advance","advance","Deduction - Other - Advance"]]],
  ["Sales",[["s_comm","sales_commission","Commission on booked jobs",{b:1,pc:5}],["s_hourly","sales_hourly","Hourly Payment - Sales"],["s_job","sales_per_job","Sales per job"]]],
  ["Other",[["other","other","Other"]]]];
 const WT=WTYPES.flatMap(g=>g[1].map(t=>({id:t[0],kind:t[1],name:t[2],...(t[3]||{})})));
-const wtFor=w=>{const d=String(w.description||"").toLowerCase(),d2=d.replace(/\s*\(.*$/,"");return WT.find(t=>t.kind===w.kind&&t.name.toLowerCase()===d)||WT.find(t=>t.kind===w.kind&&t.name.toLowerCase()===d2)||(w.kind==="labor"&&isTravel(w)?WT.find(t=>t.id==="travel"):null)||WT.find(t=>t.kind===(w.kind||"labor"))||WT[0]};
+const wtFor=w=>{const d=String(w.description||"").toLowerCase(),d2=d.replace(/\s*\(.*$/,"");const is=(t,x)=>t.kind===w.kind&&(t.name.toLowerCase()===x||t.al===x);return WT.find(t=>is(t,d))||WT.find(t=>is(t,d2))||(w.kind==="labor"&&isTravel(w)?WT.find(t=>t.id==="travel"):null)||WT.find(t=>t.kind===(w.kind||"labor"))||WT[0]};
 let ACC_COUNTS=null, ACCJ=null, ACCP=null, ACC_ROWS=[], ACC_EL=null;
 const accEmbed=()=>!!(ACC_EL&&document.body.contains(ACC_EL));
 const ACC_SEL=new Set(), PSEL=new Set(), POPEN=new Set();
@@ -162,17 +163,17 @@ VIEWS.accounting=async()=>{railOn();ST.accView="";await rb();const s=accState();
   if(s.sec==="payroll")return accPayroll();
   if(s.sec==="balances")return accBalances();
   return accJobs()};
-async function accJobs(){const s=accState();return swr("jobs",{tab:s.tab,q:s.q,from:s.from,to:s.to,wages:s.wages,bal:s.bal,limit:30,offset:s.off},d=>accJobsR(s,d))}
-function jobsHead(rows){const n=ACC_SEL.size;
+async function accJobs(){const s=accState();return swr("jobs",{tab:s.tab,q:s.q,from:s.from,to:s.to,wages:s.wages,bal:s.bal,sort:s.srt||"",dir:s.dir||"",limit:30,offset:s.off},d=>accJobsR(s,d))}
+function jobsHead(rows){const n=ACC_SEL.size,s=accState();rows=rows.filter(j=>j.stage!=="upcoming");
   if(n)return `<tr class="ac-bulk"><th colspan="7"><div class="bb"><b>${n} SELECTED</b><button data-act="accbulk" data-s="closed">Close Out Jobs</button><button data-act="accbulk" data-s="finalized">Mark Finalized</button><button data-act="accbulk" data-s="pending">Reset to Pending Finalize</button><button data-act="accselclr">Clear</button></div></th></tr>`;
-  return `<tr><th class="ck"><input type="checkbox" data-act="accselall" aria-label="Select all" ${rows.length&&rows.every(j=>ACC_SEL.has(j.id))?"checked":""}></th><th>Status</th><th class="thsort">Customer Name</th><th class="thsort">Job #</th><th class="thsort">Service Type</th><th class="thsort">Job Date</th><th class="r thsort">Billed</th></tr>`}
+  return `<tr><th class="ck"><input type="checkbox" data-act="accselall" aria-label="Select all" ${rows.length&&rows.every(j=>ACC_SEL.has(j.id))?"checked":""}></th><th>Status</th>${[["name","Customer Name"],["job","Job #"],["type","Service Type"],["date","Job Date"],["bill","Billed"]].map(([k,l])=>`<th class="${k==="bill"?"r ":""}thsort ${s.srt===k?(s.dir==="desc"?"dn":"up"):""}" data-act="accsort" data-k="${k}">${l}</th>`).join("")}</tr>`}
 function accJobsR(s,d){const S=d.sums,C=d.counts||{};ACC_COUNTS={...C,bal:d.bal};ACC_ROWS=d.rows;const tabName=(ACC_TABS.find(t=>t[0]===s.tab)||["",""])[1];
   const t0=BOOT.today,m0=t0.slice(0,8)+"01",lm1=addDays(m0,-1),lm0=lm1.slice(0,8)+"01",RG=[[m0+"|"+t0,"This month"],[lm0+"|"+lm1,"Last month"],[addDays(t0,-13)+"|"+t0,"Last 2 weeks"],[t0.slice(0,5)+"01-01|"+t0,"This year"]],rk=s.from||s.to?s.from+"|"+s.to:"",own=ST.accRg||(rk&&!RG.some(x=>x[0]===rk));
   const bar=`<div class="ac-bar">${lnkSel("accrange","All Payroll Records",RG.concat([["own","Choose dates"]]),own?"own":rk)}${own?`<span class="ac-dts"><input type="date" data-chg="accd" data-f="from" value="${s.from}" aria-label="From"> to <input type="date" data-chg="accd" data-f="to" value="${s.to}" aria-label="To"></span>`:""}
    ${lnkSel("accbal","All",[["due","Balance due"],["paid","Paid in full"]],s.bal)}
    ${lnkSel("accwages","All Crew Wages",[["ood","Crew Wages Out of Date"]],s.wages)}
    <span class="ac-sb"><input type="search" placeholder="Search jobs..." value="${esc(s.q)}" data-chg="accq" aria-label="Search jobs"></span></div>`;
-  const rows=d.rows.map(j=>`<tr class="rw" data-act="accjob" data-id="${j.id}"><td class="ck"><input type="checkbox" data-act="accsel" data-id="${j.id}" aria-label="Select job ${esc(j.job_number)}" ${ACC_SEL.has(j.id)?"checked":""}></td><td>${stg(j.stage)}${j.wages_ood?" "+oodChip():""}</td><td class="w">${esc(j.customer_name||"(no name)")}</td><td><a data-act="accjob" data-id="${j.id}">${esc(j.job_number)}</a></td><td>${esc(j.service_type||j.move_type||"")}</td><td>${sdate(j.service_date)}</td><td class="r">${money(j.bill)}</td></tr>`).join("");
+  const rows=d.rows.map(j=>`<tr class="rw" data-act="accjob" data-id="${j.id}"><td class="ck"><input type="checkbox" data-act="accsel" data-id="${j.id}" aria-label="Select job ${esc(j.job_number)}" ${j.stage==="upcoming"?"disabled":""} ${ACC_SEL.has(j.id)?"checked":""}></td><td>${stg(j.stage)}${j.wages_ood?" "+oodChip():""}</td><td class="w">${esc(j.customer_name||"(no name)")}</td><td><a data-act="accjob" data-id="${j.id}">${esc(j.job_number)}</a></td><td>${esc(j.service_type||j.move_type||"")}</td><td>${sdate(j.service_date)}</td><td class="r">${money(j.bill)}</td></tr>`).join("");
   const foot="";
   $("#view").innerHTML=shell(tabName+" Jobs",`<span title="Billed: ${money(S.bill)}">${Number(d.total).toLocaleString()} total</span>`,"",bar+`<div class="ac-tw"><table class="ac-t ac-jl"><thead id="acchead">${jobsHead(d.rows)}</thead><tbody>${rows||`<tr><td colspan="7" class="ac-empty">${s.wages==="ood"?"No jobs in this view have out-of-date crew wages.":"No jobs match your filters. Try choosing a different filter or changing your search."}</td></tr>`}</tbody></table></div>`+foot+acPager("accpage",s.off,d.total,30))}
 
@@ -234,7 +235,7 @@ function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final|
   const left=`
   <div class="card"><div class="hdx"><h3>Job Overview</h3><span class="sp"></span></div>
    <div class="ov"><div><div class="lbl">Schedule</div><b>${I_C} ${esc(sdate(j.service_date))}</b></div>${ov("Estimated",{t:o.trucks,c:o.crew})}${ov("Dispatched",{t:cnt(j.truck_names),c:(d.crew||[]).length||cnt(j.crew_names)})}${ov("Invoiced",pend?{}:{t:j.trucks_n,c:j.crew_n})}<span class="sp"></span><div class="ac-ovb">${btns}</div></div></div>
-  <div class="card"><div class="hdx"><h3>Job Time</h3><span class="sp"></span><b style="font-weight:500">${hm(bill)}</b></div>
+  <div class="card"><div class="hdx"><h3>Job Time</h3><button class="ac-ch" ${closed?'disabled title="Reopen the job to change its times"':'data-act="ajtimes"'}>Edit Times</button><span class="sp"></span><b style="font-weight:500">${hm(bill)}</b></div>
    <table class="at"><thead><tr><th>Times</th><th class="r">Estimated</th><th class="r">Actual</th></tr></thead><tbody>
     <tr><td>Labor Time</td><td class="r">${hm(o.est_hours)}</td><td class="r">${pend&&F.labor_hours==null&&smH==null?"--":hm(labor)}</td></tr>
     <tr><td>Travel Time${F.include_travel?"":' <span class="sml muted">(not billed)</span>'}</td><td class="r">--</td><td class="r">${travel?hm(travel):"--"}</td></tr>
@@ -408,6 +409,30 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     const ins=C.map(x=>x.clock_in).filter(Boolean).sort(),outs=C.map(x=>x.clock_out).filter(Boolean).sort();
     $("#fz_clk").innerHTML=`<div class="fzk">Movers Portal clock</div>${C.map(x=>`<div>${esc(x.name)}<br><b>${t(x.clock_in)} – ${x.still_on?"still on":t(x.clock_out)}</b> · ${hmS(x.hours)}${x.mover_id?"":" <i>(no payroll profile)</i>"}</div>`).join("")}<p>Each mover is paid their own clock hours.</p>`;
     if(!F.start_at&&!F.labor_hours&&ins.length&&outs.length){const[a1,a2]=dtLocal(ins[0]),[b1,b2]=dtLocal(outs[outs.length-1]);$("#fz_sd").value=a1;$("#fz_st").value=a2;$("#fz_ed").value=b1;$("#fz_et").value=b2;if(FZ.mode!=="se")fzToggle();fzCalc()}})}
+/* Edit Times: the job's labor, travel and minimum time on their own, without going through Final Charges.
+   Same boxes (and ids) as the Finalize window, so the billable time is worked out the same way. Charges are not changed here. */
+function timesModal(){const F=(ACCJ.acct&&ACCJ.acct.final)||{},CC=((ACCJ.opp||{}).extra||{}).crew_complete||{},v=k=>F[k]!=null&&F[k]!==""?hmS(F[k]):"",[sd,st]=dtLocal(F.start_at),[ed,et]=dtLocal(F.end_at),lab=F.gross_labor_hours??F.labor_hours;
+  FZ={times:true,mode:F.start_at?"se":"lt",ded:Array.isArray(F.deduction_list)?F.deduction_list.map(x=>({...x})):(num(CC.deduct_min)>0?[{hours:Math.round(num(CC.deduct_min)/60*100)/100,reason:(CC.deduct_reason||"Taken off by the crew")+" (Movers Portal)"}]:[])};
+  modal(`<div class="fzw fzone"><div class="fzr"><div class="fzt" style="margin-bottom:12px">Edit Times</div>
+    <div id="fz_lt" ${FZ.mode==="se"?"hidden":""}><div class="fzh"><label>Labor Time</label><a data-act="fzmode">Switch to Start and End Times</a></div><input id="fz_labor" value="${esc(lab!=null&&lab!==""?hmS(lab):"")}" placeholder="0h"></div>
+    <div id="fz_se" ${FZ.mode==="se"?"":"hidden"}><div class="fzh"><label>Start Date and Time *</label><a data-act="fzmode">Switch to Labor Time</a></div><div class="fz2"><input type="date" id="fz_sd" value="${sd}"><input type="time" id="fz_st" value="${st}"></div>
+      <label>End Date and Time *</label><div class="fz2"><input type="date" id="fz_ed" value="${ed}"><input type="time" id="fz_et" value="${et}"></div></div>
+    <div class="fz2"><div><label>Travel Time</label><input id="fz_travel" value="${esc(v("travel_hours"))}" placeholder="0h"></div><div><label>Minimum Job Time</label><input id="fz_min" value="${esc(v("min_hours"))}" placeholder="0h"></div></div>
+    <label class="fzbox"><input type="checkbox" id="fz_inctravel" ${F.include_travel?"checked":""}> Include travel time in billable time?</label>
+    <div class="fzbox fzded"><span>Deductions: <b id="fz_dedt">0h</b></span><span class="sp"></span><a data-act="fzdedview">View All</a><a data-act="fzdedadd">+ Add Deduction</a></div><div id="fz_dedl"></div>
+    <div class="fzbill">Billable Time: <b id="fz_bill">0h</b></div>
+    ${["finalized","paid"].includes(ACCJ.job.stage)?'<p class="mut sml">The charges stay as they are. Use Re-Finalize to charge the new time, and Recalculate Payroll to pay it.</p>':'<p class="mut sml">Finalize uses these times.</p>'}
+    <div class="fzbtn"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajtimessave">Save</button></div></div></div>`);
+  const m=$("#modal");if(!m.__fz){m.__fz=1;m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc)}fzDed();fzCalc()}
+/* the times typed in either window; null (after a message) when something is wrong */
+function fzTimes(){const se=FZ.mode==="se",iso=(d,t)=>$(d).value&&$(t).value?new Date($(d).value+"T"+$(t).value).toISOString():null,sa=se?iso("#fz_sd","#fz_st"):null,ea=se?iso("#fz_ed","#fz_et"):null,no=m=>(toast(m,true),null);
+  if(se&&(!sa||!ea||ea<=sa))return no("Enter the start and end date and time (end after start)");
+  const badT=[["fz_labor","Labor Time"],["fz_travel","Travel Time"],["fz_min","Minimum Job Time"]].find(x=>!(se&&x[0]==="fz_labor")&&$("#"+x[0]).value.trim()&&parseH($("#"+x[0]).value)==null);
+  if(badT)return no(badT[1]+": type it like 5h 30m");
+  if($$("[data-dh]").some(i=>i.value.trim()&&parseH(i.value)==null))return no("Deductions: type the time like 0h 30m");
+  const lab=FZ.lab,ded=FZ.ded.filter(d=>num(d.hours)>0),off=ded.reduce((x,d)=>x+num(d.hours),0),hr=(id,r)=>{const h=parseH($(id).value);return h==null?null:r(h)};
+  return {include_travel:$("#fz_inctravel").checked,labor_hours:lab==null?null:r4n(Math.max(0,lab-off)),gross_labor_hours:lab==null?null:r4n(lab),start_at:sa,end_at:ea,travel_hours:hr("#fz_travel",r4n),
+    deduction_list:ded,deduct_hours:r2n(off),min_hours:hr("#fz_min",r2n),billable_hours:FZ.bill==null?null:r2n(FZ.bill)}}
 function fzToggle(){FZ.mode=FZ.mode==="se"?"lt":"se";$("#fz_lt").hidden=FZ.mode==="se";$("#fz_se").hidden=FZ.mode!=="se";fzCalc()}
 function fzLabor(){if(FZ.mode==="se"){const a=$("#fz_sd").value&&$("#fz_st").value?new Date($("#fz_sd").value+"T"+$("#fz_st").value):null,b=$("#fz_ed").value&&$("#fz_et").value?new Date($("#fz_ed").value+"T"+$("#fz_et").value):null;return a&&b&&b>a?(b-a)/36e5:null}return parseH($("#fz_labor").value)}
 function fzDed(){const t=FZ.ded.reduce((x,d)=>x+num(d.hours),0);$("#fz_dedt").textContent=hmS(t);$("#fz_dedl").innerHTML=FZ.showDed||FZ.ded.length&&FZ.addDed?(FZ.ded.map((d,i)=>`<div class="fzdr"><input data-dh="${i}" value="${esc(d.hours!=null?hmS(d.hours):"")}" placeholder="0h 30m"><input data-dn="${i}" value="${esc(d.reason||"")}" placeholder="Reason (e.g. lunch break)" list="fz_drl"><button class="btn sm bad" data-act="fzdeldel" data-i="${i}">×</button></div>`).join("")||'<div class="mut sml">No deductions.</div>')+`<datalist id="fz_drl">${[...new Set((window.crmList&&window.crmList("time-deduction-reasons"))||[])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`:"";return t}
@@ -416,7 +441,7 @@ function fzCalc(e){if(!$("#fz_bill"))return;if(e&&e.target){const t=e.target;if(
   const lab=fzLabor(),trv=parseH($("#fz_travel").value),ded=FZ.ded.reduce((x,d)=>x+num(d.hours),0),min=parseH($("#fz_min").value);
   let bill=lab==null?null:Math.max(0,lab-ded)+($("#fz_inctravel").checked?num(trv):0);if(bill!=null)bill=Math.ceil(bill*4-0.02)/4; /* like Smart Moving: billed in 15 minute steps, rounded up */
   if(bill!=null&&min!=null)bill=Math.max(bill,min);
-  $("#fz_bill").textContent=hmS(bill);FZ.bill=bill;FZ.lab=lab;
+  $("#fz_bill").textContent=hmS(bill);FZ.bill=bill;FZ.lab=lab;if(FZ.times)return;
   const T=e&&e.target,row=T&&T.closest&&T.closest("tr[data-fzl]");let moved=!!(T&&(row||!T.closest)); /* a charge line changed, was added or removed */
   if(row&&/fz_[qr]/.test(T.className)){const q=$(".fz_q",row).value,r=$(".fz_r",row).value;if(q!==""&&r!=="")$(".fz_a",row).value=r2n(num(q)*num(r))}
   if(!row&&bill!=null&&FZ.last!==undefined&&bill!==FZ.last){const H=$$("tr[data-fzl]").filter(tr=>/^labor\b|hourly/i.test($(".fz_n",tr).value)),h=H[0];
@@ -443,7 +468,7 @@ const perChip=p=>`<span class="ac-st" style="background:${p.status==="closed"?"#
 function accPayrollR(s,d){const C=d.counts||{};ACC_PERIODS=d.rows;
   const X=PSUMS||{},v=(p,k)=>{const n=num((X[p.id]||{})[k]);return n?money(n):"–"};
   /* like Smart Moving: Net Revenue = revenue less hourly pay, commissions, bonuses and lump payments, with the deductions back in (ours are negative) */
-  const net=p=>{const x=X[p.id];if(!x||!num(x.revenue))return "–";return money(r2n(num(x.revenue)-num(x.hourly)-num(x.commissions)-num(x.bonuses)-num(x.lump)-num(x.deductions)))};
+  const net=p=>{const x=X[p.id];if(!x||!num(x.revenue))return "–";return money(r2n(num(x.revenue)-num(x.hourly)-num(x.commissions)-num(x.bonuses)-num(x.lump)-num(x.tips)-num(x.deductions)))};
   $("#view").innerHTML=shell("Payroll",null,`<button class="btn pri" data-act="pernew">${ic("plus")}Create Period</button>`,
    `<div class="ac-bar">${lnkSel("accpyear","All Years",Array.from({length:+BOOT.today.slice(0,4)-2021},(_,i)=>{const y=String(+BOOT.today.slice(0,4)-i);return [y,y]}),s.pyear)}<select class="cj-f" data-chg="accptstat" aria-label="Status">${[["open","Active"],["closed","Closed"],["","All Periods"]].map(o=>`<option value="${o[0]}" ${o[0]===s.pstat?"selected":""}>${o[1]}</option>`).join("")}</select>${lnkSel("accptype","All Departments",[["crew_biweekly","Crew (every 2 weeks)"],["sales_month","Sales (monthly)"]],s.ptype)}<span class="ac-sb"><button class="ac-lnk" data-act="prmodal">Pay Rules</button></span></div>${X.err?`<div class="ac-warnbox">The revenue and wage columns could not be loaded (${esc(X.err)}). The dashes are not zeros. Open Payroll again to retry.</div>`:""}
    <div class="ac-tw"><table class="ac-t ac-tp"><thead><tr><th>Status</th><th>Period</th><th>Jobs</th><th class="r">Total Revenue</th><th class="r">Hourly Earnings</th><th class="r">Commissions</th><th class="r">Crew Bonuses</th><th class="r">Lump Payments</th><th class="r">Deductions</th><th class="r">Net Revenue</th><th class="r">Total Wages</th><th class="r">Paid</th><th class="r">Unpaid</th></tr></thead><tbody>
@@ -472,7 +497,7 @@ function calcLines(d,periodId){const r=PR(),j=d.job,F=(d.acct&&d.acct.final)||{}
     if(h>0)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:h,rate,amount:"",description:own?"Hourly Wage (crew clock)":"Hourly Wage"});
     const getsTravel=r.travel==="all"||(r.travel==="lead"&&(g==="driver"||g==="foreman"))||(c===lead&&g!=="helper");
     if(travel>0&&getsTravel)L.push({...base,mover_id:c.mover_id,kind:"labor",hours:travel,rate,amount:"",description:"Hourly Wage - Trip/Travel Time"});
-    if(mat>0&&c===lead&&g!=="helper"&&num(r.mat_pct))L.push({...base,mover_id:c.mover_id,kind:"commission",amount:r2n(mat*num(r.mat_pct)/100),description:`Materials Commission (base $${r2n(mat).toFixed(2)} @ ${num(r.mat_pct)}%)`});
+    if(mat>0&&c===lead&&g!=="helper"&&num(r.mat_pct))L.push({...base,mover_id:c.mover_id,kind:"commission",amount:r2n(mat*num(r.mat_pct)/100),description:`Commission - Materials (base $${r2n(mat).toFixed(2)} @ ${num(r.mat_pct)}%)`});
     if(tips>0)L.push({...base,mover_id:c.mover_id,kind:"tip",amount:r2n(tips/crew.length),description:`Tip (split ${crew.length} ways)`})});
   return L}
 /* Each mover's own clock-in to clock-out time from the Movers Portal (crm_crew_clock). Used for that person's paid hours. */
@@ -632,21 +657,16 @@ Object.assign(ACT,{
  ajfinal:el=>finalModal(!!(el&&el.dataset.nowage)),
  ajfinalsave:async el=>{const g=id=>{const e=$("#"+id);const v=e?e.value.trim():"";return v===""?null:num(v)};
    const lines=readLines();if(lines.length&&$("#fz_total").value.trim()==="")$("#fz_total").value=r2n(lines.reduce((x,l)=>x+l.amount,0));
-   const se=FZ.mode==="se",sa=se&&$("#fz_sd").value&&$("#fz_st").value?new Date($("#fz_sd").value+"T"+$("#fz_st").value).toISOString():null,ea=se&&$("#fz_ed").value&&$("#fz_et").value?new Date($("#fz_ed").value+"T"+$("#fz_et").value).toISOString():null;
-   if(se&&(!sa||!ea||ea<=sa))return toast("Enter the start and end date and time (end after start)",true);
-   const badT=[["fz_labor","Labor Time"],["fz_travel","Travel Time"],["fz_min","Minimum Job Time"]].find(x=>!(se&&x[0]==="fz_labor")&&$("#"+x[0]).value.trim()&&parseH($("#"+x[0]).value)==null);
-   if(badT)return toast(badT[1]+": type it like 5h 30m",true);
-   if($$("[data-dh]").some(i=>i.value.trim()&&parseH(i.value)==null))return toast("Deductions: type the time like 0h 30m",true);
+   const T=fzTimes();if(!T)return;
    if(g("fz_trucks")==null||g("fz_crew")==null)return toast("Enter the number of trucks and crew",true);
    let net=FZ.gt?(g("fz_gross")!=null&&g("fz_tare")!=null?g("fz_gross")-g("fz_tare"):null):g("fz_net");
-   const lab=FZ.lab,ded=FZ.ded.filter(d=>num(d.hours)>0);
-   const final={lines,include_travel:$("#fz_inctravel").checked,final_total:g("fz_total"),labor_hours:lab==null?null:r4n(Math.max(0,lab-ded.reduce((x,d)=>x+num(d.hours),0))),gross_labor_hours:lab==null?null:r4n(lab),
-     start_at:sa,end_at:ea,travel_hours:(h=>h==null?null:r4n(h))(parseH($("#fz_travel").value)),tips:g("fz_tips"),materials:g("fz_mat"),deductions:null,deduction_list:ded,deduct_hours:r2n(ded.reduce((x,d)=>x+num(d.hours),0)),
-     min_hours:(h=>h==null?null:r2n(h))(parseH($("#fz_min").value)),billable_hours:FZ.bill==null?null:r2n(FZ.bill),crew:g("fz_crew"),trucks:g("fz_trucks"),dispatch_count:$("#fz_dc").value,volume:g("fz_vol"),
+   const final={...T,lines,final_total:g("fz_total"),tips:g("fz_tips"),materials:g("fz_mat"),deductions:null,crew:g("fz_crew"),trucks:g("fz_trucks"),dispatch_count:$("#fz_dc").value,volume:g("fz_vol"),
      gross:FZ.gt?g("fz_gross"):null,tare:FZ.gt?g("fz_tare"):null,net};
    if(final.final_total==null)return toast("Enter the final total under Charges",true);
    const wages=el&&el.dataset&&el.dataset.nowage?false:!!($("#fz_wages")&&$("#fz_wages").checked);
    try{ACCJ=await acct("job_finalize",{id:ST.accJob,final,wages});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job finalized")}catch(e){fail(e)}},
+ ajtimes:()=>timesModal(),
+ ajtimessave:async el=>{const T=fzTimes();if(!T)return;el.disabled=true;try{ACCJ=await acct("job_times",{id:ST.accJob,times:T});closeModal();renderAccJob();toast("Times saved")}catch(e){el.disabled=false;fail(e)}},
  fzmode:()=>fzToggle(),
  fzuse:()=>{$("#fz_total").value=r2n(readLines().reduce((x,l)=>x+l.amount,0));fzCalc()},
  fzwt:()=>{FZ.gt=!FZ.gt;$("#fz_w1").hidden=FZ.gt;$("#fz_w2").hidden=!FZ.gt},
@@ -719,10 +739,11 @@ Object.assign(ACT,{
  /* print only; payplus.js replaces it with the Send Invoice panel, which records the sent date */
  /* payplus.js opens Send Invoice in its place */
  ajinvoice:()=>{if(typeof window.smInvoiceFinal==="function")window.smInvoiceFinal(ACCJ);else toast("The invoice page did not load. Refresh and try again.",true)},
- accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);const h=$("#acchead");if(h)h.innerHTML=jobsHead(ACC_ROWS)},
- accselall:el=>{ACC_ROWS.forEach(j=>el.checked?ACC_SEL.add(j.id):ACC_SEL.delete(j.id));route()},
+ accsel:(el,e)=>{if(e)e.stopPropagation();const id=el.dataset.id;el.checked?ACC_SEL.add(id):ACC_SEL.delete(id);$$(`[data-act="accsel"][data-id="${id}"]`).forEach(i=>i.checked=el.checked);const h=$("#acchead");if(h)h.innerHTML=jobsHead(ACC_ROWS)},
+ accsort:el=>{const s=accState(),k=el.dataset.k;s.dir=s.srt===k&&s.dir==="asc"?"desc":"asc";s.srt=k;s.off=0;route()},
+ accselall:el=>{ACC_ROWS.filter(j=>j.stage!=="upcoming").forEach(j=>el.checked?ACC_SEL.add(j.id):ACC_SEL.delete(j.id));route()},
  accselclr:()=>{ACC_SEL.clear();route()},
- accbulk:async el=>{const st=el.dataset.s,sel=ACC_ROWS.filter(j=>ACC_SEL.has(j.id)),n=x=>x+" job"+(x===1?"":"s");
+ accbulk:async el=>{const st=el.dataset.s,sel=ACC_ROWS.filter((j,i,A)=>ACC_SEL.has(j.id)&&A.findIndex(x=>x.id===j.id)===i) /* jobs of one quote share the bill and the status */,n=x=>x+" job"+(x===1?"":"s");
    /* like Smart Moving: a job is finalized first, then closed */
    const rows=st==="closed"?sel.filter(j=>["finalized","paid"].includes(j.stage)):st==="finalized"?sel.filter(j=>["pending","closed"].includes(j.stage)):sel.filter(j=>j.stage!=="pending"),skip=sel.length-rows.length;
    if(!rows.length)return toast(st==="closed"?"Finalize these jobs first, then close them out":"Nothing to change on these jobs",true);

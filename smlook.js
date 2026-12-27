@@ -336,6 +336,13 @@ ${D} #view .sx-search{border-bottom-color:rgba(255,255,255,.1)}#view .sx-menu{sc
 #xib_dd{left:auto!important;right:0!important;top:43px!important;border-radius:4px!important}
 #x_acctmenu .btn{display:block!important;width:100%!important;min-height:0!important;font-size:14px!important;font-weight:400!important;line-height:21px!important;padding:8px 12px!important;color:var(--text)!important;text-align:left!important}
 @media(max-width:600px){#xib_dd,#x_newmenu{right:-42px!important;max-width:calc(100vw - 16px)}#x_newmenu .btn{color:var(--text)!important}.gs-top{flex-wrap:wrap}.gs-top .gs-type{margin-left:auto}.gs-top .gs-x{order:2}.gs-top .gs-in{order:3;flex:1 0 100%;min-width:0;border-top:1px solid var(--line)!important;padding:14px 16px}}
+/* windows: box beside the words, 20px boxes, 47 high fields and 45 high buttons everywhere (tables and small controls keep their size); on a phone a long window keeps its background to the end */
+:is(#modal,#dxdw) label:has(>input:is([type=checkbox],[type=radio]):first-child){flex-direction:row;align-items:center;gap:8px}
+:is(#modal,#dxdw) input:is([type=checkbox],[type=radio]){width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:#306eba}
+#modal .mbox :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=hidden]),select):not(td *,.sm,[style*=height],[style*=padding]){min-height:47px;padding:8px 16px}
+#modal .mbox>div:last-child>.btn:not(.sm,.link){min-height:45px;font-size:16px;font-weight:500;padding:0 16px;border-radius:3px}
+#modal .grid>label:not(.chk){justify-content:flex-end}#modal .grid .btn{white-space:normal;height:auto}#modal label:has(>.sx7-i){display:block}#modal label:has(>.sx7-i) select{width:100%;margin-top:4px}
+@media(max-width:800px){#modal{align-items:flex-start}}
 @media(max-width:800px){#view .ac-wrap{grid-template-columns:minmax(0,1fr);gap:8px}#view .ac-side{padding:0}#view .ll-side button{min-width:0}#view .cal .day{min-height:104px;padding:5px 5px}#view .cal .cj-l{font-size:0}#view .cal .cj-l b{font-size:12px}#view .cal .day:nth-child(-n+7) .dw{font-size:10px}#view .cal .dn{font-size:15px}#view .cal .cj-m{display:none}#view .cal .cj-b .mut{font-size:10px}#view .cal .bar{height:5px}#view .dx-c{min-height:120px;padding:5px}#view .ph .btn{min-height:38px;padding:6px 10px;font-size:14px}}
 @media(max-width:900px){
 #top.hm-top>#mode,#top.hm-top>#themebtn,#top.hm-top>.mut.sml{display:none!important}
@@ -391,7 +398,7 @@ function view(){const v=document.getElementById("view");if(v&&v!==vw){vw=v;watch
 
 /* job page: "Back to ..." above the customer name, like Smart Moving */
 let from=["home","Home"];
-function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");const t=document.querySelector("#view h1");from=[r,f?f.textContent.trim():t&&t.textContent.trim()||r]}
+function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");const t=document.querySelector("#view h1");const st=r==="sales"&&document.querySelector("#view [data-act=stab].on");from=[r,st?(st.dataset.t==="dashboard"?"Sales Dashboard":st.textContent.trim()):f?f.textContent.trim():t&&t.textContent.trim()||r]}
   const h=document.querySelector("#view .sh-l");if(h&&!h.querySelector(".sh-back")){const b=document.createElement("a");b.className="sh-back";const pf=typeof ST!=="undefined"&&ST.otab==="profile";b.href="#"+(pf?"customers":from[0]);b.innerHTML="<i>\u2039</i>";b.append("Back to "+(pf?"Customer Profiles":from[1]));h.prepend(b)}}
 
 /* a table heading with class thsort sorts the rows on the page by that column (dates, amounts, words) */

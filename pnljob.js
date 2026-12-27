@@ -57,7 +57,17 @@ css.textContent=`
 .pjp .dl{display:flex;align-items:center;border:1px solid #cfd6de;border-radius:4px}.pjp .dl span{padding:0 8px;color:rgba(0,0,0,.55)}.pjp .dl input{border:0;flex:1}
 .pjp .pf{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #e3e7ec}
 .pjp .pf button{border-radius:4px;padding:8px 14px;font-size:14px;cursor:pointer;border:1px solid #cfd6de;background:#fff}.pjp .pf .go{background:#306eba;color:#fff;border-color:#306eba}
-.pjbg{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:199}`;
+.pjbg{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:199}
+.pjm{position:relative;display:inline-block}.pjm summary{list-style:none}.pjm summary::-webkit-details-marker{display:none}
+.pjm>div{position:absolute;right:0;top:24px;z-index:20;background:#fff;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35);min-width:120px;padding:4px 0}
+.pjm>div button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 16px;font-size:14px;cursor:pointer;color:rgba(0,0,0,.87)}
+#view .pj{gap:24px}#view .pj .kp{gap:24px}#view .pj .kp .card{min-height:107px;padding:20px 24px}#view .pj .card{padding:16px 24px}
+#view .pj .kv{font-size:24px;line-height:36px;margin-top:4px}#view .pj .kv small{font-weight:500}#view .pj .hd h3{line-height:30px}
+#view .pj .rb{min-height:45px;font-size:16px;font-weight:600;padding:9px 16px;border-radius:3px}
+#view .pj table{font-size:14px;line-height:21px}#view .pj thead th{height:35px;padding:0 8px}#view .pj tbody td{height:37px;padding:7px 8px}#view .pj tr.tot td{font-weight:700}
+#view .pj .tw{margin-top:12px}#view .pj .tw table{margin-top:0}#view .pj .tw tbody td{padding:7px 12px!important}#view .pj .tw thead th{padding:7px 12px!important}
+#view .pj .tw:has(.pjm[open]){overflow:visible}`;
+document.addEventListener("click",e=>document.querySelectorAll(".pjm[open]").forEach(d=>{if(!d.contains(e.target))d.open=false}));
 document.head.appendChild(css);
 
 function mName(m){const [y,mo]=String(m).split("-");return new Date(+y,+mo-1,15).toLocaleDateString("en-US",{month:"long",year:"numeric"})}
@@ -143,10 +153,10 @@ function draw(ob){
         plExp=B.rows.filter(r=>r.src==="pl").reduce((t,r)=>t+r.total,0),exp=smExp+crmExp+plExp,profit=rev-exp,pp=rev?profit/rev*100:0;
   const smProfit=N(T.profit),smPct=N(T.profitPercentage);
   const col=(k,l,cls)=>`<th class="${cls||""}" data-act="pjsort" data-k="${k}">${l}${S.sort===k?`<span class="ar">${S.dir>0?"▲":"▼"}</span>`:""}</th>`;
-  const tr=r=>`<tr class="${r.src==="pl"?"pl":""}"><td>${esc(r.cat)}${r.src==="pl"?' <span class="tg">P&amp;L</span>':r.src==="crm"?' <span class="tg crm">CRM</span>':""}</td><td>${esc(r.st||"--")}</td><td>${esc(r.job||"--")}</td><td>${esc(r.claim||"--")}</td><td class="ds">${esc(r.desc||"--")}</td><td class="c">${r.auto?'<span class="ok">✓</span>':""}</td><td class="r">${M(r.total)}</td><td class="c">${r.src==="crm"?`<button class="kb" data-act="pjdel" data-i="${r.i}" title="Delete">⋮</button>`:""}</td></tr>`;
+  const tr=r=>`<tr class="${r.src==="pl"?"pl":""}"><td>${esc(r.cat)}${r.src==="pl"?' <span class="tg">P&amp;L</span>':r.src==="crm"?' <span class="tg crm">CRM</span>':""}</td><td>${esc(r.st||"--")}</td><td>${esc(r.job||"--")}</td><td>${esc(r.claim||"--")}</td><td class="ds">${esc(r.desc||"--")}</td><td class="c">${r.auto?'<span class="ok">✓</span>':""}</td><td class="r">${M(r.total)}</td><td class="c">${r.src==="crm"?`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button data-act="pjadd" data-i="${r.i}">Edit</button><button data-act="pjdel" data-i="${r.i}">Delete</button></div></details>`:""}</td></tr>`;
   const body=B.rows.length?`<div class="tw"><table><thead><tr>${col("cat","Category")}${col("st","Service type")}${col("job","Job #")}${col("claim","Claim #")}${col("desc","Description")}${col("auto",'Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span>',"c")}${col("total","Total","r")}<th></th></tr></thead>
      <tbody>${rows.map(tr).join("")}<tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(exp)}</td><td></td></tr></tbody></table></div>`
-    :`<div class="empty">$<b>No expenses, yet.</b>Add expenses to this opportunity to calculate costs.</div>`;
+    :`<div class="empty"><b>No expenses, yet.</b>Add expenses to this opportunity to calculate costs.</div>`;
   const zero=(d.pl&&d.pl.lines||[]).filter(L=>L.pl==="Loan Expenses").length?" Truck & loan payments are $0 in the P&L for Jan–Oct 2026, so no line shows for them.":"";
   const note=`Lines marked P&amp;L are this job's share of company costs: ${B.sh.own?`each ${esc(mName(B.m))} P&amp;L line, minus what SmartMoving already counts for that kind of cost, split over the ${B.sh.jobs} jobs done that month`:`no P&amp;L for ${esc(mName(B.m))} yet, so each P&amp;L line uses ${esc(B.sh.range)} minus SmartMoving's own lines, split over the ${B.sh.jobs} jobs done in those months`}. Yearly bills (insurance, taxes & licenses, truck repairs, moving equipment, software) are spread evenly over the year. A minus amount means SmartMoving's automatic estimate for that cost was higher than the real bills.${zero} SmartMoving lines copied ${esc(String(j.synced_at||"").slice(0,10))}.`;
   ob.innerHTML=`<div class="pj">
@@ -172,18 +182,22 @@ Object.assign(ACT,{
  pjsort:el=>{const k=el.dataset.k;if(S.sort===k)S.dir=-S.dir;else{S.sort=k;S.dir=1}tabPnlJob()},
  pjtoggle:()=>{S.open=!S.open;tabPnlJob()},
  pjrecalc:async()=>{const q=+P.opp.quote_number;S.d=null;await load(q,true);tabPnlJob();toast("Expenses recalculated")},
- pjadd:()=>{closePanel();const q=P.opp.quote_number;
-   document.body.insertAdjacentHTML("beforeend",`<div class="pjbg" data-act="pjclose"></div><div class="pjp"><div class="ph">Add Expense<span class="sp"></span><button data-act="pjclose" title="Close">×</button></div>
-    <div class="pb"><label>Category *<select id="pj_c"><option value=""></option>${((window.crmList&&window.crmList("profitability/manual-expense-categories"))||MANUAL).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
-     <label>Job Name *<select id="pj_j"><option value="${esc(q)}-1">Moving - ${esc(q)}-1</option></select></label>
-     <label>Description<textarea id="pj_d" rows="3"></textarea></label>
-     <label>Total *<div class="dl"><span>$</span><input id="pj_t" type="number" step="0.01" min="0"></div></label></div>
-    <div class="pf"><button data-act="pjclose">Cancel</button><button class="go" data-act="pjaddgo">+ Add Expense</button></div></div>`)},
+ pjadd:el=>{closePanel();const q=P.opp.quote_number,L=(P.opp.extra||{}).job_expenses||[],ei=el&&el.dataset.i!=null&&el.dataset.i!==""?+el.dataset.i:-1,E=L[ei]||null,ec=E?E.category||E.name||"":"";
+   const jobs=[...new Set([q+"-1"].concat(((S.d&&S.d.job||{}).expenses||[]).map(e=>e.jobNumber).filter(Boolean),E&&E.job?[E.job]:[]))].sort();
+   let cats=(window.crmList&&window.crmList("profitability/manual-expense-categories"))||MANUAL;if(ec&&!cats.includes(ec))cats=cats.concat(ec);
+   document.body.insertAdjacentHTML("beforeend",`<div class="pjbg" data-act="pjclose"></div><div class="pjp"><div class="ph">${E?"Edit":"Add"} Expense<span class="sp"></span><button data-act="pjclose" title="Close">×</button></div>
+    <div class="pb"><label>Category *<select id="pj_c"><option value=""></option>${cats.map(c=>`<option ${c===ec?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+     <label>Job Name *<select id="pj_j">${jobs.map(j=>`<option value="${esc(j)}" ${E&&E.job===j?"selected":""}>${esc(P.opp.service_type||"Moving")} - ${esc(j)}</option>`).join("")}</select></label>
+     <label>Description<textarea id="pj_d" rows="3">${esc(E&&E.note||"")}</textarea></label>
+     <label>Total *<div class="dl"><span>$</span><input id="pj_t" type="number" step="0.01" min="0" value="${E?R(E.amount):""}"></div></label></div>
+    <div class="pf"><button data-act="pjclose">Cancel</button><button class="go" data-act="pjaddgo" data-i="${E?ei:""}">${E?"Save":"+ Add Expense"}</button></div></div>`)},
  pjclose:()=>closePanel(),
- pjaddgo:async()=>{const c=$("#pj_c").value,jn=$("#pj_j").value,t=N($("#pj_t").value),ds=$("#pj_d").value.trim();
+ pjaddgo:async el=>{const c=$("#pj_c").value,jn=$("#pj_j").value,t=N($("#pj_t").value),ds=$("#pj_d").value.trim();
    if(!c||!(t>0))return toast("Pick a category and type a total",true);
-   const cur=((P.opp.extra||{}).job_expenses||[]).concat({name:c,category:c,job:jn,st:"Moving",amount:R(t),note:ds,at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""});
-   try{await saveExp(cur,"Expense added: "+c+" "+money(t));closePanel();tabPnlJob();toast("Expense added")}catch(e){fail(e)}},
+   const old=(P.opp.extra||{}).job_expenses||[],i=el.dataset.i===""||el.dataset.i==null?-1:+el.dataset.i,E=old[i];
+   const x={...(E||{}),name:c,category:c,job:jn,st:E&&E.st||P.opp.service_type||"Moving",amount:R(t),note:ds};if(E)x.edited_at=new Date().toISOString();else{x.at=new Date().toISOString();x.by=(BOOT.me&&BOOT.me.name)||""}
+   const cur=E?old.map((y,k)=>k===i?x:y):old.concat(x);
+   try{await saveExp(cur,(E?"Expense changed: ":"Expense added: ")+c+" "+money(t));closePanel();tabPnlJob();toast(E?"Expense saved":"Expense added")}catch(e){fail(e)}},
  pjdel:el=>{const i=+el.dataset.i;modal(`<h2>Delete expense</h2><p>Remove this expense from the CRM job? SmartMoving is not changed.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pjdelgo" data-i="${i}">Delete</button></div>`)},
  pjdelgo:async el=>{const i=+el.dataset.i,cur=((P.opp.extra||{}).job_expenses||[]).filter((_,k)=>k!==i);
    try{await saveExp(cur,"Expense removed");closeModal();tabPnlJob()}catch(e){fail(e)}}
