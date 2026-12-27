@@ -10,12 +10,13 @@ const S={page:"dash",acct:null,acctTab:"details",open:{info:true,rates:false,uti
   f:{type:"",status:"Active",card:"",req:"",q:""},cf:{view:"all",type:"",q:""},inv:{view:"unpaid",q:""},ag:{q:""},w:null};
 ST.stor=S;
 const BIG=()=>(BOOT&&BOOT.settings&&BOOT.settings.storage)||{};
-const LIST=k=>BIG()[k]||({warehouses:["24/7 Secure Facility"],container_types:["Vault","Locker","Pallet","Room"],zones:[],
+const LIST=k=>k==="discounts"&&(BIG()[k]||[]).length&&!BIG()[k].includes("Credit")?[...BIG()[k],"Credit"]:BIG()[k]||({warehouses:["24/7 Secure Facility"],container_types:["Vault","Locker","Pallet","Room"],zones:[],
   lot_colors:["Black","Blue","Brown","Green","Magenta","Orange","Pink","Purple","Red","White","Yellow"],
   recurring_types:["Monthly SIT","Monthly Perm","Valuation SIT","Valuation Perm","Custom"],one_time_types:["Warehouse Handling","Hourly Labor","Custom"],
   discounts:["First Month 50% off","Credit"],oversized_items:["Custom"]}[k]||[]);
 const STORAGE_METHODS=["By CWT","By Container","By Flat Rate","By Cubic Foot"], VAL_METHODS=["By CWT","By Flat Rate","By Cubic Foot"], HANDLING_METHODS=["By CWT","By Container","By Hour","By Cubic Foot"];
-const FEE=()=>num(BIG().card_fee_pct??3), withFee=v=>Math.round(num(v)*(1+FEE()/100)*100)/100;
+const FEE=()=>num(BIG().card_fee_pct??3), feeOf=a=>a&&a.waive_card_fee?0:FEE(), withFee=(v,a)=>Math.round((num(v)+Math.round(num(v)*feeOf(a))/100)*100)/100;
+const feeTxt=(v,a,what)=>feeOf(a)?`${money(v)} ${what} + ${feeOf(a)}% card fee`:`${money(v)} ${what}, no card fee`;
 const PHONE_TYPES=["Mobile","Home","Work","Other"];
 
 async function stc(action,p={}){
@@ -72,6 +73,8 @@ const css=`
 .st-pay.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .st-inv{font-size:13.5px} .st-inv table td,.st-inv table th{padding:6px 8px}
 @media (max-width:1100px){.st-cards{grid-template-columns:1fr 1fr}.st-charts,.st-sched{grid-template-columns:1fr}.st-acct{grid-template-columns:1fr}.st-wiz{grid-template-columns:1fr}}
+.st-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px} .st-foot .btn{min-height:45px;padding:0 18px} .st-panel{display:flex;flex-direction:column;gap:12px} .st-panel table input{width:100%;min-width:0} .st-panel .r input{text-align:right}
+.st-note{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;background:var(--panel2)} .st-note.bad{border-left-color:var(--bad)}
 @media print{#rail,#top,.st-noprint{display:none!important}}
 `;
 if(!document.getElementById("stcss")){const st=document.createElement("style");st.id="stcss";st.textContent=css;document.head.appendChild(st)}
@@ -216,7 +219,16 @@ async function renderInvoices(){
   </tbody></table></div><p class="mut sml" style="margin-top:6px" ${d.rows.length?"":"hidden"}>${d.rows.length} invoice${d.rows.length===1?"":"s"} · ${money(d.rows.reduce((s,i)=>s+num(i.amount),0))}</p>`;
 }
 CHG.stinvf=el=>{S.inv[el.dataset.f]=el.value;clearTimeout(CHG.stinvf.t);CHG.stinvf.t=setTimeout(route,el.dataset.f==="q"?300:0)};
-ACT.strunbill=async()=>{try{const r=await stc("run_billing");toast(r.created?`${r.created} invoice${r.created>1?"s":""} created`:"Nothing is due today");route()}catch(e){fail(e)}};
+/* a side window with the blue header, like Smart Moving's */
+function stPanel(title,body,foot){const m=modal(`<div class="nl-h"><b>${title}</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="st-panel">${body}</div><div class="st-foot">${foot}</div>`);const b=m.querySelector(".mbox");if(b&&innerWidth>900)b.classList.add("nl-side");return m}
+/* after an invoice is made: charge the card, then email it, each as its own step, so one that fails never undoes the other */
+async function stFinish(i,charge,mail){const ok=["Invoice "+(i.inv_no||"")+" created"],bad=[];
+  if(charge)try{const r=await stc("charge",{id:i.account_id,invoice_id:i.id,...(i.balance!=null?{amount:i.balance}:{})});if(r.ok)ok.push("charged "+money(r.amount));else bad.push("the card was not charged: "+(r.error||"declined"))}catch(e){bad.push("the card was not charged: "+(e.message||e))}
+  if(mail)try{const r=await stc("invoice_send",{id:i.id});if(r&&r.ok===false)throw new Error(r.error||"no answer");ok.push("emailed")}catch(e){bad.push("the email did not send: "+(e.message||e))}
+  return {ok:ok.join(", "),bad:bad.length?"Invoice "+(i.inv_no||"")+": "+bad.join("; "):""}}
+ACT.strunbill=()=>stPanel("Run billing",`<p>This creates the invoices that are due today for active accounts. The nightly run does the same by itself.</p><p class="mut sml">Accounts with Auto-Collection on are charged, and accounts with Auto-Send on get their invoice by email.</p>`,`<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="strunbillgo">Create invoices</button>`);
+ACT.strunbillgo=async()=>{try{const r=await stc("run_billing"),bad=[...(r.errors||[])];for(const x of r.rows||[])if(x.charge||x.send){const f=await stFinish(x,x.charge,x.send);if(f.bad)bad.push(f.bad)}
+  const t=r.created?`${r.created} invoice${r.created>1?"s":""} created`:"Nothing is due today";if(bad.length)stPanel("Run billing",`<p>${t}.</p><div class="st-note bad"><b>Please look at these:</b>${bad.map(x=>`<div style="margin-top:6px">${esc(x)}</div>`).join("")}</div>`,`<button class="btn pri" data-act="closemodal">Close</button>`);else{closeModal();toast(t)}route()}catch(e){fail(e)}};
 
 /* invoice viewer (printable) */
 ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try{
@@ -228,33 +240,59 @@ ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try
     ${i.period_from?`<div class="sml">Storage period ${dt(i.period_from)} – ${dt(i.period_to)}</div>`:""}</div>
     <table><thead><tr><th>Item</th><th class="r">Units</th><th class="r">Unit Price</th><th class="r">Amount</th></tr></thead><tbody>
     ${(i.lines||[]).map(l=>`<tr><td>${esc(l.item)}${l.note?` <span class="mut sml">(${esc(l.note)})</span>`:""}</td><td class="r">${esc(l.units??"")}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}
-    <tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${money(i.amount)}</b></td></tr><tr><td colspan="3" class="r">Balance</td><td class="r"><b>${money(i.balance)}</b></td></tr></tbody></table>
+    <tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${money(i.amount)}</b></td></tr>${(d.payments||[]).map(p=>`<tr><td colspan="3" class="r">${p.kind==="Credit"?"Credit":"Payment"} ${dt(p.paid_at)} <span class="mut sml">${esc(p.description||"")}</span></td><td class="r">-${money(p.amount)}</td></tr>`).join("")}<tr><td colspan="3" class="r">Balance</td><td class="r"><b>${money(i.balance)}</b></td></tr></tbody></table>
     <p class="mut sml">Last sent ${dts(i.last_sent)} · Paid on ${dts(i.paid_on)}${i.viewed_at?" · Viewed "+dtt(i.viewed_at):""}</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" class="st-noprint">
-      ${i.status==="Unpaid"?`<button class="btn bad" data-act="stvoid" data-id="${i.id}">Void</button>`:""}<span style="flex:1"></span>
+      ${i.status==="Unpaid"?`<button class="btn bad" data-act="stvoid" data-id="${i.id}">Void</button>${d.payments?`<button class="btn" data-act="stinved">${ic("edit")}Edit charges</button>`:""}`:""}<span style="flex:1"></span>
       <button class="btn" data-act="stprintinv">${ic("doc")}Print / PDF</button>
       ${a.email?`<button class="btn" data-act="stsend" data-id="${i.id}">${ic("mail")}Email to customer</button>`:""}
-      ${i.status==="Unpaid"&&a.has_card?`<button class="btn pri" data-act="stinvcharge" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}" data-card="${esc(a.card_on_file||"")}">${ic("dollar")}Charge ${money(withFee(i.balance))} to ${esc(a.card_on_file||"card")}</button>`:""}
+      ${i.status==="Unpaid"&&a.has_card?`<button class="btn pri" data-act="stinvcharge" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}" data-card="${esc(a.card_on_file||"")}">${ic("dollar")}Charge ${money(withFee(i.balance,a))} to ${esc(a.card_on_file||"card")}</button>`:""}
       ${i.status==="Unpaid"?`<button class="btn" data-act="stinvlink" data-id="${a.id}" data-inv="${i.id}">Card payment link</button><button class="btn ${a.has_card?"":"pri"}" data-act="stpaymodal" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}">${ic("dollar")}Record payment</button>`:""}
       <button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(x){fail(x)}};
-ACT.stinvcharge=async el=>{if(!confirm(`Charge ${money(withFee(el.dataset.amt))} to ${el.dataset.card||"the saved card"} now?\n(${money(el.dataset.amt)} invoice + ${FEE()}% card fee)`))return;
-  try{const r=await stc("charge",{id:el.dataset.id,invoice_id:el.dataset.inv});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));closeModal();toast("Charged "+money(r.amount));route()}catch(e){fail(e)}};
+ACT.stinvcharge=async el=>{const a=(S.invDoc||{}).a;if(!confirm(`Charge ${money(withFee(el.dataset.amt,a))} to ${el.dataset.card||"the saved card"} now?\n(${feeTxt(el.dataset.amt,a,"invoice")})`))return;
+  try{const r=await stc("charge",{id:el.dataset.id,invoice_id:el.dataset.inv,amount:el.dataset.amt});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));closeModal();toast(r.recovered?"Stripe had already taken this payment of "+money(r.amount)+". It is saved now, not charged again.":"Charged "+money(r.amount));route()}catch(e){fail(e)}};
 ACT.stinvlink=async el=>{try{if(!S.cur||S.cur.a.id!==el.dataset.id)S.cur=await stc("account",{id:el.dataset.id});const r=await stc("card_link",{id:el.dataset.id,invoice_id:el.dataset.inv});S.lastCard=S.cur.a.stripe_pm?S.cur.a.card_on_file:null;cardModal(r,el.dataset.inv)}catch(e){fail(e)}};
 /* the printed invoice is Smart Moving's "Storage Invoice" page (invdoc.js) */
 ACT.stprintinv=()=>{const d=S.invDoc;if(!d)return;const i=d.i,a=d.a;
   window.smStorageInvOpen({no:i.inv_no,due:i.due,amount:i.amount,bal:i.balance,status:invState(i),from:i.period_from,to:i.period_to,billed:a.customer_name||"",acct:a.acct_no,
     lines:(i.lines||[]).map(l=>({name:l.item+(l.note?` (${l.note})`:""),rate:l.units!=null&&l.units!==""?`${l.units} @ ${money(l.price)}`:"",sub:l.amount,disc:0,total:l.amount}))})};
 ACT.stsend=async el=>{if(!confirm("Email this invoice to the customer now?"))return;try{const r=await stc("invoice_send",{id:el.dataset.id});if(r&&r.ok===false)throw new Error(r.error||"The email did not send");toast("Invoice emailed");closeModal();route()}catch(e){fail(e)}};
-ACT.stvoid=async el=>{if(!confirm("Void this invoice? Its balance goes to $0."))return;try{await stc("invoice_void",{id:el.dataset.id});closeModal();toast("Invoice voided");route()}catch(e){fail(e)}};
+ACT.stvoid=()=>{const d=S.invDoc;if(!d)return;const i=d.i,paid=Math.round((num(i.amount)-num(i.balance))*100)/100,days=i.period_from&&i.kind!=="charges"&&d.payments;
+  stPanel("Void invoice "+esc(i.inv_no),`<p>The invoice stays in the list as Void and nothing is owed on it.</p>${paid>0&&d.payments?`<div class="st-note">The ${money(paid)} already paid on it goes back to the account as unused money.</div>`:""}${d.payments?`<p class="mut sml">Its one-time charges, credits and discounts go back to the account.</p>`:""}
+  ${days?`<div><b>Storage ${dt(i.period_from)} – ${dt(i.period_to)}</b><label class="chk" style="margin-top:8px"><input type="radio" name="sv_re" value="1" checked> Bill these days again on the next invoice</label><label class="chk" style="margin-top:6px"><input type="radio" name="sv_re" value="0"> Do not bill these days again</label></div>`:""}`,
+  `<button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="stvoidgo" data-id="${i.id}">Void invoice</button>`)};
+ACT.stvoidgo=async el=>{const re=$('input[name="sv_re"]:checked');try{const r=await stc("invoice_void",{id:el.dataset.id,rebill:!re||re.value==="1"});closeModal();
+  toast(r&&r.later?"Invoice voided. Later days are already billed, so its days will not be billed by themselves: add a charge if they are still owed.":r&&r.rebill&&r.next_invoice?"Invoice voided. Next invoice "+dt(r.next_invoice):"Invoice voided",!!(r&&r.later));route()}catch(e){fail(e)}};
+/* change the lines of an unpaid invoice; tax is worked out again by the database */
+const edRow=l=>`<tr data-i="${l.i??""}"><td><input class="e-n" value="${esc(l.item||"")}" aria-label="Charge" ${l.i==null?'placeholder="Charge name" list="sed_t"':""}></td><td class="r" style="width:80px"><input class="e-u" type="number" step="any" value="${esc(l.units??1)}" aria-label="Units"></td><td class="r" style="width:115px"><input class="e-p" type="number" step="any" value="${esc(l.price??"")}" aria-label="Unit price"></td><td style="width:26px"><a href="#" data-act="stinvrm" aria-label="Delete this line">×</a></td></tr>`;
+ACT.stinved=()=>{const d=S.invDoc;if(!d)return;const i=d.i,L=(i.lines||[]).map((l,n)=>({...l,i:n})),tax=L.filter(l=>l.kind==="tax"&&l.rate!=null);
+  /* part of a month: shown as one unit at the amount really billed */
+  const f=l=>Math.abs(num(l.units||1)*num(l.price)-num(l.amount))>.004?{...l,units:1,price:num(l.amount)}:l;
+  stPanel("Edit invoice "+esc(i.inv_no),`<table class="tight" id="sed"><thead><tr><th>Charge</th><th class="r">Units</th><th class="r">Unit Price</th><th></th></tr></thead><tbody>${L.filter(l=>!tax.includes(l)).map(l=>edRow(f(l))).join("")}</tbody></table><datalist id="sed_t">${LIST("one_time_types").filter(x=>x!=="Custom").map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+  <div><a href="#" data-act="stinvadd">⊕ Add Charge</a></div><p class="mut sml">Type a discount as a minus price.${tax.length?" Tax is worked out again when you save.":""}${num(i.amount)>num(i.balance)?` ${money(num(i.amount)-num(i.balance))} is already paid; if the new total is less, the rest goes back to the account as unused money.`:""}${i.last_sent?" The customer already has the old version, so email it again after saving.":""}</p>`,
+  `<button class="btn" data-act="stinv" data-id="${i.id}">Cancel</button><button class="btn pri" data-act="stinvedsave" data-id="${i.id}">Save</button>`)};
+ACT.stinvadd=()=>{$("#sed tbody").insertAdjacentHTML("beforeend",edRow({}));const r=[...document.querySelectorAll("#sed .e-n")].pop();if(r)r.focus()};
+ACT.stinvrm=el=>el.closest("tr").remove();
+ACT.stinvedsave=async el=>{const L=[...document.querySelectorAll("#sed tbody tr")].map(r=>({...(r.dataset.i!==""?{i:+r.dataset.i}:{}),item:r.querySelector(".e-n").value.trim(),units:r.querySelector(".e-u").value||1,price:r.querySelector(".e-p").value}));
+  if(L.some(l=>!l.item||l.price==="")){toast("Every line needs a name and a price",true);return}
+  try{const r=await stc("invoice_edit",{id:el.dataset.id,lines:L});toast("Saved. The new total is "+money(r.amount));await ACT.stinv({dataset:{id:el.dataset.id}});route()}catch(e){fail(e)}};
 
 /* ---------- payments / credits ---------- */
 ACT.stpaymodal=el=>{const kind=el.dataset.kind||"Payment";
   modal(`<h2>${kind==="Credit"?"Add Credit":"Add Payment"}</h2><div class="grid" style="margin-top:8px">
     ${sel("Type","sp_kind",kind,["Payment","Credit","Refund"])}${fld("Amount *","sp_amt",el.dataset.amt||"","number")}${fld("Date","sp_date",today(),"date")}
     ${fld("Description","sp_desc",kind==="Credit"?"Storage Credit - ":"","text","w2",'placeholder="e.g. Credit Card - Visa 1234, Cash, Zelle"')}</div>
-    <p class="mut sml" style="margin-top:8px">A payment or credit pays the oldest open invoice first. A refund is only recorded here; send the money back in Stripe or your bank.</p>
+    <p class="mut sml" style="margin-top:8px">A payment or credit pays ${el.dataset.inv?"this invoice first, then the oldest open one":"the oldest open invoice first"}. Anything left stays on the account as unused money. A refund is only recorded here: send the money back in Stripe or your bank. It is taken off the unused money.</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stpaysave" data-id="${el.dataset.id}" data-inv="${el.dataset.inv||""}">Save</button></div>`)};
-ACT.stpaysave=async el=>{try{await stc("payment_add",{id:el.dataset.id,invoice_id:el.dataset.inv||null,kind:$("#sp_kind").value,amount:$("#sp_amt").value,date:$("#sp_date").value,description:$("#sp_desc").value});closeModal();toast("Saved");route()}catch(e){fail(e)}};
+ACT.stpaysave=async el=>{try{const r=await stc("payment_add",{id:el.dataset.id,invoice_id:el.dataset.inv||null,kind:$("#sp_kind").value,amount:$("#sp_amt").value,date:$("#sp_date").value,description:$("#sp_desc").value});closeModal();toast(r&&num(r.unused)>0?"Saved. "+money(r.unused)+" is unused money on the account":"Saved");route()}catch(e){fail(e)}};
+/* use the unused part of a payment or credit on the invoices you tick; delete a credit entered by mistake */
+ACT.stapply=el=>{const p=S.cur.payments.find(x=>x.id===el.dataset.id),L=S.cur.invoices.filter(i=>i.status==="Unpaid"&&num(i.balance)>0).reverse();if(!p)return;if(!L.length){toast("There is no open invoice to use it on. It stays on the account.",true);return}
+  stPanel(p.kind==="Credit"?"Apply credit":"Apply payment",`<p><b>${money(p.unapplied)}</b> is not used yet <span class="mut sml">(${esc(p.description||p.kind)})</span>. Tick the invoices to use it on; the oldest is paid first.</p><table class="tight"><tbody>${L.map(i=>`<tr><td style="width:30px"><input type="checkbox" class="sap" value="${i.id}" checked aria-label="${esc(i.inv_no)}"></td><td>${esc(i.inv_no)}</td><td>${dt(i.invoiced)}</td><td class="r">${money(i.balance)}</td></tr>`).join("")}</tbody></table>`,
+  `<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stapplygo" data-id="${p.id}">Apply</button>`)};
+ACT.stapplygo=async el=>{const ids=[...document.querySelectorAll(".sap:checked")].map(x=>x.value);if(!ids.length){toast("Tick an invoice first",true);return}try{const r=await stc("credit_apply",{payment_id:el.dataset.id,invoice_ids:ids});closeModal();toast(money(r.applied)+" applied");renderAcct()}catch(e){fail(e)}};
+ACT.stcrdel=el=>{const p=S.cur.payments.find(x=>x.id===el.dataset.id);if(!p)return;const used=(S.cur.applied||[]).filter(x=>x.payment_id===p.id);
+  stPanel("Delete credit",`<p>Delete the credit of <b>${money(p.amount)}</b> <span class="mut sml">(${esc(p.description||"")})</span>?</p>${used.length?`<div class="st-note">It paid ${used.map(x=>money(x.amount)+" of "+esc(x.inv_no)).join(", ")}. That amount will be owed again.</div>`:""}`,`<button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="stcrdelgo" data-id="${p.id}">Delete credit</button>`)};
+ACT.stcrdelgo=async el=>{try{await stc("credit_del",{payment_id:el.dataset.id});closeModal();toast("Credit deleted");renderAcct()}catch(e){fail(e)}};
 
 /* ---------- Account page ---------- */
 async function renderAcct(){
@@ -301,20 +339,20 @@ async function renderAcct(){
     ${subtabs("statab",S.acctTab,[["details","Details"],["inventory","Inventory"],["files","Files &amp; Photos"]])}
     ${S.acctTab==="inventory"?`<div id="st_invbox"><p class="mut">Loading inventory…</p></div>`:
      S.acctTab==="files"?`<div class="st-sec"><div class="bd">${d.opp?`Photos and files are kept on the linked job <b>${esc(d.opp.quote_number)}</b>. <button class="btn sm" data-act="stjob" data-id="${d.opp.id}">Open job</button>`:"Link a job to keep photos and files with this account."}</div></div>`:`
-    <div class="st-sec"><div class="hd">Unbilled Charges<span class="sp"></span><a href="#" data-act="stcharge" data-kind="one_time">Add charge</a></div><div class="bd">
-      ${(a.one_time||[]).length||(a.recurring||[]).length?`<table class="tight"><thead><tr><th>Item</th><th>Kind</th><th class="r">Units</th><th class="r">Unit Price</th><th class="r">Amount</th><th></th></tr></thead><tbody>
-      ${(a.recurring||[]).map((x,i)=>`<tr><td>${esc(x.item)}</td><td>Recurring</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="recurring" data-i="${i}">×</a></td></tr>`).join("")}
-      ${(a.one_time||[]).map((x,i)=>`<tr><td>${esc(x.item)}</td><td>One time</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="one_time" data-i="${i}">×</a></td></tr>`).join("")}
+    <div class="st-sec"><div class="hd">Unbilled Charges<span class="sp"></span>${"billed_through" in d&&(a.one_time||[]).length?`<a href="#" data-act="stinvgen" title="Invoice only the ticked charges. The monthly invoice date stays the same.">Invoice Now</a>`:""}<a href="#" data-act="stcharge" data-kind="one_time">Add charge</a></div><div class="bd">
+      ${(a.one_time||[]).length||(a.recurring||[]).length?`<table class="tight"><thead><tr><th style="width:30px"></th><th>Item</th><th>Kind</th><th class="r">Units</th><th class="r">Unit Price</th><th class="r">Amount</th><th></th></tr></thead><tbody>
+      ${(a.recurring||[]).map((x,i)=>`<tr><td></td><td>${esc(x.item)}</td><td>Recurring</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="recurring" data-i="${i}">×</a></td></tr>`).join("")}
+      ${(a.one_time||[]).map((x,i)=>`<tr><td>${"billed_through" in d?`<input type="checkbox" class="sub" value="${i}" checked aria-label="Invoice ${esc(x.item)}">`:""}</td><td>${esc(x.item)}</td><td>One time</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="one_time" data-i="${i}">×</a></td></tr>`).join("")}
       </tbody></table>`:`<div style="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:14px">${ic("dollar")}<div><b>There are no unbilled charges.</b><div class="mut sml">If you add extra recurring charges or one time charges, they will appear here before going on the next invoice.</div></div></div>`}</div></div>
     <div class="st-sec"><div class="hd">Invoices, Credits, &amp; Payments<span class="sp"></span><span class="mut sml">Balance <b style="color:${num(d.balance)>0?"var(--warn)":"inherit"}">${money(d.balance)}</b></span><a href="#" data-act="stpaymodal" data-id="${a.id}" data-kind="Credit">Add Credit</a><a href="#" data-act="stpaymodal" data-id="${a.id}">Add Payment</a></div>
       <div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Description</th><th>Status</th><th>Date</th><th>Late By</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead><tbody>
       ${items.map(x=>x.t==="i"?`<tr class="row" data-act="stinv" data-id="${x.i.id}"><td><a href="#" data-act="stinv" data-id="${x.i.id}">${esc(x.i.inv_no)}</a></td><td>${pill(invState(x.i))}</td><td>${dt(x.i.invoiced)}</td><td>${x.i.status==="Unpaid"?`<span style="${x.i.due<today()?"color:var(--bad);font-weight:600":""}">${dt(x.i.due)}</span>`:""}</td><td class="r">${money(x.i.amount)}</td><td class="r">${money(x.i.balance)}</td></tr>`
-        :`<tr><td>${esc(x.p.description||x.p.kind)}</td><td>${esc(x.p.status||"")}</td><td>${dt(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}${canRefund(x.p)?` <a href="#" data-act="strefund" data-id="${x.p.id}" class="sml">Refund</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
+        :`<tr><td>${esc(x.p.description||x.p.kind)}${(d.applied||[]).some(l=>l.payment_id===x.p.id)?`<div class="mut sml">Paid ${d.applied.filter(l=>l.payment_id===x.p.id).map(l=>`${esc(l.inv_no)} ${money(l.amount)}`).join(", ")}</div>`:""}${num(x.p.refunded)>0&&x.p.kind==="Payment"?`<div class="mut sml">${money(x.p.refunded)} given back</div>`:""}</td><td>${esc(x.p.status||"")}</td><td>${dt(x.p.paid_at)}</td><td></td><td class="r">${x.p.kind==="Refund"?"-":""}${money(x.p.amount)}</td><td class="r">${money(x.p.unapplied)}${canRefund(x.p)?` <a href="#" data-act="strefund" data-id="${x.p.id}" class="sml">Refund</a>`:""}${d.applied&&num(x.p.unapplied)>0&&x.p.status==="Successful"&&x.p.kind!=="Refund"?` <a href="#" data-act="stapply" data-id="${x.p.id}" class="sml">Apply</a>`:""}${d.applied&&x.p.kind==="Credit"?` <a href="#" data-act="stcrdel" data-id="${x.p.id}" class="sml">Delete</a>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No items for this account.</td></tr>'}
       </tbody></table></div></div>
     <div class="st-sec"><div class="hd">Payment Methods<span class="sp"></span><a href="#" data-act="stcardadd">${a.stripe_pm?"Replace card":"Add Payment Method"}</a></div><div class="bd">
       ${a.stripe_pm?`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${ic("dollar")}<b>${esc(a.card_on_file||"Card on file")}</b><span class="mut sml">saved in Stripe</span><span class="sp" style="flex:1"></span>
-        ${num(d.balance)>0?`<button class="btn pri sm" data-act="stcharge_go" data-amt="${d.balance}">Charge card ${money(withFee(d.balance))}</button><span class="mut sml">${money(d.balance)} + ${FEE()}% card fee</span>`:""}<button class="btn sm link" data-act="stcardrm">Remove</button></div>
-        <div class="mut sml" style="margin-top:6px">${a.auto_collect?"Auto-Collection is on: this card is charged automatically on each billing day.":"Auto-Collection is off: turn it on under Customer Information to charge this card automatically on each billing day."}</div>`
+        ${num(d.balance)>0?`<button class="btn pri sm" data-act="stcharge_go" data-amt="${d.balance}">Charge card ${money(withFee(d.balance,a))}</button><span class="mut sml">${feeTxt(d.balance,a,"balance")}</span>`:""}<button class="btn sm link" data-act="stcardrm">Remove</button></div>
+        <div class="mut sml" style="margin-top:6px">${a.auto_collect?"Auto-Collection is on: this card is charged automatically on each billing day.":"Auto-Collection is off: turn it on under Customer Information to charge this card automatically on each billing day."}${"waive_card_fee" in a&&FEE()?` Card fee: ${a.waive_card_fee?"none for this customer":FEE()+"%"}${isAdm()?` <a href="#" data-act="sttoggle" data-f="waive_card_fee">${a.waive_card_fee?"Charge the fee again":"Waive the card fee"}</a>`:""}.`:""}</div>`
       :a.card_on_file?`${ic("dollar")} ${esc(a.card_on_file)} <span class="mut sml">(copied from Smart Moving, not saved in Stripe, so it can't be charged here)</span>`:'<span class="mut">No payment method configured.</span>'}</div></div>
     <div class="st-sec"><div class="hd">Notes<span class="sp"></span><a href="#" data-act="stnote">Add Note</a></div><div class="bd">
       ${(a.notes||[]).map((n,i)=>`<div style="border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:6px 0"><div class="mut sml">${esc(n.by||"")} · ${dt(String(n.at).slice(0,10))} <a href="#" data-act="stnotedel" data-i="${i}" style="margin-left:6px">delete</a></div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")||'<span class="mut">No notes for this account.</span>'}</div></div>
@@ -348,11 +386,11 @@ ACT.stedit_rates=()=>{const a=cur();
   ${sel("Storage charge method","se_sm",a.storage_method,STORAGE_METHODS)}${fld("Storage rate","se_sr",a.storage_rate,"number")}
   ${sel("Valuation charge method","se_vm",a.valuation_method||"",VAL_METHODS)}${fld("Valuation rate","se_vr",a.valuation_rate,"number")}
   ${sel("Pre-Pay / Post-Pay","se_pp",a.prepay,["Pre-Pay","Post-Pay"])}${sel("Billing cycle","se_bm",a.bill_mode==="anniversary"?"Month to month (move-in day)":"Fixed day",["Fixed day","Month to month (move-in day)"])}
-  ${fld("Bill on day (1-28)","se_bd",a.bill_day||1,"number")}${fld("Next invoice","se_ni",a.next_invoice,"date")}
+  ${fld("Bill on day (1-31)","se_bd",a.bill_day||1,"number","",'min="1" max="31"')}${fld("Next invoice","se_ni",a.next_invoice,"date")}${S.cur.billed_through?fld("Billed through","se_bt",S.cur.billed_through,"date")+`<p class="mut sml" style="align-self:end">The next invoice starts the day after this. The date moves by itself with every invoice.</p>`:""}
   <label class="chk"><input type="checkbox" id="se_tx" ${a.taxable?"checked":""}> Taxable</label>${fld("Tax rate %","se_tr",a.tax_rate||0,"number")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsaverates">Save</button></div>`)};
 ACT.stsaverates=()=>save({storage_type:$("#se_st").value,storage_method:$("#se_sm").value,storage_rate:$("#se_sr").value,valuation_method:$("#se_vm").value,valuation_rate:$("#se_vr").value||0,
-  prepay:$("#se_pp").value,bill_mode:$("#se_bm").value.startsWith("Month")?"anniversary":"fixed",bill_day:$("#se_bd").value,next_invoice:$("#se_ni").value,taxable:$("#se_tx").checked,tax_rate:$("#se_tr").value||0},"Rates saved");
+  prepay:$("#se_pp").value,bill_mode:$("#se_bm").value.startsWith("Month")?"anniversary":"fixed",bill_day:$("#se_bd").value,next_invoice:$("#se_ni").value,...($("#se_bt")?{billed_through:$("#se_bt").value}:{}),taxable:$("#se_tx").checked,tax_rate:$("#se_tr").value||0},"Rates saved");
 ACT.stedit_util=()=>{const a=cur();
   modal(`<h2>Storage Utilization</h2><div class="grid" style="margin-top:8px">${fld("Total volume (cu ft)","se_v",a.volume,"number")}${fld("Total weight (lbs)","se_w",a.weight,"number")}${fld("Moving pads used","se_p",a.pads||0,"number")}</div>
   <h3 style="margin:14px 0 6px">Oversized items</h3><div id="se_ov">${(a.oversized||[]).map((x,i)=>ovRow(x,i)).join("")}</div><button class="btn sm" data-act="stovadd">${ic("plus")}Add oversized item</button>
@@ -377,9 +415,9 @@ ACT.stchargesave=async()=>{const t=$("#sch_t").value==="Custom"?$("#sch_n").valu
   try{await stc("charge_add",{id:cur().id,kind:$("#sch_k").value.startsWith("Rec")?"recurring":"one_time",item:t,units:$("#sch_u").value,price:$("#sch_p").value});closeModal();toast("Charge added");renderAcct()}catch(e){fail(e)}};
 ACT.stchargedel=async el=>{if(!confirm("Remove this charge?"))return;try{await stc("charge_del",{id:cur().id,kind:el.dataset.kind,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
 ACT.stcardadd=async()=>{S.lastCard=cur().stripe_pm?cur().card_on_file:null;try{const r=await stc("card_link",{id:cur().id});cardModal(r,null)}catch(e){fail(e)}};
-function cardModal(r,inv){S.cardWait=true;const a=cur()||{};
+function cardModal(r,inv){S.cardWait=true;const a=cur()||{};S.cardBal=S.cur?num(S.cur.balance):null;S.cardInv=inv;
   modal(`<h2>${inv?"Card payment":"Add card"}${r.livemode===false?' <span class="mut sml">(Stripe TEST mode)</span>':""}</h2>
-  <p style="margin-top:8px">${inv?`This opens Stripe's secure payment page for this invoice (plus the ${FEE()}% card fee). The card is also saved for next month.`:"The card is typed into Stripe's secure page. The card number never touches the CRM; we keep only the brand and last 4 digits."}</p>
+  <p style="margin-top:8px">${inv?`This opens Stripe's secure payment page for this invoice ${feeOf(a)?`(plus the ${feeOf(a)}% card fee)`:"(no card fee)"}. The card is also saved for next month.`:"The card is typed into Stripe's secure page. The card number never touches the CRM; we keep only the brand and last 4 digits."}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener">${ic("dollar")}Open secure card form</a>
     ${a.email||S.payEmail?`<button class="btn" data-act="stcardmail" data-url="${esc(r.url)}" data-inv="${inv||""}">${ic("mail")}Email it to ${esc(a.email||S.payEmail)}</button>`:""}
     <button class="btn" data-act="stcardcopy" data-url="${esc(r.url)}">Copy link</button></div>
@@ -388,14 +426,16 @@ function cardModal(r,inv){S.cardWait=true;const a=cur()||{};
   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="stcarddone">Close</button></div>`);
   pollCard()}
 async function pollCard(){if(!S.cardWait||!$("#st_cardstat"))return;try{const st=await stc("card_check",{id:cur().id});const box=$("#st_cardstat");if(!box)return;
-  if(st.has_card&&st.card_on_file&&st.card_on_file!==S.lastCard){box.innerHTML="✓ Card saved: <b>"+esc(st.card_on_file)+"</b>"+(num(st.balance)?" · balance now "+money(st.balance):"");box.style.borderLeftColor="var(--accent)";S.cardWait=false;S.lastCard=st.card_on_file;setTimeout(()=>{closeModal();renderAcct()},1800);return}}catch(_){}
+  if(st.has_card&&st.card_on_file&&st.card_on_file!==S.lastCard){box.innerHTML="✓ Card saved: <b>"+esc(st.card_on_file)+"</b>"+(num(st.balance)?" · balance now "+money(st.balance):"");box.style.borderLeftColor="var(--accent)";S.cardWait=false;S.lastCard=st.card_on_file;setTimeout(()=>{closeModal();renderAcct()},1800);return}
+  /* the same card used again: the payment shows as a smaller balance */
+  if(S.cardInv&&S.cardBal!=null&&num(st.balance)<S.cardBal-.004){box.innerHTML="✓ Paid. The balance is now "+money(st.balance);box.style.borderLeftColor="var(--accent)";S.cardWait=false;setTimeout(()=>{closeModal();renderAcct()},1800);return}}catch(_){}
   setTimeout(pollCard,4000)}
 ACT.stcarddone=()=>{S.cardWait=false;closeModal();renderAcct()};
 ACT.stcardmail=async el=>{try{await stc("card_email",{id:cur().id,url:el.dataset.url,invoice_id:el.dataset.inv||null});toast("Sent to the customer")}catch(e){fail(e)}};
 ACT.stcardcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.url);toast("Link copied")}catch(_){prompt("Copy this link",el.dataset.url)}};
 ACT.stcardrm=async()=>{if(!confirm("Remove this card from the account? Auto-Collection turns off."))return;try{await stc("card_remove",{id:cur().id});renderAcct()}catch(e){fail(e)}};
-ACT.stcharge_go=async el=>{const a=cur();if(!confirm(`Charge ${money(withFee(el.dataset.amt))} to ${a.card_on_file} now?\n(${money(el.dataset.amt)} balance + ${FEE()}% card fee)`))return;
-  try{const r=await stc("charge",{id:a.id,invoice_id:el.dataset.inv||null});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));toast("Charged "+money(r.amount));closeModal();renderAcct()}catch(e){fail(e);renderAcct()}};
+ACT.stcharge_go=async el=>{const a=cur();if(!confirm(`Charge ${money(withFee(el.dataset.amt,a))} to ${a.card_on_file} now?\n(${feeTxt(el.dataset.amt,a,"balance")})`))return;
+  try{const r=await stc("charge",{id:a.id,invoice_id:el.dataset.inv||null,amount:el.dataset.amt});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));toast(r.recovered?"Stripe had already taken this payment of "+money(r.amount)+". It is saved now, not charged again.":"Charged "+money(r.amount));closeModal();renderAcct()}catch(e){fail(e);renderAcct()}};
 ACT.stcard=()=>{const a=cur();modal(`<h2>Payment Method</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Card or account on file","scd",a.card_on_file||"","text","",'placeholder="e.g. Visa Credit Ending 3780"')}</div>
   <p class="mut sml" style="margin-top:8px">Only write the card brand and last 4 digits here — never the full card number. Charging the card itself happens in Stripe.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcardsave">Save</button></div>`)};
@@ -404,11 +444,36 @@ ACT.stnote=()=>modal(`<h2>Add Note</h2><textarea id="snt" style="min-height:120p
 ACT.stnotesave=async()=>{try{await stc("note_add",{id:cur().id,text:$("#snt").value});closeModal();renderAcct()}catch(e){fail(e)}};
 ACT.stnotedel=async el=>{if(!confirm("Delete this note?"))return;try{await stc("note_del",{id:cur().id,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
 ACT.staudit=()=>{const a=cur();modal(`<h2>Audit History</h2><div style="margin-top:10px;max-height:60vh;overflow:auto">${[...(a.audit||[])].reverse().map(x=>`<div style="display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)"><div class="mut sml nw" style="min-width:120px">${dtt(x.at)}<br>${esc(x.by||"")}</div><div>${esc(x.text)}</div></div>`).join("")||'<p class="mut">Nothing yet.</p>'}</div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)};
-ACT.stclose=()=>{const d=S.cur;modal(`<h2>Close Storage Account</h2><p><b>You are about to close this account:</b></p><p>${num(d.balance)>0?"⚠️":"✓"} Account balance is ${money(d.balance)}.</p><p>✓ (${d.containers.length}) Containers will be released.</p>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stclosego">Close Account</button></div>`)};
-ACT.stclosego=async()=>{try{await stc("close",{id:cur().id});closeModal();toast("Account closed");renderAcct()}catch(e){fail(e)}};
-ACT.streopen=async()=>{if(!confirm("Reopen this account? Monthly billing starts again."))return;try{await stc("reopen",{id:cur().id});toast("Account reopened");renderAcct()}catch(e){fail(e)}};
-ACT.stbillnow=async()=>{const a=cur();if(a.status!=="Active"){toast("Only active accounts are billed",true);return}if(!confirm("Create the next invoice for this account now?"))return;try{const r=await stc("bill_now",{id:a.id});toast("Invoice "+(r&&r.inv_no||"")+" created");renderAcct()}catch(e){fail(e)}};
+/* closing: the unbilled days first, then the balance, then the account */
+ACT.stclose=()=>stCloseWin(S.closeDay||cur().date_out||today());
+async function stCloseWin(day){const d=S.cur,a=d.a;let v=null;S.closeDay=null;try{v=await stc("bill_preview",{id:a.id,mode:"final",date:day})}catch(_){}
+  const bal=num(v?v.balance:d.balance),left=v&&v.has_lines&&num(v.total)>0,adm=isAdm()&&v;
+  stPanel("Close Storage Account",`${fld("Date out","sc_day",day,"date","",'data-chg="stcloseday"')}
+  ${left?`<div class="st-note"><b>Not billed yet: ${money(v.total)}</b><div class="sml" style="margin-top:4px">${v.lines.map(l=>`${esc(l.item)}${l.note?` (${esc(l.note)})`:""} ${money(l.amount)}`).join("<br>")}</div><div style="margin-top:8px"><button class="btn sm pri" data-act="stfinalgo">Create final invoice</button></div></div>`
+    :v&&v.billed_through>day?`<div class="st-note">Storage is already billed through ${dt(v.billed_through)}. Nothing is given back by itself for the days after ${dt(day)}: use Add Credit or a refund if you want to.</div>`:v?`<p>✓ Everything up to ${dt(day)} is billed.</p>`:""}
+  ${bal>0?`<div class="st-note bad"><b>The customer still owes ${money(bal)}.</b><div class="sml" style="margin-top:4px">The balance must be $0 before the account can be closed. Take the payment, or void or edit the invoice.</div><div style="margin-top:8px"><button class="btn sm" data-act="stpaymodal" data-id="${a.id}" data-amt="${bal}">Add Payment</button></div>${adm?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="sc_force"> Close it anyway, with ${money(bal)} still owed (admins only)</label>`:""}</div>`:`<p>✓ The account balance is $0.</p>`}
+  ${v&&num(v.unused)>0?`<p>⚠ ${money(v.unused)} of unused money is still on the account.</p>`:""}${v&&num(v.releases)>0?`<p>⚠ ${v.releases} release request${num(v.releases)>1?"s are":" is"} still open. Finish or cancel ${num(v.releases)>1?"them":"it"} on the Inventory tab.</p>`:""}
+  <p>✓ ${d.containers.length} container${d.containers.length===1?"":"s"} will be released. Monthly billing stops.</p>`,
+  `<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stclosego">Close Account</button>`)}
+CHG.stcloseday=el=>{if(el.value)stCloseWin(el.value)};
+ACT.stfinalgo=async()=>{const day=$("#sc_day").value;try{const i=await stc("final_invoice",{id:cur().id,date:day});toast("Final invoice "+i.inv_no+" created");S.closeDay=day;await renderAcct();await stCloseWin(day)}catch(e){fail(e)}};
+ACT.stclosego=async()=>{try{await stc("close",{id:cur().id,date:$("#sc_day").value,force:!!($("#sc_force")&&$("#sc_force").checked)});closeModal();toast("Account closed");renderAcct()}catch(e){fail(e)}};
+ACT.streopen=()=>stReopenWin("");
+async function stReopenWin(day){const a=cur();let v=null;try{v=await stc("bill_preview",{id:a.id,mode:"reopen",date:day||null})}catch(_){}
+  stPanel("Reopen Account",`<p>The account becomes active again and monthly billing goes on.</p>${v?`${fld("Bill storage from","sr_from",v.from,"date","",'data-chg="streopenday"')}<div class="st-note">Next invoice <b>${dt(v.next_invoice)}</b> for ${dt(v.from)} – ${dt(v.to)}: about ${money(v.total)}.<div class="mut sml" style="margin-top:4px">The time the account was closed is not billed.</div></div>`:""}`,`<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="streopengo">Yes, reopen</button>`)}
+CHG.streopenday=el=>{if(el.value)stReopenWin(el.value)};
+ACT.streopengo=async()=>{const f=$("#sr_from");try{const r=await stc("reopen",{id:cur().id,...(f?{from:f.value}:{})});closeModal();toast(r&&r.next_invoice?"Account reopened. Next invoice "+dt(r.next_invoice):"Account reopened");renderAcct()}catch(e){fail(e)}};
+/* what to do right after an invoice is made (Smart Moving's two boxes) */
+const genOpts=(a,amt)=>`<div><label class="chk"><input type="checkbox" id="sg_c" ${a.stripe_pm&&amt>=.5?"":"disabled"}> Auto Charge ${a.stripe_pm?`<span class="mut sml">${esc(a.card_on_file||"card")} · ${money(withFee(amt,a))}${feeOf(a)?` with the ${feeOf(a)}% card fee`:""}</span>`:'<span class="mut sml">no card saved</span>'}</label><label class="chk" style="margin-top:8px"><input type="checkbox" id="sg_m" ${a.email?"":"disabled"}> Email Copy of Invoice to Customer <span class="mut sml">${esc(a.email||"no email address")}</span></label></div>`;
+const genTbl=(L,tot)=>`<table class="tight"><thead><tr><th>Charge</th><th class="r">Units</th><th class="r">Amount</th></tr></thead><tbody>${L.map(l=>`<tr><td>${esc(l.item)}${l.note?` <span class="mut sml">(${esc(l.note)})</span>`:""}</td><td class="r">${l.kind==="discount"||l.kind==="tax"?"":esc(l.units??1)}</td><td class="r">${money(l.amount)}</td></tr>`).join("")}<tr><td><b>Total</b></td><td></td><td class="r"><b>${money(tot)}</b></td></tr></tbody></table>`;
+async function genDone(i){const c=$("#sg_c")&&$("#sg_c").checked&&num(i.balance)>=.5,m=$("#sg_m")&&$("#sg_m").checked,f=await stFinish(i,c,m);closeModal();toast(f.bad||f.ok,!!f.bad);renderAcct()}
+ACT.stbillnow=async()=>{const a=cur();if(a.status!=="Active"){toast("Only active accounts are billed",true);return}let v=null;try{v=await stc("bill_preview",{id:a.id,mode:"next"})}catch(_){}
+  stPanel("Create the next invoice now",v?`<p>Storage <b>${dt(v.from)} – ${dt(v.to)}</b>, with everything under Unbilled Charges.</p>${genTbl(v.lines,v.total)}<p class="mut sml">These days are then billed.${v.after?` The next invoice is on ${dt(v.after)}.`:""} To invoice only single charges, use Invoice Now under Unbilled Charges.</p>${genOpts(a,num(v.total))}`:`<p>Create the next monthly invoice for this account now?</p>`,`<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stbillgo">Generate Invoice</button>`)};
+ACT.stbillgo=async()=>{try{await genDone(await stc("bill_now",{id:cur().id}))}catch(e){fail(e)}};
+ACT.stinvgen=()=>{const a=cur(),L=[...document.querySelectorAll(".sub:checked")].map(c=>({idx:+c.value,...a.one_time[+c.value]}));if(!L.length){toast("Tick the charges to invoice first",true);return}S.gen=L;
+  const X=L.map(l=>({...l,amount:Math.round(num(l.units??1)*num(l.price)*100)/100})),t=X.reduce((s,l)=>s+l.amount,0);
+  stPanel("Invoice Now",`${genTbl(X,t)}<p class="mut sml">Only these charges are invoiced${num(a.tax_rate)?", plus tax":""}. The monthly invoice stays on ${dt(a.next_invoice)}.</p>${genOpts(a,t)}`,`<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stinvgengo">Generate Invoice</button>`)};
+ACT.stinvgengo=async()=>{try{await genDone(await stc("charges_invoice",{id:cur().id,items:S.gen}))}catch(e){fail(e)}};
 ACT.stemaillast=()=>{const i=(S.cur.invoices||[])[0];if(!i){toast("No invoices yet",true);return}ACT.stinv({dataset:{id:i.id}})};
 ACT.stassign=async()=>{try{const d=await stc("containers",{view:"empty"});
   modal(`<h2>Add Container</h2><input type="search" id="sa_q" placeholder="Number or location" data-chg="stassq" style="margin:8px 0"><div class="st-res" id="sa_list">${contList(d.rows)}</div>
@@ -449,12 +514,24 @@ function handlingLine(w){if(!num(w.handling_rate)||!w.handling_method)return nul
 function billInfo(w){const din=pd(w.date_in||today());const mode=w.bill_choice==="anniv"?"anniversary":"fixed";const day=w.bill_choice==="first"?1:w.bill_choice==="anniv"?din.getDate():num(w.bill_day)||1;
   let fb;if(mode==="anniversary"){fb=new Date(din.getFullYear(),din.getMonth()+1,Math.min(din.getDate(),new Date(din.getFullYear(),din.getMonth()+2,0).getDate()))}
   else{const last=m=>new Date(din.getFullYear(),m+1,0).getDate();fb=new Date(din.getFullYear(),din.getMonth(),Math.min(day,last(din.getMonth())));if(fb<=din)fb=new Date(din.getFullYear(),din.getMonth()+1,Math.min(day,last(din.getMonth()+1)))}
-  const days=Math.min(Math.max(Math.round((fb-din)/864e5),0),30);return {mode,day,fb,days,prorate:mode!=="anniversary"&&days<30}}
+  const days=Math.min(Math.max(Math.round((fb-din)/864e5),0),30);
+  /* moved in on the billing day: the first period is a whole month, also in February */
+  const whole=din.getDate()===Math.min(day,new Date(din.getFullYear(),din.getMonth()+1,0).getDate());return {mode,day,fb,days,prorate:mode!=="anniversary"&&days<30&&!whole}}
+/* discount rules and warehouse tax from Settings, the same ones the database uses */
+function stRules(){if(S.rules)return S.rules;if(!S.rulesP)S.rulesP=stc("bill_rules").then(r=>{S.rules=r||{};if(S.page==="wiz"&&S.w&&S.w.step===7){readStep();renderWiz()}}).catch(()=>{S.rules={}});return {}}
+const HALF="First Month 50% off",r2=v=>Math.round(num(v)*100)/100;
 function wizTotals(w){const L=wizLines(w),b=billInfo(w);const monthly=L.reduce((s,l)=>s+l.amount,0);
   const first=L.map(l=>({...l,amount:b.prorate?Math.round(l.amount*b.days/30*100)/100:l.amount}));const storageFirst=first.reduce((s,l)=>s+l.amount,0);
   const one=[...(handlingLine(w)?[handlingLine(w)]:[]),...w.one_time.map(x=>({...x,amount:Math.round(num(x.units||1)*num(x.price)*100)/100}))];const oneT=one.reduce((s,l)=>s+l.amount,0);
-  let disc=0,credit=0;w.discounts.forEach(x=>{if(x.kind==="First Month 50% off")disc+=Math.round(first.filter(l=>l.kind==="storage").reduce((s,l)=>s+l.amount,0)/2*100)/100;if(x.kind==="Credit")credit+=Math.min(num(x.amount),storageFirst+oneT-disc-credit)});
-  return {L,b,monthly,first,storageFirst,one,oneT,disc,credit,total:Math.round((storageFirst+oneT-disc-credit)*100)/100}}
+  /* discounts by their Settings rule first, then credits (only what fits), then tax: the same order as crm_storage_calc */
+  const R=stRules(),gross=storageFirst+oneT,stor=first.filter(l=>l.kind==="storage").reduce((s,l)=>s+l.amount,0),T=(R.tax||{})[w.warehouse]||{},rate=num(T.rate),perm=/perm/i.test(w.storage_type)?"Perm":"SIT";
+  const tk=l=>l.kind==="storage"?(/^Oversized:/.test(l.item)?"OS Item":(/Valuation$/.test(l.item)?"Valuation ":"Monthly ")+perm):["Hourly Labor","Monthly Perm","Monthly SIT","Valuation Perm","Valuation SIT","Vault Access","Warehouse Handling"].includes(l.item)?l.item:"Custom";
+  const isT=l=>rate>0&&(T.types||[]).includes(tk(l)),all=[...first,...one];let room=Math.max(gross,0),sr=Math.max(stor,0),disc=0,credit=0,base=all.filter(isT).reduce((s,l)=>s+l.amount,0);const discs=[];
+  w.discounts.filter(x=>x.kind!=="Credit").forEach(x=>{const u=(R.discounts||{})[x.kind]||(x.kind===HALF?{type:"pct",amount:.5,scope:"storage"}:null);if(!u)return;const st=u.scope==="storage",bs=st?stor:gross;
+    const v=r2(Math.min(Math.max(u.type==="fixed"?num(u.amount):r2(bs*num(u.amount)),0),room,st?sr:room));if(v<=0)return;const tb=all.filter(l=>isT(l)&&(!st||l.kind==="storage")).reduce((s,l)=>s+l.amount,0);if(bs>0)base-=r2(v*tb/bs);room-=v;sr=Math.min(sr-(st?v:0),room);disc+=v;discs.push({kind:x.kind,amount:v})});
+  w.discounts.filter(x=>x.kind==="Credit").forEach(x=>{const v=r2(Math.min(num(x.amount),room));if(v<=0)return;base-=r2(v*Math.max(base,0)/room);room-=v;credit+=v});
+  const tax=rate>0?r2(Math.max(base,0)*rate/100):0;
+  return {L,b,monthly,first,storageFirst,one,oneT,disc,credit,discs,tax,rate,total:r2(gross-disc-credit+tax)}}
 
 function renderWiz(){const w=S.w;
   const stepsNav=`<div class="st-steps"><h3>Steps</h3>${STEPS.map((s,i)=>`<button data-act="stwstep" data-i="${i}" class="${i===w.step?"on":i<w.max+1&&i<w.step?"done":""}" ${i>w.max?"disabled":""}><i>${i+1}</i>${s}</button>`).join("")}</div>`;
@@ -522,7 +599,7 @@ function renderWiz(){const w=S.w;
     <label class="chk"><input type="radio" name="sw_pp" value="Pre-Pay" data-chg="stwpp" ${w.prepay==="Pre-Pay"?"checked":""}> <span><b>Pre-Pay</b><br><span class="mut sml">Bill customer now and collect recurring charges in advance.</span></span></label>
     <label class="chk"><input type="radio" name="sw_pp" value="Post-Pay" data-chg="stwpp" ${w.prepay==="Post-Pay"?"checked":""}> <span><b>Post-Pay</b><br><span class="mut sml">Bill customer on the next due date for accumulated storage charges.</span></span></label>
     <div class="st-tot" style="border-top:1px solid var(--line);padding-top:10px">${w.prepay?`<div>Storage Charges <span class="mut sml">(${din.toLocaleDateString("en-US",{month:"short"})} ${din.getDate()} to ${new Date(b.fb-864e5).toLocaleDateString("en-US",{month:"short",day:"numeric"})})</span><b>${money(t.storageFirst)}</b></div>
-      <div>One Time Charges<b>${money(t.oneT)}</b></div>${t.disc?`<div>First Month 50% off<b>-${money(t.disc)}</b></div>`:""}${t.credit?`<div>Credit<b>-${money(t.credit)}</b></div>`:""}<div>Sub Total<b>${money(t.total)}</b></div><div style="font-size:18px">${due}<b>${money(t.total)}</b></div>`
+      <div>One Time Charges<b>${money(t.oneT)}</b></div>${t.discs.map(x=>`<div>${esc(x.kind)}<b>-${money(x.amount)}</b></div>`).join("")}${t.credit?`<div>Credit<b>-${money(t.credit)}</b></div>`:""}<div>Sub Total<b>${money(t.total-t.tax)}</b></div>${t.tax?`<div>Tax (${t.rate}%)<b>${money(t.tax)}</b></div>`:""}<div style="font-size:18px">${due}<b>${money(t.total)}</b></div>`
       :`<div class="mut">Pick pre-pay or post-pay to see the total.</div>`}</div>`;
   }
   $("#view").innerHTML=`<div class="ph"><div><div class="kick">Storage</div><h1>Create Account</h1></div></div><div class="st-wiz">${stepsNav}<div class="st-form">${body}${acts(w.step===7)}</div></div>`;
@@ -729,7 +806,7 @@ ACT.stsetsave=async()=>{const patch={card_fee_pct:num($("#ss_fee").value)};LISTS
   try{await stc("settings_save",{patch});BOOT.settings.storage={...BIG(),...patch};toast("Storage settings saved")}catch(e){fail(e)}};
 ACT.strefund=el=>{const d=S.cur||{},pay=((d.payments)||[]).find(x=>x.id===el.dataset.id);if(!pay)return;const mx=Math.round((num(pay.amount)+num(pay.fee)-num(pay.refunded))*100)/100;
   modal(`<h2>Refund to the card</h2><p class="mut sml">${esc(pay.description||"")}</p><div class="grid" style="margin-top:8px">${fld("Amount to send back (up to "+money(mx)+")","rf_amt",mx,"number")}</div>
-  <label class="chk" style="margin-top:10px"><input type="checkbox" id="rf_open"> Put this amount back on the invoice as still owed</label>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="rf_open"> Put this amount back on the invoice as still owed</label>${num(pay.unapplied)>0?`<p class="mut sml" style="margin-top:8px">${money(pay.unapplied)} of this payment is not used on an invoice. That part is given back first.</p>`:""}
   <p class="mut sml" style="margin-top:8px">This sends real money back to the customer's card through Stripe. It cannot be undone.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="strefundgo" data-id="${pay.id}">Refund</button></div>`)};
 ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("Enter an amount",true);return}if(!confirm("Send "+money(amt)+" back to the customer's card?"))return;el.disabled=true;

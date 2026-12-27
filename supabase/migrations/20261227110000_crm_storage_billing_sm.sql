@@ -280,7 +280,7 @@ begin
     c := crm_storage_calc(a, pers, a.one_time, true);
   end if;
   return (c - 'keep' - 'took') || jsonb_build_object('billed_through',bt,'from',pf,'to',pt,'periods',pers,'has_lines',jsonb_array_length(c->'lines') > 0,
-    'next_invoice',case when p_mode <> 'final' then crm_storage_next_date(a, bt) end, 'prepay',a.prepay,
+    'next_invoice',case when p_mode <> 'final' then crm_storage_next_date(a, bt) end, 'after',case when p_mode <> 'final' then crm_storage_next_date(a, pt) end, 'prepay',a.prepay,
     'balance',(select coalesce(sum(balance),0) from crm_storage_invoices where account_id = a.id and status = 'Unpaid'),
     'unused',(select coalesce(sum(unapplied),0) from crm_storage_payments where account_id = a.id and status = 'Successful' and kind in ('Payment','Credit')),
     'releases',(select count(*) from crm_storage_releases where account_id = a.id and status in ('New','Scheduled','Requested','Awaiting Review','In Progress')));
