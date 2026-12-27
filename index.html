@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=21"></script>
+<script src="net.js?v=22"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1088,7 +1088,7 @@ function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("in
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
 /* ============ shell: navigation, routing, look, shared actions ============ */
-const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
+const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Smart Insights","chart"],["settings","Settings","gear"]];
 const ST={sales:{tab:"dashboard"},leads:{view:"active",q:"",rep:"",lead_status:"",source:"",sort:"created",off:0},oppId:null,otab:"sales",cal:null,day:null,disp:"board",set:"company",acc:null,rep:null,cust:{q:"",off:0,sort:"recent"}};
 const VIEWS={}, ACT={}, CHG={};
 function uiTheme(t){document.documentElement.setAttribute("data-ui",t);try{localStorage.setItem("crm_ui",t)}catch(_){}const b=$("#themebtn");if(b)b.innerHTML=ic(t==="dark"?"sun":"moon")+(t==="dark"?"Light":"Dark")}
@@ -1207,11 +1207,13 @@ VIEWS.sales=async()=>{
 CHG.sdrep=el=>{ST.dashRep=el.value;route()};
 async function salesDash(head){
   /* Laid out like Smart Moving's Sales > Dashboard: 4 icon tiles, Actions Taken + Open Items, then Job Revenue (last 30 days) + Top Referral Sources */
-  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})();
+  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego","San Jose"]}catch(_){return["San Diego","San Jose"]}})();
   const rp=ST.dashRep||"";
   const sq=repNames().length?`<span class="tb-r keep sd-rep"><span>Salesperson:</span><select data-chg="sdrep" aria-label="Salesperson"><option value="">All</option>${opts(repNames(),rp,false)}</select></span>`:"";
   head=head.replace(/<\/div>$/,sq+"</div>");
-  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[];
+  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{};
+  /* all salespeople: the same counts, days and referral sources as the Home dashboard, so every number opens its own list */
+  const H=(!rp&&hs&&hs.moves)?hs:null, rev=H&&H.rev30?H.rev30:d.revenue_30||[];
   if(rp)m.avg_move=(m.moves_n+m.open_n)?(num(m.moves_amt)+num(m.open_amt))/(m.moves_n+m.open_n):0;
   else if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0};Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1})}
   const ho=(!rp&&hs&&hs.open)||{};
@@ -1220,13 +1222,15 @@ async function salesDash(head){
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
   const hk=(k,per)=>m._hs?` data-act="hmdd" data-k="${k}"${per?` data-per="${per}"`:""} title="Show the list"`:"";
   const tile=(c,ico,l,sub,val,k,per)=>`<div class="smt smt-${c}"${hk(k,per)} style="${m._hs?"cursor:pointer":""}"><span class="smt-i">${sv(ico)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
-  const row=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`};
+  const row=(label,k)=>{const v=a[k]||[0,0,0],L=k==="quote"&&m._hs;return `<tr><td>${label}</td>${["day","week","month"].map((p,i)=>`<td ${L?`class="hm-n" ${dd("quote",` data-per="${p}"`)}`:""}>${v[i]}</td>`).join("")}</tr>`};
   const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
+  const dd=(k,x)=>`data-act="hmdd" data-k="${k}"${x||""} title="Show the list"`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
   const unread=(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
   [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
-  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const hs0=(H&&H.sources)||[],hst=hs0.reduce((s,x)=>s+num(x.amt),0)||1,hsrc=hs0.map(x=>`<div class="smb" ${dd("source",` data-name="${esc(x.name)}"`)}><div class="smb-h"><span>${esc(x.name)}</span><span>${x.n} move${x.n==1?"":"s"} / ${money0(x.amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.amt)/hst*100))}%"></i></div></div>`).join("")||'<p class="mut">No moves booked this month.</p>';
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
   $("#view").innerHTML=head+`<div class="hm sd"><div class="smtiles">
     ${tile("g",P.check,"Moves","This month",`${m.moves_n} / ${money0(m.moves_amt)}`,"moves")}
@@ -1237,12 +1241,12 @@ async function salesDash(head){
    <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
      ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
-     ${oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
+     ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted")):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
    </div></div></div>
   <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
    <div class="smcard"><div class="smh">Job Revenue - Last 30 Days</div>${chart}</div>
-   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
+   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${H?hsrc:src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
   </div></div>`;
 }
 async function salesList(head,isNew){
@@ -2028,19 +2032,19 @@ function estView(){
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
 <script src="portal.js?v=38" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=70"></script>
-<script src="settings.js?v=16"></script>
+<script src="sales.js?v=72"></script>
+<script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=44"></script>
 <script src="tpltags.js?v=1"></script>
 <script src="calendars.js?v=22"></script>
-<script src="tasks.js?v=4"></script>
+<script src="tasks.js?v=5"></script>
 <script src="service.js?v=22"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
-<script src="notify.js?v=8"></script>
+<script src="notify.js?v=9"></script>
 <script src="storage.js?v=18"></script>
-<script src="insights.js?v=25"></script>
+<script src="insights.js?v=26"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -2056,13 +2060,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=10"></script>
+<script src="extras.js?v=11"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=24"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=44"></script>
+<script src="estimate.js?v=45"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2074,23 +2078,23 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="typelist.js?v=3"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=24"></script>
+<script src="dispatch.js?v=25"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=33"></script>
+<script src="salestab.js?v=35"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=7"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=16"></script>
+<script src="leads.js?v=17"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=9"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=8"></script>
+<script src="home.js?v=9"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -2106,19 +2110,19 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=1"></script>
 <script src="fleet8.js?v=1"></script>
 <script src="keepplace.js?v=1"></script>
-<script src="schedflow.js?v=4"></script>
+<script src="schedflow.js?v=5"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=5"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=5"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=1"></script>
-<script src="tasktpl.js?v=4"></script>
+<script src="tasknew.js?v=2"></script>
+<script src="tasktpl.js?v=5"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
 <script src="daysoff.js?v=1"></script>
-<script src="setlists.js?v=5"></script>
+<script src="setlists.js?v=6"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>
@@ -2141,8 +2145,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=12"></script>
-<script src="pastelead.js?v=1"></script>
+<script src="whatsnew.js?v=13"></script>
+<script src="pastelead.js?v=2"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
@@ -2152,10 +2156,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
-<script src="ownreports.js?v=1"></script>
+<script src="ownreports.js?v=2"></script>
+<script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=13"></script>
+<script src="quickgo.js?v=14"></script>
 <script src="smlook.js?v=28"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
