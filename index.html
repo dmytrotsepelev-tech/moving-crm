@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=25"></script>
+<script src="net.js?v=26"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1605,9 +1605,9 @@ Object.assign(ACT,{
  /* opening the window only saves the price. The job counts as sent once the email went out, the link or message was copied, or "Log as sent" was pressed:
     the follow-up rules start from that moment */
  sendest:async()=>{const o=P.opp;
-   await saveEstimate(true);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
+   await saveEstimate(true);if(window.crmSalesDb)await window.crmSalesDb();renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
    modal(`<h2>Send the estimate</h2>${link?`<label>Customer link<input id="se_url" readonly value="${esc(link)}"></label>`:`<div class="banner warn">Customer links need a public web address for the CRM, and that is not set up yet (Settings → Company → CRM website address). Until then, use “Preview / sign in person” and let the customer sign on your screen.</div>`}
-    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label><p class="mut sml" style="margin:4px 0 0">This message is for a text or your own email. The email button uses the estimate email from Settings, Templates.</p>
+    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label><p class="mut sml" style="margin:4px 0 0">${window.crmSalesDbOn?"If you change this message, the email carries your words. If not, it uses the estimate email from Settings, Templates.":"This message is for a text or your own email. The email button uses the estimate email from Settings, Templates."}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">${link?`<button class="btn" data-act="copyfrom" data-src="se_url">Copy link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open as customer</a>`:""}<button class="btn" data-act="copyfrom" data-src="se_msg">Copy message</button><button class="btn" data-act="logsent">Log as sent</button>${link?`<button class="btn pri" data-act="emailest">Email it to the customer</button>`:""}</div>${link?`<p class="mut sml" style="margin:8px 0 0;text-align:right">Emails ${esc(o.email||"(no email on this lead)")} from info@elitefurnituremoving.com with the link.</p>`:""}`)},
  copyfrom:async el=>{const s=$("#"+el.dataset.src);const se=/^se_/.test(el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast(se?"Copied. The estimate is marked as sent.":"Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}
    if(se)await estSent()},
@@ -1864,7 +1864,7 @@ Object.assign(ACT,{
  stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
  mailsave:async()=>{const k=$("#ml_pass").value;if(!k)return toast("Paste the password first",true);toast("Checking with the mailbox...");try{await api("mail_pass_save",{pass:k});toast("Email connected");route()}catch(e){fail(e)}},
  mailoff:async()=>{try{await api("mail_pass_save",{pass:""});toast("Email disconnected");route()}catch(e){fail(e)}},
- emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{await api("mail_estimate",{id:o.id});await estSent(true);closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
+ emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{const mb=$("#se_msg"),msg=window.crmSalesDbOn&&mb&&mb.value.trim()!==mb.defaultValue.trim()?mb.value.trim().replace(/^(hi|hello|dear)\b[^,\n]{0,40},\s*/i,""):"";await api("mail_estimate",{id:o.id,...(msg?{message:msg}:{})});await estSent(true);closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
  homeper:el=>{ST.home=el.dataset.p;VIEWS.home()},
  go:el=>{location.hash="#"+el.dataset.r},
  monnav:el=>{const d=+el.dataset.d;if(!d){ST.mon=BOOT.today.slice(0,7)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
@@ -2045,7 +2045,7 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="portal.js?v=40" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=77"></script>
+<script src="sales.js?v=78"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=46"></script>
@@ -2079,7 +2079,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=49"></script>
+<script src="estimate.js?v=50"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2098,7 +2098,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=42"></script>
+<script src="salestab.js?v=43"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
