@@ -48,8 +48,26 @@ Object.assign(ACT,{
      const t=N.kind==="task";closeModal();BOOT_AT=0;toast(t?"Task created":"Follow-up created");route()}catch(e){el.disabled=false;fail(e)}},
  clmtask:()=>{const c=window.crmClaimOpen&&window.crmClaimOpen();if(!c)return;if(!c.opp||!c.opp.id)return toast("Link this claim to a job first",true);open("task",{opp:Object.assign({customer_name:c.customer_name},c.opp),claim:{id:c.id,claim_no:c.claim_no},lock:true})}});
 CHG.tntpl=el=>{if(!el.value)return;const [i,j]=el.value.split("."),k=tpl()[i].tasks[j];$("#tn_title").value=k.title;$("#tn_notes").value=k.notes||"";if(!k.from)$("#tn_due").value=addDays(BOOT.today,Math.max(0,Number(k.days)||0));ready()};
-/* Tasks card on a claim */
+/* Tasks card on a claim, with Smart Moving's gear on each row, and Next Task in the claim's heading */
+let CT=null;const tm=t=>t.ts?new Date(t.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"}):"";
 window.crmClaimTasks=async(id,box)=>{let L;try{L=await restCall("crm_claim_tasks",{p:{claim_id:id}},true)}catch(e){L=null}if(!box.isConnected)return;
   if(!Array.isArray(L))return box.innerHTML='<p class="mut sml">Tasks could not be loaded.</p>';
-  const ty=Object.fromEntries(TYPES);box.innerHTML=L.length?`<div class="tw"><table><thead><tr><th>Title</th><th>Due Date</th><th>Due Time</th><th>Type</th><th>Status</th><th>Priority</th><th></th></tr></thead><tbody>${L.map(t=>`<tr><td>${E(t.title)}</td><td>${sdate(t.due)}</td><td>${t.ts?new Date(t.ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"}):"--"}</td><td>${E(ty[t.type]||t.type||"")}</td><td>${t.done?"Completed":t.started?"In Progress":"Not Started"}</td><td>${E(t.priority||"Not Set")}</td><td>${t.done?"":`<button class="btn sm" data-act="taskdone" data-id="${t.id}">✓ Done</button>`}</td></tr>`).join("")}</tbody></table></div>`:'<p class="mut sml">No tasks found.</p>'};
+  CT={id,box,L};const nx=$("#cl_next"),n=L.find(t=>!t.done);if(nx)nx.innerHTML=`<span class="mut">Next Task</span><b title="${E(n?n.title:"")}">${n?E(n.title)+" · "+sdate(n.due)+(n.ts?" "+tm(n):""):"None"}</b>`;
+  const ty=Object.fromEntries(TYPES);box.innerHTML=L.length?`<div class="tw"><table><thead><tr><th>Title</th><th>Due Date</th><th>Due Time</th><th>Type</th><th>Status</th><th>Priority</th><th>Assigned To</th><th></th></tr></thead><tbody>${L.map((t,i)=>`<tr><td>${E(t.title)}</td><td>${sdate(t.due)}</td><td>${tm(t)||"--"}</td><td>${E(ty[t.type]||t.type||"")}</td><td>${t.done?"Completed":t.started?"In Progress":"Not Started"}</td><td>${E(t.priority||"Not Set")}</td><td>${E(t.who||"--")}</td><td class="r nw"><button class="sv-kb" data-act="cltm" data-i="${i}" aria-haspopup="menu" aria-label="Menu for task ${E(t.title)}">${window.crmGear||"⋮"}</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="mut sml">No tasks found.</p>'};
+const redo=()=>{BOOT_AT=0;return CT&&CT.box.isConnected?window.crmClaimTasks(CT.id,CT.box):null};
+Object.assign(ACT,{
+ cltm:(el,e)=>{e.stopPropagation();const i=+el.dataset.i,t=CT.L[i];
+   const done=async v=>{try{await api("activity_done",{id:t.id,done:v});toast(v?"Task completed":"Task opened again");redo()}catch(x){fail(x)}};
+   window.crmRowMenu(el,[{l:"Edit",go:()=>edit(t)},t.done?{l:"Open again",go:()=>done(false)}:{l:"Complete",go:()=>done(true)},
+    {l:"Delete",bad:1,go:()=>{CT.t=t;modal(`<h2>Delete this task?</h2><p>${E(t.title)}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Keep it</button><button class="btn bad" data-act="cltdel">Delete</button></div>`)}}])},
+ cltdel:async el=>{el.disabled=true;try{await api("activity_del",{id:CT.t.id});closeModal();toast("Task deleted");redo()}catch(x){el.disabled=false;fail(x)}},
+ cltsave:async el=>{const v=id=>$(id).value,t=CT.t;if(!v("#te_title").trim()||!v("#te_due"))return toast("A task needs a title and a due date",true);el.disabled=true;
+   try{await restCall("crm_claims_api",{action:"task_save",p:{id:CT.id,task_id:t.id,title:v("#te_title").trim(),due:v("#te_due"),time:v("#te_time"),type:v("#te_type"),who:v("#te_who"),priority:v("#te_pri")==="Not Set"?"":v("#te_pri"),started:v("#te_st")==="In Progress",notes:v("#te_notes")}},true);closeModal();toast("Task saved");redo()}
+   catch(x){el.disabled=false;fail(x)}}});
+function edit(t){CT.t=t;const who=[...new Set([...people(),t.who].filter(Boolean))],hm=t.ts?new Date(t.ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"America/Los_Angeles"}):"";
+  const ty=TYPES.some(x=>x[0]===t.type)||!t.type?TYPES:[...TYPES,[t.type,t.type]];
+  const m=modal(`<div class="nl-h"><b>Edit Task</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="tn-g">${f("Title *",`<input id="te_title" value="${E(t.title)}" aria-label="Title">`,1)}
+   ${f("Due date *",`<input type="date" id="te_due" value="${E(t.due||"")}" aria-label="Due date">`)}${f("Due Time",`<input type="time" id="te_time" value="${E(hm)}" aria-label="Due time">`)}${f("Type",sel("te_type",ty,t.type||"other"))}${f("Status",sel("te_st",["Not Started","In Progress"],t.started?"In Progress":"Not Started"))}
+   ${f("Priority",sel("te_pri",PRI.includes(t.priority)||!t.priority?PRI:[...PRI,t.priority],t.priority||"Not Set"),1)}${f("Assigned",sel("te_who",who,t.who),1)}${f("Notes",`<textarea id="te_notes" aria-label="Notes">${E(t.notes)}</textarea>`,1)}</div>
+   <div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="cltsave">Save</button></div>`);$(".mbox",m).classList.add("nl-side")}
 })();

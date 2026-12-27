@@ -112,7 +112,7 @@ const css=document.createElement("style");css.textContent=`
 .jt-tbl td,.jt-cw .jt-tbl td{padding:14px 12px;border-bottom:1.5px solid rgba(0,0,0,.1)}.jt-badge{font-size:14px;font-weight:400;padding:3px 8px;border-radius:4px}.jt-badge.New{background:#e37f46}
 .jt-btn{font-size:16px;padding:9px 10px}.jt-btn.o{color:#5c5c5c;border-color:#5c5c5c}
 .jt-menu button{font-size:14px;color:#306eba}.jt-menu button.dang svg{color:#e94b35}.jt-menu button.dang{color:#306eba}.jt-menu button[disabled]{opacity:.5;cursor:default;background:none}
-.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
+.jt-cfr.jt-cfr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;color:inherit;font-weight:400;border:1px solid var(--line);background:var(--panel2);padding:8px 10px;font-size:13px;border-radius:3px;margin-bottom:6px}.jt-cfr small{opacity:.75}.jt-cfr input{width:auto!important;margin:0}.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
 /* ---------- small popover menu ---------- */
@@ -171,10 +171,12 @@ function fileList(){
     out.push({id,src:"legacy",name:nm,cat:m.cat||secKey(f.category)||(isImgName(nm)||f.thumb?"Customer":"Documents"),url:f.url,path:f.path,bucket:f.bucket,thumb:f.thumb||"",mb:f.size_mb||"",at:f.at||f.created_at,by:f.by||"",img:isImgName(nm)||!!f.thumb})})}
   (ex.files||[]).forEach((f,i)=>{const nm=f.name||"File";out.push({id:"crm"+i,idx:i,src:"crm",name:nm,cat:secKey(f.category)||(isImgName(nm)?"Customer":"Documents"),url:f.url,path:f.path,bucket:f.bucket||"crm-files",
     thumb:"",mb:f.mb||"",at:f.at,by:f.by||"",img:isImgName(nm)||isImgName(f.path)})});
+  /* files on this job's claims, shown here to look at. They are added and removed on the claim. */
+  ((J.claims&&J.claims.opp===P.opp.id&&J.claims.rows)||[]).forEach(c=>(c.files||[]).forEach((f,i)=>{const nm=f.name||"File";out.push({id:"clm"+c.id+"_"+i,src:"claim",cid:c.id,cno:c.claim_no,name:nm,cat:"Claims",url:"",path:f.path,bucket:"crm-files",thumb:"",mb:f.size?(f.size/1048576).toFixed(1):"",at:f.at,by:f.by||"",img:isImgName(nm)||isImgName(f.path)})}));
   return out}
 const FS={coll:{},man:null,sel:new Set(),lb:null};
 function drawFiles(b){
-  const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
+  loadClaims();const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
   if(FS.man&&FS.manOpp!==o.id){FS.man=null;FS.sel.clear()}
   b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span>${all.length>1?'<button class="jt-lnk" data-jt="fdlall">Download All</button>':""}<div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
    ${!ready()?'<p class="mut">Loading Smart Moving files…</p>':""}
@@ -216,7 +218,9 @@ H.fopen=async(el,ev)=>{if(ev.target.closest(".mn"))return;const f=fById(el.datas
   if(f.img){openLb(f);return}
   const w=window.open("","_blank");try{w.location.href=await fileUrl(f)}catch(e){if(w)w.close();fail(e)}};
 /* Smart Moving's tile menus: documents = Delete, Details; photos = Delete, Move Photo > (sections) */
-H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;const sec=SECS.find(s=>s.k===f.cat)||{};
+H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;
+  if(f.src==="claim"){openMenu(el,[{label:"Open claim "+f.cno,go:()=>ACT.clopen({dataset:{id:f.cid}})}]);return}
+  const sec=SECS.find(s=>s.k===f.cat)||{};
   if(sec.doc){openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Details",go:()=>fileDetails(f)}]);return}
   openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Move Photo ›",go:()=>setTimeout(()=>openMenu(el,SECS.filter(s=>!s.doc&&s.k!==f.cat).map(s=>({label:s.t,go:()=>moveFiles([f],s.k)}))),0)}])};
 function fileDetails(f){const e=ext(f.name),base=e?f.name.slice(0,-(e.length+1)):f.name;
@@ -240,8 +244,9 @@ function delFiles(list){if(!list.length)return;const n=list.length,sm=list.filte
       if(others.length){const meta={...(extra().file_meta||{})};others.forEach(f=>{meta[f.id]={...(meta[f.id]||{}),hidden:true}});await saveExtra("file_meta",meta,others.length+" Smart Moving file(s) removed from the CRM view")}
       closeJm();FS.sel.clear();toast(n>1?n+" files deleted":"File deleted");draw()}catch(e){b.disabled=false;fail(e)}}}
 H.jmclose=closeJm;
-H.fdelsel=()=>delFiles(fileList().filter(f=>FS.sel.has(f.id)));
-H.fmove=el=>{const from=el.dataset.s,sel=fileList().filter(f=>FS.sel.has(f.id));if(!sel.length)return;
+const ownSel=()=>{const L=fileList().filter(f=>FS.sel.has(f.id)),M=L.filter(f=>f.src!=="claim");if(M.length<L.length)toast("Files of a claim are changed on the claim itself",true);return M};
+H.fdelsel=()=>delFiles(ownSel());
+H.fmove=el=>{const from=el.dataset.s,sel=ownSel();if(!sel.length)return;
   openMenu(el,[{hd:"Move to"},...SECS.filter(s=>s.k!==from&&(!SECS.find(x=>x.k===from).doc)===(!s.doc)||s.k==="Claims"&&s.k!==from).map(s=>({label:s.t,go:()=>moveFiles(sel,s.k)}))])};
 async function moveFiles(sel,to){try{const t=SECS.find(s=>s.k===to).t;const crm=sel.filter(f=>f.src==="crm"),oth=sel.filter(f=>f.src!=="crm");
     if(crm.length){const files=[...(extra().files||[])];crm.forEach(f=>{files[f.idx]={...files[f.idx],category:t}});await saveExtra("files",files,crm.length+" file(s) moved to "+t)}
@@ -411,28 +416,32 @@ H.stdeldisc=el=>{SS.discounts=SS.discounts.filter((_,i)=>i!==+el.dataset.i);stCh
    CLAIMS
    ===================================================================== */
 const CF={life:"",status:"",sort:"date",dir:-1};
-const COMPLAINT=["Customer Complaint","BBB","DOT","County","State","Attorney Letter"];
-const AGENCY=["Unregulated","Alabama","Alaska","American Samoa","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Guam","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Northern Mariana Islands","Ohio","Oklahoma","Oregon","Pennsylvania","Puerto Rico","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virgin Islands","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
-const statuses=()=>{const s=setOf("claim_statuses");return s.length?s.map(x=>x.name):["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"]};
-async function loadClaims(force){const o=P.opp;if(!force&&J.claims&&J.claims.opp===o.id)return;
-  try{const r=await restCall("crm_claims_api",{action:"list",p:{}},true);J.users=r.users||[];
-    J.claims={opp:o.id,rows:(r.rows||[]).filter(c=>c.opp_id===o.id||String(c.job_no||"")===String(o.quote_number))}}catch(e){console.warn(e);J.claims={opp:o.id,rows:[],err:String(e.message||e)}}
-  if(ST.otab==="claims"&&P.opp.id===o.id)draw()}
+/* the list an admin edits in Settings, then any other status these claims have */
+const statuses=()=>{if(window.crmList){const L=window.crmList("claims/statuses");return [...new Set([...L,...claimRows().map(r=>r.status).filter(Boolean)])]}const s=setOf("claim_statuses");return s.length?s.map(x=>x.name):["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"]};
+async function loadClaims(force){const o=P.opp;if(!force&&(J.claims&&J.claims.opp===o.id||J.clbusy===o.id))return;J.clbusy=o.id;
+  try{const r=await restCall("crm_claims_api",{action:"list",p:{opp_id:o.id,job_no:String(o.quote_number||"")}},true);J.users=r.users||[];
+    J.claims={opp:o.id,rows:(r.rows||[]).filter(c=>c.opp_id===o.id||String(c.job_no||"").split("-")[0]===String(o.quote_number))}}catch(e){console.warn(e);J.claims={opp:o.id,rows:[],err:String(e.message||e)}}
+  if(J.clbusy===o.id)J.clbusy=null;
+  if(["claims","files"].includes(ST.otab)&&P.opp.id===o.id)draw()}
 function dOpen(rec,closed,fb){if(!rec)return fb;const t=(closed?new Date(closed):new Date())-new Date(rec);return isNaN(t)?fb:Math.max(0,Math.floor(t/864e5))}
 function claimRows(){const crm=(J.claims&&J.claims.rows)||[],sm=(J.d&&J.d.claims)||[],out=[],seen=new Set();
   crm.forEach(c=>{const m=sm.find(x=>x.claimNumber===c.claim_no);seen.add(c.claim_no);const r=m&&m.row||{};
     out.push({id:c.id,src:"crm",no:c.claim_no,life:c.lifecycle||"New",status:c.status==="New"&&m?m.statusName:c.status,assigned:c.assigned_to||(m&&m.assignedToDisplayName)||"",received:c.opened_at||(m&&m.claimReceivedDate),
-      days:c.days_open??dOpen(c.opened_at||(m&&m.claimReceivedDate),c.closed_at||(m&&m.closedAtUtc),m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??r.claimAmount,settle:c.amount_paid??c.amount_offered??r.settlementAmount})});
+      days:c.days_open??dOpen(c.opened_at||(m&&m.claimReceivedDate),c.closed_at||(m&&m.closedAtUtc),m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??c.items_amount??r.claimAmount,settle:c.amount_paid??c.amount_offered??c.items_settled??r.settlementAmount,paid:Number(c.amount_paid)>0})});
   sm.forEach(m=>{if(seen.has(m.claimNumber))return;const r=m.row||{};out.push({id:m.id,src:"sm",no:m.claimNumber,life:m.lifeCycle||"New",status:m.statusName,assigned:m.assignedToDisplayName||"",received:m.claimReceivedDate,days:dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen),ack:!!m.acknowledgedAtUtc,amount:r.claimAmount,settle:r.settlementAmount})});
   return out}
+/* Smart Moving greys the button when the Claim Form email is switched off in Settings */
+const FORM_TPL="0dfb6bfa-f604-41bf-a7cb-5998fdfb6819";
+const formBtn=l=>{const off=(SET.tpl_on||{})[FORM_TPL]===false;return `<button class="jt-btn o" data-jt="clform" ${off?'disabled title="The Claim Form email is switched off in Settings, Email and Text templates"':""}>${l}</button>`};
+H.cltick=()=>window.svcNewTicketForJob(String(P.opp.quote_number));
 function drawClaims(b){
   const o=P.opp;loadClaims();const all=claimRows(),loading=!J.claims||J.claims.opp!==o.id;
   let rows=all.filter(r=>(!CF.life||r.life===CF.life)&&(!CF.status||r.status===CF.status));
   const key={no:r=>r.no,status:r=>r.status||"",assigned:r=>r.assigned||"",date:r=>r.received||"",ack:r=>r.ack?1:0}[CF.sort]||(r=>r.received||"");
   rows.sort((a,c)=>{const x=key(a),y=key(c);return (x>y?1:x<y?-1:0)*CF.dir});
-  const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px"><button class="jt-btn o" data-jt="clform">Send Claim Form</button><button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
+  const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px">${window.svcNewTicketForJob?'<button class="jt-lnk" data-jt="cltick">New Ticket</button>':""}${formBtn("Send Claim Form")}<button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
   if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4zm-9 7.500h-2v-2h2zm0-4.500h-2v-2h2zm0-4.500h-2v-2h2z"/></svg></div><div class="jt-none">No claims</div>
-     <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button><button class="jt-btn o" data-jt="clform">Send Claim Form</button></div></div></div>`}</div>`;return}
+     <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button>${formBtn("Send Claim Form")}</div>${window.svcNewTicketForJob?'<div style="margin-top:10px"><button class="jt-lnk" data-jt="cltick">New Ticket</button></div>':""}</div></div>`}</div>`;return}
   const th=(k,l)=>k?`<th class="s" data-jt="clsort" data-k="${k}">${l} ${CF.sort===k?(CF.dir>0?"▲":"▼"):"⇅"}</th>`:`<th>${l}</th>`;
   b.innerHTML=`<div class="jt jt-cw">${btns}
    <div style="display:flex;gap:16px;margin-bottom:12px"><button class="jt-dd" data-jt="clflife" data-jtmenu>${e_(CF.life||"All Lifecycles")} ${sv("chev",12)}</button><button class="jt-dd" data-jt="clfstat" data-jtmenu>${e_(CF.status||"All Statuses")} ${sv("chev",12)}</button></div>
@@ -455,29 +464,33 @@ H.clmenu=el=>{const id=el.dataset.id,ro="Smart Moving copy (read only). Open it 
   /* Smart Moving's row menu: Close and Delete */
   if(el.dataset.src!=="crm"){openMenu(el,[{label:"Close",icon:"xc",dis:ro},{label:"Delete",icon:"trash",danger:true,dis:ro}]);return}
   const r=claimRows().find(x=>x.id===id);const open=r&&r.life!=="Closed";
-  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,dis:"Claims are kept; close the claim instead"}])};
-function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Service.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
-H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
-H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
-  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(o=>`<option ${o===cur?"selected":""}>${e_(o)}</option>`).join("")}</select>`;
-  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",COMPLAINT,"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,st[0])}</div>
-    <div class="jt-f"><span>Claim Received Date *</span><input id="jt_cd" type="date" value="${e_(today())}"></div><div class="jt-f"><span>Agency *</span>${sel("jt_ca",AGENCY,"Unregulated")}</div>
-    <div class="jt-f"><span>Assigned To *</span><select id="jt_cu"><option value=""></option>${users.map(u=>`<option ${u===me?"selected":""}>${e_(u)}</option>`).join("")}</select></div>`,
-    `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="clnewgo">Create</button>`)};
-H.clnewgo=async el=>{const u=$("#jt_cu").value,d=$("#jt_cd").value;if(!u)return toast("Choose who the claim is assigned to",true);if(!d)return toast("Enter the claim received date",true);el.disabled=true;
-  try{const o=P.opp;const r=await restCall("crm_claims_api",{action:"save",p:{job_no:String(o.quote_number),customer_name:o.customer_name||"",complaint_type:$("#jt_ct").value,status:$("#jt_cs").value,assigned_to:u,
-      opened_at:d,notes:"Agency: "+$("#jt_ca").value,log:"Claim created from the job page"}},true);
-    closeSide();toast("Claim "+(r&&r.claim_no?r.claim_no+" ":"")+"created");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
-H.clform=()=>{const o=P.opp;const nm=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"Customer";
-  jm(`<h3>Send Claim Form</h3><p class="sml" style="margin:0 0 6px">Send a claim submission form to:</p><div class="sml" style="font-weight:600;margin-bottom:4px">Opportunity Contacts:</div>
-   <label style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;color:inherit;font-weight:400;border:1px solid var(--line);background:#f6f7f9;padding:8px 10px;font-size:12px;border-radius:3px">${e_(nm)}${o.email?" ("+e_(o.email)+")":""}<input type="checkbox" id="jt_cfck" checked style="width:auto;margin:0"></label>
-   <div id="jt_cflink"></div><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clformgo">Get Link</button></div>
-   <p class="jt-note">Nothing is emailed or texted from here. Copy the link and send it yourself.</p>`)};
-H.clformgo=async el=>{if(!$("#jt_cfck").checked)return toast("Tick the contact first",true);el.disabled=true;
-  try{const r=await restCall("crm_claim_link_make",{p:{job_no:String(P.opp.quote_number),kind:"claim"}},true).catch(async e=>{if(/argument|function/i.test(String(e.message||e)))return await restCall("crm_claim_link_make",{job_no:String(P.opp.quote_number),kind:"claim"},true);throw e});
-    const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+r.token;
-    $("#jt_cflink").innerHTML=`<div class="jt-f" style="margin:12px 0 0"><span>Claim form link</span><div class="grp"><input readonly value="${e_(url)}" onclick="this.select()"><em style="cursor:pointer" data-jt="clcopy" data-u="${e_(url)}">Copy</em></div></div>`;
-    el.textContent="Done";el.disabled=false;el.dataset.jt="jmclose"}catch(e){el.disabled=false;fail(e)}};
+  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,go:()=>window.crmClaimDelete&&window.crmClaimDelete(id,r&&r.no,()=>loadClaims(true)),dis:!(BOOT.me&&BOOT.me.role==="admin")?"Only an admin can delete a claim":r&&r.paid?"Money was paid on this claim, so it stays":""}])};
+function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Customer Service. Next you see the closing email, and you choose to send it or skip it.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
+H.clclosego=async el=>{el.disabled=true;const id=el.dataset.id;closeJm();if(window.crmClaimClose)return window.crmClaimClose(id,()=>loadClaims(true));
+  try{await restCall("crm_claims_api",{action:"save",p:{id,closed_at:today(),log:"Claim closed from the job page"}},true);toast("Claim closed");loadClaims(true)}catch(e){fail(e)}};
+H.clnew=()=>{const o=P.opp;if(window.crmNewClaim)window.crmNewClaim({opp:o,onDone:()=>{if(P&&P.opp&&P.opp.id===o.id)loadClaims(true)}})};
+/* Send Claim Form: the customer and the job's contacts with a tick box, one link, the Claim Form email of Settings to each person ticked. Goes out only on Send. */
+let CFM=null;
+const cfUrl=t=>location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+t;
+async function cfLink(){if(CFM.url)return CFM.url;const r=await restCall("crm_claim_link_make",{p:{opp_id:CFM.o.id,job_no:String(CFM.o.quote_number),kind:"form",data:CFM.one?{contact:{name:CFM.one.name,phone:CFM.one.phone||"",email:CFM.one.email||""}}:{}}},true);return CFM.url=cfUrl(r.token)}
+H.clform=async()=>{const o=P.opp,nm=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"Customer",me=CFM={o,L:[{name:nm,email:o.email,phone:o.phone}]};
+  const row=(c,i)=>`<label class="jt-cfr"><span>Send to ${e_(c.name)}${c.relation?` <small>${e_(c.relation)}</small>`:""}<br><small>${c.email?e_(c.email):"no email address"}</small></span><input type="checkbox" data-cf="${i}" ${i===0&&c.email?"checked":""} ${c.email?"":"disabled"}></label>`;
+  jm(`<h3>Send Claim Form</h3><p class="sml" style="margin:0 0 6px">Send a claim submission form to:</p><div class="sml" style="font-weight:600;margin-bottom:4px">Opportunity Contacts:</div><div id="jt_cfl">${row(me.L[0],0)}</div>
+   <details class="sml" id="jt_cfm" style="margin-top:10px"><summary>See or change the email</summary><div class="jt-f" style="margin-top:8px"><span>Subject</span><input id="jt_cfs" value=""></div><div class="jt-f"><span>Message</span><textarea id="jt_cfb" style="min-height:150px;width:100%"></textarea></div></details>
+   <div id="jt_cflink"><button class="jt-lnk" data-jt="cflink" style="margin-top:8px">Copy the link instead</button></div>
+   <div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clformgo" id="jt_cfgo" disabled>Send</button></div>`);
+  const M=window.crmClaimMail;
+  const [k,t]=await Promise.all([restCall("crm_client",{action:"contacts",p:{opp:o.id}},true).catch(()=>null),M?M.tpl("form").catch(()=>null):null]);if(CFM!==me||!$("#jt_cfl"))return;
+  ((k&&k.contacts)||[]).forEach(c=>{if(c&&c.name&&!me.L.some(x=>x.name===c.name&&(x.email||"")===(c.email||"")))me.L.push(c)});
+  const ck=$('[data-cf="0"]'),was=ck?ck.checked:true;$("#jt_cfl").innerHTML=me.L.map(row).join("");if($('[data-cf="0"]')&&!was)$('[data-cf="0"]').checked=false;
+  if(t){$("#jt_cfs").value=t.subject;$("#jt_cfb").value=t.text;$("#jt_cfgo").disabled=false}else toast("The Claim Form email could not be loaded. You can still copy the link.",true)};
+H.clformgo=async el=>{const me=CFM,M=window.crmClaimMail,L=$$("[data-cf]").filter(x=>x.checked&&!x.disabled).map(x=>me.L[+x.dataset.cf]).filter(c=>!me.sent||!me.sent.includes(c));if(!L.length)return toast("Tick at least one contact with an email address",true);
+  const sub=$("#jt_cfs").value.trim(),txt=$("#jt_cfb").value.trim();if(!sub||!txt)return toast("The email needs a subject and a message",true);if(!/@FileAClaimUrl/.test(txt)&&!(me.url&&txt.includes(me.url)))return toast("Keep @FileAClaimUrl in the message, that is the link",true);
+  el.disabled=true;me.sent=me.sent||[];if(!me.url&&L.length===1&&L[0]!==me.L[0])me.one=L[0];
+  try{const url=await cfLink();for(const c of L){const V=Object.assign(M.company(),{FileAClaimUrl:url,FirstName:String(c.name||"").split(/\s+/)[0]||"there",FullName:c.name||""});
+      await api("mail_send",{opp_id:me.o.id,mail_to:c.email,subject:M.fill(sub,V),body:M.fill(txt,V)});me.sent.push(c)}
+    closeJm();toast("Claim form sent to "+me.sent.map(c=>c.name).join(", "))}catch(e){el.disabled=false;if(me.sent.length)toast("Sent to "+me.sent.map(c=>c.name).join(", ")+". Press Send again for the rest.",true);fail(e)}};
+H.cflink=async el=>{el.disabled=true;try{const url=await cfLink();$("#jt_cflink").innerHTML=`<div class="jt-f" style="margin:12px 0 0"><span>Claim form link</span><div class="grp"><input readonly value="${e_(url)}" onclick="this.select()"><em style="cursor:pointer" data-jt="clcopy" data-u="${e_(url)}">Copy</em></div></div>`;try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(_){}}catch(e){el.disabled=false;fail(e)}};
 H.clcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.u);toast("Link copied")}catch(_){toast("Select the link and copy it",true)}};
 
 window.JOBTABS={load,draw,J};

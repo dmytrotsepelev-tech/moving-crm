@@ -321,6 +321,7 @@ begin
       due_ts=case when nullif(p->>'time','') is not null then ((p->>'due')||' '||(p->>'time'))::timestamp at time zone 'America/Los_Angeles' end,
       task_type=coalesce(nullif(p->>'type',''),task_type), priority=nullif(p->>'priority',''), assigned_to=coalesce(nullif(p->>'who',''),assigned_to),
       started_at=case when p->>'started'='true' then coalesce(started_at,now()) else null end where id=a.id;
+    update crm_opportunities set follow_up_at=(select min(due_at) from crm_activities where opp_id=a.opp_id and kind='task' and not done and not deleted) where id=a.opp_id;
     return jsonb_build_object('id',a.id);
 
   elsif action='delete' then
