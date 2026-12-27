@@ -520,8 +520,9 @@ ACT.svstar=async el=>{const o=rjOf(el),n=+el.dataset.n;if(!o)return;const r=o.ra
 
 /* ---------- Reviews & Marketing (like Smart Moving's Smart Reputation): every Google and Yelp review, who needs a reply,
    movers named in reviews, recent customers to ask for a review, and the Mailchimp audience ---------- */
-const REVIEW_URL="https://g.page/r/CfHBZLkNrD3OEBM/review", YELP_URL="https://www.yelp.com/biz/elite-furniture-moving-san-diego-3";
-const reviewMsg=name=>{const first=String(name||"").trim().split(/\s+/)[0]||"there";return `Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${YELP_URL}\n${REVIEW_URL}`};
+/* the links saved in Settings, Manage Accounts, or on the job's review window */
+const revUrl=k=>(SET.cs_review_links||{})[k]||{google:"https://g.page/r/CfHBZLkNrD3OEBM/review",yelp:"https://www.yelp.com/biz/elite-furniture-moving-san-diego-3"}[k];
+const reviewMsg=name=>{const first=String(name||"").trim().split(/\s+/)[0]||"there";return `Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${revUrl("yelp")}\n${revUrl("google")}`};
 const pfName=p=>({google:"Google",yelp:"Yelp",bbb:"BBB",trustpilot:"Trustpilot",facebook:"Facebook"}[p]||p);
 const PF_REPLY={yelp:"https://biz.yelp.com/",bbb:"https://www.bbb.org/us/ca/san-diego/profile/moving-companies/elite-furniture-moving-1126-1000079250/customer-reviews",trustpilot:"https://businessapp.b2b.trustpilot.com/reviews",facebook:"https://www.facebook.com/elitefurnituremoving/reviews"};
 async function renderReviews(){
@@ -564,7 +565,7 @@ async function renderReviews(){
       <tr><td>Audience</td><td class="r"><b>${(M.members||0).toLocaleString()}</b></td></tr><tr><td>Subscribed</td><td class="r">${(M.subscribed||0).toLocaleString()}</td></tr>
       <tr><td>Opened at least one email</td><td class="r">${(M.opened||0).toLocaleString()}${M.members?` <span class="mut sml">(${Math.round(M.opened/M.members*100)}%)</span>`:""}</td></tr>
       <tr><td>Clicked at least one link</td><td class="r">${(M.clicked||0).toLocaleString()}</td></tr></tbody></table>
-      <p class="mut sml" style="margin-top:6px">Last synced ${M.synced?dtt(M.synced):"—"}. Review links: <a href="${REVIEW_URL}" target="_blank" rel="noopener">Google</a> · <a href="${YELP_URL}" target="_blank" rel="noopener">Yelp</a></p></div>
+      <p class="mut sml" style="margin-top:6px">Last synced ${M.synced?dtt(M.synced):"—"}. Review links: <a href="${revUrl("google")}" target="_blank" rel="noopener">Google</a> · <a href="${revUrl("yelp")}" target="_blank" rel="noopener">Yelp</a></p></div>
   </div>
   <div class="card" style="margin-bottom:14px"><div class="ch"><h3 style="margin:0">What Google shows about us <span class="mut sml" style="font-weight:400">· first page for "Elite Furniture Moving", "…reviews", "…San Diego", "…complaints" · checked ${W.synced?dtt(W.synced):"—"}</span></h3><span class="sp"></span>
       <label class="chk sml"><input type="checkbox" data-chg="weball" ${SV.weball?"checked":""}> Also show results about other companies</label></div>
@@ -695,6 +696,9 @@ ACT.clsms=async el=>{el.disabled=true;try{await api("sms_send",{opp_id:el.datase
 
 /* ---------- reply to a Google review from the CRM (posts the owner reply on Google through Make) ---------- */
 const replyDraft=r=>{const f=String(r.reviewer_name||"").trim().split(/\s+/)[0]||"there";
+  /* the reply written in Settings, Reply Settings, for this many stars */
+  const rs=SET["smx:smart-reputation/reply-settings"]||{},own=rs.on&&(rs.rules||{})[Math.round(r.rating)];
+  if(own)return own.replace(/@CustomerFirstName/g,f).replace(/@CompanyName/g,(SET.company||{}).name||"Elite Furniture Moving");
   return r.rating>=4?`Thank you so much, ${f}! We're glad your move went well and we appreciate you choosing Elite Furniture Moving. We'll pass your kind words on to the crew.`
    :`Hi ${f}, we're sorry your move didn't go the way it should have. This isn't the experience we want for any customer. Please call us at (619) 731-0745 so we can look into it and make it right. - Elite Furniture Moving`};
 ACT.rvreply=el=>{const r=((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===el.dataset.id);if(!r)return;
@@ -858,7 +862,7 @@ function revModal(){const {r,L,site}=RV;const adm=BOOT.me&&BOOT.me.role==="admin
    ${adm?`<details style="margin-top:6px"><summary class="sml">Change the review links</summary><label>Google<input id="rv_lg" value="${esc(L.google||"")}"></label><label>Yelp<input id="rv_ly" value="${esc(L.yelp||"")}"></label><button class="btn sm" data-act="csrevlinks" style="margin-top:6px">Save links</button></details>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="svclmclose">Cancel</button><button class="btn pri" data-act="csrevsend">Send text</button></div>`)}
 ACT.csrevsite=el=>{RV.site=el.dataset.s;revModal()};
-ACT.csrevlinks=async()=>{try{RV.L=await restCall("crm_cs_review",{p:{action:"links_save",links:{google:$("#rv_lg").value.trim(),yelp:$("#rv_ly").value.trim()}}},true);toast("Review links saved");revModal()}catch(e){fail(e)}};
+ACT.csrevlinks=async()=>{try{RV.L=await restCall("crm_cs_review",{p:{action:"links_save",links:{google:$("#rv_lg").value.trim(),yelp:$("#rv_ly").value.trim()}}},true);SET.cs_review_links=RV.L;toast("Review links saved");revModal()}catch(e){fail(e)}};
 ACT.csrevsend=async el=>{const body=$("#rv_body").value.trim();if(!body)return;el.disabled=true;
   try{await api("sms_send",{opp_id:RV.r.id,body});await restCall("crm_cs_review",{p:{action:"asked",opp_id:RV.r.id}},true);closeModal();toast("Review link texted");route()}catch(e){el.disabled=false;fail(e)}};
 

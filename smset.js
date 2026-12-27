@@ -36,7 +36,7 @@ const tog=(on,attrs="")=>`<label class="sx-tog"><input type="checkbox" ${on?"che
 const fmtVal=v=>v===true?'<span class="sx-ck">✓</span>':v===false||v==null?"":Array.isArray(v)?esc(v.map(x=>typeof x==="object"?(x.name||x.description||""):x).filter(Boolean).join(", ")):typeof v==="object"?esc(v.fullAddress||v.name||v.description||""):/^\+1\d{10}$/.test(String(v))?esc(String(v).replace(/^\+1(\d{3})(\d{3})(\d{4})$/,"($1) $2-$3")):esc(String(v));
 /* the main data of a page: the GET answer that holds the most */
 function mainData(pg){if(!pg||!pg.data)return null;const ks=Object.keys(pg.data).filter(k=>!/^\/select-lists\//.test(k));if(!ks.length)return null;ks.sort((a,b)=>JSON.stringify(pg.data[b]).length-JSON.stringify(pg.data[a]).length);return {path:ks[0],v:pg.data[ks[0]]}}
-const single=t=>String(t||"").replace(/(ch|sh|x|ss)es$/i,"$1").replace(/ies$/,"y").replace(/s$/,"");
+const single=t=>String(t||"").replace(/statuses$/i,m=>m.slice(0,-2)).replace(/(ch|sh|x|ss)es$/i,"$1").replace(/ies$/,"y").replace(/([^su])s$/,"$1");
 const nameOf=o=>o&&(o.name||o.description||o.displayName||o.title||o.label||"");
 /* Smart Moving's own words on each page (copied labels, headers, buttons) */
 const UI=r=>(SMS&&SMS["ui:"+splitR0(r)])||null;
@@ -88,9 +88,16 @@ const SAVEBAR=r=>"";
 const saveTop=r=>`<button class="btn sx-save" data-act="sxsave" data-r="${esc(r)}">Save Changes</button>`;
 /* ---------- custom pages ---------- */
 /* Lead Status */
+/* rows moved by their ☰ handle; the new order is saved at once */
+const sxDrag=(r,i)=>isAdm()?`draggable="true" class="sx-drag" data-r="${esc(r)}" data-i="${i}"`:"";
+let DRAG=null;
+document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.sx-drag");DRAG=tr?{r:tr.dataset.r,i:+tr.dataset.i}:null;if(tr)e.dataTransfer.setData("text/plain","")});
+document.addEventListener("dragover",e=>{const tr=DRAG&&e.target.closest&&e.target.closest("tr.sx-drag");if(tr&&tr.dataset.r===DRAG.r)e.preventDefault()});
+document.addEventListener("drop",async e=>{const tr=DRAG&&e.target.closest&&e.target.closest("tr.sx-drag");if(!tr||tr.dataset.r!==DRAG.r)return;e.preventDefault();const {r,i}=DRAG,to=+tr.dataset.i;DRAG=null;if(i===to)return;
+ const list=getList(r);list.splice(to,0,list.splice(i,1)[0]);list.forEach((x,n)=>{if("sortOrder" in x)x.sortOrder=n+1});try{await putList(r,list);if(r==="lead-statuses")await syncStatuses(list)}catch(err){fail(err)}});
 OWN["lead-statuses"]=async r=>{const v=cur(r)||[];const use=SET["smx:lead-statuses:on"]!==false;
  return `<div class="sx-card" style="max-width:712px"><div class="sx-ch">${tog(use,'data-chg="sxuse" data-k="smx:lead-statuses:on"')}<b style="margin-left:10px;font-weight:500;font-size:14px">Use custom lead statuses?</b><span class="sp"></span><a class="sx-lnk" data-act="sxrow" data-r="${r}" data-i="-1">⊕ Add Lead Status</a></div>
-  <table class="sx-t"><thead><tr><th style="width:26px"></th><th>LEAD STATUS</th><th style="width:101px">DEFAULT</th><th style="width:30px"></th></tr></thead><tbody>${v.map((s,i)=>`<tr><td class="sx-g">☰</td><td><a class="sx-name" data-act="sxrow" data-r="${r}" data-i="${i}">${esc(s.name)}</a></td><td>${s.isDefault?'<span class="sx-ck">✓</span>':""}</td><td><button class="sx-kb" data-act="sxkb" data-r="${r}" data-i="${i}">⋮</button></td></tr>`).join("")}</tbody></table></div>`};
+  <table class="sx-t"><thead><tr><th style="width:26px"></th><th>LEAD STATUS</th><th style="width:101px">DEFAULT</th><th style="width:30px"></th></tr></thead><tbody>${v.map((s,i)=>`<tr ${sxDrag(r,i)}><td class="sx-g">☰</td><td><a class="sx-name" data-act="sxrow" data-r="${r}" data-i="${i}">${esc(s.name)}</a></td><td>${s.isDefault?'<span class="sx-ck">✓</span>':""}</td><td><button class="sx-kb" data-act="sxkb" data-r="${r}" data-i="${i}">⋮</button></td></tr>`).join("")}</tbody></table></div>`};
 /* simple name lists */
 ["bad-lead-reasons","lead-lost-reasons","job-cancellation","parking-options","regions","job-attributes","claims/statuses","claims/commodities","claims/complaint-types","claims/settlement-types","tags","smart-reputation/affiliate-tags"].forEach(r=>{OWN[r]=OWN[r]||(async rr=>{const v=cur(rr);if(!Array.isArray(v))return generic(rr);const k=v.length&&("name" in v[0]?"name":"description" in v[0]?"description":null);return listCard(rr,v,{cols:k?[k]:undefined,heads:k?{[k]:"NAME"}:undefined,item:"New"})})});
 /* Referral Sources (the CRM's own editor is used instead: it keeps the rate and marketing spend the reports use) */
@@ -245,6 +252,9 @@ Object.assign(ACT,{
   m.innerHTML=`<button data-act="sxrow" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}">Edit</button>${el.dataset.r==="lead-statuses"?`<button data-act="sxdefault" data-i="${el.dataset.i}">Make Default</button>`:""}<button data-act="sxdel" data-r="${esc(el.dataset.r)}" data-i="${el.dataset.i}" style="color:var(--bad)">Delete</button>`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)},
  sxclose:()=>document.getElementById("sx_panel")?.remove(),
  sxrowsave:async el=>{const r=el.dataset.r,i=+el.dataset.i;const list=getList(r);const root=document.querySelector("#sx_panel .xp-b");const base=i>=0?list[i]:{};const o=readFields(root,base);
+  const nk="name" in o?"name":"description" in o?"description":null;
+  if(nk&&(SIMPLE[r]||r==="lead-statuses")){o[nk]=String(o[nk]||"").trim();if(!o[nk])return toast("The name can't be empty.",true);if(list.some((x,j)=>j!==i&&!x.deletedAtUtc&&String(x[nk]||"").trim().toLowerCase()===o[nk].toLowerCase()))return toast("“"+o[nk]+"” is already in the list.",true)}
+  if(r==="lead-statuses"&&o.isDefault)list.forEach(x=>x.isDefault=false);
   if(i>=0)list[i]=o;else{o.id="crm-"+Math.random().toString(36).slice(2,10);list.push(o)}try{await putList(r,list);document.getElementById("sx_panel")?.remove();if(r==="lead-statuses")await syncStatuses(list)}catch(e){fail(e)}},
  sxdel:async el=>{const r=el.dataset.r,i=+el.dataset.i;const list=getList(r);const nm=nameOf(list[i]);if(!confirm("Remove “"+nm+"” from the CRM's list? Smart Moving is not changed."))return;list.splice(i,1);try{await putList(r,list);if(r==="lead-statuses")await syncStatuses(list)}catch(e){fail(e)}},
  sxdefault:async el=>{const list=JSON.parse(JSON.stringify(cur("lead-statuses")||[]));list.forEach((s,j)=>s.isDefault=j===+el.dataset.i);try{await store("lead-statuses",list)}catch(e){fail(e)}},
@@ -455,7 +465,7 @@ OWN["sms-campaign"]=async r=>{ /* Daniel, Dec 13: this is the CRM's own texting 
  return `<div class="sx-card" style="max-width:410px"><b style="font-size:13px">Registered Phone Numbers</b><div class="sx-camp" style="cursor:default"><div><b>(619) 731-0745</b><div style="font-size:11.5px">Default SMS number · ${esc(C.name||"Elite Furniture Moving")} main line</div><div class="ok" style="font-size:12px">Sending through RingCentral</div></div></div>
  <p class="mut sml" style="margin-top:10px">Every text the CRM sends (customers, crew job texts, alerts) goes out from this RingCentral number. Texting registration for it is managed in your RingCentral account.</p></div>`};
 Object.assign(ACT,{
- sxsoc:async()=>{const o=JSON.parse(JSON.stringify(cur("social-media")||{}));document.querySelectorAll('#view [data-p]').forEach(el=>{const v=el.value.trim();if(v&&!/^https?:\/\//i.test(v)){toast("Links must start with https://");throw 0}o[el.dataset.p]=v||null});await store("social-media",o)},
+ sxsoc:async()=>{let bad=false;const o=JSON.parse(JSON.stringify(cur("social-media")||{}));document.querySelectorAll('#view [data-p]').forEach(el=>{const v=el.value.trim();if(v&&!/^https?:\/\//i.test(v)){bad=true}o[el.dataset.p]=v||null});if(bad)return toast("Links must start with https://",true);try{await store("social-media",o)}catch(e){fail(e)}},
  sxcamp:el=>{ST.sxcamp=+el.dataset.i;route()},sxcampback:()=>{ST.sxcamp=null;route()}
 });
 HEAD["sms-campaign"]=()=>ST.sxcamp!=null?false:" ";
@@ -629,10 +639,12 @@ const SIMPLE={"job-cancellation":{card:"Reasons",th:["CANCELLATION REASONS"],one
  "parking-options":{card:"Parking Options Settings",th:["DESCRIPTIONS"],one:"Parking Option",f:[["description","Description",1]]},
  "regions":{card:"",top:"Add Region",th:["NAME","DESCRIPTION"],one:"Region",f:[["name","Name",1],["description","Description"]],empty:"No regions added yet."},
  "bad-lead-reasons":{card:"Reasons",th:["BAD LEAD REASONS"],one:"Bad Lead Reason",f:[["name","Name",1]]},
- "lead-lost-reasons":{card:"Lead Lost Reasons Settings",th:["NAME"],one:"Lead Lost Reason",f:[["name","Name",1]]}};
+ "smart-reputation/affiliate-tags":{card:"Tags",add:"Add Tag",th:["NAME"],one:"Tag",f:[["name","Name",1]],empty:"No tags added yet."},
+ "lead-lost-reasons":{az:1,card:"Lead Lost Reasons Settings",th:["NAME"],one:"Lead Lost Reason",f:[["name","Name",1]]}};
 function simpleList(r){const c=SIMPLE[r];let v=cur(r);if(!Array.isArray(v))v=[];const k0=c.f[0][0];const key=v.length&&!(k0 in v[0])?("name" in v[0]?"name":"description"):k0;
- const rows=v.map((o,i)=>`<tr><td class="sx-g">☰</td><td><a class="sx-name" data-act="sxrow" data-r="${esc(r)}" data-i="${i}">${esc(o[key]||"(no name)")}</a></td>${c.f.slice(1).map(([k])=>`<td>${esc(o[k]||"--")}</td>`).join("")}<td><button class="sx-kb" data-act="sxkb" data-r="${esc(r)}" data-i="${i}">⋮</button></td></tr>`).join("");
- return `<div class="sx-card sx-sl" style="max-width:${c.f.length>1?520:440}px">${c.card||!c.top?`<div class="sx-ch"><b style="font-weight:500;font-size:14px">${esc(c.card)}</b><span class="sp"></span><a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ Add Row</a></div>`:""}
+ const ord=v.map((o,i)=>[o,i]);if(c.az)ord.sort((a,b)=>String(a[0][key]||"").localeCompare(String(b[0][key]||"")));
+ const rows=ord.map(([o,i])=>`<tr ${c.az?"":sxDrag(r,i)}><td class="sx-g">${c.az?"":"☰"}</td><td><a class="sx-name" data-act="sxrow" data-r="${esc(r)}" data-i="${i}">${esc(o[key]||"(no name)")}</a></td>${c.f.slice(1).map(([k])=>`<td>${esc(o[k]||"--")}</td>`).join("")}<td><button class="sx-kb" data-act="sxkb" data-r="${esc(r)}" data-i="${i}">⋮</button></td></tr>`).join("");
+ return `<div class="sx-card sx-sl" style="max-width:${c.f.length>1?520:440}px">${c.card||!c.top?`<div class="sx-ch"><b style="font-weight:500;font-size:14px">${esc(c.card)}</b><span class="sp"></span><a class="sx-lnk" data-act="sxrow" data-r="${esc(r)}" data-i="-1">⊕ ${esc(c.add||"Add Row")}</a></div>`:""}
  <table class="sx-t"><thead><tr><th style="width:26px"></th>${c.th.map(t=>`<th>${esc(t)}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>${rows||`<tr><td colspan="${c.th.length+2}" class="mut" style="text-align:center;padding:16px">${esc(c.empty||"Nothing added yet.")}</td></tr>`}</tbody></table></div>`}
 Object.keys(SIMPLE).forEach(r=>{OWN[r]=async rr=>simpleList(rr);HEAD[r]=()=>SIMPLE[r].top?`<button class="btn pri" data-act="sxrow" data-r="${r}" data-i="-1">${esc(SIMPLE[r].top)}</button>`:" "});
 /* ---------- Move & Room Size Presets: two tables like Smart Moving; move sizes also feed the CRM's Move size list ---------- */
@@ -1029,21 +1041,26 @@ Object.assign(ACT,{
   <p class="sml" style="margin:10px 0 4px">Choose Branch: <select id="sx_lpb" style="border:0;color:var(--accent,#2563eb);background:none;font:inherit;padding:0"><option value="">Primary Branch</option>${brs.map(b=>`<option value="${esc(b.id||"")}">${esc(b.name||b.description||"")}</option>`).join("")}</select></p>
   <p class="mut sml" style="font-style:italic;margin:0 0 8px">Leads will go to your primary branch.</p>
   ${isAdm()&&p.inboundAddress?`<div class="sx-copy"><input id="sx_lpa" readonly value="${esc(p.inboundAddress)}"><button type="button" title="Copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('sx_lpa').value);this.textContent='✓'">⧉</button></div>`:`<p class="mut sml">${p.inboundAddress?"Only an admin can see the lead address.":"No lead address for this provider."}</p>`}
-  ${p.additionalSetupInformation?`<p class="sml">${esc(p.additionalSetupInformation)}</p>`:""}
+  ${p.additionalSetupInformation?`<div class="sml">${s5c(p.additionalSetupInformation)}</div>`:""}
   <p class="mut sml" style="margin-top:8px">This address belongs to Smart Moving, so leads sent to it keep going to Smart Moving.</p>
   <div style="display:flex;gap:14px;justify-content:flex-end;align-items:center;margin-top:16px"><a class="sx-lnk" data-act="sxlpsend">Send Instructions</a><button class="btn pri" data-act="closemodal">Ok</button></div></div>`)},
  sxlpsend:()=>toast("Sending is switched off while Smart Moving is still in use. Copy the address instead.",true)});
-Object.assign(CHG,{sxlpon:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=pdata("lead-providers");d["/leads/providers"][+el.dataset.i].isEnabled=el.checked;try{await store("lead-providers",d)}catch(e){fail(e)}}});
+Object.assign(CHG,{sxlpon:async el=>{if(!s5gate()){el.checked=!el.checked;return}const d=pdata("lead-providers");const p=d["/leads/providers"][+el.dataset.i];p.isEnabled=el.checked;
+ /* a provider that is on is an active referral source, one that is off is archived */
+ const rs=rsAll(),nm=lpName(p.name),A=rs["/settings/referral-sources"],B=rs["/settings/referral-sources/archived"],from=el.checked?B:A,to=el.checked?A:B,same=x=>x.isLeadProvider&&lpName(x.description)===nm;let moved=false;
+ if(!to.some(same)){const i=from.findIndex(same);const x=i>=0?from.splice(i,1)[0]:{id:s5id(),isPublic:false,isStatic:false,affiliates:[],description:p.name.replace(/\s*\(formerly.*\)\s*$/i,""),affiliateCount:0,isLeadProvider:true};x.deletedAtUtc=el.checked?null:new Date().toISOString();to.push(x);moved=true}
+ try{if(moved){await api("setting_save",{key:ckey("referral-source"),value:rs});SET[ckey("referral-source")]=rs}await store("lead-providers",d)}catch(e){fail(e)}}});
 
 /* --- Referral Sources --- */
+const lpName=n=>String(n||"").replace(/\s*\(formerly.*\)\s*$/i,"").trim().toLowerCase();
 const rsAll=()=>{const d=pdata("referral-source");d["/settings/referral-sources"]=d["/settings/referral-sources"]||[];d["/settings/referral-sources/archived"]=d["/settings/referral-sources/archived"]||[];return d};
 OWN["referral-source"]=async r=>{const d=rsAll();const A=d["/settings/referral-sources"].filter(x=>!x.isLeadProvider&&!x.deletedAtUtc).sort((a,b)=>(b.isStatic?1:0)-(a.isStatic?1:0)||String(a.description).localeCompare(String(b.description)));
  const B=d["/settings/referral-sources/archived"].filter(x=>!x.isLeadProvider).sort((a,b)=>String(a.description).localeCompare(String(b.description)));const tab=ST.rstab||"a";const q=(ST.rsq||"").toLowerCase();const adm=isAdm();
  const tabs=`<div class="sx-rst"><button class="${tab==="a"?"on":""}" data-act="sxrstab" data-t="a">Active <em>${A.length}</em></button><button class="${tab==="b"?"on":""}" data-act="sxrstab" data-t="b">Archived <em>${B.length}</em></button><span class="sp"></span>${tab==="b"?'<small class="mut">Archived sources stay on historical jobs and reports</small>':""}</div>`;
- const body=tab==="a"?`<table class="sx-t"><thead><tr><th>DESCRIPTION</th><th>IS PUBLIC <span title="Public sources are shown to customers on your web forms">ⓘ</span></th><th style="width:34px"></th></tr></thead><tbody>${A.map(s=>`<tr><td>${s.isStatic?`<b style="font-weight:500">${esc(s.description)}</b> <span class="sx-badge">System</span>`:`<a class="sx-name" data-act="sxrsren" data-id="${esc(s.id)}">${esc(s.description)}</a>`}</td><td>${s.isPublic?'<span style="color:#16a34a">Yes</span>':"No"}</td><td>${adm?`<button class="sx-kb" data-act="sxrskb" data-id="${esc(s.id)}">⋮</button>`:""}</td></tr>`).join("")}</tbody></table>
+ const body=tab==="a"?`<table class="sx-t"><thead><tr><th>DESCRIPTION</th><th>IS PUBLIC <span style="font-size:11px" title="Public sources are shown to customers on your web forms">ⓘ</span></th><th style="width:34px"></th></tr></thead><tbody>${A.map(s=>`<tr><td>${s.isStatic?`<b style="font-weight:500">${esc(s.description)}</b> <span class="sx-badge">System</span>`:`<a class="sx-name" data-act="sxrsren" data-id="${esc(s.id)}">${esc(s.description)}</a>`}</td><td>${s.isPublic?'<span style="color:#16a34a">Yes</span>':"No"}</td><td>${adm?`<button class="sx-kb" data-act="sxrskb" data-id="${esc(s.id)}">⋮</button>`:""}</td></tr>`).join("")}</tbody></table>
   ${adm?`<div class="sx-rsadd"><input id="sx_rsn" maxlength="80" onkeydown="if(event.key==='Enter')this.nextElementSibling.click()"><a class="sx-lnk" data-act="sxrsadd">⊕ Add New Referral Source</a></div>`:""}`
  :`<input class="sx-rsq" placeholder="Search archived sources..." value="${esc(ST.rsq||"")}" data-chg="sxrsq"><table class="sx-t"><thead><tr><th>DESCRIPTION</th><th>ARCHIVED ON</th><th style="width:34px"></th></tr></thead><tbody>${B.filter(s=>!q||String(s.description).toLowerCase().includes(q)).map(s=>`<tr><td>${esc(s.description)}</td><td>${s.deletedAtUtc?new Date(s.deletedAtUtc).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"--"}</td><td>${adm?`<button class="sx-kb" data-act="sxrskb2" data-id="${esc(s.id)}">⋮</button>`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="mut">No archived sources</td></tr>'}</tbody></table>`;
- return `<div class="sx-card" style="max-width:420px"><p style="color:#ea580c;margin:0 0 10px">Don't add lead providers here. Doing so will cause the lead provider to be listed twice.</p>${tabs}${body}</div>
+ return `<div class="sx-card" style="max-width:675px"><p style="color:#ea580c;margin:0 0 10px">Don't add lead providers here. Doing so will cause the lead provider to be listed twice.</p>${tabs}${body}</div>
  <p class="mut sml" style="margin:10px 2px 0">Starting rates and monthly spend for each source are under <a class="sx-lnk" data-act="sxgo" data-r="crm-referral-source">CRM source pricing and spend</a>.</p>`};
 HEAD["referral-source"]=()=>" ";
 DESC["referral-source"]=" ";
@@ -1252,14 +1269,14 @@ Object.assign(CHG,{
 const MS="smart-reputation/marketing-spend";
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const msSources=()=>{const d=((pageOf(MS)||{}).data||{});const k=Object.keys(d).find(x=>/^\/marketing\/marketing-spend\//.test(x));const map={};(d[k]||[]).forEach(s=>map[s.referralSourceId]=s.referralSourceDescription);
- const all=((pageOf("referral-source")||{}).data||{})["/settings/referral-sources"]||[];all.forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc&&!s.isLeadProvider)map[s.id]=s.description});
- ((edited("referral-source")||{})["/settings/referral-sources"]||[]).forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc&&!s.isLeadProvider)map[s.id]=s.description});return map};
+ const all=((pageOf("referral-source")||{}).data||{})["/settings/referral-sources"]||[];all.forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc)map[s.id]=s.description});
+ ((edited("referral-source")||{})["/settings/referral-sources"]||[]).forEach(s=>{if(!map[s.id]&&!s.deletedAtUtc)map[s.id]=s.description});return map};
 const msMonth=ym=>{const sm=((SMS&&SMS.mspend&&SMS.mspend.months)||{})[ym]||[];const ed=((edited(MS)||{}).months||{})[ym]||{};const names=msSources();const out={};
  Object.entries(names).forEach(([id,n])=>out[id]={id,name:n,cpl:null,cpm:null});sm.forEach(x=>{out[x.id]=Object.assign(out[x.id]||{id:x.id,name:x.name},{cpl:x.cpl??null,cpm:x.cpm??null})});
  Object.entries(ed).forEach(([id,v])=>{out[id]=Object.assign(out[id]||{id,name:names[id]||v.name||id},{cpl:v.cpl??null,cpm:v.cpm??null})});return Object.values(out)};
 OWN[MS]=async r=>{const now=new Date();const y=(ST.msm&&ST.msm.y)||now.getFullYear(),m=(ST.msm&&ST.msm.m)||now.getMonth()+1;const ym=y+"-"+String(m).padStart(2,"0");
  const sort=(ST.msm&&ST.msm.s)||"name",dir=(ST.msm&&ST.msm.d)||1;const rows=msMonth(ym).sort((a,b)=>{const va=a[sort],vb=b[sort];if(sort==="name")return dir*String(va).localeCompare(String(vb));return dir*((va??-1)-(vb??-1))});
- const years=[];for(let i=2023;i<=now.getFullYear()+1;i++)years.push(i);const adm=isAdm();
+ const years=[];for(let i=2022;i<=now.getFullYear()+1;i++)years.push(i);const adm=isAdm();
  const cell=(x,f)=>{const v=x[f];const lbl=v!=null?s5m(v):(f==="cpl"?"Set cost per lead":"Set cost per month");return adm?`<a class="sx-lnk ${v==null?"sx6-unset":""}" data-act="sx6msed" data-id="${esc(x.id)}" data-f="${f}">${lbl}</a>`:(v!=null?s5m(v):"--")};
  const th=(f,l,tip)=>`<th><a class="sx6-sort" data-act="sx6mss" data-s="${f}">${l}${tip?` <span title="${tip}">ⓘ</span>`:""}${sort===f?(dir>0?" ▲":" ▼"):""}</a></th>`;
  const tot=rows.reduce((s,x)=>s+(+x.cpm||0),0);
@@ -1276,14 +1293,18 @@ Object.assign(ACT,{
   const s=document.createElement("span");s.className="sx-ie";s.innerHTML=`<input id="sx_ie" type="number" step="0.01" min="0" value="${x[f]??""}" onkeydown="if(event.key==='Enter')this.nextElementSibling.click();if(event.key==='Escape')this.parentNode.querySelector('.x').click()"><button class="ok" data-act="sx6msok" data-id="${esc(id)}" data-f="${f}" data-ym="${ym}">✓</button><button class="x" data-act="sxlpx">✕</button>`;el.replaceWith(s);s.querySelector("input").focus()},
  sx6msok:async el=>{const raw=document.getElementById("sx_ie").value.trim();if(raw!==""&&!(+raw>=0))return toast("Enter 0 or more, or leave it blank.",true);const {id,f,ym}=el.dataset;
   const e=JSON.parse(JSON.stringify(edited(MS)||{months:{}}));e.months=e.months||{};const mo=e.months[ym]=e.months[ym]||{};const x=msMonth(ym).find(z=>z.id===id)||{};mo[id]=Object.assign({name:x.name,cpl:x.cpl??null,cpm:x.cpm??null},mo[id]||{});mo[id][f]=raw===""?null:+(+raw).toFixed(2);
+  /* like Smart Moving, a source is paid per lead or per month, not both */
+  if(raw!=="")mo[id][f==="cpl"?"cpm":"cpl"]=null;
   try{await store(MS,e)}catch(err){return fail(err)}
-  const n=new Date();if(f==="cpm"&&ym===n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")&&x.name){const o=Object.assign({},SET.sources||{});o[x.name]=Object.assign({rate:null},o[x.name]||{},{spend:mo[id].cpm||0});try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(e){fail(e)}}}});
+  const n=new Date();if(ym===n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")&&x.name){const o=Object.assign({},SET.sources||{});o[x.name]=Object.assign({rate:null},o[x.name]||{},{spend:mo[id].cpm||0});try{await api("setting_save",{key:"sources",value:o});SET.sources=o}catch(e){fail(e)}}}});
 /* for reports: spend per source name between two dates (cost per month prorated by days) */
-window.crmMarketingSpend=(from,to)=>{const a=new Date(from),b=new Date(to);const out={};if(isNaN(a)||isNaN(b))return out;
+window.crmMarketingSpend=(from,to)=>{const day=x=>new Date(/^\d{4}-\d\d-\d\d$/.test(x)?x+"T00:00":x),a=day(from),b=day(to);const out={};if(isNaN(a)||isNaN(b))return out;
  for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d=new Date(d.getFullYear(),d.getMonth()+1,1)){const ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
   const s=Math.max(a,d),e=Math.min(b,new Date(d.getFullYear(),d.getMonth(),dim));const days=Math.max(0,Math.round((e-s)/864e5)+1);
-  msMonth(ym).forEach(x=>{const o=out[x.name]=out[x.name]||{monthly:0,cpl:null};o.monthly+=(+x.cpm||0)*days/dim;if(x.cpl!=null)o.cpl=x.cpl})}
- Object.values(out).forEach(o=>o.monthly=Math.round(o.monthly*100)/100);return out};
+  msMonth(ym).forEach(x=>{const o=out[x.name]=out[x.name]||{monthly:0,cpl:null,cd:0,cs:0};o.monthly+=(+x.cpm||0)*days/dim;if(x.cpl!=null){o.cd+=days;o.cs+=x.cpl*days}})}
+ /* cpl: cost per lead over the period, averaged by days when it changed */
+ Object.values(out).forEach(o=>{o.monthly=Math.round(o.monthly*100)/100;o.cpl=o.cd?o.cs/o.cd:null});return out};
+window.crmSpendReady=()=>load().catch(()=>null);
 
 /* --- Smart Reputation: Review Settings --- */
 const RV="smart-reputation/review-settings",RVR="/settings/subpar-review-reasons",RVS="/settings/marketing/review-screening",RVN="/settings/marketing/review-notification";
@@ -1296,6 +1317,7 @@ OWN[RV]=async r=>{const d=rvAll(),s=d[RVS];const adm=isAdm();const N=d[RVN];
   <div class="sx6-chips">${d[RVR].map(x=>`<span class="sx6-chip"><a data-act="sx6rved" data-id="${esc(x.id)}">${esc(x.description)}</a>${adm?`<button data-act="sx6rvdel" data-id="${esc(x.id)}" title="Remove">✕</button>`:""}</span>`).join("")}<span class="sx6-chip sx6-fixed">Other</span>${adm?`<a class="sx-lnk" data-act="sx6rved" data-id="">+ Add Reason</a>`:""}</div></div>`:"";
  return `<div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Review Screening</h3><span class="sp"></span>${s6tog(s.isReviewScreeningEnabled,`data-chg="sx6rvon" ${adm?"":"disabled"}`)}</div>
   <p class="sml" style="margin:8px 0 2px">When enabled, low-rated internal reviews are captured privately instead of being sent to a public review site.</p>
+  <p class="mut sml" style="margin:0 0 6px">The CRM has no rating page for customers yet, so screening starts working when that page is added. Until then Smart Moving's own page does it.</p>
   <p class="mut sml" style="margin:0 0 6px">Intercept low-rated reviews before they reach Google or Facebook. Set your threshold, capture private feedback, and route happy customers to leave a public review. <a class="sx-lnk" data-act="sx6rvhow">How does screening work?</a></p>${scr}</div>
  <div class="sx-card"><div class="sx6-edh"><div><h3 class="sx6-ct" style="margin:0">Review Notifications</h3><p class="mut sml" style="margin:2px 0 0">Get notified when reviews meet certain conditions.</p></div><span class="sp"></span>${adm?`<button class="btn pri" data-act="sx6rvn" data-i="-1">Create Notification</button>`:""}</div>
   <p class="mut sml" style="margin:10px 0 6px">${N.length} notification setting${N.length===1?"":"s"}</p>
@@ -1334,12 +1356,13 @@ Object.assign(ACT,{
 /* --- Smart Reputation: Manage Accounts + Reply Settings (paid add-ons in Smart Moving; simple CRM versions) --- */
 const MA="smart-reputation/manage-accounts",RS="smart-reputation/reply-settings";
 const SITES=[["googleUrl","Google"],["facebookUrl","Facebook"],["yelpUrl","Yelp"],["bbbUrl","Better Business Bureau"]];
-OWN[MA]=async r=>{const sm=pdata("social-media")["/settings/company/social-media"]||{};const e=edited(MA)||{};const adm=isAdm();
+OWN[MA]=async r=>{const sm=cur("social-media")||{};const e={googleUrl:{review:(SET.cs_review_links||{}).google},yelpUrl:{review:(SET.cs_review_links||{}).yelp},...(edited(MA)||{})};if(SET.cs_review_links){e.googleUrl={review:SET.cs_review_links.google};e.yelpUrl={review:SET.cs_review_links.yelp}}const adm=isAdm();
  return `<div class="sx-card"><p class="sml" style="margin:0 0 10px">The review sites your customers are sent to. Links come from <a class="sx-lnk" data-act="sxgo" data-r="social-media">Company Settings — Social Media</a>; you can add a separate "write a review" link for each site.</p>
  <table class="sx-t"><thead><tr><th>SITE</th><th>PROFILE</th><th>WRITE A REVIEW LINK</th></tr></thead><tbody>${SITES.map(([k,l])=>`<tr><td>${l}</td><td>${sm[k]?`<a class="sx-lnk" href="${esc(sm[k])}" target="_blank" rel="noopener">Open profile</a>`:'<span class="mut">Not set</span>'}</td><td>${adm?`<input class="sx6-in" value="${esc((e[k]||{}).review||"")}" placeholder="https://" data-chg="sx6ma" data-k="${k}">`:esc((e[k]||{}).review||"--")}</td></tr>`).join("")}</tbody></table>
  <p class="mut sml" style="margin:10px 0 0">In Smart Moving this page connects Google and Facebook accounts and is a paid add-on that isn't turned on for your company.</p></div>`};
 HEAD[MA]=()=>" ";DESC[MA]="Connect the review sites you collect reviews on";
-Object.assign(CHG,{sx6ma:async el=>{if(!s5gate())return;const v=el.value.trim();if(v&&!/^https?:\/\/\S+$/i.test(v))return toast("Enter a full web address that starts with https://",true);const e=JSON.parse(JSON.stringify(edited(MA)||{}));e[el.dataset.k]={review:v};try{await s6quiet(MA,e)}catch(err){fail(err)}}});
+Object.assign(CHG,{sx6ma:async el=>{if(!s5gate())return;const v=el.value.trim();if(v&&!/^https?:\/\/\S+$/i.test(v))return toast("Enter a full web address that starts with https://",true);const e=JSON.parse(JSON.stringify(edited(MA)||{}));e[el.dataset.k]={review:v};
+ try{/* Google and Yelp are the links the review texts use */const g={googleUrl:"google",yelpUrl:"yelp"}[el.dataset.k];if(g){const L={...(SET.cs_review_links||{}),[g]:v};await restCall("crm_cs_review",{p:{action:"links_save",links:L}},true);SET.cs_review_links=L}await s6quiet(MA,e)}catch(err){fail(err)}}});
 OWN[RS]=async r=>{const e=edited(RS)||{on:false,rules:{}};const adm=isAdm();const R=e.rules||{};
  return `<div class="sx-card"><div class="sx6-edh"><h3 class="sx6-ct" style="margin:0">Suggested replies</h3><span class="sp"></span>${s6tog(e.on,`data-chg="sx6rson" ${adm?"":"disabled"}`)}</div>
  <p class="sml" style="margin:8px 0 12px">Write a reply for each star rating. When a new review comes in, the CRM offers the matching reply for you to copy and post. Nothing is posted for you. Tags: @CustomerFirstName, @CompanyName.</p>
@@ -2784,7 +2807,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-lnk{color:var(--link);cursor:pointer;font-size:13px;text-decoration:none}
 .sx-t{width:100%;border-collapse:collapse;border:1px solid var(--line)}.sx-t th{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-align:left;padding:9px 8px;background:var(--panel2);color:var(--text)}
 .sx-t td{padding:10px 8px;border-top:1px solid var(--line);font-size:12.5px}.sx-t tr:hover td{background:var(--panel2)}
-.sx-g{color:var(--muted);font-size:11px;text-align:center;cursor:grab}.sx-name{color:var(--link);cursor:pointer}.sx-ck{color:#3fba6c;font-weight:700}
+.sx-ico input{padding-right:30px!important}.sx-t th span{text-transform:none}tr.sx-drag{cursor:default}.sx-g{color:var(--muted);font-size:11px;text-align:center;cursor:grab}.sx-name{color:var(--link);cursor:pointer}.sx-ck{color:#3fba6c;font-weight:700}
 .sx-kb{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
 #sx_kbm{z-index:95;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);min-width:130px;padding:4px 0;display:flex;flex-direction:column}#sx_kbm button{border:0;background:none;text-align:left;padding:7px 12px;cursor:pointer;color:var(--link,#2563eb);font-size:13px;display:flex;align-items:center;gap:6px}#sx_kbm .sx-mi{width:17px;height:17px;flex:none}#sx_kbm .sx-km-del{color:#f0782a}#sx_kbm button:hover{background:var(--panel2)}
 .sx-tog{position:relative;display:inline-block;width:36px;height:20px;flex:none}.sx-tog input{opacity:0;width:0;height:0;position:absolute}.sx-tog i{position:absolute;inset:0;background:#d6d9de;border-radius:20px;transition:.15s;cursor:pointer}
