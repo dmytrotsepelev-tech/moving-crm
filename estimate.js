@@ -473,7 +473,7 @@ function stopsBox(){
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
   const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch · <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
   const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=String(fullAddr(s)||"").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,p,ch)=>p+ch.toUpperCase()),d=stopDetail(s);
-    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
+    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a" data-act="stedit" data-i="${i}" title="Click to change this address" style="cursor:pointer">${esc(a)} <span class="sml" style="color:var(--link,#2d6cc0);margin-left:6px">Change</span></div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
      ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
      <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
   return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}${S.length?`<button class="lnk sml" data-act="stdist" style="margin-left:auto">Change Distance</button>`:""}</div>
@@ -554,14 +554,16 @@ Object.assign(ACT,{
  stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
  sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
  stopsave:async el=>{if(!STF)return;let A;
-   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!/^\d{5}/.test(A.zip||""))return toast("Add the ZIP code",true)}
+   let noZip=false;
+   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!A.address&&!A.city&&!A.zip)return toast("Enter the address",true);noZip=!/^\d{5}/.test(A.zip||"")}
    else{if(STF.pend&&STF.verified){el.disabled=true;await STF.pend;el.disabled=false;if(!STF)return}
      const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF)return;
      /* Dec 16, 2026 (Eugene: "it doesn't change address"): when the map lookup can't confirm the address, save it as typed instead of stopping */
-     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/\b(\d{5})\b/)||[])[1]||"";
-       if(!zm){stCustom(true);$("#stm_st").value=q.split(",")[0].trim();$("#stm_city").value="";$("#stm_zip").value="";return toast("Add the city and ZIP code",true)}
+     /* Dec 27, 2026 (Daniel, on a live sales call: "I couldn't change it"): Save never stops for a missing ZIP. Whatever was typed is saved;
+        the ZIP can be added later. */
+     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/,\s*(\d{5})\b/)||[])[1]||"";
        const t=q.replace(/\b\d{5}(?:-\d{4})?\b/,"").split(",").map(x=>x.trim().replace(/\s+[A-Z]{2}$/,"")).filter(x=>x&&!/^[A-Z]{2}$/.test(x)),sm=(q.match(/\b([A-Z]{2})\s+\d{5}/)||[])[1]||"";
-       STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"CA",zip:zm};STF.custom=false}}A=STF.verified}
+       STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"California",zip:zm};STF.custom=false}}A=STF.verified;noZip=!A.zip}
    const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
    const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
    if(prev)S[STF.i]=s;
@@ -569,7 +571,7 @@ Object.assign(ACT,{
    else if(S.length===1){if(S[0].k==="dest")S.unshift(s);else S.push(s)}
    else if(s.type==="PickUp"){let at=1;for(let k=0;k<S.length-1;k++)if(S[k].type!=="DropOff")at=k+1;S.splice(at,0,s)}
    else S.splice(S.length-1,0,s);
-   const isNew=!prev;STF=null;closeModal();await saveStops(S,isNew?"Stop successfully created.":"Stop successfully updated.")},
+   const isNew=!prev;STF=null;closeModal();await saveStops(S,(isNew?"Stop successfully created.":"Stop successfully updated.")+(noZip?" No ZIP code yet: add it when you have it.":""))},
  stnotes:el=>{STMENU=null;const i=+el.dataset.i,s=stopList(P.opp)[i];if(!s)return;refreshEst();
    modal(`<div class="stm"><h2>Stop Notes</h2><textarea id="stn" rows="5" placeholder="Add a comment" style="width:100%">${esc(s.notes||"")}</textarea><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesgo" data-i="${i}">Save</button></div></div>`)},
  stnotesgo:el=>{const S=stopList(P.opp),i=+el.dataset.i;if(!S[i])return;S[i].notes=$("#stn").value.trim();closeModal();saveStops(S,"Changes saved!")},
@@ -587,10 +589,18 @@ Object.assign(ACT,{
    try{setBundle(await api("save_opp",{id:o.id,patch:{extra:ex}}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast("The distance has been updated.")}catch(e){fail(e)}},
  /* the old two-stop editor (Sales tab) now keeps the stop fields it doesn't show (name, state, notes, type) */
  savestops:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v},o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{}));ex.stops=ex.stops||{};
+   const before=routeKey(o);
    const patch={};[["origin","origin"],["dest","dest"]].forEach(([p,k])=>{["address","city","zip","type"].forEach(f=>patch[p+"_"+f]=g("st_"+p+"_"+f));
+     /* "123 Main St, Santee, CA 92071" typed in one box: the city and ZIP boxes follow what was typed */
+     const full=patch[p+"_address"]||"",was=o[p+"_address"]||"";
+     if(full!==was&&/,/.test(full)){const zm=(full.match(/\b(\d{5})(?:-\d{4})?\s*$/)||[])[1]||"",t=full.replace(/\b\d{5}(?:-\d{4})?\s*$/,"").split(",").map(x=>x.trim()).filter(Boolean).filter(x=>!/^(usa|united states|ca|california)$/i.test(x)).map(x=>x.replace(/\s+(CA|California)$/i,""));
+       if(t.length>1&&/\d/.test(t[0])){patch[p+"_address"]=t[0];patch[p+"_city"]=t[1];if(zm)patch[p+"_zip"]=zm;else if((g("st_"+p+"_zip")||"")===(o[p+"_zip"]||""))patch[p+"_zip"]=null}}
+     else if(full!==was&&full&&/\d/.test(full)&&(g("st_"+p+"_city")||"")===(o[p+"_city"]||"")&&inStr(was,o[p+"_city"]||"\u0000")&&!/\d/.test(was)){/* the old line was only a city and a street replaced it: the city box still holds it, keep it */}
      ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
    EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
-   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
+   const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!num(g("st_rt"))||String(num(g("st_rt")))===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
+   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved");
+     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{try{renderOpp()}catch(_){}}).catch(()=>{})}catch(e){fail(e)}}
 });
 document.addEventListener("click",e=>{if(STMENU!=null&&!e.target.closest(".smx .stmn")){STMENU=null;if($("#obody .smx"))refreshEst()}});
 /* Dec 20, 2026 (Daniel): estimates are sent from the CRM now. The "Email it to the customer" button uses index.html's
@@ -1112,12 +1122,22 @@ function show(inp,msg){if(box)box.remove();box=null;cur=inp;const host=inp.paren
 const SAB={Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",Colorado:"CO",Connecticut:"CT",Delaware:"DE","District of Columbia":"DC",Florida:"FL",Georgia:"GA",Hawaii:"HI",Idaho:"ID",Illinois:"IL",Indiana:"IN",Iowa:"IA",Kansas:"KS",Kentucky:"KY",Louisiana:"LA",Maine:"ME",Maryland:"MD",Massachusetts:"MA",Michigan:"MI",Minnesota:"MN",Mississippi:"MS",Missouri:"MO",Montana:"MT",Nebraska:"NE",Nevada:"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND",Ohio:"OH",Oklahoma:"OK",Oregon:"OR",Pennsylvania:"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD",Tennessee:"TN",Texas:"TX",Utah:"UT",Vermont:"VT",Virginia:"VA",Washington:"WA","West Virginia":"WV",Wisconsin:"WI",Wyoming:"WY"};
 /* the 50 states, San Diego first */
 const ask=async q=>{const r=await fetch("https://photon.komoot.io/api/?limit=12&lang=en&lat=32.72&lon=-117.16&bbox=-172,18,-66,72&q="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);return (await r.json()).features||[]};
+const ABS=Object.fromEntries(Object.entries(SAB).map(([n,a])=>[a,n]));
+/* Esri's free address suggestions: "8810 Cuyamaca St, Santee, CA, 92071, USA" */
+const askE=async q=>{const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions=8&location=-117.16,32.72&category="+encodeURIComponent(/\d/.test(q)?"Address,Postal":"City,Address")+"&text="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);
+  return ((await r.json()).suggestions||[]).filter(x=>!x.isCollection).map(x=>{const t=String(x.text||"").split(",").map(y=>y.trim()).filter(Boolean);if(/^(usa|united states)$/i.test(t[t.length-1]||""))t.pop();
+    let zip="",st="";if(/^\d{5}(-\d{4})?$/.test(t[t.length-1]||""))zip=t.pop().slice(0,5);if(/^[A-Z]{2}$/.test(t[t.length-1]||""))st=t.pop();if(!st)return null;
+    if(/^\d{5}$/.test(t[0]||"")&&t.length<=2){/* "92071, Santee, CA": a ZIP code on its own */return {address:"",city:t[1]||"",state:ABS[st]||st,stateAb:st,zip:t[0]}}
+    const city=t.length>1?t.pop():(/\d/.test(t[0]||"")?"":t.pop()||""),address=t.length?t[t.length-1]:"";
+    if(address&&!/\d/.test(address)&&t.length>1)return null;
+    return {address,city,state:ABS[st]||st,stateAb:st,zip}}).filter(Boolean)};
 async function lookup(inp){const q=inp.value.trim();if(q.length<3){close();return}const my=++seq;
   /* a house number in front of half a street name confuses the map search ("123 Cu" finds Cuba), so the street is also searched on its own */
   const m=q.match(/^(\d+[A-Za-z]?)\s+(\S.*)$/),hn=m?m[1]:"";
-  const got=await Promise.allSettled(m?[ask(q),ask(m[2])]:[ask(q)]);
+  const [esri,...got]=await Promise.allSettled([askE(q),...(m?[ask(q),ask(m[2])]:[ask(q)])]);
   if(my!==seq||document.activeElement!==inp)return;
-  const ok=got.some(x=>x.status==="fulfilled"),seen=new Set(),L=[];
+  const ok=esri.status==="fulfilled"||got.some(x=>x.status==="fulfilled"),seen=new Set(),L=[];
+  const E=(esri.value||[]).map(it=>({...it,exact:!hn||(it.address||"").toLowerCase().startsWith(hn.toLowerCase()+" ")})).filter(it=>!hn||it.exact);
   got.forEach(x=>(x.value||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode!=="US")return;
     const road=p.street||(p.type==="street"?p.name:""),city=p.city||p.town||p.village||(p.type==="city"?p.name:"")||p.locality||p.district||"";
     if(hn&&!road)return;
@@ -1127,7 +1147,8 @@ async function lookup(inp){const q=inp.value.trim();if(q.length<3){close();retur
     if(!address&&!city)return;
     L.push({address,city,state:p.state||"",stateAb:SAB[p.state]||"",zip:String(p.postcode||"").slice(0,5),exact:!hn||String(p.housenumber||"").toLowerCase()===hn.toLowerCase()})}));
   if(hn)L.sort((a,b)=>b.exact-a.exact);
-  items=L.filter(it=>{const k=it.address+"|"+it.city+"|"+it.state;if(seen.has(k))return false;seen.add(k);return true}).slice(0,5);
+  const key=it=>(it.address||"").toLowerCase().replace(/\b(street|st|avenue|ave|drive|dr|road|rd|boulevard|blvd|lane|ln|court|ct|place|pl|way)\b\.?/g,"").replace(/[^a-z0-9]/g,"")+"|"+(it.city||"").toLowerCase();
+  items=E.concat(L).filter(it=>{const k=key(it);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);
   show(inp,ok?"No matches. Keep typing, or use Custom Address.":"Address suggestions can't be reached right now. Type the full address with the ZIP code.")}
 document.addEventListener("input",e=>{const t=e.target;if(!own(t))return;if(t.id==="stm_q")window.crmStopTyped(t.value.trim());
   clearTimeout(timer);timer=setTimeout(()=>lookup(t),250)});
