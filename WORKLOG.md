@@ -40,6 +40,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26 Fleet & GPS (motive.js v27): Motive sends the same state miles again under new ids, so copies piled up in motive_records (ifta_trips). R() now leaves the copies out; add state miles only through R(), never straight from the table.
 
+- 2026-12-27: Fleet & GPS compared with Motive page by page (22 pages) and the differences fixed: live map (idle, lost signal, grouped trucks, geofences layer), history by day in San Diego time, truck page tabs, safety, speeding, coaching, fuel, maintenance, compliance, alerts, geofences, sharing, messages, accidents (print, dash cam collisions), equipment, jobs on the road. Motive's speeding status "invalid" is NOT dismissed: all stored events have it, only coaching_status "dismissed" counts. Miles per gallon uses only truck days with measured fuel (mpgOf in motive.js).
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
