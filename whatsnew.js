@@ -32,6 +32,7 @@ const NEW=[
  ["pastelead","Paste a lead","Paste an email or a text, and the name, phone, date and places go into the form. Check them, then save.","Create New Lead and New Opportunity","",""],
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
  ["mentioned","What the customer mentioned","The Inventory page names things the customer wrote about in texts and emails that are not on the list.","Inventory","",""],
+ ["pricecheck","Check the price in a message","When a text or email says a price that is not the price saved on the job, such as the minimum price on a lead with no estimate, the CRM stops and asks before it goes out.","Sales tab, Send","",""],
  ["sendcheck","Check before sending","Before an estimate goes out, the CRM names what is missing, such as the date, the items or a phone number.","Send Estimate","",""],
  ["goodtil","Price good until","Give an estimate an end date. The customer sees it, and after that day has to call before signing.","Estimate, Price Good Until","",""],
  ["slash","Type / for a template","In a text, email or note, type / and a word to find a template.","Sales tab of a job","",""],
