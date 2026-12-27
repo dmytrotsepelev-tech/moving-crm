@@ -1381,6 +1381,10 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
 
+## 2026-12-27: Accounting lists and pay periods like SmartMoving
+- Jobs lists: 30 rows a page, Closed in black, "Scheduled" in green. Payroll list: Net Revenue column, Create Period starts after the newest period of its kind (sales = calendar month), a message when the totals can't load.
+- A crew pay period opens on the Department List with SmartMoving's five tiles; a department opens its people. People show Lump Sum Payments, Last Payment Date and Payment Type; payments show under the wages and on the wage sheet. Hours to two decimals.
+- The Close Payroll Period button was cut off on normal screens; Include crew, Export and Edit Period moved into the ⋮ menu.
 ## 2026-12-27: Dispatch like Smart Moving, part 2 (dispatch.js, net.js, crm_dispatch_steps)
 - Board: a driver for each truck (pencil on the truck, saved as slot.td), a color for each job (jobs[key].col; Smart Moving's shades by default, intrastate red and interstate purple kept), holds in Unscheduled with a banner, jobs cancelled in the CRM under Cancelled, trucks out of service at the end of the list, the tag icon shows crew tags (resource attrs.tags), Today's Notes can be edited, Print prints only the board.
 - Publish is off while no job is on the board.
