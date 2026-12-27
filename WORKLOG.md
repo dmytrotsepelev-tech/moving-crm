@@ -1452,3 +1452,9 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Only the driver or foreman can record a payment or make a card link (now also checked in the database).
 - A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
 - Daniel's own step order was not touched.
+
+## 2026-12-27: Accounting database part and Profitability like SmartMoving
+- Migration 20261227200000_crm_acct_match_smartmoving.sql (applied). Recalculating wages never touches a closed pay period; a tip or deduction no longer blocks a person's hourly wage; tips are the greater of the final bill's tip and the tips paid, split to the cent. A job closed in SmartMoving counts as closed until it is reopened in the CRM. Pay periods of one type cannot overlap. Lump Payments no longer include tips.
+- Job lists: All also shows scheduled jobs, search finds phone and email, column headings sort across all pages.
+- Profitability: SmartMoving's sizes, Edit and Delete in the expense menu, choice of job in Add Expense.
+- Roles: the "refund or delete payment" permission now covers every refund and void button; sales staff cannot open the payroll pages by address.
