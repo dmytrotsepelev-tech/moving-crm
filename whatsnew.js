@@ -10,6 +10,7 @@ const NEW=[
 ["Find and call the right customer",[
  ["callnext","Who to call next","Open leads in order of their chance to book, learned from your own past jobs, with the reason next to each one.","Sales, Who to call next","callnext",""],
  ["callqueue","Start calling","Go through that list one lead after another. Write down the result and the next call day, and the next lead opens by itself.","Who to call next, Start calling","callnext",""],
+ ["callresult","Log a call with one click","No Answer, Left Voicemail and Busy are one press on a job, with Undo. Connected opens the call log.","A job, Sales tab","","o"],
  ["quicksteps","Quick Steps","One click on a job writes the note, plans the next follow-up, changes the lead status and puts a template in the box. An admin can change the list.","On a job, Sales tab, Quick Steps","",""],
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
  ["noanswer","Not answered","Customers who wrote, called or left a voicemail and have had no answer yet.","Tasks, Not answered","noanswer",""],
