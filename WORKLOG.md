@@ -1517,3 +1517,5 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Charges can be dragged into another order. A mileage fee counts only the parts of the drive its Smart Moving settings name (`milesOf`); no saved estimate has such a fee today.
 - Stops use the property types from Settings. Confirming an opportunity with several jobs confirms only the ticked ones.
 - Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
+## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
+- A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
