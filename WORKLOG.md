@@ -44,6 +44,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-27: Fleet & GPS second round. Menu search, reports on screen with dates and truck, devices page (disconnects, cameras), export buttons, coaching page, driver papers, timecards totals, phone layout, page kept after reload. DEF never counts as fuel for MPG or IFTA. Movers' phone (crewfleet.js, crewwalk.js): pictures and finished reports are kept in the phone's IndexedDB (window.CREWQ) and sent when signal returns; the same `op` stops duplicates; checklists send the truck; odd odometer numbers are asked about.
 
+- 2026-12-27 Fleet & GPS against Motive, last part: fix inspection problems one by one, "Needs coaching", share a live location until a day with minutes away, geofence "stays longer than", correct an accident report, availability history, truck papers / unsafe warning / My driving on the movers' phone page. Migration 20261227600000_fleet_motive_match.sql is NOT applied yet (waits for Daniel's approval); the screens look at `FL.v2` (office) and `unsafe`/`unread` in the answers (phone) and hide the new parts until it is. Edge function crew-fleet-upload also opens truck papers.
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1548,3 +1550,12 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 Unsent messages
 `drafts.js`, page #drafts (Tasks tab): the drafts mailfiles.js keeps in this browser, oldest first, with Open and Discard. Texts and emails older than an hour also show in the Morning Briefing. Drafts now carry the quote number and name.
+
+## 2026-12-27 See the place
+`placelook.js`: beside the Zillow link of a stop with a house number, a link that opens the address on Google Maps with the street photo. Nothing is sent before it is pressed.
+
+## 2026-12-27 A slow note no longer wipes the text typed on the next job
+salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons do: when the answer comes after another job was opened, only the draft of the first job goes.
+
+## 2026-12-27 Log a call with one click
+`callresult.js`: row under the Note and Call tabs (salestab.js composer calls `crmCallRow`) with No Answer, Left Voicemail, Busy (one press, Undo for a minute) and Connected (opens the call log). Same activity_add entry as Log Call. Counted 12-27: about 250 such logs in 30 days, four clicks each.

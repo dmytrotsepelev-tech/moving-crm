@@ -283,7 +283,7 @@ function composer(){
   if(t==="text"){const stop=textStop();c=`${stop?`<div class="banner bad" style="margin:0 0 10px">This customer texted STOP on ${sdate(stop.slice(0,10))}. Texts are blocked until they text START. Call or email instead.</div>`:""}<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
      <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
-  return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
+  return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div>${(t==="note"||t==="call"&&!S.logcall)&&window.crmCallRow?window.crmCallRow():""}<div class="st-cb">${c}</div>${footer()}</div>`;
 }
 /* same rule as crm_text_stopped() in the database, which refuses the send: the message is only the stop word, and START lifts it */
 function textStop(){const L=(P.comms||[]).filter(e=>e.channel==="sms"&&e.direction==="Inbound"&&/^[^a-z]*(stop|stop ?all|unsubscribe|opt ?out|stop texting( me)?|start|unstop)[^a-z]*$/i.test(e.text||"")).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
@@ -501,9 +501,11 @@ Object.assign(ACT,{
    const k=String((BOOT.me||{}).email||"admin").toLowerCase();SET.signatures=Object.assign({},SET.signatures||{},{[k]:r});closeModal();toast("Signature saved");addSig(false)}catch(e){el.disabled=false;fail(e)}},
  stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
    const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
-   try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:k,body}));BOOT_AT=0;sent(k);$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+   const id=P.opp.id;
+   try{const nb=await api("activity_add",{opp_id:id,kind:k,body});BOOT_AT=0;if(goneFrom(nb,id,"#st_body",k,k==="note"?"Note added":"Call logged"))return;setBundle(nb);sent(k);$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  stlog:async el=>{const s=$("#st_subj").value.trim(),b=edText().trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
-   try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"email",body:(s?s+"\n":"")+b}));BOOT_AT=0;sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+   const id=P.opp.id;
+   try{const nb=await api("activity_add",{opp_id:id,kind:"email",body:(s?s+"\n":"")+b});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email saved to activity"))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
  strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
    try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
     const r=await fetch(CFG.url+"/functions/v1/rc-rec?mode=url&id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});

@@ -1354,7 +1354,7 @@ const insOpen=x=>insDef(x).length&&!/resolved|corrected|repaired|satisfactory/i.
 function upcoming(svc,sch){const t=today();return sch.map(s=>{const v=vehOf(s.vehicle_id);
   const done=svc.filter(x=>String(x.vehicle_id)===String(s.vehicle_id)&&(x.services||[]).some(z=>String(z.id||z)===String(s.id))).sort((a,b)=>String(b.done_on).localeCompare(String(a.done_on)))[0];
   const baseD=done?done.done_on:(s.start_on||String(s.created_at||t).slice(0,10)),baseM=done&&done.odometer!=null?Number(done.odometer):(s.start_miles!=null?Number(s.start_miles):null);
-  const baseH=done&&done.engine_hours!=null?Number(done.engine_hours):null;
+  const baseH=done&&done.engine_hours!=null?Number(done.engine_hours):(s.start_hours!=null?Number(s.start_hours):null);
   const dueD=s.every_days?dshift(baseD,Number(s.every_days)):null,dueM=s.every_miles&&baseM!=null?baseM+Number(s.every_miles):null,dueH=s.every_hours&&baseH!=null?baseH+Number(s.every_hours):null;
   const noBase=(s.every_miles&&dueM==null)||(s.every_hours&&dueH==null&&!s.start_hours);const odo=v&&v.odometer!=null?Number(v.odometer):null,eh=v&&v.engine_hours!=null?Number(v.engine_hours):null;
   const over=(dueD&&dueD<t)||(dueM!=null&&odo!=null&&odo>=dueM)||(dueH!=null&&eh!=null&&eh>=dueH);
@@ -1427,7 +1427,7 @@ ACT.mxdwgo=el=>{ACT.mxdwx();const a=document.createElement("a");a.dataset.s="mai
 ACT.flav=async el=>{$$(".mo-menu").forEach(p=>p.remove());try{if(!FL.mx)await maintData()}catch(e){return fail(e)}ACT.mxav(el)};
 ACT.mxav=el=>{const v=vehOf(el.dataset.id);if(!v)return;const cur=avOf((FL.mx||{}).avail||{},v),n=((FL.mx||{}).avail||{})[v.id]||{};ACT.mxdwx();
   modal(`<h2>Update availability status</h2><p class="mut">Vehicle ${esc(v.number)} · ${esc(ymmOf(v))}</p>${Object.entries(AVN).map(([k,a])=>`<label class="mx-rad"><input type="radio" name="mx_av" value="${k}" ${k===cur?"checked":""}> ${avChip(k)}</label>`).join("")}
-   <label style="display:block;margin:8px 0 3px"><b>Note</b></label><textarea id="mx_avn" rows="2" style="width:100%">${esc(n.note||"")}</textarea>${n.updated_by?`<p class="mut sml">Last changed by ${esc(n.updated_by)} ${ago(n.updated_at)}</p>`:""}
+   <label style="display:block;margin:8px 0 3px"><b>Note</b></label><textarea id="mx_avn" rows="2" style="width:100%">${esc(n.note||"")}</textarea>${n.updated_by?`<p class="mut sml">Last changed by ${esc(n.updated_by)} ${ago(n.updated_at)}</p>`:""}${(l=>l.length?`<div style="margin-top:10px"><b>History</b>${l.slice(0,8).map(h=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px">${avChip(h.status)} ${mdy(h.at)}${h.by?", "+esc(h.by):""}${h.note?`<div class="mut">${esc(h.note)}</div>`:""}</div>`).join("")}</div>`:"")(((FL.mx||{}).avail_log||[]).filter(h=>String(h.vehicle_id)===String(v.id)))}
    <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button> <button class="btn pri" data-act="mxavsave" data-id="${v.id}">Save</button></div>`)};
 ACT.mxavsave=async el=>{const s=(document.querySelector("input[name=mx_av]:checked")||{}).value;el.disabled=true;
   try{await MXQ("avail_save",{vehicle_id:Number(el.dataset.id),status:s,note:$("#mx_avn").value});FL.vinfoAt=0;FL.mx=null;closeModal();toast("Saved");(FL.vid?vpBody:body)().catch(fail)}catch(e){fail(e);el.disabled=false}};

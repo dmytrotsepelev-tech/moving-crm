@@ -10,6 +10,7 @@ const NEW=[
 ["Find and call the right customer",[
  ["callnext","Who to call next","Open leads in order of their chance to book, learned from your own past jobs, with the reason next to each one.","Sales, Who to call next","callnext",""],
  ["callqueue","Start calling","Go through that list one lead after another. Write down the result and the next call day, and the next lead opens by itself.","Who to call next, Start calling","callnext",""],
+ ["callresult","Log a call with one click","No Answer, Left Voicemail and Busy are one press on a job, with Undo. Connected opens the call log.","A job, Sales tab","","o"],
  ["quicksteps","Quick Steps","One click on a job writes the note, plans the next follow-up, changes the lead status and puts a template in the box. An admin can change the list.","On a job, Sales tab, Quick Steps","",""],
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
  ["noanswer","Not answered","Customers who wrote, called or left a voicemail and have had no answer yet.","Tasks, Not answered","noanswer",""],
@@ -24,6 +25,7 @@ const NEW=[
  ["story","The story so far","A few lines on every open job: calls and talks, who has to answer, the price, the next step and the last note. For anyone who picks up a job of somebody else.","A job, Sales, right side, and in the Preview","",""],
  ["keys","Keyboard shortcuts","On a job press N for a note, T for a text, E for an email, C for a call or F for a follow-up. Press ? to see all keys.","Everywhere, on a computer","",""],
  ["copy","Copy a phone number or email","Point at a phone number or an email address and press Copy.","Everywhere, on a computer","",""],
+ ["placelook","See the place","Next to a street address on a job: opens it on Google Maps with the photo of the street, to check parking and stairs.","A job, Estimate tab","","o"],
  ["drafts","Unsent messages","Texts, emails and notes you typed on a job and never sent, in one list. The Morning Briefing shows them too.","Tasks, Unsent messages","drafts",""],
  ["keepnew","Unfinished new leads are kept","If the New Opportunity or New Lead window closes before you save, open it again and press Continue it. Kept for 12 hours in this browser.","New Opportunity or New Lead","","o"],
  ["undosend","Undo Send","After Send Text or Send Email there are 5 seconds to press Undo. Clicking in the message also stops it. Anything else you do sends it at once.","A job, Sales tab","","o"],
