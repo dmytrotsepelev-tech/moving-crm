@@ -1507,3 +1507,7 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
 - Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
 - A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
+## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
+- Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
+- Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
+- Tested with made-up data and rolled-back calls; no customer was emailed.
