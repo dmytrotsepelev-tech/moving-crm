@@ -15,8 +15,8 @@ ${D}{--bg:#2a2f3a;--panel:#1a1a1a;--panel2:#2a2f3a;--line:#3a4a5a;--tline:#50505
 :root:not([data-ui="dark"]){--line:#e6e6e6;--tline:rgba(0,0,0,.1);--field:#c4cad2;--soft:rgba(0,0,0,.05);--muted:rgba(0,0,0,.64);--rail:#306eba;--rail-ink:rgba(255,255,255,.6);--rail-act:#fff;--rail-on:#306eba;--ink:rgba(0,0,0,.87);--body:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif}
 body{letter-spacing:-.012em}#view{background:var(--bg)}${D} body{background:#121212}
 #brand{font-size:0!important;gap:0!important}
-${D} .bdg{color:#fff}${D} .s-lead{background:#e37f46}${D} .s-opportunity{background:#65c87a}${D} .s-booked{background:#306eba}${D} .s-completed,${D} .s-closed{background:#212121}
-${D} .s-lost,${D} .s-bad_lead{background:#e94b35}${D} .s-cancelled{background:#5c5c5c}
+${D} .bdg{color:#fff}/* the same status colors as SmartMoving's lists (leads.js STC), in both themes */.bdg.s-lead{background:#e37f46}.bdg.s-opportunity,.bdg.s-booked,.bdg.s-completed{background:#65c87a}.bdg.s-closed,.bdg.s-lost,.bdg.s-bad_lead{background:#212121}
+.bdg.s-cancelled{background:#e6e6e6;color:#212121}${D} .bdg.s-cancelled{background:#5c5c5c;color:#fff}${D} .bdg.s-closed,${D} .bdg.s-lost,${D} .bdg.s-bad_lead{box-shadow:inset 0 0 0 1px #505050}
 ${D} .btn.soft{background:#0d1f35;color:#5096eb}
 ${PC}{
 #app{padding-top:56px}#main{position:relative}#busy{position:absolute;top:0;left:0;right:0;z-index:5}
@@ -167,7 +167,7 @@ ${V} .tw table td{font-size:14px;line-height:21px;padding:14.4px 12px}${V} .tw t
 /* job page: Smart Moving stops the content at 1452 in the middle and runs the header bands full width */
 #view .owrap{max-width:none}#view .owrap>*:not(.sh-band){max-width:1452px;margin-left:auto;margin-right:auto}#view .sh-band .sh-top{padding-left:max(24px,calc((100% - 1452px)/2));padding-right:max(24px,calc((100% - 1452px)/2))}@media(min-width:1500px){#view .sh-band .sh-tabs{padding-left:max(16px,calc((100% - 1452px)/2));padding-right:max(16px,calc((100% - 1452px)/2))}}
 /* quick add menu: four boxes with an icon above the name */
-#x_newmenu{width:340px;box-sizing:border-box;padding:0!important;display:grid;grid-template-columns:1fr 1fr;border:0!important;top:33px!important}#x_newmenu .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100px;padding:0;text-align:center!important;font-size:16px;font-weight:300;line-height:24px;text-decoration:none}#x_newmenu svg{width:26px;height:26px}
+#x_newmenu{width:340px;box-sizing:border-box;padding:0!important;display:grid;grid-template-columns:1fr 1fr;border:0!important;top:43px!important}#x_newmenu .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100px;padding:0;text-align:center!important;font-size:16px;font-weight:300;line-height:24px;text-decoration:none}#x_newmenu svg{width:26px;height:26px}
 @media(min-width:1600px){#view .st-wrap:has(>div+div){grid-template-columns:minmax(0,1fr) 326px}}
 #view .owrap:has(.cl-g)>*:not(.sh-band){max-width:none}#view .owrap:has(.cl-g) .sh-band .sh-top{padding-left:24px;padding-right:24px}#view .owrap:has(.cl-g) .sh-band .sh-tabs{padding-left:16px;padding-right:16px}@media(max-width:980px){#view .cl-g{grid-template-columns:minmax(0,1fr)}}
 /* job header and tab titles at Smart Moving's heights; profitability in one column */
@@ -332,6 +332,10 @@ ${D} #view .sx-search{border-bottom-color:rgba(255,255,255,.1)}#view .sx-menu{sc
 @media(max-width:700px){#modal .sx7-new{min-width:0}#modal .grid>*,#modal .ro-pick>*,#modal .grid input{min-width:0}#modal .grid input[type=date]{width:100%;padding-left:10px;padding-right:6px}#modal .ro-opt{white-space:normal}#modal .mbox>div:has(>.btn),#modal .stmf{flex-wrap:wrap}}
 /* part 23: Smart Moving's light theme, table lines, header lines, and white behind lists */
 :root:not([data-ui="dark"]) #view table:not(.smact) td{border-bottom-color:rgba(0,0,0,.1)}:root:not([data-ui="dark"]) :is(#top,#view .ph,#view .subtabs,#view .sh-band){border-color:#ccd7e3}@media(min-width:801px){:root:not([data-ui="dark"]) #view:is(:has(>.ll-wrap),:has(#cs_score),:has(.ac-side):not(:has(.ac-one))){background:#fff}}:root:not([data-ui="dark"]) #view .sv-st.ns{background:#e37f46}
+/* the inbox list hangs under the top bar and ends at its right side: it ran off the screen */
+#xib_dd{left:auto!important;right:0!important;top:43px!important;border-radius:4px!important}
+#x_acctmenu .btn{display:block!important;width:100%!important;min-height:0!important;font-size:14px!important;font-weight:400!important;line-height:21px!important;padding:8px 12px!important;color:var(--text)!important;text-align:left!important}
+@media(max-width:600px){#xib_dd,#x_newmenu{right:-42px!important;max-width:calc(100vw - 16px)}#x_newmenu .btn{color:var(--text)!important}.gs-top{flex-wrap:wrap}.gs-top .gs-type{margin-left:auto}.gs-top .gs-x{order:2}.gs-top .gs-in{order:3;flex:1 0 100%;min-width:0;border-top:1px solid var(--line)!important;padding:14px 16px}}
 @media(max-width:800px){#view .ac-wrap{grid-template-columns:minmax(0,1fr);gap:8px}#view .ac-side{padding:0}#view .ll-side button{min-width:0}#view .cal .day{min-height:104px;padding:5px 5px}#view .cal .cj-l{font-size:0}#view .cal .cj-l b{font-size:12px}#view .cal .day:nth-child(-n+7) .dw{font-size:10px}#view .cal .dn{font-size:15px}#view .cal .cj-m{display:none}#view .cal .cj-b .mut{font-size:10px}#view .cal .bar{height:5px}#view .dx-c{min-height:120px;padding:5px}#view .ph .btn{min-height:38px;padding:6px 10px;font-size:14px}}
 @media(max-width:900px){
 #top.hm-top>#mode,#top.hm-top>#themebtn,#top.hm-top>.mut.sml{display:none!important}
