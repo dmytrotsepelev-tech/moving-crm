@@ -1461,3 +1461,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
 - Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
 - Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
+
+## 2026-12-27: Dispatch windows on a phone (holds.js, daysoff.js, calendars.js)
+- Dispatch Holds, Days Off and the Rate Overrides day window fit a 390 wide phone; Days Off shows full dates on a computer.
