@@ -54,6 +54,7 @@ const NEW=[
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
+ ["weekly","Weekly Review","One week on one page: new leads, booked jobs and moves next to the week before, a usual week and last year, and what stands out. Can be printed or copied.","Home, Weekly Review","weekly","o"],
  ["forecast","Revenue Forecast","Booked money by month next to the same time last year, and how each month filled up.","Name menu, Revenue Forecast","forecast","o"],
  ["ownreports","Own reports","Choose what to count and how to group it, and save the report for the office.","Reporting, Own reports","ownreports","o"],
  ["demand","Busy and slow days","Which move days fill up and which stay empty.","Sales, Busy and slow days","demand",""],
