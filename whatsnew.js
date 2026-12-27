@@ -17,6 +17,7 @@ const NEW=[
  ["coach","Call coach","Which steps of the script were heard on each call.","Sales, Call coach","coach","a"]]],
 ["Work faster in the lists",[
  ["quickgo","Search for anything","Press Ctrl+K, or Cmd+K on a Mac, to jump to a page, a customer or an action.","Everywhere","",""],
+ ["story","The story so far","A few lines on every open job: calls and talks, who has to answer, the price, the next step and the last note. For anyone who picks up a job of somebody else.","A job, Sales, right side, and in the Preview","",""],
  ["keys","Keyboard shortcuts","On a job press N for a note, T for a text, E for an email, C for a call or F for a follow-up. Press ? to see all keys.","Everywhere, on a computer","",""],
  ["copy","Copy a phone number or email","Point at a phone number or an email address and press Copy.","Everywhere, on a computer","",""],
  ["peek","Preview","Point at a job in a list and press Preview. The details, the last messages and a note open on the right, without leaving the list.","Any list of jobs, on a computer","new",""],
