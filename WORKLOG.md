@@ -1420,6 +1420,9 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
 - Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
 
+## 2026-12-27 Reviews on the Estimate
+`custreviews.js`, page #estreviews (Ctrl+K, "Reviews on the Estimate"). An admin picks up to 6 real reviews with 4 or 5 stars; customers see them on the estimate page under the signature, word for word, with first name and one letter, the site and the month. OFF (nothing shown) until an admin saves. Kept in the settings entry `portal` as `reviews`; whoever saves that entry must keep the other keys (both places do). Yelp reviews are not listed on purpose. Test: made-up data only.
+
 ## 2026-12-27 Lead source and first status come from Settings
 - `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
 - Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.

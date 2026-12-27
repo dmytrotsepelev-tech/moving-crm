@@ -1848,7 +1848,7 @@ Object.assign(ACT,{
    else if(k==="fleet")jobs=[["trucks",v("s_trucks")]];
    else if(k==="templates")jobs=[["templates",$$("[data-tpl]").map(c=>({name:$(".t_name",c).value.trim(),kind:$(".t_kind",c).value,subject:$(".t_subj",c).value,body:$(".t_body",c).value})).filter(t=>t.name)]];
    else if(k==="docs")jobs=[["docs",$$("[data-doc]").map(c=>({id:c.dataset.id||("doc-"+Math.random().toString(36).slice(2,10)),title:$(".d_title",c).value.trim(),active:$(".d_active",c).checked,stage:$(".d_stage",c).value,...($(".d_multi",c).checked?{multi:true}:{}),body:$(".d_body",c).value})).filter(d=>d.title)]];
-   else if(k==="portal")jobs=[["portal",{require_consent:$("#s_p_require").checked,consent_text:v("s_p_consent"),thanks:v("s_p_thanks")}]];
+   else if(k==="portal")jobs=[["portal",{...(SET.portal||{}),require_consent:$("#s_p_require").checked,consent_text:v("s_p_consent"),thanks:v("s_p_thanks")}]];
    else jobs=[[k,v("s_"+k)]];
    try{for(const j of jobs)await api("setting_save",{key:j[0],value:j[1]});BOOT_AT=0;toast("Settings saved");route()}catch(e){fail(e)}},
  stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
@@ -2032,7 +2032,8 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
-<script src="portal.js?v=38" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="custreviews.js?v=1"></script>
+<script src="portal.js?v=39" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=73"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
@@ -2146,7 +2147,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=13"></script>
+<script src="whatsnew.js?v=14"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
@@ -2161,7 +2162,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=14"></script>
+<script src="quickgo.js?v=15"></script>
 <script src="smlook.js?v=28"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
