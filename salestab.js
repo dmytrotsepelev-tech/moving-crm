@@ -127,9 +127,11 @@ const css=document.createElement("style");css.textContent=`
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
   try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});S.at=Date.now();if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
+/* coming back to a job: a task may have been finished on another page meanwhile */
+async function fresh(){const id=P.opp.id;S.at=Date.now();const tb=await st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null);if(!tb||!P||P.opp.id!==id||S.id!==id||JSON.stringify(tb)===JSON.stringify(S.tab))return;S.tab=tb;headRefresh();const a=document.activeElement,b=$("#st_body"),r=$("#st-root");if(r&&!(a&&r.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a&&a.isContentEditable)&&!(b&&b.value)&&!$("#st_ed"))draw()}
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
 const uname=id=>(S.sm&&S.sm.users&&S.sm.users[id])||"";
 
@@ -173,7 +175,7 @@ function invHtml(v){
 function followups(){
   const L=[];
   ((S.sm&&S.sm.fu)||[]).forEach(f=>{if(mark(f.id,"fuhide"))return;const dn=f.done||mark(f.id,"fudone");L.push({src:"sm",id:f.id,type:f.type||"Call",title:f.title,who:f.who,due:f.due,hasTime:!!f.dt,notes:f.notes,done:!!dn,rule:f.rule})});
-  ((S.tab&&S.tab.tasks)||[]).forEach(t=>L.push({src:"crm",id:t.id,type:words(t.type||"Call"),title:t.title,who:t.who,due:t.ts||t.due,hasTime:!!t.ts,notes:t.notes,done:!!t.done,rule:t.rule}));
+  ((S.tab&&S.tab.tasks)||[]).forEach(t=>L.push({src:"crm",id:t.id,type:/^cmet$/i.test(t.type||"")?"CMET":/^todo$/i.test(t.type||"")?"To-do":words(t.type||"Call"),raw:t,title:t.title,who:t.who,due:t.ts||t.due,hasTime:!!t.ts,notes:t.notes,done:!!t.done,rule:t.rule}));
   return L.sort((a,b)=>String(a.due).localeCompare(String(b.due)));
 }
 
@@ -371,7 +373,7 @@ function tab(){
   const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
   if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
   if(S.invFor!==o.id)S.inv=[];
-  draw();if(S.id!==o.id||!S.sm)load();loadInv();
+  draw();if(S.id!==o.id||!S.sm)load();else if(!S.at||Date.now()-S.at>6e4)fresh();loadInv();
 }
 window.smSalesTab=tab;
 window.tabSales=tab;
@@ -434,6 +436,7 @@ function drawer(f){
 }
 async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
 /* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
+window.crmSalesTabReload=()=>{S.load=false;return load(true)};
 window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.tab=r;if($("#st-root"))draw()};
 
 /* ---------- actions ---------- */
@@ -511,7 +514,7 @@ Object.assign(ACT,{
  stfusave:async el=>{const p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
    if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
    try{await tabCall(p);if(el.dataset.hide)await tabCall({action:"mark",act:el.dataset.hide,kind:"fuhide"});$("#st-dr").remove();BOOT_AT=0;draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
- stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f)drawer(f)},
+ stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f&&f.raw&&f.raw.is_task&&window.crmTaskEdit){const t=f.raw,o=P.opp;return crmTaskEdit({id:t.id,opp_id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,claim_id:t.claim_id,claim_no:t.claim_no,is_task:true,title:t.title,task_type:t.type,due_at:t.due,due_ts:t.ts,notes:t.notes,priority:t.priority,sales_rep:t.who,stage:t.done?"done":t.started?"go":"new"})}if(f)drawer(f)},
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
  stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
  stfudone:async el=>{S.menu=null;const on=el.dataset.on==="1";try{if(el.dataset.src==="crm")await tabCall({action:on?"fu_undone":"fu_done",id:el.dataset.id});else await tabCall({action:on?"unmark":"mark",act:el.dataset.id,kind:"fudone"});BOOT_AT=0;draw();toast(on?"Marked incomplete":"Follow-up complete")}catch(e){fail(e)}},

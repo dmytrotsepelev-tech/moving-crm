@@ -6,7 +6,7 @@
 (()=>{
 "use strict";
 const BRANCHES=["San Diego","San Jose"];
-const H={br:(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})(),rev:localStorage.getItem("hm_rev")||"12",d:null,fb:false,dd:null};
+const H={br:(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)&&v.length?v:[...BRANCHES]}catch(_){return[...BRANCHES]}})(),rev:localStorage.getItem("hm_rev")||"12",d:null,fb:false,dd:null};
 const e=s=>esc(s==null?"":String(s));
 const m2=n=>n==null||n===""?"":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const STN={0:"New Lead",1:"Lead In Progress",3:"Opportunity",4:"Booked",10:"Completed",11:"Closed",20:"Cancelled",30:"Lost",50:"Bad Lead"};
@@ -14,7 +14,7 @@ const stName=s=>s==null?"":(STN[s]!==undefined?STN[s]:String(s).replace(/([a-z])
 const OTYPE={0:"Residential",1:"Commercial",2:"Storage"};
 const pdt=s=>{if(!s)return null;const t=String(s);return /^\d{4}-\d{2}-\d{2}$/.test(t)?new Date(t+"T12:00:00"):new Date(t)};
 const fd=s=>{const d=pdt(s);return d&&!isNaN(d)?d.toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"}):""};
-const fdt=s=>{const d=pdt(s);return d&&!isNaN(d)?d.toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""};
+const PT="America/Los_Angeles",fdt=s=>{const d=pdt(s);return d&&!isNaN(d)?d.toLocaleDateString("en-US",{timeZone:PT,month:"numeric",day:"numeric",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{timeZone:PT,hour:"numeric",minute:"2-digit"}):""};
 const age=s=>{const d=pdt(s);if(!d||isNaN(d))return"";const n=Math.max(0,Math.floor((Date.now()-d)/864e5));return n===0?"Today":n===1?"1 day":n+" days"};
 const svg=(p,c)=>`<svg class="${c||"ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
 const ICO={check:"M5 13l4 4L19 7",list:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",nb:"M4 5h16v14H4zM8 10h8M8 14h5",avg:"M3 17l5-5 4 4 8-8",
@@ -51,6 +51,11 @@ const css=document.createElement("style");css.textContent=`
 .hm-q{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid var(--muted);border-radius:50%;font-size:9px;font-weight:700;color:var(--muted);margin-left:5px;cursor:help;position:relative;vertical-align:middle;line-height:1}
 .hm-q:hover::after,.hm-q:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:240px;background:#222;color:#fff;font-size:12px;font-weight:400;line-height:1.4;padding:7px 9px;border-radius:4px;z-index:60;text-align:center;white-space:normal;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .hm-q:hover::before,.hm-q:focus::before{content:"";position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#222;z-index:61}
+/* the tip opens downward inside the cards, which cut off everything above their top edge */
+.hm .smcard{overflow:visible!important}.hm .smh .hm-q:is(:hover,:focus)::after{bottom:auto;top:calc(100% + 8px)}.hm .smh .hm-q:is(:hover,:focus)::before{bottom:auto;top:calc(100% - 2px);border-top-color:transparent;border-bottom-color:#222}.hm .smh .sp~.hm-q:is(:hover,:focus)::after{left:auto;right:-8px;transform:none}
+#view .hm .smt .hm-q{width:16px;height:16px;font-size:11px}#view .hm .smrow2 .smh{height:50px;box-sizing:border-box;padding-top:0;padding-bottom:0;align-items:center}
+@media(min-width:801px){#view .hm .smrow2{grid-template-columns:repeat(3,minmax(0,1fr))}#view .hm .smrow2>:first-child{grid-column:span 2}#view .hm .smrow2>.smcard{min-height:366px;box-sizing:border-box}#view .hm .smrow2 .smchart{height:306px}}
+@media(max-width:700px){.hm .smog .smo-l{overflow-wrap:anywhere;min-width:0}.hm .smog .smo-l .hm-q{display:none}.hm .smog .smo-i{width:26px;height:26px}#view .hm .smog .smo b{font-size:20px;min-width:0;flex:none}.hm .smt:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 .hm .smt{cursor:pointer;position:relative}.hm .smt:hover{background:var(--panel2)}.hm .smt .hm-q{position:absolute;top:10px;right:12px}
 .hm .smh{display:flex;align-items:center;gap:4px}.hm .smh .sp{flex:1}
 .hm .smact td{cursor:default}.hm .smact td.hm-n{cursor:pointer;color:var(--text)}.hm .smact td.hm-n:hover{color:#2d6cc0;text-decoration:underline}
@@ -88,8 +93,9 @@ const css=document.createElement("style");css.textContent=`
 
 /* ---------- data ---------- */
 async function load(){
-  try{H.d=await restCall("crm_home_sm",{p:{action:"sum",branches:H.br.length===BRANCHES.length?[]:H.br}},true);H.fb=false}
-  catch(err){H.fb=true;H.d=await fallback()}
+  try{H.d=await restCall("crm_home_sm",{p:{action:"sum",branches:H.br.length===BRANCHES.length?[]:H.br}},true);H.fb=false;H.err="";H.at=new Date()}
+  /* the older counting only when the database function is missing; any other trouble keeps the last numbers and says so */
+  catch(err){const m=String(err&&err.message||err);if(/could not find the function/i.test(m)){H.fb=true;H.d=await fallback()}else{if(!H.d)throw err;H.err=m}}
   return H.d;
 }
 async function fallback(){
@@ -108,7 +114,7 @@ async function list(key,extra){
     if(key==="na_cust_unconf"){const ids=new Set((H.na.cust_unconf||[]).map(x=>x.id));return (await confRows()).filter(x=>ids.has(x.id))}
     return (H.na[key.slice(3)]||[]).map(x=>Object.assign({},x,{at:x.at||x.due||x.until}))}
   const p=Object.assign({action:"list",key,branches:H.br.length===BRANCHES.length?[]:H.br},extra||{});
-  if(!H.fb){try{return (await restCall("crm_home_sm",{p},true)).rows||[]}catch(err){H.fb=true}}
+  if(!H.fb)return (await restCall("crm_home_sm",{p},true)).rows||[];
   const view={unassigned:"unassigned",new_leads:"new",accepted:"accepted",stale:"stale",lead:"leads",quote:"sent",booked:"booked",cancel:"all",moves:"booked",not_booked:"open",avg:"active",leader:"booked",source:"booked"}[key];
   if(!view) return null;
   const r=await api("opps",{view,limit:200});
@@ -124,7 +130,7 @@ function brMenu(){return `<span class="hm-brw"><button class="hm-brb" data-act="
 VIEWS.home=async()=>{
   try{await reboot()}catch(_){}
   const v=$("#view");v.innerHTML=ph("Home","Dashboard",brMenu())+'<p class="mut" style="padding:20px">Loading…</p>';
-  let d;try{d=await load()}catch(err){v.innerHTML=ph("Home","Dashboard",brMenu())+`<p class="mut" style="padding:20px">The dashboard couldn't load: ${e(err.message||err)}</p>`;return}
+  let d;try{d=await load()}catch(err){v.innerHTML=ph("Home","Dashboard",brMenu())+`<p class="mut" style="padding:20px">The dashboard couldn't load: ${e(err.message||err)} <a href="#home" data-act="hmagain">Try again</a></p>`;return}
   if(location.hash.replace("#","").split("/")[0]!=="home"&&location.hash) return;
   H.na=null;render(d);
 };
@@ -158,10 +164,11 @@ function render(d){
   const tile=(c,icon,l,sub,val,k,tip)=>`<div class="smt smt-${c}" data-act="hmdd" data-k="${k}">${q(tip)}<span class="smt-i">${svg(icon)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
   const arow=(l,k)=>{const x=a[k]||[0,0,0];return `<tr><td>${l}${q(k)}</td>${["day","week","month"].map((p,i)=>`<td class="hm-n" data-act="hmdd" data-k="${k}" data-per="${p}">${x[i]??0}</td>`).join("")}</tr>`};
   const oi=(icon,l,k)=>`<div class="smo" data-act="hmdd" data-k="${k}"><span class="smo-i">${svg(icon)}</span><span class="smo-l">${l}${q(k)}</span><b>${o[k]==null?"–":o[k]}</b></div>`;
-  const ld=d.leaders||[],tot=ld.reduce((s,x)=>s+Number(x.amt||0),0)||1,src=(d.sources||[]),stot=src.reduce((s,x)=>s+Number(x.amt||0),0)||1;
+  const byAmt=L=>(L||[]).slice().sort((x,y)=>Number(y.amt||0)-Number(x.amt||0));
+  const ld=byAmt(d.leaders),tot=ld.reduce((s,x)=>s+Number(x.amt||0),0)||1,src=byAmt(d.sources),stot=src.reduce((s,x)=>s+Number(x.amt||0),0)||1;
   const bar=(name,n,amt,w,k)=>`<div class="smb" data-act="hmdd" data-k="${k}" data-name="${e(name)}"><div class="smb-h"><span>${e(name)}</span><span>${n} move${n==1?"":"s"} / ${money0(amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(w*100))}%"></i></div></div>`;
   $("#view").innerHTML=`<div class="hm">`+ph("Home","Dashboard",brMenu())+
-  (H.fb?`<p class="hm-note">These numbers use the CRM's older counting. Smart Moving's exact counting turns on once the new dashboard database function is added.</p>`:"")+(window.crmLeadAlert?window.crmLeadAlert():"")+
+  (H.fb?`<p class="hm-note">These numbers use the CRM's older counting. Smart Moving's exact counting turns on once the new dashboard database function is added.</p>`:"")+(H.err?`<p class="hm-note">The numbers could not be refreshed. These are from ${fdt(H.at)}. <a href="#home" data-act="hmagain">Try again</a></p>`:"")+(window.crmLeadAlert?window.crmLeadAlert():"")+
   `<div class="smtiles">
     ${tile("g",ICO.check,"Moves","This month",mv.n+" / "+money0(mv.amt),"moves","moves")}
     ${tile("t",ICO.list,"Jobs","Today",d.jobs_today??0,"jobs_today","jobs")}
@@ -291,12 +298,13 @@ Object.assign(ACT,{
   hmrev:el=>{H.rev=el.dataset.r;localStorage.setItem("hm_rev",H.rev);if(H.d)render(H.d)},
   hmbr:()=>{const m=$("#hm_brm");if(m)m.hidden=!m.hidden},
   hmbrc:el=>{const b=el.dataset.b;let s=new Set(H.br);if(b==="*")s=el.checked?new Set(BRANCHES):new Set();else{el.checked?s.add(b):s.delete(b)}
-    H.br=BRANCHES.filter(x=>s.has(x));if(!H.br.length)H.br=["San Diego"];localStorage.setItem("hm_br",JSON.stringify(H.br));VIEWS.home()},
+    H.br=BRANCHES.filter(x=>s.has(x));if(!H.br.length)H.br=[...BRANCHES];localStorage.setItem("hm_br",JSON.stringify(H.br));VIEWS.home()},
   hmconf:async el=>{const on=el.dataset.on==="1";
     if(on&&!confirm("Mark this move as confirmed with the customer? This only records it in the CRM. No text is sent."))return;
     el.disabled=true;try{await restCall("crm_confirm_status",{p:{action:"set",id:el.dataset.id,confirmed:on,how:"marked by "+((BOOT.me&&BOOT.me.name)||"staff")}},true);
       toast(on?"Marked confirmed":"Confirmation taken off");H.na=null;const D=H.dd;if(D){D.loading=true;drawDD();D.rows=await list(D.k,null);D.loading=false;drawDD()}loadNA()}
     catch(err){el.disabled=false;toast(err.message||String(err),true)}},
+  hmagain:()=>VIEWS.home(),
   hmflag:()=>{const m=$("#hm_flagm");if(m)m.hidden=!m.hidden}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&H.dd)closeDD()});
@@ -314,7 +322,7 @@ function topPatch(){
   const nl=(BOOT&&BOOT.counts&&BOOT.counts.lead)||0;
   const fw=document.createElement("span");fw.id="hm_flagw";fw.style.cssText="position:relative;display:inline-flex";
   fw.innerHTML=`<button class="xib" data-act="hmflag" title="${od} notification${od===1?"":"s"}">${svg(ICO.flag)}${od?`<b class="hm-badge">${od}</b>`:""}</button><div class="hm-flagm" id="hm_flagm" hidden><a href="#tasks">${svg(ICO.alert)}${od} Overdue Follow-up${od===1?"":"s"}</a></div>`;
-  const bell=document.createElement("a");bell.className="xib";bell.href="#sales";bell.title=nl?nl+" new leads":"New leads";bell.innerHTML=svg(ICO.bell);
+  const bell=document.createElement("a");bell.className="xib";bell.href="#sales";bell.dataset.act="hmbell";bell.title=nl?nl+" new leads":"New leads";bell.innerHTML=svg(ICO.bell);
   flag.replaceWith(fw);fw.insertAdjacentElement("afterend",bell);
 }
 setInterval(topPatch,1600);

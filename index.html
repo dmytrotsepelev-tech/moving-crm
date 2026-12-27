@@ -1088,7 +1088,7 @@ function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("in
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
 /* ============ shell: navigation, routing, look, shared actions ============ */
-const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
+const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Smart Insights","chart"],["settings","Settings","gear"]];
 const ST={sales:{tab:"dashboard"},leads:{view:"active",q:"",rep:"",lead_status:"",source:"",sort:"created",off:0},oppId:null,otab:"sales",cal:null,day:null,disp:"board",set:"company",acc:null,rep:null,cust:{q:"",off:0,sort:"recent"}};
 const VIEWS={}, ACT={}, CHG={};
 function uiTheme(t){document.documentElement.setAttribute("data-ui",t);try{localStorage.setItem("crm_ui",t)}catch(_){}const b=$("#themebtn");if(b)b.innerHTML=ic(t==="dark"?"sun":"moon")+(t==="dark"?"Light":"Dark")}
@@ -1207,7 +1207,7 @@ VIEWS.sales=async()=>{
 CHG.sdrep=el=>{ST.dashRep=el.value;route()};
 async function salesDash(head){
   /* Laid out like Smart Moving's Sales > Dashboard: 4 icon tiles, Actions Taken + Open Items, then Job Revenue (last 30 days) + Top Referral Sources */
-  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})();
+  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego","San Jose"]}catch(_){return["San Diego","San Jose"]}})();
   const rp=ST.dashRep||"";
   const sq=repNames().length?`<span class="tb-r keep sd-rep"><span>Salesperson:</span><select data-chg="sdrep" aria-label="Salesperson"><option value="">All</option>${opts(repNames(),rp,false)}</select></span>`:"";
   head=head.replace(/<\/div>$/,sq+"</div>");
@@ -2032,17 +2032,17 @@ function estView(){
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
 <script src="portal.js?v=38" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=71"></script>
-<script src="settings.js?v=16"></script>
+<script src="sales.js?v=72"></script>
+<script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=43"></script>
 <script src="tpltags.js?v=1"></script>
 <script src="calendars.js?v=22"></script>
-<script src="tasks.js?v=4"></script>
+<script src="tasks.js?v=5"></script>
 <script src="service.js?v=22"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
-<script src="notify.js?v=8"></script>
+<script src="notify.js?v=9"></script>
 <script src="storage.js?v=18"></script>
 <script src="insights.js?v=25"></script>
 <script src="crewapp.js?v=2"></script>
@@ -2060,7 +2060,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=10"></script>
+<script src="extras.js?v=11"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=24"></script>
 <script src="crewpay.js?v=3"></script>
@@ -2081,7 +2081,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="dispatch.js?v=24"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=34"></script>
+<script src="salestab.js?v=35"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2094,7 +2094,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=9"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=8"></script>
+<script src="home.js?v=9"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -2117,8 +2117,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="client.js?v=5"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=1"></script>
-<script src="tasktpl.js?v=4"></script>
+<script src="tasknew.js?v=2"></script>
+<script src="tasktpl.js?v=5"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
 <script src="daysoff.js?v=1"></script>
