@@ -27,7 +27,7 @@ let D=null,box=null,info=null,busy=false,pics={};
 const key=()=>"crew_fleet_"+D.kind,keep=()=>LS.set(key(),{...D,day:S.today});
 const truckOf=()=>info.trucks.find(t=>(t.id?String(t.id):"t:"+t.label)===D.truck);
 const opts=()=>`<option value="">Pick the truck</option>`+info.trucks.map(t=>{const v=t.id?String(t.id):"t:"+t.label;return`<option value="${esc(v)}" ${v===D.truck?"selected":""}>${esc(t.label)}${t.ymm?" · "+esc(t.ymm):""}${t.mine?" (today)":""}</option>`}).join("");
-const picRow=k=>`<div class="ph">${(pics[k]||[]).map((u,i)=>`<a href="#" data-cfpx="${k}|${i}" title="Remove"><img src="${u}" alt=""></a>`).join("")}</div><label class="btn" style="display:block;margin-top:8px">${(pics[k]||[]).length?"Add another picture":k==="receipt"?"Take a picture of the receipt":"Take a picture"}<input type="file" accept="image/*" ${k==="receipt"?"":'capture="environment"'} data-cfp="${k}" style="display:none"></label>`;
+const picRow=k=>`<div class="ph">${(pics[k]||[]).map((u,i)=>`<a href="#" data-cfpx="${k}|${i}" title="Remove"><img src="${u}" alt=""></a>`).join("")}</div><label class="btn" style="display:block;margin-top:8px">${(pics[k]||[]).length?"Add another picture":k==="receipt"?"Take a picture of the receipt":k==="acc"?"Take or choose pictures":"Take a picture"}<input type="file" accept="image/*" ${k==="receipt"?"":k==="acc"?"multiple":'capture="environment"'} data-cfp="${k}" style="display:none"></label>`;
 async function open(kind){if(busy)return;busy=true;try{
     const d=LS.get("crew_fleet_"+kind,null);D=d&&d.day===S.today?d:{kind,op:uid()+uid(),truck:"",bad:{},type:"pre_trip",driving:true};pics={};
     try{info=await api("get");LS.set("crew_fleet_info",info)}catch(e){info=LS.get("crew_fleet_info",null);if(!e.net||!info)throw e}
@@ -54,7 +54,7 @@ function draw(){const y=box.scrollTop,t=truckOf(),I=D.kind==="inspect",A=D.kind=
        <label>Gas station (optional)</label><input data-cfk="vendor" value="${esc(D.vendor||"")}"><label>Paid with</label><select data-cfk="paid_with">${["Company card","My own card","Cash"].map(f=>`<option ${f===D.paid_with?"selected":""}>${f}</option>`).join("")}</select>
        <label class="ck"><input type="checkbox" data-cfk="full" ${D.full===false?"":"checked"}> I filled the tank to full</label>${picRow("receipt")}</div>
      <div class="send"><button class="btn go" style="width:100%" data-cfsend>Send</button></div>`}</div>`;box.scrollTop=y}
-function accident(){return`<div class="err" style="margin:10px 0"><b>If anyone is hurt, call 911 first.</b> Then call the office. Do not argue about whose fault it was.</div>
+function accident(){return`<div class="err" style="margin:10px 0"><b>If anyone is hurt, call 911 first.</b> Then call the office. Do not argue about whose fault it was.<div style="display:flex;gap:8px;margin-top:10px"><a class="btn warn" style="flex:1;text-align:center" href="tel:911">Call 911</a><a class="btn" style="flex:1;text-align:center" href="tel:${OFFICE_TEL}">Call the office</a></div></div>
    <label>What happened</label><select data-cfk="akind"><option value="">Pick one</option>${AK.map(k=>`<option ${k===D.akind?"selected":""}>${k}</option>`).join("")}</select>
    <div class="two"><div>${line("day_at","Day",`type="date" max="${new Date().toLocaleDateString("en-CA")}"`)}</div><div>${line("time_at","Time",'type="time"')}</div></div>
    ${line("place","Where (street and city)")}<label>Tell what happened in your own words</label><textarea rows="4" data-cfk="what">${esc(D.what||"")}</textarea>
@@ -84,5 +84,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cf]");if(b
   else if(d.cfs){const[i,s]=d.cfs.split("|");D.bad[i].s=s}else if(d.cfpx){e.preventDefault();const[k,i]=d.cfpx.split("|");if(!confirm("Remove this picture?"))return;pics[k].splice(Number(i),1)}else return;keep();draw()},true);
 document.addEventListener("input",e=>{if(!box||!box.contains(e.target))return;e.stopPropagation();const el=e.target,d=el.dataset;if(d.cfk){D[d.cfk]=el.type==="checkbox"?el.checked:el.value;keep()}else if(d.cfn){D.bad[d.cfn].n=el.value;keep()}},true);
 document.addEventListener("change",async e=>{if(!box||!box.contains(e.target))return;e.stopPropagation();const el=e.target,k=el.dataset.cfp;if(el.dataset.cfk==="truck"){draw();return}
-  if(!k||!el.files[0])return;try{const u=await shrink(el.files[0]);(pics[k]=pics[k]||[]).push(u);draw()}catch(x){msg(x.message)}},true);
+  if(!k||!el.files[0])return;try{for(const x of[...el.files]){const u=await shrink(x);(pics[k]=pics[k]||[]).push(u)}draw()}catch(x){msg(x.message)}},true);
 })();
