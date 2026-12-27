@@ -1352,3 +1352,6 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - Smart Moving offers to notify the customer when a booked job is cancelled or rescheduled. The CRM saved the change and said nothing.
 - `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
 - A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
+
+## 2026-12-27: Crew Cancellation Notice goes out from Publish on Dispatch
+- Settings, Email and SMS Templates now says so. Waiting for the database: `crm_office_mail` (new lead, payment, inventory, reply, booked, cancelled and low review emails to our own team, each behind its switch); after it is applied add the eight template ids to TPL_SW in smset.js.
