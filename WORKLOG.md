@@ -1363,6 +1363,13 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
 - A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
 
+## 2026-12-27: Dispatch like Smart Moving, part 1 (dispatch.js)
+- Resource Calendar, Customer Confirmation and Crew Confirmation read the CRM's own board and jobs. Before, they showed only Smart Moving's copy of Dec 12, so newer jobs were missing. The copy still fills days nobody saved in the CRM.
+- Percent = estimated hours of the booked jobs / (hours of a day x slots); a job with 0 hours adds 0. Checked against Smart Moving's own days (Nov 28, Dec 5, 11, 12).
+- Week view is an hourly timeline with "DISPATCH SLOT HRS". The three filters work.
+- Publish Multi-day Schedule said "nothing is sent" while it does text crew with a saved phone. It now lists each day with the number of texts, skips past days, days without jobs and days already published, and reports sent, held and failed.
+- Customer Confirmation has a row menu: Mark confirmed / Mark not confirmed (crm_confirm_status, nobody is told). Send Reminders and Resend Confirmations stay off until Daniel turns on customer texts.
+- `withDay(day, data, fn)` reads any day's board without touching the open one.
 ## 2026-12-27: Crew Cancellation Notice goes out from Publish on Dispatch
 - Settings, Email and SMS Templates now says so. Waiting for the database: `crm_office_mail` (new lead, payment, inventory, reply, booked, cancelled and low review emails to our own team, each behind its switch); after it is applied add the eight template ids to TPL_SW in smset.js.
 
