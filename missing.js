@@ -57,6 +57,9 @@ st.textContent=`.ms-a{border:0;background:none;color:var(--link);padding:4px 6px
 @media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;
 document.head.appendChild(st);
 const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["type","Job type looks wrong"],["price","Price too low"],["unsent","Estimate never sent"],["unopened","Estimate email never opened"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
+let SHOWN=[];
+/* one after another, with a template (writequeue.js). The item list has a template of its own */
+ACT.mswrite=()=>window.crmWriteTo(SHOWN.map(r=>({id:r.id,q:r.q,name:r.cust,phone:r.ph,email:r.em,st:r.status})),S.g==="items"?{k:"text",t:"Ask for the item list"}:null);
 const S={days:30,st:"",rep:"",g:"",rows:[],at:0,run:0,done:0,all:0,bad:0};
 const here=()=>(location.hash||"").slice(1)==="missing";
 async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
@@ -68,10 +71,11 @@ async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
   if(run===S.run&&S.done<S.all)S.at=0}
 function rows(){const b=$("#ms_b");if(!b||!here())return;
   const L=S.rows.filter(r=>(!S.st||r.status===S.st)&&(!S.rep||r.rep===S.rep)&&(S.g?r.m.some(x=>x[0]===S.g):r.m.length)).sort((a,b)=>String(a.sd).localeCompare(String(b.sd))||a.q-b.q);
+  SHOWN=L;const wb=$("#ms_w");if(wb)wb.hidden=S.done<S.all||!L.some(r=>r.ph||r.em);
   b.innerHTML=`<p class="mut" style="margin:0 0 8px">${S.done<S.all?`Checked ${S.done} of ${S.all} jobs…`:`${L.length} of ${S.all} upcoming jobs`}${S.bad?`. ${S.bad} could not be opened, press Check again.`:""}</p>`
    +(L.length?`<div class="tw"><table class="ms-t"><thead><tr><th>Move date</th><th>Job</th><th>Salesperson</th><th>Missing</th></tr></thead><tbody>${L.map(r=>`<tr class="row" data-act="open" data-id="${E(r.id)}"><td class="nw">${sdate(r.sd)}</td><td><b>#${E(r.q)} ${E(r.cust)}</b> ${bdg(r.status)}</td><td>${E(r.rep||"Not assigned")}</td><td>${r.m.map(x=>`<span class="ms-c">${E(x[1])}</span>`).join("")}${askBtns(r)}</td></tr>`).join("")}</tbody></table></div>`:S.done<S.all?"":'<p>Nothing is missing here.</p>')}
 function draw(){const o=(L,v)=>L.map(x=>`<option value="${E(x[0])}" ${String(x[0])===String(v)?"selected":""}>${E(x[1])}</option>`).join("");
-  $("#view").innerHTML=ph("Tasks","Missing details",'<button class="btn" data-act="msre">Check again</button>')+(window.crmTaskTabs?window.crmTaskTabs("missing"):"")
+  $("#view").innerHTML=ph("Tasks","Missing details",(window.crmWriteTo?'<button class="btn" data-act="mswrite" id="ms_w" hidden>Write to them</button> ':"")+'<button class="btn" data-act="msre">Check again</button>')+(window.crmTaskTabs?window.crmTaskTabs("missing"):"")
    +`<div class="ms-f"><label>Move date<select data-chg="msf" data-k="days">${o([[14,"Next 14 days"],[30,"Next 30 days"],[60,"Next 60 days"]],S.days)}</select></label><label>Jobs<select data-chg="msf" data-k="st">${o([["","Booked and open quotes"],["booked","Booked"],["opportunity","Open quotes"]],S.st)}</select></label>
     <label>Salesperson<select data-chg="msf" data-k="rep">${o([["","Everyone"],...repNames().map(n=>[n,n])],S.rep)}</select></label><label>Missing<select data-chg="msf" data-k="g">${o(G,S.g)}</select></label></div><div id="ms_b"></div>`;rows()}
 VIEWS.missing=async()=>{await reboot();if(!here())return;
