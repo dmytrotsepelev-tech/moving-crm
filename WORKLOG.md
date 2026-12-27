@@ -1321,6 +1321,9 @@ Going cold has "Start calling" (the call queue with that list) and "Write to the
 ## 2026-12-27 Quiet quotes in the Morning Briefing
 "Quotes with no contact for 4 days" under Needs attention, highest price first, with the total and a link to Going cold (`crmQuietQuotes` in goingcold.js).
 
+## 2026-12-27 Write to them, from Missing details
+Tasks, Missing details has "Write to them" for the jobs on the screen. With "Item list" picked it starts with the template "Ask for the item list". The queue now warns when the status of a job changed since the list was made.
+
 ## 2026-12-27: booklets on the customer's estimate (portal.js)
 - Smart Moving attached public booklets to every online estimate; the CRM page did not, while the customer confirms receiving the "Your Rights and Responsibilities" flyer. "Important documents" now stands above the signature.
 - A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
@@ -1328,3 +1331,5 @@ Going cold has "Start calling" (the call queue with that list) and "Write to the
 
 ## 2026-12-27: SmartMoving look, part 24 (status label colors)
 Every status label now has the colors of SmartMoving's lists, in light and dark: Lead In Progress orange, Opportunity, Booked and Completed green, Closed, Lost and Bad Lead black, Cancelled gray (`smlook.js`, `.bdg.s-*`). Before, Opportunity and Booked were both blue in light, and Booked was green on one list and blue on another. The screens added on Dec 26 were looked at in both themes and at phone size; about 60 windows opened at 390 wide, none runs off the side.
+
+- 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
