@@ -1259,3 +1259,53 @@ The customer's page of a booked job (move date today or later) has "Get ready fo
 Tasks, "Not answered" (#noanswer): rows of crm_inbox 'list' with answered=false (no text and no call from us after the last inbound text or voicemail, 30 days), also when somebody already read them. STOP messages are left out, "ok/thanks" kept in a closed group. Hide is kept in this browser only. Write back opens the Sales tab with the text box. Sends nothing.
 ## 2026-12-26 Fill the truck (filltruck.js)
 Sales, "Fill the truck" (#filltruck) and a card on the Sales tab of a long move: open jobs that go back the other way (at least 70% of the round trip loaded) or the same way (at most 20% extra miles) within 0 to 7 days of a booked long move, and pairs of open jobs that make a round trip. Reads crm_sales 'leads2'; places come from the ZIP's first three digits or the city (zips-ca.json only for city to ZIP, its coordinates are wrong for the Inland Empire). Miles are rough and never used for a price. salesbrain.js exports window.crmSalesHead. Sends nothing.
+## 2026-12-26 Saved views and Install the App (leads.js, appinstall.js, app.webmanifest)
+My Leads and New Leads: "Save this view" keeps filters, search and order under a name in the left list (this browser, per person: localStorage crm_lead_views). Name menu, Install the App: manifest and icons are added only for a signed-in office user, no service worker, so the app is always the live page. In the installed app the icon shows the unread count (extras.js badge calls window.crmUnread).
+## 2026-12-26 Estimate never sent, Add as a lead (missing.js, noanswer.js)
+Missing details: an open quote with a price whose estimate was never emailed or texted ("Estimate has a price but was never sent", own filter). It looks at sent_at and at Smart Moving's copied emails and texts for the estimate or its link; "Quote for Your Upcoming Move" and "Your Moving Quote Request" are not estimates. Not answered: "Add as a lead" opens the new lead form with the phone number for people who are not in the CRM.
+## 2026-12-26 Morning Briefing: waiting customers and truck matches (briefing.js)
+"Needs attention" starts with customers waiting for an answer (window.crmNoAnswer in noanswer.js) and open jobs that fit a booked long move (window.crmFillTruck in filltruck.js, 3 days). On the screen only, not in the emailed briefing.
+## 2026-12-26 Type or paste a list (typelist.js, inventory.js)
+Inventory: "Type or paste a list" turns what a customer says or writes ("queen bed, 2 nightstands, couch, 15 boxes") into items of our catalog. Plain rules in the browser, no AI, nothing sent. Shows the list first: size, quantity, room, cubic feet; a size nobody mentioned uses the one picked most often in our jobs and is marked "size not said"; unknown words can be matched or added with their own cubic feet. New word: add a line to SYN. inventory.js exports crmInv.add(list) and crmInv.room().
+## 2026-12-26 What the customer mentioned (typelist.js, inventory.js)
+Inventory: a line "The customer mentioned 5 things not on this list" from the customer's texts and emails (scan() in typelist.js). "Look and add" shows each item with the words around it; nothing is added without a tick unless the list is still empty. "Hide" keeps it hidden on that computer. Calls are read too once the database function crm_job_calls exists: then set CALLS to true. The Inventory page also fits a phone now (bar and room list no longer run off the screen).
+## 2026-12-26 Next in the list (listnav.js)
+Opening a job from a list (data-act open, llopen, insopp or rpopp) remembers the order; the job shows "‹ 3 of 16 › Missing details" in its header. Kept in this browser tab for 8 hours. Arrows open the Sales tab, never Estimate, because Estimate works out the price again when it opens. Hidden while the call queue runs.
+
+## 2026-12-26 Check before sending looks at the item list (sendcheck.js, typelist.js)
+Before Send Estimate, "The customer mentioned Bed, Treadmill, not on the item list." when a job has an item list and crmTypeList.notListed() finds more. "Open Inventory" goes to the Inventory page.
+## 2026-12-26 Preview (peek.js)
+On a computer, pointing at a job in any list shows a "Preview" button; the panel on the right has phone, move, price, next follow-up and the last contacts, with next/previous row, a note with a follow-up day, lead status and salesperson. It reads the job with crm_api opp and does not open the Estimate. Lists need data-act open, llopen, insopp or rpopp with a job id.
+## 2026-12-26 Columns and Export on the lead lists (listcols.js, leads.js)
+New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.
+## 2026-12-26 What's New (whatsnew.js, #whatsnew)
+Name menu, What's New: every new feature in one or two sentences, where it is and an Open button, with search. An orange dot on the name button until the person has looked (kept in the browser). When a feature goes live, add a line at the end of its group in NEW with a new id. Office-only and admin-only lines are hidden from salespeople.
+## 2026-12-26 Keyboard shortcuts and Copy (keys.js)
+On a job: N, T, E, C open the note, text, email and call box, F a follow-up, J and K go through the list (listnav.js). "/" opens the Ctrl+K search, "?" shows the keys. Ignored while typing, with Ctrl/Alt/Cmd, or with a window open; a key never saves or sends. On a computer, pointing at a phone number or email link shows "Copy".
+## 2026-12-26 The story so far (jobbrief.js, salestab.js, peek.js)
+Sales tab, under Stops, for a lead, an open quote or a booked job: when it came in, calls and talks (a talk is 60 seconds or more), whether the customer waits for an answer, price, sent, email opened, signed, move date, next follow-up, last note. Orange lines need somebody. Plain rules, no AI, reads only what crm_api opp returns, only calls and texts after the lead was created. The Preview shows the call, text and price lines.
+## 2026-12-26 Leads stopped coming in (leadalert.js, home.js, briefing.js)
+Home (above the tiles) and Morning Briefing: a source with at least 0.7 leads a day in the 28 days before its last lead, where 5 or more should have come since, and all leads of the last 7 days under 40% of the four weeks before. Hidden by itself after 45 days. Reads crm_insights new_leads at most every 3 hours, keeps only counts in the browser (crm_leadcount). Not for salespeople. Found on the live data: Quote Runner nothing since Dec 20 (it stopped for 3 to 7 days about once a month in 2026).
+## 2026-12-26 Estimate email never opened, and a fix to "never sent" (missing.js, jobbrief.js)
+Missing details: "Customer never opened the estimate email" for an open quote whose estimate went out by email a day or more ago, with no "opened" from Smart Moving and no "Customer opened the estimate link". On the live data (last 200 days, estimates older than 20 days) 10% of these booked, 26% of the opened ones; it says who to call, not why. Fixed: "Estimate has a price but was never sent" ignored our own CRM emails, so follow-up emails with the estimate link or the price were counted as not sent (16 shown, 7 right).
+
+## 2026-12-26 Check the price in a text or email (pricecheck.js)
+Templates fill the price from CALC (the estimate screen). A lead with no saved estimate, or one priced in Smart Moving, has only the minimum there, so "$372.50 guaranteed" went out to 16 leads. Send Text, Send Email and Open in Texting App on the Sales tab stop when the message has that amount and the job has no saved price, another saved price ("Change to ..."), or no items and no cubic feet. "Send anyway" stays. Signed totals are fine. Nothing is stored. An unsaved estimate cannot be signed online (crm_sign_estimate refuses it).
+
+## 2026-12-26 Local price on a long-distance move (missing.js, sendcheck.js, pricecheck.js)
+An Intrastate or Interstate job with a price under $1,000 shows in Missing details ("Price too low"), stops at "Check before sending", and stops a text or email with that price. In 18 months one of 166 booked long-distance moves was under $1,000; 95% were $1,750 or more. Found on #17294 ($372.50, Hercules to Murrieta). The CRM's own calculator prices by the local tariff.
+
+## 2026-12-26 Past customers in The Story So Far (jobbrief.js)
+A lead whose phone, email or Smart Moving customer has finished moves shows "Moved with us before, on <date> from A to B, $X (#quote)" with a green dot, also in Preview; a second booked move is named too. In 12 months 42 of 59 leads from past customers booked, 14% of the others.
+
+## 2026-12-27 Long moves marked Local (farroute.js)
+Leads arrive as Local and the job type only changes when someone opens the job and the miles are worked out, so a San Diego to Sacramento lead could get "$372.50 guaranteed". `crmFar(o)` compares the ZIP codes (rough miles, 300 or more, or another state). Missing details shows it ("Job type looks wrong") with a button that sets Intrastate or Interstate, and the price check stops the message. Nothing changes by itself.
+
+## 2026-12-27 Capital letters in messages and papers (index.html, docContext)
+Of 2,099 leads in 180 days 174 came with a city in small letters ("gustine") and 15 with the name that way, and the templates sent it like that. `capWords` puts capitals in what the templates and papers print when the whole name or city is in small letters. The saved job is not changed; names in all capitals stay.
+
+## 2026-12-27 The same message twice (repeatcheck.js)
+Send on the Sales tab (text, email, Open in Texting App) stops when the first 100 letters of the message match one sent to this customer in the last 7 days, and says when and by whom; "Send again" goes on to the price check and then sends. Messages under 50 letters never count. 11 of 152 CRM emails in December were such repeats.
+
+## 2026-12-27 Going cold (goingcold.js, #cold)
+Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.

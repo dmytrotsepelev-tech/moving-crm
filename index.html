@@ -980,7 +980,10 @@ function fmtStop(o,p,full){const ex=((o.extra||{}).stops||{})[p==="origin"?"orig
   return (a||"—")+(bits.length?" ("+bits.join(", ")+")":"")}
 /* said instead of an empty inventory page */
 function noItems(o,v,w){return "No separate item list for this move. "+(v?"The estimate is based on the move size"+(o.move_size?": "+o.move_size:"")+", about "+v+" cubic feet ("+num(w).toLocaleString("en-US")+" lbs).":"Tell us what you are moving and we will add it here.")}
+/* leads arrive with "gustine" or "luis ortega": in messages and papers a name or city written all in small letters starts with capitals. The saved words stay as they are */
+const capWords=v=>typeof v==="string"&&/[a-z]/.test(v)&&v===v.toLowerCase()?v.replace(/(^|[\s\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):v;
 function docContext(o,S,link){
+  o={...o,customer_name:capWords(o.customer_name),origin_city:capWords(o.origin_city),dest_city:capWords(o.dest_city)};
   const est=o.estimate||{}, c=est.calc||{lines:[],total:o.total??o.est_total}, C=S.company, T=S.tariff, ex=o.extra||{};
   const lst=o.last_signed_total??o.signed_total??null;
   const me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me)||{};
@@ -2034,7 +2037,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=9"></script>
+<script src="extras.js?v=10"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=23"></script>
 <script src="crewpay.js?v=3"></script>
@@ -2048,25 +2051,27 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="profit.js?v=5"></script>
 <script src="pnljob.js?v=4"></script>
 <script src="smdoc.js?v=23"></script>
-<script src="inventory.js?v=7"></script>
+<script src="inventory.js?v=9"></script>
+<script src="typelist.js?v=3"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
 <script src="dispatch.js?v=22"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=31"></script>
+<script src="salestab.js?v=32"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=7"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=14"></script>
+<script src="leads.js?v=16"></script>
+<script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=9"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=7"></script>
+<script src="home.js?v=8"></script>
 <script src="marketing.js?v=11"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -2095,31 +2100,42 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewevents.js?v=1"></script>
 <script src="daysoff.js?v=1"></script>
 <script src="setlists.js?v=4"></script>
-<script src="missing.js?v=3"></script>
+<script src="farroute.js?v=1"></script>
+<script src="missing.js?v=7"></script>
 <script src="pastdate.js?v=1"></script>
-<script src="noanswer.js?v=1"></script>
+<script src="noanswer.js?v=3"></script>
 <script src="doubles.js?v=2"></script>
 <script src="nextstep.js?v=2"></script>
 <script src="audience.js?v=3"></script>
 <script src="mailfiles.js?v=1"></script>
-<script src="briefing.js?v=3"></script>
+<script src="briefing.js?v=5"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
 <script src="sethist.js?v=1"></script>
-<script src="salesbrain.js?v=6"></script>
-<script src="filltruck.js?v=1"></script>
+<script src="salesbrain.js?v=7"></script>
+<script src="filltruck.js?v=3"></script>
+<script src="goingcold.js?v=1"></script>
 <script src="goodtil.js?v=1"></script>
 <script src="slash.js?v=1"></script>
 <script src="alerts.js?v=1"></script>
+<script src="appinstall.js?v=1"></script>
+<script src="jobbrief.js?v=3"></script>
+<script src="leadalert.js?v=1"></script>
+<script src="keys.js?v=1"></script>
+<script src="whatsnew.js?v=7"></script>
 <script src="pastelead.js?v=1"></script>
-<script src="sendcheck.js?v=1"></script>
+<script src="sendcheck.js?v=3"></script>
+<script src="pricecheck.js?v=4"></script>
+<script src="repeatcheck.js?v=1"></script>
 <script src="quickprice.js?v=1"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=1"></script>
-<script src="quickgo.js?v=9"></script>
+<script src="quickgo.js?v=12"></script>
 <script src="smlook.js?v=25"></script>
 <script src="mailchimp.js?v=1"></script>
+<script src="listnav.js?v=1"></script>
+<script src="peek.js?v=2"></script>
 </body>
 </html>

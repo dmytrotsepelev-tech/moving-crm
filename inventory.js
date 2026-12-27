@@ -100,7 +100,7 @@ const OLD_INV=VIEWS.inventory;
 VIEWS.inventory=async()=>{try{return await newInv()}catch(e){console.warn("inventory.js",e);if(typeof OLD_INV==="function")return OLD_INV();throw e}};
 async function newInv(){
   if(!$(".ivx"))IV.sidFor=null; /* a new visit to this page = a new entry in the history */
-  if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);await cat();
+  if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);await cat();if(window.crmTypeList)await crmTypeList.ready();
   EST.rooms=EST.rooms||[];const cur=EST.rooms.find(r=>r.name===IV.room);if(!cur)IV.room="";const S=stats();
   const types=CAT.rooms.map(r=>r.name).concat(roomList().filter(x=>!CAT.rooms.some(r=>r.name===x)));
   let main;
@@ -111,11 +111,11 @@ async function newInv(){
     else main=EST.rooms.map(roomBlock).join("")||`<div class="ivempty">No items yet. Pick a room in the box above (for example Bedroom), then tap + on each item.</div>`}
   $("#view").innerHTML=`<div class="ivx"><div class="ivtop"><div><a class="ivback" data-act="backest">‹ Back to opportunity</a><h1>Inventory</h1><div class="ivfor">For ${esc(P.opp.customer_name||(P.smx&&P.smx.cust)||"")} · #${P.opp.quote_number} <span id="es_ind"></span></div></div><span class="sp"></span>
     <div class="ivstats" id="inv_stats"><div><span>Rooms</span><b>${S.rooms}</b></div><div><span>Items</span><b>${S.items}</b></div><div><span>CP</span><b>${S.cp}</b></div><div><span>PBO</span><b>${S.pbo}</b></div><div class="big"><span>Volume</span><b>${S.vol} cuft</b></div><div class="big"><span>Weight</span><b>${S.w.toLocaleString()} lbs</b></div></div><div class="ivstats"><div class="big" id="iv_price" title="Estimated total, re-rated from this list"><span>Price</span><b>${money(CALC.total)}</b></div></div></div>
-   ${custBanner()}
+   ${custBanner()}${window.crmTypeList?crmTypeList.strip():""}
    ${N(EST.manual_vol)>0?`<div class="ivban">The estimate uses a typed-in volume of ${N(EST.manual_vol)} cuft, not this item list (${S.vol} cuft). <button class="btn sm" data-act="invusetotal">Use the item list instead</button></div>`:""}
    <div class="ivbar"><select class="room" data-chg="ivroomsel" aria-label="Room"><option value="">Summary</option>${EST.rooms.map(r=>`<option ${cur===r?"selected":""}>${esc(r.name)}</option>`).join("")}<optgroup label="Add room">${types.map(t=>`<option value="+${esc(t)}">+ ${esc(t)}</option>`).join("")}</optgroup></select>
     <input type="search" placeholder="Search..." value="${esc(IV.q)}" data-chg="ivsearch" aria-label="Search items"><button class="lnk" data-act="ivsort">⇅ Sort: ${IV.sort==="name"?"Name":IV.sort==="vol"?"Volume":"Last Updated"}</button>
-    <span class="sp"></span>${IV.codes?`<input id="iv_code" placeholder="Short code" style="width:90px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><input id="iv_codeq" type="number" value="1" min="1" style="width:56px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><button class="btn sm" data-act="ivcodeadd">Add</button>`:""}<button class="lnk" data-act="ivcodes">ⓘ Short Codes</button><button class="btn sm" data-act="ivlink" title="Copy a link the customer can use to fill in their inventory">Customer inventory link</button></div>
+    <span class="sp"></span>${IV.codes?`<input id="iv_code" placeholder="Short code" style="width:90px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><input id="iv_codeq" type="number" value="1" min="1" style="width:56px;border:1px solid #d5dbe2;border-radius:3px;padding:6px"><button class="btn sm" data-act="ivcodeadd">Add</button>`:""}${ACT.tlopen?`<button class="btn sm" data-act="tlopen">Type or paste a list</button>`:""}<button class="lnk" data-act="ivcodes">ⓘ Short Codes</button><button class="btn sm" data-act="ivlink" title="Copy a link the customer can use to fill in their inventory">Customer inventory link</button></div>
    <div class="ivbody"><div class="ivnav">${cur&&IV.nav==="inv"?catNav(cur):`<a class="${IV.nav==="inv"?"on":""}" data-act="ivnav" data-n="inv">Inventory</a><a class="${IV.nav==="cp"?"on":""}" data-act="ivnav" data-n="cp">Carrier Pack</a><a class="${IV.nav==="pbo"?"on":""}" data-act="ivnav" data-n="pbo">Pack by Owner</a>`}</div><div>${main}</div></div></div>`;
 }
 const newSid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -179,6 +179,8 @@ Object.assign(ACT,{
 const _back=ACT.backest;ACT.backest=function(){if(IV.dirty){IV.dirty=false;saveEstimate(true)}return _back.apply(this,arguments)};
 
 /* the customer page (?i=<token>) is in invlink.js; it shares the item list with this file */
-window.crmInv={N,R1,full,split,cat,roomKind,pic};
+/* several items at once, each into its room (typelist.js) */
+function addMany(L){L.forEach(x=>{const r=rm(x.room,true);r.items=r.items||[];const it=r.items.find(i=>i.n===x.n);if(it){it.q=N(it.q)+x.q;return}const c=CAT.byName.get(x.n);r.items.push({n:x.n,c:N(x.c),q:x.q,...(c&&N(c.w)?{lb:N(c.w)}:{}),...(c&&c.sc!=null?{code:c.sc}:{}),...(x.custom?{custom:true}:{})})});changed();route()}
+window.crmInv={N,R1,full,split,cat,roomKind,pic,add:addMany,room:()=>IV.room};
 window.crmInventoryCatalog=cat;
 })();

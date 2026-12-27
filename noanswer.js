@@ -14,7 +14,7 @@ const ago=t=>{const h=Math.max(0,(Date.now()-Date.parse(t))/36e5);return h<1?"le
 const tel=p=>{const d=String(p||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:p||""};
 async function load(){const run=++S.run,d=await restCall("crm_inbox",{action:"list",p:{}},true);if(run!==S.run)return;S.rows=((d&&d.rows)||[]).filter(r=>!r.answered);S.at=Date.now()}
 const line=(r,i)=>`<tr><td class="nw">${E(ago(r.at))}</td><td><b>${r.opp_id?`<a href="#" data-act="open" data-id="${E(r.opp_id)}">${r.quote?"#"+E(r.quote)+" ":""}${E(r.name||tel(r.phone))}</a>`:E(r.name||tel(r.phone))}</b> ${r.status?bdg(r.status):'<span class="mut sml">not in the CRM</span>'}<small>${[r.name?tel(r.phone):"",r.rep].filter(Boolean).map(E).join(" · ")}</small></td>
-  <td class="na-m">${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?", "+E(r.secs)+" seconds":""}.</span> `:""}${E(r.text||"")}</td><td class="nw na-b">${r.opp_id?`<button class="btn sm pri" data-act="nawrite" data-id="${E(r.opp_id)}">Write back</button>`:""}<button class="btn sm" data-act="nahide" data-i="${i}" title="Hides it on this computer">Hide</button></td></tr>`;
+  <td class="na-m">${r.channel==="voicemail"?`<span class="mut">Voicemail${r.secs?", "+E(r.secs)+" seconds":""}.</span> `:""}${E(r.text||"")}</td><td class="nw na-b">${r.opp_id?`<button class="btn sm pri" data-act="nawrite" data-id="${E(r.opp_id)}">Write back</button>`:window.crmNewOpp?`<button class="btn sm" data-act="nalead" data-i="${i}">Add as a lead</button>`:""}<button class="btn sm" data-act="nahide" data-i="${i}" title="Hides it on this computer">Hide</button></td></tr>`;
 function draw(){if(!here())return;const v=$("#view");let h=ph("Tasks","Not answered",'<button class="btn" data-act="nare">Check again</button>')+(window.crmTaskTabs?window.crmTaskTabs("noanswer"):"");
   if(!S.rows){v.innerHTML=h+'<p class="mut">Loading…</p>';return}
   const H=hid(),A=S.rows.filter(r=>!STOP.test(r.text||"")),on=A.filter(r=>!H.includes(id(r))&&(!S.rep||(r.rep||"")===S.rep)),reps=[...new Set(A.map(r=>r.rep).filter(Boolean))].sort(),old=(a,b)=>Date.parse(a.at)-Date.parse(b.at);
@@ -23,12 +23,16 @@ function draw(){if(!here())return;const v=$("#view");let h=ph("Tasks","Not answe
   h+=`<p class="mut" style="margin:12px 0">Customers who texted or left a voicemail in the last 30 days, with no text and no call from us since. The longest wait is first.</p>
    <div class="na-f"><label>Salesperson<select data-chg="naf"><option value="">Everyone</option>${reps.map(n=>`<option ${n===S.rep?"selected":""}>${E(n)}</option>`).join("")}</select></label>${off?`<button class="btn link" data-act="naback">Show ${off} hidden</button>`:""}</div>
    ${need.length?t(need):"<p>Every customer has an answer.</p>"}${few.length?`<details class="na-d"><summary>${few.length} short repl${few.length===1?"y":"ies"}, like "ok" or "thank you"</summary>${t(few)}</details>`:""}`;v.innerHTML=h}
+/* for the Morning Briefing: the messages that need an answer, longest wait first */
+window.crmNoAnswer=async()=>{if(!S.rows||Date.now()-S.at>12e4)await load();const H=hid();return (S.rows||[]).filter(r=>!STOP.test(r.text||"")&&!H.includes(id(r))&&(r.channel==="voicemail"||!SHORT.test(String(r.text||"").trim()))).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at))};
 VIEWS.noanswer=async()=>{await reboot();if(!here())return;
   if(window.can&&!window.can("Tasks")){$("#view").innerHTML=ph("Tasks","Not answered")+"<p>Your role does not have access to tasks.</p>";return}
   draw();if(Date.now()-S.at>6e4){try{await load()}catch(e){return fail(e)}draw()}};
 CHG.naf=el=>{S.rep=el.value;draw()};
 ACT.nare=async el=>{el.disabled=true;try{await load()}catch(e){fail(e)}draw()};
 ACT.nahide=el=>{const r=S.rows[+el.dataset.i];if(!r)return;try{localStorage.setItem(KEY,JSON.stringify([id(r),...hid().filter(x=>x!==id(r))].slice(0,300)))}catch(_){}draw()};
+/* the caller's name comes from the phone company ("LEE ANN", "WIRELESS CALLER", "LA MESA CA"), so it is not filled in */
+ACT.nalead=el=>{const r=S.rows[+el.dataset.i];if(r){S.at=0;window.crmNewOpp({phone:tel(r.phone)})}};
 ACT.naback=()=>{try{localStorage.removeItem(KEY)}catch(_){}draw()};
 ACT.nawrite=async el=>{const o=el.dataset.id;S.at=0;try{await openOpp(o,"sales");for(let i=0;i<40&&!(P&&P.opp&&P.opp.id===o&&$("#st-root"));i++)await new Promise(r=>setTimeout(r,150));
   if(P&&P.opp&&P.opp.id===o&&ACT.sttext){ACT.sttext();setTimeout(()=>{const b=$("#st_body");if(b){b.scrollIntoView({block:"center"});b.focus()}},250)}}catch(e){fail(e)}};
