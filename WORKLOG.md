@@ -1458,3 +1458,11 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Job lists: All also shows scheduled jobs, search finds phone and email, column headings sort across all pages.
 - Profitability: SmartMoving's sizes, Edit and Delete in the expense menu, choice of job in Add Expense.
 - Roles: the "refund or delete payment" permission now covers every refund and void button; sales staff cannot open the payroll pages by address.
+## 2026-12-27 Common Questions on the Estimate
+`custfaq.js`, page #estquestions. An admin writes up to 10 questions and answers, customers open them on the estimate page. OFF until saved. Settings entry `portal`, key `faq`. Four ready answers repeat the wording shared by every active estimate and contract; cancelling has none, because those documents contradict each other about the deposit.
+
+## 2026-12-27: Trips like Smart Moving (trips.js new, dispatch.js, net.js, migration 20261227500000)
+- Dispatch, Trips works in the CRM: create, edit, close, reopen, delete; trucks (fill the capacity), drivers, dates and times, mileage, notes; Active / Closed / All, search, sort.
+- Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
+- Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
+- Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
