@@ -195,6 +195,8 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smt .smpb{display:block;height:17px!important}
 .cp .smt ul:not([style]){font-size:12px;margin:0 0 6px;padding-left:18px}
 .smt-e .smt-2 p,.smt-e .smt-2 ul,.smt-e .smt-2 li{font-size:12px!important;line-height:1.45!important}
+/* unsigned estimates on phones: the terms (with the not to exceed line) are never smaller than 12px; signed copies stay as signed */
+@media(max-width:700px){.smt-u .smt-st>tbody>tr>td{font-size:12px}}
 .smt .signature-wrapper,.smt .initials-wrapper{position:relative;max-width:300px}
 .smt .signature-label,.smt .initial-label{color:#000!important;font-size:11px!important;line-height:1.5}
 .smt .initial-label{font-size:12px!important}
@@ -438,7 +440,7 @@ function tplDoc(x,d,o,S,ctx,st){
  let h=R.html.replace(/<p style="([^"]*)"><span[^>]*>☑<\/span>([\s\S]*?)<\/p>/g,(m,s,t)=>{n.boxes++;return `<label class="smt-k" style="${s}"><input type="checkbox" class="needbox" ${done?"checked disabled":(co?"":"checked ")+(live?"":"disabled")}> <span>${t}</span></label>`});
  if(form&&(n.sig!==form[0]||n.ini!==form[1]||n.fills!==form[2]||n.opts!==form[3]||n.boxes!==form[4])||con&&(n.sig!==6||n.ini!==5+shr)||rel&&n.sig!==3||co&&(n.sig!==2||n.ini!==1||n.fills!==26)||est&&n.sig!==1)return null; /* the template was changed in a way these fields don't fit */
  n.groups=con||co?2:sto?1:0;
- return {html:`<div class="smt${est?" smt-e":""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,free:!!form,title:shr||key==="delivery-acceptance"?x.title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&!/^ld-/.test(key)&&ctx.__nb?nbText(T.title):T.title}}
+ return {html:`<div class="smt${est?" smt-e"+(st.done?"":" smt-u"):""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,free:!!form,title:shr||key==="delivery-acceptance"?x.title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&!/^ld-/.test(key)&&ctx.__nb?nbText(T.title):T.title}}
 /* after it is on the page: tables that only place text side by side stack on a phone; the drawn signature shows in the box; one click initials a choice */
 function tplInit(box,ini){
  $$(".smt table",box).forEach(t=>{if(t.classList.contains("smi-r")||t.classList.contains("smi-t")||t.closest(".smi"))return;const c=$$("td",t).filter(x=>x.closest("table")===t);if(!c.length)return;
