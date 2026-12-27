@@ -29,6 +29,7 @@ const fdt=v=>{if(!v)return"--";const d=new Date(String(v).replace(" ","T"));if(i
 const fd=v=>{if(!v)return"--";const s=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return esc(v);const[y,m,d]=s.split("-").map(Number);return m+"/"+d+"/"+y};
 const fnum=(v,dp=0)=>v==null||v===""?"--":Number(v).toLocaleString("en-US",{maximumFractionDigits:dp});
 const FMT={
+  sent:v=>v&&String(v).length>10?fdt(v):fd(v),
   txt:v=>v==null||v===""?"--":esc(v), money:$m, int:v=>fnum(v), num:v=>fnum(v,2), pct:v=>v==null?"--":fnum(v,2)+"%",
   date:fd, dt:fdt, ago:v=>{if(!v)return"--";const t=new Date(v).getTime();if(isNaN(t))return esc(v);const s=Math.max(0,(Date.now()-t)/1000),m=s/60,h=m/60,d=h/24;return s<45?"a few seconds ago":s<90?"a minute ago":m<45?Math.round(m)+" minutes ago":m<90?"an hour ago":h<22?Math.round(h)+" hours ago":h<36?"a day ago":d<26?Math.round(d)+" days ago":d<45?"a month ago":d<320?Math.round(d/30.44)+" months ago":d<548?"a year ago":Math.round(d/365.25)+" years ago"},// SM shows Last Activity as time ago
   mins:fmtMins, hrs:fmtHrs, yes:v=>v?"Yes":"No",
@@ -53,28 +54,28 @@ const R=[
   drill:"sp_act_det"},
  {k:"sp_act_det",n:"Sales Person Activity Details",a:"Sales",d:"Detailed timeline of a sales person for a day.",per:"yesterday",person:true,
   cols:[C("Activity Time","dt"),C("Details")]},
- {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nosortdate:true,by:[["","By Opportunity"],["job","By Job"]],
+ {k:"rev_fcst",n:"Revenue Forecast",a:"Sales",d:"Revenue estimates for the current and future months.",per:"all",nodate:true,by:[["","By Opportunity"],["job","By Job"]],
   cols:[C("Date"),C("# Not Booked","int"),C("Unbooked Revenue","money"),C("# Booked","int"),C("Booked Revenue","money"),C("# Completed","int"),C("Completed Revenue","money"),C("Committed Revenue","money"),C("Total Taxes","money"),C("Total Tips","money")]},
  {k:"opp_move",n:"Opportunities by Move Date",a:"Sales",d:"Opportunities by the date of the move.",per:"thisMonth",
-  cols:[C("Customer"),C("Email"),C("Phone","phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD")],
+  cols:[C("Customer","txt",{link:1}),C("Email"),C("Phone","phone"),C("Move Date","date"),C("Date First Sent","date"),C("Lead Status"),C("Quote #","txt",{link:1}),C("Total Estimated Cost","money"),C("Service Type"),C("Branch"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Move Date Is TBD","txt",{h:"Move Date is TBD"})],
   cards:[["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"],["Estimated Amount","sumavg","Total Estimated Cost","money"]]},
  {k:"new_leads",n:"New Leads",a:"Sales",d:"Leads received by referral source.",per:"yesterday",
   cols:[C("Quote #","txt",{link:1}),C("Customer Name"),C("Customer Email"),C("Customer Phone","phone"),C("Referral Source"),C("Received At","date"),C("Move Date","date"),C("Origin"),C("Destination")]},
- {k:"moves_sold",n:"Moves Sold",a:"Sales",d:"Moves grouped by origin or destination zip code.",per:"thisMonth",by:[["origin","By Origin"],["destination","By Destination"]],df:[["service","Service Date"],["booked","Booked Date"]],
+ {k:"moves_sold",n:"Moves Sold",t:"Moves Sold by Zip Code",a:"Sales",d:"Moves grouped by origin or destination zip code.",per:"thisMonth",by:[["origin","By Origin"],["destination","By Destination"]],df:[["service","Service Date"],["booked","Booked Date"]],
   cols:[C("Zip Code"),C("# of Opportunities","int"),C("Total Amount","money"),C("Average Amount","money")]},
  {k:"natexp",n:"NationalExpress Move Referral Details",a:"Sales",d:"Details of leads sent to NationalExpress Move.",per:"thisMonth",df:[["referral","Referral Date"]],none:true,nohelp:true,
   cols:[C("Referral Date","date"),C("Referral #"),C("Customer Name"),C("Move Date","date"),C("Status"),C("Sent By Sales Person"),C("Completed Date","date"),C("Commission","money")]},
- {k:"lost_det",n:"Lost Leads & Opportunities Details",a:"Sales",d:"Details of leads / opportunities lost by date range.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
+ {k:"lost_det",n:"Lost Leads & Opportunities Details",ord:["Lost Date"],a:"Sales",d:"Details of leads / opportunities lost by date range.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
   cols:[C("Quote #","txt",{link:1}),C("Name"),C("Lost Date","date"),C("Move Date","date"),C("Reason"),C("Est. Dollar Amount","money"),C("Date Received","dt"),C("Time to First Contact","mins")]},
  {k:"lost_sum",n:"Lost Leads & Opportunities Summary",a:"Sales",d:"Summation of leads / opportunities lost by reason.",per:"thisMonth",df:[["service","By Move Date"],["lost","By Lost Date"],["received","By Received Date"]],
   cols:[C("Reason"),C("Count","int"),C("Percentage","pct")]},
- {k:"lead_status",n:"Lead Status",a:"Sales",d:"Status of leads received by date range.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"]],
-  cols:[C("Quote #","txt",{link:1}),C("Branch Name"),C("Status"),C("Lead Status"),C("Service Type"),C("Volume/Weight"),C("Received At","dt"),C("Service Date","date"),C("Quote Sent","date"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Time to Contact","mins"),C("Last Communication","dt"),C("Referral Source"),C("Estimated Revenue","money")],
-  cards:[["Time to Contact (Avg)","avg","Time to Contact","mins"],["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"]]},
+ {k:"lead_status",n:"Lead Status",ord:["Service Date","Received At"],nf:1,a:"Sales",d:"Status of leads received by date range.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"]],
+  cols:[C("Quote #","txt",{link:1}),C("Branch Name"),C("Status"),C("Lead Status"),C("Service Type"),C("Volume/Weight"),C("Received At","dt",{h:"Received at"}),C("Service Date","date"),C("Quote Sent","sent"),C("Sales Person"),C("Estimator"),C("Move Coordinator"),C("Time to Contact","mins"),C("Last Communication","dt"),C("Referral Source"),C("Estimated Revenue","money")],
+  cards:[["Time To Contact (Avg)","avg","Time to Contact","mins"],["Weight","sumavg","_weight","lbs"],["Volume","sumavg","_volume","cuft"]]},
  {k:"canc_sum",n:"Cancellation Summary",a:"Sales",d:"Overview of cancelled jobs.",per:"thisMonth",cols:[C("Reason"),C("Count","int"),C("Percentage","pct")]},
- {k:"canc_det",n:"Cancellation Details",a:"Sales",d:"Detailed listing of cancelled jobs.",per:"thisMonth",
+ {k:"canc_det",n:"Cancellation Details",ord:["Cancelled Date"],a:"Sales",d:"Detailed listing of cancelled jobs.",per:"thisMonth",
   cols:[C("Quote #","txt",{link:1}),C("Name"),C("Amount","money"),C("Reason"),C("Cancelled Date","date"),C("Service Type"),C("Move Date","date"),C("Phone","phone"),C("Email")]},
- {k:"survey_pct",n:"Booking Percent by Survey Type",a:"Sales",d:"Booking percentages by the type of survey performed.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
+ {k:"survey_pct",n:"Booking Percent by Survey Type",nocount:true,prep:x=>["Avg. Job Value","Avg. Volume","Avg. Weight"].forEach(k=>{x[k]=x[k]||0}),a:"Sales",d:"Booking percentages by the type of survey performed.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Type"),C("Total Opportunities","int"),C("Total Booked","int"),C("Total Booked (%)","pct"),C("Total Booked ($)","money"),C("Avg. Job Value","money"),C("Avg. Volume","num"),C("Avg. Weight","num")]},
  {k:"booked_svc",n:"Booked Opportunities by Service Date",a:"Sales",d:"This report shows all booked opportunities by service date.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
  {k:"booked_bk",n:"Booked Opportunities by Date Booked",a:"Sales",d:"This report shows all booked opportunities by date booked.",per:"thisMonth",cols:"BOOKED",cards:"BOOKED"},
@@ -127,9 +128,9 @@ const R=[
  {k:"mkt_roi",n:"Marketing ROI",a:"Marketing",d:"ROI-related statistics across your referral sources.",per:"thisMonth",df:[["service","Service Date"],["received","Received Date"]],
   cols:[C("Source"),C("Potential Opportunities","int"),C("Booked","int",{of:"Potential Opportunities"}),C("Completed","int",{of:"Potential Opportunities"}),C("Lost","int",{of:"Potential Opportunities"}),C("Cancelled","int",{of:"Potential Opportunities"}),C("Bad","int",{of:"Potential Opportunities"}),
         C("Actual Revenue","money"),C("Marketing Spent","money"),C("Cost Per Lead","money"),C("Marketing Spend %","pct",{h:"% Spent"}),C("Average Move","money"),C("Acquisition Cost","money"),C("ROI","pct")],
-  cards:[["Total Number of Opportunities","sum","Potential Opportunities","int"],["Marketing Spent","sum","Marketing Spent","money"],["Average Lead Cost","ratio","Marketing Spent","money","Potential Opportunities"],
-         ["Average % Spent","pctratio","Marketing Spent","pct","Actual Revenue"],["Revenue","sumavgof","Actual Revenue","money","Completed"],["Acquisition Cost","sumavgof","Acquisition Cost","money","Completed"]]},
- {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
+  cards:[["Total Number of Opportunities","sum","Potential Opportunities","int"],["Marketing Spent","sum","Marketing Spent","money"],["Average Lead Cost","rowavg","Cost Per Lead","money"],
+         ["Average % Spent","rowavg","% Spent","pct"],["Revenue","sumavgrow","Actual Revenue","money"],["Acquisition Cost","sumavgrow","Acquisition Cost","money"]]},
+ {k:"lead_src_conv",n:"Lead Source and Conversion Analysis",prep:x=>["Estimated Amount","Invoiced Amount"].forEach(k=>{x[k]=x[k]||0}),a:"Marketing",d:"Marketing statistics across all leads.",per:"yesterday",
   cols:["Quote #","Customer Name","Customer Email","Customer Phone","Referral Source","Received At","Move Date","Origin","Destination","Service Type","Estimated Amount","Invoiced Amount","Estimator","Sales Person","Booked Date","UTM Ad Group","UTM Campaign","UTM Content","UTM Custom Tracking","UTM Keyword","UTM Medium","UTM Source"]
    .map(l=>C(l,/Amount/.test(l)?"money":/At$|Date$/.test(l)?"date":"txt",Object.assign(l==="Quote #"?{link:1}:{},{h:l.replace(/^UTM /,"Utm ").replace("Received At","Received at")})))},
  {k:"src_funnel",n:"Lead Source Funnel",a:"Marketing",d:"Each lead source from lead to booked: bad leads, estimates sent, booked, lost, booking rate and speed of first contact.",per:"thisMonth",df:[["received","Received Date"],["service","Service Date"],["booked","Booked Date"]],
@@ -196,8 +197,8 @@ const R=[
  {k:"job_rev",n:"Accounting Job Revenue",a:"Accounting",d:"Revenue breakdown for jobs by move date or close date.",per:"thisMonth",df:[["service","Job Date"],["closed","Close Date"],["completed","Completed Date"]],nosort:true,
   cols:[C("Category"),C("Amount","money")]}
 ];
-const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
-const BOOKED_CARDS=[["Weight","sumavg","Weight","lbs"],["Volume","sumavg","Volume","cuft"],["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]];
+const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","num"),C("Volume","num"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
+const BOOKED_CARDS=[["Weight","sumavg","Weight","lbs"],["Volume","sumavg","Volume","cuft"],["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavgnz","Invoiced Amount","money"]];
 R.forEach(r=>{if(r.cols==="BOOKED")r.cols=BOOKED_COLS;if(r.cards==="BOOKED")r.cards=BOOKED_CARDS});
 const BYK=Object.fromEntries(R.map(r=>[r.k,r]));
 const AREAS=["Sales","Operations","Marketing","Accounting"];
@@ -485,6 +486,7 @@ ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;
 /* ---------- report page ---------- */
 function stFor(r){
   if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
+  if(r.nodate)IS.state[r.k].per="all";
   return IS.state[r.k];
 }
 function saveSt(r){if(IS.mine||IS.tmp)return;/* a saved view, old export or schedule on screen does not change what the plain report remembers */const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
@@ -505,6 +507,8 @@ async function load(r){
   if(r.k==="mkt_roi"&&window.crmSpendReady)await window.crmSpendReady();
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
+  /* Smart Moving's own first order: oldest date first; no date first (Lead Status) or last */
+  if(r.ord)rows.sort((a,b)=>{for(const k of r.ord){const x=a[k]||(r.nf?"":"9"),y=b[k]||(r.nf?"":"9");if(x!==y)return x<y?-1:1}return 0});
   return {rows,cols:r.cols};
 }
 /* Materials / Additional Services Sold: Smart Moving's daily rows summed by name, then Subtotal, Line-item discounts, Total */
@@ -526,8 +530,10 @@ function guessType(l,rows){
 function addSpend(rows,from,to){
   const days=from&&to?Math.max(1,(pd(to)-pd(from))/864e5+1):30.4, src=(SET&&SET.sources)||{};
   /* Settings, Marketing Spend, month by month. Without any cost there for these dates, the one monthly number per source */
-  const ms=from&&to&&window.crmMarketingSpend?window.crmMarketingSpend(from,to):{},has=Object.values(ms).some(o=>o.monthly||o.cpl);
-  rows.forEach(x=>{const m=ms[x.Source]||{},sp=has?num(m.monthly)+num(m.cpl)*num(x["Potential Opportunities"]):num((src[x.Source]||{}).spend)*days/30.4;x["Marketing Spent"]=r2(sp);
+  const ms=window.crmMarketingSpend?window.crmMarketingSpend(from||"2022-01-01",to||(BOOT&&BOOT.today)||iso(new Date())):{},has=Object.values(ms).some(o=>o.monthly||o.cpl);
+  /* a lead provider with no cost of its own in Marketing Spend: its price per lead (Settings, Lead Providers), as Smart Moving counts it */
+  const lp=window.crmLeadPrices?window.crmLeadPrices():{};
+  rows.forEach(x=>{const m=ms[x.Source]||{},n=num(x["Potential Opportunities"]),own=has?num(m.monthly)+num(m.cpl)*n:num((src[x.Source]||{}).spend)*days/30.4,sp=own||num(lp[x.Source])*n;x["Marketing Spent"]=r2(sp);
     x["Cost Per Lead"]=x["Potential Opportunities"]?r2(sp/x["Potential Opportunities"]):0;
     x["% Spent"]=x["Actual Revenue"]?r2(sp/x["Actual Revenue"]*100):null;
     /* Daniel's rule: every ROI column is followed by Marketing Spend % (spend ÷ revenue) */
@@ -546,14 +552,15 @@ function quoted(t){
 function cardsHtml(r,rows){
   if(!r.cards||IS.data.export)return"";
   const sum=k=>rows.reduce((a,x)=>a+(val(x,k)||0),0), cnt=k=>rows.filter(x=>val(x,k)!=null).length;
-  const show=(v,t)=>t==="lbs"?fnum(v,1)+" lbs":t==="cuft"?fnum(v,1)+" cuft":(FMT[t]||FMT.txt)(v);
+  const show=(v,t)=>t==="lbs"?fnum(v,2)+" lbs":t==="cuft"?fnum(v,2)+" cuft":(FMT[t]||FMT.txt)(v);
   return `<div class="ins-cards">`+r.cards.map(([label,how,k,t,k2])=>{
     let main="",sub="";
     if(how==="count")main=fnum(rows.length);
-    else if(how==="sum"){const v=sum(k);main=show(v,t);if(k2){const b=sum(k2);sub=b?`<small>${Math.round(v/b*100)}%</small>`:"<small>--</small>"}}
+    else if(how==="sum"){const v=sum(k);main=show(v,t);if(k2){const b=sum(k2);sub=b&&v?`<small>${Math.round(v/b*100)}%</small>`:"<small>--</small>"}}
     else if(how==="avg"){const n=cnt(k);main=n?show(sum(k)/n,t):"--"}
-    else if(how==="sumavg"){const n=cnt(k);main=n?show(sum(k),t):"--";sub="";if(n)return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}</b><div class="s">Avg ${show(sum(k)/n,t)}</div></div>`}
-    else if(how==="sumavgof"){const n=sum(k2);main=show(sum(k),t);return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}</b><div class="s">Avg ${n?show(sum(k)/n,t):"--"}</div></div>`}
+    else if(how==="sumavg"||how==="sumavgnz"){const n=how==="sumavg"?cnt(k):rows.filter(x=>val(x,k)).length;main=n?show(sum(k),t):"--";return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}</b><div class="s">Avg ${n?show(sum(k)/n,t):"--"}</div></div>`}
+    else if(how==="rowavg")main=rows.length?(t==="pct"?Math.round(sum(k)/rows.length)+"%":show(sum(k)/rows.length,t)):"--";
+    else if(how==="sumavgrow"){const n=rows.length;main=show(sum(k),t);return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${main}</b><div class="s">Avg ${n?show(sum(k)/n,t):"--"}</div></div>`}
     else if(how==="ratio"){const b=sum(k2);main=b?show(sum(k)/b,t):"--"}
     else if(how==="pctratio"){const b=sum(k2);main=b?Math.round(sum(k)/b*100)+"%":"--"}
     else if(how==="roi"){const sp=sum(k2);main=sp?Math.round((sum(k)-sp)/sp*100)+"%":"--"}
@@ -576,9 +583,10 @@ function sorted(rows,cols){
   const s=IS.sort; if(!s)return rows;
   const c=cols.find(c=>c.l===s.k); if(!c)return rows;
   const numt=["money","int","num","pct","mins","hrs"].includes(c.t);
+  const mk=/^(Date|Month)$/.test(s.k)&&rows.length&&rows[0]._k?"_k":s.k;
   /* dates written 12/31/2026 (copied reports) sort as dates */
-  const md=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})\b(.*)$/.exec(v);if(!m)return null;const t=Date.parse(v);return isNaN(t)?Date.UTC(+m[3],m[1]-1,+m[2]):t},dts=!numt&&rows.some(x=>x[s.k])&&rows.every(x=>x._b||x[s.k]==null||x[s.k]===""||md(String(x[s.k]))!=null);
-  const out=rows.slice().sort((a,b)=>{let x=a[s.k],y=b[s.k];
+  const md=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})\b(.*)$/.exec(v);if(!m)return null;const t=Date.parse(v);return isNaN(t)?Date.UTC(+m[3],m[1]-1,+m[2]):t},dts=!numt&&mk===s.k&&rows.some(x=>x[s.k])&&rows.every(x=>x._b||x[s.k]==null||x[s.k]===""||md(String(x[s.k]))!=null);
+  const out=rows.slice().sort((a,b)=>{let x=a[mk],y=b[mk];
     if(numt){x=val(a,s.k);y=val(b,s.k);x=x==null?-Infinity:x;y=y==null?-Infinity:y;return x===y?0:x-y}
     if(dts){x=x?md(String(x)):-Infinity;y=y?md(String(y)):-Infinity;return x===y?0:x-y}
     return String(x??"").localeCompare(String(y??""),undefined,{numeric:true})});
@@ -765,18 +773,19 @@ function reportView(r){
   else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${r.nosort?"i-ns":""}" ${r.nosort?"":'data-act="inssort"'} data-k="${esc(c.l)}">${esc(c.h||c.l)}${r.nosort?"":`<span class="ins-sa">${IS.sort&&IS.sort.k===c.l?(IS.sort.asc?IC.sortUp:IC.sortDn):IC.sort}</span>`}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
-    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
+    `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${r.nocount?"":total===1?"1 Result":total&&total<=PAGE?total+" Total Results":total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
   const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
     r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
     r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
+    r.person?ddBtn("person",s.person||"All Sales People",[["","All Sales People"]].concat(((IS.meta&&IS.meta.reps)||[]).map(x=>[x,x])),s.person||"","insset",'data-f="person"'):"",
     r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perBtn(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
     `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.t||r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
     <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
   pos();
@@ -868,7 +877,8 @@ CHG.insf=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),f=el.dataset.f;
   saveSt(r); refresh()};
 ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!viewRows(r).length){toast("Nothing to export");return}
   const cols=vis(r,d.cols),q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(viewRows(r),d.cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
+  const cv=(c,v)=>v!=null&&v!==""&&["date","dt","sent","mins","hrs"].includes(c.t)?FMT[c.t](v):v;
+  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(viewRows(r),d.cols).map(x=>cols.map(c=>q(cv(c,x[c.l]))).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
   const s=stFor(r),[from,to]=r.nodate?["",""]:range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:r.nodate?"":" all time")+".csv");
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -877,7 +887,7 @@ ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!viewRows(r).length){to
 /* header pop-ups and drawers */
 function openCal(r){const s=stFor(r);let[a,b]=range(s.per,s);if(!a){a=b=BOOT&&BOOT.today?BOOT.today:iso(new Date())}const dt=pd(a);IS.cal={y:dt.getFullYear(),m:dt.getMonth(),a,b};
   IS.dgroup=PGROUPS.findIndex(g=>g[1].some(x=>x[0]===s.per));if(IS.dgroup<0)IS.dgroup=s.per==="last30"?0:1}
-ACT.inspop=el=>{const p=el.dataset.p,r=BYK[IS.cur];if(!r)return;IS.pop=IS.pop===p?null:p;if(IS.pop==="date")openCal(r);render()};
+ACT.inspop=el=>{const p=el.dataset.p,r=BYK[IS.cur];if(!r)return;IS.pop=IS.pop===p?null:p;if(IS.pop==="date")openCal(r);if(IS.pop==="person"&&!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(e=>{IS.meta={};fail(e)});render()};
 ACT.insset=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s[el.dataset.f]=el.dataset.v;IS.pop=null;saveSt(r);refresh()};
 ACT.insdg=el=>{IS.dgroup=(IS.dgroup+Number(el.dataset.d)+PGROUPS.length)%PGROUPS.length;render()};
 ACT.insper=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s.per=el.dataset.p;IS.pop=null;saveSt(r);refresh()};
