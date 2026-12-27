@@ -49,7 +49,8 @@ const NEW=[
  ["tasktpl","Task templates","Add a list of tasks to a job in one step, with dates counted from the move date.","Sales tab, Apply Task Template","",""],
  ["jobdates","Surveys and box deliveries on the calendar","A survey or a box delivery with a date now shows on the Office Calendar.","Office Calendar","officecal",""],
  ["zip","All files in one ZIP","Select several photos or files of a job and download them together.","Files & Photos of a job","",""],
- ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""]]],
+ ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
+ ["jobnotice","Tell the customer","After you cancel a booked job or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Cancel Job or a new move date","",""]]],
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
