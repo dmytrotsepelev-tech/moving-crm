@@ -61,7 +61,7 @@ const css=`
 .sv-bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:8px}
 .sv-bars div{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;position:relative}
 .sv-bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--muted)}
-.sv-stars{color:#e0a400;letter-spacing:1px;white-space:nowrap}
+.sv-stars{color:#e0a400;letter-spacing:1px;white-space:nowrap}.filters:has(+.sv-rate){margin-top:9px}.sv-rate .sv-stars button{font-size:14px;line-height:20px;height:auto;min-height:0;border:0}@media(max-width:760px){.sv-rate .sv-stars button{font-size:19px;padding:6px 2px!important}}
 `;
 if(!document.getElementById("svcss")){const st=document.createElement("style");st.id="svcss";st.textContent=css;document.head.appendChild(st)}
 
@@ -446,18 +446,20 @@ function rangeFor(k){const t=pd(BOOT.today),y=t.getFullYear(),m=t.getMonth();
   if(k==="last")return [iso(new Date(y,m-1,1)),iso(new Date(y,m,0))];
   if(k==="3m")return [iso(new Date(y,m-2,1)),iso(new Date(y,m+1,0))];
   if(k==="year")return [iso(new Date(y,0,1)),iso(new Date(y,11,31))];
+  if(k==="ly")return [iso(new Date(y-1,0,1)),iso(new Date(y-1,11,31))];
+  if(k==="all")return ["2020-01-01",iso(t)];
   return [iso(new Date(y,m,1)),iso(new Date(y,m+1,0))]}
-function starPick(o){const r=o.rating,v=r?r.rating:0;return `<span class="sv-stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button class="btn link" style="padding:0 1px;color:#e0a400;font-size:16px" title="${i} star${i>1?"s":""}" data-act="svstar" data-n="${i}" data-job="${esc(o.quote_number)}" data-rid="${r?r.id:""}" data-crew="${esc(o.crew_names||"")}">${i<=v?"★":"☆"}</button>`).join("")}</span>`}
+function starPick(o){const r=o.rating,v=r?r.rating:0;return `<span class="sv-stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button class="btn link" style="padding:0;min-width:0;letter-spacing:0;color:#e0a400" title="${i} star${i>1?"s":""}" aria-pressed="${i===v}" data-act="svstar" data-n="${i}" data-id="${esc(o.id)}" data-job="${esc(o.job_no||o.quote_number+"-1")}">${i<=v?"★":"☆"}</button>`).join("")}</span>`}
 async function renderRatings(){
   const [f,t]=rangeFor(SV.rmonth);
   const today=pd(BOOT.today), mrFrom={"12m":iso(new Date(today.getFullYear()-1,today.getMonth(),today.getDate())),"year":iso(new Date(today.getFullYear(),0,1)),"all":""}[SV.mrp];
-  const [d,jobs,mr,sr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings"),svc("",{from:mrFrom},"crm_sales_rankings").catch(()=>[])]); const S=d.summary||{};
+  const [d,jobs,mr,sr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq,branch:SV.rbr||""},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings"),svc("",{from:mrFrom},"crm_sales_rankings").catch(()=>[])]); const S=d.summary||{};SV.rjobs=jobs||[];
   const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   $("#view").innerHTML=head("Ratings")+tabs()+`
-  <div class="filters"><select class="cj-f" aria-label="Branch"><option>All Branches</option><option>${BRANCH}</option></select><select class="cj-f" data-chg="svrm" aria-label="Period">${[["cur","Current Month"],["last","Last Month"],["3m","Last 3 Months"],["year","This Year"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.rmonth?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <div class="filters"><select class="cj-f" data-chg="svrbr" aria-label="Branch"><option value="">All Branches</option>${["San Diego","San Jose"].map(b=>`<option ${b===SV.rbr?"selected":""}>${b}</option>`).join("")}</select><select class="cj-f" data-chg="svrm" aria-label="Period">${[["cur","Current Month"],["last","Last Month"],["3m","Last 3 Months"],["year","This Year"],["ly","Last Year"],["all","All Time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.rmonth?"selected":""}>${o[1]}</option>`).join("")}</select>
     <input type="search" placeholder="Search..." title="Search job #, customer or crew" value="${esc(SV.rq)}" data-chg="svrq" aria-label="Search ratings" style="min-width:240px;margin-left:auto"></div>
-  <div class="tw" style="margin-bottom:24px"><table class="tight"><thead><tr><th class="thsort">Job #</th><th class="thsort">Customer</th><th class="thsort">Service Date</th><th class="thsort">Job Type</th><th class="thsort">Move Size</th><th class="thsort">Branch</th><th class="thsort">Rating</th><th style="text-align:center">Crew</th><th></th></tr></thead><tbody>
-  ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.quote_number)}-1</a></td><td class="clip">${esc(o.customer_name||"")}</td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${BRANCH}</td><td class="nw" data-s="${o.rating?o.rating.rating:0}">${starPick(o)}</td><td class="nw" style="text-align:center">${o.crew_names?`<a href="#" data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}" title="${esc(o.crew_names)}">View Crew</a>`:"--"}</td><td class="r"><button class="sv-kb" data-act="svjob" data-id="${o.id}" aria-label="Open the job">⋮</button></td></tr>`).join("")||'<tr><td colspan="9" class="mut">No completed jobs in this period.</td></tr>'}
+  <div class="tw sv-rate" style="margin-bottom:24px"><table class="tight"><thead><tr><th class="thsort">Job #</th><th class="thsort">Customer</th><th class="thsort">Service Date</th><th class="thsort">Job Type</th><th class="thsort">Move Size</th><th class="thsort">Branch</th><th class="thsort">Rating</th><th style="text-align:center">Crew</th><th></th></tr></thead><tbody>
+  ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.job_no||o.quote_number+"-1")}</a></td><td class="clip">${esc(o.customer_name||"")}</td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${esc(o.branch||BRANCH)}</td><td class="nw" data-s="${o.rating?o.rating.rating:0}">${starPick(o)}</td><td class="nw" style="text-align:center">${o.crew_names?`<a href="#" data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}" title="${esc(o.crew_names)}">View Crew</a>`:"--"}</td><td class="r"><button class="sv-kb" data-act="svrmenu" data-id="${o.id}" data-job="${esc(o.job_no||o.quote_number+"-1")}" aria-label="More">⋮</button></td></tr>`).join("")||'<tr><td colspan="9" class="mut">No completed jobs in this period.</td></tr>'}
   </tbody></table></div>
   <div class="sv-more" ${moreOn()?"":"hidden"}><div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
   <div class="card"><div class="ch"><h3 style="margin:0">Mover rankings</h3><span class="mut sml">movers paid for each job in payroll (dispatch crew when a job has no payroll)</span><span class="sp"></span>
@@ -473,7 +475,14 @@ async function renderRatings(){
   if(window.bonusSheetFill)window.bonusSheetFill();
 }
 ACT.svcrew=el=>modal(`<h2>Crew on job ${esc(el.dataset.j)}</h2><ul style="margin:8px 0 0 18px;line-height:28px">${el.dataset.n.split(",").map(x=>`<li>${esc(x.trim())}</li>`).join("")}</ul><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Close</button></div>`);
-CHG.svrm=el=>{SV.rmonth=el.value;route()};
+CHG.svrm=el=>{SV.rmonth=el.value;route()};CHG.svrbr=el=>{SV.rbr=el.value;route()};
+/* the same star again takes the rating off, like clearing it. A rating from Smart Moving's copy has no id here and gets its own row when changed. */
+const rjOf=el=>(SV.rjobs||[]).find(o=>o.id===el.dataset.id&&(o.job_no||o.quote_number+"-1")===el.dataset.job);
+function rjDraw(o){document.querySelectorAll(".sv-rate tbody tr").forEach(tr=>{const b=tr.querySelector('[data-act="svstar"]');if(b&&rjOf(b)===o){const td=b.closest("td");td.dataset.s=o.rating?o.rating.rating:0;td.innerHTML=starPick(o)}})}
+ACT.svrclear=async el=>{const o=rjOf(el);if(!o||!o.rating||!o.rating.id)return;if(!confirm("Clear the rating of job "+el.dataset.job+"?"))return;try{await svc("rating_save",{id:o.rating.id,delete:"1"});o.rating=null;rjDraw(o);toast("Rating cleared")}catch(e){fail(e)}};
+ACT.svrmenu=el=>{document.getElementById("sx_kbm")?.remove();const o=rjOf(el);if(!o)return;const m=document.createElement("div"),b=el.getBoundingClientRect(),at=`data-id="${esc(o.id)}" data-job="${esc(el.dataset.job)}"`;m.id="sx_kbm";m.style.cssText=`position:fixed;top:${Math.min(b.bottom+2,innerHeight-150)}px;left:${b.right-150}px`;
+  m.innerHTML=`<button data-act="svjob" data-id="${esc(o.id)}">Open Job</button>${o.crew_names?`<button data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}">View Crew</button>`:""}<button data-act="svrtk" ${at}>Create Ticket</button>${o.rating&&o.rating.id?`<button data-act="svrclear" ${at} style="color:var(--bad)">Clear Rating</button>`:""}`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)};
+ACT.svrtk=el=>{const o=rjOf(el);if(!o)return;if(typeof closeModal==="function")closeModal();openPanel(null);setTimeout(()=>{const s=(k,v)=>{const i=$("#"+k);if(i)i.value=v};const r=o.rating;s("sv_name",`${o.customer_name||"Customer"} - ${r?r.rating+"★ rating":"job "+el.dataset.job}`);s("sv_type","Review");s("sv_prio",r&&r.rating<=3?"High":"Normal");s("sv_cust",o.customer_name||"");s("sv_job",o.quote_number);s("sv_desc",r?`The customer rated job ${el.dataset.job} ${r.rating} of 5.${r.comments?"\n\""+r.comments+"\"":""}\n\nCall the customer and try to resolve it.`:"")},50)};
 CHG.mrp=el=>{SV.mrp=el.value;route()};
 CHG.mrall=el=>{SV.mrall=el.checked;route()};
 ACT.mrsort=el=>{SV.mrsort=el.dataset.k;route()};
@@ -502,8 +511,11 @@ function srTable(rows){
     <td class="r">${rate(x.tickets_per_100,x.tickets)}</td><td class="r">${x.bbb_complaints||"—"}</td><td class="r">${x.claims||"—"}</td><td class="r" style="${x.claims_paid?"color:var(--bad)":""}">${x.claims_paid?money0(x.claims_paid):"—"}</td></tr>`).join("")||'<tr><td colspan="13" class="mut">No completed jobs with a salesperson in this period.</td></tr>'}
   </tbody></table></div>`}
 CHG.svrq=el=>{SV.rq=el.value;clearTimeout(CHG.svrq.t);CHG.svrq.t=setTimeout(route,300)};
-ACT.svstar=async el=>{const p={job_no:el.dataset.job,rating:el.dataset.n,crew:el.dataset.crew};if(el.dataset.rid)p.id=el.dataset.rid;
-  try{await svc("rating_save",p);toast("Rated "+el.dataset.n+" star"+(el.dataset.n>1?"s":""));route()}catch(e){fail(e)}};
+ACT.svstar=async el=>{const o=rjOf(el),n=+el.dataset.n;if(!o)return;const r=o.rating;if(r&&r.id&&r.rating===n)return ACT.svrclear(el);
+  const p={job_no:el.dataset.job,job_number:el.dataset.job,rating:String(n),source:"Office",customer_name:o.customer_name||""};if(r&&r.id)p.id=r.id;else if(o.crew_names)p.crew=o.crew_names;
+  try{const x=await svc("rating_save",p);o.rating={...(r&&r.id?r:{}),id:x&&x.id||(r&&r.id)||null,rating:n};if(!o.rating.id)return route();rjDraw(o);toast("Rated "+n+" star"+(n>1?"s":""));
+    /* Smart Moving opens a ticket for 3 stars or less; here a person decides, the star may have been a slip */
+    if(n<=3)modal(`<h2>Create a ticket?</h2><p>${esc(o.customer_name||"The customer")} gave job ${esc(el.dataset.job)} ${n} star${n>1?"s":""}. A ticket reminds the team to call.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Not now</button><button class="btn pri" data-act="svrtk" data-id="${esc(o.id)}" data-job="${esc(el.dataset.job)}">Create Ticket</button></div>`)}catch(e){fail(e)}};
 
 
 /* ---------- Reviews & Marketing (like Smart Moving's Smart Reputation): every Google and Yelp review, who needs a reply,
