@@ -1556,3 +1556,10 @@ salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons d
 After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
 - The database file sales_match is applied (Dec 27, migration 20261227700000).
 - Add Charge, Valuation: the price comes from Settings, valuation (the words in the customer's documents): $2,450 flat, home insurance $0 (Daniel, Dec 27). Charges already saved do not change.
+
+## 2026-12-27 — Stops: address can always be changed during a call
+- estimate.js Edit Stop: Save never stops for a missing ZIP or an address the map cannot confirm; it saves what was typed and says "No ZIP code yet". Custom Address no longer requires a ZIP.
+- Address suggestions: Esri address list first (US house numbers, ZIP included), Photon second. A name with no number lists the city first.
+- The address line on the Estimate tab and on the Sales tab Stops card is clickable ("Change"). Sales tab card shows the full address.
+- Sales tab Stops window: a full line typed in Street address is split into street, city, ZIP; miles are worked out again when the addresses change. (v52/v53 had a bug for about 10 minutes where this window closed without saving; fixed in v54.)
+- Lead #17323: pickup 1617 Hawk Ridge Pl, Escondido 92027 and drop-off 9255 N Magnolia Ave, Santee 92071 (New Frontier) entered from the Dec 27 call; stop types put back to pick-up / drop-off.
