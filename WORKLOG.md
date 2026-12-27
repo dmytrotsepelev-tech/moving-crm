@@ -1426,3 +1426,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 ## 2026-12-27 Lead source and first status come from Settings
 - `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
 - Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.
+
+## 2026-12-27 Quick Steps
+`quicksteps.js`, button "Quick Steps" in the head of the Sales tab. One click adds a note, changes the lead status (open leads only), marks the follow-ups due by today as done, plans the next follow-up and puts a template in the box. It never sends. Settings entry `quick_steps` (admins, up to 12), three ready-made ones until it is saved. Every write uses calls that existed before (activity_add, activity_done, save_opp).
