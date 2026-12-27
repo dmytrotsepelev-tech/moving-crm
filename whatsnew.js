@@ -24,6 +24,7 @@ const NEW=[
  ["story","The story so far","A few lines on every open job: calls and talks, who has to answer, the price, the next step and the last note. For anyone who picks up a job of somebody else.","A job, Sales, right side, and in the Preview","",""],
  ["keys","Keyboard shortcuts","On a job press N for a note, T for a text, E for an email, C for a call or F for a follow-up. Press ? to see all keys.","Everywhere, on a computer","",""],
  ["copy","Copy a phone number or email","Point at a phone number or an email address and press Copy.","Everywhere, on a computer","",""],
+ ["starred","Starred jobs","Press the star beside a customer's name to keep the job at hand, with a note to yourself. Only you see the list, in this browser.","Search, Starred jobs","starred","o"],
  ["peek","Preview","Point at a job in a list and press Preview. The details, the last messages and a note open on the right, without leaving the list.","Any list of jobs, on a computer","new",""],
  ["listnav","Next in the list","A job opened from a list shows its place, such as 3 of 16. The arrows open the one before or after it.","Top of a job","",""],
  ["views","Saved views","Keep the filters you use often under a name.","New Leads and My Leads","my",""],

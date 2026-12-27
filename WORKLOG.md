@@ -1488,3 +1488,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 ## 2026-12-27: SmartMoving look, part 26 (windows)
 Found by the Dispatch check: check boxes in windows stand beside their words and are 20px, every field in a window is 47 high and every bottom button 45 (tables keep their size), fields beside a two line label line up. On a phone a long window keeps its background to the end (`smlook.js`). About 65 windows opened at 390 wide, none runs off the side.
 Check before sending (sendcheck.js) also says when the item list has no boxes or no beds (on 90% or more of the lists for that size), unless a typed volume sets the price.
+
+## 2026-12-27 Starred jobs
+`starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
