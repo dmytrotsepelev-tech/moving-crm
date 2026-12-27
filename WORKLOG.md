@@ -1494,5 +1494,9 @@ Found by the Dispatch check: check boxes in windows stand beside their words and
 - Tasks on a claim get a menu: Edit, Mark as Completed, Reopen (after the database file). "Apply Tasks" in an automation rule also starts working then; it only adds office tasks.
 Check before sending (sendcheck.js) also says when the item list has no boxes or no beds (on 90% or more of the lists for that size), unless a typed volume sets the price.
 
+## 2026-12-27: last three Dispatch differences (dispatch.js, crewevents.js, calendars.js)
+- A hold can be dragged onto a crew's row and back (saved as `slot.hd = {hold id: start hour}` with the board; it goes when the hold ends).
+- "+ Add Event" shows on a crew's row under the mouse and opens the crew event window with that crew picked.
+- Office Calendar, a day: "Open survey" beside a survey opens the job with its survey form.
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
