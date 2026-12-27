@@ -38,6 +38,32 @@ const FMT={
 const C=(l,t="txt",x={})=>({l,t,...x});
 const MONEYS=["Total Estimated Cost","Estimated Amount","Invoiced Amount","Est. Dollar Amount","Estimated Revenue","Amount","Booked Total","Average Booking"];
 
+/* every column of Smart Moving's All Jobs file, in its order. The ones marked opt show only when the database sends them */
+const sr12Jobs=()=>{
+  const have={"Job Number":["Job Number","txt",{link:1}],"Opportunity Status":0,"Job Rating":0,"Job Date":0,"Sales Person Name":["Sales Person"],"Opportunity Type":0,"Job Type":0,"Customer Name":0,"Referral Source":0,"Volume":0,"Weight":0,"Round Trip Mileage":0,
+    "Total Estimated Time Hours":["Estimated Hours","hrs"],"Total Estimated Cost":0,"Actual Time Hours":["Actual Hours","hrs"],"Hourly Rate Billed":0,"Tip Amount":0,"Total Actual Cost":0,"Crew Member Names":0,"Wages":0,"Truck Names":0};
+  const ty=l=>/Time Utc$|Zip|Names$/.test(l)?"txt":/Date$|at Utc$/.test(l)?"date":/Phone/.test(l)?"phone":/Mileage/.test(l)?"num":/Rating|^Volume|^Weight|Number of|Minutes|0 if None/.test(l)?"int":/Hourly Rate|Cost$|Amount$|Discount$|^Wages/.test(l)?"money":"txt";
+  return "Job Id|Job Number|Opportunity Status|Job Rating|Job Date|End Date|Sales Person Name|Estimator Name|Move Coordinator Name|Branch Name|Opportunity Type|Job Type|Customer Name|Customer Email|Customer Phone|Referral Source|Affiliate Name|Created at Utc|Booked at Utc|Volume|Weight|Origin to Destination Mileage|Round Trip Mileage|Hourly Rate Quoted|Travel Time Fees Estimated Cost|Total Estimated Time Hours|Truck Fees Estimated Cost|Estimated Tax Amount|Estimated Labor Cost|Estimated Materials Cost|Estimated Additional Services Cost|Estimated Other Fees Cost|Estimated Trip Fees Cost|Estimated Fuel Surcharges Cost|Estimated Valuation Cost|Estimated Prepaid Storage Cost|Estimated Warehouse Handling Cost|Estimated Storage in Transit Cost|Estimated Insurance Cost|Estimated Number of Crew|Estimated Number of Trucks|Estimated Discount|Total Estimated Cost|Actual Labor Cost|Actual Materials Cost|Actual Additional Services Cost|Actual Other Fees Cost|Actual Trip Fees Cost|Actual Fuel Surcharges Cost|Actual Valuation Cost|Actual Prepaid Storage Cost|Actual Warehouse Handling Cost|Actual Storage in Transit Cost|Actual Insurance Cost|Actual Number of Crew|Actual Number of Trucks|Truck Fees Actual Cost|Actual Time Hours|Actual Discount|Actual Tax Amount|Hourly Rate Billed|Travel Time Fees Actual Cost|Credit Card Fees Actual Cost|Tip Amount|Total Actual Cost|Start Time Utc|End Time Utc|Total Job Time Deductions Minutes|Completed at Utc|Closed at Utc|Origin Address|Origin Unit|Origin Street|Origin City|Origin State|Origin Zip|Origin Type|Destination Address|Destination Unit|Destination Street|Destination City|Destination State|Destination Zip|Destination Type|Crew Member Names|Wages|Truck Names|Pricing Method|Items to Take Apart Assemble 0 if None|Glass Marble Items to Wrap 0 if None|Move Date Is TBD".split("|").map(l=>{const h=have[l],o=h===undefined?{opt:1}:{};return h?C(h[0],h[1]||"txt",{...(h[2]||{}),h:l}):C(l,ty(l),o)});
+};
+/* Payroll: Smart Moving's commission columns, one for each kind of charge */
+const SR12_COMM="Labor|Moving Labor|Packing Labor|Transportation|Materials|Services|Valuation|Truck Fees|Trip Fees|Fuel Surcharge Fees|Travel Time Fees|Prepaid Storage|Warehouse Handling|Bulky Item|Shuttle Fee|Trip & Travel Fee|Storage in Transit|Insurance|Other Fees".split("|").map(l=>C(l+" Commission","money",{opt:1}));
+/* a card taken in the CRM reads like the others: Type "Credit Card", last four digits under Check / CC # */
+function sr12Pay(x){
+  const t=String(x.Type||""),m=t.match(/(\d{4})\s*$/);
+  if(/^credit card\s*\(/i.test(t)){x.Type="Credit Card";if(m&&!x["Check / CC #"])x["Check / CC #"]=m[1]}
+  if(/^final$/i.test(x["Payment Category"]||""))x["Payment Category"]="Balance due";
+}
+/* Accounting Storage Revenue by invoice date: every line is always listed, with $0.00 when nothing was invoiced */
+function sr12Stor(rows,s){
+  if(s.by==="payment")return rows;
+  const L=["Balance Forward","Credit Card Fee","Custom","Hourly Labor","Late Fee","Monthly Perm","Monthly SIT","OS Item","Valuation Perm","Valuation SIT","Vault Access","Warehouse Handling","Taxes","Credits"];
+  const g=new Map(L.map(l=>[l.toLowerCase(),{Category:l,Amount:0}])),as={"monthly storage":"monthly sit"},tail=[];
+  rows.forEach(x=>{if(x._b){tail.push(x);return}const k=String(x.Category||"").toLowerCase(),o=g.get(as[k]||k);if(o)o.Amount=r2(o.Amount+num(x.Amount));else g.set(k,{...x})});
+  const a=k=>num((g.get(k)||{}).Amount),i=tail.findIndex(x=>x.Category==="Total Invoiced"),t=i<0?{Category:"Total Invoiced",Amount:0,_b:true}:tail.splice(i,1)[0];
+  const net={Category:"Net Invoiced Less taxes and credits",Amount:r2(num(t.Amount)-a("taxes")-Math.abs(a("credits"))),_b:true};
+  return [...g.values(),t,net,...tail.filter(x=>x.Category!==net.Category)];
+}
+
 /* ---------- the report catalogue (same names, areas, descriptions and columns as Smart Insights) ---------- */
 const DF_MOVE=[["service","Move Date"],["received","Received Date"],["booked","Booked Date"]];
 const R=[
@@ -86,36 +112,37 @@ const R=[
  {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",nodate:true,by:[["","All"],["used","In Use"],["empty","Empty"]],go:["storage","Open Storage"],
   cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Volume Capacity (CUFT)","int"),C("Weight Capacity (LBS)","int"),C("Accounts"),C("Zone"),C("Aisle"),C("Row"),C("Shelf"),C("Status")],
   cards:[["Total Containers","count"]],empty:"No containers yet. Add containers on a storage account in the Storage tab and they show up here."},
- {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["","All Accounts"],["active","Active"],["closed","Closed"]],go:["storage","Open Storage"],
+ {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["active","Active"],["","All Accounts"],["closed","Closed"]],go:["storage","Open Storage"],
+  prep:x=>{x._next=/active|open/i.test(x.Status||"")?val(x,"$ Recurring Storage")||0:0},
   cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number","phone"),C("Status"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
-  cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Recurring Storage","sum","$ Recurring Storage","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
- {k:"profit_det",n:"Profitability Details",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
-  cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer"),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To","txt",{h:"Moving to"}),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
+  cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Total Estimated Next Invoice","sum","_next","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
+ {k:"profit_det",n:"Profitability Details",newest:"Service Date",a:"Operations",d:"Profitability information per opportunity.",per:"thisMonth",
+  cols:[C("Quote #","txt",{link:1}),C("Branch"),C("Customer","txt",{link:1}),C("Service Type"),C("Service Date","date"),C("Opportunity Type"),C("Moving From"),C("Moving To","txt",{h:"Moving to"}),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Estimated Amount","money"),C("Revenue","money"),C("Profit Amount","money"),C("Profit Percent","pct"),C("Sales Person"),C("Estimator"),C("Referral Source")],
   cards:[["Overall Average Profitability","pctratio","Profit Amount","pct","Revenue"],["Revenue","sumavg","Revenue","money"],["Profit","sumavg","Profit Amount","money"]]},
  {k:"materials_sold",n:"Materials Sold",a:"Operations",d:"Materials sold on completed jobs.",per:"thisMonth",exp:"Materials Sold",expd:"Job Date",agg:1},
  {k:"login",n:"Login History",a:"Operations",d:"See a detailed list of users who have recently logged into your SmartMoving instance.",per:"thisMonth",exp:"Login History",expd:"Login Time Stamp"},
- {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials.",per:"thisMonth",exp:"Itemized Profitability",expd:"_day"},
+ {k:"itemized",n:"Itemized Profitability",a:"Operations",d:"Itemized profitability information, such as additional services and materials per job.",per:"thisMonth",exp:"Itemized Profitability",expd:"_day",
+  cards:[["Profit","sumper","Line-Item Profit","money","Customer"],["Revenue","sumper","Line-Item Revenue","money","Customer"],["Expense","sumper","Line-Item Expense","money","Customer"]]},
  {k:"acc_sum",n:"Estimate Accuracy Summary",a:"Operations",d:"View your accuracy by sales person, foreman, or estimator.",per:"lastWeek",by:[["","By Sales Person"],["foreman","By Foreman"],["estimator","By Estimator"]],
   cols:[C("Name"),C("Total $ Over/Under","money"),C("Average $ Over/Under","money"),C("Average $ Over/Under (%)","pct"),C("Total Time Over/Under","hrs"),C("Total Time Over/Under (%)","pct"),C("Jobs in Range (%)","pct"),C("Jobs Left Out","int")]},
- {k:"acc_det",n:"Estimate Accuracy Details",a:"Operations",d:"See accuracy information per job.",per:"lastWeek",
-  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name"),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Volume (cuft)","int",{h:"Volume (CUFT)"}),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Quoted Range"),C("Range Result"),C("Crew Members")],
+ {k:"acc_det",n:"Estimate Accuracy Details",newest:"Job Date",a:"Operations",d:"See accuracy information per job.",per:"lastWeek",
+  cols:[C("Job Number","txt",{link:1}),C("Job Date","date"),C("Customer Name","txt",{link:1}),C("Weight (lbs)","int",{h:"Weight (LBS)"}),C("Volume (cuft)","int",{h:"Volume (CUFT)"}),C("Service Type"),C("Referral Source"),C("Total Estimated","money"),C("Total Billed","money"),C("Total Billed Variance","money"),C("Estimated Hours","hrs",{z:1}),C("Actual Hours","hrs"),C("Total Hours Variance","hrs"),C("Quoted Range"),C("Range Result"),C("Crew Members")],
   prep:x=>{const q=quoted(val(x,"Total Estimated")),b=val(x,"Total Billed");x["Quoted Range"]=q?FMT.money(q[0])+" - "+FMT.money(q[1]):"";x["Range Result"]=!q||b==null?"":b<q[0]?"Under Range":b>q[1]?"Over Range":"In Range"},
   cards:[["Billed Variance","sumavg","Total Billed Variance","money"],["Hours Variance","sumavg","Total Hours Variance","hrs"],["Total Estimated","sumavg","Total Estimated","money"],["Total Billed","sumavg","Total Billed","money"],["Estimated Hours","sumavg","Estimated Hours","hrs"],["Actual Hours","sumavg","Actual Hours","hrs"]]},
- {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact information, pay rates, and license information.",per:"all",
+ {k:"employees",n:"All Employee Data",a:"Operations",d:"Detailed information for Crew Members and Office Users including contact, employment, license, and payroll data.",per:"all",
   cols:[C("Name"),C("Title"),C("Email"),C("Phone","phone"),C("Role"),C("Employee #"),C("Branch"),C("Employment Type"),C("Hire Date","date"),C("Termination Date","date"),C("Pay Type"),C("Labor Hourly Rate","money"),C("Pay Status"),C("Notes")],sm:"All Employee Data"},
  {k:"tickets",n:"Customer Service Tickets",a:"Operations",d:"Tickets by date created.",per:"thisMonth",go:["service","Open Customer Service"],
   cols:[C("Job #","txt",{link:1}),C("Status"),C("Ticket Name"),C("Customer"),C("Type"),C("Created","date"),C("Priority"),C("Assigned"),C("Last Activity","ago"),C("Follow-Up","dt")],sm:"Customer Service Tickets",smd:"Created"},
  {k:"crew_ratings",n:"Crew Ratings",a:"Operations",d:"This report shows the crew ratings by job date.",per:"lastMonth",go:["service","Open Customer Service"],
   cols:[C("Crew User Name"),C("Branch"),C("Job Number","txt",{link:1}),C("Customer"),C("Job Date","date"),C("Service Type"),C("Referral Source"),C("Rating","int"),C("Subpar Review Reasons"),C("Other Comments")],cards:[["Ratings","count"],["Average Rating","avg","Rating","num"]]},
- {k:"completed",n:"Completed Moves",a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
+ {k:"completed",n:"Completed Moves",dash:1,a:"Operations",d:"This report shows completed moves by service date.",per:"thisWeek",
   cols:[C("Quote #","txt",{link:1}),C("Service Type"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Status")],
   cards:[["Estimated Amount","sumavg","Estimated Amount","money"],["Invoiced Amount","sumavg","Invoiced Amount","money"]]},
- {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement, and valuation details.",per:"last90",go:["service","Open Customer Service"],
+ {k:"claims",n:"Claims Management",a:"Operations",d:"A report showing all claims data including status, timeline, settlement details, and assigned adjusters.",per:"last90",dash:1,df:[["received","Claim Received Date"]],go:["service","Open Customer Service"],
   cols:[C("Claim Number","txt",{link:1}),C("Life Cycle"),C("Status"),C("Customer"),C("Complaint Type"),C("Agency"),C("Assigned To"),C("Claim Received Date","date"),C("Acknowledge Date","date"),C("Closed Date","date"),C("Days Open","int"),C("Items"),C("Weight (lbs)","int"),C("Claim Amount","money"),C("Settlement Amount","money"),C("Branch")],
   cards:[["Total Claims","count"],["Claim Amount","sum","Claim Amount","money"],["Claims Paid","sum","Settlement Amount","money"]]},
  {k:"addl_sold",n:"Additional Services Sold",a:"Operations",d:"Additional services sold by month for completed Jobs.",per:"thisMonth",exp:"Additional Services Sold",expd:"Job Date",agg:1},
- {k:"all_jobs",n:"All Jobs",a:"Operations",d:"All of your jobs by job date.",per:"thisMonth",
-  cols:[C("Job Number","txt",{link:1}),C("Opportunity Status"),C("Job Date","date"),C("Customer Name"),C("Sales Person"),C("Opportunity Type"),C("Job Type"),C("Referral Source"),C("Volume","int"),C("Weight","int"),C("Round Trip Mileage","num"),C("Hourly Rate Billed","money"),C("Estimated Hours","hrs"),C("Actual Hours","hrs"),C("Total Estimated Cost","money"),C("Total Actual Cost","money"),C("Tip Amount","money"),C("Wages","money"),C("Crew Member Names"),C("Truck Names"),C("Job Rating","int")],
+ {k:"all_jobs",n:"All Jobs",a:"Operations",d:"All of your jobs by job date.",per:"thisMonth",cols:sr12Jobs(),
   cards:[["Jobs","count"],["Total Estimated","sum","Total Estimated Cost","money"],["Total Actual","sum","Total Actual Cost","money"],["Wages","sum","Wages","money"]]},
  {k:"materials_check",n:"Materials Checklist",a:"Operations",d:"Materials needed per-truck for a chosen date.",per:"tomorrow",
   cols:[C("Job Date","date"),C("Job Number","txt",{link:1}),C("Customer Name"),C("Trucks"),C("Volume","int"),C("Estimated Materials","money"),C("Materials Used","money")]},
@@ -165,17 +192,17 @@ const R=[
   cards:[["Incoming Unique Callers","sum","Incoming Unique Callers","int"],["Leads","sum","Leads","int"],["Booked","sum","Booked","int"],["Booked Amount","sum","Booked Amount","money"]]},
  {k:"affiliates",n:"Affiliates",a:"Marketing",d:"Contact information related to your company’s affiliates.",per:"all",exp:"Affiliates"},
 
- {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",
-  cols:[C("Employee"),C("Number"),C("Branch"),C("Date","date"),C("Description"),C("Invoice Subtotal Commission","money"),C("Hours","num"),C("Hourly Rate","money"),C("Hourly Earnings","money"),C("Tips","money"),C("Lump Sum Payments","money"),C("Crew Bonus","money"),C("Deductions","money"),C("Total","money")],
+ {k:"payroll",n:"Payroll",a:"Accounting",d:"Detailed information for all employee wages.",per:"thisMonth",df:[["service","Job Date"]],
+  cols:[C("Employee"),C("Number"),C("Branch"),C("Date","date"),C("Description"),C("Invoice Subtotal Commission","money"),...SR12_COMM,C("Hours","num"),C("Hourly Rate","money"),C("Hourly Earnings","money"),C("Tips","money"),C("Lump Sum Payments","money"),C("Crew Bonus","money"),C("Deductions","money"),C("Total","money")],
   cards:[["Matching Records","count"],["Hours","sum","Hours","num"],["Hourly Earnings","sum","Hourly Earnings","money"],["Commission","sum","Invoice Subtotal Commission","money"],["Total","sum","Total","money"]],sm:"Payroll",smd:"Date"},
- {k:"missing_dep",n:"Missing Deposits",a:"Accounting",d:"Booked opportunities that do not have a deposit.",per:"all",df:[["service","Move Date"],["booked","Booked Date"]],
+ {k:"missing_dep",n:"Missing Deposits",sub:"Booked opportunities that do not have a deposit",a:"Accounting",d:"Booked opportunities that do not have a deposit.",per:"all",df:[["service","Move Date"],["booked","Booked Date"]],
   cols:[C("Quote #","txt",{link:1}),C("Status"),C("Customer"),C("Email"),C("Branch"),C("Date","date"),C("Type"),C("Sales Person"),C("Booked Date","date"),C("Estimated Amount","money")],
   cards:[["Booked Without Deposit","count"],["Estimated Amount","sum","Estimated Amount","money"]]},
  {k:"pay_ratio",n:"Payment Ratio",a:"Accounting",d:"Ratio of payments by payment type.",per:"yesterday",cols:[C("Payment Type"),C("# Payments","int"),C("Amount","money"),C("Ratio (%)","pct")]},
- {k:"storage_rev",n:"Accounting Storage Revenue",a:"Accounting",d:"Revenue breakdown for storage by invoice date or payment date.",per:"thisMonth",by:[["","Invoice Date"],["payment","Payment Date"]],nosort:true,go:["storage","Open Storage"],
+ {k:"storage_rev",n:"Accounting Storage Revenue",a:"Accounting",d:"Revenue breakdown for storage by invoice date or payment date.",per:"thisMonth",by:[["","Invoice Date"],["payment","Payment Date"]],nosort:true,whole:sr12Stor,go:["storage","Open Storage"],
   cols:[C("Category"),C("Amount","money")]},
- {k:"unapplied",n:"Unapplied Storage Payments",a:"Accounting",d:"Storage payments that are not fully applied.",per:"all",nodate:true,go:["storage","Open Storage"],
-  cols:[C("Storage Account #","txt",{link:1}),C("Customer"),C("Status"),C("Payment Date","date"),C("Type"),C("Payment Amount","money"),C("Payment Unapplied","money")],
+ {k:"unapplied",n:"Unapplied Storage Payments",sub:"Payments with a balance",a:"Accounting",d:"Storage payments that are not fully applied.",per:"all",nodate:true,go:["storage","Open Storage"],
+  cols:[C("Storage Account #","txt",{link:1}),C("Customer","txt",{link:1}),C("Status"),C("Payment Date","date"),C("Type"),C("Payment Amount","money"),C("Payment Unapplied","money")],
   cards:[["Payments With a Balance","count"],["Unapplied","sum","Payment Unapplied","money"]],sm:"Unapplied Storage Payments"},
  {k:"comm_sum",n:"Sales Commission Summary",a:"Accounting",d:"Summary of sales commission data by sales person.",per:"thisMonth",rate:true,
   cols:[C("Sales Person"),C("Total Estimated","money"),C("Invoiced (Before Taxes and Tip)","money"),C("Total Invoiced (Including Taxes and Tip)","money"),C("Commission Base","money"),C("Calculated Commissions","money"),C("Lump Sums","money"),C("Deductions","money"),C("Net Commissions","money")],sm:"Sales Commission Summary"},
@@ -183,17 +210,17 @@ const R=[
   cols:["Sales Person","Branch","Job Number","Service Type","Date","Drop Off Date","Customer","Referral","Total Estimated","Invoiced","Labor","Materials","Additional Services","Trip Fees","Truck Fees","Fuel Surcharges","Travel Time Fees","Prepaid Storage","Warehouse Handling","Discounts","Other Fees","Valuation","Tips","Taxes","Commissions","Lump Sum","Deductions","Net Commissions"]
    .map((l,i)=>C(l,i<8?(/Date/.test(l)?"date":"txt"):"money",l==="Job Number"?{link:1}:{})),sm:"Sales Commission Details",smd:"Date"},
  {k:"refunds",n:"Refunds",a:"Accounting",d:"Detailed information about all refunds issued.",per:"thisMonth",
-  cols:[C("Quote/Account #","txt",{link:1}),C("Customer Name"),C("Branch"),C("Payment Type"),C("Payment","money"),C("Refund","money"),C("CC #"),C("Refund Date","date"),C("Refunded By"),C("Is Record Only Refund"),C("Refund Reason")],sm:"Refunds",smd:"Refund Date"},
- {k:"payroll_sum",n:"Payroll Summary",a:"Accounting",d:"Payroll information grouped by employee, branch, and role.",per:"lastWeek",
+  cols:[C("Quote/Account #","txt",{link:1}),C("Customer Name","txt",{link:1}),C("Branch"),C("Payment Type"),C("Payment","money"),C("Refund","money"),C("CC #"),C("Refund Date","date"),C("Refunded By"),C("Is Record Only Refund"),C("Refund Reason")],sm:"Refunds",smd:"Refund Date"},
+ {k:"payroll_sum",n:"Payroll Summary",dash:1,a:"Accounting",d:"Payroll information grouped by employee, branch, and role.",per:"lastWeek",
   cols:[C("Name"),C("Employee #"),C("Employment Type"),C("Branch"),C("Role"),C("Hourly Rate","money"),C("Hours","num"),C("Hourly Amount","money"),C("Tip Amount","money"),C("Commission Amount","money"),C("Crew Bonus Amount","money"),C("Other Amount","money"),C("Deduction Amount","money"),C("Total Amount","money")],
   cards:[["Total Hours","sum","Hours","num"],["Total Tips","sum","Tip Amount","money"],["Total Hourly Wages","sum","Hourly Amount","money"],["Total Crew Bonuses","sum","Crew Bonus Amount","money"],["Total Commissions","sum","Commission Amount","money"],["Total Other Wages","sum","Other Amount","money"],["Total Deductions","sum","Deduction Amount","money"],["Total Amount","sum","Total Amount","money"]],sm:"Payroll Summary"},
- {k:"payments",n:"Payments",a:"Accounting",d:"Detailed information about all payments received.",per:"today",
+ {k:"payments",n:"Payments",dash:1,prep:sr12Pay,a:"Accounting",d:"Detailed information about all payments received.",per:"today",
   cols:[C("Quote/Account #","txt",{link:1}),C("Customer Name"),C("Type"),C("Amount","money"),C("CC Fee","money"),C("Check / CC #"),C("CC Conf Code"),C("Terminal ID"),C("Merchant Ref"),C("Date","date"),C("Branch"),C("Custom Payment Description"),C("Payment Category")],
   cards:[["Payment Amount","sum","Amount","money"],["Refund Amount","sum","_refund","money"],["Net Payments","net","Amount","money","_refund"],["Credit Card Fees","sum","CC Fee","money"]],sm:"Payments",smd:"Date"},
  {k:"outstanding",n:"Outstanding Balances",a:"Accounting",d:"Shows which completed and closed opportunities still have an outstanding balance.",per:"thisMonth",
   cols:[C("Customer Name"),C("Quote #","txt",{link:1}),C("Service Date","date"),C("Invoice Sent At","date"),C("Opportunity Total","money"),C("Payments","money"),C("Balance","money")],
   cards:[["Opportunities","count"],["Total Balance","sum","Balance","money"]]},
- {k:"job_rev",n:"Accounting Job Revenue",a:"Accounting",d:"Revenue breakdown for jobs by move date or close date.",per:"thisMonth",df:[["service","Job Date"],["closed","Close Date"],["completed","Completed Date"]],nosort:true,
+ {k:"job_rev",n:"Accounting Job Revenue",a:"Accounting",d:"Revenue breakdown for jobs by move date or close date.",per:"thisMonth",df:[["service","Job Date"],["closed","Close Date"],["completed","Completed Date"]],nosort:true,whole:rows=>rows.filter(x=>num(x.Amount)||!/^(Fuel, Trip|Other Fees)/.test(x.Category)),
   cols:[C("Category"),C("Amount","money")]}
 ];
 const BOOKED_COLS=[C("Quote #","txt",{link:1}),C("Status"),C("Customer Name"),C("Email"),C("Phone Number","phone"),C("Branch Name"),C("Moving From"),C("Moving To"),C("Service Date","date"),C("Service Type"),C("Weight","int"),C("Volume","int"),C("Hourly Rate","money"),C("Estimated Amount","money"),C("Invoiced Amount","money"),C("Referral Source"),C("Estimator"),C("Sales Person"),C("Move Coordinator"),C("Booked Date","date")];
@@ -463,7 +490,7 @@ ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;
 
 /* ---------- report page ---------- */
 function stFor(r){
-  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
+  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by??(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
   return IS.state[r.k];
 }
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
@@ -484,7 +511,8 @@ async function load(r){
   if(r.k==="mkt_roi"&&window.crmSpendReady)await window.crmSpendReady();
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
-  return {rows,cols:r.cols};
+  if(r.newest)rows.sort((a,b)=>String(b[r.newest]||"").localeCompare(String(a[r.newest]||"")));
+  return {rows:r.whole?r.whole(rows,s):rows,cols:(r.cols||[]).filter(c=>!c.opt||rows.some(x=>x[c.l]!==undefined)),unclosed:(d&&d.unclosed)||0};
 }
 /* Materials / Additional Services Sold: Smart Moving's daily rows summed by name, then Subtotal, Line-item discounts, Total */
 function aggSold(rows){
@@ -523,11 +551,13 @@ function quoted(t){
   return p?[num(p.lowValue),num(p.highValue)]:[Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50];
 }
 function cardsHtml(r,rows){
-  if(!r.cards||IS.data.export)return"";
+  if(!r.cards||(IS.data.export&&!r.exp))return"";
   const sum=k=>rows.reduce((a,x)=>a+(val(x,k)||0),0), cnt=k=>rows.filter(x=>val(x,k)!=null).length;
   const show=(v,t)=>t==="lbs"?fnum(v,1)+" lbs":t==="cuft"?fnum(v,1)+" cuft":(FMT[t]||FMT.txt)(v);
   return `<div class="ins-cards">`+r.cards.map(([label,how,k,t,k2])=>{
     let main="",sub="";
+    if(how==="sumper"){const n=new Set(rows.map(x=>x[k2]).filter(Boolean)).size,has=cnt(k);return `<div class="ins-card"><div class="l">${esc(label)}</div><b>${has?show(sum(k),t):"--"}</b><div class="s">Avg ${has&&n?show(sum(k)/n,t):"--"}</div></div>`}
+    if(r.dash&&(how==="sum"&&!k2&&!sum(k)||how==="sumavg"&&!sum(k)||how==="net"&&!(sum(k)-sum(k2))||how==="count"&&!rows.length))return `<div class="ins-card"><div class="l">${esc(label)}</div><b>--</b>${how==="sumavg"?`<div class="s">Avg --</div>`:""}</div>`;
     if(how==="count")main=fnum(rows.length);
     else if(how==="sum"){const v=sum(k);main=show(v,t);if(k2){const b=sum(k2);sub=b?`<small>${Math.round(v/b*100)}%</small>`:"<small>--</small>"}}
     else if(how==="avg"){const n=cnt(k);main=n?show(sum(k)/n,t):"--"}
@@ -542,6 +572,7 @@ function cardsHtml(r,rows){
 function cell(c,x,r){
   const v=x[c.l];
   if(c.of&&v!=null){const b=val(x,c.of);return `${fnum(v)} <span class="mut">(${b?Math.round(v/b*100):0}%)</span>`}
+  if(c.z&&!val(x,c.l))return "--";
   let h=(FMT[c.t]||FMT.txt)(v);
   if(c.l==="Status"&&typeof v==="string"&&/:\s*$/.test(v))h=esc(v.replace(/:\s*$/,""));
   if(c.link&&v!=null&&v!==""){
@@ -744,8 +775,8 @@ function reportView(r){
     `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
-    <span class="i-sp"></span>${hdr}</div>`+body+
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1>${r.sub?`<div class="mut sml">${esc(r.sub)}</div>`:""}</div>
+    <span class="i-sp"></span>${hdr}</div>`+(d&&d.unclosed?`<div class="banner">You have ${fnum(d.unclosed)} unclosed job${d.unclosed===1?"":"s"} in the selected period. Unclosed jobs are not included in the report. <button class="btn sm" data-act="sr12unclosed">View Unclosed Jobs</button></div>`:"")+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
@@ -788,6 +819,7 @@ ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
 ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
 ACT.insclaim=el=>{const id=el.dataset.id;if(typeof ACT.svclaim==="function"){try{ACT.svclaim({dataset:{id}})}catch(e){location.hash="service"}}else location.hash="service"};
+ACT.sr12unclosed=()=>{if(typeof ST!=="undefined"&&ST.acc)ST.acc={...ST.acc,sec:"jobs",tab:"pending"};location.hash="accounting"};
 ACT.insgo=el=>{location.hash=el.dataset.h};
 CHG.inscol=el=>{const r=BYK[IS.cur];if(!r)return;const h=hidden(r.k);if(el.checked)h.delete(el.dataset.c);else h.add(el.dataset.c);render()};
 ACT.insmine=async el=>{const x=(IS.saved||[]).find(y=>y.id===el.dataset.id);if(!x||!BYK[x.k])return;const r=BYK[x.k];
