@@ -20,6 +20,8 @@ document.addEventListener("keydown",async e=>{if(!e.target||e.target.id!=="mo_lo
   clear();pin=L.marker([la,lo]).bindTooltip(esc(q)).addTo(m);const pts=[[la,lo]];if(vs[0])pts.push([vs[0].v.last_lat,vs[0].v.last_lon]);m.fitBounds(pts,{padding:[70,70],maxZoom:14});
   box.insertAdjacentHTML("beforeend",`<div class="f7-n"><header><span>Nearest trucks</span><button data-act="f7x" aria-label="Close">×</button></header>${vs.map(x=>`<div class="r" data-act="molsel" data-id="${x.v.id}"><div><b>Truck ${esc(x.v.number||x.v.id)}</b><small>${x.old?"Old position, ":""}seen ${esc(ago(x.v.last_located_at))}</small></div><span style="text-align:right">${x.d<10?x.d.toFixed(1):num(x.d)} mi<small>about ${x.t<60?x.t+" min":Math.floor(x.t/60)+"h "+x.t%60+"m"}</small></span></div>`).join("")||'<div class="r">No truck has a position.</div>'}<p style="margin:0;padding:8px 12px;color:#6b7280;font-size:12px">An estimate, without traffic.</p></div>`)},true);
 ACT.f7x=clear;
+/* on a phone the list covers the map, so it closes once a truck is picked */
+document.addEventListener("click",e=>{const n=e.target.closest&&e.target.closest(".f7-n [data-act=molsel]");if(n&&innerWidth<700)setTimeout(clear,0)});
 
 /* ============ printed truck check ============ */
 const _ins=ACT.fxins,TY={pre_trip:"Before the trip",post_trip:"After the trip"};
