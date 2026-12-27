@@ -612,7 +612,7 @@ function render(box,d,opt,T){
    ${okC}
    <div id="pdocs">${hero}${steps}${hub}${optC}${ready}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
-   ${attC}${signC}${jd||T.hide_reviews||!window.crmCustReviews?"":window.crmCustReviews(d.portal)}${pics}${ask}${rep}${foot}</div>${sticky}</div>`;
+   ${attC}${signC}${jd||T.hide_reviews||!window.crmCustReviews?"":window.crmCustReviews(d.portal)}${jd||!window.crmCustFaq?"":window.crmCustFaq(d.portal)}${pics}${ask}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
   $$("#pterms .cp-docbody",box).forEach((b,i)=>$(".smt",b)?0:smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB||TF?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
  }

@@ -22,7 +22,7 @@ const today=()=>new Date().toLocaleDateString("en-US",{timeZone:TZ});
 const addrSM=a=>{const p=String(a||"").split(/,\s*/);if(p.length<3)return String(a||"");return p.slice(0,-2).join(" ")+" "+p[p.length-2]+", "+p[p.length-1].replace(/^California\b/,"CA")};
 
 /* a crew tip paid on the card page is not part of the job's bill, so it does not lower the balance */
-const cardTip=p=>p.kind==="tip"&&/^Tip for the crew, added by the customer/.test(p.note||"");
+const cardTip=p=>p.kind==="tip"; /* tips are the crew's money, never part of what the customer owes */
 
 /* ---------- numbers for the invoice ---------- */
 function fromOpp(){

@@ -25,8 +25,10 @@ Object.keys(PAGE).forEach(k=>{const v=VIEWS[k];if(typeof v!=="function")return;V
 const _te=window.tabEstimate;window.tabEstimate=function(){const r=_te.apply(this,arguments);if(!can("EstimateEditor")){const ob=$("#obody");if(ob){ob.querySelectorAll(".smx .col:first-child input,.smx .col:first-child select,.smx .col:first-child textarea").forEach(i=>i.disabled=true);ob.querySelectorAll('[data-act="smxadd"],[data-act="smxmenu"],[data-act="smxedit"],[data-act="smxauto"],[data-act="smxaddjob"],[data-act="smxjobmenu"]').forEach(b=>{b.style.pointerEvents="none";b.style.opacity=".45"});
   const h=ob.querySelector(".smx .hd");if(h)h.insertAdjacentHTML("afterend",'<div class="warn">Read only: your role cannot edit estimates.</div>')}}return r};
 /* deleting opportunities/customers and refunding/deleting payments */
-const GATED={DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund)$/,UnbookJobs:/^(unbook)$/,CancelJobs:/^(canceljob|cancel_job)$/};
-Object.entries(GATED).forEach(([p,re])=>Object.keys(ACT).filter(k=>re.test(k)).forEach(k=>{const f=ACT[k];ACT[k]=function(){if(!can(p))return toast("Your role cannot do this ("+p.replace(/([A-Z])/g," $1").trim().toLowerCase()+").",true);return f.apply(this,arguments)}}));
+const GATED={DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund|p[xy]refund|p[xy]void)$/,UnbookJobs:/^(unbook|sfunbook)$/,CancelJobs:/^(canceljob|cancel_job)$/};
+/* some payment buttons come from files loaded after this one, so the check is put on again once the page has loaded */
+const gateActs=()=>Object.entries(GATED).forEach(([p,re])=>Object.keys(ACT).filter(k=>re.test(k)&&!ACT[k].gated).forEach(k=>{const f=ACT[k],g=function(){if(!can(p))return toast("Your role cannot do this ("+p.replace(/([A-Z])/g," $1").trim().toLowerCase()+").",true);return f.apply(this,arguments)};g.gated=true;ACT[k]=g}));
+gateActs();window.addEventListener("load",gateActs);
 setTimeout(gateNav,500);
 
 /* ---------------- Settings pages ---------------- */

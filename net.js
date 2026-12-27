@@ -23,7 +23,7 @@ const any=()=>true;
 const SAFE={
   /* reads */
   crm_audience:any,crm_book_check:any,crm_claim_form_get:any,crm_claim_links_for:any,crm_claim_photos:any,crm_crew_clock:any,crm_crew_points:any,crm_crew_event:a=>a==="list",crm_cs_counts:any,
-  crm_dispatch_steps:any,crm_dispatch_hold:a=>!a||a==="list",crm_cs_scorecard:any,crm_task_stage:any,crm_claim_tasks:any,crm_pay_sums:any,crm_dispatch_get:any,crm_portal_options:any,crm_est_visits:any,crm_send_later:a=>a!=="add",crm_field_history:any,crm_portal_seen:any,crm_est_options:a=>a!=="add",crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_calls:any,crm_job_pulse:any,
+  crm_cs_scorecard:any,crm_task_stage:any,crm_claim_tasks:any,crm_pay_sums:any,crm_dispatch_get:any,crm_dispatch_steps:any,crm_trips:(x,p)=>p.a!=="save"||!!p.id,crm_dispatch_hold:a=>!a||a==="list",crm_estimate_shown:any,crm_pacing:any,crm_doc_templates:any,crm_home_sm:any,crm_inventory_history:any,crm_job_margin:any,crm_job_pulse:any,crm_portal_options:any,crm_est_visits:any,crm_send_later:a=>a!=="add",crm_field_history:any,crm_portal_seen:any,crm_est_options:a=>a!=="add",crm_job_calls:any,
   crm_jobtabs:any,crm_leads:any,crm_marketing:any,crm_mkt_daily_get:any,crm_motive2:any,crm_motive_clips:any,crm_motive_rec:any,crm_mover_rankings:any,
   crm_mover_sheet:any,crm_needs_attention:any,crm_portal_tpl:any,crm_portal_type:any,crm_profit:any,crm_rating_jobs:any,crm_reputation:any,crm_sales_dash_rep:any,crm_reviews:any,
   crm_sales_goal_actuals:any,crm_sales_rankings:any,crm_sales_report:any,crm_sign_proof:any,crm_signed_estimate:any,crm_sm_dispatch:any,crm_sm_sales:any,
@@ -66,7 +66,7 @@ const SAFE={
   crm_storage_inv:set("items releases"),
   crm_tpl:set("list"),
   crm_vmdrop:set("get me"),
-  tt_api:set("activity beat blocks_delete blocks_move blocks_restore now projects report state summary user_save users")
+  tt_api:set("activity beat blocks_delete blocks_move blocks_restore hours now projects report report_delete report_save reports_list state summary user_save users week_lock")
 };
 const API=set("boot sales_dash opps opp calendar customers reports accounting tasks users portal_preview signed_view doc_signed_view home_dash audit_list sms_usage sm_ref sm_templates mail_status stripe_status setting_save settings_seed activity_done");
 const CLIENT=set("get contacts contact_del link unlink");
