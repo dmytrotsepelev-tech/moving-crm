@@ -1334,6 +1334,10 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
 
+2026-12-27 (Match Marketing thread), Reputation and Ratings compared with Smart Moving field by field (PR "Reputation and Ratings work like Smart Moving"):
+- reputation.js: affiliates can be added, edited, tagged and removed (setting `smx:affiliates` = {add, edit by id, del}, admins only, nobody is emailed), Smart Moving's columns, own period per tab, reply/link/ticket from the Review Inbox (`rpdo` borrows the windows of service.js), branch filter on the scoreboard.
+- service.js Ratings: one row per job number, branch filter, star click keeps the comment and the sorting, same star clears it, 3 stars or less offers a ticket, row menu, last year and all time (Smart Moving's 87 old ratings show).
+- Database (applied): `marketing_match` (crm_reputation, crm_rating_jobs, crm_service rating_save, crm_ratings.job_number) and `job_extras_save`: crm_sales extra_save refused "Omit Review Request", job expenses, file names and folders, the storage estimate, coordinator and affiliate with "Unknown field". They save now, and omitted jobs are not offered for a review text.
 ## 2026-12-27 Search in a job's activity
 `actsearch.js`: a search box above Activity on the Sales tab (jobs with 8 or more entries). All typed words must be in the entry; prices and phone numbers match with or without commas and dashes. The words are marked, months without a hit are hidden, and the search stays when the tab redraws. `salestab.js` calls `crmActBox` and `crmActFind`.
 
@@ -1358,3 +1362,6 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27 Mark Lost asks for the details
 `lostinfo.js`: one window for both Mark Lost buttons of a job. The Sales tab button used to mark a job lost without a reason. For a price or another mover it asks who got the job and their price (compared with ours), and offers one more call three days before the move. Saved as a note and a follow-up; the reason is saved as before.
+
+## 2026-12-27: three more templates name their CRM sender
+- Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
