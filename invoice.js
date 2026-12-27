@@ -104,11 +104,19 @@ window.smInvoiceFinalData=function(d){
   /* not finalized yet: the estimate's own charges, when they add up to the bill */
   if(!L&&d.estimate)try{const c=calcEstimate(normEstimate(d.estimate,o),o),x=(c.lines||[]).filter(l=>N(l.amount)).map(l=>({name:l.label,detail:l.detail,amount:N(l.amount)}));
     if(N(c.discount))x.push({name:"Discount",amount:-Math.abs(N(c.discount))});if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
+  /* a job finalized in Smart Moving: its real charges, when they come to the same bill */
+  const p=typeof P!=="undefined"&&P;
+  if(!L&&p&&p.opp&&p.opp.id===j.id&&p.smx&&p.smx.acc&&(p.smx.acc.jobs||[]).some(x=>(x.charges||[]).length)){const S=fromOpp();if(Math.abs(S.grand-N(j.bill))<0.015)return S}
+  if(!L&&window.accJobApi&&window.accJobApi.charges)try{const x=window.accJobApi.charges(d).rows.filter(r=>N(r.total)).map(r=>({name:r.name,detail:r.detail,amount:N(r.total)}));if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
   L=L||[{name:"Moving services",amount:j.bill}];
+  /* discounts, tax and card fees have their own rows under the subtotal */
+  const isT=l=>/^(sales )?tax(es)?$/i.test(l.name||""),isF=l=>/^(credit )?card (processing )?fees?$/i.test(l.name||""),isD=l=>N(l.amount)<0,sum=q=>R(L.filter(q).reduce((s,l)=>s+N(l.amount),0));
+  const discs=L.filter(isD).map(l=>({name:l.name||"Discount",amount:R(-N(l.amount))})),tax=sum(isT),fees=sum(isF);L=L.filter(l=>!isD(l)&&!isT(l)&&!isF(l));
+  const rate=l=>l.qty!=null&&l.qty!==""&&l.rate!=null&&l.rate!==""?`${l.qty} ${/^materials?\b/i.test(l.cat||l.name||"")?"X":"@"} ${money(l.rate)}`:l.detail||"";
   const q=String(j.job_number||o.quote_number||"").split("-")[0];
   const D=finish({quote:q,billed:j.customer_name||o.customer_name||"",
-    jobs:[{title:`Job ${j.job_number||q+"-1"} - ${j.job_type||"Moving"} ${day(j.service_date)}`,lines:L.map(l=>({name:l.name||"Charge",rate:l.qty!=null&&l.qty!==""&&l.rate!=null&&l.rate!==""?`${l.qty} @ ${money(l.rate)}`:l.detail||"",sub:R(l.amount),disc:0,total:R(l.amount)}))}],
-    sub:null,discs:[],tax:0,fees:0,grand:j.bill,
+    jobs:[{title:`Job ${j.job_number||q+"-1"} - ${j.job_type||"Moving"} ${day(j.service_date)}`,lines:L.map(l=>({name:l.name||"Charge",rate:rate(l),sub:R(l.amount),disc:0,total:R(l.amount)}))}],
+    sub:null,discs,tax,fees,grand:j.bill,
     pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:p.method||"",refund:N(p.amount)<0,adj:!!p.adj_of,ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
     src:"CRM final bill"});
   return D;

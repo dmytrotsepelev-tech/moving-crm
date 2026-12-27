@@ -51,7 +51,7 @@ const range=ym=>{const[y,m]=ym.split("-").map(Number);const last=new Date(y,m,0)
   return{from:ym+"-01",to:ym+"-"+String(cur?t.getDate():last).padStart(2,"0"),last,cur,days:cur?t.getDate():last}};
 
 const getDaily=async r=>{try{const x=await restCall("crm_mkt_daily_get",{p_from:r.from,p_to:r.to},true);return Array.isArray(x)?x:[]}catch(_){return []}};
-async function load(){const r=rng();const[d,dl]=await Promise.all([restCall("crm_marketing",{p:{from:r.from,to:r.to}},true),getDaily(r)]);M.d=d;M.d.daily=dl}
+async function load(){const r=rng();const[d,dl]=await Promise.all([restCall("crm_marketing",{p:{from:r.from,to:r.to}},true),getDaily(r),window.crmSpendReady&&window.crmSpendReady()]);M.d=d;M.d.daily=dl}
 /* Daily numbers pulled every morning (crm_mkt_daily): which pull feeds which Visibility row */
 const KIND_OF=ch=>/facebook.*ads|instagram ads/i.test(ch)?"fb":/instagram organic/i.test(ch)?"ig":/google maps/i.test(ch)?"gbp":/^website/i.test(ch)?"ga4":/seo|google search/i.test(ch)?"gsc":/google ads/i.test(ch)?"gads":null;
 const dailyOf=(d,ch)=>{const k=KIND_OF(ch);return k?(d.daily||[]).find(x=>x.kind===k)||null:null};
@@ -95,8 +95,9 @@ function compute(){
       row(to||"Unassigned").direct+=amt});
     spendNote=`${useLines.length} spend lines${M.per==="month"?"":" (prorated by day)"}, ${m2(total)}${excl?`, ${m2(excl)} excluded`:""}`;
   }else if(typeof window.crmMarketingSpend==="function"){const r=rng();const sp=window.crmMarketingSpend(r.from,r.to);let any=0;
-    Object.entries(sp||{}).forEach(([sm,o])=>{const s=repSrc(0,sm);if(excluded(s)||!o||!o.monthly)return;row(s).direct+=+o.monthly;any+=+o.monthly});
-    spendNote=any?"No spend lines for this period, so spend is the monthly marketing spend from Settings > Smart Reputation > Marketing Spend (prorated to date).":"No spend lines for this month yet.";
+    const nl={};(d.leads||[]).forEach(([q,sm])=>{if(repSrc(q,sm)===repSrc(0,sm))nl[sm]=(nl[sm]||0)+1});
+    Object.entries(sp||{}).forEach(([sm,o])=>{const s=repSrc(0,sm);if(excluded(s)||!o)return;const amt=(+o.monthly||0)+(+o.cpl||0)*(nl[sm]||0);if(!amt)return;row(s).direct+=amt;any+=amt});
+    spendNote=any?"No spend lines for this period, so spend is the monthly marketing spend from Settings > Smart Reputation > Marketing Spend (monthly costs prorated to date, plus the cost per lead).":"No spend lines for this month yet.";
   }else spendNote="No spend lines for this month yet.";
   if(!total){const fb=(d.daily||[]).find(x=>x.kind==="fb"),ga=(d.daily||[]).find(x=>x.kind==="gads");let got=0;
     if(fb&&+fb.spend&&!row("Facebook / Instagram ads").direct){row("Facebook / Instagram ads").direct+=+fb.spend;got+=+fb.spend}
@@ -188,7 +189,7 @@ async function render(reload){const v=$("#view");if(!v)return;css();
 M.gl=null;M.src=(()=>{try{return localStorage.getItem("mkt_src")||""}catch(_){return ""}})();
 function glanceBlock(){const key=iso(pt())+"|"+vw()+"|"+M.basis;const P=["yday","7d","mtd"];
   if(!M.gl||M.gl.key!==key){M.gl={key,busy:true};(async()=>{const out={};
-    try{const ds=await Promise.all(P.map(async p=>{const r=prange(p);const[d,dl]=await Promise.all([restCall("crm_marketing",{p:{from:r.from,to:r.to}},true),getDaily(r)]);d.daily=dl;return d}));
+    try{const ds=await Promise.all(P.map(async p=>{const r=prange(p);const[d,dl]=await Promise.all([restCall("crm_marketing",{p:{from:r.from,to:r.to}},true),getDaily(r),window.crmSpendReady&&window.crmSpendReady()]);d.daily=dl;return d}));
       const keep=M.d,keepPer=M.per;try{P.forEach((p,i)=>{M.d=ds[i];M.per=p;out[p]=compute();out[p].V=visData(ds[i],{})})}finally{M.d=keep;M.per=keepPer}}catch(err){out.err=friendly(err)}
     M.gl={key,res:out};const b=$("#mk-gl");if(b)b.outerHTML=glanceBlock()})()}
   if(M.gl.busy)return `<div id="mk-gl" class="card" style="margin-bottom:12px"><h2 class="mk-h" style="margin-top:0">At a glance</h2><p class="mut">Loading yesterday, last 7 days and month to date…</p></div>`;

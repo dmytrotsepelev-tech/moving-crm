@@ -76,11 +76,15 @@ ACT.f6noteok=el=>{const on=!!el.dataset.on;save(el,()=>Q("note_save",{on}),on?"T
 /* ============ map layers ============ */
 const ES="https://server.arcgisonline.com/ArcGIS/rest/services/",LY={sat:()=>L.layerGroup([L.tileLayer(ES+"World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"}),L.tileLayer(ES+"Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19})]),
   rain:()=>L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t="+Math.floor(Date.now()/3e5),{maxZoom:19,maxNativeZoom:12,opacity:.6,attribution:"Radar: Iowa State University"})};
+/* geofences are lines the CRM knows; they stay the same while the map refreshes */
+let GEO=null;const geoLay=async()=>{const m=FL.map;if(!m)return;if(!on.geo){if(m._f6g){m._f6g.remove();m._f6g=null}return}if(m._f6g)return;
+  try{GEO=GEO||(await restCall("crm_fleet3",{p:{action:"geo"}},true)).filter(g=>g.active);if(m!==FL.map||!on.geo||m._f6g||!m.getContainer().isConnected)return;m._f6g=L.layerGroup(GEO.map(g=>{const st={color:"#2f7de1",weight:2,fillOpacity:.13};return(g.radius?L.circle([g.lat,g.lon],{radius:g.radius,...st}):L.polygon((g.points||[]).map(p=>[p.lat,p.lon]),st)).bindTooltip(esc(g.name))})).addTo(m);if(!GEO.length)toast("No geofences yet")}catch(e){X.fail(e)}};
+ACT.f6geo=el=>{on.geo=!on.geo;GEO=null;el.classList.toggle("on",on.geo);geoLay()};
 let on={};const _map=MO.map;
 const lay=(k,v)=>{const m=FL.map;if(!m||!window.L)return;if(v){(m._f6=m._f6||{})[k]=m._f6[k]||LY[k]();m._f6[k].addTo(m);if(k==="sat"&&on.rain&&m._f6.rain){m._f6.rain.remove();m._f6.rain.addTo(m)}}else if(m._f6&&m._f6[k])m._f6[k].remove()};
 MO.map=async b=>{await _map(b);const w=b.querySelector(".mo-lmap");if(!w||!FL.map||w.querySelector(".f6-l"))return;
-  w.insertAdjacentHTML("beforeend",`<div class="f6-l"><button class="mo-hb${on.sat?" on":""}" data-act="f6lay" data-k="sat">Satellite</button><button class="mo-hb${on.rain?" on":""}" data-act="f6lay" data-k="rain">Rain</button><button class="mo-hb" data-act="f6traf">Traffic</button></div>`);
-  ["sat","rain"].forEach(k=>on[k]&&lay(k,true))};
+  w.insertAdjacentHTML("beforeend",`<div class="f6-l"><button class="mo-hb${on.sat?" on":""}" data-act="f6lay" data-k="sat">Satellite</button><button class="mo-hb${on.rain?" on":""}" data-act="f6lay" data-k="rain">Rain</button><button class="mo-hb${on.geo?" on":""}" data-act="f6geo">Geofences</button><button class="mo-hb" data-act="f6traf">Traffic</button></div>`);
+  ["sat","rain"].forEach(k=>on[k]&&lay(k,true));if(on.geo)geoLay()};
 ACT.f6lay=el=>{const k=el.dataset.k;on[k]=!on[k];el.classList.toggle("on",on[k]);lay(k,on[k])};
 ACT.f6traf=()=>{if(!FL.map)return;const c=FL.map.getCenter();window.open(`https://www.google.com/maps/@${c.lat.toFixed(5)},${c.lng.toFixed(5)},${FL.map.getZoom()}z/data=!5m1!1e1`,"_blank","noopener")};
 if(onFleet()&&document.querySelector(".mo-nav"))VIEWS.fleet().catch(fail);

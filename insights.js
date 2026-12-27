@@ -384,7 +384,7 @@ function listView(){
   const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase(),me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"";
   const TABS=[["fav","Favorites"],["mine","My Insights"],["shared","Shared With Me"],["recent","Recent"],["all","All Reports"]];
   const right=`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" class="ins-q" aria-label="Search reports">`+
-    (VIEWS.ownreports&&/^(admin|dispatcher|dispatch|office)$/.test((BOOT.me||{}).role||"")?`<a class="btn" href="#ownreports">Own reports</a>`:"")+
+    (VIEWS.ownreports&&/^(admin|dispatcher|dispatch|office)$/.test((BOOT.me||{}).role||"")?`<a class="btn" href="#charts">Charts</a> <a class="btn" href="#ownreports">Own reports</a>`:"")+
     `<button class="btn ins-hb" data-act="insld" data-d="exports" title="Recent Exports" aria-label="Recent Exports">${IC.hist}</button>`+
     `<button class="btn ins-hb" data-act="insld" data-d="sched" title="Scheduled Reports" aria-label="Scheduled Reports">${IC.cal}</button>`+
     `<button class="btn primary ins-cr" data-act="insld" data-d="create">Create Insight ${IC.plus}</button>`;
@@ -481,6 +481,7 @@ async function load(r){
   }
   const d=await iapi("run",p);
   const rows=(d&&d.rows)||[];
+  if(r.k==="mkt_roi"&&window.crmSpendReady)await window.crmSpendReady();
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
   return {rows,cols:r.cols};
@@ -503,7 +504,9 @@ function guessType(l,rows){
 }
 function addSpend(rows,from,to){
   const days=from&&to?Math.max(1,(pd(to)-pd(from))/864e5+1):30.4, src=(SET&&SET.sources)||{};
-  rows.forEach(x=>{const sp=num((src[x.Source]||{}).spend)*days/30.4;x["Marketing Spent"]=r2(sp);
+  /* Settings, Marketing Spend, month by month. Without any cost there for these dates, the one monthly number per source */
+  const ms=from&&to&&window.crmMarketingSpend?window.crmMarketingSpend(from,to):{},has=Object.values(ms).some(o=>o.monthly||o.cpl);
+  rows.forEach(x=>{const m=ms[x.Source]||{},sp=has?num(m.monthly)+num(m.cpl)*num(x["Potential Opportunities"]):num((src[x.Source]||{}).spend)*days/30.4;x["Marketing Spent"]=r2(sp);
     x["Cost Per Lead"]=x["Potential Opportunities"]?r2(sp/x["Potential Opportunities"]):0;
     x["% Spent"]=x["Actual Revenue"]?r2(sp/x["Actual Revenue"]*100):null;
     /* Daniel's rule: every ROI column is followed by Marketing Spend % (spend ÷ revenue) */

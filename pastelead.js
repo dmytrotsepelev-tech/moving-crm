@@ -47,28 +47,28 @@ function read(raw){
   if(!o||!d){const m=/\bfrom\s+([^\n]{2,80}?)\s+to\s+([^\n]{2,90})/i.exec(t.replace(/\bfrom\s+\S+@\S+/gi,""));if(m){const a=stop(m[1]),b=stop(m[2]);if(!o&&a&&!/^\d{1,4}$/.test(a)&&!/@|bedroom/i.test(a))o=a;if(!d&&b&&!/@|bedroom/i.test(b))d=b}}
   if(o)r.o_addr=town(o);if(d)r.d_addr=town(d);
   const s=size(lab(/size|bedrooms?|type of (home|move)|home type/)?lab(/size|bedrooms?/).replace(/^(\d)\+?$/,"$1 bedroom")+" "+lab(/type of (home|move)|home type|dwelling|property type/)+" "+t:t);if(s.v)r.size=s.v;else if(s.ask)r.askSize=s.ask;
-  const src=lab(/^(lead |referral )?source$|^via$/),low=t.toLowerCase(),S=(BOOT.sources||[]);
+  const src=lab(/^(lead |referral )?source$|^via$/),low=t.toLowerCase(),S=crmSources();
   r.source=S.find(x=>x.toLowerCase()===src.toLowerCase())||S.filter(x=>x.length>4&&!/^(test|truck|website|flyers|other source|storages)$/i.test(x)&&low.includes(x.toLowerCase())).sort((a,b)=>b.length-a.length)[0]||"";
   if(!r.source)delete r.source;return r}
 window.crmReadLead=read;
 
 const NAME={name:"name",phone:"phone",email:"email",date:"move date",size:"size",o_addr:"from",d_addr:"to",source:"source"};
-let later=null;                                                   /* New Opportunity: from and to are on steps 2 and 3 */
+/* New Opportunity: from and to are on steps 2 and 3, so they go straight into what the window saves */
+const step=(k,v)=>{const w=document.querySelector("#modal .wz")&&window.crmWz&&window.crmWz();if(!w)return null;if(w[k]&&w[k]!==v)return false;w[k]=v;return true};
 const box=()=>document.querySelector("#modal [data-wz=name]");
 const put=(k,v)=>{const el=document.querySelector(`#modal [data-wz="${k}"]`);if(!el)return null;if(el.value&&el.value!==v)return false;
   if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===v||o.text===v))return null;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));return true};
 ACT.plopen=()=>{const p=document.getElementById("pl_p");if(p){p.hidden=!p.hidden;if(!p.hidden)p.querySelector("textarea").focus()}};
 function fill(){const ta=document.getElementById("pl_t"),msg=document.getElementById("pl_m");if(!ta)return;const raw=ta.value;if(!raw.trim()){ta.focus();return}
-  const r=read(raw),done=[],kept=[];later=null;
+  const r=read(raw),done=[],kept=[];
   const note=document.querySelector('#modal [data-wz="note"]');
-  for(const k of ["name","phone","email","date","size","source","o_addr","d_addr"]){if(!r[k])continue;const x=put(k,r[k]);if(x)done.push(NAME[k]);else if(x===false)kept.push(NAME[k]);else if(/_addr$/.test(k)){(later=later||{})[k]=r[k];done.push(NAME[k])}}
+  for(const k of ["name","phone","email","date","size","source","o_addr","d_addr"]){if(!r[k])continue;const x=put(k,r[k]);if(x)done.push(NAME[k]);else if(x===false)kept.push(NAME[k]);else if(/_addr$/.test(k)){const y=step(k,r[k]);if(y)done.push(NAME[k]);else if(y===false)kept.push(NAME[k])}}
   if(note&&!note.value.trim())put("note",raw.trim().slice(0,2000));
   const ask=[r.askSize?`the size (it says ${r.askSize}, apartment or house?)`:"",r.askDate?`the move date (it says “${r.askDate}”)`:"",!r.name?"the name":"",!r.phone&&!r.email?"the phone":""].filter(Boolean);
   msg.innerHTML=done.length?`Filled in: ${E(done.join(", "))}.${kept.length?` Kept what you typed: ${E(kept.join(", "))}.`:""}${ask.length?` Please check ${E(ask.join(", "))}.`:""} Check it, then save.`:kept.length?`Nothing new. Kept what you typed: ${E(kept.join(", "))}.`:"No name, phone or move details found in this text."}
 ACT.plfill=fill;
 function add(){const f=box();
-  if(later){for(const k of ["o_addr","d_addr"])if(later[k]&&put(k,later[k])!==null)delete later[k];if(!Object.keys(later).length)later=null}
-  if(!f){if(!document.querySelector("#modal .wz"))later=null;return}
+  if(!f)return;
   if(document.getElementById("pl"))return;const g=f.closest(".grid");if(!g)return;
   const d=document.createElement("div");d.id="pl";d.innerHTML=`<button type="button" class="btn sm" data-act="plopen">Paste a lead</button><div id="pl_p" hidden><label>Paste an email, a text or a lead notice<textarea id="pl_t" rows="5" maxlength="8000"></textarea></label><button type="button" class="btn sm pri" data-act="plfill">Fill in the form</button></div><div id="pl_m" class="sml" role="status"></div>`;g.before(d);
   d.querySelector("textarea").addEventListener("paste",()=>setTimeout(fill,0))}
