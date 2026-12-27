@@ -1317,3 +1317,6 @@ Going cold has "Start calling" (the call queue with that list) and "Write to the
 - Dispatch, Common: names of the crew roles, roles switched off (a line stays when somebody is on it), job card fields for each kind of job. A choice made on the board itself wins.
 - Arrival Windows, Dispatch Availability: the "% Booked" on the board uses the length of the working day.
 - Still without effect: a few Online Estimates switches and Customer Portal, Common (they need the database), Capacity.
+
+## 2026-12-27 Quiet quotes in the Morning Briefing
+"Quotes with no contact for 4 days" under Needs attention, highest price first, with the total and a link to Going cold (`crmQuietQuotes` in goingcold.js).
