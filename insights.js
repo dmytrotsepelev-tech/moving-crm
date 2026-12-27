@@ -222,8 +222,8 @@ const AREA_AB={Sales:"SA",Operations:"OP",Marketing:"MK",Accounting:"AC"};
 
 /* ---------- periods (same choices as Smart Moving's date button) ---------- */
 const PERIODS=[["today","Today"],["yesterday","Yesterday"],["tomorrow","Tomorrow"],["thisWeek","This Week"],["lastWeek","Last Week"],["thisMonth","This Month"],["lastMonth","Last Month"],["nextMonth","Next Month"],["last30","Last 30 Days"],["last90","Last 90 Days"],["thisYear","This Year"],["lastYear","Last Year"],["all","All Time"],["custom","Custom range"]];
-function range(per,c){
-  const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date())),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=(t.getDay()+6)%7;// SM weeks run Monday to Sunday
+function range(per,c,base){
+  const t=pd(base||(BOOT&&BOOT.today?BOOT.today:iso(new Date()))),Y=t.getFullYear(),M=t.getMonth(),D=t.getDate(),wd=(t.getDay()+6)%7;// SM weeks run Monday to Sunday
   const d=(y,m,x)=>iso(new Date(y,m,x));
   switch(per){
     case"today":return[iso(t),iso(t)];case"yesterday":return[d(Y,M,D-1),d(Y,M,D-1)];case"tomorrow":return[d(Y,M,D+1),d(Y,M,D+1)];
@@ -241,9 +241,18 @@ function range(per,c){
 const LS=k=>{try{return JSON.parse(localStorage.getItem("ins_"+k)||"null")}catch(_){return null}};
 const LSset=(k,v)=>{try{localStorage.setItem("ins_"+k,JSON.stringify(v))}catch(_){}};
 const IS={tab:LS("tab")||"all",q:"",cur:null,state:{},data:null,meta:null,sort:null,off:0,fopen:false,saved:null,hide:{},mine:null};
-const hidden=k=>IS.hide[k]||(IS.hide[k]=new Set());
+const hidden=k=>IS.hide[k]||(IS.hide[k]=new Set(LS("hide_"+k)||[]));
 const vis=(r,cols)=>cols.filter(c=>!hidden(r.k).has(c.l));
-async function loadSaved(){if(IS.saved)return IS.saved;try{IS.saved=((await iapi("saved_get"))||{}).list||[]}catch(e){IS.saved=[]}return IS.saved}
+async function loadSaved(){if(IS.saved)return IS.saved;try{IS.saved=((await iapi("saved_get"))||{}).list||[]}catch(e){fail(e);IS.saved=[]}return IS.saved}
+/* saved insights and schedules are one shared list each: read it again right before every save, so nobody's newer entry (or the "already sent today" mark on a schedule) is written over.
+   A failed read stops the save. */
+async function editList(kind,fn){try{const cur=((await iapi(kind+"_get"))||{}).list||[],list=fn(cur);if(!list)return false;IS[kind]=((await iapi(kind+"_set",{list}))||{}).list||list;return true}catch(e){fail(e);return false}}
+const meName=()=>(BOOT&&BOOT.me&&BOOT.me.name)||"";
+const ownView=x=>!x.by||!meName()||x.by===meName();
+const canEditView=x=>ownView(x)||!!(BOOT&&BOOT.me&&BOOT.me.role==="admin");
+const here=()=>(location.hash||"").slice(1)==="insights";
+/* drawing after a slow answer: only while the page is still open, and never over boxes somebody is ticking */
+const redraw=()=>{if(here()&&!(IS.fcat&&IS.fcat!=="_person"))render()};
 ST.ins=IS;
 const favs=()=>LS("favs")||["sp_perf","lead_status","missing_dep","outstanding","payments","payroll_sum","rev_fcst","mkt_roi"];
 const recent=()=>LS("recent")||{};
@@ -265,8 +274,6 @@ const css=`
 .ins-card b small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
 .ins-card .s{font-size:12px;color:var(--muted)}
 .ins-tbl th{cursor:pointer;user-select:none}
-.ins-tbl th.sorted:after{content:" ▾";font-size:10px}
-.ins-tbl th.sorted.asc:after{content:" ▴"}
 .ins-tbl td{white-space:nowrap;max-width:380px;overflow:hidden;text-overflow:ellipsis}
 .ins-tbl td.wrap{white-space:normal;max-width:640px}
 .ins-tbl tr.tot td{font-weight:700;border-top:2px solid var(--line)}
@@ -299,10 +306,11 @@ const css=`
 .ins-date .i-mh select{width:auto;border:0;font-weight:700;background:none;color:var(--text);cursor:pointer}
 .ins-date .i-wk,.ins-date .i-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
 .ins-date .i-wk span{font-size:11px;color:var(--muted);font-weight:700;padding:4px 0}
-.ins-date .i-d{background:none;border:0;height:32px;cursor:pointer;color:var(--text);font:inherit;border-radius:0}
+.ins-date .i-d{background:none;border:0;height:32px;padding:0;cursor:pointer;color:var(--text);font:inherit;border-radius:0}
 .ins-date .i-d:hover{background:var(--accent-soft)}
 .ins-date .i-d.i-in{background:var(--accent-soft)}
 .ins-date .i-d.i-end{background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:700}
+.ins-date .i-d.i-end,.ins-date .i-d.i-tdy:not(.i-in){width:32px;justify-self:center}
 .ins-date .i-d.i-tdy:not(.i-end){box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:50%}
 .ins-date .i-ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
 .ins-back-drop{position:fixed;inset:0;background:rgba(16,24,40,.28);z-index:70}
@@ -375,13 +383,14 @@ const css=`
 .ins-ld .i-grp{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
 .ins-ld .i-pk{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;font:inherit;color:var(--link)}
 .ins-ld .i-pk span{display:block;color:var(--muted);font-size:12px}
+.ins-tbl th.i-ns{cursor:default}
 
 `;
 if(!document.getElementById("ins-css")){const st=document.createElement("style");st.id="ins-css";st.textContent=css;document.head.appendChild(st)}
 
 /* ---------- list page ---------- */
 function listView(){
-  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase(),me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"";
+  const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase();
   const TABS=[["fav","Favorites"],["mine","My Insights"],["shared","Shared With Me"],["recent","Recent"],["all","All Reports"]];
   const right=`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" class="ins-q" aria-label="Search reports">`+
     (VIEWS.ownreports&&/^(admin|dispatcher|dispatch|office)$/.test((BOOT.me||{}).role||"")?`<a class="btn" href="#charts">Charts</a> <a class="btn" href="#ownreports">Own reports</a>`:"")+
@@ -389,14 +398,15 @@ function listView(){
     `<button class="btn ins-hb" data-act="insld" data-d="sched" title="Scheduled Reports" aria-label="Scheduled Reports">${IC.cal}</button>`+
     `<button class="btn primary ins-cr" data-act="insld" data-d="create">Create Insight ${IC.plus}</button>`;
   const top=ph("Reporting","Smart Insights",right)+subtabs("instab",IS.tab,TABS);
+  const keep=keepPos();
   const drawer=IS.ldrawer?`<div class="ins-back-drop" data-act="insldclose"></div>`+listDrawer():"";
   if(IS.tab==="mine"||IS.tab==="shared"){
-    if(!IS.saved){loadSaved().then(()=>{if(!IS.cur&&(IS.tab==="mine"||IS.tab==="shared"))listView()});}
-    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(IS.tab==="shared"?(x.by&&me&&x.by!==me):(!x.by||!me||x.by===me))&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
+    if(!IS.saved){loadSaved().then(()=>{if(here()&&!IS.cur&&(IS.tab==="mine"||IS.tab==="shared"))listView()});}
+    const sv=(IS.saved||[]).filter(x=>BYK[x.k]&&(IS.tab==="shared"?!ownView(x):ownView(x))&&(!q||(x.name+" "+BYK[x.k].n).toLowerCase().includes(q)));
     $("#view").innerHTML=top+
     `<div class="tw ins-list"><table><thead><tr><th>Insight Name</th><th>Based On</th><th>Business Area</th><th>${IS.tab==="shared"?"Shared By":"Saved By"}</th><th></th></tr></thead><tbody>`+
     (!IS.saved?`<tr><td colspan="5" class="mut">Loading…</td></tr>`:sv.length?sv.map(x=>`<tr><td><a class="nm" data-act="insmine" data-id="${esc(x.id)}">${esc(x.name)}</a></td><td>${esc(BYK[x.k].n)}</td><td><span class="ins-area a-${BYK[x.k].a}">${BYK[x.k].a}</span></td><td class="mut sml">${esc(x.by||"")} ${x.at?fd(x.at):""}</td><td class="r">${IS.tab==="mine"?`<button class="btn sm" data-act="insminerm" data-id="${esc(x.id)}">Remove</button>`:""}</td></tr>`).join("")
-      :`<tr><td colspan="5" class="mut">${IS.tab==="shared"?"Nothing has been shared with you yet. Insights other CRM users save show here.":"No saved insights yet. Click Create Insight, or open any report, set it up the way you want, then click Filters and Save as New View."}</td></tr>`)+`</tbody></table></div>`+drawer;
+      :`<tr><td colspan="5" class="mut">${q?"No insights match your search.":IS.tab==="shared"?"Nothing has been shared with you yet. Insights other CRM users save show here.":"No saved insights yet. Click Create Insight, or open any report, set it up the way you want, then click Filters and Save as New View."}</td></tr>`)+`</tbody></table></div>`+drawer;keep();
     return;
   }
   let rows=R.slice();
@@ -413,26 +423,36 @@ function listView(){
   (rows.length?rows.map(r=>{const on=f.includes(r.k);return `<tr><td><button class="ins-star ${on?"on":""}" data-act="insfav" data-k="${r.k}" title="${on?"Unfavorite":"Favorite"}" aria-label="${on?"Unfavorite":"Favorite"}">${on?IC.starOn:IC.starOff}</button></td>
      <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area a-${r.a}">${r.a}</span></td><td>${esc(r.d)}</td><td class="sml">${ago(rc[r.k])}</td>
      <td class="r"><span class="ins-rowm"><button class="ins-kb" data-act="insrowm" data-k="${r.k}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop===r.k?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insfav" data-k="${r.k}">${on?"☆ Unfavorite":"★ Favorite"}</button></div>`:""}</span></td></tr>`}).join("")
-   :`<tr><td colspan="6" class="mut">${IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
+   :`<tr><td colspan="6" class="mut">${q?"No insights match your search.":IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
   `</tbody></table></div>`+drawer;
+  keep();
 }
+/* redrawing puts back where the side panel and the table were scrolled to, and hangs the row menu on its button (the table would cut it off) */
+function keepPos(){const d=$(".ins-drawer .i-db"),t=$("#view .tw"),id=(IS.cur||"")+"|"+IS.tab,dk=(IS.cur?IS.drawer+"|"+(IS.fcat||""):IS.ldrawer)||"",was=IS.posk||{};
+  const pos={d:d?d.scrollTop:0,x:t?t.scrollLeft:0};IS.posk={id,dk};
+  return()=>{const D=$(".ins-drawer .i-db"),T=$("#view .tw");if(D&&was.dk===dk)D.scrollTop=pos.d;if(T&&was.id===id)T.scrollLeft=pos.x;
+    const m=$(".ins-rowm .ins-menu");if(m){const b=m.parentElement.querySelector(".ins-kb").getBoundingClientRect(),h=m.offsetHeight;IS.mtop=b.top;
+      m.style.cssText=`position:fixed;left:auto;right:${Math.max(6,document.documentElement.clientWidth-b.right)}px;top:${b.bottom+4+h>innerHeight?b.top-h-4:b.bottom+4}px`}}}
 /* list page side panels: Recent Exports, Scheduled Reports, Create Insight (same three buttons as Smart Moving) */
 function exportsLog(){return LS("exports")||[]}
-function logExport(r,kind,st){const l=exportsLog();l.unshift({k:r.k,at:Date.now(),kind,st});LSset("exports",l.slice(0,50))}
+/* what was exported: the choices, and the real dates, so downloading it again next month still gives the same days */
+function logExport(r,kind){const s=stFor(r),l=exportsLog(),rg=r.nodate?["",""]:range(s.per,s);
+  l.unshift({k:r.k,at:Date.now(),kind,nm:IS.mine&&IS.mine.k===r.k?IS.mine.name:"",rg,hide:[...hidden(r.k)],st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,sm:!!s.sm,f:s.f||{}}});LSset("exports",l.slice(0,50))}
+/* this browser's exports plus the scheduled emails, newest first */
+function exportItems(){const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(String(x.last).slice(0,10)+"T"+(/^\d\d:\d\d/.test(x.time||"")?x.time.slice(0,5):"07:00")),kind:"AUTOMATED",nm:x.name,bad:x.result&&x.result!=="Sent"?x.result:"",cols:x.cols,st:{...(x.st||{}),f:x.f||{}}}));
+  return exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at)}
+function loadSched(){return iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[]}).catch(e=>{IS.sched=[];fail(e)}).then(()=>{if(!here())return;if(IS.cur)redraw();else if(IS.ldrawer)listView()})}
 function listDrawer(){
   const head=t=>`<div class="i-dh"><b>${esc(t)}</b><button class="i-ib" data-act="insldclose" aria-label="Close">✕</button></div>`;
   const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"long",month:"numeric",day:"numeric",year:"2-digit"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
   if(IS.ldrawer==="exports"){
-    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[]});
-    const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st,sid:x.id}));
-    const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),n=IS.lmore?50:10;
+    const items=exportItems(),n=IS.lmore?items.length:10;
     return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Recent Exports">${head("Recent Exports")}<div class="i-db">`+
-      (items.length?items.slice(0,n).map((x,i)=>`<div class="i-it"><div class="i-tx"><div class="i-k">${esc(x.kind)}</div><b>${esc(BYK[x.k].n)}</b>${when(x.at)}<br><a data-act="insredl" data-i="${i}">Download Ready</a></div><button class="ins-kb" data-act="insredl" data-i="${i}" aria-label="Download">${IC.dl}</button></div>`).join("")+
+      (items.length?items.slice(0,n).map((x,i)=>`<div class="i-it"><div class="i-tx"><div class="i-k">${esc(x.kind)}</div><b>${esc(x.nm||BYK[x.k].n)}</b>${when(x.at)}${x.bad?`<br><span class="mut">Email not sent: ${esc(x.bad)}</span>`:""}<br><a data-act="insredl" data-i="${i}">Download Ready</a></div><button class="ins-kb" data-act="insredl" data-i="${i}" aria-label="Download">${IC.dl}</button></div>`).join("")+
         (items.length>n?`<p><a class="nm" data-act="inslmore" style="cursor:pointer;color:var(--link)">View more</a></p>`:"")
        :`<p class="mut">No exports yet. Exports you download or email from a report, and scheduled report emails, show here.</p>`)+`</div></div>`;
   }
   if(IS.ldrawer==="sched"){
-    if(!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];if(IS.ldrawer)listView()}).catch(()=>{IS.sched=[];listView()});
     const l=(IS.sched||[]).filter(x=>BYK[x.k]);
     return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Scheduled Reports">${head("Scheduled Reports")}<div class="i-db">`+
       (!IS.sched?`<p class="mut">Loading…</p>`:l.length?l.map(x=>{const r=BYK[x.k];return `<div class="i-it"><span class="i-av a-${r.a}">${AREA_AB[r.a]||""}</span><div class="i-tx"><b>${esc(x.name||r.n)}</b>${x.start?esc(new Date(x.start+"T12:00").toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"}))+", ":""}${esc(x.time||"07:00")} - ${esc(x.freq||"")}<br><span class="mut">${esc(x.to||"")}</span></div>
@@ -445,7 +465,7 @@ function listDrawer(){
   }
   return "";
 }
-ACT.insld=el=>{IS.ldrawer=el.dataset.d;IS.lpop=null;IS.lmore=false;if(el.dataset.d!=="create")IS.sched=null;listView()};
+ACT.insld=el=>{IS.ldrawer=el.dataset.d;IS.lpop=null;IS.lmore=false;if(el.dataset.d!=="create"){IS.sched=null;loadSched()}listView()};
 ACT.insldclose=()=>{IS.ldrawer=null;IS.lpop=null;listView()};
 ACT.inslmore=()=>{IS.lmore=true;listView()};
 ACT.inslsort=el=>{const k=el.dataset.k;IS.lsort=IS.lsort&&IS.lsort.k===k?{k,asc:!IS.lsort.asc}:{k,asc:true};listView()};
@@ -453,20 +473,21 @@ ACT.insrowm=el=>{IS.lpop=IS.lpop===el.dataset.k?null:el.dataset.k;listView()};
 ACT.insschm=el=>{const v="s:"+el.dataset.id;IS.lpop=IS.lpop===v?null:v;listView()};
 ACT.insschgo=async el=>{const x=(IS.sched||[]).find(y=>y.id===el.dataset.id),m=el.dataset.m;IS.lpop=null;if(!x||!BYK[x.k])return;
   if(m==="delete"){if(!confirm(`Delete the scheduled "${x.name||BYK[x.k].n}" email to ${x.to}?`)){listView();return}
-    const list=IS.sched.filter(y=>y.id!==x.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule deleted")}catch(e){fail(e)}listView();return}
-  const r=BYK[x.k];IS.state[r.k]={...stFor(r),...(x.st||{}),f:x.f||{}};if(x.cols&&x.cols.length&&r.cols)IS.hide[r.k]=new Set((r.cols||[]).map(c=>c.l).filter(l=>!x.cols.includes(l)));
-  IS.ldrawer=null;IS.afterLoad=m==="edit"?"export":null;await openReport(r.k)};
-ACT.insredl=async el=>{const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(x.last),kind:"AUTOMATED",st:x.st}));
-  const items=exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at),x=items[+el.dataset.i];if(!x)return;
-  const r=BYK[x.k];if(x.st)IS.state[r.k]={...stFor(r),...x.st};IS.ldrawer=null;IS.afterLoad="csv";await openReport(r.k)};
-ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;IS.mine=null;IS.afterLoad="create";await openReport(r.k)};
+    if(await editList("sched",l=>l.filter(y=>y.id!==x.id)))toast("Schedule deleted");if(here()&&!IS.cur)listView();return}
+  const r=BYK[x.k];IS.ldrawer=null;await openReport(r.k,{st:{...(x.st||{}),f:x.f||{}},hide:hideFrom(r,x.cols),then:m==="edit"?"export":null,sedit:m==="edit"?x:null})};
+const hideFrom=(r,cols)=>cols&&cols.length&&r.cols?r.cols.map(c=>c.l).filter(l=>!cols.includes(l)):[];
+ACT.insredl=async el=>{const x=exportItems()[+el.dataset.i];if(!x)return;
+  const r=BYK[x.k],st={...(x.st||{})},rg=x.rg||range(st.per||"thisMonth",st,iso(new Date(x.at)));
+  if(!r.nodate&&rg[0]&&st.per!=="custom"){st.per="custom";st.from=rg[0];st.to=rg[1]}
+  IS.ldrawer=null;await openReport(r.k,{st,hide:x.hide||hideFrom(r,x.cols),then:"csv"})};
+ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;await openReport(r.k,{then:"create"})};
 
 /* ---------- report page ---------- */
 function stFor(r){
   if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
   return IS.state[r.k];
 }
-function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
+function saveSt(r){if(IS.mine||IS.tmp)return;/* a saved view, old export or schedule on screen does not change what the plain report remembers */const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
 async function load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
   if(r.none)return {rows:[],cols:r.cols};
@@ -555,8 +576,11 @@ function sorted(rows,cols){
   const s=IS.sort; if(!s)return rows;
   const c=cols.find(c=>c.l===s.k); if(!c)return rows;
   const numt=["money","int","num","pct","mins","hrs"].includes(c.t);
+  /* dates written 12/31/2026 (copied reports) sort as dates */
+  const md=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})\b(.*)$/.exec(v);if(!m)return null;const t=Date.parse(v);return isNaN(t)?Date.UTC(+m[3],m[1]-1,+m[2]):t},dts=!numt&&rows.some(x=>x[s.k])&&rows.every(x=>x._b||x[s.k]==null||x[s.k]===""||md(String(x[s.k]))!=null);
   const out=rows.slice().sort((a,b)=>{let x=a[s.k],y=b[s.k];
-    if(numt){x=val(a,s.k);y=val(b,s.k);x=x==null?-Infinity:x;y=y==null?-Infinity:y;return x-y}
+    if(numt){x=val(a,s.k);y=val(b,s.k);x=x==null?-Infinity:x;y=y==null?-Infinity:y;return x===y?0:x-y}
+    if(dts){x=x?md(String(x)):-Infinity;y=y?md(String(y)):-Infinity;return x===y?0:x-y}
     return String(x??"").localeCompare(String(y??""),undefined,{numeric:true})});
   const body=out.filter(x=>!x._b),tot=rows.filter(x=>x._b);
   return (s.asc?body:body.reverse()).concat(tot);
@@ -633,10 +657,12 @@ function fTypes(r){
   if(!d)return[];
   return list.filter(t=>FT[t]&&fcol(t,d.rows,d.cols));
 }
-function fOpts(r,t){
+/* a choice picked earlier stays in the list even when today's rows no longer have it, so it can be taken off */
+function fOpts(r,t){const o=fOpts0(r,t),v=((stFor(r).f||{})[t]||{}).v||[];return o.concat(v.filter(x=>!o.includes(x)))}
+function fOpts0(r,t){
   const d=IS.data,m=IS.meta||{};
   if(SERVER_F.has(r.k)&&!(d&&d.export)){return[...new Set((m[FT[t][1]]||[]).filter(x=>x!=null&&x!==""))]}
-  const c=fcol(t,d.rows,d.cols);return c?[...new Set(d.rows.filter(x=>!x._b).map(x=>x[c]).filter(x=>x!=null&&x!==""))].map(String).sort((a,b)=>a.localeCompare(b)):[];
+  if(!d)return[];const c=fcol(t,d.rows,d.cols);return c?[...new Set(d.rows.filter(x=>!x._b).map(x=>x[c]).filter(x=>x!=null&&x!==""))].map(String).sort((a,b)=>a.localeCompare(b)):[];
 }
 function fCount(s){return Object.values(s.f||{}).filter(x=>x&&x.v&&x.v.length).length}
 function viewRows(r){
@@ -691,31 +717,36 @@ function drawerHtml(r,s){
   else if(IS.vmode==="cols")vb=`<div class="i-vf i-cols"><div class="mut sml" style="font-weight:700">Columns to show</div>${(IS.data?IS.data.cols:r.cols||[]).map(c=>`<label><input type="checkbox" data-chg="inscol" data-c="${esc(c.l)}" ${hidden(r.k).has(c.l)?"":"checked"}> ${esc(c.l)}</label>`).join("")}<button class="btn sm" data-act="insvcancel">Done</button></div>`;
   return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="i-db">
     <div class="i-vw"><select data-chg="insview" aria-label="Saved view"><option value="">Default View</option>${saved.map(x=>`<option value="${esc(x.id)}" ${IS.mine&&IS.mine.id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
-      <span class="ins-dd"><button class="btn ins-gear" data-act="inspop" data-p="gear" aria-label="View options">⚙</button>${IS.pop==="gear"?`<div class="ins-pop ins-menu i-right"><button data-act="insvm" data-m="new">Save as New View</button>${IS.mine&&IS.mine.k===r.k?`<button data-act="insvm" data-m="update">Save Changes to "${esc(IS.mine.name)}"</button><button data-act="insvm" data-m="rename">Rename</button><button data-act="insvm" data-m="delete">Delete</button>`:""}<button data-act="insvm" data-m="cols">Manage Views</button></div>`:""}</span></div>
+      <span class="ins-dd"><button class="btn ins-gear" data-act="inspop" data-p="gear" aria-label="View options">⚙</button>${IS.pop==="gear"?`<div class="ins-pop ins-menu i-right"><button data-act="insvm" data-m="new">Save as New View</button>${IS.mine&&IS.mine.k===r.k&&canEditView(IS.mine)?`<button data-act="insvm" data-m="update">Save Changes to "${esc(IS.mine.name)}"</button><button data-act="insvm" data-m="rename">Rename</button><button data-act="insvm" data-m="delete">Delete</button>`:""}<button data-act="insvm" data-m="cols">Manage Views</button></div>`:""}</span></div>
     ${vb}
     <div class="i-cats">${types.map(t=>`<button class="i-cat" data-act="inscat" data-t="${t}"><span>${esc(FT[t][0])}${summ(t)}</span><span class="i-cv">›</span></button>`).join("")}
     ${r.person?`<button class="i-cat" data-act="inscat" data-t="_person"><span>Sales Person${s.person?`<span class="i-fs">${esc(s.person)}</span>`:""}</span><span class="i-cv">›</span></button>`:""}
     ${r.rate?`<label class="i-cat i-in">Commission % of estimate<input type="number" step="0.1" value="${esc(s.rate)}" data-chg="insf" data-f="rate" style="width:90px"></label>`:""}
     ${r.sm&&!r.exp?`<label class="i-cat i-in">Data<select data-chg="insf" data-f="sm"><option value="">CRM (live)</option><option value="1" ${s.sm?"selected":""}>Smart Moving copy${hasSm?"":" (not copied yet)"}</option></select></label>`:""}
-    ${!types.length&&!r.person&&!r.rate&&!(r.sm&&!r.exp)?`<p class="mut sml">This report has no filters in Smart Moving either.</p>`:""}</div></div>
+    ${!types.length&&!r.person&&!r.rate&&!(r.sm&&!r.exp)?`<p class="mut sml">${IS.data?"This report has no filters.":"Loading filters…"}</p>`:""}</div></div>
     <div class="i-df"><button class="btn" data-act="insfclear" ${fCount(s)||s.person?"":"disabled"}>Clear All</button><button class="btn primary" data-act="insdclose">Done</button></div></div>`;
 }
 function exportDrawer(r,s){
-  const sch=(IS.sched||[]).filter(x=>x.k===r.k),canSch=!(r.exp||s.sm);
-  return `<div class="ins-drawer" role="dialog" aria-label="Export">${`<div class="i-dh"><b>Export</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="i-db">
-    <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(IS.exto||"")}"></label>
-    <p class="mut sml" style="margin:2px 0 12px">Leave it empty to download the spreadsheet now. Reports only go to people on the CRM user list.</p>
-    <div class="i-rad"><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
+  const sch=(IS.sched||[]).filter(x=>x.k===r.k),canSch=!(r.exp||s.sm),e=IS.exd||(IS.exd=exNew()),ed=IS.sedit;
+  return `<div class="ins-drawer" role="dialog" aria-label="${ed?"Edit Schedule":"Export"}">${`<div class="i-dh"><b>${ed?"Edit Schedule":"Export"}</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="i-db">
+    <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(e.to)}"></label>
+    <p class="mut sml" style="margin:2px 0 12px">${ed?"":"Leave it empty to download the spreadsheet now. "}Reports only go to people on the CRM user list.</p>
+    <div class="i-rad" ${ed?'style="display:none"':""}><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
       <label class="${canSch?"":"mut"}"><input type="radio" name="insexm" value="sched" data-chg="insexm" ${IS.exm==="sched"?"checked":""} ${canSch?"":"disabled"}> Scheduled</label></div>
     ${canSch?"":`<p class="mut sml">Scheduled emails work on reports built from CRM data. This one shows the Smart Moving copy.</p>`}
     <div id="ins_schf" style="display:${IS.exm==="sched"?"block":"none"}">
-      <label class="i-fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option>${x}</option>`).join("")}</select></label>
-      <label class="i-fl">Starting On<input id="ins_exs" type="date" value="${esc(BOOT&&BOOT.today?BOOT.today:iso(new Date()))}"></label>
-      <label class="i-fl">Time<input id="ins_ext" type="time" value="07:00"></label>
+      <label class="i-fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option ${x===e.freq?"selected":""}>${x}</option>`).join("")}</select></label>
+      <label class="i-fl">Starting On<input id="ins_exs" type="date" value="${esc(e.start)}"></label>
+      <label class="i-fl">Time<input id="ins_ext" type="time" value="${esc(e.time)}"></label>
       <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the filters and columns you have now.</p></div>
-    ${sch.length?`<div class="i-sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="i-row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
-    </div><div class="i-df"><button class="btn i-link" data-act="insprint">Print</button><span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">Export</button></div></div>`;
+    ${sch.length&&!ed?`<div class="i-sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="i-row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
+    </div><div class="i-df">${ed?"":`<button class="btn i-link" data-act="insprint">Print</button>`}<span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">${ed?"Save":"Export"}</button></div></div>`;
 }
+/* the export window's own fields: empty each time it opens (an address left from last time would send an email nobody asked for), kept while it is redrawn */
+const exNow=()=>new Date().toLocaleTimeString("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit",hour12:false});
+function exNew(){const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date()));if(exNow()>="07:00")t.setDate(t.getDate()+1);return{to:"",freq:"Daily",start:iso(t),time:"07:00"}}
+const EXF={ins_exto:"to",ins_exf:"freq",ins_exs:"start",ins_ext:"time"};
+document.addEventListener("input",e=>{const f=e.target&&EXF[e.target.id];if(f&&IS.exd)IS.exd[f]=e.target.value});
 function pager(total){
   const pages=Math.ceil(total/PAGE),cur=Math.floor(IS.off/PAGE)+1;if(pages<=1)return"";
   const n=new Set([1,pages,cur-1,cur,cur+1].filter(x=>x>=1&&x<=pages));let last=0,h="";
@@ -725,12 +756,13 @@ function pager(total){
 function hasFilters(r){if(r.none)return false;return !!((SMF[r.k]||[]).length||r.person||r.rate||(r.sm&&!r.exp))}
 function reportView(r){
   const s=stFor(r),d=IS.data,vrows=viewRows(r),rows=d?sorted(vrows,d.cols):[],allCols=d?d.cols:r.cols||[],cols=vis(r,allCols);
-  const [from,to]=range(s.per,s);
+  const pos=keepPos();
   const total=rows.length, page=rows.slice(IS.off,IS.off+PAGE);
   let body;
   if(!d) body=`<p class="mut">Loading…</p>`;
+  else if(IS.err) body=`<div class="banner bad">This report could not be loaded. ${esc(IS.err)} <button class="btn sm" data-act="insretry">Try again</button></div>`;
   else if(d.export&&!d.has) body=`<div class="banner">Smart Moving has no records for this report (checked Dec 8, 2026). New records will show here once they exist.</div>`;
-  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""}" data-act="inssort" data-k="${esc(c.l)}">${esc(c.h||c.l)}${r.nosort?"":`<span class="ins-sa">${IS.sort&&IS.sort.k===c.l?(IS.sort.asc?IC.sortUp:IC.sortDn):IC.sort}</span>`}</th>`).join("")}</tr></thead><tbody>`+
+  else body=cardsHtml(r,vrows)+`<div class="tw"><table class="ins-tbl"><thead><tr>${cols.map(c=>`<th class="${IS.sort&&IS.sort.k===c.l?"sorted"+(IS.sort.asc?" asc":""):""} ${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${r.nosort?"i-ns":""}" ${r.nosort?"":'data-act="inssort"'} data-k="${esc(c.l)}">${esc(c.h||c.l)}${r.nosort?"":`<span class="ins-sa">${IS.sort&&IS.sort.k===c.l?(IS.sort.asc?IC.sortUp:IC.sortDn):IC.sort}</span>`}</th>`).join("")}</tr></thead><tbody>`+
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
     `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
@@ -747,71 +779,104 @@ function reportView(r){
   $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
     <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
+  pos();
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
     all.addEventListener("change",()=>boxes().forEach(b=>{if(b.closest("label").style.display!=="none")b.checked=all.checked}))}
 }
-async function openReport(k){
+/* o: a saved insight (mine), or the choices of an old export or a schedule (st, hide). Without it the report opens with its own remembered choices. */
+async function openReport(k,o={}){
   const r=BYK[k]; if(!r)return;
-  IS.cur=k; IS.data=null; IS.sort=null; IS.off=0; IS.drawer=null; IS.pop=null; IS.fcat=null;
+  IS.mine=o.mine||null; IS.tmp=!!o.st&&!o.mine; IS.afterLoad=o.then||null; IS.sedit=o.sedit||null;
+  delete IS.state[k]; delete IS.hide[k];
+  if(o.st)IS.state[k]={...stFor(r),f:{},person:"",...o.st};
+  if(o.hide)IS.hide[k]=new Set(o.hide);
+  IS.cur=k; IS.data=null; IS.sort=o.sort||null; IS.drawer=null; IS.pop=null; IS.fcat=null; IS.vmode=null;
   const rc=recent(); rc[k]=Date.now(); LSset("recent",rc);
-  if((location.hash||"").slice(1)!=="insights")location.hash="insights"; else await refresh();
+  if(!here()){IS.opening=true;location.hash="insights"}else{if(!o.back)addr(true);window.scrollTo(0,0);await refresh()}
 }
+const openView=(x,o)=>openReport(x.k,{mine:x,st:x.st||{},hide:x.hide||[],sort:x.sort,...o});
 async function refresh(){
-  const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
-  try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
-  if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights"){
+  const r=BYK[IS.cur],n=IS.run=(IS.run||0)+1; IS.data=null; IS.err=""; IS.off=0; if(here())render();
+  let d,err="";try{ d=await load(r) }catch(e){ d={rows:[],cols:r.cols||[]}; err=(typeof friendly==="function"?friendly(e):e&&e.message)||"Please try again." }
+  if(n!==IS.run||IS.cur!==r.k)return;/* a newer choice was made while this one was loading */
+  IS.data=d; IS.err=err;
+  if(here()){
     const a=IS.afterLoad;IS.afterLoad=null;
-    if(a==="export"){IS.drawer="export";IS.exm="sched";if(!IS.sched){try{IS.sched=((await iapi("sched_get"))||{}).list||[]}catch(_){IS.sched=[]}}}
-    if(a==="create"){IS.drawer="filters";IS.vmode="new";if(!IS.saved)loadSaved().then(()=>render());if(!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(()=>{IS.meta={}})}
+    if(a==="export"){const x=IS.sedit||{};IS.drawer="export";IS.exm="sched";IS.exd={...exNew(),to:x.to||"",freq:x.freq||"Daily",start:x.start||"",time:x.time||"07:00"}}
+    if(a==="create"){IS.drawer="filters";IS.vmode="new";needFilters()}
+    if(IS.fcat&&IS.fcat!=="_person"&&$(".ins-drawer .i-ck"))return;
     reportView(r);
-    if(a==="csv")ACT.inscsv();
+    if(a==="csv"&&!err)ACT.inscsv();
     if(a==="create"){const n=$("#ins_savename");if(n)n.focus()}
   }
 }
+function needFilters(){if(!IS.saved)loadSaved().then(redraw);if(!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};redraw()}).catch(e=>{IS.meta={};fail(e);redraw()})}
 function render(){ if(IS.cur&&BYK[IS.cur])reportView(BYK[IS.cur]); else listView(); }
 
+/* the open report (and saved insight) is kept in the address: ?rep=lead_status#insights. Refresh, the browser's Back button and a copied link all work */
+const urlq=()=>{const q=new URLSearchParams(location.search);return{q,k:BYK[q.get("rep")]?q.get("rep"):null,v:q.get("rv")||""}};
+const setq=(q,push)=>{const t=q.toString();try{history[push?"pushState":"replaceState"](push?null:history.state,"",location.pathname+(t?"?"+t:"")+location.hash)}catch(_){}};
+function addr(push){if(!here())return;const u=urlq(),v=IS.mine&&IS.mine.k===IS.cur?IS.mine.id:"";if(u.k===IS.cur&&u.v===v)return;
+  if(IS.cur)u.q.set("rep",IS.cur);else u.q.delete("rep");if(v)u.q.set("rv",v);else u.q.delete("rv");setq(u.q,push)}
+async function fromAddr(o){const u=urlq(),x=u.k&&u.v?(await loadSaved()).find(y=>y.id===u.v&&y.k===u.k):null;if(!here())return;if(x)await openView(x,o);else if(u.k)await openReport(u.k,o);else toList()}
+function toList(){IS.cur=null;IS.data=null;IS.mine=null;IS.tmp=false;IS.sedit=null;IS.afterLoad=null;IS.drawer=null;IS.pop=null;IS.fcat=null;IS.vmode=null;listView()}
+window.addEventListener("popstate",()=>{if(!here()||IS.opening||!IS.init)return;const u=urlq();if(u.k===IS.cur&&u.v===(IS.mine?IS.mine.id:""))return;
+  if(($("#view")||{dataset:{}}).dataset.cur==="insights")fromAddr({back:true});else if(u.k)IS.init=false;else{IS.cur=null;IS.data=null}});
+window.addEventListener("hashchange",()=>{if(here())return;const{q}=urlq();if(q.has("rep")||q.has("rv")){q.delete("rep");q.delete("rv");setq(q)}});
+/* the browser says nothing about a new page when Back or Forward also changes the part before the # (?rep=, ?job=), so say it here */
+let lastHash=location.hash;window.addEventListener("hashchange",()=>{lastHash=location.hash});
+window.addEventListener("popstate",()=>setTimeout(()=>{if(location.hash!==lastHash)window.dispatchEvent(new HashChangeEvent("hashchange"))},30));
+/* the menu's Insights button goes back to the list from an open report */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#insights"]');if(a&&here()&&IS.cur&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();ACT.insback()}});
+
 VIEWS.insights=async()=>{
+  const opening=IS.opening;IS.opening=false;
   try{ if(typeof reboot==="function")await reboot() }catch(_){}
+  if(!here())return;
+  if(!IS.init){IS.init=true;if(!opening&&urlq().k){await fromAddr({back:true});return}}
+  addr();
   if(IS.cur&&BYK[IS.cur]){ if(!IS.data){ render(); await refresh(); } else render(); }
   else listView();
 };
 
 /* ---------- actions ---------- */
 ACT.instab=el=>{IS.tab=el.dataset.t;LSset("tab",IS.tab);listView()};
-ACT.insq=el=>{IS.q=el.value;listView()};
-CHG.insq=el=>{IS.q=el.value;listView()};
+/* the list narrows while typing; leaving the box draws nothing, so the first click on a result counts */
+ACT.insq=CHG.insq=el=>{if(IS.q===el.value)return;IS.q=el.value;listView()};
+document.addEventListener("input",e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains("ins-q")||IS.cur||!here())return;const p=el.selectionStart;IS.q=el.value;listView();const n=$(".ins-q");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}});
+ACT.insretry=()=>refresh();
 ACT.insopen=el=>{openReport(el.dataset.k)};
-ACT.insback=()=>{IS.cur=null;IS.data=null;IS.drawer=null;IS.pop=null;IS.fcat=null;listView()};
+ACT.insback=()=>{toList();addr(true);window.scrollTo(0,0)};
 ACT.insfav=el=>{const k=el.dataset.k;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):f.concat(k);LSset("favs",f);IS.lpop=null;render()};
 ACT.inssort=el=>{const k=el.dataset.k;IS.sort=IS.sort&&IS.sort.k===k?{k,asc:!IS.sort.asc}:{k,asc:false};IS.off=0;render()};
 ACT.insopp=el=>{const id=el.dataset.id;if(id&&typeof openOpp==="function")openOpp(id)};
 ACT.insstor=el=>{const id=el.dataset.id;if(typeof window.openStorageAccount==="function")window.openStorageAccount(id);else location.hash="storage"};
 ACT.insclaim=el=>{const id=el.dataset.id;if(typeof ACT.svclaim==="function"){try{ACT.svclaim({dataset:{id}})}catch(e){location.hash="service"}}else location.hash="service"};
 ACT.insgo=el=>{location.hash=el.dataset.h};
-CHG.inscol=el=>{const r=BYK[IS.cur];if(!r)return;const h=hidden(r.k);if(el.checked)h.delete(el.dataset.c);else h.add(el.dataset.c);render()};
-ACT.insmine=async el=>{const x=(IS.saved||[]).find(y=>y.id===el.dataset.id);if(!x||!BYK[x.k])return;const r=BYK[x.k];
-  IS.state[r.k]={...stFor(r),...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;await openReport(r.k);IS.sort=x.sort||null;render()};
-ACT.insminerm=async el=>{const list=(IS.saved||[]).filter(y=>y.id!==el.dataset.id);try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;listView()}catch(e){fail(e)}};
-ACT.insprint=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const cols=vis(r,d.cols),rows=sorted(d.rows,d.cols),s=stFor(r),[from,to]=range(s.per,s);
+CHG.inscol=el=>{const r=BYK[IS.cur];if(!r)return;const h=hidden(r.k);if(el.checked)h.delete(el.dataset.c);else{const l=(IS.data?IS.data.cols:r.cols||[]).map(c=>c.l);if(l.filter(c=>!h.has(c)).length<2){el.checked=true;toast("Keep at least one column");return}h.add(el.dataset.c)}
+  if(!IS.mine&&!IS.tmp)LSset("hide_"+r.k,[...h]);render()};
+ACT.insmine=async el=>{const x=(IS.saved||[]).find(y=>y.id===el.dataset.id);if(x&&BYK[x.k])await openView(x)};
+ACT.insminerm=async el=>{const id=el.dataset.id,x=(IS.saved||[]).find(y=>y.id===id);if(!x||!confirm(`Delete "${x.name}"?`))return;if(await editList("saved",l=>l.filter(y=>y.id!==id)))toast("Insight deleted");if(here()&&!IS.cur)listView()};
+ACT.insprint=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),s=stFor(r),[from,to]=r.nodate?["",""]:range(s.per,s);
   const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print");return}
-  w.document.write(`<html><head><title>${esc(r.n)}</title><style>body{font:12px Arial;margin:18px}h1{font-size:18px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;font-size:11px}th{background:#eee}</style></head><body><h1>${esc(r.n)}</h1><div>Elite Furniture Moving · ${from?fd(from)+" – "+fd(to):"All time"} · ${rows.length} results</div><table><thead><tr>${cols.map(c=>"<th>"+esc(c.l)+"</th>").join("")}</tr></thead><tbody>${rows.map(x=>"<tr>"+cols.map(c=>"<td>"+(FMT[c.t]||FMT.txt)(x[c.l])+"</td>").join("")+"</tr>").join("")}</tbody></table></body></html>`);
+  w.document.write(`<html><head><title>${esc(r.n)}</title><style>body{font:12px Arial;margin:18px}h1{font-size:18px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;font-size:11px}th{background:#eee}</style></head><body><h1>${esc(r.n)}</h1><div>Elite Furniture Moving · ${r.nodate?"":(from?fd(from)+" – "+fd(to):"All time")+" · "}${rows.length} results</div><table><thead><tr>${cols.map(c=>"<th>"+esc(c.h||c.l)+"</th>").join("")}</tr></thead><tbody>${rows.map(x=>"<tr>"+cols.map(c=>"<td>"+(FMT[c.t]||FMT.txt)(x[c.l])+"</td>").join("")+"</tr>").join("")}</tbody></table></body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),300)};
 CHG.insf=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),f=el.dataset.f;
   if(f==="sm")s.sm=!!el.value; else s[f]=el.value;
   if(f==="per"&&el.value==="custom"){const[a,b]=range("thisMonth",s);s.from=s.from||a;s.to=s.to||b}
   saveSt(r); refresh()};
-ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!d.rows.length){toast("Nothing to export");return}
+ACT.inscsv=()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d||!viewRows(r).length){toast("Nothing to export");return}
   const cols=vis(r,d.cols),q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(d.rows,cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
+  const lines=[cols.map(c=>q(c.h||c.l)).join(",")].concat(sorted(viewRows(r),d.cols).map(x=>cols.map(c=>q(x[c.l])).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"});const a=document.createElement("a");
-  const s=stFor(r),[from,to]=range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:" all time")+".csv");
+  const s=stFor(r),[from,to]=r.nodate?["",""]:range(s.per,s);a.href=URL.createObjectURL(blob);a.download=(r.n.replace(/[^A-Za-z0-9 ]/g,"")+(from?" "+from+" to "+to:r.nodate?"":" all time")+".csv");
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-  logExport(r,"MANUAL",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}})};
+  logExport(r,"MANUAL")};
 
 /* header pop-ups and drawers */
 function openCal(r){const s=stFor(r);let[a,b]=range(s.per,s);if(!a){a=b=BOOT&&BOOT.today?BOOT.today:iso(new Date())}const dt=pd(a);IS.cal={y:dt.getFullYear(),m:dt.getMonth(),a,b};
-  IS.dgroup=Math.max(0,PGROUPS.findIndex(g=>g[1].some(x=>x[0]===s.per)));if(IS.dgroup<0)IS.dgroup=1}
+  IS.dgroup=PGROUPS.findIndex(g=>g[1].some(x=>x[0]===s.per));if(IS.dgroup<0)IS.dgroup=s.per==="last30"?0:1}
 ACT.inspop=el=>{const p=el.dataset.p,r=BYK[IS.cur];if(!r)return;IS.pop=IS.pop===p?null:p;if(IS.pop==="date")openCal(r);render()};
 ACT.insset=el=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s[el.dataset.f]=el.dataset.v;IS.pop=null;saveSt(r);refresh()};
 ACT.insdg=el=>{IS.dgroup=(IS.dgroup+Number(el.dataset.d)+PGROUPS.length)%PGROUPS.length;render()};
@@ -820,10 +885,9 @@ ACT.inscalm=el=>{const c=IS.cal;const dt=new Date(c.y,c.m+Number(el.dataset.d),1
 CHG.inscalj=el=>{const[y,m]=el.value.split("-").map(Number);IS.cal.y=y;IS.cal.m=m;render()};
 ACT.insday=el=>{const c=IS.cal,v=el.dataset.d;if(!c.a||(c.a&&c.b&&c.a!==c.b)||c.pick!==1){c.a=v;c.b=v;c.pick=1}else{c.b=v;c.pick=0}render()};
 ACT.insapply=()=>{const r=BYK[IS.cur],c=IS.cal;if(!r||!c||!c.a)return;const s=stFor(r);const lo=c.a<c.b?c.a:c.b,hi=c.a<c.b?c.b:c.a;s.per="custom";s.from=lo;s.to=hi;IS.pop=null;saveSt(r);refresh()};
-ACT.insdrawer=el=>{IS.drawer=el.dataset.d;IS.fcat=null;IS.vmode=null;IS.pop=null;if(IS.drawer==="filters"&&!IS.saved)loadSaved().then(()=>render());
-  if(IS.drawer==="filters"&&!IS.meta)iapi("meta").then(m=>{IS.meta=m||{};render()}).catch(e=>{IS.meta={};fail(e)});
-  if(IS.drawer==="export"&&!IS.sched)iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[];render()}).catch(()=>{IS.sched=[]});render()};
-ACT.insdclose=()=>{IS.drawer=null;IS.fcat=null;IS.vmode=null;IS.pop=null;render()};
+ACT.insdrawer=el=>{IS.drawer=el.dataset.d;IS.fcat=null;IS.vmode=null;IS.pop=null;IS.sedit=null;if(IS.drawer==="filters")needFilters();
+  if(IS.drawer==="export"){IS.exm="once";IS.exd=null;loadSched()}render()};
+ACT.insdclose=()=>{IS.drawer=null;IS.fcat=null;IS.vmode=null;IS.pop=null;IS.sedit=null;render()};
 ACT.inscat=el=>{IS.fcat=el.dataset.t;IS.pop=null;render()};
 ACT.insfback=()=>{IS.fcat=null;render()};
 ACT.insfapply=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),t=IS.fcat;
@@ -832,40 +896,49 @@ ACT.insfapply=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r),t=IS.fcat;
   IS.fcat=null;saveSt(r);refresh()};
 ACT.insfclear=()=>{const r=BYK[IS.cur];if(!r)return;const s=stFor(r);s.f={};s.person="";saveSt(r);refresh()};
 ACT.insvm=async el=>{const m=el.dataset.m,r=BYK[IS.cur];IS.pop=null;
-  if(m==="delete"){if(!IS.mine)return;if(!confirm(`Delete the view "${IS.mine.name}"?`)){render();return}const list=(await loadSaved()).filter(y=>y.id!==IS.mine.id);
-    try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=null;toast("View deleted")}catch(e){fail(e)}render();return}
-  if(m==="update"){if(!IS.mine)return;IS.vmode=null;await saveView(r,IS.mine.name,IS.mine.id);render();return}
+  if(m==="delete"){if(!IS.mine)return;if(!confirm(`Delete the view "${IS.mine.name}"?`)){render();return}const id=IS.mine.id;
+    if(await editList("saved",l=>l.filter(y=>y.id!==id))){IS.mine=null;IS.tmp=true;addr();toast("View deleted")}if(here())render();return}
+  if(m==="update"){if(!IS.mine)return;IS.vmode=null;await saveView(r,IS.mine.name,IS.mine.id);if(here())render();return}
   IS.vmode=m;render();const n=$("#ins_savename");if(n)n.focus()};
 ACT.insvcancel=()=>{IS.vmode=null;render()};
 CHG.insview=async el=>{const r=BYK[IS.cur];if(!r)return;const id=el.value;
-  if(!id){IS.mine=null;IS.state[r.k]=null;const s=stFor(r);s.f={};s.person="";IS.hide[r.k]=new Set();IS.sort=null;saveSt(r);refresh();return}
-  const x=(IS.saved||[]).find(y=>y.id===id);if(!x)return;IS.state[r.k]={...stFor(r),...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;IS.sort=x.sort||null;saveSt(r);refresh()};
+  if(!id){IS.mine=null;IS.tmp=false;IS.state[r.k]=null;const s=stFor(r);s.f={};s.person="";IS.hide[r.k]=new Set();LSset("hide_"+r.k,[]);IS.sort=null;saveSt(r);addr();refresh();return}
+  const x=(IS.saved||[]).find(y=>y.id===id);if(!x)return;delete IS.state[r.k];IS.state[r.k]={...stFor(r),f:{},person:"",...x.st};IS.hide[r.k]=new Set(x.hide||[]);IS.mine=x;IS.tmp=false;IS.sort=x.sort||null;addr();refresh()};
 async function saveView(r,name,keepId){
-  const s=stFor(r),list=(await loadSaved()).slice();const ex=keepId?list.findIndex(x=>x.id===keepId):list.findIndex(x=>x.k===r.k&&x.name.toLowerCase()===name.toLowerCase());
-  const item={id:ex>=0?list[ex].id:"m"+Date.now().toString(36),name,k:r.k,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,f:s.f||{},rep:s.rep,source:s.source,person:s.person,rate:s.rate,sm:!!s.sm},hide:[...hidden(r.k)],sort:IS.sort,by:(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"",at:iso(new Date())};
-  if(ex>=0)list[ex]=item;else list.push(item);
-  try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=item;toast("Saved to My Insights")}catch(e){fail(e)}
+  const s=stFor(r),me=meName();let item;
+  const ok=await editList("saved",cur=>{const list=cur.slice(),ex=list.findIndex(x=>keepId?x.id===keepId:x.k===r.k&&ownView(x)&&String(x.name).toLowerCase()===name.toLowerCase());
+    item={id:ex>=0?list[ex].id:"m"+Date.now().toString(36),name,k:r.k,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,f:s.f||{},rep:s.rep,source:s.source,person:s.person,rate:s.rate,sm:!!s.sm},hide:[...hidden(r.k)],sort:IS.sort,by:(ex>=0&&list[ex].by)||me,at:iso(new Date())};
+    if(ex>=0)list[ex]=item;else list.push(item);return list});
+  if(ok){IS.mine=item;IS.tmp=false;addr();toast("Saved to My Insights")}return ok;
 }
-ACT.inssave=async()=>{const r=BYK[IS.cur];if(!r)return;const name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}IS.vmode=null;await saveView(r,name);render()};
-ACT.insrename=async()=>{const r=BYK[IS.cur];if(!r||!IS.mine)return;const name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}
-  const list=(await loadSaved()).map(y=>y.id===IS.mine.id?{...y,name}:y);try{IS.saved=((await iapi("saved_set",{list}))||{}).list||list;IS.mine=IS.saved.find(y=>y.id===IS.mine.id)||null;IS.vmode=null;toast("Renamed")}catch(e){fail(e)}render()};
+ACT.inssave=async()=>{const r=BYK[IS.cur];if(!r)return;const name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}if(IS.saving)return;IS.saving=true;const ok=await saveView(r,name);IS.saving=false;if(ok){IS.vmode=null;if(here())render()}};
+ACT.insrename=async()=>{const r=BYK[IS.cur];if(!r||!IS.mine)return;const id=IS.mine.id,name=(($("#ins_savename")||{}).value||"").trim();if(!name){toast("Type a name first");return}
+  if(await editList("saved",l=>l.map(y=>y.id===id?{...y,name}:y))){IS.mine=IS.saved.find(y=>y.id===id)||IS.mine;IS.vmode=null;toast("Renamed");if(here())render()}};
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="ins_savename"){e.preventDefault();(IS.vmode==="rename"?ACT.insrename:ACT.inssave)()}});
 CHG.insexm=el=>{IS.exm=el.value;const f=$("#ins_schf");if(f)f.style.display=IS.exm==="sched"?"block":"none"};
 function htmlTable(r,cols,rows,sub){
   const e=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");const td="border:1px solid #d5dbe2;font-size:12px;padding:5px";
-  return `<div style="font:13px Arial,sans-serif;color:#1d2733"><h2 style="font-size:17px;margin:0 0 4px">${e(r.n)}</h2><div style="color:#6a7684;margin-bottom:10px">${e(sub)}</div><table style="border-collapse:collapse"><tr>${cols.map(c=>`<th style="${td};background:#eef1f4;text-align:left">${e(c.l)}</th>`).join("")}</tr>`+
+  return `<div style="font:13px Arial,sans-serif;color:#1d2733"><h2 style="font-size:17px;margin:0 0 4px">${e(r.n)}</h2><div style="color:#6a7684;margin-bottom:10px">${e(sub)}</div><table style="border-collapse:collapse"><tr>${cols.map(c=>`<th style="${td};background:#eef1f4;text-align:left">${e(c.h||c.l)}</th>`).join("")}</tr>`+
    rows.slice(0,1000).map(x=>"<tr>"+cols.map(c=>`<td style="${td}">${(FMT[c.t]||FMT.txt)(x[c.l])}</td>`).join("")+"</tr>").join("")+`</table>${rows.length>1000?`<p style="color:#6a7684">First 1,000 of ${rows.length} rows. Open the report in the CRM for the rest.</p>`:""}<p style="color:#6a7684;font-size:11px;margin-top:14px">Sent from Smart Insights in the Elite Furniture Moving CRM.</p></div>`;
 }
-ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=stFor(r),to=(($("#ins_exto")||{}).value||"").trim();IS.exto=to;
-  const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),[from,to2]=range(s.per,s),sub=(r.nodate?"":from?sd(from)+" - "+sd(to2):"All time")+" · "+rows.length+" results";
-  if(IS.exm==="sched"){
+ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=stFor(r),to=(($("#ins_exto")||{}).value||"").trim();
+  if(IS.err){toast("This report could not be loaded, so there is nothing to export.");return}
+  const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),[from,to2]=r.nodate?["",""]:range(s.per,s),sub=(r.nodate?"":(from?sd(from)+" - "+sd(to2):"All time")+" · ")+rows.length+" results";
+  if(IS.exm==="sched"){const ed=IS.sedit;
     if(!to){toast("Add who gets the email");return}
-    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
+    const it={id:"s"+Date.now().toString(36),k:r.k,name:ed?ed.name||r.n:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
       to,freq:$("#ins_exf").value,start:$("#ins_exs").value,time:$("#ins_ext").value,by:(BOOT&&BOOT.me&&BOOT.me.name)||"",created:iso(new Date())};
-    try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
+    if(!it.start||!it.time){toast("Pick the day and time to start");return}
+    let gone=false;const ok=await editList("sched",l=>{if(!ed)return l.concat(it);const i=l.findIndex(x=>x.id===ed.id);if(i<0){gone=true;return null}const n=l.slice();n[i]={...l[i],...it,id:ed.id,by:l[i].by||it.by,created:l[i].created||it.created};return n});
+    if(gone)toast("This schedule was deleted by someone else.");if(!ok)return;
+    const now=!ed&&it.start<=BOOT.today&&it.time<=exNow()&&(it.freq==="Daily"||it.start===BOOT.today);
+    toast(`${ed?"Schedule saved":"Scheduled"}: ${it.freq} at ${it.time}`+(now?". The first email goes out within 15 minutes.":""));IS.exm="once";IS.exd=null;if(ed){IS.sedit=null;IS.drawer=null}if(here())render();return}
   if(!to){ACT.inscsv();IS.drawer=null;render();return}
   if(!rows.length){toast("Nothing to send");return}
-  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));logExport(r,"EMAILED",{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate,f:s.f||{}});IS.drawer=null;render()}catch(e){fail(e)}};
-ACT.insschrm=async el=>{const list=(IS.sched||[]).filter(x=>x.id!==el.dataset.id);try{IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast("Schedule removed");render()}catch(e){fail(e)}};
+  try{const x=await iapi("email",{to,subject:r.n+(from?" ("+sd(from)+" - "+sd(to2)+")":""),html:htmlTable(r,cols,rows,sub)});toast("Sent to "+((x&&x.to)||to));logExport(r,"EMAILED");IS.drawer=null;if(here())render()}catch(e){fail(e)}};
+ACT.insschrm=async el=>{const id=el.dataset.id,x=(IS.sched||[]).find(y=>y.id===id);if(!x||!confirm(`Delete the scheduled "${x.name||(BYK[x.k]||{}).n}" email to ${x.to}?`))return;if(await editList("sched",l=>l.filter(y=>y.id!==id))){toast("Schedule removed");if(here())render()}};
+/* the row menu hangs on its button, so it closes when the page scrolls away under it */
+document.addEventListener("scroll",()=>{if(!IS.lpop||IS.cur||!here())return;const m=$(".ins-rowm .ins-menu"),b=m&&m.parentElement.querySelector(".ins-kb");if(b&&Math.abs(b.getBoundingClientRect().top-IS.mtop)>4){IS.lpop=null;listView()}},true);
 ACT.inspgn=el=>{const n=Number(el.dataset.n);if(!n)return;IS.off=(n-1)*PAGE;render();window.scrollTo(0,0)};
 document.addEventListener("click",e=>{if(IS.lpop&&!IS.cur&&!e.target.closest(".ins-rowm")&&(location.hash||"").slice(1)==="insights"){IS.lpop=null;listView();return}if(!IS.pop||!IS.cur)return;if(e.target.closest(".ins-pop,.ins-dd"))return;IS.pop=null;if((location.hash||"").slice(1)==="insights")render()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!IS.cur&&(IS.ldrawer||IS.lpop)&&(location.hash||"").slice(1)==="insights"){IS.ldrawer=null;IS.lpop=null;listView();return}if(e.key!=="Escape"||!IS.cur||(location.hash||"").slice(1)!=="insights")return;if(IS.pop){IS.pop=null;render()}else if(IS.drawer){ACT.insdclose()}});
