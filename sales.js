@@ -1203,6 +1203,14 @@ function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+
 const wzStopExtra=p=>{const v=WZ.v,g=k=>v[p+"_"+k];return{unit:String(g("unit")||"").trim()||null,name:String(g("pname")||"").trim()||null,parking:g("parking")||"Private Driveway",flights:Math.max(0,WZ_STAIRS.indexOf(g("stairs")||"No Stairs")),walk:Math.max(0,WZ_WALK.indexOf(g("walk")||WZ_WALK[0])),walk_label:g("walk")||WZ_WALK[0],elevator:g("elev")==="Yes",state:wzAddr(p).state||null}};
 /* for quickprice.js: the map lookup, and New Opportunity opened with fields already filled in */
 window.crmGeo={geocode,office:OFFICE};window.crmWz=()=>WZ.v;window.crmNewOpp=v=>{ACT.sxnewopp();Object.assign(WZ.v,v);["o_stairs","d_stairs"].forEach(k=>{const n=parseInt(WZ.v[k]);if(n>0)WZ.v[k]=WZ_STAIRS[Math.min(6,n)]});wzRender();if(WZ.v.date)wzLoad()};
+/* Create Estimate on a lead: the same three steps, filled in with what the lead already has; saving changes this lead, it does not make a second one */
+const wzLines=(p,o,e)=>{const s=[o[p+"_address"],o[p+"_city"],[e.state,o[p+"_zip"]].filter(Boolean).join(" ")].map(x=>String(x||"").trim()).filter(Boolean);return s.length>1&&s[0].toLowerCase().includes(s[1].toLowerCase())?s[0]:s.join(", ")};
+window.crmLeadEst=()=>{const o=P&&P.opp;if(!o)return;const x=o.extra||{},S=x.stops||{},v={_id:o.id,name:o.customer_name,phone:o.phone,email:o.email,ptype:x.phone_type||"Mobile",date:o.service_date||"",tbd:!!x.date_tbd&&!o.service_date,service:o.service_type,size:o.move_size,source:o.source,mtype:o.move_type||"Local",rep:o.sales_rep};
+  (x.phones||[]).slice(0,5).forEach((p,i)=>{v["phone"+(i+2)]=p.n;v["ptype"+(i+2)]=p.type;v.phones_n=i+2});
+  if(x.affiliate)v.aff=x.affiliate.id;
+  [["o","origin"],["d","dest"]].forEach(([k,p])=>{const e=S[p]||{};v[k+"_addr"]=wzLines(p,o,e);v[k+"_type"]=o[p+"_type"]||"House";v[k+"_unit"]=e.unit;v[k+"_pname"]=e.name;v[k+"_parking"]=e.parking;v[k+"_stairs"]=WZ_STAIRS[Math.min(6,num(e.flights))];v[k+"_walk"]=WZ_WALK.includes(e.walk_label)?e.walk_label:WZ_WALK[num(e.walk)]||WZ_WALK[0];v[k+"_elev"]=e.elevator?"Yes":"No"});
+  WZ.step=1;WZ.load=null;WZ.more=false;WZ.v=v;wzRender();if(v.date)wzLoad()};
+ACT.sxleadest=()=>window.crmLeadEst();
 Object.assign(ACT,{
   newlead:()=>{const w=WZ.want;WZ.want=null;if(w&&Date.now()-w.at<1500){if(w.w==="opp"||w.w==="opportunity")return ACT.sxnewopp();if(w.w==="lead")return ACT.sxnewlead()}modal(`<h2>Create</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn pri" style="padding:22px 10px;font-size:15px" data-act="sxnewopp">New Opportunity</button><button class="btn" style="padding:22px 10px;font-size:15px" data-act="sxnewlead">New Lead</button></div><p class="mut sml" style="margin:10px 0 0">Opportunity: you have the move details (3 steps). Lead: just the contact, to qualify later.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Cancel</button></div>`)},
   sxnewopp:()=>{WZ.step=1;WZ.v={ptype:"Mobile"};WZ.load=null;WZ.more=false;wzRender()},
@@ -1214,10 +1222,11 @@ Object.assign(ACT,{
   wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
   wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
     const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
+    const X=v._id&&P&&P.opp.id===v._id?P.opp.extra||{}:null;if(v._id&&!X){if(el)el.disabled=false;return toast("Another job is open now. Open the lead again.",true)}const Y=X&&X.stops||{};
+    try{const b=await api("save_opp",{...(X?{id:v._id}:{}),patch:{...(X?{}:{status:"lead",lead_status:crmLeadDefault()}),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
-        extra:{...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
-      closeModal();BOOT_AT=0;showOpp(b,"estimate");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
+        extra:{...(X||{}),...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{...Y,origin:{...(Y.origin||{}),...wzStopExtra("o")},dest:{...(Y.dest||{}),...wzStopExtra("d")}}}}});
+      closeModal();BOOT_AT=0;showOpp(b,"estimate");toast(X?"Estimate started":"Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
   sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div class="nl-h"><b>Create New Lead</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents"></div>
