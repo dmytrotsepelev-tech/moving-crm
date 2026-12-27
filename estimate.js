@@ -680,19 +680,22 @@ function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,cr
   return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
+  /* branch, estimator, coordinator and the custom fields: the CRM's own value first (saved like on the Sales tab), Smart Moving's copy after it */
+  const ex=o.extra||{},x=(k,L,v,must)=>`<select data-chg="sxextra" data-k="${k}" aria-label="${k}">${must?"":`<option value="">Unassigned</option>`}${(v&&!L.includes(v)?[v,...L]:L).map(n=>`<option value="${esc(n)}" ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const CK=["items_to_assemble","glass_items","custom_field_3"];
   return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
    <span>Binding Type</span><select data-chg="smxbind" aria-label="Binding Type">${bindOpts(o)}</select>
-   ${I.branch?`<span>Branch</span><span style="color:var(--link)">${esc(I.branch)}</span>`:""}
+   <span>Branch</span>${x("branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),1)}
    <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
-   <span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>
+   <span>Estimator</span>${x("estimator",repNames(),ex.estimator||I.estimator||"")}<span>Move Coordinator</span>${x("coordinator",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"")}
    <span>Source</span>${s("source",crmSources(),o.source)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
-   ${(I.custom||[]).map(c=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span><span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`).join("")}
+   ${(I.custom||[]).map((c,i)=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span>${CK[i]?`<input data-chg="sxextra" data-k="${CK[i]}" ${i<2?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(ex[CK[i]]!=null&&ex[CK[i]]!==""?ex[CK[i]]:c.value==null?"":c.value)}" placeholder="--" aria-label="${esc(c.label)}">`:`<span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`}`).join("")}
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
    <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>

@@ -1501,6 +1501,12 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
 
+## 2026-12-27: Sales pages compared with Smart Moving, part 3 (messages, activity, follow-ups, information)
+- Composer: what is typed under Note or Call no longer shows up under Text (`S.drawn` remembers which box was drawn). Reply on an email answers the address that wrote. Emails go out as plain text, so a link keeps its address and lists keep their marks (`edText`).
+- Activity: system entries saved by the CRM (signed online, opened, payments) are listed as in Smart Moving, Pinned comes first with the orange pin, logged calls show "Call Outcome:" and can be edited, outcomes have Smart Moving's names, the chosen outcome survives a redraw.
+- Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
+- Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
+- A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
 ## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
