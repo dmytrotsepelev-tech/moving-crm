@@ -8,6 +8,7 @@ if(typeof VIEWS==="undefined"||typeof ACT==="undefined"){console.warn("insights.
 
 /* ---------- data ---------- */
 async function iapi(action,p={}){
+  if(action==="sched_set"&&p.list)p={...p,list:p.list.map(x=>x.st&&x.st.by==="all"?{...x,st:{...x.st,by:""}}:x)}; /* the database knows "all" as no choice */
   setBusy(1);
   try{
     if(MODE==="mcp"){
@@ -494,7 +495,7 @@ function stFor(r){
   return IS.state[r.k];
 }
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
-async function load(r){
+async function sr12Load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
   if(r.none)return {rows:[],cols:r.cols};
   const p={report:r.k,from,to,df:s.df,by:s.by==="all"?"":s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
@@ -514,6 +515,7 @@ async function load(r){
   if(r.prep)rows.forEach(r.prep);
   return {rows,cols:r.cols};
 }
+async function load(r){IS.unclosed=0;return sr12After(r,await sr12Load(r))}
 /* after the rows are in: newest first, rows added or left out, and columns the database does not send yet stay hidden */
 function sr12After(r,o){
   if(o.export)return o;
@@ -773,7 +775,6 @@ function reportView(r){
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
     `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
-  if(d&&IS.unclosed)body=`<div class="banner">You have ${fnum(IS.unclosed)} unclosed job${IS.unclosed===1?"":"s"} in the selected period. Unclosed jobs are not included in the report. <button class="btn sm" data-act="sr12unclosed">View Unclosed Jobs</button></div>`+body;
   const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
@@ -787,8 +788,9 @@ function reportView(r){
   $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
     <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
-  if(r.sub)$("#view .ins-head h1").insertAdjacentHTML("afterend",`<div class="mut sml">${esc(r.sub)}</div>`);
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
+  if(r.sub)$("#view .ins-head h1").insertAdjacentHTML("afterend",`<div class="mut sml">${esc(r.sub)}</div>`);
+  if(d&&IS.unclosed)$("#view .ins-head").insertAdjacentHTML("afterend",`<div class="banner">You have ${fnum(IS.unclosed)} unclosed job${IS.unclosed===1?"":"s"} in the selected period. Unclosed jobs are not included in the report. <button class="btn sm" data-act="sr12unclosed">View Unclosed Jobs</button></div>`);
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
     all.addEventListener("change",()=>boxes().forEach(b=>{if(b.closest("label").style.display!=="none")b.checked=all.checked}))}
 }
@@ -800,7 +802,7 @@ async function openReport(k){
 }
 async function refresh(){
   const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
-  try{ IS.unclosed=0; IS.data=sr12After(r,await load(r)) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
+  try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
   if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights"){
     const a=IS.afterLoad;IS.afterLoad=null;
     if(a==="export"){IS.drawer="export";IS.exm="sched";if(!IS.sched){try{IS.sched=((await iapi("sched_get"))||{}).list||[]}catch(_){IS.sched=[]}}}
@@ -901,7 +903,7 @@ ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=s
   const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),[from,to2]=range(s.per,s),sub=(r.nodate?"":from?sd(from)+" - "+sd(to2):"All time")+" · "+rows.length+" results";
   if(IS.exm==="sched"){
     if(!to){toast("Add who gets the email");return}
-    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by==="all"?"":s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
+    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
       to,freq:$("#ins_exf").value,start:$("#ins_exs").value,time:$("#ins_ext").value,by:(BOOT&&BOOT.me&&BOOT.me.name)||"",created:iso(new Date())};
     try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
   if(!to){ACT.inscsv();IS.drawer=null;render();return}
