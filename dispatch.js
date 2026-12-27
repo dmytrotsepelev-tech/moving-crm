@@ -135,7 +135,7 @@ css.textContent=`
 .dx-rt .dx-bh{white-space:nowrap}.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
 .dx-pubd .btn{opacity:.55}.dx-green{background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}.dx-green:disabled{opacity:.7}.dx-more{padding:7px 10px}
 .dx-board .dx-lane>i{border-right:0}
-.dx-tlin{position:relative}.dx-now{position:absolute;top:22px;bottom:0;width:2px;margin-left:-1px;background:#e8453c;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e8453c}
+.dx-tlin{position:relative}.dx-now{position:absolute;top:32px;bottom:0;width:2px;margin-left:-1px;background:#e94b35;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-12px;left:-12px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;background:#e94b35;border:3px solid #fff}
 .dx-mon .dx-tl{min-height:calc(100vh - 186px)}.dx-rowm .dx-sn{padding:8px 8px 6px 12px}.dx-mres{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11px;color:var(--muted)}.dx-mres span{display:inline-flex;gap:3px;align-items:center}
 .dx-ct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.dx-jmo{padding:3px 7px!important;font-size:11px}.dx-jmo>div{margin:0!important;line-height:1.28}.dx-ck{margin-left:auto;color:#5f6b7a}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
@@ -169,6 +169,16 @@ css.textContent=`
 .dx-ntabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:12px 0 10px}.dx-ntabs a{padding:6px 0;color:var(--muted);text-decoration:none}.dx-ntabs a.on{color:var(--text);border-bottom:2px solid #2f6db5;font-weight:600}
 .dx-ntx{font-size:13px;white-space:pre-wrap;min-height:40px}
 .dx-tr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.dx-tr .sp{flex:1}
+.dx-st{font-size:14px;font-weight:400;line-height:14px;border-radius:4px;padding:5px 8px;display:inline-block}.dx-st.no{background:#e37f46!important;color:#fff}
+#view .dx-nw td,#view .dx-nw th{white-space:nowrap}#view .dx-nw table{width:max-content;min-width:100%}.dx-cb{background:#f6f8fa;color:#212529;border-radius:4px;padding:3px 6px;font-size:12px;font-weight:500}
+.dx-wkb{overflow:auto;border:1px solid var(--dxl);background:var(--panel)}.dx-wkg{display:grid;grid-template-columns:56px repeat(7,minmax(150px,1fr));min-width:1106px}
+.dx-wkh{border-left:1px solid var(--dxl);border-bottom:1px solid var(--dxl);cursor:pointer;font-size:14px;text-align:center;padding-top:10px}.dx-wkh b{font-weight:500}.dx-wkh b.t{background:#5096eb;color:#fff;border-radius:50%;display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center}
+.dx-wkh>div:first-child{height:26px;line-height:26px}
+.dx-wka{display:flex;justify-content:center;gap:12px;font-size:12px;margin:8px 0}.dx-wka span{display:inline-flex;gap:3px;align-items:center}
+.dx-wks{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;height:24px;background:var(--panel2)}.dx-wks i{position:absolute;left:0;top:0;bottom:0;background:#65c87a;opacity:.55}.dx-wks span,.dx-wks svg{position:relative}
+.dx-wkt{position:relative}.dx-wkt span{position:absolute;right:6px;font-size:12px;color:var(--muted)}.dx-wkt span:not(:first-child){transform:translateY(-50%)}
+.dx-wkc{position:relative;border-left:1px solid var(--dxl);background:repeating-linear-gradient(to bottom,transparent 0 45px,var(--dxl) 45px 46px)}
+.dx-wkj{position:absolute;overflow:hidden;border-radius:4px;border-left:3px solid;padding:4px 6px;font-size:12px;line-height:17px;cursor:pointer;box-sizing:border-box}.dx-wkj div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dx-wkj .o{color:#e2711d}.dx-wkp{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}.dx-wkp .dx-av{width:22px;height:22px;font-size:10px}.dx-wkp .ch{font-size:11px;background:#d1e4fb;color:#1a3a5c;border-radius:4px;padding:2px 5px}
 .dx-dow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
 @media(max-width:1100px){.dx-sch{grid-template-columns:1fr}.dx-board .dx-sch{height:auto}.dx-board .dx-rl,.dx-jl{max-height:420px}}
 `;
@@ -187,39 +197,73 @@ const quoteOf=n=>String(n||"").split("-")[0];
 
 function header(title,right,tab,d){
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
-  if(tab==="rcal")return ph("Dispatch",title,right)+tabs;
-  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}${tab==="sched"||tab==="monitor"?jLegend():""}<span class="sp"></span>${(tab==="sched"||tab==="monitor")&&ST.dxsrc==="sm"?'<b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a>':""}</div>`;
+  if(ST.dxsrc!=="sm"||(tab!=="sched"&&tab!=="monitor"))return ph("Dispatch",title,right)+tabs;
+  return ph("Dispatch",title,right)+tabs+`<div class="dx-top">${syncLine(d)}${jLegend()}<span class="sp"></span><b class="dx-sync" style="color:#e2711d">Smart Moving copy, read-only</b><a href="#" class="dx-flt" data-act="dxsrc" data-v="">Back to the CRM board</a></div>`;
 }
-const brNav=()=>`<span class="dx-br">Branch: <a href="#" onclick="return false">San Diego</a></span>`;
+const brNav=()=>`<span class="dx-br">Branch: <a href="#" data-act="dxmenu" data-m="branch">${esc(ST.dxfb||"All")}</a></span>`;
 const dayNav=day=>brNav()+dateBox(day);
 const dateBox=day=>`<span class="dx-dbox"><button data-act="daynav" data-d="-1" aria-label="Previous day">‹</button><input type="date" data-chg="dday" value="${day}" aria-label="Day"><button data-act="daynav" data-d="1" aria-label="Next day">›</button></span>`;
 
-/* ---------- Resource Calendar ---------- */
+/* ---------- Resource Calendar ----------
+   Numbers come from the CRM's own board and jobs. Smart Moving's copy only fills a day that nobody has saved in the CRM yet.
+   Percent as in Smart Moving (checked on its own days Nov 28, Dec 5, 11 and 12): estimated hours of the booked jobs / (hours of a day x slots). */
+/* trucks past their end of service in Smart Moving, so a day without a copy does not list them as free */
+const RET=new Set();
+const learnRet=sm=>Object.values((sm&&sm.days)||{}).forEach(d=>(d.trucks||[]).forEach(t=>t[3]?RET.add(t[0]):RET.delete(t[0])));
+/* the board of any day, without touching the day that is open on the screen */
+function withDay(day,f,fn){const keep={...B};try{applyDay(day,f);return fn()}finally{Object.keys(B).forEach(k=>delete B[k]);Object.assign(B,keep)}}
+/* 0 hours stays 0 here, a job without hours takes no room of the day */
+const estH=J=>n0((J.opp||{}).est_hours)||n0((J.sm||{}).h);
+const dayHrs=()=>window.crmDisp?crmDisp.hours():10;
+function dayModel(day,f,ev){return withDay(day,f,()=>{
+  const all=Object.values(B.jobs),ok=J=>(!ST.dxfs||jf(J).type===ST.dxfs)&&(!ST.dxfd||(jf(J).mt||"Local")===ST.dxfd),js=all.filter(ok),un=unsched().filter(ok).filter(J=>B.saved||B.smDay||!/completed|closed/.test((J.opp||{}).status)); /* a finished job of a day without any board is not waiting for one */
+  const cap=B.row.slots.length*dayHrs(),evH=(ev||[]).filter(e=>e.reduce_capacity).reduce((a,e)=>a+n0(e.duration_min)/60,0);
+  const hrs=js.reduce((a,J)=>a+estH(J),0)+(ST.dxfs||ST.dxfd?0:evH);
+  const cnt=t=>{const L=B.res.filter(r=>!B.row.off[r.id]&&!(r.attrs||{}).test&&(t==="truck"?r.kind==="truck":r.kind==="crew"&&r.crew_type===t));return [L.filter(r=>!slotsWith(r.id).length).length,L.length]};
+  return {bk:js.length,un:un.length,cap,hrs,pct:cap?Math.round(hrs/cap*100):0,evn:(ev||[]).length+n0(((B.smDay||{}).sum||{}).totalBookedCrewEvents),
+    truck:cnt("truck"),dr:cnt("Driver"),fm:cnt("Foreman"),mb:cnt("Member"),
+    jobs:js.map(J=>{const r=B.row.jobs[J.key]||{},f=jf(J),sl=B.row.slots.find(s=>s.id===r.slot);return {key:J.key,id:J.opp&&J.opp.id,name:f.name,from:f.from[0],to:f.to[0],v:f.v,wt:f.wt,kind:f.kind,st:n0(r.st??jWin(J)[0]),h:f.h,slot:sl?sl.n:"",crew:sl?["dr","fm","mb"].flatMap(k=>sl[k]||[]).map(rName):[],trucks:sl?(sl.tr||[]).map(rName):[]}})}})}
+const rcSel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${L.map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
 async function rcal(){
   const wk=ST.dxwk==="week", today=BOOT.today;
   let start,end,label;
   if(wk){const t=pd(ST.dxw||today);start=new Date(t);start.setDate(t.getDate()-t.getDay());end=new Date(start);end.setDate(start.getDate()+6);
-    label=start.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" – "+end.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
+    label=pd(isoOf(start)).toLocaleDateString("en-US",{month:"long",year:"numeric"})}
   else{const b=new Date((ST.mon||today.slice(0,7))+"-01T12:00:00"),y=b.getFullYear(),m=b.getMonth();start=new Date(y,m,1);start.setDate(1-start.getDay());
     const last=new Date(y,m+1,0);end=new Date(last);end.setDate(last.getDate()+(6-last.getDay()));label=b.toLocaleDateString("en-US",{month:"long",year:"numeric"})}
-  const from=isoOf(start),to=isoOf(end),[d,cev]=await Promise.all([load(from,to),window.crewEvCount?crewEvCount(from,to):{}]);
-  if(!d||!(d.summary||[]).length)return false;
-  const sum={},cap={};(d.summary||[]).forEach(s=>sum[s.date]=s);(d.capacity||[]).forEach(c=>cap[c.date]=c);
-  const tk=key8(today),days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
-  const cells=days.map((x,i)=>{const k=key8(isoOf(x)),s=sum[k]||{},c=cap[k],fut=k>=tk,dn=x.getDate();
-    const mon=dn===1?`<span class="m">${x.toLocaleDateString("en-US",{month:"short"}).toUpperCase()}</span>`:"";
-    const wd=i<7?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
-    const num=k===tk?`<span class="t">${dn}</span>`:dn;
-    const un=n0(s.totalUnscheduledJobs),bk=n0(s.totalBookedJobs),pct=Math.round(n0(s.percentBooked)*100);
-    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><em class="hv">Unscheduled Jobs</em><span class="${un?"o":""}">${un} / ${bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events"><em class="hv">Scheduled Crew Events</em>${n0(s.totalBookedCrewEvents)+n0(cev[isoOf(x)])}${IC.ev}</div>`;
-    if(fut&&c)rows+=`<div class="dx-r" title="Trucks free / total"><em>Trucks Avail</em>${n0(c.truckCountToDisplay)} / ${n0(c.totalTruckCount)}${IC.truck}</div><div class="dx-r" title="Drivers free / total"><em>Driver Avail</em>${n0(c.crewDriverCountToDisplay)} / ${n0(c.totalCrewDriverCount)}${IC.wheel}</div><div class="dx-r" title="Crew foremen free / total"><em>Crew Foreman Avail</em>${n0(c.foremanCountToDisplay)} / ${n0(c.totalCrewForemanCount)}${IC.hat}</div>`;
-    const lv=window.crmDaysOff?Object.values(crmDaysOff(isoOf(x))):[];if(lv.length)rows+=`<div class="dx-r" title="${esc("Off: "+lv.map(l=>l.name).join(", "))}"><em>Days Off</em>${lv.length}${IC.user}</div>`;
-    return `<div class="dx-c" data-act="gotoday" data-d="${isoOf(x)}" tabindex="0"><div class="dx-dn">${num}${mon}${wd}</div>${rows}<div class="dx-pb"><div><i style="width:${Math.min(100,pct)}%"></i></div>${pct}%</div></div>`}).join("");
-  const right=`<a class="dx-flt">San Diego ▾</a><a class="dx-flt">All Service Types ▾</a><a class="dx-flt">All Distances ▾</a><span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
-  const nav=`<button class="btn sm" data-act="dxnav" data-d="-1" aria-label="Previous">‹</button><button class="btn sm" data-act="dxnav" data-d="1" aria-label="Next">›</button> `;
-  $("#view").innerHTML=header(nav+label,right,"rcal",d)+`<div class="dx"><div class="dx-grid ${wk?"dx-wk":""}">${cells}</div></div><div class="dx-top" style="margin-top:14px">${syncLine(d)}<span class="sp"></span></div>`;
+  const from=isoOf(start),to=isoOf(end);
+  const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),api("calendar",{from,to}),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]);
+  learnRet(sm);if(!RET.size)learnRet(await load(today,today).catch(()=>null));
+  const by={},evBy={};(crm||[]).forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));(Array.isArray(evs)?evs:[]).forEach(e=>(evBy[e.day]=evBy[e.day]||[]).push(e));
+  const days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
+  const M=days.map(x=>{const k=isoOf(x);return {x,k,ev:evBy[k]||[],...dayModel(k,{g,sm,crm:by[k]||[]},evBy[k])}});
+  const right=rcSel("dxfb","All Branches",["San Diego"])+rcSel("dxfs","All Service Types",lines(SET.service_types||""))+rcSel("dxfd","All Distances",["Local","Intrastate","Interstate"])+`<span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
+  const nav=(wk?`<button class="btn dx-tdy" data-act="dxnav" data-d="0">Today</button>`:"")+`<button class="btn sm" data-act="dxnav" data-d="-1" aria-label="Previous">‹</button><button class="btn sm" data-act="dxnav" data-d="1" aria-label="Next">›</button> `;
+  $("#view").innerHTML=header(nav+label,right,"rcal")+`<div class="dx">${wk?rcWeek(M):rcMonth(M)}</div>`;
+  if(wk){const w=document.querySelector(".dx-wkb");if(w)w.scrollTop=0}
   return true;
 }
+const rcAv=m=>[["Trucks Avail","Trucks free / total",m.truck,IC.truck],["Driver Avail","Drivers free / total",m.dr,IC.wheel],["Crew Foreman Avail","Crew foremen free / total",m.fm,IC.hat]];
+function rcMonth(M){const today=BOOT.today;
+  return `<div class="dx-grid">${M.map((m,i)=>{const x=m.x,dn=x.getDate();
+    const mon=dn===1?`<span class="m">${x.toLocaleDateString("en-US",{month:"short"}).toUpperCase()}</span>`:"",wd=i<7?`<span class="w">${x.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase()}</span>`:"";
+    let rows=`<div class="dx-r" title="Unscheduled / booked jobs"><em class="hv">Unscheduled Jobs</em><span class="${m.un?"o":""}">${m.un} / ${m.bk}</span>${IC.cal}</div><div class="dx-r" title="Crew events"><em class="hv">Scheduled Crew Events</em>${m.evn}${IC.ev}</div>`;
+    if(m.k>=today)rows+=rcAv(m).map(a=>`<div class="dx-r" title="${a[1]}"><em>${a[0]}</em>${a[2][0]} / ${a[2][1]}${a[3]}</div>`).join("");
+    const lv=window.crmDaysOff?Object.values(crmDaysOff(m.k)):[];if(lv.length)rows+=`<div class="dx-r" title="${esc("Off: "+lv.map(l=>l.name).join(", "))}"><em>Days Off</em>${lv.length}${IC.user}</div>`;
+    return `<div class="dx-c" data-act="gotoday" data-d="${m.k}" tabindex="0"><div class="dx-dn">${m.k===today?`<span class="t">${dn}</span>`:dn}${mon}${wd}</div>${rows}<div class="dx-pb" title="${+m.hrs.toFixed(2)} of ${m.cap} hours booked"><div><i style="width:${Math.min(100,m.pct)}%"></i></div>${m.pct}%</div></div>`}).join("")}</div>`}
+/* the week as Smart Moving draws it: hours down the side, each job at its own time */
+function rcWeek(M){const today=BOOT.today,H=46;
+  let a=8,z=18;M.forEach(m=>{m.jobs.forEach(j=>{a=Math.min(a,Math.floor(j.st));z=Math.max(z,Math.ceil(j.st+j.h))});m.ev.forEach(e=>{a=Math.min(a,Math.floor(e.start_min/60));z=Math.max(z,Math.ceil((e.start_min+e.duration_min)/60))})});a=Math.max(0,a);z=Math.min(24,z);
+  const hd=M.map(m=>{const left=Math.max(0,m.cap-m.hrs);return `<div class="dx-wkh" data-act="gotoday" data-d="${m.k}" tabindex="0"><div>${m.x.toLocaleDateString("en-US",{weekday:"long"})} <b class="${m.k===today?"t":""}">${m.x.getDate()}</b></div>
+    <div class="dx-wka"><span title="Trucks free">${IC.truck}${m.truck[0]}</span><span title="Drivers and foremen free">${IC.wheel}${m.dr[0]+m.fm[0]}</span><span title="Crew members free">${IC.user}${m.mb[0]}</span></div>
+    <div class="dx-wks" title="${+m.hrs.toFixed(2)} of ${m.cap} hours booked"><i style="width:${Math.min(100,m.pct)}%"></i><span>${+left.toFixed(2)} DISPATCH SLOT HRS</span>${IC.info}</div></div>`}).join("");
+  const col=m=>{const L=[...m.jobs.map(j=>({s:j.st,e:Math.min(z,j.st+Math.max(1,j.h)),j})),...m.ev.map(e=>({s:e.start_min/60,e:Math.min(z,(e.start_min+Math.max(60,e.duration_min))/60),v:e}))].sort((p,q)=>p.s-q.s||q.e-p.e),ends=[];
+    /* jobs that overlap stand next to each other */
+    L.forEach(b=>{let n=ends.findIndex(x=>x<=b.s+.01);if(n<0){n=ends.length;ends.push(0)}ends[n]=b.e;b.n=n});const w=100/Math.max(1,ends.length);
+    return `<div class="dx-wkc" style="height:${(z-a)*H}px">${L.map(b=>{const pos=`top:${(b.s-a)*H}px;height:${Math.max(24,(b.e-b.s)*H-2)}px;left:${b.n*w}%;width:calc(${w}% - 3px);`;
+      if(b.v)return `<div class="dx-wkj" style="${pos}background:${/^#[0-9a-f]{6}$/i.test(b.v.color||"")?b.v.color:"#fbd75b"};color:#222" title="${esc(b.v.title)}"><b>${esc(b.v.title)}</b></div>`;
+      const j=b.j;return `<div class="dx-wkj" style="${pos}${jStyle(j.kind)}" data-act="gotoday" data-d="${m.k}" tabindex="0" title="${esc(j.name+" · "+j.key)}"><b>${esc(j.name)}</b><div>${j.id?`<a href="#" data-act="open" data-id="${esc(j.id)}" data-tab="estimate">${esc(j.key)}</a>`:esc(j.key)}${j.slot?"":' <span class="o">Unscheduled</span>'}</div><div>${esc(j.from)} &gt; ${esc(j.to)}</div><div>${Math.round(j.v)} cu ft / ${Math.round(j.wt)} lbs</div><div class="dx-wkp">${j.crew.map(n=>`<span title="${esc(n)}">${badge(initials(n).toUpperCase(),n)}</span>`).join("")}${j.trucks.map(t=>`<span class="ch">${esc(t)}</span>`).join("")}</div></div>`}).join("")}</div>`};
+  return `<div class="dx-wkb"><div class="dx-wkg"><span></span>${hd}<div class="dx-wkt" style="height:${(z-a)*H}px">${[...Array(z-a)].map((_,i)=>`<span style="top:${i*H}px">${hlong(a+i)}</span>`).join("")}</div>${M.map(col).join("")}</div></div>`}
 
 /* ---------- one day ---------- */
 async function dayData(day){
@@ -289,23 +333,37 @@ async function smSched(mon){
   return true;
 }
 
-/* ---------- confirmations ---------- */
+/* ---------- confirmations ----------
+   Customers: every booked job of the day in the CRM. Crew: everyone on a slot that has a job, from the saved board, and the people on crew events. */
+async function dayBoard(day){const f=await fetchDay(day);learnRet(f.sm);return f}
+const NORES=n=>`<tr><td colspan="${n}" class="mut">No results.</td></tr>`;
 async function confirm(){
   const day=ST.day||BOOT.today;ST.day=day;
-  const {d,r,crm}=await dayData(day);if(!r)return false;
-  const rows=(r.jc||[]).map(j=>{const q=String(j.n||"").split("-")[0],o=crm[q]||crm[quoteOf((r.jobs||[]).find(x=>x.id===j.id)?.n)]||null,jb=(r.jobs||[]).find(x=>x.id===j.id)||{},st=j.stops||[],a=st[0]||[],b=st[st.length-1]||[];
-    const lnk=t=>o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${t}</a>`:t,phn=fmtPh(o&&o.phone);
-    return `<tr><td>${lnk(esc(jb.n||j.n||""))}</td><td>${esc(tName(j.t))}</td><td><span class="dx-st ${j.conf?"ok":"no"}">${j.conf?"Confirmed":"Not Confirmed"}</span></td><td>${lnk(esc(j.c||""))}</td><td class="nw">${phn?`<a href="tel:${esc(phn.replace(/\D/g,""))}">${esc(phn)}</a>`:""}</td><td>${esc(a[0]||"")} ${esc(a[1]||"")} → ${esc(b[0]||"")} ${esc(b[1]||"")}</td><td class="nw">${n0(j.h)} hours / ${cash(j.cost)}</td><td class="nw">${n0(j.nt)||n0(j.nc)?`${IC.truck} ${n0(j.nt)} &nbsp;${IC.user} ${n0(j.nc)}`:""}</td><td class="nw">${Math.round(n0(j.v))}cft / ${Math.round(n0(j.wt))}lb</td><td>${esc(j.src||"")}</td><td>${esc(j.sn||"")}</td></tr>`}).join("");
-  $("#view").innerHTML=header("Schedule",brNav()+`<button class="btn pri sm" disabled title="Reminders are sent from Smart Moving while it is still in use">Send Reminders</button>`+dateBox(day),"confirm",d)+
-   `<div class="dx dx-tbl"><div class="tw"><table><thead><tr><th>Job #</th><th>Job Type</th><th>Confirmation</th><th>Customer Name</th><th>Customer Phone</th><th>Location</th><th>Duration/Cost</th><th>Crew</th><th>Weight/Cubic Feet</th><th>Source</th><th>Assigned To</th></tr></thead><tbody>${rows||'<tr><td colspan="11" class="mut">No jobs to confirm on this day.</td></tr>'}</tbody></table></div></div>`;
+  const [f,cs]=await Promise.all([dayBoard(day),restCall("crm_confirm_status",{p:{from:day,to:day}},true).catch(()=>[])]);
+  const st={};(Array.isArray(cs)?cs:[]).forEach(r=>st[r.id]=r);
+  const L=withDay(day,f,()=>Object.values(B.jobs).map(J=>{const q=((B.smDay||{}).jc||[]).find(x=>quoteOf(x.n)===J.q)||{};return {J,f:jf(J),h:estH(J),jc:q,cs:J.opp?st[J.opp.id]:null}})).sort((a,b)=>String(a.J.key).localeCompare(String(b.J.key)));
+  /* the source and the salesperson of a job Smart Moving never had are only on the job itself */
+  await Promise.all(L.filter(x=>!x.J.sm&&x.J.opp).map(async x=>{try{const b=await api("opp",{id:x.J.opp.id});x.full=b.opp||b}catch(_){}}));
+  if(ST.disp!=="confirm"||ST.day!==day)return true;
+  const ed=canEdit(),rows=L.map(({J,f,h,jc,cs,full})=>{const o=J.opp,lnk=t=>o?`<a href="#" data-act="open" data-id="${esc(o.id)}" data-tab="estimate">${t}</a>`:t,phn=fmtPh(f.phone),ok=(cs&&cs.status==="confirmed")||(!cs&&jc.conf),sent=cs&&["sent","delivered","replied"].includes(cs.status);
+    return `<tr><td>${lnk(esc(J.key))}</td><td>${esc(f.type)}</td><td><span class="dx-st ${ok?"ok":"no"}">${ok?"Confirmed":"Not Confirmed"}</span>${!ok&&sent?`<div class="mut sml" title="${esc(cs.reply?"Last answer: "+cs.reply:"")}">${cs.status==="replied"?"Customer wrote back":"Reminder sent"}</div>`:""}</td><td>${lnk(esc(f.name))}</td><td>${phn?`<a href="tel:${esc(phn.replace(/\D/g,""))}">${esc(phn)}</a>`:""}</td><td>${esc(f.from.filter(Boolean).join(" "))} → ${esc(f.to.filter(Boolean).join(" "))}</td><td>${+h.toFixed(2)} hours / ${cash((o&&o.est_total)??jc.cost)}</td><td>${f.nt||f.nc?`<span class="dx-cb">${IC.truck} ${f.nt}</span> <span class="dx-cb">${IC.user} ${f.nc}</span>`:""}</td><td>${Math.round(f.v)}cft / ${Math.round(f.wt)}lb</td><td>${esc((full&&full.source)||f.src||"")}</td><td>${esc((cs&&cs.sales_rep)||(full&&full.sales_rep)||jc.sn||"")}</td><td>${o&&ed?`<button class="dx-kb" data-act="dxmenu" data-m="cust" data-id="${esc(o.id)}" data-on="${ok?1:""}" aria-label="Options for ${esc(J.key)}">⋮</button>`:""}</td></tr>`}).join("");
+  $("#view").innerHTML=header("Schedule",brNav()+`<button class="btn pri" disabled title="Customer reminders are switched off in the CRM. Smart Moving sends them while it is still in use.">Send Reminders</button>`+dateBox(day),"confirm")+
+   `<div class="dx dx-tbl dx-nw"><div class="tw"><table><thead><tr><th>Job #</th><th>Job Type</th><th>Confirmation</th><th>Customer Name</th><th>Customer Phone</th><th>Location</th><th>Duration/Cost</th><th>Crew</th><th>Weight/Cubic Feet</th><th>Source</th><th>Assigned To</th><th aria-label="Options"></th></tr></thead><tbody>${rows||NORES(12)}</tbody></table></div></div>`;
   return true;
 }
 async function crewc(){
   const day=ST.day||BOOT.today;ST.day=day;
-  const {d,r,stat}=await dayData(day);if(!r)return false;
-  const rows=(r.cc||[]).slice().sort((a,b)=>String(person(stat,a.id).n||a.n).localeCompare(String(person(stat,b.id).n||b.n))).map(c=>{const p=person(stat,c.id),f=c.first||{};return `<tr><td><span class="dx-st ${c.ok?"ok":"no"}">${c.ok?"Confirmed":"Not Confirmed"}</span></td><td>${esc(p.n||c.n||"")}</td><td class="nw">${esc(fmtPh(c.ph||p.ph||""))}</td><td>${n0(c.cnt)}</td><td class="nw">${f.startTime!=null?hlong(n0(f.startTime))+" - "+hlong(n0(f.endTime)):""}</td><td>${esc(c.as||"")}</td></tr>`}).join("");
-  $("#view").innerHTML=header("Crew Confirmations",brNav()+`<button class="btn pri sm" disabled title="Use Publish to text the crew"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:5px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>Resend Confirmations</button>`+dateBox(day),"crewc",d)+
-   `<div class="dx dx-tbl"><div class="tw"><table><thead><tr><th>Status</th><th>Name</th><th>Mobile</th><th>Number of Jobs/Crew Events</th><th>First Arrival Time</th><th>Assigned To</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="mut">No crew scheduled on this day.</td></tr>'}</tbody></table></div>${await heldTexts(day)}</div>`;
+  const [f,evs]=await Promise.all([dayBoard(day),restCall("crm_crew_event",{p:{action:"list",from:day,to:day}},true).catch(()=>[])]);
+  const L=withDay(day,f,()=>{const by={},get=id=>by[id]=by[id]||{id,n:rName(id),ph:((B.R[id]||{}).attrs||{}).phone||((B.S.people||{})[id]||{}).ph||"",jobs:new Set(),ev:0,at:[],sl:[]};
+    B.row.slots.forEach(s=>{const js=slotJobs(s.id);if(js.length)["dr","fm","mb"].forEach(k=>(s[k]||[]).forEach(id=>{const p=get(id);p.sl.push(s.n);js.forEach(J=>{p.jobs.add(J.key);p.at.push([n0(B.row.jobs[J.key].st),...jWin(J)])})}))});
+    (Array.isArray(evs)?evs:[]).forEach(e=>(e.crew||[]).forEach(c=>{const p=get(c.id);if(p.n==="(removed)")p.n=c.name;p.ev++;p.at.push([e.start_min/60,e.start_min/60,(e.start_min+e.duration_min)/60])}));
+    const last={};(B.outbox||[]).filter(o=>o.template==="crew_job_notification").forEach(o=>last[o.person_id]=o.status);
+    const sm={};((B.smDay||{}).cc||[]).forEach(c=>{sm[c.id]=c;const p=by[c.id];if(p&&!p.ph)p.ph=c.ph||""});
+    return Object.values(by).map(p=>({...p,ok:last[p.id]?last[p.id]==="confirmed":!!(sm[p.id]&&sm[p.id].ok),at:p.at.sort((a,b)=>a[0]-b[0])[0]}))}).sort((a,b)=>a.n.localeCompare(b.n));
+  const rows=L.map(p=>`<tr><td><span class="dx-st ${p.ok?"ok":"no"}">${p.ok?"Confirmed":"Not Confirmed"}</span></td><td>${esc(p.n)}</td><td>${esc(fmtPh(p.ph))}</td><td>${p.jobs.size+p.ev}</td><td>${p.at?hlong(p.at[1])+" - "+hlong(p.at[2]):""}</td><td>${esc([...new Set(p.sl)].join(", ")||(p.ev?"Crew event":""))}</td></tr>`).join("");
+  const held=await heldTexts(day);if(ST.disp!=="crewc"||ST.day!==day)return true;
+  $("#view").innerHTML=header("Crew Confirmations",brNav()+`<button class="btn pri" disabled title="Publish the day on Scheduling to text the crew"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:5px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>Resend Confirmations</button>`+dateBox(day),"crewc")+
+   `<div class="dx dx-tbl"><div class="tw dx-nw"><table><thead><tr><th>Status</th><th>Name</th><th>Mobile</th><th>Number of Jobs/Crew Events</th><th>First Arrival Time</th><th>Assigned To</th></tr></thead><tbody>${rows||NORES(6)}</tbody></table></div>${held}</div>`;
   return true;
 }
 async function heldTexts(day){
@@ -379,6 +437,7 @@ function applyDay(day,{g,sm,crm}){
   Object.values(jobs).forEach(J=>{const r=B.row.jobs[J.key];if(!r)B.row.jobs[J.key]={slot:null,st:jWin(J)[0],opp:J.opp?J.opp.id:null};else if(J.opp&&!r.opp)r.opp=J.opp.id});
 }
 function roleOf(id){const r=B.R[id];if(r&&r.crew_type)return TYPE2ROLE[r.crew_type]||"mb";const p=(B.S.people||{})[id];return TYPE2ROLE[(p&&p.ty)||"Member"]||"mb"}
+const retOff=()=>Object.fromEntries([...RET].map(id=>[id,true]));
 function seed(day){
   const sd=B.smDay;
   if(sd&&(sd.slots||[]).length){
@@ -388,9 +447,9 @@ function seed(day){
     return {slots,jobs,off,notes:[],seeded_from:"Smart Moving"};
   }
   const tp=tplFor(day);
-  if(tp)return {slots:tp.slots.map((s,i)=>({id:uid()+i,n:s.n,no:i+1,tr:[...(s.tr||[])],dr:[...(s.dr||[])],fm:[...(s.fm||[])],mb:[...(s.mb||[])]})),jobs:{},off:{},notes:[],seeded_from:"Template: "+tp.name};
-  const names=lines(SET.x_teams||"A Team\nB Team\nC Team").slice(0,3);
-  return {slots:names.map((n,i)=>({id:uid()+i,n,no:i+1,tr:[],dr:[],fm:[],mb:[]})),jobs:{},off:{},notes:[],seeded_from:"Default slots"};
+  if(tp)return {slots:tp.slots.map((s,i)=>({id:uid()+i,n:s.n,no:i+1,tr:[...(s.tr||[])],dr:[...(s.dr||[])],fm:[...(s.fm||[])],mb:[...(s.mb||[])]})),jobs:{},off:retOff(),notes:[],seeded_from:"Template: "+tp.name};
+  const names=lines(SET.x_teams||"A Team\nB Team\nC Team");
+  return {slots:names.map((n,i)=>({id:uid()+i,n,no:i+1,tr:[],dr:[],fm:[],mb:[]})),jobs:{},off:retOff(),notes:[],seeded_from:"Default slots"};
 }
 function tplFor(day){
   const T=(B.meta.templates||{}).list||[],dow=pd(day).getDay(),sc=B.meta.schedule||{},wd=B.meta.weekdays||{};
@@ -404,11 +463,11 @@ function jf(J){
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
   const addr=x=>x?[x[5],[x[0],ab(x[1])].filter(Boolean).join(", ")+(x[2]?" "+x[2]:"")].filter(Boolean).join(", "):"";
   const CS=J.full&&typeof window.crmStopList==="function"?window.crmStopList(J.full).map(x=>({a:window.crmStopAddress(x),k:x.k,t:x.type||""})).filter(x=>x.a):null;
-  return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:o.customer_name||s.c||"",ms:s.ms||o.move_size||"",type:tName(s.t)||o.move_type||"Moving",
-    from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",
+  return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:o.customer_name||s.c||"",ms:s.ms||o.move_size||"",type:o.service_type||tName(s.t)||"Moving",
+    from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",dzip:(dst&&dst[2])||(String(o.dest_address||"").match(/\b(\d{5})(?:-\d{4})?\s*(?:,?\s*USA)?$/)||[])[1]||"",
     oaddr:CS&&CS.length?CS[0].a:org?addr(org):(o.origin_address||o.origin_city||""),daddr:CS&&CS.length>1?CS[CS.length-1].a:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",
-    v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:n0(s.h||o.est_hours)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
+    v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:estH(J)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
     win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
 }
 const MEET=7.75,MEET_PM=12.75; /* crew meeting time at the office: 7:45 AM, or 12:45 PM for a job that starts at noon or later */
@@ -527,7 +586,7 @@ function bright(){
   const crewSlots=B.row.slots.filter(s=>s.dr.length+s.fm.length+s.mb.length);
   const strat=(B.meta.strategy&&B.meta.strategy.name)||((B.S.strategies||[])[0]||{}).name||"Balanced";
   const opt=B.meta.strategy||{};
-  const capH=B.row.slots.length*(window.crmDisp?crmDisp.hours():10),bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+jf(J).h,0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
+  const capH=B.row.slots.length*(window.crmDisp?crmDisp.hours():10),bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+estH(J),0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
   const jt=ST.dxjt==="canc"?"canc":"uns",jfl=ST.dxjf||"";
   const list=(jt==="uns"?uns.filter(J=>!jfl||jf(J).type===jfl):[]);
   const on=cset("uns"),ujob=J=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj" style="${jStyle(f.kind)}" ${ed?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${IC.ring}<b>${esc(J.key)}</b>${J.opp&&J.opp.id?`<a href="#" class="dx-uji" data-act="open" data-id="${esc(J.opp.id)}" data-tab="estimate" title="Open job" aria-label="Open job ${esc(J.key)}">${IC.pen}</a>`:`<span class="dx-uji">${IC.pen}</span>`}<span class="dx-uji" title="${f.dn?"Has dispatch notes":"No notes"}">${IC.note}</span><span class="sp"></span>${on.includes("window")?`<b>${hlong(w[0])} - ${hlong(w[1])}</b>`:""}</div><div>${IC.user} ${esc(f.name)}</div>${on.includes("size")?`<div>${IC.home} ${esc(f.ms||f.type)}</div>`:""}${on.includes("volume")?`<div><span class="dx-ujb">${IC.box}</span> ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div>`:""}${on.includes("places")?`<div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div>`:""}${on.includes("zip")&&f.zip?`<div>${IC.map} ${esc(f.zip)}</div>`:""}${cextra(J,f,on).join("")}${on.includes("crew")?`<div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.glass} ${+f.h.toFixed(2)}hrs</div>`:""}</div>`};
@@ -688,6 +747,20 @@ function pubModal(){
    ${M.length?`<div class="tw" style="margin-top:8px"><table><thead><tr><th>Crew</th><th>Jobs</th><th>Text</th></tr></thead><tbody>${M.map(m=>`<tr><td class="nw">${esc(m.person_name)}<br><span class="mut sml">${String(((B.R[m.person_id]||{}).attrs||{}).phone||"").replace(/\D/g,"").length>=10?"will be texted":"held, no phone"}</span></td><td>${m.jobs}</td><td style="white-space:pre-wrap;font-size:12px">${esc(m.body)}</td></tr>`).join("")}</tbody></table></div>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxpubok">Publish</button></div>`,true);
 }
+/* the days of a multi-day publish: what each one would do, before anything is sent */
+async function pmList(){
+  const a=gv("dxpm_a"),b=gv("dxpm_b"),z=$("#dxpm_l"),go=$("#dxpm_go"),v=B.pmv=(B.pmv||0)+1;B.pm=null;if(!z)return;go.disabled=true;
+  const say=t=>{z.innerHTML=`<p class="mut">${t}</p>`};
+  if(!a||!b||b<a)return say("Pick a start and an end day.");if(a<BOOT.today)return say("Past days cannot be published.");if(addDays(a,30)<b)return say("Pick 31 days or fewer.");
+  say("Checking the days…");
+  try{const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{from:a,to:b}},true),load(a,b).catch(()=>null),api("calendar",{from:a,to:b})]);if(v!==B.pmv||!$("#dxpm_l"))return;
+    const by={},L=[];(crm||[]).forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+    for(let d=a;d<=b;d=addDays(d,1))L.push(withDay(d,{g,sm,crm:by[d]||[]},()=>{const on=Object.values(B.jobs).length-unsched().length,M=crewMsgs(),ph=M.filter(m=>String(((B.R[m.person_id]||{}).attrs||{}).phone||"").replace(/\D/g,"").length>=10).length,done=B.pub.at&&!(B.pub.upd&&B.pub.upd>B.pub.at);
+      return {d,go:!!on&&!done,ph,t:!on?"No scheduled jobs":done?"Already published":`${on} job${on===1?"":"s"}, ${ph} crew text${ph===1?"":"s"}${M.length>ph?`, ${M.length-ph} held (no phone)`:""}`}}));
+    B.pm={go:L.filter(x=>x.go).map(x=>x.d)};const n=B.pm.go.length,tx=L.filter(x=>x.go).reduce((s,x)=>s+x.ph,0);
+    z.innerHTML=`<div class="tw" style="max-height:300px;overflow:auto"><table><tbody>${L.map(x=>`<tr class="${x.go?"":"mut"}"><td>${esc(fdate(x.d))}</td><td>${esc(x.t)}</td></tr>`).join("")}</tbody></table></div>`;
+    go.disabled=!n;go.textContent=n?`Publish ${n} day${n===1?"":"s"}${tx?` and text ${tx}`:""}`:"Nothing to publish"}
+  catch(e){say("The days could not be checked.");fail(e)}}
 async function doPublish(){
   const M=crewMsgs().map(({jobs,...m})=>m);
   if(!B.saved)await restCall("crm_dispatch_save",{p:{day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}},true);
@@ -695,7 +768,7 @@ async function doPublish(){
 }
 function reportModal(){
   const rows=Object.values(B.jobs).filter(J=>(B.row.jobs[J.key]||{}).slot).sort((a,b)=>n0(B.row.jobs[a.key].st)-n0(B.row.jobs[b.key].st)).map(J=>{const f=jf(J),st=n0(B.row.jobs[J.key].st);
-    return `<tr><td>${esc(J.key)}</td><td>${esc(pd(B.day).toLocaleDateString("en-US"))}</td><td>${hlong(st)}</td><td>${hlong(st+f.h)}</td><td>${esc(f.type)}</td><td>${esc(f.name)}</td><td>${esc((J.sm&&((J.sm.stops||[]).find(x=>x[3]===1)||[])[2])||(J.opp&&J.opp.origin_zip)||"")}</td><td>${esc(f.zip)}</td><td>${esc(f.status)}</td></tr>`}).join("");
+    return `<tr><td>${esc(J.key)}</td><td>${esc(pd(B.day).toLocaleDateString("en-US"))}</td><td>${hlong(st)}</td><td>${hlong(st+f.h)}</td><td>${esc(f.type)}</td><td>${esc(f.name)}</td><td>${esc((J.sm&&((J.sm.stops||[]).find(x=>x[3]===1)||[])[2])||(J.opp&&J.opp.origin_zip)||"")}</td><td>${esc(f.dzip)}</td><td>${esc(f.status)}</td></tr>`}).join("");
   modal(`<div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0">Report</h2><span class="sp" style="flex:1"></span><span class="mut sml">Branch: San Diego · ${esc(fdate(B.day))}</span><button class="btn sm" data-act="dxprintrep">Print</button></div>
    <div class="tw dx-tbl" id="dxrep" style="margin-top:10px"><table><thead><tr><th>Job #</th><th>Date</th><th>Start</th><th>End</th><th>Job Type</th><th>Customer</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="mut">No jobs on the board this day.</td></tr>'}</tbody></table></div>
    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button></div>`,true);
@@ -762,7 +835,9 @@ Object.assign(ACT,{
     try{await restCall("crm_dispatch_resource_save",{p},true);closeDrawer();toast(n+" added");await bload(B.day);ST.dres=k==="truck"?"trucks":"crew";bdraw()}catch(e){fail(e)}},
   dxmenu:(el,e)=>{e&&e.stopPropagation();const m=el.dataset.m;
     if(m==="pub")openMenu(el,[["Publish Multi-day Schedule","dxpubmulti"]].concat(B.pub&&B.pub.at?[["Mark not published","dxunpub"]]:[])); /* Smart Moving lists only Publish Multi-day Schedule here; the main button publishes the day */
-    else if(m==="more")openMenu(el,[["Print","dxprint",{},"","",IC.print],["Report","dxreport",{},"","",IC.grid],[ST.dxsdx?"Show Smart Dispatch":"Hide Smart Dispatch","dxsdx",{},"","",IC.spark]].concat(canEdit()?[["Choose Card Fields","dxcards",{},"","",IC.pen]]:[],B.smDay&&canEdit()?[["Copy Smart Moving's board for this day","dxrecopy",{},"","",IC.copy]]:[],window.crmDaysOff?[["Days Off","dfopen",{},"","",IC.cal]]:[],[["Smart Moving copy (read-only)","dxsrc",{v:"sm"},"","",IC.eye]]).concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off","",IC.sync]]:[]));
+    else if(m==="more")openMenu(el,[["Print","dxprint",{},"","",IC.print],["Report","dxreport",{},"","",IC.grid],[ST.dxsdx?"Show Smart Dispatch":"Hide Smart Dispatch","dxsdx",{},"","",IC.spark]].concat(canEdit()?[["Choose Card Fields","dxcards",{},"","",IC.pen]]:[],B.smDay&&canEdit()?[["Copy Smart Moving's board for this day","dxrecopy",{},"","",IC.copy]]:[],ACT.hdopen?[["Holds","dxholds",{},"","",IC.lock]]:[],window.crmDaysOff?[["Days Off","dfopen",{},"","",IC.cal]]:[],[["Smart Moving copy (read-only)","dxsrc",{v:"sm"},"","",IC.eye]]).concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off","",IC.sync]]:[]));
+    else if(m==="branch")openMenu(el,[["All","dxbr",{v:""},"",!ST.dxfb],["San Diego","dxbr",{v:"San Diego"},"",ST.dxfb==="San Diego"]]);
+    else if(m==="cust"){const on=!!el.dataset.on;openMenu(el,[on?["Mark not confirmed","dxcust",{id:el.dataset.id,on:""}]:["Mark confirmed","dxcust",{id:el.dataset.id,on:1}]])}
     else if(m==="strat"){const cur=(B.meta.strategy&&B.meta.strategy.name)||"Balanced";openMenu(el,STRATS.map(s=>[s[0],"dxstrat",{v:s[0]},s[1],s[0]===cur]))}
     else if(m==="res"){const r=B.R[el.dataset.id];if(!r)return;const off=!!B.row.off[r.id],tk=r.kind==="truck";
       openMenu(el,[[off?(tk?"Mark truck back in service":"Mark crew member available"):(tk?"Mark truck out of service":"Mark crew member unavailable"),"dxoff",{id:r.id},"","","",1]].concat(r.temp?[[tk?"Remove rental truck":"Remove temp crew member","dxresoff",{id:r.id},"","","",1]]:[],window.crmDaysOff&&isAdmin()?[["Days off, several days…","dfopen",{id:r.id},"","","",1]]:[]))}},
@@ -771,12 +846,17 @@ Object.assign(ACT,{
   dxstrat:el=>{closeMenu();metaSave("strategy",{...(B.meta.strategy||{}),name:el.dataset.v},"Strategy: "+el.dataset.v).then(bdraw)},
   dxsdopt:el=>{if(!canEdit())return;const o=el.dataset.o;metaSave("strategy",{...(B.meta.strategy||{}),[o]:!(B.meta.strategy||{})[o]}).then(bdraw)},
   dxsd:()=>{const n=smartDispatch();if(!n)return toast("No open time on a slot with crew fits the waiting jobs",true);bsave("Smart Dispatch placed "+n+" job"+(n===1?"":"s"))},
+  dxbr:el=>{closeMenu();ST.dxfb=el.dataset.v;route()},
+  dxcust:async el=>{closeMenu();const on=!!el.dataset.on;try{await restCall("crm_confirm_status",{p:{action:"set",id:el.dataset.id,confirmed:on,how:"marked by "+(BOOT.me.name||"staff")}},true);toast(on?"Marked confirmed. The customer is not told.":"Marked not confirmed");route()}catch(e){fail(e)}},
   dxpub:()=>{closeMenu();pubModal()},
   dxpubok:async()=>{try{const r=await doPublish();closeModal();toast("Published. "+(r.sent||0)+" crew text"+(r.sent===1?"":"s")+" sent"+(r.held?", "+r.held+" held (no phone saved in the CRM)":"")+(r.failed?", "+r.failed+" failed":""),!!r.failed);await bload(B.day);bdraw()}catch(e){fail(e)}},
   dxunpub:async()=>{closeMenu();try{await restCall("crm_dispatch_publish",{p:{day:B.day,unpublish:true,msgs:[]}},true);toast("Marked not published");await bload(B.day);bdraw()}catch(e){fail(e)}},
-  dxpubmulti:()=>{closeMenu();modal(`<h2>Publish Multi-day Schedule</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">${fld("From","dxpm_a",B.day,"date")}${fld("To","dxpm_b",addDays(B.day,6),"date")}</div><p class="mut sml" style="margin-top:8px">Each day is published as it stands on the board. Crew texts are saved as held; nothing is sent while Smart Moving is running.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxpubmultiok">Publish</button></div>`)},
-  dxpubmultiok:async()=>{const a=gv("dxpm_a"),b=gv("dxpm_b");if(!a||!b||b<a)return toast("Pick a start and end day",true);if(addDays(a,31)<b)return toast("Pick 31 days or fewer",true);
-    closeModal();const back=B.day;let days=0,held=0;try{for(let d=a;d<=b;d=addDays(d,1)){await bload(d);if(!Object.values(B.jobs).length&&!B.saved)continue;const r=await doPublish();days++;held+=r.held}toast(`Published ${days} day${days===1?"":"s"}. ${held} crew text${held===1?"":"s"} held, nothing sent`)}catch(e){fail(e)}await bload(back);bdraw()},
+  dxpubmulti:()=>{closeMenu();const a=B.day<BOOT.today?BOOT.today:B.day;B.pm=null;modal(`<h2>Publish Multi-day Schedule</h2><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">${[["From","dxpm_a",a],["To","dxpm_b",addDays(a,6)]].map(x=>`<label>${x[0]}<input id="${x[1]}" type="date" min="${BOOT.today}" value="${x[2]}" data-chg="dxpm"></label>`).join("")}</div><div id="dxpm_l" style="margin-top:12px"></div><p class="mut sml" style="margin-top:8px">Each day is published as it stands on the board. Crew with a phone saved in the CRM are texted now, one text for each day.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="dxpm_go" data-act="dxpubmultiok" disabled>Publish</button></div>`,true);pmList()},
+  dxpubmultiok:async el=>{const P=B.pm;if(!P||!P.go.length)return;el.disabled=true;el.textContent="Publishing…";const back=B.day,T={sent:0,held:0,failed:0};let days=0,bad=null;
+    for(const d of P.go){try{await bload(d);const r=await doPublish();delete LIVE[d];days++;["sent","held","failed"].forEach(k=>T[k]+=n0(r[k]))}catch(e){bad=[d,e];break}}
+    closeModal();try{await bload(back);bdraw()}catch(_){}
+    toast(`Published ${days} day${days===1?"":"s"}. ${T.sent} crew text${T.sent===1?"":"s"} sent${T.held?", "+T.held+" held":""}${T.failed?", "+T.failed+" failed":""}`+(bad?`. Stopped at ${fdate(bad[0])}: ${bad[1]&&bad[1].message||bad[1]}`:""),!!(T.failed||bad))},
+  dxholds:()=>{closeMenu();ACT.hdopen()},
   dxprint:()=>{closeMenu();window.print()},
   dxreport:()=>{closeMenu();reportModal()},
   dxprintrep:()=>{const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print",true);w.document.write(`<title>Dispatch report ${esc(B.day)}</title><style>body{font:13px system-ui;margin:20px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}</style><h2>Report · ${esc(fdate(B.day))}</h2>`+$("#dxrep").innerHTML);w.document.close();w.focus();w.print()},
@@ -796,13 +876,14 @@ Object.assign(ACT,{
     if(today){const t=((B.meta.templates||{}).list||[]).find(x=>x.name===today);if(t){applyTpl(t);closeModal();return bsave("Template "+t.name+" used for "+fdate(B.day))}}closeModal()},
   dxtplsc:async()=>{const st=gv("dxtpl_start");if(!st)return toast("Pick the start date",true);const days={};$$(".dxtpl_sc").forEach(s=>{if(s.value)days[s.dataset.i]=s.value});await metaSave("schedule",{start:st,days},"Upcoming schedule saved");closeModal()}
 });
-Object.assign(CHG,{dxarr:el=>{const r=B.row.jobs[el.dataset.key];if(el.value==="")delete r.arr;else r.arr=+el.value;bsave("Office arrival time "+(el.value===""?"cleared":"set to "+tm(+el.value))).then(()=>jobModal(el.dataset.key))}});
+Object.assign(CHG,{dxpm:()=>pmList(),dxarr:el=>{const r=B.row.jobs[el.dataset.key];if(el.value==="")delete r.arr;else r.arr=+el.value;bsave("Office arrival time "+(el.value===""?"cleared":"set to "+tm(+el.value))).then(()=>jobModal(el.dataset.key))}});
 
 /* ---------- route ---------- */
 VIEWS.dispatch=async()=>{
   /* the board needs only settings and who is signed in from boot (400 KB), so don't wait for a fresh copy each time */
   if(!BOOT)await reboot();else if(Date.now()-BOOT_AT>120000)reboot().catch(()=>{});
   const tab=ST.disp==="board"?"sched":ST.disp||"sched";ST.disp=tab;
+  closeMenu();
   if(ST.dxsdx===undefined){try{ST.dxsdx=localStorage.getItem("dx_sdx")!=="0"}catch(_){ST.dxsdx=true}} /* Smart Dispatch panel starts closed, as in Smart Moving; the choice is remembered */
   let ok=false;
   try{
@@ -813,7 +894,7 @@ VIEWS.dispatch=async()=>{
 Object.assign(ACT,{
   dxsrc:el=>{ST.dxsrc=el.dataset.v==="sm"?"sm":"";route()},
   dxwk:el=>{ST.dxwk=el.dataset.v;if(el.dataset.v==="week")ST.dxw=ST.dxw||BOOT.today;route()},
-  dxnav:el=>{const d=+el.dataset.d;if(ST.dxwk==="week"){ST.dxw=addDays(ST.dxw||BOOT.today,7*d)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
+  dxnav:el=>{const d=+el.dataset.d;if(!d){ST.dxw=BOOT.today;return route()}if(ST.dxwk==="week"){ST.dxw=addDays(ST.dxw||BOOT.today,7*d)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
   dxtp:el=>{ST.dxtp=Math.max(0,(ST.dxtp||0)+ +el.dataset.d);route()},
   gotoday:el=>{ST.day=el.dataset.d;ST.disp="sched";route()}
 });
