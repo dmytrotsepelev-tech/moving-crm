@@ -1112,7 +1112,7 @@ function route(){
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
 /* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
    A new button of this kind belongs in this list, or switches itself off. */
-const ONCE=new Set("savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+const ONCE=new Set("ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
 function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
   const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
   let r;try{r=f(el,e)}catch(x){free();throw x}
@@ -2031,11 +2031,11 @@ function estView(){
 <script src="sales.js?v=69"></script>
 <script src="settings.js?v=16"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=38"></script>
+<script src="smset.js?v=42"></script>
 <script src="tpltags.js?v=1"></script>
 <script src="calendars.js?v=22"></script>
 <script src="tasks.js?v=4"></script>
-<script src="service.js?v=20"></script>
+<script src="service.js?v=21"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
 <script src="notify.js?v=8"></script>
@@ -2058,7 +2058,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=10"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=23"></script>
+<script src="accounting.js?v=24"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -2074,10 +2074,10 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="typelist.js?v=3"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=23"></script>
+<script src="dispatch.js?v=24"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=32"></script>
+<script src="salestab.js?v=33"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2094,7 +2094,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="marketing.js?v=11"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=8"></script>
+<script src="reputation.js?v=9"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
 <script src="motive.js?v=27"></script>
@@ -2121,6 +2121,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="setlists.js?v=5"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
+<script src="jobnotice.js?v=1"></script>
 <script src="pastdate.js?v=1"></script>
 <script src="noanswer.js?v=3"></script>
 <script src="doubles.js?v=2"></script>
@@ -2140,19 +2141,22 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=8"></script>
+<script src="whatsnew.js?v=12"></script>
 <script src="pastelead.js?v=1"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
+<script src="actsearch.js?v=1"></script>
 <script src="writequeue.js?v=2"></script>
 <script src="quickprice.js?v=1"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
 <script src="ownreports.js?v=1"></script>
-<script src="quickgo.js?v=12"></script>
-<script src="smlook.js?v=26"></script>
+<script src="weekreview.js?v=1"></script>
+<script src="lostinfo.js?v=1"></script>
+<script src="quickgo.js?v=13"></script>
+<script src="smlook.js?v=28"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
 <script src="peek.js?v=2"></script>
