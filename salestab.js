@@ -411,7 +411,7 @@ window.oppHead=function(){
   const more=(window.crmPhones?window.crmPhones(o):[]).concat(ex.alt_phone?[{n:ex.alt_phone,type:"Mobile"}]:[]).filter((p,i,L)=>L.findIndex(q=>String(q.n).replace(/\D/g,"")===String(p.n).replace(/\D/g,""))===i);
   const lockAcc=!["booked","completed","closed"].includes(o.status);
   return `<div class="sh-band"><div class="sh-top"><div class="sh-l">
-    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button><span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(window.sfHeadStatus?window.sfHeadStatus(o,stt[0]):stt[0])}</span></div>
+    <div class="sh-name"><a href="#" data-act="otab" data-t="profile" title="Customer profile">${who(o)}</a><button class="sh-ed" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button>${window.crmStarBtn?window.crmStarBtn(o):""}<span class="sh-st"><i class="sh-dot ${stt[1]}"></i>${esc2(window.sfHeadStatus?window.sfHeadStatus(o,stt[0]):stt[0])}</span></div>
     <div class="sh-ct" id="sh-ct"><button class="sh-ppl" data-act="otab" data-t="profile" title="Customer profile" aria-label="Customer profile">${ic("users")}</button>
      ${o.phone?`<b>${esc2(ex.phone_type||"Mobile")}</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${more.map(p=>` <b>${esc2(p.type||"Other")}</b> <a class="sh-lnk" href="tel:${esc2(String(p.n).replace(/[^\d+]/g,""))}">${esc2(ph(p.n))}</a>`).join("")}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
