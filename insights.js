@@ -112,7 +112,7 @@ const R=[
  {k:"containers",n:"Containers",a:"Operations",d:"See the status of all your storage containers.",per:"all",nodate:true,by:[["","All"],["used","In Use"],["empty","Empty"]],go:["storage","Open Storage"],
   cols:[C("Warehouse"),C("Container Number","txt",{link:1}),C("Type"),C("Volume Capacity (CUFT)","int"),C("Weight Capacity (LBS)","int"),C("Accounts"),C("Zone"),C("Aisle"),C("Row"),C("Shelf"),C("Status")],
   cards:[["Total Containers","count"]],empty:"No containers yet. Add containers on a storage account in the Storage tab and they show up here."},
- {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["active","Active"],["","All Accounts"],["closed","Closed"]],go:["storage","Open Storage"],
+ {k:"storage_accts",n:"Storage Accounts",a:"Operations",d:"Storage account details.",per:"all",nodate:true,by:[["active","Active"],["all","All Accounts"],["closed","Closed"]],go:["storage","Open Storage"],
   prep:x=>{x._next=/active|open/i.test(x.Status||"")?val(x,"$ Recurring Storage")||0:0},
   cols:[C("Account #","txt",{link:1}),C("Name"),C("Email"),C("Customer Phone Number","phone"),C("Status"),C("Move In Date","date"),C("Move Out Date","date"),C("Estimated Move Out Date","date"),C("$ Recurring Storage","money"),C("Container Count","int"),C("Moving Pads Used","int"),C("OS Item Count","int"),C("Card on File"),C("Auto-Collect"),C("Tax Exempt"),C("Late Fees Waived"),C("Next Invoice Date","date"),C("Volume","int"),C("Weight","int"),C("0-30 Days","money"),C("31-60 Days","money"),C("61-90 Days","money"),C("90+ Days","money")],
   cards:[["Total Storage Accounts","count"],["Total Outstanding Balance","sum","_bal","money"],["Total Estimated Next Invoice","sum","_next","money"],["Volume","sum","Volume","cuft"],["Weight","sum","Weight","lbs"]]},
@@ -490,14 +490,14 @@ ACT.inscreate=async el=>{const r=BYK[el.dataset.k];if(!r)return;IS.ldrawer=null;
 
 /* ---------- report page ---------- */
 function stFor(r){
-  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by??(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
+  if(!IS.state[r.k]){const s=LS("st_"+r.k)||{};IS.state[r.k]={per:s.per||r.per||"thisMonth",from:s.from||"",to:s.to||"",df:s.df||(r.df?r.df[0][0]:""),by:s.by||(r.by?r.by[0][0]:""),rep:"",source:"",person:s.person||"",rate:s.rate||"4",sm:false,f:s.f||{},lt:s.lt||"All"}}
   return IS.state[r.k];
 }
 function saveSt(r){const s=IS.state[r.k];LSset("st_"+r.k,{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,person:s.person,rate:s.rate,f:s.f,lt:s.lt})}
 async function load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
   if(r.none)return {rows:[],cols:r.cols};
-  const p={report:r.k,from,to,df:s.df,by:s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
+  const p={report:r.k,from,to,df:s.df,by:s.by==="all"?"":s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
     const d=await iapi("export",{slug:name,dkey,from:dkey?from:"",to:dkey?to:""});
@@ -507,12 +507,20 @@ async function load(r){
     return {rows,cols:cols.map(l=>C(l,guessType(l,rows))),export:true,has:!!(d&&d.columns)||rows.length>0};
   }
   const d=await iapi("run",p);
+  IS.unclosed=(d&&d.unclosed)||0;
   const rows=(d&&d.rows)||[];
   if(r.k==="mkt_roi"&&window.crmSpendReady)await window.crmSpendReady();
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
-  if(r.newest)rows.sort((a,b)=>String(b[r.newest]||"").localeCompare(String(a[r.newest]||"")));
-  return {rows:r.whole?r.whole(rows,s):rows,cols:(r.cols||[]).filter(c=>!c.opt||rows.some(x=>x[c.l]!==undefined)),unclosed:(d&&d.unclosed)||0};
+  return {rows,cols:r.cols};
+}
+/* after the rows are in: newest first, rows added or left out, and columns the database does not send yet stay hidden */
+function sr12After(r,o){
+  if(o.export)return o;
+  if(r.newest)o.rows.sort((a,b)=>String(b[r.newest]||"").localeCompare(String(a[r.newest]||"")));
+  if(r.whole)o.rows=r.whole(o.rows,stFor(r));
+  o.cols=(o.cols||[]).filter(c=>!c.opt||o.rows.some(x=>x[c.l]!==undefined));
+  return o;
 }
 /* Materials / Additional Services Sold: Smart Moving's daily rows summed by name, then Subtotal, Line-item discounts, Total */
 function aggSold(rows){
@@ -765,19 +773,21 @@ function reportView(r){
     (page.length?page.map(x=>`<tr class="${x._b?"tot":""} ${x._id&&!cols.some(c=>c.link)?"clk":""}" ${x._id&&!cols.some(c=>c.link)?`data-act="insopp" data-id="${esc(x._id)}"`:""}>${cols.map(c=>`<td class="${["money","int","num","pct","mins","hrs"].includes(c.t)?"r":""} ${c.l==="Details"?"wrap":""}" title="${esc(x[c.l]??"")}">${cell(c,x,r)}</td>`).join("")}</tr>`).join("")
      :`<tr><td colspan="${cols.length}" class="mut">${esc(r.empty||"No data matches your current filters. Please adjust and try again.")}</td></tr>`)+
     `</tbody></table></div><div class="ins-foot">${pager(total)||"<span></span>"}<span>${total?`${(IS.off+1).toLocaleString()} - ${Math.min(IS.off+PAGE,total).toLocaleString()} of ${total.toLocaleString()} Total Results`:"0 Results"}</span></div>`;
+  if(d&&IS.unclosed)body=`<div class="banner">You have ${fnum(IS.unclosed)} unclosed job${IS.unclosed===1?"":"s"} in the selected period. Unclosed jobs are not included in the report. <button class="btn sm" data-act="sr12unclosed">View Unclosed Jobs</button></div>`+body;
   const hc=SMHC[r.k], nf=fCount(s)+(s.person?1:0);
   const hdr=[
     r.go?`<button class="btn" data-act="insgo" data-h="${r.go[0]}">${esc(r.go[1])}</button>`:"",
-    r.by?ddBtn("by",(r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
+    r.by?ddBtn("by",(r.by.find(o=>o[0]===(s.by||"all"))||r.by.find(o=>o[0]===s.by)||r.by[0])[1],r.by,s.by,"insset",'data-f="by"'):"",
     r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
     r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perBtn(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
     `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
     `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
-  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1>${r.sub?`<div class="mut sml">${esc(r.sub)}</div>`:""}</div>
-    <span class="i-sp"></span>${hdr}</div>`+(d&&d.unclosed?`<div class="banner">You have ${fnum(d.unclosed)} unclosed job${d.unclosed===1?"":"s"} in the selected period. Unclosed jobs are not included in the report. <button class="btn sm" data-act="sr12unclosed">View Unclosed Jobs</button></div>`:"")+body+
+  $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
+    <span class="i-sp"></span>${hdr}</div>`+body+
     (IS.drawer?`<div class="ins-back-drop" data-act="insdclose"></div>`+drawerHtml(r,s):"");
+  if(r.sub)$("#view .ins-head h1").insertAdjacentHTML("afterend",`<div class="mut sml">${esc(r.sub)}</div>`);
   const q=$("#ins_fq");if(q){q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();$$(".ins-drawer .i-ck label[data-v]").forEach(l=>{l.style.display=!t||l.dataset.v.includes(t)?"":"none"})});q.focus()}
   const all=$("#ins_fall");if(all){const boxes=()=>$$('.ins-drawer .i-ck label[data-v] input[type=checkbox]');all.checked=boxes().length&&boxes().every(b=>b.checked);
     all.addEventListener("change",()=>boxes().forEach(b=>{if(b.closest("label").style.display!=="none")b.checked=all.checked}))}
@@ -790,7 +800,7 @@ async function openReport(k){
 }
 async function refresh(){
   const r=BYK[IS.cur]; IS.data=null; IS.off=0; render();
-  try{ IS.data=await load(r) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
+  try{ IS.unclosed=0; IS.data=sr12After(r,await load(r)) }catch(e){ IS.data={rows:[],cols:r.cols||[]}; fail(e) }
   if(IS.cur===r.k&&(location.hash||"").slice(1)==="insights"){
     const a=IS.afterLoad;IS.afterLoad=null;
     if(a==="export"){IS.drawer="export";IS.exm="sched";if(!IS.sched){try{IS.sched=((await iapi("sched_get"))||{}).list||[]}catch(_){IS.sched=[]}}}
@@ -891,7 +901,7 @@ ACT.insexport=async()=>{const r=BYK[IS.cur],d=IS.data;if(!r||!d)return;const s=s
   const cols=vis(r,d.cols),rows=sorted(viewRows(r),d.cols),[from,to2]=range(s.per,s),sub=(r.nodate?"":from?sd(from)+" - "+sd(to2):"All time")+" · "+rows.length+" results";
   if(IS.exm==="sched"){
     if(!to){toast("Add who gets the email");return}
-    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
+    const it={id:"s"+Date.now().toString(36),k:r.k,name:IS.mine&&IS.mine.k===r.k?IS.mine.name:r.n,st:{per:s.per,from:s.from,to:s.to,df:s.df,by:s.by==="all"?"":s.by,lt:s.lt,person:s.person,rate:s.rate},f:s.f||{},cols:cols.map(c=>c.l),
       to,freq:$("#ins_exf").value,start:$("#ins_exs").value,time:$("#ins_ext").value,by:(BOOT&&BOOT.me&&BOOT.me.name)||"",created:iso(new Date())};
     try{const list=(IS.sched||[]).concat(it);IS.sched=((await iapi("sched_set",{list}))||{}).list||list;toast(`Scheduled: ${it.freq} at ${it.time}`);IS.exm="once";render()}catch(e){fail(e)}return}
   if(!to){ACT.inscsv();IS.drawer=null;render();return}
