@@ -28,6 +28,8 @@ function missing(){if(!P||!P.opp)return [];const z=size(P.opp.move_size),L=items
   return THINGS.filter(t=>t[3][z]>=MIN&&!h.includes(t[0])&&!L.some(i=>t[2].test(i.n))).sort((a,b)=>b[3][z]-a[3][z])}
 window.crmAskItems=()=>{const M=missing();if(!M.length)return "";
   return `<div class="ivban info"><span><b>Did you ask about:</b> ${E(M.slice(0,5).map(t=>t[1]).join(", "))}${M.length>5?" and more":""}?</span> <button class="btn sm" data-act="aiopen">Go through them</button></div>`};
+/* what nearly every list has, for the check before sending an estimate (sendcheck.js); nothing when a typed volume sets the price */
+window.crmAskMust=()=>num(EST.manual_vol)>0?[]:missing().filter(t=>t[3][size(P.opp.move_size)]>=90).map(t=>t[1].split(" ")[0].toLowerCase());
 ACT.aiopen=()=>{const M=missing(),z=size(P.opp.move_size);if(!M.length)return;
   modal(`<h2>Did you ask about these?</h2><p class="mut sml" style="margin:0 0 10px">They are on many of our item lists for ${WORD[z]}, but not on this one.</p>
    <div class="ai-l">${M.map(t=>`<div class="ai-r" data-k="${t[0]}"><span><b>${E(t[1])}</b><small>On ${t[3][z]}% of the lists</small></span><label class="ai-q">How many<input type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="0"></label><label class="ai-n"><input type="checkbox"> Not moving</label></div>`).join("")}</div>
