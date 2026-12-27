@@ -1355,3 +1355,6 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27: Crew Cancellation Notice goes out from Publish on Dispatch
 - Settings, Email and SMS Templates now says so. Waiting for the database: `crm_office_mail` (new lead, payment, inventory, reply, booked, cancelled and low review emails to our own team, each behind its switch); after it is applied add the eight template ids to TPL_SW in smset.js.
+
+## 2026-12-27: three more templates name their CRM sender
+- Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
