@@ -185,6 +185,8 @@ const rateNote=d=>{const R=Array.isArray(SET.rate_overrides)?SET.rate_overrides:
 /* movers and trucks with a day off (daysoff.js), so nobody promises a day without them; the % stays the server's */
 const offNote=d=>{const L=window.crmDaysOff?Object.values(window.crmDaysOff(d)):[],t=L.filter(x=>x.kind==="truck").length,c=L.length-t;
   return L.length?`<span class="mut sml" style="display:block;text-align:center" title="${e(L.map(x=>x.name).join(", "))}">${[t?t+" truck"+(t===1?"":"s"):"",c?c+" mover"+(c===1?"":"s"):""].filter(Boolean).join(", ")} off</span>`:""};
+/* a closed day: only an admin can move a job onto it, also when the date is typed */
+const sdShut=()=>!isAdmin()&&SD.d!==SD.d0&&!!rateNote(SD.d).closed;
 async function sdDraw(){
   const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
   try{L=(typeof sapi==="function"?await sapi("days_load",{from:days[0],to:days[4]}):null)||{}}catch(_){}
@@ -194,7 +196,7 @@ async function sdDraw(){
     return `<div class="sf-day ${d===SD.d?"on":""}"><div class="sf-dh"><span>${e(lab)}</span><span>${rn.closed?`<span class="sf-cl">Closed</span>`:e(rn.txt)}</span></div>
      ${W.map(w=>`<button class="sf-tile ${d===SD.d&&w===SD.w?"on":""}" data-act="sfsdpick" data-d="${d}" data-w="${e(w)}" ${rn.closed&&!isAdmin()?"disabled":""}>${e(w)}</button>`).join("")}
      <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span>${offNote(d)}</div>`}).join("");
-  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&(SD.d!==SD.d0||SD.w!==SD.w0));
+  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&!sdShut()&&(SD.d!==SD.d0||SD.w!==SD.w0));
 }
 ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
   dlg(`<div class="sf-l" style="margin-top:0;font-size:14px">Service Date</div><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
@@ -205,7 +207,7 @@ ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.ar
 ACT.sfsdnav=el=>{SD.base=addD(SD.base,+el.dataset.n);sdDraw()};
 ACT.sfsdpick=el=>{SD.d=el.dataset.d;SD.w=el.dataset.w;const i=document.getElementById("sf_sd");if(i)i.value=SD.d;sdDraw()};
 CHG.sfsddate=el=>{if(!el.value)return;SD.d=el.value;SD.base=el.value;sdDraw()};
-ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
+ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
   await patchOpp({service_date:SD.d,extra:ex},"Changes saved!")};
 ACT.smxdateok=ACT.sfsdok;
 })();
