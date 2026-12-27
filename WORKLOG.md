@@ -1381,6 +1381,12 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
 
+## 2026-12-27: Dispatch like Smart Moving, part 2 (dispatch.js, net.js, crm_dispatch_steps)
+- Board: a driver for each truck (pencil on the truck, saved as slot.td), a color for each job (jobs[key].col; Smart Moving's shades by default, intrastate red and interstate purple kept), holds in Unscheduled with a banner, jobs cancelled in the CRM under Cancelled, trucks out of service at the end of the list, the tag icon shows crew tags (resource attrs.tags), Today's Notes can be edited, Print prints only the board.
+- Publish is off while no job is on the board.
+- Templates: "No Template" in the upcoming schedule now means none; a day whose Smart Moving copy is empty uses the template; people off or no longer active are skipped; a template in use cannot be removed; questions before slots are reassigned.
+- Smart Dispatch: the 40 hour limit was shown but not applied, now it is. Strategies use weights (STRATS), new "Fill the morning", results list with the reason a job stayed, "Clear jobs".
+- Monitoring: 8am to 4pm at Smart Moving's sizes, longer when a job runs later, and the crew's last step from the Crew App (new read-only function crm_dispatch_steps).
 ## 2026-12-27 Charts
 `charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.
 
