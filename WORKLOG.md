@@ -1539,3 +1539,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 The job pressed last is the one that opens
 `openOpp`: when two jobs are opened quickly one after the other, a slow answer for the first one is ignored.
+
+## 2026-12-27 Unsent messages
+`drafts.js`, page #drafts (Tasks tab): the drafts mailfiles.js keeps in this browser, oldest first, with Open and Discard. Texts and emails older than an hour also show in the Morning Briefing. Drafts now carry the quote number and name.
