@@ -472,8 +472,8 @@ ACT.sxclaimsave=async()=>{const c={item:$("#cl_item").value.trim(),amount:$("#cl
 /* ---------- Review request ---------- */
 ACT.sxreview=async()=>{
   let G=DEFAULT_GOALS; try{G=goalsOf((await sapi("goals",{})).goals)}catch(_){}
-  const o=P.opp, first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there", link=G.review_url||"";
-  const msg=`Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\nhttps://www.yelp.com/biz/elite-furniture-moving-san-diego-3\n${link||"https://g.page/r/CfHBZLkNrD3OEBM/review"}`;
+  const o=P.opp, first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there", L=SET.cs_review_links||{}, link=L.google||G.review_url||"";
+  const msg=`Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${L.yelp||"https://www.yelp.com/biz/elite-furniture-moving-san-diego-3"}\n${link||"https://g.page/r/CfHBZLkNrD3OEBM/review"}`;
   modal(`<h2>Review request</h2><p class="mut sml" style="margin:6px 0 0">Smart Moving's "Move Review Survey" wording.</p>
    <label style="margin-top:8px">Message<textarea id="rv_msg" style="min-height:110px">${esc(msg)}</textarea></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="closemodal">Cancel</button>

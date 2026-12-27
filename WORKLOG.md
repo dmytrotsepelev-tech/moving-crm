@@ -1381,3 +1381,9 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27 Charts
 `charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.
+
+## 2026-12-27 Marketing settings like Smart Moving
+- Lead statuses, bad lead reasons, parking options and the other name lists: ☰ moves a row, an empty or repeated name is refused, only one default status. Lead Lost Reasons are A to Z without ☰. Affiliate Tags has its own card.
+- Lead Providers: switching one on or off also makes its referral source active or archived.
+- Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
+- Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
