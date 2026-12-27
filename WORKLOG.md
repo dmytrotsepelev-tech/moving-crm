@@ -1513,6 +1513,12 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
 - Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
 - A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
+## 2026-12-27: Customer Service and Storage like Smart Moving (service.js v24, storage.js v20, jobtabs.js v9, smset.js v47, tasknew.js v4, net.js v27, claim.html; migrations 20261227100000, 20261227110000, 20261227120000, apply in this order BEFORE merging)
+- Tickets and Claims: list columns, filters and row menus, New Claim, claim page with one line per item, notes with author, claim tasks with a gear menu, claim emails that open for reading before Send, Claim Form to chosen contacts, Claims settings and audit log. crm_claims_api got item, note_add, mail_tpl, mailed, task_save, delete (admins, never a claim with a payment).
+- Storage billing: "billed through" on each account so no day is skipped or billed twice; crm_storage_applied remembers which invoice a payment paid, so void and refund give it back; Invoice Now, final invoice, edit and void with a preview; each account is saved on its own in the nightly run; Stripe gets an Idempotency-Key. Payment reminders are OFF until an admin turns them on (Settings, Storage, Common).
+- Storage screens: dashboard counts, container table with warehouse, zone and place, item panel, bulk actions, item import, damage notes, files, release requests with numbers, customer page can cancel a request. A waived card fee also shows as no fee on the customer page. New function crm_storage_ui.
+- Tested on a local database and in a headless browser with made-up data. Not tested: real Stripe, real email, the nightly timer.
+
 ## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
@@ -1539,8 +1545,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 The job pressed last is the one that opens
 `openOpp`: when two jobs are opened quickly one after the other, a slow answer for the first one is ignored.
-## 2026-12-27: Customer Service and Storage like Smart Moving (service.js v24, storage.js v20, jobtabs.js v9, smset.js v47, tasknew.js v4, net.js v27, claim.html; migrations 20261227100000, 20261227110000, 20261227120000, apply in this order BEFORE merging)
-- Tickets and Claims: list columns, filters and row menus, New Claim, claim page with one line per item, notes with author, claim tasks with a gear menu, claim emails that open for reading before Send, Claim Form to chosen contacts, Claims settings and audit log. crm_claims_api got item, note_add, mail_tpl, mailed, task_save, delete (admins, never a claim with a payment).
-- Storage billing: "billed through" on each account so no day is skipped or billed twice; crm_storage_applied remembers which invoice a payment paid, so void and refund give it back; Invoice Now, final invoice, edit and void with a preview; each account is saved on its own in the nightly run; Stripe gets an Idempotency-Key. Payment reminders are OFF until an admin turns them on (Settings, Storage, Common).
-- Storage screens: dashboard counts, container table with warehouse, zone and place, item panel, bulk actions, item import, damage notes, files, release requests with numbers, customer page can cancel a request. A waived card fee also shows as no fee on the customer page. New function crm_storage_ui.
-- Tested on a local database and in a headless browser with made-up data. Not tested: real Stripe, real email, the nightly timer.
+
+## 2026-12-27 Unsent messages
+`drafts.js`, page #drafts (Tasks tab): the drafts mailfiles.js keeps in this browser, oldest first, with Open and Discard. Texts and emails older than an hour also show in the Morning Briefing. Drafts now carry the quote number and name.
