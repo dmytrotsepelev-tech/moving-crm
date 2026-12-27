@@ -1461,3 +1461,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
 - Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
 - Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
+
+## 2026-12-27 Did you ask about (Inventory)
+`askitems.js`, a line on the Inventory page. Names the things on 40% or more of our item lists for that home size that are missing here (needs at least 3 items and a known size). "Go through them" passes the numbers to Type or paste a list, "Not moving" is remembered per job in the browser. The percentages are fixed numbers from 76 lists, the query is described in the file.

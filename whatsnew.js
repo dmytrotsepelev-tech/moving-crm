@@ -35,6 +35,7 @@ const NEW=[
  ["quickprice","Quick Price","Pick the size and the two places while the customer is on the phone, and see the price at once.","Plus button, Quick Price","",""],
  ["pastelead","Paste a lead","Paste an email or a text, and the name, phone, date and places go into the form. Check them, then save.","Create New Lead and New Opportunity","",""],
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
+ ["askitems","Did you ask about","The Inventory page names the things most homes of that size have but this list does not, such as boxes or a TV.","On a job, Inventory","",""],
  ["mentioned","What the customer mentioned","The Inventory page names things the customer wrote about in texts and emails that are not on the list.","Inventory","",""],
  ["pricecheck","Check the price in a message","When a text or email says a price that is not the price saved on the job, such as the minimum price on a lead with no estimate, the CRM stops and asks before it goes out.","Sales tab, Send","",""],
  ["actsearch","Search in a job","Type a word, a price or a phone number above the Activity of a job, and only the notes, texts, emails and calls with it stay on the screen.","Sales tab, Activity","",""],
