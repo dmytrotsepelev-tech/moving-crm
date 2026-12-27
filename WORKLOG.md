@@ -1542,3 +1542,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 Unsent messages
 `drafts.js`, page #drafts (Tasks tab): the drafts mailfiles.js keeps in this browser, oldest first, with Open and Discard. Texts and emails older than an hour also show in the Morning Briefing. Drafts now carry the quote number and name.
+
+## 2026-12-27 See the place
+`placelook.js`: beside the Zillow link of a stop with a house number, a link that opens the address on Google Maps with the street photo. Nothing is sent before it is pressed.
