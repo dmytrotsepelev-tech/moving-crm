@@ -108,10 +108,9 @@ function mentioned(){const M=new Map();said().forEach(m=>scan(m.t).forEach(r=>{c
   const L=[...M.values()];return L.filter(r=>!onList(r.base)&&!(r.guess&&L.some(x=>x!==r&&x.base===r.base&&!x.guess)))}
 /* the line on the Inventory page: things the customer named that are not on the list */
 const HK=()=>"tl_hide_"+(P&&P.opp&&P.opp.id),hidden=()=>{try{return JSON.parse(localStorage.getItem(HK())||"[]")}catch(e){return []}};
-/* the words of the calls with this customer come from the database function crm_job_calls */
-const CALLS=true;
+/* the words of the calls with this customer come from callwords.js */
 function strip(){return `<div id="tl_strip">${line()}</div>`}
-async function calls(){const id=P&&P.opp&&P.opp.id;if(!CALLS||!id||TL.callsFor===id)return;TL.callsFor=id;TL.calls=null;try{const L=await restCall("crm_job_calls",{p_opp:id},true);if(TL.callsFor!==id)return;TL.calls=(L||[]).length?L:null;const e=$("#tl_strip");if(e&&TL.calls)e.innerHTML=line()}catch(e){console.warn("typelist.js calls",e)}}
+async function calls(){const id=P&&P.opp&&P.opp.id;if(!window.crmJobCalls||!id||TL.callsFor===id)return;TL.callsFor=id;TL.calls=null;try{const L=await window.crmJobCalls(id);if(TL.callsFor!==id)return;TL.calls=(L||[]).length?L:null;const e=$("#tl_strip");if(e&&TL.calls)e.innerHTML=line()}catch(e){console.warn("typelist.js calls",e)}}
 function line(){calls();if(!FAM||!P||!P.opp)return "";const h=hidden(),L=mentioned().filter(r=>!h.includes(r.base));if(!L.length)return "";
   const nm=[...new Set(L.map(r=>r.base==="BED"?"Bed":r.it.n.trim()))];return `<div class="ivban info"><b>The customer mentioned ${L.length===1?"something":L.length+" things"} not on this list:</b> ${E(nm.slice(0,8).join(", "))}${nm.length>8?" and more":""} <button class="btn sm" data-act="tlsaid">Look and add</button> <button class="lnk" data-act="tlhide">Hide</button></div>`}
 ACT.tlsaid=async()=>{try{await ready()}catch(e){return fail(e)}const h=hidden(),none=!(EST.rooms||[]).some(r=>(r.items||[]).some(i=>N(i.q)>0));TL.rows=[];
