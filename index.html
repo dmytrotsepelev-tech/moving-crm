@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=23"></script>
+<script src="net.js?v=24"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -2034,13 +2034,14 @@ function estView(){
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
-<script src="portal.js?v=39" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=73"></script>
+<script src="custfaq.js?v=1"></script>
+<script src="portal.js?v=40" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=74"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=45"></script>
 <script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=23"></script>
+<script src="calendars.js?v=24"></script>
 <script src="tasks.js?v=5"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
@@ -2065,7 +2066,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=11"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=26"></script>
+<script src="accounting.js?v=27"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -2075,18 +2076,19 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="invdoc.js?v=1"></script>
 <script src="invoice.js?v=7"></script>
 <script src="profit.js?v=5"></script>
-<script src="pnljob.js?v=4"></script>
+<script src="pnljob.js?v=5"></script>
 <script src="smdoc.js?v=24"></script>
 <script src="inventory.js?v=9"></script>
 <script src="typelist.js?v=3"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=26"></script>
+<script src="dispatch.js?v=27"></script>
+<script src="trips.js?v=1"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="salestab.js?v=37"></script>
 <script src="checklist.js?v=1"></script>
-<script src="holds.js?v=1"></script>
+<script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=7"></script>
@@ -2094,7 +2096,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="leads.js?v=18"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
 <script src="home.js?v=9"></script>
@@ -2124,7 +2126,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="tasktpl.js?v=5"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
-<script src="daysoff.js?v=1"></script>
+<script src="daysoff.js?v=2"></script>
 <script src="setlists.js?v=7"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
@@ -2148,7 +2150,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=15"></script>
+<script src="whatsnew.js?v=16"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
@@ -2164,7 +2166,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=15"></script>
+<script src="quickgo.js?v=16"></script>
 <script src="smlook.js?v=28"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
