@@ -1410,3 +1410,8 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
 - Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
 - Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
+
+## 2026-12-27: job Accounting tab and invoices like SmartMoving
+- Charge Summary uses SmartMoving's own charges when the job has them: estimate, subtotal, discount and total per charge, tax and card fees on their own rows. Pending jobs show "--" for actual amounts. A gap between the bill and its charges shows as "Adjustment" (accounting.js `chargeRows`, `chargeTotals`).
+- Opportunity Total: Not-to-Exceed, Sales Tax and Card Fees rows, an overpayment shows as a credit. Payments: SmartMoving's own payments are in the list (never twice), newest first; + Payment opens Take Payment / Pre-authorize Payment.
+- Invoices from Accounting list the real charges instead of one "Moving services" line, with discounts, tax and card fees under the subtotal. An hourly or non-binding job must be finalized first.
