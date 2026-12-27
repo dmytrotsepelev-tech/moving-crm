@@ -1306,3 +1306,11 @@ Send on the Sales tab (text, email, Open in Texting App) stops when the first 10
 
 ## 2026-12-27 Going cold (goingcold.js, #cold)
 Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.
+
+## 2026-12-27: settings that had no effect now work (setlists.js, dispatch.js, estimate.js)
+- Several Settings pages could be changed but nothing read them. These now take effect once an admin saves them; until then every screen stays as it was.
+- Deposits: a percentage deposit is taken from the estimate total (`crmDeposit`). The payment functions read `estimate.calc.deposit` first, so the customer pays the same amount. `crm_inv_rerate` (customer edits the item list) still uses the flat amount until the estimate is saved again.
+- Job Discounts: percent of the subtotal, and "no custom amounts".
+- Dispatch, Common: names of the crew roles, roles switched off (a line stays when somebody is on it), job card fields for each kind of job. A choice made on the board itself wins.
+- Arrival Windows, Dispatch Availability: the "% Booked" on the board uses the length of the working day.
+- Still without effect: a few Online Estimates switches and Customer Portal, Common (they need the database), Capacity.
