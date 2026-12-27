@@ -1553,3 +1553,4 @@ salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons d
 
 ## 2026-12-27 Log a call with one click
 `callresult.js`: row under the Note and Call tabs (salestab.js composer calls `crmCallRow`) with No Answer, Left Voicemail, Busy (one press, Undo for a minute) and Connected (opens the call log). Same activity_add entry as Log Call. Counted 12-27: about 250 such logs in 30 days, four clicks each.
+After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
