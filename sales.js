@@ -1008,7 +1008,7 @@ window.crmPhones=sxPhones;
 const SX_PT=["Mobile","Home","Office","Spouse / partner","Other"];
 const sxPhoneRow=(p,i)=>`<label>Other phone ${i+1}<input class="sx_pn" type="tel" value="${esc((p&&p.n)||"")}" placeholder="(###) ###-####"></label><label>Whose / type<input class="sx_pt" list="sx_ptl" value="${esc((p&&p.type)||"")}" placeholder="Mobile, Home, spouse's name…"></label>`;
 ACT.editcust=()=>{const o=P.opp,ph=sxPhones(o);
-  modal(`<h2>Customer</h2><div class="grid">${fld("Customer name","e_name",o.customer_name,"text","w2")}${fld("Phone","e_phone",o.phone,"tel")}<label>Phone type<select id="e_ptype">${opts([...new Set(["Mobile","Home","Office","Other",(o.extra||{}).phone_type].filter(Boolean))],(o.extra||{}).phone_type||"Mobile",false)}</select></label>${fld("Email","e_email",o.email,"email","w2")}</div>
+  modal(`<h2>Customer</h2><div class="grid">${fld("Customer Name *","e_name",o.customer_name,"text","w2")}${fld("Phone Number","e_phone",o.phone,"tel")}<label>Phone type<select id="e_ptype">${opts([...new Set(["Mobile","Home","Office","Other",(o.extra||{}).phone_type].filter(Boolean))],(o.extra||{}).phone_type||"Mobile",false)}</select></label>${fld("Email","e_email",o.email,"email","w2")}</div>
    <datalist id="sx_ptl">${SX_PT.map(t=>`<option value="${t}">`).join("")}</datalist>
    <div class="grid" id="sx_prow" style="margin-top:8px">${(ph.length?ph:[]).map(sxPhoneRow).join("")}</div>
    <button class="btn sm" data-act="sxaddphone" style="margin-top:8px">+ Add another phone number</button>
@@ -1017,6 +1017,12 @@ ACT.sxaddphone=()=>{const box=document.getElementById("sx_prow");if(!box)return;
 {const prevSave=ACT.savecust;
 ACT.savecust=async(...a)=>{const o=P.opp,ns=[...document.querySelectorAll("#modal .sx_pn")],ts=[...document.querySelectorAll("#modal .sx_pt")];
   const phones=ns.map((e,i)=>({n:e.value.trim(),type:(ts[i]&&ts[i].value.trim())||"Other"})).filter(p=>p.n);
+  /* stop on an empty name, a short phone or a bad email, and keep the window open. Old values that were not touched may stay. */
+  const gv=k=>((document.getElementById(k)||{}).value||"").trim(),short=n=>{const d=String(n).replace(/\D/g,"");return d.length<10};
+  if(document.getElementById("e_name")&&!gv("e_name"))return toast("Type the customer's name",true);
+  if(gv("e_phone")&&gv("e_phone")!==String(o.phone||"").trim()&&short(gv("e_phone")))return toast("The phone number is too short",true);
+  if(phones.some(p=>short(p.n)&&!sxPhones(o).some(x=>x.n===p.n)))return toast("One of the other phone numbers is too short",true);
+  if(gv("e_email")&&gv("e_email")!==String(o.email||"").trim()&&!/^[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/.test(gv("e_email")))return toast("That email address is not valid",true);
   const pt=(document.getElementById("e_ptype")||{}).value||null,was=(o.extra||{}).phone_type||"Mobile",changed=JSON.stringify(phones)!==JSON.stringify(sxPhones(o))||(pt&&pt!==was),id=o.id;
   if(changed){try{const x={...((P.opp&&P.opp.extra)||{}),phones};if(pt)x.phone_type=pt;delete x.phone2;delete x.phone2_type;await patchOpp({extra:x})}catch(e){fail(e)}}
   return prevSave?prevSave(...a):null}}
