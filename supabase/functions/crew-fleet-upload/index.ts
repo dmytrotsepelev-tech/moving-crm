@@ -14,6 +14,14 @@ Deno.serve(async (req: Request) => {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: me, error: e1 } = await sb.rpc("crm_crew_fleet", { token, action: "get", p: {} });
     if (e1 || !me) return out({ message: e1?.message || "This crew link is not active." }, 403);
+    // Truck papers: a link that opens one picture of the truck's own papers for ten minutes. The database says which file; drivers' and company papers never come back from it.
+    if (b.doc) {
+      const { data: d, error: e3 } = await sb.rpc("crm_crew_fleet", { token, action: "paper", p: { id: String(b.doc), i: Number(b.i) || 0 } });
+      if (e3 || !d?.path) return out({ message: "This paper is not here any more. Go back and open the list again." }, 404);
+      const { data: u, error: e4 } = await sb.storage.from("crm-files").createSignedUrl(d.path, 600);
+      if (e4 || !u) return out({ message: "The paper did not open. Call the office." }, 500);
+      return out({ url: u.signedUrl });
+    }
     const b64 = String(b.b64 || "").replace(/^data:image\/\w+;base64,/, "");
     if (!b64 || b64.length > 9_000_000) return out({ message: "The picture is missing or too large." }, 400);
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
