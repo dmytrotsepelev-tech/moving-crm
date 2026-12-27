@@ -73,7 +73,7 @@ const discs=()=>{const v=SET["smx:discounts"],L=v&&Array.isArray(v.list)?v.list:
 const _d=ACT.smxdisc;
 if(_d)ACT.smxdisc=function(){const r=_d.apply(this,arguments),i=$("#smx_disc"),L=discs();
   if(i&&L.length)i.closest("label").insertAdjacentHTML("afterend",`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${L.map(x=>{const pc=x.discountType==="Percentage",v=pc?Math.round(num(CALC&&CALC.subtotal)*num(x.amount)*100)/100:num(x.amount);
-    return `<button type="button" class="btn sm" data-act="dcpick" data-v="${v}">${E(String(x.name||"Discount").trim())}: ${pc?Math.round(num(x.amount)*1000)/10+"% ("+money(v)+")":money(v)}</button>`}).join("")}</div>`);
+    return `<button type="button" class="btn sm" data-act="dcpick" data-v="${v}">${E(String(x.name||"Discount").trim())}: ${pc?Math.round(num(x.amount)*1e6)/1e4+"% ("+money(v)+")":money(v)}</button>`}).join("")}</div>`);
   return r};
 /* Settings, Job Discounts: a percent of the subtotal, and no free amounts when that is switched off */
 const _d2=ACT.smxdisc;
