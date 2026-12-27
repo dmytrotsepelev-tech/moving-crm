@@ -310,6 +310,7 @@ const css=`
 .ins-date .i-d:hover{background:var(--accent-soft)}
 .ins-date .i-d.i-in{background:var(--accent-soft)}
 .ins-date .i-d.i-end{background:var(--accent);color:var(--accent-ink);border-radius:50%;font-weight:700}
+.ins-date .i-d.i-end,.ins-date .i-d.i-tdy:not(.i-in){width:32px;justify-self:center}
 .ins-date .i-d.i-tdy:not(.i-end){box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:50%}
 .ins-date .i-ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
 .ins-back-drop{position:fixed;inset:0;background:rgba(16,24,40,.28);z-index:70}
@@ -730,7 +731,7 @@ function exportDrawer(r,s){
   return `<div class="ins-drawer" role="dialog" aria-label="${ed?"Edit Schedule":"Export"}">${`<div class="i-dh"><b>${ed?"Edit Schedule":"Export"}</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="i-db">
     <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(e.to)}"></label>
     <p class="mut sml" style="margin:2px 0 12px">${ed?"":"Leave it empty to download the spreadsheet now. "}Reports only go to people on the CRM user list.</p>
-    <div class="i-rad" ${ed?"hidden style='display:none'":""}><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
+    <div class="i-rad" ${ed?'style="display:none"':""}><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
       <label class="${canSch?"":"mut"}"><input type="radio" name="insexm" value="sched" data-chg="insexm" ${IS.exm==="sched"?"checked":""} ${canSch?"":"disabled"}> Scheduled</label></div>
     ${canSch?"":`<p class="mut sml">Scheduled emails work on reports built from CRM data. This one shows the Smart Moving copy.</p>`}
     <div id="ins_schf" style="display:${IS.exm==="sched"?"block":"none"}">
@@ -739,7 +740,7 @@ function exportDrawer(r,s){
       <label class="i-fl">Time<input id="ins_ext" type="time" value="${esc(e.time)}"></label>
       <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the filters and columns you have now.</p></div>
     ${sch.length&&!ed?`<div class="i-sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="i-row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
-    </div><div class="i-df"><button class="btn i-link" data-act="insprint" ${ed?"hidden":""}>Print</button><span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">${ed?"Save":"Export"}</button></div></div>`;
+    </div><div class="i-df">${ed?"":`<button class="btn i-link" data-act="insprint">Print</button>`}<span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">${ed?"Save":"Export"}</button></div></div>`;
 }
 /* the export window's own fields: empty each time it opens (an address left from last time would send an email nobody asked for), kept while it is redrawn */
 const exNow=()=>new Date().toLocaleTimeString("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit",hour12:false});
@@ -823,6 +824,9 @@ function toList(){IS.cur=null;IS.data=null;IS.mine=null;IS.tmp=false;IS.sedit=nu
 window.addEventListener("popstate",()=>{if(!here()||IS.opening||!IS.init)return;const u=urlq();if(u.k===IS.cur&&u.v===(IS.mine?IS.mine.id:""))return;
   if(($("#view")||{dataset:{}}).dataset.cur==="insights")fromAddr({back:true});else if(u.k)IS.init=false;else{IS.cur=null;IS.data=null}});
 window.addEventListener("hashchange",()=>{if(here())return;const{q}=urlq();if(q.has("rep")||q.has("rv")){q.delete("rep");q.delete("rv");setq(q)}});
+/* the browser says nothing about a new page when Back or Forward also changes the part before the # (?rep=, ?job=), so say it here */
+let lastHash=location.hash;window.addEventListener("hashchange",()=>{lastHash=location.hash});
+window.addEventListener("popstate",()=>setTimeout(()=>{if(location.hash!==lastHash)window.dispatchEvent(new HashChangeEvent("hashchange"))},30));
 /* the menu's Insights button goes back to the list from an open report */
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#insights"]');if(a&&here()&&IS.cur&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();ACT.insback()}});
 
