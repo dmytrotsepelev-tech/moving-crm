@@ -1493,3 +1493,6 @@ Found by the Dispatch check: check boxes in windows stand beside their words and
 - Task templates have Type, Priority, "On the move date" and Estimator; Apply Task Template saves real tasks with them.
 - Tasks on a claim get a menu: Edit, Mark as Completed, Reopen (after the database file). "Apply Tasks" in an automation rule also starts working then; it only adds office tasks.
 Check before sending (sendcheck.js) also says when the item list has no boxes or no beds (on 90% or more of the lists for that size), unless a typed volume sets the price.
+
+## 2026-12-27 Starred jobs
+`starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
