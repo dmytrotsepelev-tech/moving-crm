@@ -1511,3 +1511,6 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
 - Tested with made-up data and rolled-back calls; no customer was emailed.
+
+## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
+- A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
