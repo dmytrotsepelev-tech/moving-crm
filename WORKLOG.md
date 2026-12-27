@@ -1389,3 +1389,10 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - Lead Providers: switching one on or off also makes its referral source active or archived.
 - Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
 - Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 2 (estimate, inventory, documents)
+- Send to customer: opening the window only saves the price. `estSent()` marks the job as sent after the email went out, the link or message was copied, or "Log as sent" (the EstimateSent rules start then). Booked and signed jobs keep their status.
+- Estimate: Volume & Weight opens Move Size / Inventory / Manual; pounds are the items' own; the eye hides Est. profit on this computer; notes save while typing and show a dot; Remove job asks first; job 1 shows its own charges; service types come from Settings.
+- Stairs on an estimate with edited charges add "upstairs items only" like the automatic price (it added the per-flight charge). Hourly jobs get no stairs, elevator or walk charge, only the time.
+- Inventory: room names, Enter in Search adds the item, the number opens the item, the customer's list keeps office notes, pounds and packing.
+- Survey and box windows stay open when saving fails. Storage edits save when another job is opened. Complaint types from Settings.

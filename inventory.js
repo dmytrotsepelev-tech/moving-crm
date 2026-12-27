@@ -66,7 +66,7 @@ function roomKind(name){const s=String(name||"").trim(),t=["Bedroom","Dining Roo
 function cardHtml(room,it,i){const s=split(it.n),q=N(it.q),c=CAT.byName.get(it.n)||{};
   return `<div class="ivcard ${q?"":"zero"}"><div class="hd"><span class="nm" data-act="ivedit" data-r="${esc(room)}" data-n="${esc(it.n)}" title="Edit item">${esc(s.n)}</span><span class="sc">${c.sc??it.code??"--"}</span></div>
    <div class="ds">${esc(s.d)}${N(it.ng)?`<span class="ng">· ${N(it.ng)} not going</span>`:""}</div><div class="im">${pic(it.n,55)}</div>
-   <div class="ft"><span>${R1(it.c)} cuft ${Math.round(wt(it))} lbs</span><span class="sp" style="flex:1"></span><button class="st m" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="-1" aria-label="Less">−</button><span class="q">${q}</span><button class="st p" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="1" aria-label="More">+</button></div></div>`}
+   <div class="ft"><span>${R1(it.c)} cuft ${Math.round(wt(it))} lbs</span><span class="sp" style="flex:1"></span><button class="st m" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="-1" aria-label="Less">−</button><span class="q" data-act="ivedit" data-r="${esc(room)}" data-n="${esc(it.n)}" title="Type a number, volume, weight or notes" style="cursor:pointer">${q}</span><button class="st p" data-act="ivq" data-r="${esc(room)}" data-n="${esc(it.n)}" data-c="${N(it.c)}" data-d="1" aria-label="More">+</button></div></div>`}
 function sortItems(a){if(IV.sort==="name")return a.slice().sort((x,y)=>x.n.localeCompare(y.n));if(IV.sort==="vol")return a.slice().sort((x,y)=>N(y.q)*N(y.c)-N(x.q)*N(x.c));return a.slice().reverse()}
 function roomBlock(r){const v=(r.items||[]).reduce((t,i)=>t+N(i.q)*N(i.c),0),w=(r.items||[]).reduce((t,i)=>t+N(i.q)*wt(i),0),have=(r.items||[]).filter(i=>N(i.q)>0);if(!have.length)return "";
   return `<div class="ivrh"><h3>${esc(r.name)}</h3><span class="m">${R1(v)} cuft&nbsp; ${Math.round(w)} lbs</span><button class="lnk" data-act="ivclear" data-r="${esc(r.name)}">Clear Items</button></div><div class="ivgrid">${sortItems(have).map(i=>cardHtml(r.name,i)).join("")}</div>`}
@@ -95,6 +95,8 @@ function packView(kind){const L=[];(EST.rooms||[]).forEach(r=>(r.items||[]).filt
    ${L.length?`<table class="pk"><tr><th>Room</th><th>Item</th><th>Going</th><th>${lab}</th></tr>${L.map(([r,i])=>`<tr><td>${esc(r.name)}</td><td>${esc(i.n)}</td><td>${N(i.q)}</td><td><button class="st m" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="-1">−</button> <b style="display:inline-block;min-width:22px;text-align:center">${N(i[kind])}</b> <button class="st p" data-act="ivpk" data-k="${kind}" data-r="${esc(r.name)}" data-n="${esc(i.n)}" data-d="1">+</button></td></tr>`).join("")}</table>`:'<div class="ivempty">Add items first.</div>'}`}
 function custBanner(){const ci=((P.opp.extra||{}).customer_inventory);if(!ci||!ci.saved_at)return "";const applied=ci.applied_at&&ci.applied_at>=ci.saved_at;
   return `<div class="ivban ${applied?"info":""}">${applied?"Customer inventory is on the job":"<b>The customer started a list but has not pressed Save yet</b>"} · ${N(ci.items)} items, ${R1(ci.cuft)} cuft · ${esc(new Date(ci.saved_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles"}))}${ci.note?` · “${esc(ci.note)}”`:""}<span class="sp" style="flex:1"></span>${applied?"":`<button class="btn sm pri" data-act="ivapply">Use the customer's list</button>`}<button class="btn sm" data-act="ivcompare">Compare</button></div>`}
+/* never more packed than going */
+const packCap=it=>["cp","pbo"].forEach(k=>{if(N(it[k])>N(it.q)){if(N(it.q))it[k]=N(it.q);else delete it[k]}});
 let IV_PEND=null;function ivAsk(title,html,ok,fn){IV_PEND=fn;modal(`<h2>${esc(title)}</h2><p style="margin:0">${html}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ivaskgo">${esc(ok)}</button></div>`)}
 const OLD_INV=VIEWS.inventory;
 VIEWS.inventory=async()=>{try{return await newInv()}catch(e){console.warn("inventory.js",e);if(typeof OLD_INV==="function")return OLD_INV();throw e}};
@@ -127,12 +129,22 @@ function changed(){const o=P.opp,was=CALC||{},wi=was.inv||{};if(!EST.inv_sid||IV
   if(typeof window.crmInvRerate==="function")try{window.crmInvRerate(N(was.vol),N(wi.up))}catch(e){console.warn("re-rate",e)}
   IV.dirty=true;queueSave();priceLine();const nv=$(".ivx .ivnav"),cr=EST.rooms.find(r=>r.name===IV.room);if(nv&&cr&&IV.nav==="inv")nv.innerHTML=catNav(cr);const S=stats();const e=$("#inv_stats");if(e)e.querySelectorAll("b").forEach((b,i)=>{b.textContent=[S.rooms,S.items,S.cp,S.pbo,S.vol+" cuft",S.w.toLocaleString()+" lbs"][i]})}
 Object.assign(CHG,{
- ivroomsel:el=>{const v=el.value;if(v.startsWith("+")){let name=v.slice(1),n=2;while(EST.rooms.some(r=>r.name===name))name=v.slice(1)+" "+(n++);EST.rooms.push({name,items:[]});IV.room=name;queueSave()}else IV.room=v;IV.q="";IV.nav="inv";IV.cat="all";route()},
+ /* a new room: its type, and the name the customer uses for it ("Johnny's Room"). roomKind() finds the item list by the type in brackets */
+ ivroomsel:el=>{const v=el.value;if(v.startsWith("+")){const type=v.slice(1);let name=type,n=2;while(EST.rooms.some(r=>r.name===name))name=type+" "+(n++);el.value=IV.room;
+   modal(`<h2>Add room</h2><label style="display:block">Room name<input id="iv_rn" data-enter="ivroomadd" maxlength="60" value="${esc(name)}"></label><p class="mut sml" style="margin:6px 0 0">Room type: ${esc(type)}. Keep the name or type what the customer calls it.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="iv_ra" data-act="ivroomadd" data-t="${esc(type)}">Add Room</button></div>`);
+   const i=$("#iv_rn");i.focus();i.select();return}IV.room=v;IV.q="";IV.nav="inv";IV.cat="all";route()},
  ivsearch:el=>{IV.q=el.value;route();setTimeout(()=>{const s=$('.ivx input[type=search]');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},0)}
 });
+/* Enter in the search box adds one of the item with that short code, or of the first item shown; Enter twice adds two */
+document.addEventListener("keydown",e=>{const s=e.target;if(e.key!=="Enter"||!s.matches||!s.matches(".ivx .ivbar input[type=search]")||!s.value.trim())return;e.preventDefault();
+  if(s.value!==IV.q)CHG.ivsearch(s);if(!IV.room)return toast("Pick a room first",true);
+  setTimeout(()=>{const c=CAT.byCode.get(s.value.trim()),card=c?[...document.querySelectorAll(".ivx .ivcard .st.p")].find(b=>b.dataset.n===full(c)):document.querySelector(".ivx .ivcard .st.p");
+    if(!card&&!c)return toast("No item matches",true);const n=c?full(c):card.dataset.n;ACT.ivq(card||{dataset:{r:IV.room,n,c:c.v,d:"1"},closest:()=>null});toast("Added "+n)},0)});
 Object.assign(ACT,{
+ ivroomadd:()=>{const type=$("#iv_ra").dataset.t;let name=$("#iv_rn").value.trim();if(!name)return toast("Type a room name",true);if(roomKind(name)!==roomKind(type))name+=` (${type})`;
+   if(EST.rooms.some(r=>r.name===name))return toast("There is already a room with this name",true);EST.rooms.push({name,items:[]});IV.room=name;IV.q="";IV.nav="inv";IV.cat="all";closeModal();queueSave();route()},
  ivq:el=>{const r=rm(el.dataset.r,true);let it=r.items.find(i=>i.n===el.dataset.n);if(!it){const c=CAT.byName.get(el.dataset.n);it={n:el.dataset.n,c:N(el.dataset.c),q:0};if(c&&N(c.w))it.lb=N(c.w);if(c&&c.sc!=null)it.code=c.sc;r.items.push(it)}
-   it.q=Math.max(0,N(it.q)+ +el.dataset.d);if(!it.q&&!N(it.ng))r.items=r.items.filter(i=>i!==it);
+   it.q=Math.max(0,N(it.q)+ +el.dataset.d);packCap(it);if(!it.q&&!N(it.ng))r.items=r.items.filter(i=>i!==it);
    const card=el.closest(".ivcard");if(card){card.querySelector(".q").textContent=it.q;card.classList.toggle("zero",!it.q)}changed()},
  ivpk:el=>{const r=rm(el.dataset.r);const it=r&&r.items.find(i=>i.n===el.dataset.n);if(!it)return;const k=el.dataset.k;it[k]=Math.max(0,Math.min(N(it.q),N(it[k])+ +el.dataset.d));changed();route()},
  ivclear:el=>{const r=rm(el.dataset.r);if(!r)return;ivAsk("Clear items",`Remove every item from <b>${esc(r.name)}</b>?`,"Clear Items",()=>{r.items=[];changed();route()})},
@@ -154,13 +166,13 @@ Object.assign(ACT,{
     <label class="w2">Notes<input id="ie_no" value="${esc(cur.note||"")}"></label></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ieditgo" data-r="${esc(r.name)}" data-n="${esc(el.dataset.n)}">Save</button></div>`)},
  ieditgo:el=>{const r=rm(el.dataset.r,true);let it=r.items.find(i=>i.n===el.dataset.n);if(!it){it={n:el.dataset.n};r.items.push(it)}
-   const n=$("#ie_n").value.trim(),d=$("#ie_d").value.trim();if(!n)return toast("Name is required",true);it.n=d?`${n} (${d})`:n;it.c=N($("#ie_c").value);const lb=N($("#ie_lb").value);if(lb>0)it.lb=lb;else delete it.lb;
-   it.q=Math.max(0,N($("#ie_q").value));it.ng=Math.max(0,N($("#ie_ng").value));if(!it.ng)delete it.ng;const no=$("#ie_no").value.trim();if(no)it.note=no;else delete it.note;
+   const n=$("#ie_n").value.trim(),d=$("#ie_d").value.trim();if(!n)return toast("Name is required",true);const full_=d?`${n} (${d})`:n;if(r.items.some(i=>i!==it&&i.n===full_)){if(!N(it.q)&&!N(it.ng))r.items=r.items.filter(i=>i!==it);return toast("This room already has "+full_+". Change its number instead.",true)}it.n=full_;it.c=N($("#ie_c").value);const lb=N($("#ie_lb").value);if(lb>0)it.lb=lb;else delete it.lb;
+   it.q=Math.max(0,N($("#ie_q").value));packCap(it);it.ng=Math.max(0,N($("#ie_ng").value));if(!it.ng)delete it.ng;const no=$("#ie_no").value.trim();if(no)it.note=no;else delete it.note;
    if(!it.q&&!it.ng)r.items=r.items.filter(i=>i!==it);closeModal();changed();route()},
  ivlink:async()=>{const link=(typeof portalBase==="function"&&portalBase()?portalBase():location.origin+location.pathname)+"?i="+P.opp.portal_token;
    try{await navigator.clipboard.writeText(link)}catch(_){}
    modal(`<h2>Customer inventory link</h2><p class="mut sml" style="margin:0 0 10px">The customer opens this link on their phone, adds rooms and items, and presses Save. Their list then goes on the job, the charges are re-rated from the new cubic feet, and the Sales tab keeps what changed, with the old list and prices.</p>
-    <input readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p class="sml" style="margin:10px 0 0">Copied. Send it to the customer from Smart Moving (Sales tab → Text or Email), like the other customer messages.</p>
+    <input readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p class="sml" style="margin:10px 0 0">Copied. Send it from the Sales tab: Text or Email, template "Ask for the item list".</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a><button class="btn pri" data-act="closemodal">Done</button></div>`)},
  ivcompare:()=>{const ci=(P.opp.extra||{}).customer_inventory||{};const sum=rs=>(rs||[]).map(r=>`<b>${esc(r.name)}</b>: ${(r.items||[]).filter(i=>N(i.q)>0).map(i=>`${N(i.q)} × ${esc(i.n)}`).join(", ")||"—"}`).join("<br>");
    const qm=rs=>{const m=new Map();(rs||[]).forEach(r=>(r.items||[]).forEach(i=>{const k=r.name+"\u0001"+i.n;m.set(k,(m.get(k)||0)+N(i.q))}));return m};
@@ -172,7 +184,10 @@ Object.assign(ACT,{
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ivapplygo">Use the customer's list</button></div>`)},
  ivapplygo:async()=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{})),ci=ex.customer_inventory;if(!ci||!Array.isArray(ci.rooms))return;closeModal();await cat();
    ex.inv_backup={at:new Date().toISOString(),rooms:JSON.parse(JSON.stringify(EST.rooms||[]))};ci.applied_at=new Date().toISOString();
-   EST.rooms=ci.rooms.map(r=>({name:r.name,items:(r.items||[]).map(i=>{const c=CAT.byName.get(i.n);return {n:i.n,c:c?c.v:N(i.c),q:N(i.q),...(c&&N(c.w)?{lb:N(c.w)}:{}),...(c&&c.sc!=null?{code:c.sc}:{}),...(i.custom?{custom:true}:{})}})}));
+   /* the office's own size, pounds, notes and packing stay on an item the customer kept, and items marked not going stay on the list */
+   const old=EST.rooms||[],was=(rn,n)=>((old.find(r=>r.name===rn)||{}).items||[]).find(i=>i.n===n);
+   EST.rooms=ci.rooms.map(r=>({name:r.name,items:(r.items||[]).map(i=>{const c=CAT.byName.get(i.n),o=was(r.name,i.n);if(o){const k={...o,q:N(i.q)};packCap(k);return k}return {n:i.n,c:c?c.v:N(i.c),q:N(i.q),...(c&&N(c.w)?{lb:N(c.w)}:{}),...(c&&c.sc!=null?{code:c.sc}:{}),...(i.custom?{custom:true}:{})}})}));
+   old.forEach(r=>(r.items||[]).filter(i=>N(i.ng)).forEach(i=>{let t=EST.rooms.find(x=>x.name===r.name);if(!t)EST.rooms.push(t={name:r.name,items:[]});if(!t.items.some(x=>x.n===i.n))t.items.push({...i,q:0})}));
    const v0=N(CALC.vol),u0=N((CALC.inv||{}).up);EST.manual_vol="";EST.inv_sid=IV.sidFor=newSid();if(typeof window.crmInvRerate==="function")window.crmInvRerate(v0,u0);
    if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}await saveEstimate(false,{extra:ex});route()}
 });

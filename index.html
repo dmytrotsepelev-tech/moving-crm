@@ -892,10 +892,10 @@ function normEstimate(e,o){
   e.method=e.method||"guaranteed"; e.v=2; return e;
 }
 function invTotals(est){
-  let vol=0,items=0,rooms=0,up=0;
-  (est.rooms||[]).forEach(r=>{let n=0;(r.items||[]).forEach(i=>{const v=num(i.c)*num(i.q);vol+=v;items+=num(i.q);n+=num(i.q);if(i.up||r.up)up+=v});if(n)rooms++});
+  let vol=0,items=0,rooms=0,up=0,lb=0;const pc=num((SET.tariff||{}).lb_per_cuft)||7;
+  (est.rooms||[]).forEach(r=>{let n=0;(r.items||[]).forEach(i=>{const v=num(i.c)*num(i.q);vol+=v;lb+=num(i.q)*(num(i.lb)>0?num(i.lb):num(i.c)*pc);items+=num(i.q);n+=num(i.q);if(i.up||r.up)up+=v});if(n)rooms++});
   const inv=r1(vol); if(num(est.manual_vol)>0) vol=num(est.manual_vol);
-  return {vol:r1(vol),inv,items,rooms,up:r1(up)};
+  return {vol:r1(vol),inv,items,rooms,up:r1(up),lb:Math.round(lb)};
 }
 /* the usual volume of a move size (Settings, Move & Room Sizes), so an hourly job without an item list still has a volume, weight, crew and time */
 function typicalVol(size,S){const n=String(size||"").trim();if(!n)return 0;const L=plist((S&&S.sizes)||DEF.sizes),get=x=>{const a=L.find(a=>a[0].toLowerCase()===x.toLowerCase());return a?num(a[1]):0};
@@ -918,7 +918,7 @@ function tariffRate(est,S){const L=(S||SET).tariffs,t=est&&est.tariff_id&&Array.
 function calcEstimate(est,opp,S){
   S=S||SET; const T=S.tariff, L=[], W=[]; opp=opp||{};
   const st=(opp.extra&&opp.extra.stops)||{}, so=st.origin||{}, sd=st.dest||{};
-  const tot=invTotals(est), hourlyLocal=(est.method||"")==="hourly"&&!isLDMove(opp), volAuto=hourlyLocal&&!tot.vol&&typicalVol(opp.move_size,S)>0, vol=volAuto?typicalVol(opp.move_size,S):tot.vol, weight=Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
+  const tot=invTotals(est), hourlyLocal=(est.method||"")==="hourly"&&!isLDMove(opp), volAuto=hourlyLocal&&!tot.vol&&typicalVol(opp.move_size,S)>0, vol=volAuto?typicalVol(opp.move_size,S):tot.vol, weight=!volAuto&&tot.lb&&!(num(est.manual_vol)>0)?tot.lb:Math.round(vol*T.lb_per_cuft), cwt=vol*T.lb_per_cuft/100;
   const method=est.method||"guaranteed"; let bill=vol, rate=0;
   const mid=Array.isArray(st.mid)?st.mid:[]; /* stops between the origin and the destination (estimate.js Stops) */
   const flights=num(so.flights)+num(sd.flights)+mid.reduce((a,x)=>a+num(x.flights),0), elev=(so.elevator?1:0)+(sd.elevator?1:0)+mid.filter(x=>x.elevator).length, walks=num(so.walk)+num(sd.walk)+mid.reduce((a,x)=>a+num(x.walk),0);
@@ -1448,6 +1448,10 @@ function estPatch(extra){const c=CALC=calcEstimate(EST,P.opp);
   return {estimate:doc,est_total:c.total,volume:c.vol||null,rt_miles:num(EST.rt_miles)||null,crew:c.men,trucks:c.trucks,est_hours:c.hours,pricing_method:EST.method==="guaranteed"?"Guaranteed":EST.method==="hourly"?"Hourly":"Flat",...(extra||{})}}
 function estInd(t){const e=$("#es_ind");if(e)e.textContent=t}
 let saveAgain=false,saveExtra=null;
+/* the estimate went to the customer: only an open lead or quote changes its status, a booked or signed job keeps its own. mailed: the database wrote the time itself */
+async function estSent(mailed){const o=P.opp,x={};if(!mailed&&(!o.sent_at||signState()==="changed"))x.sent_at=new Date().toISOString();
+  if(["lead","opportunity"].includes(o.status)){if(o.lead_status!=="Estimate Sent")x.lead_status="Estimate Sent";if(o.status==="lead")x.status="opportunity"}
+  if(Object.keys(x).length)await saveEstimate(true,x)}
 async function saveEstimate(quiet,extra){
   clearTimeout(estTimer);estTimer=null; if(estSaving){saveAgain=true;if(extra)saveExtra={...(saveExtra||{}),...extra};return}
   if(EST_ID!==P.opp.id){loadEst();CALC=calcEstimate(EST,P.opp);if(!extra)return} /* another job's estimate was still in memory: never write it into this one */
@@ -1595,13 +1599,16 @@ Object.assign(ACT,{
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecharges">Save charges</button></div>`)},
  savecharges:()=>{const sv=plist(SET.services);EST.services={};sv.forEach((a,i)=>{const q=num($("#sv_"+i).value);if(q>0)EST.services[a[0]]=q});
    EST.extras=[0,1,2].map(i=>({label:$("#xl_"+i).value.trim(),amount:num($("#xa_"+i).value)})).filter(x=>x.label&&x.amount);closeModal();queueSave()},
- sendest:async()=>{const o=P.opp,extra={lead_status:"Estimate Sent"};if(!o.sent_at||signState()==="changed")extra.sent_at=new Date().toISOString();if(o.status==="lead")extra.status="opportunity";
-   await saveEstimate(true,extra);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
+ /* opening the window only saves the price. The job counts as sent once the email went out, the link or message was copied, or "Log as sent" was pressed:
+    the follow-up rules start from that moment */
+ sendest:async()=>{const o=P.opp;
+   await saveEstimate(true);renderOpp();const link=portalLink(),ctx=docContext(oppFull(),SET,link||"(link)"),t=(ctx.__ld&&(SET.templates||[]).find(x=>x.name==="Estimate sent (long distance)"))||(ctx.__hourly?{body:"Hi @FirstName, here is your hourly moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(ctx.__ld?{body:"Hi @FirstName, here is your moving estimate from @CompanyName: @EstimateLink @PriceSummary You can review it and sign online. Questions? Call @CompanyPhone."}:null)||(SET.templates||[]).find(x=>x.name==="Estimate sent")||{body:"@EstimateLink"};
    modal(`<h2>Send the estimate</h2>${link?`<label>Customer link<input id="se_url" readonly value="${esc(link)}"></label>`:`<div class="banner warn">Customer links need a public web address for the CRM, and that is not set up yet (Settings → Company → CRM website address). Until then, use “Preview / sign in person” and let the customer sign on your screen.</div>`}
-    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label>
+    <label style="margin-top:10px">Message<textarea id="se_msg" style="min-height:110px">${esc(fillTags(msgFor(t.body,ctx),ctx,false))}</textarea></label><p class="mut sml" style="margin:4px 0 0">This message is for a text or your own email. The email button uses the estimate email from Settings, Templates.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">${link?`<button class="btn" data-act="copyfrom" data-src="se_url">Copy link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open as customer</a>`:""}<button class="btn" data-act="copyfrom" data-src="se_msg">Copy message</button><button class="btn" data-act="logsent">Log as sent</button>${link?`<button class="btn pri" data-act="emailest">Email it to the customer</button>`:""}</div>${link?`<p class="mut sml" style="margin:8px 0 0;text-align:right">Emails ${esc(o.email||"(no email on this lead)")} from info@elitefurnituremoving.com with the link.</p>`:""}`)},
- copyfrom:async el=>{const s=$("#"+el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast("Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}},
- logsent:async()=>{try{setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
+ copyfrom:async el=>{const s=$("#"+el.dataset.src);const se=/^se_/.test(el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast(se?"Copied. The estimate is marked as sent.":"Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}
+   if(se)await estSent()},
+ logsent:async()=>{try{await estSent();setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
  preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
    renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
@@ -1853,7 +1860,7 @@ Object.assign(ACT,{
  stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
  mailsave:async()=>{const k=$("#ml_pass").value;if(!k)return toast("Paste the password first",true);toast("Checking with the mailbox...");try{await api("mail_pass_save",{pass:k});toast("Email connected");route()}catch(e){fail(e)}},
  mailoff:async()=>{try{await api("mail_pass_save",{pass:""});toast("Email disconnected");route()}catch(e){fail(e)}},
- emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{await api("mail_estimate",{id:o.id});closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
+ emailest:async el=>{const o=P.opp;if(!o.email)return toast("This lead has no email address",true);el.disabled=true;el.textContent="Sending...";try{await api("mail_estimate",{id:o.id});await estSent(true);closeModal();await openOpp(o.id);toast("Estimate emailed to "+o.email)}catch(e){el.disabled=false;el.textContent="Email it to the customer";fail(e)}},
  homeper:el=>{ST.home=el.dataset.p;VIEWS.home()},
  go:el=>{location.hash="#"+el.dataset.r},
  monnav:el=>{const d=+el.dataset.d;if(!d){ST.mon=BOOT.today.slice(0,7)}else{const b=new Date((ST.mon||BOOT.today.slice(0,7))+"-15T12:00:00");b.setMonth(b.getMonth()+d);ST.mon=b.toISOString().slice(0,7)}route()},
