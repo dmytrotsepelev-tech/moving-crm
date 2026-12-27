@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 const NAMES={CustomerName:"Customer full name",FirstName:"Customer first name",CustomerPhoneNumber:"Customer phone",CustomerEmail:"Customer email",JobNumber:"Job number",JobDate:"Move date",MoveSizeName:"Move size",OriginFormatted:"Pickup address",DestinationFormatted:"Delivery address",
- StopsFormatted:"Extra stops",EstimatedJobTotal:"Estimate total",PriceSummary:"Price in one line",PriceRange:"Price range",DepositAmount:"Deposit",EstimateLink:"Link to the estimate",InventoryLink:"Link where the customer adds their items",YourName:"My name",YourFirstName:"My first name",YourPhone:"My phone",YourEmail:"My email",CompanyStateLicenseNumber:"Company license",WebsiteAddress:"Company website",ReferralSource:"Lead source"};
+ StopsFormatted:"Extra stops",EstimatedJobTotal:"Estimate total",PriceSummary:"Price in one line",PriceRange:"Price range",DepositAmount:"Deposit",EstimateLink:"Link to the estimate",InventoryLink:"Link where the customer adds their items",YourName:"My name",YourFirstName:"My first name",YourPhone:"My phone",YourEmail:"My email",YourSignature:"My signature",CompanyStateLicenseNumber:"Company license",WebsiteAddress:"Company website",ReferralSource:"Lead source"};
 const HIDE=/^(__|CustomField|Firstname$|MoveDate$|ServiceDate$|AssignedSalesPerson)/;
 const GROUPS=[["Customer",/^(Customer|FirstName)/],["Company and me",/^(Company|Your|Website|SalesPerson)/],["Price",/Price|Total|Subtotal|Deposit|Rate|Cost|Fuel|CardFee|Valuation|EstimateLink/],["Job",/./]];
 const label=k=>NAMES[k]||k.replace(/Formatted$/,"").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/\b([A-Z])([a-z]+)/g,(m,a,b,i)=>i?a.toLowerCase()+b:m);
