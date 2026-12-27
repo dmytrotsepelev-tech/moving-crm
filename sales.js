@@ -558,7 +558,7 @@ function surveyCard(){
    <div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm pri" data-act="sxsurvey">Save survey</button>${s.date?'<button class="btn sm" data-act="sxsurveydone">Mark done</button>':""}${s.done?'<span class="sml sx-good" style="align-self:center">Done</span>':""}</div></div>`;
 }
 ACT.sxsurvey=async()=>{const v={kind:$("#sv_kind").value,date:$("#sv_date").value,time:$("#sv_time").value,by:$("#sv_by").value,note:$("#sv_note").value};
-  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:v.date?`Survey scheduled: ${v.kind} ${v.date} ${v.time||""}`:"Survey updated"}));toast("Survey saved");renderOpp()}catch(e){fail(e)}};
+  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:v.date?`Survey scheduled: ${v.kind} ${v.date} ${v.time||""}`:"Survey updated"}));toast("Survey saved");renderOpp();return true}catch(e){fail(e)}};
 ACT.sxsurveydone=async()=>{const v={...(((P.opp.extra||{}).survey)||{}),done:true};try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"survey",value:v,log:"Survey done"}));renderOpp()}catch(e){fail(e)}};
 function boxCard(){
   const b=((P.opp.extra||{}).box_delivery)||{};
@@ -568,7 +568,7 @@ function boxCard(){
    <div style="margin-top:8px"><button class="btn sm pri" data-act="sxbox">Save box delivery</button></div></div>`;
 }
 ACT.sxbox=async()=>{const v={date:$("#bx_date").value,win:$("#bx_win").value,s:$("#bx_s").value,m:$("#bx_m").value,l:$("#bx_l").value,w:$("#bx_w").value,note:$("#bx_note").value};
-  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"box_delivery",value:v,log:v.date?`Box delivery set for ${v.date} ${v.win||""}`:"Box delivery updated"}));toast("Box delivery saved");renderOpp()}catch(e){fail(e)}};
+  try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"box_delivery",value:v,log:v.date?`Box delivery set for ${v.date} ${v.win||""}`:"Box delivery updated"}));toast("Box delivery saved");renderOpp();return true}catch(e){fail(e)}};
 function tasksCard(){
   const open=P.activities.filter(a=>a.kind==="task"&&!a.done).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
   const done=P.activities.filter(a=>a.kind==="task"&&a.done).slice(0,3);
@@ -778,14 +778,14 @@ surveyCard=function(){const s=((P.opp.extra||{}).survey)||{};
    ${s.date?`<div class="line"><span>${esc(s.kind||"Survey")}<small>${sdate(s.date)} ${esc(s.time||"")}${s.by?" · "+esc(s.by):""}${s.note?" · "+esc(s.note):""}</small></span>${s.done?'<span class="sx-good sml">Done</span>':'<a href="#" class="sml" data-act="sxsurveydone">mark done</a>'}</div>`:'<p class="mut sml" style="margin:0;text-align:center">No Survey Scheduled</p>'}</div>`};
 ACT.sxsurveyform=()=>{const s=((P.opp.extra||{}).survey)||{};modal(`<h2>Schedule survey</h2><div class="grid" style="margin-top:8px"><label>Type<select id="sv_kind">${opts(["Virtual (video call)","In person","Photos / video from customer"],s.kind)}</select></label>${fld("Date","sv_date",s.date,"date")}${fld("Time","sv_time",s.time,"time")}<label>Surveyor<select id="sv_by">${opts(repNames(),s.by)}</select></label>${fld("Notes","sv_note",s.note,"text","w2")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxsurvey">Save</button></div>`,true)};
-const _sv=ACT.sxsurvey; ACT.sxsurvey=async()=>{await _sv();closeModal()};
+const _sv=ACT.sxsurvey; ACT.sxsurvey=async()=>{if(await _sv())closeModal()};
 boxCard=function(){const b=((P.opp.extra||{}).box_delivery)||{},n=num(b.s)+num(b.m)+num(b.l)+num(b.w);
   return `<div class="card"><div class="ch"><h3>${ic("box")} Box Delivery</h3><span class="sp"></span><button class="btn link sml" data-act="sxboxform">${ic("plus")}${b.date?"Edit":"Schedule"}</button></div>
    ${b.date?`<div class="line"><span>${sdate(b.date)} ${esc(b.win||"")}<small>${n} boxes (free)${b.note?" · "+esc(b.note):""}</small></span></div>`:'<p class="mut sml" style="margin:0;text-align:center">No Box Delivery Scheduled</p>'}</div>`};
 ACT.sxboxform=()=>{const b=((P.opp.extra||{}).box_delivery)||{};modal(`<h2>Schedule box delivery</h2><p class="mut sml" style="margin:4px 0 8px">Boxes are free: up to 50, depending on the size of the move. There is no delivery charge. Only packing is charged, on the estimate.</p>
   <div class="grid">${fld("Delivery date","bx_date",b.date,"date")}${fld("Time window","bx_win",b.win,"text","",'placeholder="e.g. 9-11am"')}${fld("Small boxes","bx_s",b.s,"number")}${fld("Medium boxes","bx_m",b.m,"number")}${fld("Large boxes","bx_l",b.l,"number")}${fld("Wardrobe boxes","bx_w",b.w,"number")}${fld("Notes","bx_note",b.note,"text","w2")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxbox">Save</button></div>`,true)};
-const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);await _bx();closeModal()};
+const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);if(await _bx())closeModal()};
 
 /* ---- Payments: list + "Payment" button that opens a Customer Payments panel, like Smart Moving ---- */
 const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total)));
@@ -1167,7 +1167,7 @@ function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
    ${custom?"":`<input data-wz="${k("addr")}" value="${esc(v[k("addr")]||"")}" placeholder="Enter a location" autocomplete="off">`}</label>
    ${custom?`<label style="grid-column:1/-1">Street<input data-wz="${k("street")}" value="${esc(v[k("street")]||"")}" placeholder="Street"></label>${wzf("City",k("city"))}${wzf("State",k("state"))}${wzf("Zip Code",k("zip"))}`:""}
    ${wzf("Property Name",k("pname"))}${wzf("Unit Number",k("unit"))}
-   ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),lines(SET.parking),"Private Driveway")}
+   ${wzs("Property Type",k("type"),lines(SET.property_types),"House")}${wzs("Parking Type",k("parking"),window.crmList?window.crmList("parking-options"):lines(SET.parking),"Private Driveway")}
    <label style="grid-column:1/-1">Stairs<select data-wz="${k("stairs")}">${opts(WZ_STAIRS,v[k("stairs")]||"No Stairs",false)}</select></label>
    ${wzs("Walk Distance",k("walk"),WZ_WALK,"Less than 100 feet")}${wzs("Elevator(s)",k("elev"),["No","Yes"],"No")}</div>`}
 const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input ${key==="phone"||key==="email"?`id="n_${key}" autocomplete="off"`:""} data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
