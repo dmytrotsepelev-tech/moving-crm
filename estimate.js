@@ -1124,7 +1124,9 @@ const SAB={Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",C
 const ask=async q=>{const r=await fetch("https://photon.komoot.io/api/?limit=12&lang=en&lat=32.72&lon=-117.16&bbox=-172,18,-66,72&q="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);return (await r.json()).features||[]};
 const ABS=Object.fromEntries(Object.entries(SAB).map(([n,a])=>[a,n]));
 /* Esri's free address suggestions: "8810 Cuyamaca St, Santee, CA, 92071, USA" */
-const askE=async q=>{const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions=8&location=-117.16,32.72&category="+encodeURIComponent(/\d/.test(q)?"Address,Postal":"City,Address")+"&text="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);
+/* a name with no number ("Escondido") is most likely a city: cities come first, streets after */
+const askE=async q=>/\d/.test(q)?askE1(q,"Address,Postal"):(await Promise.all([askE1(q,"City").catch(()=>[]),askE1(q,"Address")])).flat();
+const askE1=async(q,cat)=>{const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions="+(cat==="City"?3:8)+"&location=-117.16,32.72&category="+encodeURIComponent(cat)+"&text="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);
   return ((await r.json()).suggestions||[]).filter(x=>!x.isCollection).map(x=>{const t=String(x.text||"").split(",").map(y=>y.trim()).filter(Boolean);if(/^(usa|united states)$/i.test(t[t.length-1]||""))t.pop();
     let zip="",st="";if(/^\d{5}(-\d{4})?$/.test(t[t.length-1]||""))zip=t.pop().slice(0,5);if(/^[A-Z]{2}$/.test(t[t.length-1]||""))st=t.pop();if(!st)return null;
     if(/^\d{5}$/.test(t[0]||"")&&t.length<=2){/* "92071, Santee, CA": a ZIP code on its own */return {address:"",city:t[1]||"",state:ABS[st]||st,stateAb:st,zip:t[0]}}
