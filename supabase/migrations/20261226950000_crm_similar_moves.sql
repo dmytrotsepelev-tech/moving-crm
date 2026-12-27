@@ -574,3 +574,18 @@ begin
 end $$;
 revoke all on function public.crm_portal_ask(uuid,jsonb) from public;
 grant execute on function public.crm_portal_ask(uuid,jsonb) to anon, authenticated;
+
+-- 15. Email results (emailresults.js): emails sent from Smart Moving grouped by their subject, how many were opened, answered within three days, or came back. Read only, office people.
+create or replace function public.crm_email_results(p jsonb default '{}'::jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); dd int := least(greatest(coalesce((p->>'days')::int,365),7),730); res jsonb;
+begin
+  with a as materialized (select a.quote_number::text qn, a.at, a.direction d, a.subject, nullif(a.raw->>'openedAtUtc','') is not null op, nullif(a.raw->>'bouncedAt','') is not null bn, nullif(a.raw->>'markedAsSpamAt','') is not null sp from cust_sm_activity a where a.kind='email' and a.at>now()-make_interval(days=>dd)),
+  e as (select a.*, btrim(regexp_replace(regexp_replace(replace(lower(a.subject),lower(coalesce(nullif(split_part(o.customer_name,' ',1),''),'~')),' '),'\m(mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december)\M|[^a-z]',' ','g'),'\s+',' ','g')) s
+      from a join crm_opportunities o on o.quote_number::text=a.qn where a.d='outbound' and coalesce(a.subject,'')<>'' and a.subject !~* '^\s*(re|fwd?)\s*:'),
+  i as (select qn, array_agg(at) t from a where d='inbound' group by qn),
+  z as (select count(*) sent, count(*) filter(where op) op, count(*) filter(where exists(select 1 from unnest(i.t) x where x>e.at and x<e.at+interval '3 days')) rep, count(*) filter(where bn) bn, count(*) filter(where sp) sp, max(e.at) last, left((array_agg(e.subject order by e.at desc))[1],160) sample from e left join i using(qn) group by s having count(*)>=10)
+  select jsonb_build_object('days',dd,'upto',(select max(at) from e),'all',(select jsonb_build_object('sent',count(*),'op',count(*) filter(where op),'bn',count(*) filter(where bn)) from e),'rows',coalesce((select jsonb_agg(q) from (select * from z order by sent desc limit 60) q),'[]'::jsonb)) into res;
+  return res;
+end $$;
+revoke all on function public.crm_email_results(jsonb) from public, anon;
+grant execute on function public.crm_email_results(jsonb) to authenticated;

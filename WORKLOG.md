@@ -1325,3 +1325,6 @@ An Intrastate or Interstate job with a price under $1,000 shows in Missing detai
 
 ## 2026-12-26 Past customers in The Story So Far (jobbrief.js)
 A lead whose phone, email or Smart Moving customer has finished moves shows "Moved with us before, on <date> from A to B, $X (#quote)" with a green dot, also in Preview; a second booked move is named too. In 12 months 42 of 59 leads from past customers booked, 14% of the others.
+
+## 2026-12-26 Email results (emailresults.js, crm_email_results)
+Marketing, Email results: emails sent from Smart Moving grouped by subject (first name, weekdays, months and numbers left out; replies and forwards skipped), opened, answered within 3 days, came back. Emails from this CRM have no open record and are not counted. About 1.6 s for 12 months on the live data.

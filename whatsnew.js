@@ -56,6 +56,7 @@ const NEW=[
  ["ownreports","Own reports","Choose what to count and how to group it, and save the report for the office.","Reporting, Own reports","ownreports","o"],
  ["phonelines","Phone numbers","How many new people each of your numbers reaches, with a warning when one starts to reach fewer.","Marketing, Phone numbers","phonelines","o"],
  ["textresults","Text results","Which of your texts get answers.","Marketing, Text results","textresults","o"],
+ ["emailresults","Email results","Which email subjects customers open and answer.","Marketing, Email results","emailresults","o"],
  ["demand","Busy and slow days","Which move days fill up and which stay empty.","Sales, Busy and slow days","demand",""],
  ["territory","Territory map","Where the leads and the booked jobs come from.","Sales, Territory map","territory","o"],
  ["tv","Office screen","Large numbers for a TV on the wall. They stay up to date by themselves.","Who to call next, Office screen","tv","o"],
