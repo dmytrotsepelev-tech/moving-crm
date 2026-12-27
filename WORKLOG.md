@@ -1476,3 +1476,5 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 
 ## 2026-12-27: tips and refunds typed in by hand
 - Migration 20261227210000_crm_tips_refunds_totals.sql (applied): a tip recorded by hand no longer lowers the customer's balance (same as card tips, kept in extra.card_tips); a refund always lowers what was paid. SmartMoving's own invoice date shows in Account Balances. invoice.js and payplus.js treat every tip that way.
+## 2026-12-27: SmartMoving look, part 26 (windows)
+Found by the Dispatch check: check boxes in windows stand beside their words and are 20px, every field in a window is 47 high and every bottom button 45 (tables keep their size), fields beside a two line label line up. On a phone a long window keeps its background to the end (`smlook.js`). About 65 windows opened at 390 wide, none runs off the side.
