@@ -227,14 +227,17 @@ function withDay(day,f,fn){const keep={...B};try{applyDay(day,f);return fn()}fin
 /* 0 hours stays 0 here, a job without hours takes no room of the day */
 const estH=J=>n0((J.opp||{}).est_hours)||n0((J.sm||{}).h);
 const dayHrs=()=>window.crmDisp?crmDisp.hours():10;
-function dayModel(day,f,ev){return withDay(day,f,()=>{
-  const all=Object.values(B.jobs),ok=J=>(!ST.dxfs||jf(J).type===ST.dxfs)&&(!ST.dxfd||(jf(J).mt||"Local")===ST.dxfd),js=all.filter(ok),un=unsched().filter(ok).filter(J=>B.saved||B.smDay||!/completed|closed/.test((J.opp||{}).status)); /* a finished job of a day without any board is not waiting for one */
+function dayModel(day,f,ev,plain){return withDay(day,f,()=>{
+  const all=Object.values(B.jobs),ok=J=>plain||(!ST.dxfs||jf(J).type===ST.dxfs)&&(!ST.dxfd||(jf(J).mt||"Local")===ST.dxfd),js=all.filter(ok),un=unsched().filter(ok).filter(J=>B.saved||B.smDay||!/completed|closed/.test((J.opp||{}).status)); /* a finished job of a day without any board is not waiting for one */
   const cap=B.row.slots.length*dayHrs(),evH=(ev||[]).filter(e=>e.reduce_capacity).reduce((a,e)=>a+n0(e.duration_min)/60,0);
-  const hrs=js.reduce((a,J)=>a+estH(J),0)+(ST.dxfs||ST.dxfd?0:evH);
+  const hrs=js.reduce((a,J)=>a+estH(J),0)+(!plain&&(ST.dxfs||ST.dxfd)?0:evH);
   const cnt=t=>{const L=B.res.filter(r=>!B.row.off[r.id]&&!(r.attrs||{}).test&&(t==="truck"?r.kind==="truck":r.kind==="crew"&&r.crew_type===t));return [L.filter(r=>!slotsWith(r.id).length).length,L.length]};
   return {bk:js.length,un:un.length,cap,hrs,pct:cap?Math.round(hrs/cap*100):0,evn:(ev||[]).length+n0(((B.smDay||{}).sum||{}).totalBookedCrewEvents),
     truck:cnt("truck"),dr:cnt("Driver"),fm:cnt("Foreman"),mb:cnt("Member"),
     jobs:js.map(J=>{const r=B.row.jobs[J.key]||{},f=jf(J),sl=B.row.slots.find(s=>s.id===r.slot);return {key:J.key,id:J.opp&&J.opp.id,name:f.name,from:f.from[0],to:f.to[0],v:f.v,wt:f.wt,kind:f.kind,st:n0(r.st??jWin(J)[0]),h:f.h,slot:sl?sl.n:"",crew:sl?["dr","fm","mb"].flatMap(k=>sl[k]||[]).map(rName):[],trucks:sl?(sl.tr||[]).map(rName):[]}})}})}
+/* booked percent of each day for the Job Calendar and Rate Overrides, the same number as on the Resource Calendar */
+window.crmDayPct=async(from,to)=>{const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),api("calendar",{from,to}),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]),o={};
+  for(let d=from;d<=to;d=addDays(d,1)){const m=dayModel(d,{g,sm,crm:(crm||[]).filter(j=>j.service_date===d)},(Array.isArray(evs)?evs:[]).filter(e=>e.day===d),true);o[d]={pct:m.pct,hrs:m.hrs,cap:m.cap,truck:m.truck,dr:m.dr,fm:m.fm,mb:m.mb,bk:m.bk,un:m.un}}return o};
 const rcSel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${L.map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
 async function rcal(){
   const wk=ST.dxwk==="week", today=BOOT.today;

@@ -1401,3 +1401,11 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - Lead Providers: switching one on or off also makes its referral source active or archived.
 - Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
 - Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
+
+## 2026-12-27: Job Calendar, Office Calendar and Rate Overrides like Smart Moving (calendars.js, index.html, dispatch.js)
+- Percent on Job Calendar and Rate Overrides = the Resource Calendar's (booked hours out of slot hours, `crmDayPct` in dispatch.js). Before: cubic feet.
+- Afternoon is read from the hour of the arrival window, not from a short list of texts.
+- Orange "!" means the day is blocked for booking, as in Smart Moving (was: jobs not booked yet).
+- A day opens a window: booked percent, who is free, "Block this day" (admin), View Details. List and Availability buttons on hover. Job List for one day or the month, same filters, one Trucks / Crew column, Print.
+- Office events have start time, duration, target user, and can be edited; older events with a typed time still show.
+- Rate Overrides: the rate is typed in the list. New Opportunity says when the date is blocked.
