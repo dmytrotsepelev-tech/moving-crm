@@ -1288,3 +1288,6 @@ Missing details: "Customer never opened the estimate email" for an open quote wh
 
 ## 2026-12-26 Check the price in a text or email (pricecheck.js)
 Templates fill the price from CALC (the estimate screen). A lead with no saved estimate, or one priced in Smart Moving, has only the minimum there, so "$372.50 guaranteed" went out to 16 leads. Send Text, Send Email and Open in Texting App on the Sales tab stop when the message has that amount and the job has no saved price, another saved price ("Change to ..."), or no items and no cubic feet. "Send anyway" stays. Signed totals are fine. Nothing is stored. An unsaved estimate cannot be signed online (crm_sign_estimate refuses it).
+
+## 2026-12-26 Local price on a long-distance move (missing.js, sendcheck.js, pricecheck.js)
+An Intrastate or Interstate job with a price under $1,000 shows in Missing details ("Price too low"), stops at "Check before sending", and stops a text or email with that price. In 18 months one of 166 booked long-distance moves was under $1,000; 95% were $1,750 or more. Found on #17294 ($372.50, Hercules to Murrieta). The CRM's own calculator prices by the local tariff.
