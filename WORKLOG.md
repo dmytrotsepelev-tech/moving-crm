@@ -1453,6 +1453,9 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
 - Daniel's own step order was not touched.
 
+## 2026-12-27 Common Questions on the Estimate
+`custfaq.js`, page #estquestions. An admin writes up to 10 questions and answers, customers open them on the estimate page. OFF until saved. Settings entry `portal`, key `faq`. Four ready answers repeat the wording shared by every active estimate and contract; cancelling has none, because those documents contradict each other about the deposit.
+
 ## 2026-12-27: Trips like Smart Moving (trips.js new, dispatch.js, net.js, migration 20261227500000)
 - Dispatch, Trips works in the CRM: create, edit, close, reopen, delete; trucks (fill the capacity), drivers, dates and times, mileage, notes; Active / Closed / All, search, sort.
 - Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
