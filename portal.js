@@ -557,6 +557,12 @@ function render(box,d,opt,T){
  const rep=jd||T.hide_rep||!d.sales_rep?"":`<div class="cp-card noprint"><div class="cp-rep"><div class="cp-av">${esc(String(d.sales_rep).split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(d.sales_rep)}</b><div class="cp-sm">Your moving consultant</div></div>${tel?`<a class="cp-btn ghost" href="tel:${esc(tel)}">Call</a><a class="cp-btn ghost" href="sms:${esc(tel)}">Text</a>`:""}</div></div>`;
  const fin=jd?"":`<p class="noprint" style="margin:6px 0 0">Prefer to pay over time? <a href="${esc((C&&C.financing_link)||(SET.company&&SET.company.financing_link)||"https://wisetack.us/#/5yzromv/prequalify")}" target="_blank" rel="noopener">See monthly payment options</a> (financing by Wisetack; checking won't affect your credit score)</p>`;
  const foot=`<div class="cp-foot">${esc(C.name)} · ${esc(C.address||"")}<br>${esc(phone)}${C.license?" · License "+esc(C.license):""}${fin}<p class="noprint" style="margin:8px 0 0"><button class="cp-link" type="button" data-cp="print">Download or print a copy</button></p></div>`;
+ /* the booklets Smart Moving attached to every online estimate. A move to another state: the two federal booklets (49 CFR 375.213), a move inside California: the state's booklet.
+    A list saved in Settings, Online Estimates wins once crm_portal_type returns it */
+ const attC=(()=>{if(jd)return "";const own=Array.isArray(T.attachments)?T.attachments.filter(x=>x&&x.name&&/^https:\/\//i.test(x.url||"")).map(x=>[x.name,"",x.url]):null;
+  const inter=/^inter/i.test(d.move_type||T.name||""),L=own||[...(inter?[["Your Rights and Responsibilities When You Move","Federal booklet for moves to another state","https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/RightsandResponsibilitiesBooklet_2022Update.pdf"],["Ready to Move","Federal brochure with tips for a safe move","https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/ReadytoMoveBrochure_2022Update.pdf"]]
+   :[["Important Information for Persons Moving Household Goods (within California)","State booklet about your rights","https://docs.cpuc.ca.gov/word_pdf/REPORT/23025.pdf"]]),["Understanding Valuation and Insurance","How your items are protected","https://smfilestore.blob.core.windows.net/docs/understanding-valuation-and-insurance.pdf"]];
+  return L.length?`<div class="cp-card cp-hub noprint" id="cp-att"><h2>Important documents</h2>${L.map(x=>`<a class="cp-row2" href="${esc(x[2])}" target="_blank" rel="noopener"><span class="ic">▤</span><span class="tx"><b>${esc(x[0])}</b>${x[1]?`<small>${esc(x[1])}</small>`:""}</span><span class="go">›</span></a>`).join("")}</div>`:""})();
  /* after signing, the same link works as the customer's portal: what's next, move-day documents, inventory, deposit */
  const tokE=window.__estPortal||"", base=location.pathname+"?e="+encodeURIComponent(tokE);
  const daysTo=(()=>{if(!d.service_date)return null;const t=new Date(String(d.service_date).slice(0,10)+"T12:00:00"),n=new Date();n.setHours(12,0,0,0);return Math.round((t-n)/864e5)})();
@@ -592,7 +598,7 @@ function render(box,d,opt,T){
    ${okC}
    <div id="pdocs">${hero}${steps}${hub}${ready}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
-   ${signC}${rep}${foot}</div>${sticky}</div>`;
+   ${attC}${signC}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
   $$("#pterms .cp-docbody",box).forEach((b,i)=>$(".smt",b)?0:smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
  }
