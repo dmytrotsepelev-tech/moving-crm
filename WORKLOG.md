@@ -1294,3 +1294,6 @@ An Intrastate or Interstate job with a price under $1,000 shows in Missing detai
 
 ## 2026-12-26 Past customers in The Story So Far (jobbrief.js)
 A lead whose phone, email or Smart Moving customer has finished moves shows "Moved with us before, on <date> from A to B, $X (#quote)" with a green dot, also in Preview; a second booked move is named too. In 12 months 42 of 59 leads from past customers booked, 14% of the others.
+
+## 2026-12-27 Long moves marked Local (farroute.js)
+Leads arrive as Local and the job type only changes when someone opens the job and the miles are worked out, so a San Diego to Sacramento lead could get "$372.50 guaranteed". `crmFar(o)` compares the ZIP codes (rough miles, 300 or more, or another state). Missing details shows it ("Job type looks wrong") with a button that sets Intrastate or Interstate, and the price check stops the message. Nothing changes by itself.

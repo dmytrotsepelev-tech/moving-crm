@@ -12,6 +12,8 @@ function check(text,o,calc,est){const c=cents(calc&&calc.total),e=est||{};if(!c)
   const saved=cents(o.est_total),signed=cents(o.signed_total),M=v=>money(v/100);
   if(signed&&signed===c)return null;
   if(saved===c&&typeof isLDMove==="function"&&isLDMove(o)&&c<100000)return {say:`${M(c)} is a local price, but this is a long-distance move. Almost every long-distance move booked was $1,750 or more.`};
+  /* a lead that came in as Local with ZIP codes far apart (farroute.js): the calculator price is a local one */
+  const far=window.crmFar?window.crmFar(o):null;if(far&&(!saved||saved===c&&c<100000))return {say:`${M(c)} is a local price. ${far.say}. Set the job type to ${far.type} first (Missing Details on the Sales tab), then apply the template again.`};
   if(!saved)return {say:`The message says ${M(c)}, but this job has no saved estimate. That is only what the estimate screen shows before the size and the miles are filled in.`};
   /* Daniel's rule (Dec 16, 2026): long-distance messages give the truck fee and the hourly rate, never a total, so the saved total is not offered here */
   if(Math.abs(saved-c)>100&&typeof isLDMove==="function"&&isLDMove(o))return {say:`The message says ${M(c)}, but this is a long-distance move with another price saved. Long-distance messages give the truck fee and the hourly rate, not a total. Apply the template again to get those words.`};
