@@ -458,6 +458,16 @@ document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="sts
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
 const need=()=>P&&P.opp;
 /* the email goes out as plain text: a link keeps its address and a list keeps its marks */
+/* the same email with its bold, lists and links, for the database that can send them (crm_mail_html there lets only these tags through) */
+function edHtml(){const ed=$("#st_ed");if(!ed||!ed.querySelector("b,strong,i,em,u,a[href],li"))return "";const e=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  /* crm_mail_html escapes every sign itself, so words go in as they are: a typed tag must not turn into a real one */
+  const raw=t=>/<\/?(b|i|u|ul|ol|li|br|a)\b/i.test(t)?t.replace(/</g,"\u2039").replace(/>/g,"\u203a"):t;
+  const T={B:"b",STRONG:"b",I:"i",EM:"i",U:"u",UL:"ul",OL:"ol",LI:"li"};
+  const w=n=>{if(n.nodeType===3)return raw(n.data.replace(/\s*\n\s*/g," ").replace(/\u00a0/g," "));if(n.nodeType!==1)return "";const g=n.tagName,x=[...n.childNodes].map(w).join("");
+    if(g==="BR")return "\n";if(T[g])return x||g==="LI"?`<${T[g]}>${x.replace(/\n+$/,"")}</${T[g]}>`:"";
+    if(g==="A"){const u=n.getAttribute("href")||"";return /^https?:\/\/[^\s"<>]+$/i.test(u)?`<a href="${u}">${x}</a>`:x}
+    if(/^(DIV|P)$/.test(g))return (n.previousSibling?"\n":"")+x.replace(/\n$/,"")+(n.nextSibling&&!/^(DIV|P)$/.test(n.nextSibling.tagName||"")?"\n":"");return x};
+  const h=[...ed.childNodes].map(w).join("").trim();return h.length>39000?"":h}
 function edText(){const ed=$("#st_ed");if(!ed)return "";if(!ed.querySelector("a[href],li"))return ed.innerText;
   const c=ed.cloneNode(true);c.removeAttribute("id");c.style.cssText="position:absolute;left:-9999px;top:0;width:600px";ed.parentNode.appendChild(c);
   c.querySelectorAll("a[href]").forEach(a=>{const u=a.getAttribute("href"),t=a.textContent.trim();if(t&&!u.includes(t.replace(/^https?:\/\//,"")))a.append(" ("+u+")");else a.textContent=u});
@@ -509,7 +519,7 @@ Object.assign(ACT,{
    if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[];
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
    const id=P.opp.id;
-   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,html:edHtml()||undefined,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},

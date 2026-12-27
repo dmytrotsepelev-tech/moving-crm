@@ -729,15 +729,20 @@ function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
    <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
 
+const invLock=()=>`<a href="#" class="lnk" data-act="invlock" title="Locked: the customer can look at the list but not change it">${ic("lock")}${(P.opp.extra||{}).inv_locked==="yes"?"Locked":"Unlocked"}</a>`;
 function invSide(){const c=CALC,i=c.inv||{};
-  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3><span class="sp"></span><a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
+  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3>${window.crmSalesDbOn?invLock():""}<span class="sp"></span>${ACT.msask&&(P.opp.phone||P.opp.email)?`<a href="#" class="lnk" data-act="invask" title="Write to the customer and ask for the item list">Request</a>`:""}<a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
    <div class="nums"><div><b>${r1(c.vol)} cuft</b><span class="sml mut">Volume</span></div><div><b>${c.weight.toLocaleString()} lbs</b><span class="sml mut">Weight</span></div>
    <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">CP</span> ${packCount("cp")}</div><div><span class="mut">Items</span> ${i.items||0}</div><div><span class="mut">PBO</span> ${packCount("pbo")}</div></div></div>`}
 const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+num(it[k])+((k==="cp"?/\(CP\)/:/\(PBO\)/).test(it.n||"")?num(it.q):0),0),0);
 
+ACT.invlock=async()=>{const on=(P.opp.extra||{}).inv_locked==="yes";try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"inv_locked",value:on?null:"yes"}));smxEstimate();toast(on?"The customer can change the inventory again":"The customer can no longer change the inventory")}catch(e){fail(e)}};
+/* opens the message on the Sales tab with the template filled in: a person still presses Send */
+ACT.invask=()=>{const o=P.opp,k=o.email?"email":"text";ACT.otab({dataset:{t:"sales"}});let n=0;const go=()=>{if($("#st-root"))ACT.msask({dataset:{k}});else if(n++<20)setTimeout(go,100)};go()};
 let UI_ID=null;
 function smxEstimate(){
   if(P&&P.opp&&UI_ID!==P.opp.id){UI_ID=P.opp.id;JOBEDIT=TRIPOPEN=false;JOB="j1"} /* what was open on the last customer stays there */
+  if(window.crmSalesDbOn===undefined&&window.crmSalesDb){const id=P.opp.id;window.crmSalesDbOn=false;window.crmSalesDb().then(on=>{const h=$(".smx .inv .hd h3");if(on&&h&&P.opp&&P.opp.id===id&&!$('[data-act="invlock"]'))h.insertAdjacentHTML("afterend",invLock())})}
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
   const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span>
