@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Elite Furniture Moving - Rate your move</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--g:#1f7a3a;--g2:#16602c;--ink:#1d2421;--mut:#5f6b65;--line:#d9e0dc;--bg:#f3f6f4;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+header img{height:38px}header b{color:var(--g);font-size:17px}header span{margin-left:auto;font-size:14px}header a{color:var(--g)}
+main{max-width:720px;margin:0 auto;padding:18px 14px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 10px}
+p{margin:0 0 10px}.mut{color:var(--mut)}.sml{font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:110px;resize:vertical}input:focus,textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;position:relative}
+.item .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:var(--mut);cursor:pointer}
+.g4{display:grid;grid-template-columns:2fr 70px 110px;gap:8px}@media(max-width:560px){.g4{grid-template-columns:1fr 70px}.g4>:nth-child(3){grid-column:1/-1}}
+button.btn{font:inherit;font-weight:600;padding:11px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}button.pri:hover{background:var(--g2)}button:disabled{opacity:.6;cursor:wait}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;display:block;font-weight:400}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.thumbs div{width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative;background:#eef2ef;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center}
+.thumbs img{width:100%;height:100%;object-fit:cover}.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.err{color:var(--bad);font-weight:600}.ok{color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+.terms{white-space:pre-wrap;font-size:14px;background:#f7faf8;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:auto;margin-top:4px}
+.sig{font-family:"Brush Script MT","Segoe Script",cursive;font-size:30px;color:#0b3d91;min-height:44px;border-bottom:1px solid var(--ink);padding:2px 4px}
+.stars{display:flex;gap:6px;justify-content:center;margin:18px 0 8px}.stars button{border:0;background:none;font-size:46px;line-height:1;color:#cfd6d2;cursor:pointer;padding:4px}
+.stars button.on{color:#f5b301}.stars button:focus-visible{outline:2px solid var(--g);border-radius:8px}@media(max-width:400px){.stars button{font-size:38px}}
+.why{display:grid;gap:8px;margin:12px 0}.why label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin:0;font-weight:400;font-size:16px;cursor:pointer}.why input{width:auto}
+.why label:has(input:checked){border-color:var(--g);background:#f0f7f2}
+a.big{display:block;text-align:center;font-weight:600;padding:13px 18px;border-radius:8px;background:var(--g);color:#fff;text-decoration:none;margin-bottom:10px}a.big:hover{background:var(--g2)}
+.mid{text-align:center}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
+<main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
+<script src="net.js?v=2"></script>
+<script src="errlog.js?v=1"></script>
+<script>
+const CFG={url:"https://bkymlwbzrfsqdgpiyeed.supabase.co",key:"sb_publishable_dHJPMSW3sfZMFoX1E7lhTA__Q2xmZji"};
+const T=new URLSearchParams(location.search).get("t")||"";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fdate=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}):"";
+async function rpc(p){const r=await fetch(CFG.url+"/rest/v1/rpc/crm_rate_pub",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({p:{t:T,...p}})});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.error))||"Something went wrong. Please call us.");return j}
+const page=h=>{$("#app").innerHTML=`<div class="card">${h}</div>`};
+const SITES=[["google","Google"],["yelp","Yelp"]];
+const links=G=>SITES.filter(([k])=>/^https:\/\//i.test((G.links||{})[k]||""));
+/* 1. the stars */
+function ask(G){let n=0;
+  page(`<div class="mid"><h1>How did we do${G.first_name?", "+esc(G.first_name):""}?</h1><p class="mut">Rate your move${G.move_date?" on "+fdate(G.move_date):""}. Job #${esc(G.job_no||"")}</p>
+    <div class="stars" role="group" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} star${i>1?"s":""}">★</button>`).join("")}</div>
+    <p id="msg" class="err"></p><button class="btn pri" id="send" style="width:100%" disabled>Submit</button></div>`);
+  document.querySelectorAll(".stars button").forEach(b=>b.onclick=()=>{n=+b.dataset.n;document.querySelectorAll(".stars button").forEach(x=>{x.classList.toggle("on",+x.dataset.n<=n);x.setAttribute("aria-pressed",+x.dataset.n===n)});$("#send").disabled=false});
+  $("#send").onclick=async e=>{e.target.disabled=true;$("#msg").textContent="";try{show(await rpc({action:"rate",rating:String(n)}))}catch(x){$("#msg").textContent=x.message;e.target.disabled=false}}}
+/* 2a. low rating: what went wrong */
+function wrong(G){
+  page(`<h1>What went wrong?</h1><p>We are sorry the move was not what you expected. Tell us what happened and a manager will call you.</p>
+    <div class="why">${[...(G.reasons||[]),"Other"].map(r=>`<label><input type="radio" name="why" value="${esc(r)}"> ${esc(r)}</label>`).join("")}</div>
+    <label for="txt">Tell us more</label><textarea id="txt" maxlength="3000"></textarea>
+    <p id="msg" class="err" style="margin-top:10px"></p><button class="btn pri" id="send" style="width:100%">Submit</button>`);
+  $("#send").onclick=async e=>{const w=document.querySelector('[name="why"]:checked'),t=$("#txt").value.trim();if(!w&&!t){$("#msg").textContent="Please pick a reason or write a few words.";return}
+    e.target.disabled=true;$("#msg").textContent="";try{show(await rpc({action:"feedback",reason:w?w.value:"",comments:t}))}catch(x){$("#msg").textContent=x.message;e.target.disabled=false}}}
+/* 2b. happy: the public links. After a low rating the thank you page keeps small links too: everybody may review us in public */
+function thanks(G){const L=links(G);
+  page(G.low?`<h1>Thank you for your feedback</h1><p>We read every answer. A manager will call you soon. You can also reach us at <a href="tel:+16197310745">(619) 731-0745</a>.</p>${L.length?`<p class="mut sml">Public reviews: ${L.map(([k,l])=>`<a href="${esc(G.links[k])}" target="_blank" rel="noopener">${l}</a>`).join(" · ")}</p>`:""}`
+    :`<div class="mid"><h1>Let others know</h1><p>Thank you for the ${G.rating} star${G.rating>1?"s":""}! Would you share your experience? It really helps our small team.</p></div>${L.map(([k,l])=>`<a class="big" href="${esc(G.links[k])}" target="_blank" rel="noopener">Review us on ${l}</a>`).join("")}`)}
+function show(G){if(G.error)return page(`<h1>Sorry</h1><p>${esc(G.error)}</p>`);if(!G.rating)return ask(G);if(G.low&&!G.feedback)return wrong(G);thanks(G)}
+rpc({action:"get"}).then(show).catch(e=>page(`<h1>Sorry</h1><p class="err">${esc(e.message)}</p>`));
+</script>
+</body>
+</html>

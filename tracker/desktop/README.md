@@ -9,7 +9,11 @@ Drag it by any part of it. ✕ hides it (it stays by the clock), the briefcase p
   mouse, when the screen locks, or when the computer sleeps.
 - After an idle or locked-screen pause it asks what the person was doing. Add saves offline time, Skip saves nothing.
 - With a weekly limit set in the CRM it warns in the last hour and stops at the limit.
-- Without internet, time (3 days) and the last 30 screenshots are kept encrypted on the computer and sent later.
+- Without internet the timer starts and runs as usual ("No internet, but everything is OK"). Time (30 days) and recent screenshots are kept
+  encrypted on the computer, separately for each person, and sent later. If the CRM sign-in expired it asks to sign in again and keeps the time.
+- After a crash or restart within 30 minutes the timer goes on by itself. A clock that is more than 10 minutes off stops the timer.
+- Settings (wrench): size, how see-through, a look at each screenshot before it goes. Keys: Ctrl+Alt+W start, S stop, X my time in the CRM.
+- It says when a newer version is out (release files `version-win.txt` and `version-mac.txt`).
 - Time goes to the CRM (`tt_api` 'beat', source "desktop"); screenshots go to the `tt-shot` function, which saves them to the
   Google Drive folder "Time Tracker Screenshots (CRM)" (or the CRM's private storage until the Drive uploader is set up).
 - Closing the window hides it; the tray icon has Show, Start/Pause, "Open when the computer starts", Sign out and Quit.
