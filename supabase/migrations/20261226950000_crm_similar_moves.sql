@@ -490,3 +490,20 @@ begin
 end $$;
 revoke all on function public.crm_job_calls(uuid) from public, anon;
 grant execute on function public.crm_job_calls(uuid) to authenticated;
+
+/* 10. How many new people are reached by the first call, week by week and by number called from (phonelines.js). A drop on one number while the callers stay the same
+   often means phones show it as spam. Read only, office people. */
+create or replace function public.crm_line_reach() returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me();
+begin
+  return (with a as (select distinct on (client_phone) right(regexp_replace(coalesce(company_phone,''),'\D','','g'),10) line, nullif(btrim(company_line_name),'') nm, coalesce(nullif(btrim(rep_name),''),'Nobody named') rep, started_at at, coalesce(duration_sec,0)>=60 ok
+      from comm_events where channel='call' and direction='Outbound' and length(coalesce(client_phone,''))>=10 order by client_phone, started_at),
+    b as (select * from a where at>now()-interval '53 weeks' and length(line)=10)
+    select jsonb_build_object('today',(now() at time zone 'America/Los_Angeles')::date,
+      'names',coalesce((select jsonb_object_agg(line,nm) from (select distinct on (line) line,nm from b where nm is not null order by line, at desc) q),'{}'::jsonb),
+      'weeks',coalesce((select jsonb_agg(q) from (select line, date_trunc('week',at at time zone 'America/Los_Angeles')::date w, count(*) n, count(*) filter(where ok) ok from b group by 1,2 order by 1,2) q),'[]'::jsonb),
+      'reps',coalesce((select jsonb_agg(q) from (select line, rep, count(*) filter(where at>now()-interval '56 days') n, count(*) filter(where ok and at>now()-interval '56 days') ok,
+          count(*) filter(where at<=now()-interval '56 days' and at>now()-interval '238 days') n0, count(*) filter(where ok and at<=now()-interval '56 days' and at>now()-interval '238 days') ok0 from b group by 1,2) q),'[]'::jsonb)));
+end $$;
+revoke all on function public.crm_line_reach() from public, anon;
+grant execute on function public.crm_line_reach() to authenticated;

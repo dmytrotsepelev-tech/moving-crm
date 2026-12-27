@@ -35,7 +35,7 @@ const SAFE={
   crm_acct:set("balances job jobs period periods"),
   crm_api:(a,p)=>a==="save_opp"?!!p.id:API(a),
   crm_briefing:set("get save"),
-  crm_scripts:set("list"),crm_similar:any,crm_meet:set("get try"),crm_quote_form:set("get"),crm_text_results:any,crm_quote_form_office:(a,p)=>!p||p.action!=="save",crm_meet_pub:set("get"),
+  crm_scripts:set("list"),crm_similar:any,crm_meet:set("get try"),crm_quote_form:set("get"),crm_text_results:any,crm_line_reach:any,crm_quote_form_office:(a,p)=>!p||p.action!=="save",crm_meet_pub:set("get"),
   crm_reports_own:(a,p)=>a!=="save"||!!p.id,crm_next:any,crm_coach:any,crm_demand:any,crm_demand_rules:any,crm_territory:any,crm_winback:a=>a!=="log",
   crm_mailchimp_api:set("get switch"),
   crm_claim_pub:set("get"),
