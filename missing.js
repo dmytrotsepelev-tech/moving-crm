@@ -21,9 +21,13 @@ const old=t=>t&&Date.now()-Date.parse(t)>864e5;
 function unopened(o,sm,acts){if(o.status!=="opportunity"||!(num(o.est_total)>0)||o.signed_at||!Array.isArray(sm)||!Array.isArray(acts)||acts.some(a=>OPENED.test(a.body||"")))return false;
   const m=sm.filter(a=>a&&a.kind==="email"&&smSent(a)),c=acts.filter(a=>a.kind==="email"&&ownSent(a)&&/[?&]e=[0-9a-f-]{36}|^Estimate emailed/i.test(a.body||""));
   if(m.some(a=>a.opened))return false;const L=[...m.map(a=>a.at),...c.map(a=>a.created_at)];return L.length>0&&L.some(old)}
+/* a long-distance move with a local price. Of 166 long-distance moves booked in 18 months one was under $1,000, and nineteen of twenty were $1,750 or more */
+const lowLong=o=>typeof isLDMove==="function"&&isLDMove(o)&&num(o.est_total)>0&&num(o.est_total)<1000&&!o.signed_at;
+window.crmLowLong=lowLong;
 function missing(o,cal,sm,acts){const L=[],ex=o.extra||{},est=o.estimate||{},booked=o.status==="booked";
   if(blank(o.phone))L.push(["contact","Phone number","profile"]);
   if(blank(o.email))L.push(["contact","Email","profile"]);
+  if(lowLong(o))L.push(["price",`Price ${money(o.est_total)} is too low for a long-distance move`,"estimate"]);
   if(unsent(o,sm,acts))L.push(["unsent","Estimate has a price but was never sent","estimate"]);
   if(unopened(o,sm,acts))L.push(["unopened","Customer never opened the estimate email","sales"]);
   if(blank(o.service_date))L.push(["date","Move date","sales"]);
@@ -51,7 +55,7 @@ const st=document.createElement("style");
 st.textContent=`.ms-a{border:0;background:none;color:var(--link);padding:4px 6px;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}.ms-u{margin:0;padding-left:18px;font-size:13px;line-height:1.7}.ms-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.ms-f label{font-size:12px}.ms-f select{min-width:150px}.ms-c{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
 @media(max-width:700px){.ms-t thead{display:none}.ms-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.ms-t td{display:block;border:0!important;padding:2px 10px!important}.ms-f label{flex:1 1 40%}.ms-f select{width:100%;min-width:0}}`;
 document.head.appendChild(st);
-const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["unsent","Estimate never sent"],["unopened","Estimate email never opened"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
+const G=[["","Anything"],["address","Street address"],["property","Property type"],["items","Item list"],["custom","Take apart and glass counts"],["price","Price too low"],["unsent","Estimate never sent"],["unopened","Estimate email never opened"],["paper","Signature or deposit"],["crew","Truck or crew"],["contact","Phone or email"],["date","Date or arrival window"]];
 const S={days:30,st:"",rep:"",g:"",rows:[],at:0,run:0,done:0,all:0,bad:0};
 const here=()=>(location.hash||"").slice(1)==="missing";
 async function load(){const run=++S.run;S.rows=[];S.done=0;S.bad=0;S.all=0;
