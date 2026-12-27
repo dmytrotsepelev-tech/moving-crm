@@ -1031,7 +1031,7 @@ function sxPhonesDeco(){if((location.hash||"").slice(1)!=="opp"||typeof P==="und
   const s=document.createElement("span");s.id="sx_phones";s.dataset.sig=sig;s.style.cssText="margin-left:10px;font-size:12.5px";
   s.innerHTML=ph.map(p=>`<a href="tel:${esc(String(p.n).replace(/[^\d+]/g,""))}" title="${esc(p.type||"")}">${esc(p.n)}</a> <span class="mut">${esc(p.type||"")}</span>`).join(" · ");a.after(s)}
 /* sales logins: no Home (company dashboard), Accounting, Customer Service, Smart Reputation, Insights or Sales report; no Accounting / Profitability tabs on a job */
-const SX_BLOCK=/^(home|briefing|forecast|accounting|accjob|accper|service|reputation|insights|salesreport)$/;
+const SX_BLOCK=/^(home|briefing|forecast|accounting|accjob|accper|smacct|crewpay|service|reputation|insights|salesreport)$/;
 function sxSalesGuard(){if(typeof BOOT==="undefined"||!BOOT||!BOOT.me||SX_OFFICE())return;
   if(!document.getElementById("sx_salescss")){const s=document.createElement("style");s.id="sx_salescss";
     s.textContent=["home","accounting","service","reputation","insights","salesreport"].map(r=>`#rail a[href="#${r}"]`).join(",")+',[data-act="otab"][data-t="accounting"],[data-act="otab"][data-t="profit"]{display:none!important}';document.head.appendChild(s)}
