@@ -1296,7 +1296,9 @@ function estFlush(){
 const COMP={tab:"note",follow:false};
 async function openOpp(id,tab){try{await estFlush();showOpp(await api("opp",{id}),tab||"sales")}catch(e){fail(e)}}
 function showOpp(b,tab){estFlush();P=b;ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
-function setBundle(b){P=b;CALC=calcEstimate(EST,P.opp)}
+/* The answer to a save on the job that is open. When it comes back after the person has opened another job, it is left out:
+   it would put the first job behind the screen of the second one, and the next note, text or price would go to the wrong customer. */
+function setBundle(b){if(P&&P.opp&&b&&b.opp&&b.opp.id!==P.opp.id&&(location.hash||"").slice(1)==="opp")return;P=b;CALC=calcEstimate(EST,P.opp)}
 VIEWS.opp=async()=>{if(!P||P.opp.id!==ST.oppId)await loadJob();CALC=calcEstimate(EST,P.opp);renderOpp()};
 const oppFull=()=>({...P.opp,estimate:{...EST,calc:CALC},total:CALC.total});
 const portalBase=()=>MODE==="rest"?location.origin+location.pathname:(SET.company.portal_base||"");

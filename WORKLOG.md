@@ -1532,3 +1532,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 Unfinished new leads are kept
 `keepnew.js`: what is typed in New Opportunity and New Lead is kept in the browser (12 hours, per signed-in person) and offered with "Continue it" the next time the window opens. Thrown away once the job is created. Editing an existing lead (crmLeadEst) is left alone.
+
+## 2026-12-27 A late answer from a save no longer replaces the open job
+`setBundle` in index.html: when a save on job A comes back after job B was opened, it is left out. Before, `P` became job A behind the screen of job B, and the next note, text or price was saved on job A. A new job is always opened through `showOpp` or `loadJob`, never through `setBundle`.
