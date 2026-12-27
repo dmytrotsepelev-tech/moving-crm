@@ -13,6 +13,8 @@ function check(text,o,calc,est){const c=cents(calc&&calc.total),e=est||{};if(!c)
   if(signed&&signed===c)return null;
   if(saved===c&&typeof isLDMove==="function"&&isLDMove(o)&&c<100000)return {say:`${M(c)} is a local price, but this is a long-distance move. Almost every long-distance move booked was $1,750 or more.`};
   if(!saved)return {say:`The message says ${M(c)}, but this job has no saved estimate. That is only what the estimate screen shows before the size and the miles are filled in.`};
+  /* Daniel's rule (Dec 16, 2026): long-distance messages give the truck fee and the hourly rate, never a total, so the saved total is not offered here */
+  if(Math.abs(saved-c)>100&&typeof isLDMove==="function"&&isLDMove(o))return {say:`The message says ${M(c)}, but this is a long-distance move with another price saved. Long-distance messages give the truck fee and the hourly rate, not a total. Apply the template again to get those words.`};
   if(Math.abs(saved-c)>100)return {say:`The message says ${M(c)}, but the price saved on this job is ${M(saved)}.`,use:saved/100,was:c};
   if(!(num(calc.vol)>0)&&!["hourly","flat"].includes(e.method))return {say:`${M(c)} is only the minimum price: this job has no item list and no cubic feet.`};
   return null}
