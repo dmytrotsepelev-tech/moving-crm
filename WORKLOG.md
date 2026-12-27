@@ -1381,6 +1381,10 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
 
+## 2026-12-27 Charts
+`charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.
+
+
 ## 2026-12-27: Sales pages compared with Smart Moving, part 1
 - Dashboard (all salespeople): Stale, Accepted, Quotes Sent, the revenue days and the referral sources use the Home dashboard's numbers and open their own lists.
 - New Opportunity: a pasted lead keeps its two addresses when saved from step 1, Property Name shows on the stop, stairs and walk choices are those of Edit Stop, up to 6 phone numbers (`extra.phones`), opens on the Estimate tab. New Lead keeps the state.
