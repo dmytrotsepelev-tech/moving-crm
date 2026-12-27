@@ -507,3 +507,30 @@ begin
 end $$;
 revoke all on function public.crm_line_reach() from public, anon;
 grant execute on function public.crm_line_reach() to authenticated;
+
+/* 11. Search in everything that was said and written: call texts, text messages, emails on jobs and notes (talksearch.js). All words must be there. Read only, office people. */
+create or replace function public.crm_talk_search(p jsonb) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_office_me(); w text[]; pat text[]; f text; since timestamptz := now()-make_interval(days=>least(greatest(coalesce((p->>'days')::int,365),1),3650)); kk text := coalesce(p->>'kind','');
+begin
+  select array_agg(x) into w from (select lower(btrim(x)) x from jsonb_array_elements_text(case when jsonb_typeof(p->'words')='array' then p->'words' else '[]'::jsonb end) x where length(btrim(x)) between 2 and 80 limit 6) q;
+  if w is null then return jsonb_build_object('rows','[]'::jsonb,'n','{}'::jsonb); end if;
+  select array_agg('%'||replace(replace(replace(x,'\','\\'),'%','\%'),'_','\_')||'%') into pat from unnest(w) x;
+  f := w[1];
+  return (with c as materialized (select 'call' k, id::text id, call_at at, right(regexp_replace(coalesce(client_phone,''),'\D','','g'),10) ph, null::uuid opp, direction dir, rep_name who, duration_sec secs, null::text subj, transcript t, count(*) over() n
+        from call_transcripts where kk in ('','call') and call_at>=since and transcript ilike all(pat) order by call_at desc limit 60),
+    s as materialized (select 'text' k, id::text id, started_at at, right(regexp_replace(coalesce(client_phone,''),'\D','','g'),10) ph, null::uuid opp, direction dir, rep_name who, null::int secs, null::text subj, message_text t, count(*) over() n
+        from comm_events where kk in ('','text') and channel='sms' and started_at>=since and message_text ilike all(pat) order by started_at desc limit 60),
+    m as materialized (select 'email' k, m.id::text id, m.at, ''::text ph, l.opp_id opp, 'Inbound'::text dir, coalesce(nullif(m.from_name,''),m.from_addr) who, null::int secs, m.subject subj, m.body t, count(*) over() n
+        from info_mail m join (select distinct on (mail_id) mail_id, opp_id from info_mail_link order by mail_id, created_at desc) l on l.mail_id=m.id where kk in ('','email') and m.at>=since and concat_ws(' ',m.subject,m.body) ilike all(pat) order by m.at desc limit 60),
+    a as materialized (select kind k, id::text id, created_at at, ''::text ph, opp_id opp, null::text dir, created_by who, null::int secs, null::text subj, body t, count(*) over(partition by kind) n
+        from crm_activities where kk in ('',kind) and kind in ('note','email') and not coalesce(deleted,false) and created_at>=since and body ilike all(pat) order by created_at desc limit 60),
+    u as (select * from (select * from c union all select * from s union all select * from m union all select * from a) y order by at desc limit 80),
+    z as materialized (select id,quote_number,customer_name,status,created_at, right(regexp_replace(coalesce(phone,''),'\D','','g'),10) p10 from crm_opportunities
+        where id in (select opp from u) or right(regexp_replace(coalesce(phone,''),'\D','','g'),10) in (select ph from u where length(ph)=10)),
+    j as (select u.*, greatest(position(f in lower(coalesce(u.t,'')))-140,1) st, o.id oid, o.quote_number q, o.customer_name nm, o.status ost from u left join lateral (select id,quote_number,customer_name,status from z x
+        where case when u.opp is not null then x.id=u.opp else length(u.ph)=10 and x.p10=u.ph end order by (x.created_at<=u.at+interval '1 day') desc, x.created_at desc limit 1) o on true)
+    select jsonb_build_object('n',jsonb_build_object('call',coalesce((select max(n) from c),0),'text',coalesce((select max(n) from s),0),'email',coalesce((select max(n) from m),0)+coalesce((select max(n) from a where a.k='email'),0),'note',coalesce((select max(n) from a where a.k='note'),0)),
+      'rows',coalesce((select jsonb_agg(jsonb_build_object('k',k,'id',id,'at',at,'dir',dir,'who',who,'secs',secs,'subj',subj,'ph',ph,'t',case when st>1 then '…' else '' end||substr(t,st,420)||case when length(t)>st+420 then '…' else '' end,'opp',oid,'q',q,'name',nm,'st',ost) order by at desc) from j),'[]'::jsonb)));
+end $$;
+revoke all on function public.crm_talk_search(jsonb) from public, anon;
+grant execute on function public.crm_talk_search(jsonb) to authenticated;

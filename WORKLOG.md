@@ -1298,3 +1298,7 @@ On a computer, pointing at a job in any list shows a "Preview" button; the panel
 New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.
 ## 2026-12-26 Phone numbers (phonelines.js, crm_line_reach, waits for the database update)
 Marketing, Phone numbers: of the people called for the first time, how many talked for a minute or more, per number we call from, last 8 weeks against the half year before, with who called. Warns when one number falls by at least 7 points and more than chance explains. First look: the main number went from 42% to 31% since the week of October 19, for both callers.
+## 2026-12-26 What's New (whatsnew.js, #whatsnew)
+Name menu, What's New: every new feature in one or two sentences, where it is and an Open button, with search. An orange dot on the name button until the person has looked (kept in the browser). When a feature goes live, add a line at the end of its group in NEW with a new id. Office-only and admin-only lines are hidden from salespeople.
+## 2026-12-26 Search conversations (talksearch.js, crm_talk_search, waits for the database update)
+#talksearch, office only (Customers, left list; Ctrl+K "Find what was said"): words or "phrases" in the text of calls, texts, emails on jobs and notes, with the job. Newest 80, all words must match. About half a second on the live data, no index needed.
