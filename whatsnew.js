@@ -10,6 +10,7 @@ const NEW=[
 ["Find and call the right customer",[
  ["callnext","Who to call next","Open leads in order of their chance to book, learned from your own past jobs, with the reason next to each one.","Sales, Who to call next","callnext",""],
  ["callqueue","Start calling","Go through that list one lead after another. Write down the result and the next call day, and the next lead opens by itself.","Who to call next, Start calling","callnext",""],
+ ["quicksteps","Quick Steps","One click on a job writes the note, plans the next follow-up, changes the lead status and puts a template in the box. An admin can change the list.","On a job, Sales tab, Quick Steps","",""],
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
  ["noanswer","Not answered","Customers who wrote, called or left a voicemail and have had no answer yet.","Tasks, Not answered","noanswer",""],
  ["nextstep","No next step","Open leads without a follow-up. You can add one to many leads at once.","Tasks, No next step","nextstep",""],
@@ -55,8 +56,11 @@ const NEW=[
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
+ ["estreviews","Reviews on the Estimate","Pick a few real customer reviews and customers see them on their estimate page, under the place where they sign. Off until an admin picks them.","Search, Reviews on the Estimate","estreviews","a"],
+ ["estquestions","Common Questions on the Estimate","Questions and answers the customer can open on the estimate page, such as how to pay. Four answers are ready to add. Off until an admin saves them.","Search, Common Questions on the Estimate","estquestions","a"],
  ["weekly","Weekly Review","One week on one page: new leads, booked jobs and moves next to the week before, a usual week and last year, and what stands out. Can be printed or copied.","Home, Weekly Review","weekly","o"],
  ["forecast","Revenue Forecast","Booked money by month next to the same time last year, and how each month filled up.","Name menu, Revenue Forecast","forecast","o"],
+ ["charts","Charts","The most asked numbers as small charts on one page: what each source earns, why jobs are lost, booked money by month. Your saved reports show there too.","Insights, Charts","charts","o"],
  ["ownreports","Own reports","Choose what to count and how to group it, and save the report for the office.","Reporting, Own reports","ownreports","o"],
  ["demand","Busy and slow days","Which move days fill up and which stay empty.","Sales, Busy and slow days","demand",""],
  ["territory","Territory map","Where the leads and the booked jobs come from.","Sales, Territory map","territory","o"],

@@ -40,6 +40,8 @@ recent branches, and add a line here so the other session can pick something els
 
 - 2026-12-26 Fleet & GPS (motive.js v27): Motive sends the same state miles again under new ids, so copies piled up in motive_records (ifta_trips). R() now leaves the copies out; add state miles only through R(), never straight from the table.
 
+- 2026-12-27: Fleet & GPS compared with Motive page by page (22 pages) and the differences fixed: live map (idle, lost signal, grouped trucks, geofences layer), history by day in San Diego time, truck page tabs, safety, speeding, coaching, fuel, maintenance, compliance, alerts, geofences, sharing, messages, accidents (print, dash cam collisions), equipment, jobs on the road. Motive's speeding status "invalid" is NOT dismissed: all stored events have it, only coaching_status "dismissed" counts. Miles per gallon uses only truck days with measured fuel (mpgOf in motive.js).
+
 ## Speed notes (speed + phone thread, 2026-12-12 18:20 UTC)
 - The database is small (about 1 GB of memory, small shared CPU). When several heavy queries run at once, even 3,000-row reads take 15 s and staff screens hit "statement timeout". Please, every thread: no long ad-hoc analysis queries, VACUUM, or full refreshes during the day (8 AM to 8 PM Pacific); keep test queries small, or run them overnight.
 - Changed for speed (owners please keep): crm-home-refresh now every 30 min and redoes past months/years only if older than 5 h (Home); insights-sent-refresh now runs ins_sent_refresh_recent() (last 3 days) every 10 min, full ins_sent_refresh() once a day at 11:40 UTC (Insights); crm_inbox now calls crm_inbox_fast (same result).
@@ -1334,6 +1336,16 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
 
+## 2026-12-27 Time Tracker checked page by page against Tahometer (tracker.js, tracker/desktop 1.4.0, 20261227040000)
+Tahometer is switched off on January 1. Every Tahometer page was compared; these differences were real and are built:
+- Summary: whole weeks (also days of the month before and after), month picker, a line per person, a click on a day shows who worked on what, weeks can be locked (`tt_locks`): time in a locked week cannot be added, moved or deleted.
+- Activity: date picker, time per project and a project filter, Move asks for a project, picture viewer can switch monitors and move the block, fits a phone.
+- Reports: "Start and end of work" (op `hours`) and saved reports (`tt_reports`), which always open with fresh dates.
+- Time rules (tt_api): the same minute never counts twice (web, app, second computer, offline time), late time is taken for 30 days, offline time stays inside its stretch and its day.
+- Timer: first Start says what is recorded, kept time is only dropped once the CRM has it, a wrong clock or tracking switched off stops it with a reason.
+- Desktop app 1.4.0: starts without internet, goes on after a restart, asks to sign in again when needed, settings, new-version note. Staff must download it again.
+The pages and the app also work before migration 20261227040000 is applied (week locks, saved reports, start and end of work and 30-day late time appear once it is).
+Left out on purpose: Tahometer's task lists (CRM Tasks does this), manager roles, workspaces, time zone per person, comments, per-minute graphs, emailed reports.
 ## 2026-12-27: Accounting against Smart Moving, part 1: amounts (accounting.js v24)
 - Finalize: hourly charges follow the billable time (rounded up to 15 minutes, as in Smart Moving); a tip or another field no longer changes the final total; Re-Finalize no longer takes the deductions off twice; time that can't be read is refused; a note shows when the charges don't add up to the final total.
 - Wages: changing hours, rate, base or percent changes the amount; a wage of someone who left keeps its person, pay period and rate; Add Sales Wage starts on the job's salesperson and the monthly period.
@@ -1363,6 +1375,8 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
 - A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
 
+## 2026-12-27 Tasks page and top bar work like SmartMoving, part 1 (tasks.js, tasknew.js, tasktpl.js, notify.js, home.js, settings.js, extras.js, salestab.js, sales.js, index.html)
+Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving field by field. This part needs no database change. Tasks: opens on the signed-in person, the four "My" numbers count only that person's tasks, cards can be dragged between Not Started, In Progress and Completed (Reopen works), each column has SmartMoving's six ways to sort, cards show title, person, blue customer link (a claim task opens the claim), date in red when late, priority; the list has SmartMoving's columns and a Status filter. Panels: To-do for tasks, CMET for follow-ups, template tasks bring their person and move date. Top bar: the bell opens New Leads, "Overdue Follow-ups" opens the overdue list, plus and avatar menus close on a click elsewhere or Escape, blue inbox count, the full message list fits the window. Home: branch starts on All, an error no longer shows as $0, leaders in order of amount, help texts are readable, times in Pacific. Editing a task, tasks without a job, "New Tasks Assigned" and the full overdue count switch on by themselves (window.CRM_TASK2) once the migration tasks_like_smartmoving is in the database.
 ## 2026-12-27: Dispatch like Smart Moving, part 1 (dispatch.js)
 - Resource Calendar, Customer Confirmation and Crew Confirmation read the CRM's own board and jobs. Before, they showed only Smart Moving's copy of Dec 12, so newer jobs were missing. The copy still fills days nobody saved in the CRM.
 - Percent = estimated hours of the booked jobs / (hours of a day x slots); a job with 0 hours adds 0. Checked against Smart Moving's own days (Nov 28, Dec 5, 11, 12).
@@ -1378,6 +1392,20 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
+
+## 2026-12-27: Accounting lists and pay periods like SmartMoving
+- Jobs lists: 30 rows a page, Closed in black, "Scheduled" in green. Payroll list: Net Revenue column, Create Period starts after the newest period of its kind (sales = calendar month), a message when the totals can't load.
+- A crew pay period opens on the Department List with SmartMoving's five tiles; a department opens its people. People show Lump Sum Payments, Last Payment Date and Payment Type; payments show under the wages and on the wage sheet. Hours to two decimals.
+- The Close Payroll Period button was cut off on normal screens; Include crew, Export and Edit Period moved into the ⋮ menu.
+## 2026-12-27: Dispatch like Smart Moving, part 2 (dispatch.js, net.js, crm_dispatch_steps)
+- Board: a driver for each truck (pencil on the truck, saved as slot.td), a color for each job (jobs[key].col; Smart Moving's shades by default, intrastate red and interstate purple kept), holds in Unscheduled with a banner, jobs cancelled in the CRM under Cancelled, trucks out of service at the end of the list, the tag icon shows crew tags (resource attrs.tags), Today's Notes can be edited, Print prints only the board.
+- Publish is off while no job is on the board.
+- Templates: "No Template" in the upcoming schedule now means none; a day whose Smart Moving copy is empty uses the template; people off or no longer active are skipped; a template in use cannot be removed; questions before slots are reassigned.
+- Smart Dispatch: the 40 hour limit was shown but not applied, now it is. Strategies use weights (STRATS), new "Fill the morning", results list with the reason a job stayed, "Clear jobs".
+- Monitoring: 8am to 4pm at Smart Moving's sizes, longer when a job runs later, and the crew's last step from the Crew App (new read-only function crm_dispatch_steps).
+## 2026-12-27 Charts
+`charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.
+
 
 ## 2026-12-27: Sales pages compared with Smart Moving, part 1
 - Dashboard (all salespeople): Stale, Accepted, Quotes Sent, the revenue days and the referral sources use the Home dashboard's numbers and open their own lists.
@@ -1396,3 +1424,58 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - Stairs on an estimate with edited charges add "upstairs items only" like the automatic price (it added the per-flight charge). Hourly jobs get no stairs, elevator or walk charge, only the time.
 - Inventory: room names, Enter in Search adds the item, the number opens the item, the customer's list keeps office notes, pounds and packing.
 - Survey and box windows stay open when saving fails. Storage edits save when another job is opened. Complaint types from Settings.
+## 2026-12-27: Job Calendar, Office Calendar and Rate Overrides like Smart Moving (calendars.js, index.html, dispatch.js)
+- Percent on Job Calendar and Rate Overrides = the Resource Calendar's (booked hours out of slot hours, `crmDayPct` in dispatch.js). Before: cubic feet.
+- Afternoon is read from the hour of the arrival window, not from a short list of texts.
+- Orange "!" means the day is blocked for booking, as in Smart Moving (was: jobs not booked yet).
+- A day opens a window: booked percent, who is free, "Block this day" (admin), View Details. List and Availability buttons on hover. Job List for one day or the month, same filters, one Trucks / Crew column, Print.
+- Office events have start time, duration, target user, and can be edited; older events with a typed time still show.
+- Rate Overrides: the rate is typed in the list. New Opportunity says when the date is blocked.
+## 2026-12-27 Customers list and customer profile like Smart Moving, part 2 (client.js, leads.js, sales.js)
+Profile: Outstanding Balance is one number (charges of finished moves minus every payment, so deposits and overpayments show as a minus), the street no longer repeats the city, account/ticket/claim numbers open their record, ticket dates in Pacific time, the activity filter starts fresh for each customer, the menu marks Customers. Contacts: the customer is "(Primary)", people with scope "job" go under Opportunity Contacts (the scope is stored once the database part is applied; until then everybody is a customer contact), Delete moved into the edit window. Edit customer stops on an empty name, a short phone or a bad email. Customers list: fixed column shares, the table scrolls in its own box with the header in place, and two ticked profiles can be merged (crm_client link, can be separated on the profile).
+## 2026-12-27 Email, text and sales templates
+- Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
+- Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
+- Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
+
+## 2026-12-27: job Accounting tab and invoices like SmartMoving
+- Charge Summary uses SmartMoving's own charges when the job has them: estimate, subtotal, discount and total per charge, tax and card fees on their own rows. Pending jobs show "--" for actual amounts. A gap between the bill and its charges shows as "Adjustment" (accounting.js `chargeRows`, `chargeTotals`).
+- Opportunity Total: Not-to-Exceed, Sales Tax and Card Fees rows, an overpayment shows as a credit. Payments: SmartMoving's own payments are in the list (never twice), newest first; + Payment opens Take Payment / Pre-authorize Payment.
+- Invoices from Accounting list the real charges instead of one "Moving services" line, with discounts, tax and card fees under the subtotal. An hourly or non-binding job must be finalized first.
+## 2026-12-27 Reviews on the Estimate
+`custreviews.js`, page #estreviews (Ctrl+K, "Reviews on the Estimate"). An admin picks up to 6 real reviews with 4 or 5 stars; customers see them on the estimate page under the signature, word for word, with first name and one letter, the site and the month. OFF (nothing shown) until an admin saves. Kept in the settings entry `portal` as `reviews`; whoever saves that entry must keep the other keys (both places do). Yelp reviews are not listed on purpose. Test: made-up data only.
+
+## 2026-12-27 Lead source and first status come from Settings
+- `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
+- Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.
+- 2026-12-27: Marketing part 5 (service.js, smset.js, new public page rate.html, migration 20261227310000): the customer rating page like Smart Moving's. Customer Service > Ratings, the ⋮ menu of a job, Rating Link opens a text with the link; nothing is sent by itself. The customer picks stars; ratings screened in Settings > Review Settings get "What went wrong?" and open a ticket, others get the Google and Yelp links. RPCs crm_rating_link (office), crm_rate_pub (customer, one rating per link). Also a View SMS Templates button on Text Message Usage and a note under Distribution lists saying which lists the CRM uses (update it when the office notices patch goes live).
+
+## 2026-12-27 Quick Steps
+`quicksteps.js`, button "Quick Steps" in the head of the Sales tab. One click adds a note, changes the lead status (open leads only), marks the follow-ups due by today as done, plans the next follow-up and puts a template in the box. It never sends. Settings entry `quick_steps` (admins, up to 12), three ready-made ones until it is saved. Every write uses calls that existed before (activity_add, activity_done, save_opp).
+
+## 2026-12-27: Crew app details like Smart Moving (crew.html, crewapp.js, migration 20261227400000)
+- Phone shows extra stops with directions, unit, parking and stop notes, the Crew Notes tab of the estimate and the crew note from Dispatch, and "Call customer" on every step.
+- Only the driver or foreman can record a payment or make a card link (now also checked in the database).
+- A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
+- Daniel's own step order was not touched.
+
+## 2026-12-27: Customer history, primary contact and Mark Read (client.js, extras.js, salestab.js, noanswer.js)
+- Profile: the clock opens Customer Activity (all, one opportunity, one claim, Load more). A contact can become the primary contact.
+- Inbox lists emails too; opening a job no longer marks messages read; Mark Read / Mark UnRead on each incoming text and email of a job.
+- All of it waits for a database update (home, tasks, customers, inbox, search in one file) and stays hidden until the answers carry `v2`.
+## 2026-12-27: Accounting database part and Profitability like SmartMoving
+- Migration 20261227200000_crm_acct_match_smartmoving.sql (applied). Recalculating wages never touches a closed pay period; a tip or deduction no longer blocks a person's hourly wage; tips are the greater of the final bill's tip and the tips paid, split to the cent. A job closed in SmartMoving counts as closed until it is reopened in the CRM. Pay periods of one type cannot overlap. Lump Payments no longer include tips.
+- Job lists: All also shows scheduled jobs, search finds phone and email, column headings sort across all pages.
+- Profitability: SmartMoving's sizes, Edit and Delete in the expense menu, choice of job in Add Expense.
+- Roles: the "refund or delete payment" permission now covers every refund and void button; sales staff cannot open the payroll pages by address.
+## 2026-12-27 Common Questions on the Estimate
+`custfaq.js`, page #estquestions. An admin writes up to 10 questions and answers, customers open them on the estimate page. OFF until saved. Settings entry `portal`, key `faq`. Four ready answers repeat the wording shared by every active estimate and contract; cancelling has none, because those documents contradict each other about the deposit.
+
+## 2026-12-27: Trips like Smart Moving (trips.js new, dispatch.js, net.js, migration 20261227500000)
+- Dispatch, Trips works in the CRM: create, edit, close, reopen, delete; trucks (fill the capacity), drivers, dates and times, mileage, notes; Active / Closed / All, search, sort.
+- Booked long distance jobs (or jobs with a pick-up / delivery spread) not on a trip are listed below; "Assign to Trip", order, remove, confirmed dates (kept in `extra.spread.pu_conf / de_conf`). Red capacity when over.
+- Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
+- Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
+
+## 2026-12-27: Dispatch windows on a phone (holds.js, daysoff.js, calendars.js)
+- Dispatch Holds, Days Off and the Rate Overrides day window fit a 390 wide phone; Days Off shows full dates on a computer.

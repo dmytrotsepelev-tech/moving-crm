@@ -127,9 +127,13 @@ const css=document.createElement("style");css.textContent=`
 async function load(force){
   const id=P.opp.id; if(S.load&&!force) return; S.load=true;
   try{const [sm,tb]=await Promise.all([st("crm_sm_sales",{id}).catch(()=>null),st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null)]);const xd=window.salesXD?window.salesXD():await sapi2("opp_extra",{id}).catch(()=>null);
-    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
+    if(P&&P.opp.id===id){S.id=id;S.sm=sm||{act:[],fu:[]};S.tab=tb||{tasks:[],marks:[]};S.xd=xd||(window.salesXD?null:{});S.at=Date.now();loadIb(id);if(ST.otab==="sales"&&$("#st-root"))draw();headRefresh()}}
   finally{S.load=false}
 }
+/* coming back to a job: a task may have been finished on another page meanwhile */
+async function fresh(){const id=P.opp.id;S.at=Date.now();const tb=await st("crm_sales_tab",{action:"get",opp_id:id}).catch(()=>null);if(!tb||!P||P.opp.id!==id||S.id!==id||JSON.stringify(tb)===JSON.stringify(S.tab))return;S.tab=tb;headRefresh();const a=document.activeElement,b=$("#st_body"),r=$("#st-root");if(r&&!(a&&r.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a&&a.isContentEditable)&&!(b&&b.value)&&!$("#st_ed"))draw()}
+/* which incoming messages are unread (one list for the whole office, crm_inbox): Mark Read and Mark UnRead on each of them */
+async function loadIb(id,act,msg){for(let i=0;i<8&&window.crmIbx2===undefined;i++)await new Promise(r=>setTimeout(r,700));if(!window.crmIbx2)return;try{const d=await restCall("crm_inbox",{action:act||"state",p:{opp:id,id:msg||undefined}},!act);if(!P||P.opp.id!==id)return;const was=S.ib&&S.ib.id===id?S.ib.key:"";S.ib={id,un:new Set(d.unread_ids),all:new Set(d.in_ids),key:JSON.stringify([d.unread_ids,d.in_ids])};if((act||S.ib.key!==was)&&ST.otab==="sales"&&$("#st-root")){const b=$("#st_body"),e=$("#st_ed");if(act||!(b&&b.value)&&!e)draw()}}catch(e){if(act)fail(e)}}
 const mark=(act,kind)=>(S.tab&&S.tab.marks||[]).find(m=>m.act===act&&m.kind===kind);
 const uname=id=>(S.sm&&S.sm.users&&S.sm.users[id])||"";
 
@@ -173,7 +177,7 @@ function invHtml(v){
 function followups(){
   const L=[];
   ((S.sm&&S.sm.fu)||[]).forEach(f=>{if(mark(f.id,"fuhide"))return;const dn=f.done||mark(f.id,"fudone");L.push({src:"sm",id:f.id,type:f.type||"Call",title:f.title,who:f.who,due:f.due,hasTime:!!f.dt,notes:f.notes,done:!!dn,rule:f.rule})});
-  ((S.tab&&S.tab.tasks)||[]).forEach(t=>L.push({src:"crm",id:t.id,type:words(t.type||"Call"),title:t.title,who:t.who,due:t.ts||t.due,hasTime:!!t.ts,notes:t.notes,done:!!t.done,rule:t.rule}));
+  ((S.tab&&S.tab.tasks)||[]).forEach(t=>L.push({src:"crm",id:t.id,type:/^cmet$/i.test(t.type||"")?"CMET":/^todo$/i.test(t.type||"")?"To-do":words(t.type||"Call"),raw:t,title:t.title,who:t.who,due:t.ts||t.due,hasTime:!!t.ts,notes:t.notes,done:!!t.done,rule:t.rule}));
   return L.sort((a,b)=>String(a.due).localeCompare(String(b.due)));
 }
 
@@ -216,6 +220,7 @@ function evHtml(it){
     if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
     body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
+  if((it.k==="text"||it.k==="email"||it.k==="call")&&S.ib&&S.ib.id===o.id&&S.ib.all.has(it.id)){const un=S.ib.un.has(it.id);if(un)cls="unr";menu=[[un?"read":"unread",un?"Mark Read":"Mark UnRead"],...menu]}
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
   const icon={call:"phone",text:"sms",email:"mail",note:"note",audit:"user",cube:"cube"}[av];
   const ico=av==="cube"?sv("cube"):av==="audit"?sv("user"):ic(icon);
@@ -293,7 +298,8 @@ function infoCard2(){
    <span>Move Size</span><span>${esc2(o.move_size||"--")}</span>
    <span>Branch</span><span>${pop("branch","Branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),"x:branch")}</span>
    <span>Opportunity Type</span><span>${typ}</span>
-   <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
+   <span>Source</span><span>${pop("source","Source",crmSources(),o.source,"source")}</span>${o.source==="Affiliate"?`
+   <span>Affiliate</span><span><button class="st-lnk" data-act="staff">${esc2((ex.affiliate||{}).name||"Pick an affiliate")} ${sv("caret")}</button></span>`:""}
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
    <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
    <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"",'x:coordinator')}</span>
@@ -348,7 +354,7 @@ function draw(){
   const af=document.activeElement&&document.activeElement.id==="af_q"?document.activeElement.selectionStart:null;
   const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
-   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
+   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${typeof window.crmQuickBtn==="function"?window.crmQuickBtn():""}${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
     <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
     <span class="st-split"><button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button><button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
    ${composer()}
@@ -371,7 +377,7 @@ function tab(){
   const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
   if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
   if(S.invFor!==o.id)S.inv=[];
-  draw();if(S.id!==o.id||!S.sm)load();loadInv();
+  draw();if(S.id!==o.id||!S.sm)load();else if(!S.at||Date.now()-S.at>6e4)fresh();loadInv();
 }
 window.smSalesTab=tab;
 window.tabSales=tab;
@@ -434,6 +440,7 @@ function drawer(f){
 }
 async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
 /* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
+window.crmSalesTabReload=()=>{S.load=false;return load(true)};
 window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.tab=r;if($("#st-root"))draw()};
 
 /* ---------- actions ---------- */
@@ -497,6 +504,7 @@ Object.assign(ACT,{
    if(S.comp==="email"&&subj)$("#st_subj").value=/^re:/i.test(subj)?subj:"Re: "+subj;window.scrollTo({top:$("#st-root").offsetTop-60,behavior:"smooth"});const f=$("#st_body")||$("#st_ed");if(f)f.focus()},
  stdo:async el=>{const d=el.dataset.do,id=el.dataset.id;S.menu=null;
    if(d==="reply")return ACT.streply(el);
+   if(d==="read"||d==="unread"){await loadIb(P.opp.id,d+"_one",id);if(window.crmInboxTick)window.crmInboxTick();return}
    if(d==="del"){try{setBundle(await api("activity_del",{id}));draw();toast("Deleted")}catch(e){fail(e)}return}
    if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||"";
      modal(`<h2>Edit Call</h2><label style="display:block;margin-top:8px">Call Notes<textarea id="cn_v" rows="5">${esc2(cur)}</textarea></label><p class="mut sml">Saved in the CRM. Smart Moving keeps its own copy.</p>
@@ -511,7 +519,7 @@ Object.assign(ACT,{
  stfusave:async el=>{const p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
    if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
    try{await tabCall(p);if(el.dataset.hide)await tabCall({action:"mark",act:el.dataset.hide,kind:"fuhide"});$("#st-dr").remove();BOOT_AT=0;draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
- stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f)drawer(f)},
+ stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f&&f.raw&&f.raw.is_task&&window.crmTaskEdit){const t=f.raw,o=P.opp;return crmTaskEdit({id:t.id,opp_id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,claim_id:t.claim_id,claim_no:t.claim_no,is_task:true,title:t.title,task_type:t.type,due_at:t.due,due_ts:t.ts,notes:t.notes,priority:t.priority,sales_rep:t.who,stage:t.done?"done":t.started?"go":"new"})}if(f)drawer(f)},
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
  stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
  stfudone:async el=>{S.menu=null;const on=el.dataset.on==="1";try{if(el.dataset.src==="crm")await tabCall({action:on?"fu_undone":"fu_done",id:el.dataset.id});else await tabCall({action:on?"unmark":"mark",act:el.dataset.id,kind:"fudone"});BOOT_AT=0;draw();toast(on?"Marked incomplete":"Follow-up complete")}catch(e){fail(e)}},
@@ -526,7 +534,11 @@ Object.assign(ACT,{
    try{const r=await sapi2("bulk",{ids:[id],status:"bad_lead",reason:v});closeModal();if(r&&r.changed===0)return toast("Only an open lead or quote can be marked as a bad lead.",true);BOOT_AT=0;openOpp(id,ST.otab||"sales");toast("Marked bad lead")}catch(e){el.disabled=false;fail(e)}},
  stpick:async el=>{const s=el.dataset.s,v=el.dataset.v;S.menu=null;
    if(s.startsWith("x:")){try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
-   else patchOpp({[s]:v||null},"Saved")},
+   else{const aff=s==="source"&&v!=="Affiliate"&&(P.opp.extra||{}).affiliate,id=P.opp.id;await patchOpp({[s]:v||null},"Saved");if(aff&&P.opp.id===id&&P.opp.source===v)try{setBundle(await sapi2("extra_save",{id,key:"affiliate",value:null}));draw()}catch(e){fail(e)}}},
+ /* which affiliate sent this lead */
+ staff:async()=>{const id=P.opp.id,L=await crmAffLoad();if(!P||!P.opp||P.opp.id!==id)return;const c=((P.opp.extra||{}).affiliate||{}).id;
+   modal(`<h2>Affiliate</h2><label style="margin-top:8px">Who sent this customer?<select id="st_aff"><option value="">None</option>${L.map(a=>`<option value="${esc2(a.id)}" ${a.id===c?"selected":""}>${esc2(a.name)}</option>`).join("")}</select></label><p class="mut sml">Affiliates are added in Reputation, Affiliates.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staffok">Save</button></div>`);S.affs=L},
+ staffok:async el=>{const a=(S.affs||[]).find(x=>x.id===$("#st_aff").value)||null;el.disabled=true;try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:"affiliate",value:a}));closeModal();draw();toast("Saved")}catch(e){el.disabled=false;fail(e)}},
  straw:()=>{const r=S.sm&&S.sm.raw;let t=r;try{t=JSON.stringify(JSON.parse(r),null,2)}catch(_){}
    modal(`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">Inbound Lead Raw Body</h2><button class="btn link" data-act="closemodal" aria-label="Close">${sv("x")}</button></div><pre class="st-pre" style="margin-top:12px">${esc2(t)}</pre>`,true)}
 });

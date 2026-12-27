@@ -19,7 +19,7 @@ async function capi(action,p={}){
 }
 const base=()=>MODE==="rest"?new URL("crew.html",location.href.split("#")[0]).href:"https://dmytrotsepelev-tech.github.io/moving-crm/crew.html";
 const link=t=>base()+"?k="+t;
-const KIND={on_the_way:"On the way",arrive:"Arrived",start:"Started the job",break_start:"Started a break",break_end:"Ended the break",finish:"Finished the job",note:"Note",materials:"Materials",signoff:"Customer signed off",need_office:"Asked the office",payment:"Collected payment"};
+const KIND={on_the_way:"On the way",arrive:"Arrived",start:"Started the job",break_start:"Started a break",break_end:"Ended the break",finish:"Finished the job",note:"Note",materials:"Materials",signoff:"Customer signed off",need_office:"Asked the office",payment:"Collected payment",clock_in:"Clocked in",clock_out:"Clocked out",inventory_done:"Checked the inventory",text_customer:"Texted the customer",load_start:"Started loading",load_finish:"Finished loading",drive_start:"Driving to the drop-off",unload_start:"Started unloading",unload_finish:"Finished unloading",yard_arrive:"Back at the yard",photo:"Picture",video:"Video",truck_inv:"Truck equipment sheet",release:"Release of liability signed",change_order:"Change order signed",card_link:"Card payment link",confirm:"Confirmed the job",crew_add:"Added to the crew",crew_remove:"Removed from the crew",complete:"Completed with the customer",valuation:"Coverage chosen",inv_load:"Items checked at loading",inv_unload:"Items checked at drop-off"};
 const when=t=>{if(!t)return"";const d=new Date(t);return d.toLocaleDateString("en-US",{month:"numeric",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 function draw(){
   const d=CA.d||{crew:[],log:[]};
