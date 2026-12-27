@@ -1342,6 +1342,9 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 - Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
 - A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.
 
+## 2026-12-27: SmartMoving look, part 25 (top bar menus)
+The inbox list ran off the right side of the screen: it now ends at the right side of the top bar. Inbox and plus menu open at the measured height (49) right under the buttons and no longer cover them. On a phone: both menus fit at 390 and 360 wide, the search box has its own full line, and the name menu has even rows (`smlook.js`).
+
 ## 2026-12-27: tell the customer after a cancel or a new move date (jobnotice.js)
 - Smart Moving offers to notify the customer when a booked job is cancelled or rescheduled. The CRM saved the change and said nothing.
 - `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
