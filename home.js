@@ -359,7 +359,7 @@ function navPatch(){
     const so=m.querySelector('[data-act="signout"]');if(so)so.textContent="Log Out";
     const set=m.querySelector('a[href="#settings"]');
     const mk=(html)=>{const t=document.createElement("div");t.innerHTML=html;return t.firstElementChild};
-    const acct=(typeof MODE!=="undefined"&&MODE==="rest")?mk('<button class="btn link" style="display:block;width:100%;text-align:left" data-act="pwmodal">My Account</button>'):null;
+    const acct=(typeof MODE!=="undefined"&&MODE==="rest")?mk('<a class="btn link" style="display:block;text-align:left" href="#myaccount">My Account</a>'):null;
     const dark=document.documentElement.getAttribute("data-ui")==="dark";
     const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme">${dark?"Light Mode":"Dark Mode"}</button>`);
     const live=mk(`<div class="hm-live">${e((document.getElementById("mode")||{}).textContent||"Live")}</div>`);

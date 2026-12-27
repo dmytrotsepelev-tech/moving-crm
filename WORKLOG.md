@@ -1487,8 +1487,17 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Migration 20261227210000_crm_tips_refunds_totals.sql (applied): a tip recorded by hand no longer lowers the customer's balance (same as card tips, kept in extra.card_tips); a refund always lowers what was paid. SmartMoving's own invoice date shows in Account Balances. invoice.js and payplus.js treat every tip that way.
 ## 2026-12-27: SmartMoving look, part 26 (windows)
 Found by the Dispatch check: check boxes in windows stand beside their words and are 20px, every field in a window is 47 high and every bottom button 45 (tables keep their size), fields beside a two line label line up. On a phone a long window keeps its background to the end (`smlook.js`). About 65 windows opened at 390 wide, none runs off the side.
+
+## 2026-12-27: My Account, task templates and claim tasks like Smart Moving (myaccount.js new, tasktpl.js, smset.js, tasknew.js, notify.js)
+- Name menu, My Account is a page (#myaccount): contact info, email and SMS signature, which notifications the flag shows, password. Mobile number and choices per person need `crm_my_account` (waiting database file); until then the choices stay on the computer.
+- Task templates have Type, Priority, "On the move date" and Estimator; Apply Task Template saves real tasks with them.
+- Tasks on a claim get a menu: Edit, Mark as Completed, Reopen (after the database file). "Apply Tasks" in an automation rule also starts working then; it only adds office tasks.
 Check before sending (sendcheck.js) also says when the item list has no boxes or no beds (on 90% or more of the lists for that size), unless a typed volume sets the price.
 
+## 2026-12-27: last three Dispatch differences (dispatch.js, crewevents.js, calendars.js)
+- A hold can be dragged onto a crew's row and back (saved as `slot.hd = {hold id: start hour}` with the board; it goes when the hold ends).
+- "+ Add Event" shows on a crew's row under the mouse and opens the crew event window with that crew picked.
+- Office Calendar, a day: "Open survey" beside a survey opens the job with its survey form.
 ## 2026-12-27 Starred jobs
 `starred.js`, page #starred, star beside the customer name (salestab.js head calls `crmStarBtn(o)`), starred jobs on top of Ctrl+K. localStorage per signed-in person and browser, up to 100, with a note each. Nothing on the job, nothing in the database.
 

@@ -27,10 +27,10 @@ window.crewEvRow=(day,ctx,ed,list)=>{crew=list||[];LAST={day,ctx,ed};const f=C["
 window.crewEvCount=async(from,to)=>{const o={};try{(await rpc({action:"list",from,to})||[]).forEach(e=>o[e.day]=(o[e.day]||0)+1)}catch(_){}return o};
 /* hours of the events that take a person's time out of the day */
 window.crewEvHours=(day,id)=>(C[day]||[]).filter(e=>e.reduce_capacity&&(e.crew||[]).some(c=>c.id===id)).reduce((a,e)=>a+e.duration_min/60,0);
-function form(day,e){
+function form(day,e,pre){
   const T=tpls(),t=e||{},times=[];for(let m=300;m<1320;m+=15)times.push(m);
   const sm=t.start_min??480,dm=t.duration_min??60;if(!times.includes(sm))times.push(sm);times.sort((a,b)=>a-b);
-  const on=new Set((t.crew||[]).map(c=>c.id)),list=crew.concat((t.crew||[]).filter(c=>!crew.some(x=>x.id===c.id)));
+  const on=new Set((t.crew||[]).map(c=>c.id).concat(pre||[])),list=crew.concat((t.crew||[]).filter(c=>!crew.some(x=>x.id===c.id)));
   modal(`<h2>${e?"Edit Crew Event":"Add Crew Event"}</h2>
    ${!e&&T.length?`<label class="cev-f">Template<select id="cv_tpl" data-chg="cevtpl"><option value="">None</option>${T.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("")}</select></label>`:""}
    <div class="grid"><label class="w2">Title *<input id="cv_t" value="${esc(t.title||"")}"></label><label>Day *<input id="cv_d" type="date" value="${esc(t.day||day)}"></label>
@@ -43,7 +43,7 @@ function form(day,e){
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${e?`<button class="btn bad" data-act="cevdel" data-id="${esc(e.id)}" data-d="${esc(day)}">Delete</button><span style="flex:1"></span>`:""}<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="cevok" data-id="${esc(t.id||"")}" data-d="${esc(day)}">${e?"Save":"Create"}</button></div>`,true);
 }
 Object.assign(ACT,{
-  cevnew:el=>form(el.dataset.d,null),
+  cevnew:el=>form(el.dataset.d,null,String(el.dataset.crew||"").split(",").filter(Boolean)),
   cevopen:el=>{const e=(C[el.dataset.d]||[]).find(x=>x.id===el.dataset.id);if(e)form(el.dataset.d,e)},
   cevok:async el=>{const g=i=>document.getElementById(i),h=n(g("cv_h").value),title=g("cv_t").value.trim(),day=g("cv_d").value;
     if(!title)return toast("Enter a title.",true);if(!day)return toast("Pick a day.",true);if(h<=0||h>24)return toast("Set how many hours it takes.",true);if(n(g("cv_r").value)<0)return toast("The rate cannot be below 0.",true);
