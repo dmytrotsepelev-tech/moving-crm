@@ -1336,6 +1336,16 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
 
+## 2026-12-27 Time Tracker checked page by page against Tahometer (tracker.js, tracker/desktop 1.4.0, 20261227040000)
+Tahometer is switched off on January 1. Every Tahometer page was compared; these differences were real and are built:
+- Summary: whole weeks (also days of the month before and after), month picker, a line per person, a click on a day shows who worked on what, weeks can be locked (`tt_locks`): time in a locked week cannot be added, moved or deleted.
+- Activity: date picker, time per project and a project filter, Move asks for a project, picture viewer can switch monitors and move the block, fits a phone.
+- Reports: "Start and end of work" (op `hours`) and saved reports (`tt_reports`), which always open with fresh dates.
+- Time rules (tt_api): the same minute never counts twice (web, app, second computer, offline time), late time is taken for 30 days, offline time stays inside its stretch and its day.
+- Timer: first Start says what is recorded, kept time is only dropped once the CRM has it, a wrong clock or tracking switched off stops it with a reason.
+- Desktop app 1.4.0: starts without internet, goes on after a restart, asks to sign in again when needed, settings, new-version note. Staff must download it again.
+The pages and the app also work before migration 20261227040000 is applied (week locks, saved reports, start and end of work and 30-day late time appear once it is).
+Left out on purpose: Tahometer's task lists (CRM Tasks does this), manager roles, workspaces, time zone per person, comments, per-minute graphs, emailed reports.
 ## 2026-12-27: Accounting against Smart Moving, part 1: amounts (accounting.js v24)
 - Finalize: hourly charges follow the billable time (rounded up to 15 minutes, as in Smart Moving); a tip or another field no longer changes the final total; Re-Finalize no longer takes the deductions off twice; time that can't be read is refused; a note shows when the charges don't add up to the final total.
 - Wages: changing hours, rate, base or percent changes the amount; a wage of someone who left keeps its person, pay period and rate; Add Sales Wage starts on the job's salesperson and the monthly period.
@@ -1432,6 +1442,7 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 ## 2026-12-27 Lead source and first status come from Settings
 - `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
 - Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.
+- 2026-12-27: Marketing part 5 (service.js, smset.js, new public page rate.html, migration 20261227310000): the customer rating page like Smart Moving's. Customer Service > Ratings, the ⋮ menu of a job, Rating Link opens a text with the link; nothing is sent by itself. The customer picks stars; ratings screened in Settings > Review Settings get "What went wrong?" and open a ticket, others get the Google and Yelp links. RPCs crm_rating_link (office), crm_rate_pub (customer, one rating per link). Also a View SMS Templates button on Text Message Usage and a note under Distribution lists saying which lists the CRM uses (update it when the office notices patch goes live).
 
 ## 2026-12-27 Quick Steps
 `quicksteps.js`, button "Quick Steps" in the head of the Sales tab. One click adds a note, changes the lead status (open leads only), marks the follow-ups due by today as done, plans the next follow-up and puts a template in the box. It never sends. Settings entry `quick_steps` (admins, up to 12), three ready-made ones until it is saved. Every write uses calls that existed before (activity_add, activity_done, save_opp).
