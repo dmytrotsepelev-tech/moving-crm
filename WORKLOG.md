@@ -1452,3 +1452,8 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Only the driver or foreman can record a payment or make a card link (now also checked in the database).
 - A booked job taken off the Dispatch board loses its crew and truck names, so it leaves those phones.
 - Daniel's own step order was not touched.
+
+## 2026-12-27: Customer history, primary contact and Mark Read (client.js, extras.js, salestab.js, noanswer.js)
+- Profile: the clock opens Customer Activity (all, one opportunity, one claim, Load more). A contact can become the primary contact.
+- Inbox lists emails too; opening a job no longer marks messages read; Mark Read / Mark UnRead on each incoming text and email of a job.
+- All of it waits for a database update (home, tasks, customers, inbox, search in one file) and stays hidden until the answers carry `v2`.
