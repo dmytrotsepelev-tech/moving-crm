@@ -25,6 +25,16 @@ window.crmProfit={target:t=>{const v=SET["smx:profitability/gross-profit-targets
  price:(fixed,salesPct,target)=>{const d=1-(num(salesPct)+num(target))/100;return d>0&&fixed>0?Math.ceil(fixed/d):null}};
 /* Settings, Estimates, Common, "Default note selection": the note tab an estimate opens on */
 window.crmNoteTab=()=>({Internal:"internal",Customer:"customer",CrewNote:"crew",CrewFeedback:"crew_feedback",DispatcherNote:"dispatcher"})[(SET["smx:estimate-common"]||{}).defaultNoteSelection]||"internal";
+/* Settings, Tariffs, Deposits: a percentage deposit for a kind of job. null = the flat amount in SET.deposits is used */
+window.crmDeposit=(type,total)=>{const L=SET["smx:deposits"],x=Array.isArray(L)&&L.find(y=>y&&y.opportunityType===(type||"Local")),p=x&&x.method==="Percentage"?num(x.percent):0;return p>0&&p<=1&&num(total)>0?Math.round(num(total)*p*100)/100:null};
+/* Settings, Dispatch, Common and Arrival Windows. Only what an admin saved in the CRM counts, before that the board keeps its own look.
+   labels: names of the three crew roles, off: roles switched off, cards: fields of a job card for a kind of job, hours: length of the working day */
+window.crmDisp={get v(){return SET["smx:dispatch-common"]||{}},
+ labels(){const v=this.v,o={};["crewLabel","foremanLabel","driverLabel"].forEach(k=>{const t=String(v[k]||"").trim();if(t)o[k]=t});return o},
+ off(role){const v=this.v,k={dr:"isDriverLabelEnabled",fm:"isForemanLabelEnabled"}[role];return !!k&&v[k]===false},
+ cards(type){const c=this.v.jobCardDisplaySettings;if(!c||!c.enabled)return null;const f=c[/inter/i.test(type||"")?"interstate":/intra/i.test(type||"")?"intrastate":"local"]||{};
+  return [["crewTruckArrival","window"],["moveSize","size"],["volumeWeight","volume"],["cityToCity","places"],["originZip","zip"],["destinationZip","zip"],["crewTruckArrival","crew"],["totalEstimatedTime","crew"]].filter(x=>f[x[0]]).map(x=>x[1]).filter((x,i,a)=>a.indexOf(x)===i)},
+ hours(){const a=(SET["smx:arrival-windows"]||{}).availability||{},h=num(a.endHour)-num(a.startHour);return h>0&&h<=24?h:10}};
 /* reasons come from the database (Smart Moving's copy); a list changed in Settings wins */
 const real=restCall;
 restCall=async function(fn,b){const res=await real.apply(this,arguments);
@@ -60,5 +70,12 @@ if(_d)ACT.smxdisc=function(){const r=_d.apply(this,arguments),i=$("#smx_disc"),L
   if(i&&L.length)i.closest("label").insertAdjacentHTML("afterend",`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${L.map(x=>{const pc=x.discountType==="Percentage",v=pc?Math.round(num(CALC&&CALC.subtotal)*num(x.amount)*100)/100:num(x.amount);
     return `<button type="button" class="btn sm" data-act="dcpick" data-v="${v}">${E(String(x.name||"Discount").trim())}: ${pc?Math.round(num(x.amount)*1000)/10+"% ("+money(v)+")":money(v)}</button>`}).join("")}</div>`);
   return r};
+/* Settings, Job Discounts: a percent of the subtotal, and no free amounts when that is switched off */
+const _d2=ACT.smxdisc;
+if(_d2)ACT.smxdisc=function(){const r=_d2.apply(this,arguments),i=$("#smx_disc"),g=(SET["smx:discounts"]||{}).global||{};if(!i)return r;
+  if(g.allowPercentageDiscount)i.closest("label").insertAdjacentHTML("afterend",`<label style="display:block;margin-top:8px">or percent of the subtotal<input id="dc_pct" type="number" min="0" max="100" step="any" data-chg="dcpct" placeholder="0"></label>`);
+  if(g.allowAmountDiscount===false){i.readOnly=true;i.closest("label").insertAdjacentHTML("beforeend",'<span class="mut sml">Your own amounts are switched off in Settings, Job Discounts.</span>')}
+  return r};
+CHG.dcpct=el=>{const p=Math.min(100,Math.max(0,num(el.value))),i=$("#smx_disc");if(i)i.value=p?Math.round(num(CALC&&CALC.subtotal)*p)/100:""};
 ACT.dcpick=el=>{const i=$("#smx_disc");if(i){i.value=el.dataset.v;i.focus()}};
 })();
