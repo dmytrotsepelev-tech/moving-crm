@@ -13,6 +13,7 @@ const NEW=[
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
  ["noanswer","Not answered","Customers who wrote, called or left a voicemail and have had no answer yet.","Tasks, Not answered","noanswer",""],
  ["nextstep","No next step","Open leads without a follow-up. You can add one to many leads at once.","Tasks, No next step","nextstep",""],
+ ["cold","Going cold","Open quotes and leads nobody has been in touch with for days, leads that were never called, and jobs whose lead status is behind.","Sales, Going cold","cold",""],
  ["winback","Win back","Lost leads and past customers who are worth another call.","Sales, Win back","winback",""],
  ["coach","Call coach","Which steps of the script were heard on each call.","Sales, Call coach","coach","a"]]],
 ["Work faster in the lists",[

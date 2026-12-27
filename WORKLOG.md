@@ -1303,3 +1303,6 @@ Of 2,099 leads in 180 days 174 came with a city in small letters ("gustine") and
 
 ## 2026-12-27 The same message twice (repeatcheck.js)
 Send on the Sales tab (text, email, Open in Texting App) stops when the first 100 letters of the message match one sent to this customer in the last 7 days, and says when and by whom; "Send again" goes on to the price check and then sends. Messages under 50 letters never count. 11 of 152 CRM emails in December were such repeats.
+
+## 2026-12-27 Going cold (goingcold.js, #cold)
+Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.
