@@ -387,7 +387,7 @@ function view(){const v=document.getElementById("view");if(v&&v!==vw){vw=v;watch
 
 /* job page: "Back to ..." above the customer name, like Smart Moving */
 let from=["home","Home"];
-function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");from=[r,f?f.textContent.trim():r]}
+function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");const t=document.querySelector("#view h1");from=[r,f?f.textContent.trim():t&&t.textContent.trim()||r]}
   const h=document.querySelector("#view .sh-l");if(h&&!h.querySelector(".sh-back")){const b=document.createElement("a");b.className="sh-back";const pf=typeof ST!=="undefined"&&ST.otab==="profile";b.href="#"+(pf?"customers":from[0]);b.innerHTML="<i>\u2039</i>";b.append("Back to "+(pf?"Customer Profiles":from[1]));h.prepend(b)}}
 
 /* a table heading with class thsort sorts the rows on the page by that column (dates, amounts, words) */
