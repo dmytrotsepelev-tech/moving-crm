@@ -26,7 +26,7 @@ async function cached(action,p,onFresh){const k=lcKey(action,p),hit=LC.get(k);
   return fresh}
 async function srpc(action,p){setBusy(1);try{return await restCall("crm_sales",{action,p:p||{}},true)}finally{setBusy(-1)}}
 const E=s=>esc(s==null?"":String(s));
-const STL={NewLead:"New Lead",LeadInProgress:"Lead In Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
+const STL={NewLead:"New Lead",LeadInProgress:"Lead in Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
 const STC={NewLead:"#306eba",LeadInProgress:"#e37f46",Opportunity:"#65c87a",Booked:"#65c87a",Completed:"#65c87a",Closed:"#212121",Cancelled:"light",Lost:"#212121",BadLead:"#212121",Hot:"#e94b35",Storage:"#306eba",NotBooked:"#e37f46"};
 const badge=(code,label)=>{const c=STC[code];return c&&c!=="light"?`<span class="ll-b" style="background:${c}">${E(label||STL[code]||code||"")}</span>`:`<span class="ll-b lt">${E(label||STL[code]||code||"")}</span>`};
 const fmtD=d=>{if(!d)return"";const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[2]}/${+m[3]}/${m[1]}`:""};

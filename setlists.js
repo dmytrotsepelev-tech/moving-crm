@@ -49,7 +49,7 @@ function ask(){const o=P.opp,paid=num(o.payments_total),L=window.crmList("job-ca
    <label style="display:block;margin-top:8px">Note (optional)<input id="cj_n" maxlength="300" placeholder="What the customer said"></label>
    <p class="mut sml">The customer and the crew are not told. Contact them yourself.</p>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Keep the job</button><button class="btn bad" data-act="cjgo">Cancel job</button></div>`)}
-ACT.cjopen=()=>{if(P&&P.opp)ask()};
+ACT.cjopen=()=>{if(typeof can==="function"&&!can("CancelJobs"))return toast("Your role cannot do this. Ask an admin.",true);if(P&&P.opp)ask()};
 ACT.cjgo=async el=>{const s=$("#cj_r").value,n=$("#cj_n").value.trim(),why=s==="*"?n:s;
   if(!s)return toast("Pick a reason",true);if(!why)return toast("Type the reason in the note",true);
   const id=P.opp.id;el.disabled=true;

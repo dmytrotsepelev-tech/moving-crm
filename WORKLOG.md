@@ -1380,3 +1380,14 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 1
+- Dashboard (all salespeople): Stale, Accepted, Quotes Sent, the revenue days and the referral sources use the Home dashboard's numbers and open their own lists.
+- New Opportunity: a pasted lead keeps its two addresses when saved from step 1, Property Name shows on the stop, stairs and walk choices are those of Edit Stop, up to 6 phone numbers (`extra.phones`), opens on the Estimate tab. New Lead keeps the state.
+- Job header: phone types, each number once. Reopen for cancelled, lost and bad leads. Mark Lost / Bad Lead only on open leads and quotes, Bad Lead asks for a reason. Unbook and Cancel Job follow the role settings.
+- Estimate: opening a charge no longer switches automatic pricing off; Re-rate shows both totals first.
+## 2026-12-27 Marketing settings like Smart Moving
+- Lead statuses, bad lead reasons, parking options and the other name lists: ☰ moves a row, an empty or repeated name is refused, only one default status. Lead Lost Reasons are A to Z without ☰. Affiliate Tags has its own card.
+- Lead Providers: switching one on or off also makes its referral source active or archived.
+- Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
+- Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
