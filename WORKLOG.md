@@ -1321,6 +1321,9 @@ Going cold has "Start calling" (the call queue with that list) and "Write to the
 ## 2026-12-27 Quiet quotes in the Morning Briefing
 "Quotes with no contact for 4 days" under Needs attention, highest price first, with the total and a link to Going cold (`crmQuietQuotes` in goingcold.js).
 
+## 2026-12-27 Write to them, from Missing details
+Tasks, Missing details has "Write to them" for the jobs on the screen. With "Item list" picked it starts with the template "Ask for the item list". The queue now warns when the status of a job changed since the list was made.
+
 ## 2026-12-27: booklets on the customer's estimate (portal.js)
 - Smart Moving attached public booklets to every online estimate; the CRM page did not, while the customer confirms receiving the "Your Rights and Responsibilities" flyer. "Important documents" now stands above the signature.
 - A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
