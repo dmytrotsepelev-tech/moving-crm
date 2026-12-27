@@ -100,13 +100,16 @@ const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
   dn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'};
-function stage(o){const x=o.extra||{};if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
+/* a lead that nobody made an estimate for yet: the button is "Create Estimate" */
+const rawLead=window.crmRawLead=o=>o.status==="lead"&&!o.sent_at&&(o.extra||{}).created_as!=="opportunity"&&!(num(o.est_total)>0)&&!!window.crmLeadEst;
+function stage(o){const x=o.extra||{};if(rawLead(o))return "create";if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
 function smartAction(){
   const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);
   const holdItem=["sxhold",hold&&hold.on?"Release Dispatch Slot":"Hold Dispatch Slot"];
   const RE=["sfreopen",svg.ok,"Reopen"];
-  const main={send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
+  const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
+    create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
     send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
@@ -144,7 +147,11 @@ ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_dat
   dlg(`<h2>Confirm Opportunity?</h2>${many?`<p class="sf-p">Choose which job(s) are confirmed.</p>${J.map((j,i)=>`<label class="sf-ct"><span>${e(j.type||svc(o))} ${e(mdy(j.date||o.service_date))}</span><input type="checkbox" class="sf-jb" value="${i}" checked></label>`).join("")}`:`<p class="sf-p">Confirm the ${e(svc(o))} job for ${e(mdy(o.service_date))}?</p>`}
    <p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
-ACT.sfconfirmgo=async el=>{if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
+ACT.sfconfirmgo=async el=>{
+  /* several jobs on one opportunity: only the ticked ones are confirmed. The first is the move itself, the others keep their own mark */
+  const T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
+  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
+  if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
   ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
 
 /* ---------- Unbook ---------- */

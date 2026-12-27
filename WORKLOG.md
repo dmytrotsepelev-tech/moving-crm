@@ -1511,3 +1511,9 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
 - Tested with made-up data and rolled-back calls; no customer was emailed.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 4 (leads, charges, stops, confirming)
+- A lead without an estimate shows "Create Estimate": the three New Opportunity steps filled in from the lead (`crmLeadEst`, sales.js). Saving changes that lead, everything else in `extra` stays.
+- Charges can be dragged into another order. A mileage fee counts only the parts of the drive its Smart Moving settings name (`milesOf`); no saved estimate has such a fee today.
+- Stops use the property types from Settings. Confirming an opportunity with several jobs confirms only the ticked ones.
+- Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
