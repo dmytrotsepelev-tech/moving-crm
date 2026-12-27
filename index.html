@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=21"></script>
+<script src="net.js?v=22"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1088,7 +1088,7 @@ function docText(node){const c=node.cloneNode(true),live=$$("input",node);$$("in
 function tagHtml(l,ctx){return String(l).split(/(@[A-Za-z][A-Za-z0-9]*)/).map(part=>{const m=part.match(/^@([A-Za-z][A-Za-z0-9]*)$/);if(!m)return esc(part);const v=ctx[m[1]];if(v===undefined)return esc(part);return v&&typeof v==="object"?v.html:esc(v)}).join("")}
 
 /* ============ shell: navigation, routing, look, shared actions ============ */
-const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Insights","chart"],["settings","Settings","gear"]];
+const NAV=[["home","Home","home"],["calendars","Calendars","cal"],["tasks","Tasks","tasks"],["sales","Sales","sales"],["customers","Customers","users"],["dispatch","Dispatch","truck"],["crewapp","Crew App","users"],["accounting","Accounting","money"],["insights","Smart Insights","chart"],["settings","Settings","gear"]];
 const ST={sales:{tab:"dashboard"},leads:{view:"active",q:"",rep:"",lead_status:"",source:"",sort:"created",off:0},oppId:null,otab:"sales",cal:null,day:null,disp:"board",set:"company",acc:null,rep:null,cust:{q:"",off:0,sort:"recent"}};
 const VIEWS={}, ACT={}, CHG={};
 function uiTheme(t){document.documentElement.setAttribute("data-ui",t);try{localStorage.setItem("crm_ui",t)}catch(_){}const b=$("#themebtn");if(b)b.innerHTML=ic(t==="dark"?"sun":"moon")+(t==="dark"?"Light":"Dark")}
@@ -1112,7 +1112,7 @@ function route(){
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
 /* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
    A new button of this kind belongs in this list, or switches itself off. */
-const ONCE=new Set("savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+const ONCE=new Set("ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
 function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
   const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
   let r;try{r=f(el,e)}catch(x){free();throw x}
@@ -1136,7 +1136,7 @@ Object.assign(ACT,{
  gsearch:el=>{ST.sales.tab="my";Object.assign(ST.leads,{view:"all",q:el.value.trim(),off:0});go("sales")},
  open:el=>openOpp(el.dataset.id,el.dataset.tab),
  newlead:()=>{modal(`<h2>New lead</h2><div class="grid">${fld("Customer name","n_name","","text","w2")}${fld("Phone","n_phone","","tel")}${fld("Email","n_email","","email")}
-   ${sel("Source","n_source","",BOOT.sources)}${sel("Assigned to","n_rep",MODE==="rest"?BOOT.me.name:"",repNames())}${fld("Move date","n_date","","date")}${sel("Move size","n_size","",plist(SET.sizes).map(a=>a[0]))}
+   ${sel("Source","n_source","",crmSources())}${sel("Assigned to","n_rep",MODE==="rest"?BOOT.me.name:"",repNames())}${fld("Move date","n_date","","date")}${sel("Move size","n_size","",plist(SET.sizes).map(a=>a[0]))}
    ${sel("Opportunity type","n_type","Local",["Local","Intrastate","Interstate"])}${sel("Service","n_service","Moving",lines(SET.service_types))}
    </div>
    <h3 style="margin:12px 0 6px">Pick-up · origin</h3><div class="grid">${fld("Street address","n_oaddr","","text","w2")}${fld("City","n_ocity","")}${fld("ZIP","n_ozip","")}${sel("Property type","n_otype","",lines(SET.property_types))}${fld("Unit","n_ounit","")}${fld("Flights of stairs","n_oflights","","number")}<label class="chk" style="align-self:end"><input type="checkbox" id="n_oelev"> Elevator</label></div>
@@ -1145,7 +1145,7 @@ Object.assign(ACT,{
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savenewlead">Create lead</button></div>`,true)},
  savenewlead:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v};
    if(!g("n_name")&&!g("n_phone"))return toast("Enter a name or a phone number",true);
-   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_address:g("n_oaddr"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),origin_type:g("n_otype"),dest_address:g("n_daddr"),dest_city:g("n_dcity"),dest_zip:g("n_dzip"),dest_type:g("n_dtype"),
+   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_address:g("n_oaddr"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),origin_type:g("n_otype"),dest_address:g("n_daddr"),dest_city:g("n_dcity"),dest_zip:g("n_dzip"),dest_type:g("n_dtype"),
      extra:{stops:{origin:{unit:g("n_ounit"),flights:num(g("n_oflights")),elevator:$("#n_oelev").checked},dest:{unit:g("n_dunit"),flights:num(g("n_dflights")),elevator:$("#n_delev").checked}}}}});
      let B=b; if(g("n_note"))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:g("n_note")});
      closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){fail(e)}}
@@ -1207,11 +1207,13 @@ VIEWS.sales=async()=>{
 CHG.sdrep=el=>{ST.dashRep=el.value;route()};
 async function salesDash(head){
   /* Laid out like Smart Moving's Sales > Dashboard: 4 icon tiles, Actions Taken + Open Items, then Job Revenue (last 30 days) + Top Referral Sources */
-  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego"]}catch(_){return["San Diego"]}})();
+  const hbr=(()=>{try{const v=JSON.parse(localStorage.getItem("hm_br")||"null");return Array.isArray(v)?v:["San Diego","San Jose"]}catch(_){return["San Diego","San Jose"]}})();
   const rp=ST.dashRep||"";
   const sq=repNames().length?`<span class="tb-r keep sd-rep"><span>Salesperson:</span><select data-chg="sdrep" aria-label="Salesperson"><option value="">All</option>${opts(repNames(),rp,false)}</select></span>`:"";
   head=head.replace(/<\/div>$/,sq+"</div>");
-  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{}, rev=d.revenue_30||[];
+  const [d,hs]=await Promise.all([rp?restCall("crm_sales_dash_rep",{p:{rep:rp,branches:hbr.length>=2?[]:hbr}},true):api("sales_dash"),restCall("crm_home_sm",{p:{action:"sum",branches:hbr.length>=2?[]:hbr}},true).catch(()=>null)]), m=d.month, a=d.actions||{};
+  /* all salespeople: the same counts, days and referral sources as the Home dashboard, so every number opens its own list */
+  const H=(!rp&&hs&&hs.moves)?hs:null, rev=H&&H.rev30?H.rev30:d.revenue_30||[];
   if(rp)m.avg_move=(m.moves_n+m.open_n)?(num(m.moves_amt)+num(m.open_amt))/(m.moves_n+m.open_n):0;
   else if(hs&&hs.moves){const mv=hs.moves,nb=hs.not_booked||{n:0,amt:0};Object.assign(m,{moves_n:mv.n,moves_amt:mv.amt,open_n:nb.n,open_amt:nb.amt,avg_move:(mv.n+nb.n)?(num(mv.amt)+num(nb.amt))/(mv.n+nb.n):0,_hs:1})}
   const ho=(!rp&&hs&&hs.open)||{};
@@ -1220,13 +1222,15 @@ async function salesDash(head){
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
   const hk=(k,per)=>m._hs?` data-act="hmdd" data-k="${k}"${per?` data-per="${per}"`:""} title="Show the list"`:"";
   const tile=(c,ico,l,sub,val,k,per)=>`<div class="smt smt-${c}"${hk(k,per)} style="${m._hs?"cursor:pointer":""}"><span class="smt-i">${sv(ico)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
-  const row=(label,k)=>{const v=a[k]||[0,0,0];return `<tr><td>${label}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`};
+  const row=(label,k)=>{const v=a[k]||[0,0,0],L=k==="quote"&&m._hs;return `<tr><td>${label}</td>${["day","week","month"].map((p,i)=>`<td ${L?`class="hm-n" ${dd("quote",` data-per="${p}"`)}`:""}>${v[i]}</td>`).join("")}</tr>`};
   const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
+  const dd=(k,x)=>`data-act="hmdd" data-k="${k}"${x||""} title="Show the list"`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
   const unread=(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
   [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
-  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const hs0=(H&&H.sources)||[],hst=hs0.reduce((s,x)=>s+num(x.amt),0)||1,hsrc=hs0.map(x=>`<div class="smb" ${dd("source",` data-name="${esc(x.name)}"`)}><div class="smb-h"><span>${esc(x.name)}</span><span>${x.n} move${x.n==1?"":"s"} / ${money0(x.amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.amt)/hst*100))}%"></i></div></div>`).join("")||'<p class="mut">No moves booked this month.</p>';
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
   $("#view").innerHTML=head+`<div class="hm sd"><div class="smtiles">
     ${tile("g",P.check,"Moves","This month",`${m.moves_n} / ${money0(m.moves_amt)}`,"moves")}
@@ -1237,12 +1241,12 @@ async function salesDash(head){
    <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
      ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
-     ${oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="xinbox" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
+     ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted")):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
    </div></div></div>
   <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
    <div class="smcard"><div class="smh">Job Revenue - Last 30 Days</div>${chart}</div>
-   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
+   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${H?hsrc:src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
   </div></div>`;
 }
 async function salesList(head,isNew){
@@ -1320,7 +1324,7 @@ function infoCard(){
    <span>Move size</span>${s("move_size",plist(SET.sizes).map(a=>a[0]),o.move_size)}
    <span>Opportunity type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Tariff</span><span>${EST.method==="guaranteed"?esc(SET.tariff.name):EST.method==="hourly"?"Hourly":"Flat price"}</span>
-   <span>Source</span>${s("source",BOOT.sources,o.source)}
+   <span>Source</span>${s("source",crmSources(),o.source)}
    <span>Assigned to</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Lead status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Outstanding balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"—"}</span></div>
@@ -1641,21 +1645,22 @@ Object.assign(ACT,{
 const truckList=()=>plist(SET.trucks).map(a=>({name:a[0],cuft:num(a[1])||SET.tariff.truck_cuft}));
 const jobMen=o=>num(o.crew)||(o.volume?calcEstimate({method:"guaranteed",manual_vol:num(o.volume),rooms:[]},{}).men:2);
 const jobHrs=o=>num(o.est_hours)||(o.volume?calcEstimate({method:"guaranteed",manual_vol:num(o.volume),rooms:[]},{}).hours:SET.tariff.min_hours);
-const isPM=w=>/1:00|afternoon|pm arrival|12pm|1pm|2pm/i.test(w||"")&&!/8am/i.test(w||"");
+/* afternoon = the arrival window starts at noon or later; "1-5 PM" takes its am/pm from the second time */
+const isPM=w=>{w=String(w||"");const m=w.match(/(\d{1,2})(?::\d\d)?\s*(am|pm|a\b|p\b)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::\d\d)?\s*(am|pm|a\b|p\b)?)?/i);if(!m)return /afternoon/i.test(w);let a=m[2];const h=+m[1]%12;if(!a&&m[4])a=/p/i.test(m[4])&&m[3]&&h>+m[3]%12?"am":m[4];return a?/p/i.test(a):h>0&&h<7||+m[1]===12};
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
   const all=await api("calendar",{from:iso(start),to:iso(end)}), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||j.move_type===ST.cjd)); jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
   const sel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${(ST[k]&&!L.includes(ST[k])?L.concat(ST[k]):L).map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
-  const cap=truckList().reduce((a,t)=>a+t.cuft,0)||1; let cells="",monthJobs=0;
+  let cells="",monthJobs=0;
   const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
   for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
-    if(inM)monthJobs+=bk.length; const cu=bk.reduce((a,j)=>a+num(j.volume),0),pct=Math.min(100,cu/cap*100),pm=bk.filter(j=>isPM(j.window)).length;
-    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}${js.length-bk.length?`<span class="cj-w" title="${js.length-bk.length} not booked yet" aria-label="${js.length-bk.length} not booked yet"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#e37f46"/><path d="M12 6v7.5M12 16.6v1.4" stroke="#fff" stroke-width="2.6"/></svg></span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
+    if(inM)monthJobs+=bk.length; const pm=bk.filter(j=>isPM(j.window)).length;
+    cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
       ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}
-      <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i class="${pct>=100?"over":pct>75?"hot":""}" style="width:${pct}%"></i></div><span class="mut">${Math.round(cu/cap*100)}%</span></div></div>`}
-  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",opts("service_type"))+sel("cjd","All Distances",opts("move_type")))
-   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div><p class="mut sml">The bar is booked cubic feet against the fleet's ${cap.toLocaleString()} cuft per day. Click a day to open it in Dispatch.</p>`;
+      <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i></i></div><span class="mut"></span></div></div>`}
+  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate"]))
+   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -1843,7 +1848,7 @@ Object.assign(ACT,{
    else if(k==="fleet")jobs=[["trucks",v("s_trucks")]];
    else if(k==="templates")jobs=[["templates",$$("[data-tpl]").map(c=>({name:$(".t_name",c).value.trim(),kind:$(".t_kind",c).value,subject:$(".t_subj",c).value,body:$(".t_body",c).value})).filter(t=>t.name)]];
    else if(k==="docs")jobs=[["docs",$$("[data-doc]").map(c=>({id:c.dataset.id||("doc-"+Math.random().toString(36).slice(2,10)),title:$(".d_title",c).value.trim(),active:$(".d_active",c).checked,stage:$(".d_stage",c).value,...($(".d_multi",c).checked?{multi:true}:{}),body:$(".d_body",c).value})).filter(d=>d.title)]];
-   else if(k==="portal")jobs=[["portal",{require_consent:$("#s_p_require").checked,consent_text:v("s_p_consent"),thanks:v("s_p_thanks")}]];
+   else if(k==="portal")jobs=[["portal",{...(SET.portal||{}),require_consent:$("#s_p_require").checked,consent_text:v("s_p_consent"),thanks:v("s_p_thanks")}]];
    else jobs=[[k,v("s_"+k)]];
    try{for(const j of jobs)await api("setting_save",{key:j[0],value:j[1]});BOOT_AT=0;toast("Settings saved");route()}catch(e){fail(e)}},
  stripesave:async()=>{const k=$("#st_key").value.trim(),pk=$("#st_pk").value.trim();if(!k&&!pk)return toast("Paste a key first",true);try{if(pk&&pk!==(SET.stripe_pk||""))await api("stripe_pk_save",{pk});if(k){const r=await api("stripe_key_save",{key:k});toast("Stripe connected ("+r.mode+")")}else toast("Saved");BOOT_AT=0;route()}catch(e){fail(e)}},
@@ -2027,20 +2032,21 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
-<script src="portal.js?v=38" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=69"></script>
-<script src="settings.js?v=16"></script>
+<script src="custreviews.js?v=1"></script>
+<script src="portal.js?v=39" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=73"></script>
+<script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=38"></script>
+<script src="smset.js?v=44"></script>
 <script src="tpltags.js?v=1"></script>
-<script src="calendars.js?v=22"></script>
-<script src="tasks.js?v=4"></script>
-<script src="service.js?v=20"></script>
+<script src="calendars.js?v=23"></script>
+<script src="tasks.js?v=5"></script>
+<script src="service.js?v=22"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=9"></script>
-<script src="notify.js?v=8"></script>
+<script src="notify.js?v=9"></script>
 <script src="storage.js?v=18"></script>
-<script src="insights.js?v=24"></script>
+<script src="insights.js?v=26"></script>
 <script src="crewapp.js?v=2"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -2056,13 +2062,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=10"></script>
+<script src="extras.js?v=11"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=23"></script>
+<script src="accounting.js?v=25"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=44"></script>
+<script src="estimate.js?v=46"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2074,27 +2080,27 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="typelist.js?v=3"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=23"></script>
+<script src="dispatch.js?v=26"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=32"></script>
+<script src="salestab.js?v=36"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=7"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=16"></script>
+<script src="leads.js?v=18"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=2"></script>
 <script src="tracker.js?v=9"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=8"></script>
-<script src="marketing.js?v=11"></script>
+<script src="home.js?v=9"></script>
+<script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=8"></script>
+<script src="reputation.js?v=9"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=7"></script>
 <script src="motive.js?v=28"></script>
@@ -2106,21 +2112,22 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=2"></script>
 <script src="keepplace.js?v=1"></script>
-<script src="schedflow.js?v=4"></script>
+<script src="schedflow.js?v=5"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=5"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=5"></script>
+<script src="client.js?v=6"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=1"></script>
-<script src="tasktpl.js?v=4"></script>
+<script src="tasknew.js?v=2"></script>
+<script src="tasktpl.js?v=5"></script>
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
 <script src="daysoff.js?v=1"></script>
-<script src="setlists.js?v=5"></script>
+<script src="setlists.js?v=7"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
+<script src="jobnotice.js?v=1"></script>
 <script src="pastdate.js?v=1"></script>
 <script src="noanswer.js?v=3"></script>
 <script src="doubles.js?v=2"></script>
@@ -2140,19 +2147,23 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=8"></script>
-<script src="pastelead.js?v=1"></script>
+<script src="whatsnew.js?v=14"></script>
+<script src="pastelead.js?v=3"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
+<script src="actsearch.js?v=1"></script>
 <script src="writequeue.js?v=2"></script>
 <script src="quickprice.js?v=1"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
-<script src="ownreports.js?v=1"></script>
-<script src="quickgo.js?v=12"></script>
-<script src="smlook.js?v=27"></script>
+<script src="ownreports.js?v=2"></script>
+<script src="charts.js?v=1"></script>
+<script src="weekreview.js?v=1"></script>
+<script src="lostinfo.js?v=1"></script>
+<script src="quickgo.js?v=15"></script>
+<script src="smlook.js?v=28"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
 <script src="peek.js?v=2"></script>

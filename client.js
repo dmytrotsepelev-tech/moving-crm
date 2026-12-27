@@ -17,6 +17,8 @@ const d10=s=>String(s||"").replace(/\D/g,"").slice(-10);
 const tel=s=>{const d=d10(s);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(s||"")};
 const when=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("en-US",{timeZone:TZ,month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})};
 const day=t=>t?sdate(String(t).slice(0,10)):"";
+/* the day in San Diego of a moment in time */
+const pday=t=>{const d=new Date(t);return !t||isNaN(d)?"":day(d.toLocaleDateString("en-CA",{timeZone:TZ}))};
 const cap1=s=>String(s||"").toLowerCase().replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 
 const css=document.createElement("style");css.textContent=`
@@ -27,7 +29,9 @@ const css=document.createElement("style");css.textContent=`
 .cl-card h3{margin:0 0 10px;font-size:17px;font-weight:500;display:flex;align-items:center;gap:8px}.cl-card h3 .n{color:var(--muted);font-size:13px}.cl-card h3 .sp{flex:1}
 .cl-l{background:none;border:0;padding:0;color:var(--link);font:inherit;font-size:13.5px;cursor:pointer}.cl-l:hover{text-decoration:underline}.cl-l.bad{color:var(--bad)}
 .cl-row{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}.cl-row:first-of-type{border-top:0}.cl-row>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
-.cl-row small{display:block;color:var(--muted);font-size:12.5px}.cl-row .a{display:flex;gap:12px;flex:none}
+.cl-row small{display:block;color:var(--muted);font-size:12.5px}.cl-row .a{display:flex;gap:12px;flex:none}.cl-row .a svg{width:18px;height:18px;display:block}
+@media(min-width:981px){#view .cl .cl-g{grid-template-columns:calc(25% - 12px) minmax(0,1fr)}}
+#view .owrap:has(.cl-g) .sh-name>a{color:var(--text);pointer-events:none}
 .cl-tag{display:inline-block;background:var(--accent-soft);color:var(--link);border-radius:10px;font-size:11.5px;padding:1px 8px;margin-left:6px}
 .cl-act{max-height:640px;overflow:auto}.cl-act p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;max-height:6em;overflow:hidden}
 .cl-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cl-chips button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.cl-chips button.on{background:var(--accent-soft);color:var(--link);border-color:transparent}
@@ -43,18 +47,21 @@ const css=document.createElement("style");css.textContent=`
 const ICN={call:"phone",text:"sms",email:"mail",note:"note",voicemail:"phone",payment:"money",status:"edit",created:"plus"};
 const KN={call:"Call",text:"Text",email:"Email",note:"Note",voicemail:"Voicemail",payment:"Payment",status:"Change",created:"Created"};
 const onProfile=()=>ST.otab==="profile"&&P&&P.opp&&(location.hash||"").slice(1)==="opp";
-async function loadProfile(){const id=P.opp.id;
+async function loadProfile(){const id=P.opp.id;if(C.who!==id){C.who=id;C.k="all";C.all=false}
   try{const d=await rpc("get",{opp:id});if(!P||P.opp.id!==id)return;C.opp=id;C.d=d;C.err="";K[id]=d.contacts}catch(e){C.opp=id;C.err=friendly(e)}
   if(onProfile())drawProfile()}
-function contactRows(L){return L.map(c=>`<div class="cl-row"><div><b>${E(c.name)}</b>${c.relation?` <span class="mut">${E(c.relation)}</span>`:""}${c.on_move?'<span class="cl-tag">Crew sees this</span>':""}
+/* scope "job": a person for one job only (added on the job); the rest belong to the customer */
+function contactRows(L,q){return L.map(c=>`<div class="cl-row"><div><b>${E(c.name)}</b>${c.relation?` <span class="mut">${E(c.relation)}</span>`:""}${q&&q(c)?` <span class="mut">#${E(q(c))}</span>`:""}${c.on_move?'<span class="cl-tag">Crew sees this</span>':""}
    <small>${[c.phone?`<a href="tel:${E(String(c.phone).replace(/[^\d+]/g,""))}">${E(tel(c.phone))}</a>`:"",c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:""].filter(Boolean).join(" · ")}</small>${c.note?`<small>${E(c.note)}</small>`:""}</div>
-   <div class="a"><button class="cl-l" data-act="clcedit" data-id="${E(c.id)}">Edit</button><button class="cl-l bad" data-act="clcdel" data-id="${E(c.id)}">Delete</button></div></div>`).join("")}
+   <div class="a"><button class="cl-l" data-act="clcedit" data-id="${E(c.id)}" title="Edit contact" aria-label="Edit contact">${ic("edit")}</button></div></div>`).join("")}
 function drawProfile(){
   const box=$("#obody");if(!box)return;const o=P.opp,d=C.opp===o.id?C.d:null;
   if(!d){box.innerHTML=C.opp===o.id&&C.err?`<div class="banner bad" style="margin-top:14px">${E(C.err)} <button class="btn sm" data-act="clretry">Try again</button></div>`:'<p class="mut" style="padding:18px 0">Loading the customer profile…</p>';return}
-  const J=d.jobs,done=J.filter(j=>["completed","closed"].includes(j.st)||(j.st==="booked"&&j.sd&&j.sd<d.today)),due=done.map(j=>({j,a:num(j.tot)-num(j.paid)})).filter(x=>x.a>1),sum=due.reduce((s,x)=>s+x.a,0);
+  /* one number for the customer, as in Smart Moving: the charges of finished moves minus every payment on every job */
+  const J=d.jobs,done=J.filter(j=>["completed","closed"].includes(j.st)||(j.st==="booked"&&j.sd&&j.sd<d.today)),due=done.map(j=>({j,a:num(j.tot)-num(j.paid)})).filter(x=>x.a>1).sort((a,b)=>b.a-a.a),raw=done.reduce((s,j)=>s+num(j.tot),0)-J.reduce((s,j)=>s+num(j.paid),0),sum=Math.abs(raw)<=1?0:raw;
   const nx=J.filter(j=>j.st==="booked"&&j.sd&&j.sd>=d.today).sort((a,b)=>a.sd<b.sd?-1:1)[0],spent=done.reduce((s,j)=>s+num(j.tot),0),first=J[J.length-1]||{};
-  const addr=(a,b)=>[a,cap1(b)].filter(Boolean).join(", "),cur=J.find(j=>j.id===o.id)||J[0]||{};
+  /* the street line usually has the city already */
+  const addr=(a,b)=>{const c=String(b||"").replace(/\s*\d{5}.*$/,"").trim().toLowerCase();return a&&(!c||String(a).toLowerCase().includes(c))?a:[a,cap1(b)].filter(Boolean).join(", ")},cur=J.find(j=>j.id===o.id)||J[0]||{};
   const SH=C.shut=C.shut||{},AR='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
   /* a card with an arrow that closes it, as on Smart Moving's customer page */
   const sec=(k,t,body)=>`<div class="cl-card cl-acc${SH[k]?" shut":""}"><h3><button data-act="clsec" data-k="${k}" aria-expanded="${!SH[k]}">${t}<span class="sp"></span>${AR}</button></h3><div class="cl-bd">${body}</div></div>`;
@@ -63,33 +70,34 @@ function drawProfile(){
   const kinds=["all","call","text","email","note"],A=d.activity.filter(a=>C.k==="all"||a.k===C.k||(C.k==="call"&&a.k==="voicemail")),shown=C.all?A:A.slice(0,25),qOf=id=>(J.find(j=>j.id===id)||{}).q;
   const act=shown.map(a=>`<div class="cl-row"><div title="${E(a.t||"")}"><p>${E((a.t||"").replace(/\s+/g," ").trim()||(KN[a.k]||cap1(a.k)))}</p><small>${E(KN[a.k]||cap1(a.k))}${a.who?" · "+E(a.who):""}${a.dur?" · "+Math.floor(a.dur/60)+":"+String(a.dur%60).padStart(2,"0"):""}${qOf(a.opp)?` · <a href="#" data-act="open" data-id="${E(a.opp)}">#${E(qOf(a.opp))}</a>`:""}</small><small>${E(when(a.at))}</small></div></div>`).join("")||'<p class="mut" style="margin:0">Nothing here yet.</p>';
   box.innerHTML=`<div class="cl"><div class="cl-k">
-    <div class="cl-card" title="${due.length?"Owed on "+due.map(x=>"#"+E(x.j.q)).join(", "):"Nothing owed on finished moves"}"><small>Outstanding Balance</small><b class="${sum?"bad":"ok"}">${due.length?`<a href="#" data-act="open" data-id="${E(due[0].j.id)}" data-tab="accounting">${money(sum)}</a>`:money(sum)}</b></div>
+    <div class="cl-card" title="${due.length?"Owed on "+due.map(x=>"#"+E(x.j.q)).join(", "):sum<0?"Paid more than the finished moves cost, or a deposit on a coming move":"Nothing owed on finished moves"}"><small>Outstanding Balance</small><b class="${sum>0?"bad":"ok"}">${sum>0&&due.length?`<a href="#" data-act="open" data-id="${E(due[0].j.id)}" data-tab="accounting">${money(sum)}</a>`:money(sum)}</b></div>
     <div class="cl-card"><small>Address</small><b>${E(addr(cur.faddr,cur.from)||"--")}</b></div>
     <div class="cl-card"><small>Upcoming Move</small>${nx?`<b><a href="#" data-act="open" data-id="${E(nx.id)}">${E(day(nx.sd))}</a></b>`:"<b>--</b>"}</div>
     <div class="cl-card" title="Customer since ${E(day(first.created))}, ${done.length} move${done.length===1?"":"s"}, ${money0(spent)}"><small>Lead Source</small><b>${E(first.src||o.source||"--")}</b></div></div>
    <div class="cl-g"><div>
     ${sec("opps","Opportunities",tbl(["Quote Number","Status","Service Date","Type","Move Size","$Estimate Amount","$Invoice Amount","$Total Payments","$Balance"],J.map(j=>`<tr class="row" data-act="open" data-id="${E(j.id)}"><td><a href="#" ${j.id===o.id?'data-act="otab" data-t="sales"':`data-act="open" data-id="${E(j.id)}"`}>${E(j.q)}</a></td><td>${bdg(j.st)}</td><td>${E(day(j.sd)||"--")}</td><td title="${E([cap1(j.from),cap1(j.to)].filter(Boolean).join(" to "))}">${E(j.svc||"Moving")}</td><td>${E(j.siz||"--")}</td><td class="r">${mon(j.est)}</td><td class="r">${mon(j.act)}</td><td class="r">${money(j.paid||0)}</td><td class="r">${real(j)?money(num(j.tot)-num(j.paid)):"--"}</td></tr>`)))}
-    ${sec("stor","Storage Accounts",d.storage.length?tbl(["Account Number","Status","Warehouse","Date In","Date Out","$Monthly Total"],d.storage.map(x=>`<tr class="row" data-act="stacct" data-id="${E(x.id)}"><td><a href="#">${E(x.no||"--")}</a></td><td>${E(cap1(x.st||""))}</td><td>${E(x.wh||"--")}</td><td>${E(day(x.in)||"--")}</td><td>${E(day(x.out)||"--")}</td><td class="r">${money(x.mon)}</td></tr>`)):none("There are no storage accounts for this customer"))}
-    ${sec("supp","Customer Support",d.tickets.length?tbl(["Ticket Number","Status","Subject","Type","Assigned To","Created"],d.tickets.map(x=>`<tr class="row" data-act="svopen" data-id="${E(x.id)}"><td><a href="#">${E(x.no||"--")}</a></td><td>${E(x.st||"")}</td><td>${E(x.name||"--")}</td><td>${E(x.type||"--")}</td><td>${E(x.who||"--")}</td><td>${E(day(x.at))}</td></tr>`)):none("There are no customer support requests"))}
-    ${sec("clm","Claims",d.claims.length?tbl(["Claim Number","Lifecycle","Status","Assigned To","Claim Received Date","Days Open","Acknowledged","$Claim Amount","$Settlement Amount"],d.claims.map(x=>`<tr class="row" data-act="clopen" data-id="${E(x.id)}"><td><a href="#">${E(x.no||"--")}</a></td><td>${x.closed||/closed|settled|denied/i.test(x.st||"")?"Closed":x.ack?"Open":"New"}</td><td>${E(x.st||"--")}</td><td>${E(x.who||"--")}</td><td>${E(day(x.at)||"--")}</td><td>${dOpen(x)}</td><td>${x.ack?"Yes":"No"}</td><td class="r">${mon(x.req)}</td><td class="r">${mon(x.paid)}</td></tr>`)):none("There are no claims for this customer"))}
+    ${sec("stor","Storage Accounts",d.storage.length?tbl(["Account Number","Status","Warehouse","Date In","Date Out","$Monthly Total"],d.storage.map(x=>`<tr class="row" data-act="stacct" data-id="${E(x.id)}"><td><a href="#" data-act="stacct" data-id="${E(x.id)}">${E(x.no||"--")}</a></td><td>${E(cap1(x.st||""))}</td><td>${E(x.wh||"--")}</td><td>${E(day(x.in)||"--")}</td><td>${E(day(x.out)||"--")}</td><td class="r">${money(x.mon)}</td></tr>`)):none("There are no storage accounts for this customer"))}
+    ${sec("supp","Customer Support",d.tickets.length?tbl(["Ticket Number","Status","Subject","Type","Assigned To","Created"],d.tickets.map(x=>`<tr class="row" data-act="svopen" data-id="${E(x.id)}"><td><a href="#" data-act="svopen" data-id="${E(x.id)}">${E(x.no||"--")}</a></td><td>${E(x.st||"")}</td><td>${E(x.name||"--")}</td><td>${E(x.type||"--")}</td><td>${E(x.who||"--")}</td><td>${E(pday(x.at))}</td></tr>`)):none("There are no customer support requests"))}
+    ${sec("clm","Claims",d.claims.length?tbl(["Claim Number","Lifecycle","Status","Assigned To","Claim Received Date","Days Open","Acknowledged","$Claim Amount","$Settlement Amount"],d.claims.map(x=>`<tr class="row" data-act="clopen" data-id="${E(x.id)}"><td><a href="#" data-act="clopen" data-id="${E(x.id)}">${E(x.no||"--")}</a></td><td>${x.closed||/closed|settled|denied/i.test(x.st||"")?"Closed":x.ack?"Open":"New"}</td><td>${E(x.st||"--")}</td><td>${E(x.who||"--")}</td><td>${E(day(x.at)||"--")}</td><td>${dOpen(x)}</td><td>${x.ack?"Yes":"No"}</td><td class="r">${mon(x.req)}</td><td class="r">${mon(x.paid)}</td></tr>`)):none("There are no claims for this customer"))}
     ${d.dups.length||d.links.length?sec("dup","Possible Duplicate Profiles",d.dups.map(x=>`<div class="cl-row"><div><b>${E(x.name||"(no name)")}</b> #${E(x.q)}<small>${E(x.why)} · ${E(tel(x.phone))}${x.email?" · "+E(x.email):""}</small></div><div class="a"><button class="cl-l" data-act="open" data-id="${E(x.id)}" data-tab="profile">Open</button><button class="cl-l" data-act="clpjoin" data-id="${E(x.id)}" data-n="${E(x.name||"")}">Join</button></div></div>`).join("")+
      d.links.map(x=>`<div class="cl-row"><div>Joined: #${E(x.qa)} and #${E(x.qb)}<small>${E(x.by||"")}, ${E(when(x.at))}</small></div><div class="a"><button class="cl-l bad" data-act="clunlink" data-a="${E(x.a)}" data-b="${E(x.b)}">Separate</button></div></div>`).join("")):""}
     ${sec("rev","Reviews",(d.ratings.map(x=>`<div class="cl-row"><div><b>${E(x.r)} of 5</b> ${E(x.src||"")}<small>${E(day(x.at))}</small>${x.c?E(x.c):""}</div></div>`).join("")||none("There are no reviews from this customer"))+'<button class="cl-l" data-act="sxreview" style="margin-top:10px">Send review request</button>')}
    </div><div>
     <div class="cl-card"><h3>Contacts<span class="sp"></span><button class="cl-add" data-act="clcnew" title="Add contact" aria-label="Add contact">+</button></h3>
-     ${contactRows(d.contacts)||'<p class="cl-nc">No customer contacts.</p>'}
-     <h4>Opportunity Contacts</h4><div class="cl-row"><div><b>${E(d.name||"(no name)")}</b><small>${[d.phone?`<a href="tel:${E(String(d.phone).replace(/[^\d+]/g,""))}">${E(tel(d.phone))}</a>`:"",d.email?`<a href="mailto:${E(d.email)}">${E(d.email)}</a>`:""].filter(Boolean).join("<br>")||"No phone or email"}</small></div><div class="a"><button class="cl-l" data-act="editcust">Edit</button></div></div></div>
+     <div class="cl-row"><div><b>${E(d.name||"(no name)")} (Primary)</b><small>${[d.phone?`<a href="tel:${E(String(d.phone).replace(/[^\d+]/g,""))}">${E(tel(d.phone))}</a>`:"",d.email?`<a href="mailto:${E(d.email)}">${E(d.email)}</a>`:""].filter(Boolean).join(" · ")||"No phone or email"}</small></div><div class="a"><button class="cl-l" data-act="editcust" title="Edit customer" aria-label="Edit customer">${ic("edit")}</button></div></div>
+     ${contactRows(d.contacts.filter(c=>c.scope!=="job"))}
+     <h4>Opportunity Contacts</h4>${contactRows(d.contacts.filter(c=>c.scope==="job"),c=>qOf(c.opp_id))||'<p class="cl-nc">No opportunity contacts.</p>'}</div>
     <div class="cl-card cl-ra"><h3>${ic("clock")}Recent Activity<span class="sp"></span><select data-chg="clkind" aria-label="Show">${kinds.map(k=>`<option value="${k}" ${C.k===k?"selected":""}>${k==="all"?"All":KN[k]+"s"}</option>`).join("")}</select></h3>
      <div class="cl-act">${act}</div>
      ${A.length>shown.length?`<button class="cl-l" data-act="clall" style="margin-top:8px">Show ${A.length-shown.length} more</button>`:""}</div>
    </div></div></div>`;
 }
 function contactForm(c){c=c||{};
-  modal(`<h2>${c.id?"Edit contact":"Add contact"}</h2><div class="grid">${fld("Name","cc_name",c.name||"")}
+  modal(`<h2>${c.id?"Edit Contact":"Add Contact"}</h2><div class="grid">${fld("Name *","cc_name",c.name||"")}
     <label>Relationship<input id="cc_rel" list="cc_rl" value="${E(c.relation||"")}" placeholder="Spouse, realtor, building manager"></label><datalist id="cc_rl">${["Spouse","Partner","Parent","Son or daughter","Roommate","Realtor","Building manager","Assistant"].map(x=>`<option value="${x}">`).join("")}</datalist>
-    ${fld("Phone","cc_phone",c.phone||"","tel")}${fld("Email","cc_email",c.email||"","email")}${fld("Note","cc_note",c.note||"","text","w2")}</div>
+    ${fld("Phone Number","cc_phone",c.phone||"","tel")}${fld("Email Address","cc_email",c.email||"","email")}${fld("Note","cc_note",c.note||"","text","w2")}</div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="cc_mv" ${c.on_move?"checked":""}> Show to the crew on moving day (needs a phone number)</label>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="clcsave" data-id="${E(c.id||"")}">Save</button></div>`)}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${c.id?`<button class="cl-l bad" data-act="clcdel" data-id="${E(c.id)}">Delete</button><span style="flex:1"></span>`:""}<button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="clcsave" data-id="${E(c.id||"")}">${c.id?"Update Contact":"Add Contact"}</button></div>`)}
 const setContacts=(id,L)=>{K[id]=L;if(C.opp===id&&C.d)C.d.contacts=L;if(onProfile())drawProfile();cardFill()};
 const byId=id=>((K[P.opp.id]||[])).find(x=>x.id===id);
 Object.assign(ACT,{
@@ -97,8 +105,9 @@ Object.assign(ACT,{
   clsec:el=>{const k=el.dataset.k,S=C.shut=C.shut||{};S[k]=!S[k];el.closest(".cl-card").classList.toggle("shut",S[k]);el.setAttribute("aria-expanded",!S[k])}, clall:()=>{C.all=true;drawProfile()},
   clcnew:()=>contactForm(), clcedit:el=>contactForm(byId(el.dataset.id)),
   clcsave:async el=>{const id=P.opp.id,v=x=>$("#"+x).value.trim(),mv=$("#cc_mv").checked;if(mv&&!v("cc_phone"))return toast("Add a phone number so the crew can call",true);
-    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),email:v("cc_email"),note:v("cc_note"),on_move:mv});closeModal();setContacts(id,r.contacts);toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
-  clcdel:async el=>{const c=byId(el.dataset.id);if(!c||!confirm("Delete "+c.name+" from this customer's contacts?"))return;const id=P.opp.id;try{const r=await rpc("contact_del",{opp:id,id:c.id});setContacts(id,r.contacts);toast("Contact deleted")}catch(e){fail(e)}},
+    if(!v("cc_name"))return toast("Type the contact's name",true);
+    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,scope:onProfile()?"profile":"job",id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),email:v("cc_email"),note:v("cc_note"),on_move:mv});closeModal();setContacts(id,r.contacts);toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
+  clcdel:async el=>{const c=byId(el.dataset.id);if(!c||!confirm("Delete "+c.name+" from this customer's contacts?"))return;const id=P.opp.id;try{const r=await rpc("contact_del",{opp:id,id:c.id});closeModal();setContacts(id,r.contacts);toast("Contact deleted")}catch(e){fail(e)}},
   clpjoin:async el=>{if(!confirm("Join this profile with "+(el.dataset.n||"the other one")+"? Their moves will show together here. You can separate them again."))return;const id=P.opp.id;try{C.d=await rpc("link",{opp:id,other:el.dataset.id});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles joined")}catch(e){fail(e)}},
   clunlink:async el=>{const id=P.opp.id;try{C.d=await rpc("unlink",{opp:id,a:el.dataset.a,b:el.dataset.b});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles separated")}catch(e){fail(e)}}
 });
@@ -140,6 +149,8 @@ window.crmEstVersion=act=>{const x=EV.d&&P&&EV.opp===P.opp.id&&(EV.d.list||[]).f
 const _r=window.renderOpp;
 window.renderOpp=function(){_r.apply(this,arguments);const ob=$("#obody");if(!ob||!P||!P.opp)return;
   if(ST.otab==="profile"){drawProfile();loadProfile()}
+  /* the menu marks Customers while a customer's page is open */
+  if((location.hash||"").slice(1)==="opp"){const pr=ST.otab==="profile",m=x=>document.querySelector(`#rail a[data-r="${x}"]`),c=m("customers"),s=m("sales");if(c)c.classList.toggle("on",pr);if(s)s.classList.toggle("on",!pr)}
   if(ST.otab==="sales"&&MODE==="rest"){const b=document.createElement("div");b.id="es_box";const slot=$("#es_slot");if(slot)slot.appendChild(b);else ob.insertBefore(b,ob.firstChild);
     if(EV.opp===P.opp.id&&EV.d&&!EV.err)drawEst();const had=EV.opp===P.opp.id&&EV.d?JSON.stringify([EV.d.id,EV.d.list,EV.d.now_total,EV.d.viewed_at,EV.d.signed_at]):null,id=P.opp.id;
     restCall("crm_estimate_shown",{p:{opp:id}},true).then(d=>{if(!P||P.opp.id!==id)return;const now=JSON.stringify([d.id,d.list,d.now_total,d.viewed_at,d.signed_at]);EV.opp=id;EV.d=d;EV.err="";if(now!==had||!$("#es_box .es"))drawEst()}).catch(e=>{if(had)return;EV.opp=id;EV.d=null;EV.err=friendly(e);drawEst()})}
