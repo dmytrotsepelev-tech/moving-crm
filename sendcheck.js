@@ -28,6 +28,8 @@ ACT.sendest=async el=>{const o=P&&P.opp;if(!o||typeof EST==="undefined"||!EST)re
   let L=[];try{if(typeof calcEstimate==="function")CALC=calcEstimate(EST,o);L=problems(o)}catch(_){return send(el)}
   /* things the customer named in a text, email or call that are not on the item list (typelist.js) */
   if(window.crmTypeList&&!P.opp.signed_at)try{const m=await crmTypeList.notListed();if(m.length)L.push([1,`The customer mentioned ${m.slice(0,6).join(", ")}${m.length>6?" and more":""}, not on the item list.`,"inventory"])}catch(_){}
+  /* boxes or beds missing from the item list (askitems.js) */
+  if(window.crmAskMust&&!P.opp.signed_at)try{const m=crmAskMust();if(m.length)L.push([1,`The item list has no ${m.join(" and no ")}. Nearly every home of this size has them.`,"inventory"])}catch(_){}
   if(!L.length)return send(el);
   modal(`<h2>Check before sending</h2><p class="mut" style="margin:0 0 10px">Nothing has been sent yet.</p>
    <ul class="sk-u">${L.map(x=>`<li class="${x[0]>1?"sk-bad":""}"><span>${esc(x[1])}</span><button class="btn sm" data-act="skfix" data-t="${x[2]}">Open ${TAB[x[2]]}</button></li>`).join("")}</ul>

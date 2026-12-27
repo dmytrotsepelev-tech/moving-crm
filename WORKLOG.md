@@ -1477,9 +1477,14 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Tables crm_trips, crm_trip_jobs, function crm_trips(p) with `a`. Smart Moving's one trip was copied once.
 - Trucks and drivers on an active trip show "ON TRIP" on the board on those days. No message goes to anyone.
 
+## 2026-12-27 Did you ask about (Inventory)
+`askitems.js`, a line on the Inventory page. Names the things on 40% or more of our item lists for that home size that are missing here (needs at least 3 items and a known size). "Go through them" passes the numbers to Type or paste a list, "Not moving" is remembered per job in the browser. The percentages are fixed numbers from 76 lists, the query is described in the file.
+
 ## 2026-12-27: Dispatch windows on a phone (holds.js, daysoff.js, calendars.js)
 - Dispatch Holds, Days Off and the Rate Overrides day window fit a 390 wide phone; Days Off shows full dates on a computer.
 
+## 2026-12-27: tips and refunds typed in by hand
+- Migration 20261227210000_crm_tips_refunds_totals.sql (applied): a tip recorded by hand no longer lowers the customer's balance (same as card tips, kept in extra.card_tips); a refund always lowers what was paid. SmartMoving's own invoice date shows in Account Balances. invoice.js and payplus.js treat every tip that way.
 ## 2026-12-27: SmartMoving look, part 26 (windows)
 Found by the Dispatch check: check boxes in windows stand beside their words and are 20px, every field in a window is 47 high and every bottom button 45 (tables keep their size), fields beside a two line label line up. On a phone a long window keeps its background to the end (`smlook.js`). About 65 windows opened at 390 wide, none runs off the side.
 
@@ -1487,3 +1492,4 @@ Found by the Dispatch check: check boxes in windows stand beside their words and
 - Name menu, My Account is a page (#myaccount): contact info, email and SMS signature, which notifications the flag shows, password. Mobile number and choices per person need `crm_my_account` (waiting database file); until then the choices stay on the computer.
 - Task templates have Type, Priority, "On the move date" and Estimator; Apply Task Template saves real tasks with them.
 - Tasks on a claim get a menu: Edit, Mark as Completed, Reopen (after the database file). "Apply Tasks" in an automation rule also starts working then; it only adds office tasks.
+Check before sending (sendcheck.js) also says when the item list has no boxes or no beds (on 90% or more of the lists for that size), unless a typed volume sets the price.

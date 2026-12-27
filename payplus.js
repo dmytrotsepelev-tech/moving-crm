@@ -33,7 +33,7 @@ const may=k=>typeof window.can==="function"?window.can(k):BOOT.me.role==="admin"
 const inAcc=()=>(location.hash||"").slice(1)==="accjob";
 const REF=/(cs_|pi_)[A-Za-z0-9_]+/;
 const refOf=p=>(String(p.note||"").match(REF)||[""])[0];
-const isTip=p=>p.kind==="tip"&&/^Tip for the crew, added by the customer/.test(p.note||"");
+const isTip=p=>p.kind==="tip";
 const accJ=()=>window.accJobApi?window.accJobApi.get():null,accRefresh=()=>window.accJobApi?window.accJobApi.refresh():null;
 const list=()=>inAcc()?((accJ()||{}).payments||[]):((P&&P.payments)||[]);
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
