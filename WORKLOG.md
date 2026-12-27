@@ -1363,6 +1363,8 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
 - A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
 
+## 2026-12-27 Tasks page and top bar work like SmartMoving, part 1 (tasks.js, tasknew.js, tasktpl.js, notify.js, home.js, settings.js, extras.js, salestab.js, sales.js, index.html)
+Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving field by field. This part needs no database change. Tasks: opens on the signed-in person, the four "My" numbers count only that person's tasks, cards can be dragged between Not Started, In Progress and Completed (Reopen works), each column has SmartMoving's six ways to sort, cards show title, person, blue customer link (a claim task opens the claim), date in red when late, priority; the list has SmartMoving's columns and a Status filter. Panels: To-do for tasks, CMET for follow-ups, template tasks bring their person and move date. Top bar: the bell opens New Leads, "Overdue Follow-ups" opens the overdue list, plus and avatar menus close on a click elsewhere or Escape, blue inbox count, the full message list fits the window. Home: branch starts on All, an error no longer shows as $0, leaders in order of amount, help texts are readable, times in Pacific. Editing a task, tasks without a job, "New Tasks Assigned" and the full overdue count switch on by themselves (window.CRM_TASK2) once the migration tasks_like_smartmoving is in the database.
 ## 2026-12-27: Dispatch like Smart Moving, part 1 (dispatch.js)
 - Resource Calendar, Customer Confirmation and Crew Confirmation read the CRM's own board and jobs. Before, they showed only Smart Moving's copy of Dec 12, so newer jobs were missing. The copy still fills days nobody saved in the CRM.
 - Percent = estimated hours of the booked jobs / (hours of a day x slots); a job with 0 hours adds 0. Checked against Smart Moving's own days (Nov 28, Dec 5, 11, 12).
@@ -1383,3 +1385,28 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 - Jobs lists: 30 rows a page, Closed in black, "Scheduled" in green. Payroll list: Net Revenue column, Create Period starts after the newest period of its kind (sales = calendar month), a message when the totals can't load.
 - A crew pay period opens on the Department List with SmartMoving's five tiles; a department opens its people. People show Lump Sum Payments, Last Payment Date and Payment Type; payments show under the wages and on the wage sheet. Hours to two decimals.
 - The Close Payroll Period button was cut off on normal screens; Include crew, Export and Edit Period moved into the ⋮ menu.
+## 2026-12-27: Dispatch like Smart Moving, part 2 (dispatch.js, net.js, crm_dispatch_steps)
+- Board: a driver for each truck (pencil on the truck, saved as slot.td), a color for each job (jobs[key].col; Smart Moving's shades by default, intrastate red and interstate purple kept), holds in Unscheduled with a banner, jobs cancelled in the CRM under Cancelled, trucks out of service at the end of the list, the tag icon shows crew tags (resource attrs.tags), Today's Notes can be edited, Print prints only the board.
+- Publish is off while no job is on the board.
+- Templates: "No Template" in the upcoming schedule now means none; a day whose Smart Moving copy is empty uses the template; people off or no longer active are skipped; a template in use cannot be removed; questions before slots are reassigned.
+- Smart Dispatch: the 40 hour limit was shown but not applied, now it is. Strategies use weights (STRATS), new "Fill the morning", results list with the reason a job stayed, "Clear jobs".
+- Monitoring: 8am to 4pm at Smart Moving's sizes, longer when a job runs later, and the crew's last step from the Crew App (new read-only function crm_dispatch_steps).
+## 2026-12-27 Charts
+`charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.
+
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 1
+- Dashboard (all salespeople): Stale, Accepted, Quotes Sent, the revenue days and the referral sources use the Home dashboard's numbers and open their own lists.
+- New Opportunity: a pasted lead keeps its two addresses when saved from step 1, Property Name shows on the stop, stairs and walk choices are those of Edit Stop, up to 6 phone numbers (`extra.phones`), opens on the Estimate tab. New Lead keeps the state.
+- Job header: phone types, each number once. Reopen for cancelled, lost and bad leads. Mark Lost / Bad Lead only on open leads and quotes, Bad Lead asks for a reason. Unbook and Cancel Job follow the role settings.
+- Estimate: opening a charge no longer switches automatic pricing off; Re-rate shows both totals first.
+## 2026-12-27 Marketing settings like Smart Moving
+- Lead statuses, bad lead reasons, parking options and the other name lists: ☰ moves a row, an empty or repeated name is refused, only one default status. Lead Lost Reasons are A to Z without ☰. Affiliate Tags has its own card.
+- Lead Providers: switching one on or off also makes its referral source active or archived.
+- Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
+- Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
+
+## 2026-12-27 Email, text and sales templates
+- Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
+- Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
+- Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
