@@ -14,7 +14,7 @@ function inner(){if(sent)return `<h2 style="margin-top:0">Thank you, we got it</
   return `<h2 style="margin-top:0">Questions or changes?</h2><div class="ak-k" role="group" aria-label="What is it about?">${KINDS.filter(x=>x[0]!=="no"||!C.booked).map(x=>`<button type="button" data-ask="${x[0]}" aria-pressed="${x[0]===kind}">${x[1]}</button>`).join("")}</div>
    ${k?`<label class="cp-lab" for="ak_t">${k[2]}</label><textarea class="cp-inp" id="ak_t" rows="3" maxlength="1000">${E(text)}</textarea><div id="ak_e" class="cp-err" role="alert" ${err?"":"hidden"}>${E(err)}</div><button type="button" class="cp-btn pri full" data-asksend style="margin-top:10px">Send</button>`:""}`}
 const draw=()=>{const b=document.getElementById("cp-ask");if(b)b.innerHTML=inner()};
-document.addEventListener("input",e=>{if(e.target.id==="ak_t")text=e.target.value});
+document.addEventListener("input",e=>{if(e.target.id==="ak_t"){text=e.target.value;err="";const x=document.getElementById("ak_e");if(x)x.hidden=true}});
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-ask],[data-asksend]");if(!t||!C)return;
   if(t.dataset.ask){kind=t.dataset.ask;err="";draw();const x=document.getElementById("ak_t");if(x)x.focus();return}
   if(busy)return;if(kind!=="no"&&text.trim().length<2){err="Please write a few words.";return draw()}
