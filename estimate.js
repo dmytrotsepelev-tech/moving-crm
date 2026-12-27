@@ -299,7 +299,7 @@ window.calcEstimate=function(est,opp,S){
   const L=est.charges.map(ch=>{const r=priceCharge(ch,pc);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,...(ch.type==="Materials"?{items:(ch.q&&ch.q.items||[]).filter(x=>num(x.n)>0).map(x=>({name:x.name,n:num(x.n),p:num(x.p)}))}:{}),amount:r.sub,disc:r.disc,ov:isOverridden(ch)}});
   const subtotal=r2(L.reduce((a,l)=>a+l.amount,0)),lineDisc=r2(L.reduce((a,l)=>a+l.disc,0));
   const discount=Math.min(subtotal,lineDisc+Math.max(0,num(est.discount))),total=r2(subtotal-discount);
-  const dep=(S||SET).deposits||{},deposit=Math.min(total,num(dep[(opp||{}).move_type||"Local"]??dep.Local));
+  const dep=(S||SET).deposits||{},deposit=Math.min(total,num((window.crmDeposit&&crmDeposit((opp||{}).move_type,total))??dep[(opp||{}).move_type||"Local"]??dep.Local));
   const moving=L.filter(l=>/Moving Service|Labor|Stairs|Elevator|Walk|Truck|Shared|Transport/i.test(l.label)).reduce((a,l)=>a+l.amount,0);
   const profit=r2(total-base.cost);
   return {...base,lines:L,subtotal,discount,total,deposit,profit,outdated,profitPct:total?profit/total*100:0,laborPct:moving?base.labor/moving*100:base.laborPct,

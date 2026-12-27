@@ -345,6 +345,7 @@ function draw(){
     let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
   const bm=S.menu==="send";
   const keep={b:$("#st_body")&&$("#st_body").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  const af=document.activeElement&&document.activeElement.id==="af_q"?document.activeElement.selectionStart:null;
   const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
    <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
@@ -354,13 +355,15 @@ function draw(){
    <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
    <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
-   <div>${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
+   ${typeof window.crmActBox==="function"?window.crmActBox(all.length+fus.length):""}
+   <div class="af-l">${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
   </div><div>${infoCard2()}${stopsCard2()}${typeof window.crmStoryCard==="function"?window.crmStoryCard(o):""}${detailsCard()}${mailCard()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${rawCard()}${relCard()}</div></div>`;
   if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
   if(window.crmMail)window.crmMail.restore(S.comp);
-  seg();
+  seg();if(af!=null&&$("#af_q")){const q=$("#af_q");q.focus();try{q.setSelectionRange(af,af)}catch(_){}}
+  if(typeof window.crmActFind==="function")window.crmActFind();
   const pq=$(".st-pop input");if(pq)pq.focus();
 }
 function seg(){const b=$("#st_body"),s=$("#st_seg");if(!b||!s)return;const t=b.value,uni=/[^\x00-\x7F]/.test(t),n=t.length?Math.ceil(t.length/(uni?(t.length>70?67:70):(t.length>160?153:160))):0;s.textContent="Number of SMS segments: "+n}

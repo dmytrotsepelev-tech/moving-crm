@@ -1340,3 +1340,78 @@ Of 2,099 leads in 180 days 174 came with a city in small letters ("gustine") and
 
 ## 2026-12-27 The same message twice (repeatcheck.js)
 Send on the Sales tab (text, email, Open in Texting App) stops when the first 100 letters of the message match one sent to this customer in the last 7 days, and says when and by whom; "Send again" goes on to the price check and then sends. Messages under 50 letters never count. 11 of 152 CRM emails in December were such repeats.
+
+## 2026-12-27 Going cold (goingcold.js, #cold)
+Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.
+
+## 2026-12-27 Write to them (writequeue.js)
+Going cold has "Start calling" (the call queue with that list) and "Write to them": pick Text or Email and a template, then up to 50 jobs open one after another with the template in the box. A person reads each message and presses Send; nothing is sent by the file. Texts cannot be started before 8 AM or after 9 PM Pacific. An existing draft on a job is kept. `crmWriteTo(rows)` starts it from any list with id, q, name, phone, email.
+
+## 2026-12-27: settings that had no effect now work (setlists.js, dispatch.js, estimate.js)
+- Several Settings pages could be changed but nothing read them. These now take effect once an admin saves them; until then every screen stays as it was.
+- Deposits: a percentage deposit is taken from the estimate total (`crmDeposit`). The payment functions read `estimate.calc.deposit` first, so the customer pays the same amount. `crm_inv_rerate` (customer edits the item list) still uses the flat amount until the estimate is saved again.
+- Job Discounts: percent of the subtotal, and "no custom amounts".
+- Dispatch, Common: names of the crew roles, roles switched off (a line stays when somebody is on it), job card fields for each kind of job. A choice made on the board itself wins.
+- Arrival Windows, Dispatch Availability: the "% Booked" on the board uses the length of the working day.
+- Still without effect: a few Online Estimates switches and Customer Portal, Common (they need the database), Capacity.
+
+## 2026-12-27 Quiet quotes in the Morning Briefing
+"Quotes with no contact for 4 days" under Needs attention, highest price first, with the total and a link to Going cold (`crmQuietQuotes` in goingcold.js).
+
+## 2026-12-27 Write to them, from Missing details
+Tasks, Missing details has "Write to them" for the jobs on the screen. With "Item list" picked it starts with the template "Ask for the item list". The queue now warns when the status of a job changed since the list was made.
+
+## 2026-12-27: booklets on the customer's estimate (portal.js)
+- Smart Moving attached public booklets to every online estimate; the CRM page did not, while the customer confirms receiving the "Your Rights and Responsibilities" flyer. "Important documents" now stands above the signature.
+- A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
+- Files added in Settings, Online Estimates show there once crm_portal_type returns `attachments` (migration waits for approval).
+
+## 2026-12-27: SmartMoving look, part 24 (status label colors)
+Every status label now has the colors of SmartMoving's lists, in light and dark: Lead In Progress orange, Opportunity, Booked and Completed green, Closed, Lost and Bad Lead black, Cancelled gray (`smlook.js`, `.bdg.s-*`). Before, Opportunity and Booked were both blue in light, and Booked was green on one list and blue on another. The screens added on Dec 26 were looked at in both themes and at phone size; about 60 windows opened at 390 wide, none runs off the side.
+
+- 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
+
+## 2026-12-27: Accounting against Smart Moving, part 1: amounts (accounting.js v24)
+- Finalize: hourly charges follow the billable time (rounded up to 15 minutes, as in Smart Moving); a tip or another field no longer changes the final total; Re-Finalize no longer takes the deductions off twice; time that can't be read is refused; a note shows when the charges don't add up to the final total.
+- Wages: changing hours, rate, base or percent changes the amount; a wage of someone who left keeps its person, pay period and rate; Add Sales Wage starts on the job's salesperson and the monthly period.
+- Pay periods: Recalculate payroll really recalculates; Pay only pays people of the open tab and period; a stopped batch says who it stopped at; printed wage sheets show only the person's own numbers.
+- Jobs: the selection clears when the list changes; Close Out Jobs skips jobs that are not finalized; Mark Finalized saves the estimated charges.
+- A refund typed as a positive number is saved as money going back. A texted statement no longer counts as an invoice sent. Typed notes stay when the page is drawn again.
+2026-12-27 (Match Marketing thread), Reputation and Ratings compared with Smart Moving field by field (PR "Reputation and Ratings work like Smart Moving"):
+- reputation.js: affiliates can be added, edited, tagged and removed (setting `smx:affiliates` = {add, edit by id, del}, admins only, nobody is emailed), Smart Moving's columns, own period per tab, reply/link/ticket from the Review Inbox (`rpdo` borrows the windows of service.js), branch filter on the scoreboard.
+- service.js Ratings: one row per job number, branch filter, star click keeps the comment and the sorting, same star clears it, 3 stars or less offers a ticket, row menu, last year and all time (Smart Moving's 87 old ratings show).
+- Database (applied): `marketing_match` (crm_reputation, crm_rating_jobs, crm_service rating_save, crm_ratings.job_number) and `job_extras_save`: crm_sales extra_save refused "Omit Review Request", job expenses, file names and folders, the storage estimate, coordinator and affiliate with "Unknown field". They save now, and omitted jobs are not offered for a review text.
+## 2026-12-27 Search in a job's activity
+`actsearch.js`: a search box above Activity on the Sales tab (jobs with 8 or more entries). All typed words must be in the entry; prices and phone numbers match with or without commas and dashes. The words are marked, months without a hit are hidden, and the search stays when the tab redraws. `salestab.js` calls `crmActBox` and `crmActFind`.
+
+## 2026-12-27: Email and SMS Templates says who really sends each message (smset.js)
+- The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
+- Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
+- A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.
+
+## 2026-12-27 Weekly Review
+`weekreview.js`, page #weekly (Home, Weekly Review; Ctrl+K). One Monday to Sunday week next to the week before, the average of the four weeks before and the same week last year (364 days back). Opens on the last full week; the running week is compared with the same days. Reads `crm_reports_own`, no new database parts.
+
+## 2026-12-27: SmartMoving look, part 25 (top bar menus)
+The inbox list ran off the right side of the screen: it now ends at the right side of the top bar. Inbox and plus menu open at the measured height (49) right under the buttons and no longer cover them. On a phone: both menus fit at 390 and 360 wide, the search box has its own full line, and the name menu has even rows (`smlook.js`).
+
+## 2026-12-27: tell the customer after a cancel or a new move date (jobnotice.js)
+- Smart Moving offers to notify the customer when a booked job is cancelled or rescheduled. The CRM saved the change and said nothing.
+- `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
+- A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
+
+## 2026-12-27: Dispatch like Smart Moving, part 1 (dispatch.js)
+- Resource Calendar, Customer Confirmation and Crew Confirmation read the CRM's own board and jobs. Before, they showed only Smart Moving's copy of Dec 12, so newer jobs were missing. The copy still fills days nobody saved in the CRM.
+- Percent = estimated hours of the booked jobs / (hours of a day x slots); a job with 0 hours adds 0. Checked against Smart Moving's own days (Nov 28, Dec 5, 11, 12).
+- Week view is an hourly timeline with "DISPATCH SLOT HRS". The three filters work.
+- Publish Multi-day Schedule said "nothing is sent" while it does text crew with a saved phone. It now lists each day with the number of texts, skips past days, days without jobs and days already published, and reports sent, held and failed.
+- Customer Confirmation has a row menu: Mark confirmed / Mark not confirmed (crm_confirm_status, nobody is told). Send Reminders and Resend Confirmations stay off until Daniel turns on customer texts.
+- `withDay(day, data, fn)` reads any day's board without touching the open one.
+## 2026-12-27: Crew Cancellation Notice goes out from Publish on Dispatch
+- Settings, Email and SMS Templates now says so. Waiting for the database: `crm_office_mail` (new lead, payment, inventory, reply, booked, cancelled and low review emails to our own team, each behind its switch); after it is applied add the eight template ids to TPL_SW in smset.js.
+
+## 2026-12-27 Mark Lost asks for the details
+`lostinfo.js`: one window for both Mark Lost buttons of a job. The Sales tab button used to mark a job lost without a reason. For a price or another mover it asks who got the job and their price (compared with ours), and offers one more call three days before the move. Saved as a note and a follow-up; the reason is saved as before.
+
+## 2026-12-27: three more templates name their CRM sender
+- Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
