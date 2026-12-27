@@ -1300,3 +1300,6 @@ Leads arrive as Local and the job type only changes when someone opens the job a
 
 ## 2026-12-27 Capital letters in messages and papers (index.html, docContext)
 Of 2,099 leads in 180 days 174 came with a city in small letters ("gustine") and 15 with the name that way, and the templates sent it like that. `capWords` puts capitals in what the templates and papers print when the whole name or city is in small letters. The saved job is not changed; names in all capitals stay.
+
+## 2026-12-27 The same message twice (repeatcheck.js)
+Send on the Sales tab (text, email, Open in Texting App) stops when the first 100 letters of the message match one sent to this customer in the last 7 days, and says when and by whom; "Send again" goes on to the price check and then sends. Messages under 50 letters never count. 11 of 152 CRM emails in December were such repeats.
