@@ -534,3 +534,18 @@ begin
 end $$;
 revoke all on function public.crm_talk_search(jsonb) from public, anon;
 grant execute on function public.crm_talk_search(jsonb) to authenticated;
+
+/* 12. People who called, were missed, and have not been called back and not reached us since (noanswer.js). Voicemails nobody touched are already on that page, so here a voicemail counts only
+   when a text went out but no call. Numbers the phone company marks as spam are left out. Read only. */
+create or replace function public.crm_missed_open() returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare me crm_users := crm_me();
+begin
+  return (with e as (select right(regexp_replace(coalesce(client_phone,''),'\D','','g'),10) ph, started_at at, channel ch, direction dir, result res, company_line_name ln, client_name_rc nm from comm_events where started_at>now()-interval '14 days'),
+    g as (select ph, max(at) filter (where ch='call' and dir='Inbound' and res in ('Missed','Voicemail')) li, max(at) filter (where ch='call' and (dir='Outbound' or res='Accepted')) lo, max(at) filter (where ch='sms' and dir='Inbound') ti,
+        max(at) filter (where ch='sms' and dir='Outbound') t_out, count(*) filter (where ch='call' and dir='Inbound' and res in ('Missed','Voicemail')) n, bool_or(coalesce(nm,'') ilike '%spam%') spam from e where length(ph)=10 group by ph),
+    r as (select g.*, x.res, x.ln from g cross join lateral (select res, ln from e where e.ph=g.ph and e.at=g.li and e.ch='call' limit 1) x where li is not null and (lo is null or lo<li) and (ti is null or ti<li) and not spam and (x.res='Missed' or t_out>li)),
+    j as (select r.*, o.id oid, o.quote_number q, o.customer_name cn, o.status st, o.sales_rep rep from r left join lateral (select id,quote_number,customer_name,status,sales_rep from crm_opportunities o where right(regexp_replace(coalesce(o.phone,''),'\D','','g'),10)=r.ph order by o.created_at desc limit 1) o on true)
+    select jsonb_build_object('rows',coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('phone',ph,'at',li,'n',n,'vm',case when res='Voicemail' then true end,'texted',case when t_out>li then true end,'line',nullif(btrim(ln),''),'opp_id',oid,'quote',q,'name',cn,'status',st,'rep',rep)) order by li desc),'[]'::jsonb)) from j where coalesce(st,'')<>'bad_lead');
+end $$;
+revoke all on function public.crm_missed_open() from public, anon;
+grant execute on function public.crm_missed_open() to authenticated;

@@ -21,6 +21,7 @@ function list(){const L=[],add=(id,g,n,w,run)=>L.push({id,g,n,w:(n+" "+(w||"")).
   if(o&&ACT.cgopen)add("j:guide","This job","Open the call guide","script playbook rebuttal",()=>ACT.cgopen());
   if(ACT.newlead)add("a:new","Do","New lead or opportunity","create add customer",()=>ACT.newlead());
   if(ACT.qpopen)add("a:price","Do","Quick Price","how much quote calculator estimate cost",()=>ACT.qpopen());
+  if(ACT.keyhelp)add("a:keys","Do","Keyboard shortcuts","keys help hotkeys",()=>ACT.keyhelp());
   add("a:dark","Do","Switch between light and dark","theme color night",()=>ACT.theme&&ACT.theme());
   PAGES.forEach(p=>{if(VIEWS[p[0]]&&(!p[3]||p[3]()))add("p:"+p[0],"Pages",p[1],p[2],()=>go(p[0]))});
   SALES.forEach(t=>add("s:"+t[0],"Pages",t[1],"sales",()=>{ST.sales.tab=t[0];go("sales")}));
