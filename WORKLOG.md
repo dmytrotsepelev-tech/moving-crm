@@ -1336,3 +1336,8 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 
 ## 2026-12-27 Search in a job's activity
 `actsearch.js`: a search box above Activity on the Sales tab (jobs with 8 or more entries). All typed words must be in the entry; prices and phone numbers match with or without commas and dashes. The words are marked, months without a hit are hidden, and the search stays when the tab redraws. `salestab.js` calls `crmActBox` and `crmActFind`.
+
+## 2026-12-27: Email and SMS Templates says who really sends each message (smset.js)
+- The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
+- Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
+- A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.
