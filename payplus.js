@@ -99,10 +99,10 @@ ACT.pxundo=el=>{const a=find(el.dataset.id);if(!a)return;
 ACT.pxundogo=async el=>{if(el.disabled)return;el.disabled=true;try{const r=await px("adjust_undo",{id:el.dataset.id});closeModal();await done(r.bundle);toast("Adjustment deleted")}catch(e){el.disabled=false;fail(e)}};
 
 /* ---------- Payments card on the Accounting job page ---------- */
-window.accPayRows=(pays,sm)=>pays.filter(p=>!p.adj_of).map(p=>{const rfd=window.payRefunded(p,pays),adm=BOOT.me.role==="admin",neg=N(p.amount)<0,items=window.payMenuExtra(p,rfd)||adm;
+window.accPayRows=(pays,sm,one)=>(one?[one]:pays.filter(p=>!p.adj_of)).map(p=>{const rfd=window.payRefunded(p,pays),adm=BOOT.me.role==="admin",neg=N(p.amount)<0,items=window.payMenuExtra(p,rfd)||adm;
   const note=String(p.note||"").replace(/stripe\s*/i,"").replace(/(refund\s+)?(pyr_|re_|cs_|pi_)[A-Za-z0-9_]+(\s+of\s+(cs_|pi_)[A-Za-z0-9_]+)?/ig,"").replace(/^[\s·]+|[\s·]+$/g,"");
   /* the Payments card like Smart Moving's: method, kind, amount and menu on one line, date and note under it */
-  if(sm)return `<div class="ac-pr"><b>${esc(String(p.method||"Payment").replace(/\s*\(stripe\)/i,""))}</b><i class="ac-bg">${esc(neg?"Refund":p.kind==="payment"?"Balance Due":p.kind||"Payment")}</i><span class="sp"></span><b>${money(p.amount)}</b>${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}<small>${sdate(p.paid_at)}${rfd>0?` · −${money(rfd)} refunded`:""}</small>${note?`<small title="${esc(note)}" class="nt">${esc(note)}</small>`:""}${window.payAdjRows(p)}</div>`;
+  if(sm)return `<div class="ac-pr"><b>${esc(String(p.method||"Payment").replace(/\s*\(stripe\)/i,"").replace(/^credit card\b/i,"Credit Card"))}</b><i class="ac-bg">${esc(neg?"Refund":/^(payment|final|balance)$/i.test(p.kind||"")?"Balance Due":p.kind||"Payment")}</i><span class="sp"></span><b>${money(p.amount)}</b>${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}<small>${sdate(p.paid_at)}${rfd>0?` · −${money(rfd)} refunded`:""}</small>${note?`<small title="${esc(note)}" class="nt">${esc(note)}</small>`:""}${window.payAdjRows(p)}</div>`;
   return `<tr><td>${sdate(p.paid_at)}<div class="sml muted">${esc([neg?"refund":p.kind,String(p.method||"").replace(/\s*\(stripe\)/i,""),note].filter(Boolean).join(" · "))}</div>${window.payAdjRows(p)}</td><td class="r" style="vertical-align:top">${money(p.amount)}${rfd>0?`<div class="sml muted">−${money(rfd)} refunded</div>`:""}</td><td style="width:26px;vertical-align:top">${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}</td></tr>`}).join("");
 ACT.pxkb=(el,e)=>{if(e)e.stopPropagation();const old=el$("px_menu");if(old){const same=old.dataset.id===el.dataset.id;old.remove();if(same)return}
   const p=find(el.dataset.id);if(!p)return;const rfd=window.payRefunded(p),adj=window.payAdjusted(p),adm=BOOT.me.role==="admin",card=!!refOf(p),neg=N(p.amount)<0;
@@ -147,7 +147,10 @@ ACT.pxinvsend=async el=>{if(el.disabled||!IV)return;const c=id=>el$(id)&&el$(id)
     closeModal();toast("Invoice sent by "+sent.join(" and "));if(inAcc())await accRefresh();else{setBundle(await api("opp",{id:IV.opp}));renderOpp()}}
   catch(e){if(el.isConnected){el.disabled=false;el.textContent="Send"}fail(sent.length?new Error("Sent by "+sent.join(" and ")+". The rest was not sent: "+e.message):e)}};
 ACT.sxinvoice=()=>{if(!P||!P.opp)return;try{return sendInvoice(P.opp.id,window.smInvoiceData())}catch(e){fail(e)}};
-ACT.ajinvoice=()=>{const J=accJ();if(!J)return;try{return sendInvoice(J.job.id,window.smInvoiceFinalData(J))}catch(e){fail(e)}};
+ACT.ajinvoice=()=>{const J=accJ();if(!J)return;
+  /* like Smart Moving: a non-binding or hourly job has no invoice until its actual charges are entered */
+  if(J.job.stage==="pending"&&window.accJobApi&&window.accJobApi.bind&&window.accJobApi.bind(J)!=="Binding")return toast("Finalize the job first. "+({Hourly:"An hourly"}[window.accJobApi.bind(J)]||"A non-binding")+" job is invoiced on its actual charges.",true);
+  try{return sendInvoice(J.job.id,window.smInvoiceFinalData(J))}catch(e){fail(e)}};
 
 /* ---------- signature requests ---------- */
 /* the request that is out for a document: {at,n}. The estimate counts as requested once it was sent. */

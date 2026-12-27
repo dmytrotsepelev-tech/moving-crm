@@ -33,7 +33,7 @@ const mark=(t,o)=>{const mv=String(o.service_date||"").slice(0,10),n=Math.max(0,
 function moved(o,tasks){const mv=String(o.service_date||"").slice(0,10);if(!mv)return [];
   return (tasks||[]).map(t=>{const m=!t.done&&MARK.exec(t.notes||"");if(!m||`${m[5]}-${m[3]}-${m[4]}`===mv)return null;const k={days:+m[1],from:m[2]};return {t,due:due(k,o),notes:t.notes.replace(MARK,mark(k,o))}}).filter(Boolean)}
 window.crmTaskShift=(o,tasks)=>{const L=moved(o,tasks);TASKS=tasks;return L.length?`<div class="st-card" style="margin:10px 0"><b>The move date changed to ${us(String(o.service_date).slice(0,10))}</b><div class="sml mut" style="margin:4px 0 8px">${L.length===1?"One task counts":L.length+" tasks count"} from the old date: ${L.map(x=>`${E(x.t.title)} (to ${sdate(x.due)})`).join(", ")}</div><button class="btn" data-act="ttshift">Move ${L.length===1?"it":"them"} to the new date</button></div>`:""};
-let cur=null,TASKS=[];
+window.crmTaskTpl={due,who};let cur=null,TASKS=[];
 const lines=()=>{const o=P.opp,t=list().find(x=>x.id===cur)||list()[0];if(!t)return "";
   return t.tasks.map((k,i)=>{const w=who(k,o);return `<div class="tt-l" data-i="${i}"><input type="checkbox" class="tt-on" checked aria-label="Create this task">
    <div><input class="tt-t" value="${E(k.title)}" aria-label="Title">${k.notes?`<div class="sml mut">${E(k.notes)}</div>`:""}</div>

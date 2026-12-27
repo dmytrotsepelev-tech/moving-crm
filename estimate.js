@@ -678,7 +678,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Estimator</span><span style="color:var(--link)">${esc(I.estimator||"Unassigned")}</span><span>Move Coordinator</span><span style="color:var(--link)">${esc(I.coordinator||"Unassigned")}</span>
-   <span>Source</span>${s("source",BOOT.sources,o.source)}
+   <span>Source</span>${s("source",crmSources(),o.source)}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
    ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
@@ -751,19 +751,26 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
 /* ---------- estimate actions ---------- */
-function ensureCharges(){if(!Array.isArray(EST.charges)){const base=_calc(EST,P.opp);EST.charges=seedCharges(base)}}
+const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
+function ensureCharges(){EST.charges=chargesNow()}
 const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
 Object.assign(ACT,{
  smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
    if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge({cat:"AdditionalServices",name:f[0],type:"FlatFee",s:{amount:num(f[1])}});ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}save();toast("Charge added")},
  smxmenu:el=>{const i=+el.dataset.i;MENU=MENU===i?null:i;refreshEst()},
- smxedit:el=>{MENU=null;ensureCharges();const ch=EST.charges[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
+ /* looking at a charge does not turn automatic pricing off, saving it does */
+ smxedit:el=>{MENU=null;const ch=chargesNow()[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
  smxdel:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,ch=EST.charges[i];if(!ch)return;EST.charges.splice(i,1);save();toast("Removed: "+ch.name)},
  smxmove:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,j=i+ +el.dataset.d;if(j<0||j>=EST.charges.length)return refreshEst();const a=EST.charges;[a[i],a[j]]=[a[j],a[i]];save()},
  smxadd:()=>{MENU=null;openDrawer({mode:"cats"})},
  smxauto:()=>modal(`<h2>Use automatic pricing?</h2><p>The charges you edited will be replaced by the automatic price from the tariff (volume, stairs, elevator, miles and additional services).</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxautoyes">Use automatic pricing</button></div>`),
  smxautoyes:()=>{closeModal();delete EST.charges;save();toast("Automatic pricing")},
- smxrerate:()=>{const was=CALC.total;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));save();toast(Math.abs(CALC.total-was)>0.005?`Shipment re-rated: ${money(was)} → ${money(CALC.total)}`:"Shipment re-rated, the price did not change")},
+ /* like Smart Moving: the old and the new total first, nothing changes before "Yes, Proceed" */
+ smxrerate:()=>{const was=CALC.total,old=EST.rated;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));const now=calcEstimate(EST,P.opp).total;
+   if(Math.abs(now-was)<=0.005){save();return toast("Shipment re-rated, the price did not change")}
+   if(old===undefined)delete EST.rated;else EST.rated=old;
+   modal(`<h2>Re-rate this shipment?</h2><p>The charges will follow the inventory, the stops and the miles as they are now.</p><p>Total now: <b>${money(was)}</b><br>New total: <b>${money(now)}</b></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxrerateyes">Yes, Proceed</button></div>`)},
+ smxrerateyes:()=>{closeModal();const was=CALC.total;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));save();toast(`Shipment re-rated: ${money(was)} → ${money(CALC.total)}`)},
  smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
  smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
  smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
@@ -805,7 +812,7 @@ Object.assign(ACT,{
  smxjobtype:()=>{const v=$("#smx_st").value,J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];closeModal();if(cur.main){patchOpp({service_type:v},"Service type: "+v)}else{cur.type=v;EST.jobs=J.filter(j=>!j.main);save()}},
  smxjobdup:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];EST.jobs=J.filter(j=>!j.main);const n={id:"j"+(Date.now()%1e6),type:cur.type,date:cur.date,window:cur.window};EST.jobs.push(n);ensureCharges();EST.charges.filter(ch=>(ch.job||"j1")===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;closeModal();save();toast("Job duplicated")},
  smxjobdel:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
- smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. It shows on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
+ smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. For the office, it is not printed on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
  smxnteok:()=>{EST.nte=num($("#smx_nte").value)||"";closeModal();save()},
  smxdate:async()=>{const o=P.opp,base=o.service_date||BOOT.today,days=[-2,-1,0,1,2].map(d=>addDays(base,d));let jobs=[];try{jobs=await api("calendar",{from:days[0],to:days[4]})}catch(_){}
    const cap=Math.max(1,lines(SET.trucks).length||5),W=lines(SET.windows),win=(o.extra||{}).arrival_window||"";
