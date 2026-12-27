@@ -1529,3 +1529,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - The database file waits for Daniel: /mnt/project-files/crm-sales/sales-match/sales_match.sql. `crmSalesDb()` in sales.js asks once whether `crm_fu_list` is there. Without it everything works as before.
 - With it: Follow-ups lists every follow-up (Smart Moving copies too) with its own Completed list; emails keep bold, lists and links; a changed message in Send Estimate goes into the email; Locked/Unlocked on the Inventory card.
 - Works now: "Request" on the Inventory card opens the message to the customer with the item list template filled in. A person still presses Send.
+
+## 2026-12-27 Unfinished new leads are kept
+`keepnew.js`: what is typed in New Opportunity and New Lead is kept in the browser (12 hours, per signed-in person) and offered with "Continue it" the next time the window opens. Thrown away once the job is created. Editing an existing lead (crmLeadEst) is left alone.
