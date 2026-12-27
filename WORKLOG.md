@@ -1504,3 +1504,22 @@ Check before sending (sendcheck.js) also says when the item list has no boxes or
 ## 2026-12-27 Undo Send
 `undosend.js`: Send Text and Send Email on the Sales tab wait 5 seconds with Undo and Send now. A click or key in the message takes it back; anything else the person does, or leaving the page, sends it at once. Loads before sendcheck.js, pricecheck.js and repeatcheck.js so their questions come first.
 Also fixed in salestab.js (`goneFrom`): when a send finished after the person had opened another job, the old job was put behind the new job on the screen, or an error showed although the message went out.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 3 (messages, activity, follow-ups, information)
+- Composer: what is typed under Note or Call no longer shows up under Text (`S.drawn` remembers which box was drawn). Reply on an email answers the address that wrote. Emails go out as plain text, so a link keeps its address and lists keep their marks (`edText`).
+- Activity: system entries saved by the CRM (signed online, opened, payments) are listed as in Smart Moving, Pinned comes first with the orange pin, logged calls show "Call Outcome:" and can be edited, outcomes have Smart Moving's names, the chosen outcome survives a redraw.
+- Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
+- Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
+- A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
+## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
+- Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
+- Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
+- Tested with made-up data and rolled-back calls; no customer was emailed.
+
+## 2026-12-27: Sales pages compared with Smart Moving, part 4 (leads, charges, stops, confirming)
+- A lead without an estimate shows "Create Estimate": the three New Opportunity steps filled in from the lead (`crmLeadEst`, sales.js). Saving changes that lead, everything else in `extra` stays.
+- Charges can be dragged into another order. A mileage fee counts only the parts of the drive its Smart Moving settings name (`milesOf`); no saved estimate has such a fee today.
+- Stops use the property types from Settings. Confirming an opportunity with several jobs confirms only the ticked ones.
+- Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
+## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
+- A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
