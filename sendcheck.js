@@ -10,6 +10,7 @@ const VERY_HIGH=30000; /* the highest job ever booked was $27,000 */
 function problems(o){const L=[],c=CALC||{},ex=o.extra||{},add=(n,t,tab)=>L.push([n,t,tab]),tot=num(c.total),hourly=EST.method==="hourly";
   if(!(tot>0))add(2,"The price is $0.","estimate");
   else if(tot>VERY_HIGH)add(2,`The price is ${money(tot)}, higher than any job booked before. Look for a typing mistake in the size or the charges.`,"estimate");
+  else if(isLDMove(o)&&tot<1000)add(2,`${money(tot)} is a local price, but this is a long-distance move. Almost every long-distance move booked was $1,750 or more.`,"estimate");
   if(!(num(c.vol)>0)&&!hourly)add(1,"There is no size: no item list and no cubic feet.","inventory");
   if(blank(o.email)&&blank(o.phone))add(2,"There is no email and no phone number to send it to.","profile");
   else if(blank(o.email))add(1,"There is no email. You can only copy the link into a text.","profile");

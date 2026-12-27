@@ -1319,3 +1319,9 @@ Templates fill the price from CALC (the estimate screen). A lead with no saved e
 
 ## 2026-12-26 Ask us on the estimate page (askus.js, crm_portal_ask)
 A card under the signature on `?e=` (and a link in the top card): question, date changed, items changed, price, "not moving with you" (not for booked moves). Up to 6 a day per job. Makes one open task for the salesperson due today (later messages are added to it), a "Customer wrote on the estimate page" activity and a bell line `cust_ask`. No text, no email, no status change.
+
+## 2026-12-26 Local price on a long-distance move (missing.js, sendcheck.js, pricecheck.js)
+An Intrastate or Interstate job with a price under $1,000 shows in Missing details ("Price too low"), stops at "Check before sending", and stops a text or email with that price. In 18 months one of 166 booked long-distance moves was under $1,000; 95% were $1,750 or more. Found on #17294 ($372.50, Hercules to Murrieta). The CRM's own calculator prices by the local tariff.
+
+## 2026-12-26 Past customers in The Story So Far (jobbrief.js)
+A lead whose phone, email or Smart Moving customer has finished moves shows "Moved with us before, on <date> from A to B, $X (#quote)" with a green dot, also in Preview; a second booked move is named too. In 12 months 42 of 59 leads from past customers booked, 14% of the others.
