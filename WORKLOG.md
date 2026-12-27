@@ -1420,6 +1420,10 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 - Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
 - Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
 
+## 2026-12-27: job Accounting tab and invoices like SmartMoving
+- Charge Summary uses SmartMoving's own charges when the job has them: estimate, subtotal, discount and total per charge, tax and card fees on their own rows. Pending jobs show "--" for actual amounts. A gap between the bill and its charges shows as "Adjustment" (accounting.js `chargeRows`, `chargeTotals`).
+- Opportunity Total: Not-to-Exceed, Sales Tax and Card Fees rows, an overpayment shows as a credit. Payments: SmartMoving's own payments are in the list (never twice), newest first; + Payment opens Take Payment / Pre-authorize Payment.
+- Invoices from Accounting list the real charges instead of one "Moving services" line, with discounts, tax and card fees under the subtotal. An hourly or non-binding job must be finalized first.
 ## 2026-12-27 Reviews on the Estimate
 `custreviews.js`, page #estreviews (Ctrl+K, "Reviews on the Estimate"). An admin picks up to 6 real reviews with 4 or 5 stars; customers see them on the estimate page under the signature, word for word, with first name and one letter, the site and the month. OFF (nothing shown) until an admin saves. Kept in the settings entry `portal` as `reviews`; whoever saves that entry must keep the other keys (both places do). Yelp reviews are not listed on purpose. Test: made-up data only.
 
