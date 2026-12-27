@@ -1410,3 +1410,6 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
 - Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
 - Automation rule editor: the choice buttons are on one line and the menu stays open on the editor.
+
+## 2026-12-27 Reviews on the Estimate
+`custreviews.js`, page #estreviews (Ctrl+K, "Reviews on the Estimate"). An admin picks up to 6 real reviews with 4 or 5 stars; customers see them on the estimate page under the signature, word for word, with first name and one letter, the site and the month. OFF (nothing shown) until an admin saves. Kept in the settings entry `portal` as `reviews`; whoever saves that entry must keep the other keys (both places do). Yelp reviews are not listed on purpose. Test: made-up data only.
