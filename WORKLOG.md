@@ -1341,3 +1341,8 @@ Every status label now has the colors of SmartMoving's lists, in light and dark:
 - The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
 - Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
 - A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.
+
+## 2026-12-27: tell the customer after a cancel or a new move date (jobnotice.js)
+- Smart Moving offers to notify the customer when a booked job is cancelled or rescheduled. The CRM saved the change and said nothing.
+- `api` is wrapped: when save_opp turns the open booked job into cancelled, or changes its move date, a small bar offers "Write an email" or "Write a text". The message goes in the Sales tab box; a person presses Send. Nothing is sent by itself, and a saved draft is left as it is.
+- A template named "Move cancelled" or "Move date changed" in Settings replaces the wording.
