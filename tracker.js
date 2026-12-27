@@ -173,20 +173,21 @@ async function summary(){
   const m=T.month||today().slice(0,7);T.month=m;
   const d=await api("summary",{month:m,email:T.sumUser||""});
   const first=new Date(m+"-01T12:00:00Z"),dow=(first.getUTCDay()+6)%7,start=addDays(m+"-01",-dow);
-  const lk=new Set(d.locks||[]),off=d.off||{},adm=isAdmin(),tots=(d.people||[]).reduce((a,x)=>({s:a.s+x.secs,o:a.o+x.off}),{s:0,o:0});
+  const lk=new Set(d.locks||[]),off=d.off||{},adm=isAdmin(),
+    tots=d.grid?d.people.reduce((a,x)=>({s:a.s+x.secs,o:a.o+x.off}),{s:0,o:0}):{s:Object.values(d.days||{}).reduce((a,x)=>a+x,0),o:0};/* a database without migration 20261227040000 sends the month's days only and has no week locks */
   let rows="",day=start;
   for(let w=0;w<6;w++){let tot=0,cells="";const wk=day;
     for(let i=0;i<7;i++){const s=(d.days||{})[day]||0,o=off[day]||0;tot+=s;const lab=day===today()?"TODAY":day.slice(8)==="01"||(w===0&&i===0)?new Date(day+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"}):+day.slice(8);
       cells+=`<td class="${day.slice(0,7)!==m?"tt-out":i>4?"tt-we":""}${day===today()?" tt-td":""}">${lab}${s?`<span class="tt-v" data-act="ttday" data-d="${day}" title="Timer ${hm(s-o)} · offline ${hm(o)}">${hm(s)}</span>`:""}</td>`;day=addDays(day,1)}
     const on=lk.has(wk),done=day<=today();
-    rows+=`<tr>${cells}<td class="tt-wk">${adm&&done&&(tot||on)?`<button class="tt-lk${on?" on":""}" data-act="ttlock" data-d="${wk}" data-on="${on?0:1}" title="${on?"Locked: nobody can add, move or delete time in this week. Click to open it.":"Lock this week, so nobody can add, move or delete time in it"}" aria-label="${on?"Open this week":"Lock this week"}">${on?"🔒":"🔓"}</button>`:on?`<span class="tt-lk on" title="This week is locked">🔒</span>`:""}${tot?hm(tot):""}</td></tr>`;if(day.slice(0,7)>m)break}
+    rows+=`<tr>${cells}<td class="tt-wk">${adm&&d.grid&&done&&(tot||on)?`<button class="tt-lk${on?" on":""}" data-act="ttlock" data-d="${wk}" data-on="${on?0:1}" title="${on?"Locked: nobody can add, move or delete time in this week. Click to open it.":"Lock this week, so nobody can add, move or delete time in it"}" aria-label="${on?"Open this week":"Lock this week"}">${on?"🔒":"🔓"}</button>`:on?`<span class="tt-lk on" title="This week is locked">🔒</span>`:""}${tot?hm(tot):""}</td></tr>`;if(day.slice(0,7)>m)break}
   const bar=`<div class="tt-nv"><button data-act="ttmon" data-n="-1" aria-label="Previous month">←</button><input type="month" value="${m}" data-chg="ttmonth" aria-label="Month"><button data-act="ttmon" data-n="1" aria-label="Next month">→</button></div>
    ${adm?`<label class="sml mut">Users: <select data-chg="ttsumuser">${userOpts(T.sumUser||"",true)}</select></label>`:""}
    <div class="tt-sum">This month: <b>${hmin(tots.s+tots.o)}</b>${tots.o?` (offline ${hmin(tots.o)})`:""}</div>`;
   const ppl=adm&&(d.people||[]).length>1?`<div class="tt-ppl">${d.people.map(x=>`<span><a href="#" data-act="ttsumpick" data-e="${esc(x.email)}">${esc(uName(x.email))}</a> <b>${hm(x.secs+x.off)}</b></span>`).join("")}</div>`:"";
   return frame(adm?"User Summary":"My Time",bar,startCard()+`<div class="tt-cal"><table><thead><tr>${["Mo","Tu","We","Th","Fr","Sa","Su","Week"].map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`+ppl)}
 /* shown to a tracked person until their first time with this timer is in */
-function startCard(){if(!W.st||!W.st.tracked||W.st.used!==false)return "";
+function startCard(){if(!W.st||!W.st.tracked||(W.st.used??W.st.week_secs>0))return "";
   return `<div class="tt-start"><b>Start tracking here instead of Tahometer</b><ol><li>Download the <a href="${APP_WIN}">Windows app</a> or the <a href="${APP_MAC}">Mac app</a> and open it.</li><li>Sign in with your CRM email and password.</li><li>Press the play button on the small dark timer when you begin, and pause when you stop.</li></ol>
    <span class="mut sml">Windows may say it does not know the app: choose More info, then Run anyway. While the timer runs, the office sees your time, how much the keyboard and mouse are used, window names and a screenshot about every ${+W.st.shot_min||10} minutes. Nothing is recorded while it is paused.</span></div>`}
 CHG.ttmonth=el=>{if(/^\d{4}-\d\d$/.test(el.value)){T.month=el.value;route()}};
@@ -382,7 +383,7 @@ async function reports(){
   const t=today(),adm=isAdmin();if(!T.rfrom){T.rfrom=weekStart(t);T.rto=t}
   if(!T.repBy||(!adm&&T.repBy==="person"))T.repBy=adm?"person":"day";
   if(T.rfrom>T.rto)[T.rfrom,T.rto]=[T.rto,T.rfrom];
-  const [rr,hh,sv]=await Promise.all([api("report",{from:T.rfrom,to:T.rto,email:adm?"":T.user}),T.repBy==="hours"?api("hours",{from:T.rfrom,to:T.rto,email:adm?"":T.user}):[],T.saved?T.saved:quiet("reports_list").catch(()=>[])]);
+  const [rr,hh,sv]=await Promise.all([api("report",{from:T.rfrom,to:T.rto,email:adm?"":T.user}),T.repBy==="hours"?api("hours",{from:T.rfrom,to:T.rto,email:adm?"":T.user}):[],T.saved?T.saved:quiet("reports_list").catch(()=>null)/* null: not in this database yet */]);
   T.repRows=rr;T.hours=hh;T.saved=sv;
   const hoursBy=T.repBy==="hours",rows=repRowsShown(),by=hoursBy?"day":T.repBy,sub=by==="person"?"day":adm?"person":"project",groups=repGroup(rows,by),all=repSum(rows);
   const pay=b=>b.rated?"$"+b.pay.toFixed(2)+(b.noRate?"*":""):"—";
@@ -396,11 +397,11 @@ async function reports(){
   if(T.repUser&&!people.includes(T.repUser))people.push(T.repUser);if(T.repProj&&T.repProj!=="-"&&!projs.includes(T.repProj))projs.push(T.repProj);
   const bar=`<label class="sml">From <input type="date" value="${T.rfrom}" data-chg="ttrf"></label><label class="sml">To <input type="date" value="${T.rto}" data-chg="ttrt"></label>
    <span class="sml"><a href="#" data-act="ttrq" data-q="tw">This week</a> · <a href="#" data-act="ttrq" data-q="lw">Last week</a> · <a href="#" data-act="ttrq" data-q="tm">This month</a> · <a href="#" data-act="ttrq" data-q="lm">Last month</a></span>
-   <label class="sml">Group by <select data-chg="ttrby">${REP_BY.filter(x=>(adm||x[0]!=="person")&&(FULL()||x[0]!=="project")).map(x=>`<option value="${x[0]}"${x[0]===T.repBy?" selected":""}>${x[1]}</option>`).join("")}</select></label>
+   <label class="sml">Group by <select data-chg="ttrby">${REP_BY.filter(x=>(adm||x[0]!=="person")&&(FULL()||x[0]!=="project")&&(x[0]!=="hours"||T.saved)).map(x=>`<option value="${x[0]}"${x[0]===T.repBy?" selected":""}>${x[1]}</option>`).join("")}</select></label>
    ${adm?`<label class="sml">Person <select data-chg="ttrperson"><option value="">Everyone</option>${people.map(e=>`<option value="${esc(e)}"${e===T.repUser?" selected":""}>${esc(uName(e))}</option>`).join("")}</select></label>`:""}
    ${FULL()?`<label class="sml">Project <select data-chg="ttrproj"><option value="">All</option><option value="-"${T.repProj==="-"?" selected":""}>No project</option>${projs.map(p=>`<option${p===T.repProj?" selected":""}>${esc(p)}</option>`).join("")}</select></label>`:""}
    <button class="btn sm" data-act="ttxlsx">Export Excel</button><button class="btn sm" data-act="ttcsv">Export CSV</button>
-   <span class="sml">${(T.saved||[]).length?`Saved: ${T.saved.map(s=>`<a href="#" data-act="ttrsaved" data-id="${s.id}">${esc(s.name)}</a> <button class="tt-lockbtn" data-act="ttrsavedel" data-id="${s.id}" title="Delete this saved report" aria-label="Delete ${esc(s.name)}">✕</button>`).join(" · ")} · `:""}<a href="#" data-act="ttrsave">Save this report</a></span>`;
+   <span class="sml">${(T.saved||[]).length?`Saved: ${T.saved.map(s=>`<a href="#" data-act="ttrsaved" data-id="${s.id}">${esc(s.name)}</a> <button class="tt-lockbtn" data-act="ttrsavedel" data-id="${s.id}" title="Delete this saved report" aria-label="Delete ${esc(s.name)}">✕</button>`).join(" · ")} · `:""}${T.saved?`<a href="#" data-act="ttrsave">Save this report</a>`:""}</span>`;
   return frame((adm?"Activity Reports":"My Reports")+" · "+repSpan(),bar,body)}
 const repSpan=()=>{const g=x=>new Date(x+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});return T.rfrom===T.rto?g(T.rfrom):g(T.rfrom)+" – "+g(T.rto)};
 /* start and end of work: one line per day and person. A project filter does not apply: the start of the day is the start of the day */

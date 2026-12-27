@@ -1342,6 +1342,7 @@ Tahometer is switched off on January 1. Every Tahometer page was compared; these
 - Time rules (tt_api): the same minute never counts twice (web, app, second computer, offline time), late time is taken for 30 days, offline time stays inside its stretch and its day.
 - Timer: first Start says what is recorded, kept time is only dropped once the CRM has it, a wrong clock or tracking switched off stops it with a reason.
 - Desktop app 1.4.0: starts without internet, goes on after a restart, asks to sign in again when needed, settings, new-version note. Staff must download it again.
+The pages and the app also work before migration 20261227040000 is applied (week locks, saved reports, start and end of work and 30-day late time appear once it is).
 Left out on purpose: Tahometer's task lists (CRM Tasks does this), manager roles, workspaces, time zone per person, comments, per-minute graphs, emailed reports.
 ## 2026-12-27: Accounting against Smart Moving, part 1: amounts (accounting.js v24)
 - Finalize: hourly charges follow the billable time (rounded up to 15 minutes, as in Smart Moving); a tip or another field no longer changes the final total; Re-Finalize no longer takes the deductions off twice; time that can't be read is refused; a note shows when the charges don't add up to the final total.
