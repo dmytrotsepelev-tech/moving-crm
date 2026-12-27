@@ -1136,7 +1136,7 @@ Object.assign(ACT,{
  gsearch:el=>{ST.sales.tab="my";Object.assign(ST.leads,{view:"all",q:el.value.trim(),off:0});go("sales")},
  open:el=>openOpp(el.dataset.id,el.dataset.tab),
  newlead:()=>{modal(`<h2>New lead</h2><div class="grid">${fld("Customer name","n_name","","text","w2")}${fld("Phone","n_phone","","tel")}${fld("Email","n_email","","email")}
-   ${sel("Source","n_source","",BOOT.sources)}${sel("Assigned to","n_rep",MODE==="rest"?BOOT.me.name:"",repNames())}${fld("Move date","n_date","","date")}${sel("Move size","n_size","",plist(SET.sizes).map(a=>a[0]))}
+   ${sel("Source","n_source","",crmSources())}${sel("Assigned to","n_rep",MODE==="rest"?BOOT.me.name:"",repNames())}${fld("Move date","n_date","","date")}${sel("Move size","n_size","",plist(SET.sizes).map(a=>a[0]))}
    ${sel("Opportunity type","n_type","Local",["Local","Intrastate","Interstate"])}${sel("Service","n_service","Moving",lines(SET.service_types))}
    </div>
    <h3 style="margin:12px 0 6px">Pick-up · origin</h3><div class="grid">${fld("Street address","n_oaddr","","text","w2")}${fld("City","n_ocity","")}${fld("ZIP","n_ozip","")}${sel("Property type","n_otype","",lines(SET.property_types))}${fld("Unit","n_ounit","")}${fld("Flights of stairs","n_oflights","","number")}<label class="chk" style="align-self:end"><input type="checkbox" id="n_oelev"> Elevator</label></div>
@@ -1145,7 +1145,7 @@ Object.assign(ACT,{
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savenewlead">Create lead</button></div>`,true)},
  savenewlead:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v};
    if(!g("n_name")&&!g("n_phone"))return toast("Enter a name or a phone number",true);
-   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_address:g("n_oaddr"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),origin_type:g("n_otype"),dest_address:g("n_daddr"),dest_city:g("n_dcity"),dest_zip:g("n_dzip"),dest_type:g("n_dtype"),
+   try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:g("n_name"),phone:g("n_phone"),email:g("n_email"),source:g("n_source"),sales_rep:g("n_rep"),service_date:g("n_date"),move_size:g("n_size"),move_type:g("n_type"),service_type:g("n_service"),origin_address:g("n_oaddr"),origin_city:g("n_ocity"),origin_zip:g("n_ozip"),origin_type:g("n_otype"),dest_address:g("n_daddr"),dest_city:g("n_dcity"),dest_zip:g("n_dzip"),dest_type:g("n_dtype"),
      extra:{stops:{origin:{unit:g("n_ounit"),flights:num(g("n_oflights")),elevator:$("#n_oelev").checked},dest:{unit:g("n_dunit"),flights:num(g("n_dflights")),elevator:$("#n_delev").checked}}}}});
      let B=b; if(g("n_note"))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:g("n_note")});
      closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){fail(e)}}
@@ -1324,7 +1324,7 @@ function infoCard(){
    <span>Move size</span>${s("move_size",plist(SET.sizes).map(a=>a[0]),o.move_size)}
    <span>Opportunity type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Tariff</span><span>${EST.method==="guaranteed"?esc(SET.tariff.name):EST.method==="hourly"?"Hourly":"Flat price"}</span>
-   <span>Source</span>${s("source",BOOT.sources,o.source)}
+   <span>Source</span>${s("source",crmSources(),o.source)}
    <span>Assigned to</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Lead status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
    <span>Outstanding balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"—"}</span></div>
@@ -2066,7 +2066,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=45"></script>
+<script src="estimate.js?v=46"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=15"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2081,7 +2081,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="dispatch.js?v=25"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
-<script src="salestab.js?v=35"></script>
+<script src="salestab.js?v=36"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=1"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2122,7 +2122,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobdates.js?v=1"></script>
 <script src="crewevents.js?v=1"></script>
 <script src="daysoff.js?v=1"></script>
-<script src="setlists.js?v=6"></script>
+<script src="setlists.js?v=7"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>
@@ -2146,7 +2146,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
 <script src="whatsnew.js?v=13"></script>
-<script src="pastelead.js?v=2"></script>
+<script src="pastelead.js?v=3"></script>
 <script src="sendcheck.js?v=3"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
