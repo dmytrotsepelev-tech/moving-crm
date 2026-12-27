@@ -549,3 +549,28 @@ begin
 end $$;
 revoke all on function public.crm_missed_open() from public, anon;
 grant execute on function public.crm_missed_open() to authenticated;
+
+-- 14. Ask us, on the customer's estimate page (askus.js): a question, a change or "I chose another mover" becomes a task for the salesperson and a line in the bell. Nothing is sent to anybody.
+create or replace function public.crm_portal_ask(token uuid, p jsonb) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare o crm_opportunities; k text := p->>'kind'; msg text := left(trim(coalesce(p->>'text','')),1000); lbl text; ttl text; t crm_activities; n int; d date := (now() at time zone 'America/Los_Angeles')::date;
+begin
+  select * into o from crm_opportunities where portal_token=token for update;
+  if not found or o.status not in ('lead','opportunity','booked') then raise exception 'Please call us and we will help.'; end if;
+  lbl := case k when 'question' then 'A question' when 'date' then 'The date changed' when 'items' then 'The list of items changed' when 'price' then 'The price' when 'no' then 'Not moving with us' end;
+  if lbl is null then raise exception 'Please choose what it is about.'; end if;
+  if k='no' and o.status='booked' then raise exception 'Please call us to cancel a booked move.'; end if;
+  if length(msg)<2 and k<>'no' then raise exception 'Please write a few words.'; end if;
+  select count(*) into n from crm_activities where opp_id=o.id and kind='status' and created_by='Customer' and created_at>now()-interval '1 day' and body like 'Customer wrote on the estimate page%';
+  if n>=6 then raise exception 'We have your messages. Please call us if it is urgent.'; end if;
+  insert into crm_activities(opp_id,kind,body,created_by) values(o.id,'status','Customer wrote on the estimate page ('||lbl||')'||case when msg<>'' then ': '||msg else '' end,'Customer');
+  ttl := case when k='no' then 'Customer says: not moving with us' else 'Answer the customer: '||lower(lbl) end;
+  select * into t from crm_activities where opp_id=o.id and kind='task' and not done and not coalesce(deleted,false) and created_by='Customer' and task_type='call' and due_ts is null order by created_at desc limit 1;
+  if t.id is null then
+    insert into crm_activities(opp_id,kind,body,title,due_at,task_type,assigned_to,notes,created_by) values(o.id,'task',ttl,ttl,d,'call',nullif(o.sales_rep,''),nullif(msg,''),'Customer');
+  else update crm_activities set body=ttl,title=ttl,due_at=least(due_at,d),notes=left(concat_ws(E'\n',nullif(notes,''),nullif(msg,'')),3000) where id=t.id; end if;
+  update crm_opportunities set follow_up_at=(select min(due_at) from crm_activities where opp_id=o.id and kind='task' and not done and not coalesce(deleted,false)) where id=o.id;
+  perform crm_notify('cust_ask',coalesce(o.customer_name,'Customer')||' #'||o.quote_number||': '||lower(lbl),nullif(left(msg,200),''),o.id,null,null);
+  return jsonb_build_object('ok',true);
+end $$;
+revoke all on function public.crm_portal_ask(uuid,jsonb) from public;
+grant execute on function public.crm_portal_ask(uuid,jsonb) to anon, authenticated;

@@ -41,6 +41,7 @@ const NEW=[
 ["The customer and the job",[
  ["client","One page for each customer","All jobs, contacts, claims, storage and reviews of one person together. Double profiles can be joined.","Click the customer's name on a job","customers",""],
  ["shown","The estimate the customer got","See the estimate exactly as it was sent.","Sales tab of a job","",""],
+ ["askus","Questions from the estimate page","The customer can write a question, a new date, a change in the items, or that they chose another mover, right on the estimate page. It becomes a task for the salesperson and shows in the bell.","The customer's estimate link","",""],
  ["moveready","Get ready for the move","A booked customer can add the move to a calendar and gets a list of things to do.","The customer's own page","",""],
  ["tasktpl","Task templates","Add a list of tasks to a job in one step, with dates counted from the move date.","Sales tab, Apply Task Template","",""],
  ["jobdates","Surveys and box deliveries on the calendar","A survey or a box delivery with a date now shows on the Office Calendar.","Office Calendar","officecal",""],

@@ -14,6 +14,7 @@ const GROUPS=[
   {k:"signed",kinds:["estimate_signed"],one:"Estimate signed",many:"Estimates signed",c:"#3fba6c"},
   {k:"docs",kinds:["document_signed"],one:"Document signed",many:"Documents signed",c:"#3fba6c"},
   {k:"est_option",kinds:["est_option"],one:"Customer picked a price option",many:"Customers picked a price option",c:"#2f6db5"},
+ {k:"cust_ask",kinds:["cust_ask"],one:"Customer wrote on the estimate page",many:"Customers wrote on the estimate page",c:"#f08a24"},
  {k:"meeting",kinds:["meeting"],one:"Customer picked a time to talk",many:"Customers picked a time to talk",c:"#2f6db5"},
   {k:"pay",kinds:["payment"],one:"Payment received",many:"Payments received",c:"#3fba6c"},
   {k:"crew",kinds:["crew_payment"],one:"Crew payment to confirm",many:"Crew payments to confirm",c:"#f08a24"},

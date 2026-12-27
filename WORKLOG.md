@@ -1316,3 +1316,6 @@ Missing details: "Customer never opened the estimate email" for an open quote wh
 
 ## 2026-12-26 Check the price in a text or email (pricecheck.js)
 Templates fill the price from CALC (the estimate screen). A lead with no saved estimate, or one priced in Smart Moving, has only the minimum there, so "$372.50 guaranteed" went out to 16 leads. Send Text, Send Email and Open in Texting App on the Sales tab stop when the message has that amount and the job has no saved price, another saved price ("Change to ..."), or no items and no cubic feet. "Send anyway" stays. Signed totals are fine. Nothing is stored. An unsaved estimate cannot be signed online (crm_sign_estimate refuses it).
+
+## 2026-12-26 Ask us on the estimate page (askus.js, crm_portal_ask)
+A card under the signature on `?e=` (and a link in the top card): question, date changed, items changed, price, "not moving with you" (not for booked moves). Up to 6 a day per job. Makes one open task for the salesperson due today (later messages are added to it), a "Customer wrote on the estimate page" activity and a bell line `cust_ask`. No text, no email, no status change.
