@@ -1268,3 +1268,6 @@ Inventory: "Type or paste a list" turns what a customer says or writes ("queen b
 Inventory: a line "The customer mentioned 5 things not on this list" from the customer's texts and emails (scan() in typelist.js). "Look and add" shows each item with the words around it; nothing is added without a tick unless the list is still empty. "Hide" keeps it hidden on that computer. Calls are read too once the database function crm_job_calls exists: then set CALLS to true. The Inventory page also fits a phone now (bar and room list no longer run off the screen).
 ## 2026-12-26 Next in the list (listnav.js)
 Opening a job from a list (data-act open, llopen, insopp or rpopp) remembers the order; the job shows "‹ 3 of 16 › Missing details" in its header. Kept in this browser tab for 8 hours. Arrows open the Sales tab, never Estimate, because Estimate works out the price again when it opens. Hidden while the call queue runs.
+
+## 2026-12-26 Check before sending looks at the item list (sendcheck.js, typelist.js)
+Before Send Estimate, "The customer mentioned Bed, Treadmill, not on the item list." when a job has an item list and crmTypeList.notListed() finds more. "Open Inventory" goes to the Inventory page.
