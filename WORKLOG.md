@@ -1525,3 +1525,7 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
 ## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
 - A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
+## 2026-12-27: Sales matched to SmartMoving, part 5 (screens for the database file sales_match)
+- The database file waits for Daniel: /mnt/project-files/crm-sales/sales-match/sales_match.sql. `crmSalesDb()` in sales.js asks once whether `crm_fu_list` is there. Without it everything works as before.
+- With it: Follow-ups lists every follow-up (Smart Moving copies too) with its own Completed list; emails keep bold, lists and links; a changed message in Send Estimate goes into the email; Locked/Unlocked on the Inventory card.
+- Works now: "Request" on the Inventory card opens the message to the customer with the item list template filled in. A person still presses Send.
