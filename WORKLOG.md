@@ -1536,3 +1536,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 A late answer from a save no longer replaces the open job
 `setBundle` in index.html: when a save on job A comes back after job B was opened, it is left out. Before, `P` became job A behind the screen of job B, and the next note, text or price was saved on job A. A new job is always opened through `showOpp` or `loadJob`, never through `setBundle`.
+
+## 2026-12-27 The job pressed last is the one that opens
+`openOpp`: when two jobs are opened quickly one after the other, a slow answer for the first one is ignored.
