@@ -1135,6 +1135,12 @@ const WZ_STAIRS=["No Stairs","One Flight","Two Flights","Three Flights","Four Fl
 const wzSizes=()=>plist(SET.sizes).map(a=>a[0]),wzToday=()=>(BOOT&&BOOT.today)||new Date().toISOString().slice(0,10);
 /* numbers of the extra phone rows: 2, 3, ... */
 const wzMore=()=>[...Array((WZ.v.phones_n||1)-1).keys()].map(i=>i+2);
+/* lead source "Affiliate": which affiliate sent the lead (the list from Reputation, Affiliates) */
+let AFFS=null;const affLbl=a=>a.name&&a.company?a.name+" ("+a.company+")":a.name||a.company||a.email;
+const wzAff=()=>WZ.v.source!=="Affiliate"?"":`<label class="w2" style="grid-column:1/-1">Affiliate<select data-wz="aff"><option value="">${AFFS?"Pick an affiliate":"Loading…"}</option>${(AFFS||[]).map(a=>`<option value="${esc(a.id)}" ${WZ.v.aff===a.id?"selected":""}>${esc(affLbl(a))}</option>`).join("")}</select></label>`;
+const wzAffX=()=>{const a=WZ.v.source==="Affiliate"&&(AFFS||[]).find(x=>x.id===WZ.v.aff);return a?{affiliate:{id:a.id,name:affLbl(a)}}:{}};
+window.crmAffLoad=async()=>{try{AFFS=(await window.crmAffiliates()).filter(a=>affLbl(a))}catch(e){AFFS=AFFS||[];fail(e)}return AFFS.map(a=>({id:a.id,name:affLbl(a)}))};
+CHG.wzsrc=async()=>{const p=()=>{const b=$("#wz_aff");if(b)b.innerHTML=wzAff()};wzKeep();p();if(WZ.v.source==="Affiliate"&&!AFFS){await crmAffLoad();wzKeep();p()}};
 function wzKeep(){document.querySelectorAll("#modal [data-wz]").forEach(e=>{WZ.v[e.dataset.wz]=e.type==="checkbox"?e.checked:e.value})}
 (function(){const s=document.createElement("style");s.textContent="#x_topbar .xib{position:relative}.hm-flagm{min-width:230px}.hm-flagm a{white-space:nowrap}";document.head.appendChild(s)})();
 
@@ -1171,7 +1177,7 @@ function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-
     <div id="wz_more" style="grid-column:1/-1;display:contents">${wzMoreHtml()}</div>
     <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-wz="tbd" data-chg="wztbd" ${v.tbd?"checked":""}> Set Move Date to TBD</label>
     ${wzs("Type of Service *","service",lines(SET.service_types),"",true)}${wzs("Move Size *","size",wzSizes(),"",true)}
-    <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source">${opts(BOOT.sources,v.source||"",true)}</select></label>
+    <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),v.source||"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents">${wzAff()}</div>
     ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}${wzs("Assigned To","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}</div>`;
   else body=wzStop(s===2?"o":"d");
   const foot=s===1?`<button class="btn" data-act="closemodal">Cancel</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
@@ -1202,13 +1208,13 @@ Object.assign(ACT,{
   wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
   wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
     const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
-        extra:{created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
+        extra:{...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{origin:wzStopExtra("o"),dest:wzStopExtra("d")}}}});
       closeModal();BOOT_AT=0;showOpp(b,"estimate");toast("Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
   sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div class="nl-h"><b>Create New Lead</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
-    ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source">${opts(BOOT.sources,"",true)}</select></label>
+    ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents"></div>
     ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
     <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
     <div id="wz_load" style="grid-column:1/-1">${wzLoadHtml()}</div><div id="wz_more" style="grid-column:1/-1;display:contents"></div>
@@ -1221,8 +1227,8 @@ Object.assign(ACT,{
     const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.classList.add("nl-side")},
   wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
     const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
-    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:"Haven't spoken day 1",customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
-        origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,extra:{created_as:"lead",phone_type:t(v.ptype),stops:{origin:{state:o.state||null},dest:{state:d.state||null}}}}});
+    try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
+        origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,extra:{...wzAffX(),created_as:"lead",phone_type:t(v.ptype),stops:{origin:{state:o.state||null},dest:{state:d.state||null}}}}});
       let B=b;if(t(v.note))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:t(v.note)});
       closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){if(el)el.disabled=false;fail(e)}}
 });
