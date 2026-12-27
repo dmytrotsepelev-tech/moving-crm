@@ -1329,3 +1329,13 @@ Tasks, Missing details has "Write to them" for the jobs on the screen. With "Ite
 - A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
 - Files added in Settings, Online Estimates show there once crm_portal_type returns `attachments` (migration waits for approval).
 - 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
+
+## 2026-12-27 Time Tracker checked page by page against Tahometer (tracker.js, tracker/desktop 1.4.0, 20261227040000)
+Tahometer is switched off on January 1. Every Tahometer page was compared; these differences were real and are built:
+- Summary: whole weeks (also days of the month before and after), month picker, a line per person, a click on a day shows who worked on what, weeks can be locked (`tt_locks`): time in a locked week cannot be added, moved or deleted.
+- Activity: date picker, time per project and a project filter, Move asks for a project, picture viewer can switch monitors and move the block, fits a phone.
+- Reports: "Start and end of work" (op `hours`) and saved reports (`tt_reports`), which always open with fresh dates.
+- Time rules (tt_api): the same minute never counts twice (web, app, second computer, offline time), late time is taken for 30 days, offline time stays inside its stretch and its day.
+- Timer: first Start says what is recorded, kept time is only dropped once the CRM has it, a wrong clock or tracking switched off stops it with a reason.
+- Desktop app 1.4.0: starts without internet, goes on after a restart, asks to sign in again when needed, settings, new-version note. Staff must download it again.
+Left out on purpose: Tahometer's task lists (CRM Tasks does this), manager roles, workspaces, time zone per person, comments, per-minute graphs, emailed reports.
