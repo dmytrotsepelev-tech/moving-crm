@@ -1287,3 +1287,12 @@ Inventory: a line "The customer mentioned 5 things not on this list" from the cu
 crm_job_calls(p_opp) returns the words of the calls with this customer since the lead came in; typelist.js reads them the same way as texts.
 ## 2026-12-26 Said on the Calls (callwords.js, crm_job_calls)
 Sales tab card for a lead, open quote or booked job: sentences from the call texts about calling back, doubts, other movers, prices, stairs, packing and storage, and "Read the call" with search. Word rules in KIND, no AI. window.crmJobCalls(id) is shared with typelist.js. Checked and not built: a list of promised call backs that were not made (1 in 21 days).
+## 2026-12-26 Next in the list (listnav.js)
+Opening a job from a list (data-act open, llopen, insopp or rpopp) remembers the order; the job shows "‹ 3 of 16 › Missing details" in its header. Kept in this browser tab for 8 hours. Arrows open the Sales tab, never Estimate, because Estimate works out the price again when it opens. Hidden while the call queue runs.
+
+## 2026-12-26 Check before sending looks at the item list (sendcheck.js, typelist.js)
+Before Send Estimate, "The customer mentioned Bed, Treadmill, not on the item list." when a job has an item list and crmTypeList.notListed() finds more. "Open Inventory" goes to the Inventory page.
+## 2026-12-26 Preview (peek.js)
+On a computer, pointing at a job in any list shows a "Preview" button; the panel on the right has phone, move, price, next follow-up and the last contacts, with next/previous row, a note with a follow-up day, lead status and salesperson. It reads the job with crm_api opp and does not open the Estimate. Lists need data-act open, llopen, insopp or rpopp with a job id.
+## 2026-12-26 Columns and Export on the lead lists (listcols.js, leads.js)
+New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.
