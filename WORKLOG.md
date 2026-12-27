@@ -1309,3 +1309,35 @@ Send on the Sales tab (text, email, Open in Texting App) stops when the first 10
 
 ## 2026-12-27 Going cold (goingcold.js, #cold)
 Sales tab "Going cold": open quotes and leads without contact for 4 days or more (3, 4, 7, 14), leads never called, and jobs whose lead status says "Haven't spoken" although a call of a minute or more is on record, with a bulk change of the status (crm_sales bulk). Reads crm_next; leads set aside there are left out. `crmCold(rows, group, {days})` gives the rows.
+
+## 2026-12-27 Write to them (writequeue.js)
+Going cold has "Start calling" (the call queue with that list) and "Write to them": pick Text or Email and a template, then up to 50 jobs open one after another with the template in the box. A person reads each message and presses Send; nothing is sent by the file. Texts cannot be started before 8 AM or after 9 PM Pacific. An existing draft on a job is kept. `crmWriteTo(rows)` starts it from any list with id, q, name, phone, email.
+
+## 2026-12-27: settings that had no effect now work (setlists.js, dispatch.js, estimate.js)
+- Several Settings pages could be changed but nothing read them. These now take effect once an admin saves them; until then every screen stays as it was.
+- Deposits: a percentage deposit is taken from the estimate total (`crmDeposit`). The payment functions read `estimate.calc.deposit` first, so the customer pays the same amount. `crm_inv_rerate` (customer edits the item list) still uses the flat amount until the estimate is saved again.
+- Job Discounts: percent of the subtotal, and "no custom amounts".
+- Dispatch, Common: names of the crew roles, roles switched off (a line stays when somebody is on it), job card fields for each kind of job. A choice made on the board itself wins.
+- Arrival Windows, Dispatch Availability: the "% Booked" on the board uses the length of the working day.
+- Still without effect: a few Online Estimates switches and Customer Portal, Common (they need the database), Capacity.
+
+## 2026-12-27 Quiet quotes in the Morning Briefing
+"Quotes with no contact for 4 days" under Needs attention, highest price first, with the total and a link to Going cold (`crmQuietQuotes` in goingcold.js).
+
+## 2026-12-27 Write to them, from Missing details
+Tasks, Missing details has "Write to them" for the jobs on the screen. With "Item list" picked it starts with the template "Ask for the item list". The queue now warns when the status of a job changed since the list was made.
+
+## 2026-12-27: booklets on the customer's estimate (portal.js)
+- Smart Moving attached public booklets to every online estimate; the CRM page did not, while the customer confirms receiving the "Your Rights and Responsibilities" flyer. "Important documents" now stands above the signature.
+- A move to another state: "Your Rights and Responsibilities When You Move" and "Ready to Move" (official FMCSA files, 49 CFR 375.213). Inside California: the state's "Important Information for Persons Moving Household Goods". Both: "Understanding Valuation and Insurance".
+- Files added in Settings, Online Estimates show there once crm_portal_type returns `attachments` (migration waits for approval).
+
+## 2026-12-27: SmartMoving look, part 24 (status label colors)
+Every status label now has the colors of SmartMoving's lists, in light and dark: Lead In Progress orange, Opportunity, Booked and Completed green, Closed, Lost and Bad Lead black, Cancelled gray (`smlook.js`, `.bdg.s-*`). Before, Opportunity and Booked were both blue in light, and Booked was green on one list and blue on another. The screens added on Dec 26 were looked at in both themes and at phone size; about 60 windows opened at 390 wide, none runs off the side.
+
+- 2026-12-27: Truck fee estimates (Daniel): long-distance jobs with a truck charge show the truck fee and the hourly rate for loading and unloading, never one total: estimate page (portal.js, old in-person page in index.html), Smart Moving document ld-estimate (smdoc.js), estimate email and deposit page (migration 20261226480000, pay.html). Rule lives in truckFee() (index.html) and crm_truck_fee() (database): change both together. Copies signed before keep their page: the new layout needs answers.tf = "1" on the signature. The estimate document (with the not to exceed line) now opens unfolded on phones until it is signed. portal.js 38, smdoc.js 24.
+
+## 2026-12-27: Email and SMS Templates says who really sends each message (smset.js)
+- The page promised "switch a template on and the CRM will send it". Only four switches are read by anything (`crm_sign_mail`: estimate accepted and document signed, to the salesperson and to the list). The other switches did nothing, so leaving Smart Moving would have silently stopped those messages.
+- Every template now shows its real sender (`tplState`): the CRM, the CRM's own button, waiting for `sm_in_use` = false, or only Smart Moving. Switches show only where they work. The note counts the messages that stop when Smart Moving is left.
+- A new sender for a template must be added to TPL_SW (reads `tpl_on`) or TPL_OWN.

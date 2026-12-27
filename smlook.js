@@ -15,8 +15,8 @@ ${D}{--bg:#2a2f3a;--panel:#1a1a1a;--panel2:#2a2f3a;--line:#3a4a5a;--tline:#50505
 :root:not([data-ui="dark"]){--line:#e6e6e6;--tline:rgba(0,0,0,.1);--field:#c4cad2;--soft:rgba(0,0,0,.05);--muted:rgba(0,0,0,.64);--rail:#306eba;--rail-ink:rgba(255,255,255,.6);--rail-act:#fff;--rail-on:#306eba;--ink:rgba(0,0,0,.87);--body:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif}
 body{letter-spacing:-.012em}#view{background:var(--bg)}${D} body{background:#121212}
 #brand{font-size:0!important;gap:0!important}
-${D} .bdg{color:#fff}${D} .s-lead{background:#e37f46}${D} .s-opportunity{background:#65c87a}${D} .s-booked{background:#306eba}${D} .s-completed,${D} .s-closed{background:#212121}
-${D} .s-lost,${D} .s-bad_lead{background:#e94b35}${D} .s-cancelled{background:#5c5c5c}
+${D} .bdg{color:#fff}/* the same status colors as SmartMoving's lists (leads.js STC), in both themes */.bdg.s-lead{background:#e37f46}.bdg.s-opportunity,.bdg.s-booked,.bdg.s-completed{background:#65c87a}.bdg.s-closed,.bdg.s-lost,.bdg.s-bad_lead{background:#212121}
+.bdg.s-cancelled{background:#e6e6e6;color:#212121}${D} .bdg.s-cancelled{background:#5c5c5c;color:#fff}${D} .bdg.s-closed,${D} .bdg.s-lost,${D} .bdg.s-bad_lead{box-shadow:inset 0 0 0 1px #505050}
 ${D} .btn.soft{background:#0d1f35;color:#5096eb}
 ${PC}{
 #app{padding-top:56px}#main{position:relative}#busy{position:absolute;top:0;left:0;right:0;z-index:5}
@@ -387,7 +387,7 @@ function view(){const v=document.getElementById("view");if(v&&v!==vw){vw=v;watch
 
 /* job page: "Back to ..." above the customer name, like Smart Moving */
 let from=["home","Home"];
-function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");from=[r,f?f.textContent.trim():r]}
+function back(){const r=(location.hash||"#home").slice(1).split("/")[0];const a=document.querySelector("#rail a.on:not(.sub a)");if(r!=="opp"&&r!=="inventory"&&typeof VIEWS!=="undefined"&&VIEWS[r]){const f=a&&a.querySelector("span");const t=document.querySelector("#view h1");from=[r,f?f.textContent.trim():t&&t.textContent.trim()||r]}
   const h=document.querySelector("#view .sh-l");if(h&&!h.querySelector(".sh-back")){const b=document.createElement("a");b.className="sh-back";const pf=typeof ST!=="undefined"&&ST.otab==="profile";b.href="#"+(pf?"customers":from[0]);b.innerHTML="<i>\u2039</i>";b.append("Back to "+(pf?"Customer Profiles":from[1]));h.prepend(b)}}
 
 /* a table heading with class thsort sorts the rows on the page by that column (dates, amounts, words) */
