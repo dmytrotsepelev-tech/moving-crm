@@ -1464,3 +1464,6 @@ Profile: Outstanding Balance is one number (charges of finished moves minus ever
 
 ## 2026-12-27: Dispatch windows on a phone (holds.js, daysoff.js, calendars.js)
 - Dispatch Holds, Days Off and the Rate Overrides day window fit a 390 wide phone; Days Off shows full dates on a computer.
+
+## 2026-12-27: SmartMoving look, part 26 (windows)
+Found by the Dispatch check: check boxes in windows stand beside their words and are 20px, every field in a window is 47 high and every bottom button 45 (tables keep their size), fields beside a two line label line up. On a phone a long window keeps its background to the end (`smlook.js`). About 65 windows opened at 390 wide, none runs off the side.
