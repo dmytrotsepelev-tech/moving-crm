@@ -936,8 +936,12 @@ Object.assign(ACT,{
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
    if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum(true)}
 });
+const valPrice=name=>{const k=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,""),a=plist(SET.valuation).find(x=>k(x[0])===k(name));return a?{price:num(a[1]),note:a[2]||""}:null};
 function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s:JSON.parse(JSON.stringify(f.s||{})),q:{},manual:1};
-  if(f.type==="Valuation"&&f.v){ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":"";ch.vopts=f.v.flat||[];if(ch.vopts.length){ch.q.declared=ch.vopts[0].declaredValue;ch.q.price=ch.vopts[0].value;ch.q.ded=ch.vopts[0].deductible}else ch.q.price=0}
+  /* the price is the one the customer reads in the documents (Settings, valuation), flat: Daniel, Dec 27 2026. Smart Moving's table by declared value is used only for a name that is not in that list */
+  const vp=f.type==="Valuation"&&f.v&&valPrice(f.v.name);
+  if(vp){ch.vopts=[];ch.q.price=vp.price;ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":vp.note}
+  else if(f.type==="Valuation"&&f.v){ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":"";ch.vopts=f.v.flat||[];if(ch.vopts.length){ch.q.declared=ch.vopts[0].declaredValue;ch.q.price=ch.vopts[0].value;ch.q.ded=ch.vopts[0].deductible}else ch.q.price=0}
   if(f.type==="Materials")ch.q.items=[];
   return ch}
 const inp=(label,k,v,ph,extra)=>`<label>${label}<input type="number" step="any" data-inp="smxq" data-k="${k}" value="${esc(v??"")}" placeholder="${esc(ph??"")}" ${extra||""}></label>`;
