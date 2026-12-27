@@ -1378,3 +1378,9 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
+
+## 2026-12-27 Marketing settings like Smart Moving
+- Lead statuses, bad lead reasons, parking options and the other name lists: ☰ moves a row, an empty or repeated name is refused, only one default status. Lead Lost Reasons are A to Z without ☰. Affiliate Tags has its own card.
+- Lead Providers: switching one on or off also makes its referral source active or archived.
+- Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
+- Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
