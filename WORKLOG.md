@@ -1328,3 +1328,6 @@ A lead whose phone, email or Smart Moving customer has finished moves shows "Mov
 
 ## 2026-12-26 Email results (emailresults.js, crm_email_results)
 Marketing, Email results: emails sent from Smart Moving grouped by subject (first name, weekdays, months and numbers left out; replies and forwards skipped), opened, answered within 3 days, came back. Emails from this CRM have no open record and are not counted. About 1.6 s for 12 months on the live data.
+
+## 2026-12-26 Photos from the customer (custphotos.js, crm_portal_photos, crm_cust_upload_ok)
+A card on `?e=` until the move day. Pictures are shrunk to 1600 px JPEG on the phone and stored in the private bucket at `customer/<portal token>/<time>-<random>.jpg` (storage policy "crm customer photo add": only that path, open jobs, 60 per job, add only). crm_portal_photos puts them in extra.files under Customer, with an activity line and one bell line per half hour.

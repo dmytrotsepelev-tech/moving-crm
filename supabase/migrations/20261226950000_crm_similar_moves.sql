@@ -589,3 +589,37 @@ begin
 end $$;
 revoke all on function public.crm_email_results(jsonb) from public, anon;
 grant execute on function public.crm_email_results(jsonb) to authenticated;
+
+-- 16. Photos from the customer (custphotos.js): the estimate link can add pictures to the private file storage, only in the folder of that job and at most 60, and put them in the job's files. Nothing can be read, changed or removed with the link.
+create or replace function public.crm_cust_upload_ok(p_name text) returns boolean language plpgsql stable security definer set search_path to 'public' as $$
+declare n int;
+begin
+  if coalesce(p_name,'') !~ '^customer/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9]{13}-[a-z0-9]{6}\.jpg$' then return false; end if;
+  if not exists(select 1 from crm_opportunities o where o.portal_token=split_part(p_name,'/',2)::uuid and o.status in ('lead','opportunity','booked')) then return false; end if;
+  select count(*) into n from storage.objects where bucket_id='crm-files' and name like 'customer/'||split_part(p_name,'/',2)||'/%';
+  return n<60;
+end $$;
+create or replace function public.crm_portal_photos(token uuid, paths text[]) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare o crm_opportunities; f jsonb; had int; add_n int; q boolean;
+begin
+  select * into o from crm_opportunities where portal_token=token for update;
+  if not found or o.status not in ('lead','opportunity','booked') then raise exception 'Please call us and we will help.'; end if;
+  f := case when jsonb_typeof(o.extra->'files')='array' then o.extra->'files' else '[]'::jsonb end;
+  select count(*) into had from jsonb_array_elements(f) x where x->>'path' like 'customer/%';
+  with g as (select distinct s.name from storage.objects s where s.bucket_id='crm-files' and s.name=any(paths[1:60]) and s.name like 'customer/'||token::text||'/%' and not exists(select 1 from jsonb_array_elements(f) x where x->>'path'=s.name)),
+  h as (select name, row_number() over(order by name) k from g)
+  select count(*), f || coalesce(jsonb_agg(jsonb_build_object('name','Customer photo '||(had+k)||'.jpg','path',name,'bucket','crm-files','category','Customer','by','Customer','at',now()) order by k),'[]'::jsonb) into add_n, f from h;
+  if add_n=0 then return jsonb_build_object('added',0); end if;
+  update crm_opportunities set extra=jsonb_set(coalesce(extra,'{}'::jsonb),'{files}',f) where id=o.id;
+  select not exists(select 1 from crm_activities where opp_id=o.id and kind='status' and created_by='Customer' and created_at>now()-interval '30 minutes' and body like 'Customer added%photo%') into q;
+  insert into crm_activities(opp_id,kind,body,created_by) values(o.id,'status','Customer added '||add_n||case when add_n=1 then ' photo' else ' photos' end||' on the estimate page (Files & Photos)','Customer');
+  if q then perform crm_notify('cust_ask',coalesce(o.customer_name,'Customer')||' #'||o.quote_number||': added photos',add_n||case when add_n=1 then ' photo' else ' photos' end||' in Files & Photos',o.id,null,null); end if;
+  return jsonb_build_object('added',add_n);
+end $$;
+revoke all on function public.crm_cust_upload_ok(text), public.crm_portal_photos(uuid,text[]) from public;
+grant execute on function public.crm_cust_upload_ok(text), public.crm_portal_photos(uuid,text[]) to anon, authenticated;
+do $$ begin
+  if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='crm customer photo add') then
+    create policy "crm customer photo add" on storage.objects for insert to anon with check (bucket_id='crm-files' and public.crm_cust_upload_ok(name));
+  end if;
+end $$;

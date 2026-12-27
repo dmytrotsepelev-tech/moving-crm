@@ -579,6 +579,8 @@ function render(box,d,opt,T){
    <p class="cp-cd">${daysTo==null||hideDates?"":daysTo>1?esc(daysTo+" days until your move · "+ctx.JobDate):daysTo===1?"Your move is tomorrow · "+esc(ctx.ArrivalWindow):daysTo===0?"Your move is today · "+esc(ctx.ArrivalWindow):""}</p>${hubRows.join("")}</div>`:"";
  /* calendar and checklist for a booked move (moveready.js) */
  const ready=!jd&&booked&&typeof window.crmReady==="function"?window.crmReady({quote:d.quote_number,date:String(d.service_date||"").slice(0,10),days:daysTo,window:ctx.ArrivalWindow,from:shortAddr(d,"origin"),phone,company:C.name}):"";
+ /* pictures of the rooms from the customer (custphotos.js), until the move day */
+ const pics=!jd&&/^(lead|opportunity|booked)$/.test(d.status||"")&&!(d.service_date&&String(d.service_date).slice(0,10)<guT)&&typeof window.crmPhotos==="function"?window.crmPhotos({phone}):"";
  /* a question or a change from the customer (askus.js) */
  const ask=!jd&&/^(lead|opportunity|booked)$/.test(d.status||"")&&typeof window.crmAsk==="function"?window.crmAsk({booked,phone}):"";
  const sticky=signed||opt.viewOnly?"":`<div class="cp-sticky noprint" id="cp-sticky"><div><small>${jd?esc(jd.title):priceLabel}</small><b>${jd?"Ready to sign":HL?esc(ctx.HourlyRate):money(total)}</b></div><button class="cp-btn pri" type="button" data-cp="go">Sign now</button></div>`;
@@ -599,7 +601,7 @@ function render(box,d,opt,T){
    ${okC}
    <div id="pdocs">${hero}${steps}${hub}${optC}${ready}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
-   ${signC}${ask}${rep}${foot}</div>${sticky}</div>`;
+   ${signC}${pics}${ask}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
   $$("#pterms .cp-docbody",box).forEach((b,i)=>$(".smt",b)?0:smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
  }
