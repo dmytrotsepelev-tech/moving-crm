@@ -24,7 +24,7 @@ const by={soon:(a,b)=>String(a.sd||"9").localeCompare(String(b.sd||"9")),money:(
 const opt=(L,v)=>L.map(x=>`<option value="${E(x[0])}" ${String(x[0])===String(v)?"selected":""}>${E(x[1])}</option>`).join("");
 const daysAgo=t=>{const n=Math.floor(age(t));return n<1?"today":n===1?"yesterday":n+" days ago"};
 const stages=()=>lines(SET.lead_statuses).filter(x=>!/haven.?t spoken/i.test(x));
-function draw(){if(!here())return;let h=window.crmSalesHead("cold",'<button class="btn" data-act="gcre">Refresh</button>');
+function draw(){if(!here())return;let h=window.crmSalesHead("cold",(S.d&&of(S.g).length?(window.crmWriteTo?'<button class="btn" data-act="gcwrite">Write to them</button> ':"")+(window.crmQueueStart?'<button class="btn pri" data-act="gcstart">Start calling</button> ':""):"")+'<button class="btn" data-act="gcre">Refresh</button>');
  if(!S.d){$("#view").innerHTML=h+'<p class="mut">Loading…</p>';return}
  const L=of(S.g).sort(by[S.sort]),Q=of("quotes"),sum=Q.reduce((s,r)=>s+num(r.est),0),reps=[...new Set((S.d.rows||[]).map(r=>r.rep).filter(Boolean))].sort(),stage=S.g==="stage";
  h+=`<p class="sb-n">Open leads and quotes with the move still ahead that nobody has been in touch with. ${Q.length?`<b>${Q.length} quote${Q.length===1?"":"s"} worth ${money(sum)}</b> had no contact for ${S.days} days or more.`:`No quote has been quiet for ${S.days} days.`} Leads set aside in Who to call next are left out. Nothing is sent from here.</p>
@@ -41,6 +41,8 @@ const picked=()=>of("stage").filter(r=>S.sel.has(r.id));
 function bar(){const b=$("#gc_b");if(!b)return;const n=picked().length,m=of("stage").length,a=$("#gc_all");b.disabled=!n||S.busy;b.textContent=n?`Change status of ${n}`:"Change status";if(a){a.checked=!!n&&n===m;a.indeterminate=!!n&&n<m}}
 async function load(){S.d=await restCall("crm_next",{p:{}},true);S.at=Date.now();draw()}
 ACT.gcre=async el=>{el.disabled=true;try{await load()}catch(e){fail(e)}finally{if(el.isConnected)el.disabled=false}};
+const sorted=()=>of(S.g).sort(by[S.sort]);
+ACT.gcwrite=()=>window.crmWriteTo(sorted());ACT.gcstart=()=>window.crmQueueStart(sorted());
 ACT.gcg=el=>{S.g=el.dataset.g;S.n=60;draw()};ACT.gcmore=()=>{S.n+=60;draw()};
 CHG.gcf=el=>{S[el.dataset.k]=el.dataset.k==="days"?+el.value:el.value;S.n=60;draw()};
 CHG.gcsel=el=>{el.checked?S.sel.add(el.dataset.id):S.sel.delete(el.dataset.id);bar()};
