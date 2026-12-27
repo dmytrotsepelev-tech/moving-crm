@@ -1525,3 +1525,6 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - Leads lists: headings and the tick column stay in view, and a bulk change says how many were skipped.
 ## 2026-12-27: Accounting, Jobs: one row per job (accounting.js v29, migration 20261227230000)
 - A quote with several SmartMoving jobs shows each job on its own row with its number, type, date and bill (99 quotes, 135 more rows). Money totals are the same as before. Jobs of one quote still share the bill, status and payments, so ticking one ticks all and Close Out runs once. A quote finalized in the CRM stays one row.
+
+## 2026-12-27 Unfinished new leads are kept
+`keepnew.js`: what is typed in New Opportunity and New Lead is kept in the browser (12 hours, per signed-in person) and offered with "Continue it" the next time the window opens. Thrown away once the job is created. Editing an existing lead (crmLeadEst) is left alone.
