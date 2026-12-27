@@ -597,8 +597,9 @@ Object.assign(ACT,{
        if(t.length>1&&/\d/.test(t[0])){patch[p+"_address"]=t[0];patch[p+"_city"]=t[1];if(zm)patch[p+"_zip"]=zm;else if((g("st_"+p+"_zip")||"")===(o[p+"_zip"]||""))patch[p+"_zip"]=null}}
      else if(full!==was&&full&&/\d/.test(full)&&(g("st_"+p+"_city")||"")===(o[p+"_city"]||"")&&inStr(was,o[p+"_city"]||"\u0000")&&!/\d/.test(was)){/* the old line was only a city and a street replaced it: the city box still holds it, keep it */}
      ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
-   EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
-   const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!num(g("st_rt"))||String(num(g("st_rt")))===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
+   const rtBox=num(g("st_rt")),odBox=num(g("st_od"));EST.rt_miles=rtBox||"";EST.od_miles=odBox||"";patch.extra=ex;closeModal();
+   /* the addresses changed and the miles boxes were left alone: the old miles no longer fit, work them out again */
+   const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!rtBox||String(rtBox)===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
    try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved");
      if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{try{renderOpp()}catch(_){}}).catch(()=>{})}catch(e){fail(e)}}
 });
