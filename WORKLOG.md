@@ -1309,3 +1309,11 @@ Sales tab "Going cold": open quotes and leads without contact for 4 days or more
 
 ## 2026-12-27 Write to them (writequeue.js)
 Going cold has "Start calling" (the call queue with that list) and "Write to them": pick Text or Email and a template, then up to 50 jobs open one after another with the template in the box. A person reads each message and presses Send; nothing is sent by the file. Texts cannot be started before 8 AM or after 9 PM Pacific. An existing draft on a job is kept. `crmWriteTo(rows)` starts it from any list with id, q, name, phone, email.
+
+## 2026-12-27: settings that had no effect now work (setlists.js, dispatch.js, estimate.js)
+- Several Settings pages could be changed but nothing read them. These now take effect once an admin saves them; until then every screen stays as it was.
+- Deposits: a percentage deposit is taken from the estimate total (`crmDeposit`). The payment functions read `estimate.calc.deposit` first, so the customer pays the same amount. `crm_inv_rerate` (customer edits the item list) still uses the flat amount until the estimate is saved again.
+- Job Discounts: percent of the subtotal, and "no custom amounts".
+- Dispatch, Common: names of the crew roles, roles switched off (a line stays when somebody is on it), job card fields for each kind of job. A choice made on the board itself wins.
+- Arrival Windows, Dispatch Availability: the "% Booked" on the board uses the length of the working day.
+- Still without effect: a few Online Estimates switches and Customer Portal, Common (they need the database), Capacity.
