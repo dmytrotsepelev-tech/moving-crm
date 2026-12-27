@@ -1432,7 +1432,9 @@ Object.assign(ACT,{
    EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
    try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
 });
-CHG.oppf=el=>{const v=el.value===""?null:el.value;patchOpp({[el.dataset.f]:v},el.dataset.f==="status"?"Status: "+STAT[v]:"Saved")};
+CHG.oppf=async el=>{const v=el.value===""?null:el.value,f=el.dataset.f,id=P.opp.id,was=CALC&&EST_ID===id?CALC.total:null;await patchOpp({[f]:v},f==="status"?"Status: "+STAT[v]:"Saved");
+  /* an hourly job without inventory is priced from its move size: save the new total too, lists and reports read it */
+  if(f==="move_size"&&P&&P.opp.id===id&&EST_ID===id&&was!=null&&["lead","opportunity"].includes(P.opp.status)&&CALC&&Math.abs(num(CALC.total)-num(was))>0.004)saveEstimate(true)};
 CHG.cfollow=el=>{COMP.follow=el.checked;const b=$("#c_body").value;tabSales();$("#c_body").value=b};
 CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)return;const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)");$("#c_body").value=fillTags(msgFor(t.body,ctx),ctx,false);if($("#c_subj")&&t.subject)$("#c_subj").value=fillTags(t.subject,ctx,false)};
 
