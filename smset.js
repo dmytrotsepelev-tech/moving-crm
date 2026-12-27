@@ -481,11 +481,8 @@ const sr2licId=u=>(u.sm&&u.sm.id)||u.email;
 const sr2lic=(id,a,office)=>{const e=office?null:((edited(X8CM)||{}).p||{})[id];return e&&e.userApplicationAccess?sr2acc(e.userApplicationAccess):(SET["smx:user-application-licenses"]||{})[id]||sr2acc(a||{})};
 const sr2licSet=async(id,v,office)=>{if(!office){const e=x8cmEd();e.p=e.p||{};e.p[id]=Object.assign({},e.p[id]||{},{userApplicationAccess:{crewMobileApplication:v==="crew",crewMobileApplicationLite:v==="lite",preMoveSurveyApplication:v==="survey"}});await api("setting_save",{key:ckey(X8CM),value:e});SET[ckey(X8CM)]=e}
  else{const k="smx:user-application-licenses",x=JSON.parse(JSON.stringify(SET[k]||{}));x[id]=v;await api("setting_save",{key:k,value:x});SET[k]=x}BOOT_AT=0};
-OWN["user-application-licenses"]=async r=>{const pg=pageOf("user-application-licenses");const smL=(pg&&pg.data&&pg.data["/settings/users/application-licenses"])||[];
- /* people added or renamed in the CRM are listed too; deleted ones are not */
- const crew=new Map(x8cmList().map(u=>[u.id,u])),smc=new Set((x8pd(X8CM,"/settings/users/crew")||[]).map(u=>u.id)),off=new Map((await allUsers()).map(u=>[sr2licId(u),u]));
- const list=smL.filter(u=>u.isOfficeUser||crew.has(u.id)||!smc.has(u.id)).map(u=>{const c=u.isOfficeUser?off.get(u.id):crew.get(u.id);return c?Object.assign({},u,{userDisplayName:(u.isOfficeUser?c.name:c.displayName)||u.userDisplayName}):u});const has=new Set(smL.map(u=>u.id));
- crew.forEach((u,id)=>{if(!has.has(id))list.push(Object.assign({},u.userApplicationAccess||{},{id,isOfficeUser:false,userDisplayName:u.displayName}))});off.forEach((u,id)=>{if(!has.has(id))list.push({id,isOfficeUser:true,userDisplayName:u.name})});
+OWN["user-application-licenses"]=async r=>{const pg=pageOf("user-application-licenses");/* every crew member and every office user, by the same ids as their own pages, so an edit there shows here and back */
+ const list=x8cmList().map(u=>Object.assign({},u.userApplicationAccess||{},{id:u.id,isOfficeUser:false,userDisplayName:u.displayName})).concat((await allUsers()).map(u=>Object.assign({},(u.sm&&u.sm.userApplicationAccess)||{},{id:sr2licId(u),isOfficeUser:true,userDisplayName:u.name})));
  const adm=isAdm(),typeOf=u=>sr2lic(u.id,u,u.isOfficeUser);
  const m=String(pg&&pg.desc||"").match(/Lite Licenses\s*info\s*(\d+)\s*\/\s*(\d+)/);const m2=String(pg&&pg.desc||"").match(/App Licenses\s*info\s*(\d+)\s*\/\s*(\d+)/);const lim=(pg&&pg.data&&pg.data["/settings/users/application-licenses/limits"])||{};const liteMax=lim.crewOnlyLicenseLimit??(m?+m[2]:50),appMax=lim.appLicenseLimit??(m2?+m2[2]:0);
  const liteUsed=list.filter(u=>typeOf(u)==="lite").length,appUsed=list.filter(u=>typeOf(u)==="crew"||typeOf(u)==="survey").length;
