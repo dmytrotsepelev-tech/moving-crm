@@ -1378,3 +1378,6 @@ The inbox list ran off the right side of the screen: it now ends at the right si
 
 ## 2026-12-27: three more templates name their CRM sender
 - Crew En Route (crew page button), Move Review Survey (Send review request, by hand) and Customer Confirmation Request (Day-before confirmation template, by hand) were listed as sent only by Smart Moving. The CRM has a manual way for each.
+
+## 2026-12-27 Charts
+`charts.js`, page #charts (Insights, Charts). The six ready reports of Own reports and every saved one as small charts, one date picker for all, click opens the full report, hide per computer. Uses `window.crmOwn` from `ownreports.js` and `crm_reports_own`. Shares need 10 leads in a group, averages 5 booked jobs.

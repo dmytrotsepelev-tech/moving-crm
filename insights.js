@@ -384,7 +384,7 @@ function listView(){
   const f=favs(),rc=recent(),q=IS.q.trim().toLowerCase(),me=(typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.name)||"";
   const TABS=[["fav","Favorites"],["mine","My Insights"],["shared","Shared With Me"],["recent","Recent"],["all","All Reports"]];
   const right=`<input type="search" placeholder="Search insight name or description" value="${esc(IS.q)}" data-chg="insq" data-enter="insq" class="ins-q" aria-label="Search reports">`+
-    (VIEWS.ownreports&&/^(admin|dispatcher|dispatch|office)$/.test((BOOT.me||{}).role||"")?`<a class="btn" href="#ownreports">Own reports</a>`:"")+
+    (VIEWS.ownreports&&/^(admin|dispatcher|dispatch|office)$/.test((BOOT.me||{}).role||"")?`<a class="btn" href="#charts">Charts</a> <a class="btn" href="#ownreports">Own reports</a>`:"")+
     `<button class="btn ins-hb" data-act="insld" data-d="exports" title="Recent Exports" aria-label="Recent Exports">${IC.hist}</button>`+
     `<button class="btn ins-hb" data-act="insld" data-d="sched" title="Scheduled Reports" aria-label="Scheduled Reports">${IC.cal}</button>`+
     `<button class="btn primary ins-cr" data-act="insld" data-d="create">Create Insight ${IC.plus}</button>`;
