@@ -47,7 +47,7 @@ function read(raw){
   if(!o||!d){const m=/\bfrom\s+([^\n]{2,80}?)\s+to\s+([^\n]{2,90})/i.exec(t.replace(/\bfrom\s+\S+@\S+/gi,""));if(m){const a=stop(m[1]),b=stop(m[2]);if(!o&&a&&!/^\d{1,4}$/.test(a)&&!/@|bedroom/i.test(a))o=a;if(!d&&b&&!/@|bedroom/i.test(b))d=b}}
   if(o)r.o_addr=town(o);if(d)r.d_addr=town(d);
   const s=size(lab(/size|bedrooms?|type of (home|move)|home type/)?lab(/size|bedrooms?/).replace(/^(\d)\+?$/,"$1 bedroom")+" "+lab(/type of (home|move)|home type|dwelling|property type/)+" "+t:t);if(s.v)r.size=s.v;else if(s.ask)r.askSize=s.ask;
-  const src=lab(/^(lead |referral )?source$|^via$/),low=t.toLowerCase(),S=(BOOT.sources||[]);
+  const src=lab(/^(lead |referral )?source$|^via$/),low=t.toLowerCase(),S=crmSources();
   r.source=S.find(x=>x.toLowerCase()===src.toLowerCase())||S.filter(x=>x.length>4&&!/^(test|truck|website|flyers|other source|storages)$/i.test(x)&&low.includes(x.toLowerCase())).sort((a,b)=>b.length-a.length)[0]||"";
   if(!r.source)delete r.source;return r}
 window.crmReadLead=read;

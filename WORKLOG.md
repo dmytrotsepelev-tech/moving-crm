@@ -1406,6 +1406,15 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - Marketing Spend: a source is paid per lead or per month, not both; lead providers are listed; years from 2022. `crmMarketingSpend(from,to)` gives {monthly, cpl} per source, `crmSpendReady()` loads it first. The Marketing page and the marketing ROI report use the month's own cost and the cost per lead.
 - Manage Accounts holds the Google and Yelp review links (setting `cs_review_links`) that every review text uses. Reply Settings are used when you press Reply.
 
+## 2026-12-27: Job Calendar, Office Calendar and Rate Overrides like Smart Moving (calendars.js, index.html, dispatch.js)
+- Percent on Job Calendar and Rate Overrides = the Resource Calendar's (booked hours out of slot hours, `crmDayPct` in dispatch.js). Before: cubic feet.
+- Afternoon is read from the hour of the arrival window, not from a short list of texts.
+- Orange "!" means the day is blocked for booking, as in Smart Moving (was: jobs not booked yet).
+- A day opens a window: booked percent, who is free, "Block this day" (admin), View Details. List and Availability buttons on hover. Job List for one day or the month, same filters, one Trucks / Crew column, Print.
+- Office events have start time, duration, target user, and can be edited; older events with a typed time still show.
+- Rate Overrides: the rate is typed in the list. New Opportunity says when the date is blocked.
+## 2026-12-27 Customers list and customer profile like Smart Moving, part 2 (client.js, leads.js, sales.js)
+Profile: Outstanding Balance is one number (charges of finished moves minus every payment, so deposits and overpayments show as a minus), the street no longer repeats the city, account/ticket/claim numbers open their record, ticket dates in Pacific time, the activity filter starts fresh for each customer, the menu marks Customers. Contacts: the customer is "(Primary)", people with scope "job" go under Opportunity Contacts (the scope is stored once the database part is applied; until then everybody is a customer contact), Delete moved into the edit window. Edit customer stops on an empty name, a short phone or a bad email. Customers list: fixed column shares, the table scrolls in its own box with the header in place, and two ticked profiles can be merged (crm_client link, can be separated on the profile).
 ## 2026-12-27 Email, text and sales templates
 - Template editor: Insert Tag (the template's own tags, at the cursor), Preview with Smart Moving's sample values, On/Off per channel, a tab the template cannot use is greyed out, Reset puts Smart Moving's wording back, an empty subject or message is refused.
 - Sales Templates: Email, SMS and Job Notes each have their Add button, ☰ moves a row, job notes do not count toward the 100.
@@ -1415,3 +1424,9 @@ Ten agents compared Home, Tasks, Customers and the top bar with SmartMoving fiel
 - Charge Summary uses SmartMoving's own charges when the job has them: estimate, subtotal, discount and total per charge, tax and card fees on their own rows. Pending jobs show "--" for actual amounts. A gap between the bill and its charges shows as "Adjustment" (accounting.js `chargeRows`, `chargeTotals`).
 - Opportunity Total: Not-to-Exceed, Sales Tax and Card Fees rows, an overpayment shows as a credit. Payments: SmartMoving's own payments are in the list (never twice), newest first; + Payment opens Take Payment / Pre-authorize Payment.
 - Invoices from Accounting list the real charges instead of one "Moving services" line, with discounts, tax and card fees under the subtotal. An hourly or non-binding job must be finalized first.
+## 2026-12-27 Reviews on the Estimate
+`custreviews.js`, page #estreviews (Ctrl+K, "Reviews on the Estimate"). An admin picks up to 6 real reviews with 4 or 5 stars; customers see them on the estimate page under the signature, word for word, with first name and one letter, the site and the month. OFF (nothing shown) until an admin saves. Kept in the settings entry `portal` as `reviews`; whoever saves that entry must keep the other keys (both places do). Yelp reviews are not listed on purpose. Test: made-up data only.
+
+## 2026-12-27 Lead source and first status come from Settings
+- `crmSources()` and `crmLeadDefault()` in setlists.js: the Source lists on new leads, the Sales tab, the estimate and Paste a lead show the active sources of Settings, Referral Sources; a new lead starts with the default status of Settings, Lead Statuses. Filters still list every source ever used (BOOT.sources).
+- Source "Affiliate" asks which affiliate (list from Reputation, Affiliates). Saved in extra.affiliate {id,name}, which the Affiliates page counts.

@@ -295,7 +295,8 @@ function infoCard2(){
    <span>Move Size</span><span>${esc2(o.move_size||"--")}</span>
    <span>Branch</span><span>${pop("branch","Branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),"x:branch")}</span>
    <span>Opportunity Type</span><span>${typ}</span>
-   <span>Source</span><span>${pop("source","Source",BOOT.sources||[],o.source,"source")}</span>
+   <span>Source</span><span>${pop("source","Source",crmSources(),o.source,"source")}</span>${o.source==="Affiliate"?`
+   <span>Affiliate</span><span><button class="st-lnk" data-act="staff">${esc2((ex.affiliate||{}).name||"Pick an affiliate")} ${sv("caret")}</button></span>`:""}
    <span>Assigned To</span><span>${pop("rep","Assigned To",repNames(),o.sales_rep,"sales_rep")}</span>
    <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
    <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"",'x:coordinator')}</span>
@@ -529,7 +530,11 @@ Object.assign(ACT,{
    try{const r=await sapi2("bulk",{ids:[id],status:"bad_lead",reason:v});closeModal();if(r&&r.changed===0)return toast("Only an open lead or quote can be marked as a bad lead.",true);BOOT_AT=0;openOpp(id,ST.otab||"sales");toast("Marked bad lead")}catch(e){el.disabled=false;fail(e)}},
  stpick:async el=>{const s=el.dataset.s,v=el.dataset.v;S.menu=null;
    if(s.startsWith("x:")){try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:s.slice(2),value:v}));draw();toast("Saved")}catch(e){fail(e)}}
-   else patchOpp({[s]:v||null},"Saved")},
+   else{const aff=s==="source"&&v!=="Affiliate"&&(P.opp.extra||{}).affiliate,id=P.opp.id;await patchOpp({[s]:v||null},"Saved");if(aff&&P.opp.id===id&&P.opp.source===v)try{setBundle(await sapi2("extra_save",{id,key:"affiliate",value:null}));draw()}catch(e){fail(e)}}},
+ /* which affiliate sent this lead */
+ staff:async()=>{const id=P.opp.id,L=await crmAffLoad();if(!P||!P.opp||P.opp.id!==id)return;const c=((P.opp.extra||{}).affiliate||{}).id;
+   modal(`<h2>Affiliate</h2><label style="margin-top:8px">Who sent this customer?<select id="st_aff"><option value="">None</option>${L.map(a=>`<option value="${esc2(a.id)}" ${a.id===c?"selected":""}>${esc2(a.name)}</option>`).join("")}</select></label><p class="mut sml">Affiliates are added in Reputation, Affiliates.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staffok">Save</button></div>`);S.affs=L},
+ staffok:async el=>{const a=(S.affs||[]).find(x=>x.id===$("#st_aff").value)||null;el.disabled=true;try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:"affiliate",value:a}));closeModal();draw();toast("Saved")}catch(e){el.disabled=false;fail(e)}},
  straw:()=>{const r=S.sm&&S.sm.raw;let t=r;try{t=JSON.stringify(JSON.parse(r),null,2)}catch(_){}
    modal(`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">Inbound Lead Raw Body</h2><button class="btn link" data-act="closemodal" aria-label="Close">${sv("x")}</button></div><pre class="st-pre" style="margin-top:12px">${esc2(t)}</pre>`,true)}
 });
