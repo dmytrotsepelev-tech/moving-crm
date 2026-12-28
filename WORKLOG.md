@@ -1590,3 +1590,31 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - Part 5 (second look): `estlook.js` (styles only) puts the Estimate page on SmartMoving's measured sizes; windows keep Tab inside, Enter saves, Escape closes the top one, number fields refuse letters, one click saves once. Opening another job closes every open window (`jobWindowsOff`), because Save used to write into the job opened last. Office-only facts of the estimate (Not-to-Exceed, tags, notes of second jobs) are saved in `estimate.notes.office`: the customer page never receives `notes`. Expenses are read again just before saving. A page that waits in `reboot()` stops when another page was opened meanwhile (`IN_ROUTE`): the Dashboard could draw itself over a job.
 - 2026-12-28: Marketing part 6 (reputation.js, smset.js, migration 20261228300000), from the live look `look3:marketing:*`. Smart Reputation: one calendar window for every date button (Past / Current choices plus a month), Affiliates opens on Last 90 Days with Add/Edit at the right side, 25 a page and the "1 of 25 selected" row; Reviews has Smart Moving's filter window and "processed" marks (table crm_review_processed, RPC crm_review_processed_set, not crm_review_mark, which is the review request mark); Leads by branch; Scoreboard for any dates (board "-1"), 10 a page. Settings: visual email editor (the HTML changes only when somebody edits), 700 px sales template window, faded buttons until filled in. Not built, because no sender reads them: Email/SMS channel menu, master template menu, Send Test Email.
+
+## 2026-12-28 — Settings and Reports against SmartMoving (smset.js, insights.js)
+- All Settings pages and the 51 reports were compared with SmartMoving's copy. Buttons that did nothing now work (Inventory editor, tariff distance tables, Branding logo, Tags, document editor tools, ☰ dragging), columns and sizes follow SmartMoving, numbers of 5 digits are no longer cut off, percents keep their decimals.
+- Leaving a Settings page with unsaved changes asks first. Settings pages and open reports have their own address (Back, Forward, Refresh work).
+- Users: changing an email asks for a new password and switches the old sign-in off. Renaming or deleting a role never leaves a user on a role that does not exist.
+- Reports: editing a schedule changes that schedule (it used to add a second one), saved insights and schedules are read again before each save, a failed load shows "Try again". CSV and Print follow the filters.
+- Rows of the simple lists are dragged with `sxDrag`; move sizes, scripts and property types with `sr3dr`.
+- Rates on the Tariff pages did not change; estimates still read `tariffs` / `tariff`, not these pages.
+## 2026-12-28: Customer Profiles from the new reading of Smart Moving (leads.js, myaccount.js)
+- Opportunities filters by Opportunity and Booked only; the ticked rows bar says "Merge Customer Profiles" with its icon; the current page number is #306eba in the light theme. Smart Moving's red Delete in that bar is left out: the CRM never deletes a customer.
+- My Account has the same white title band as the other pages.
+- Part 32: the Documents side panel has the same lighter blue head in dark as the other side panels.
+
+- Sales pages part 6: Sales Dashboard on SmartMoving's measured sizes and colors, help marks (`hmQ` from home.js), revenue chart and referral sources side by side. New file `saleslook.js`: styles only for the Sales pages, loads just before smlook.js.
+
+## 2026-12-28 Accounting: payroll like SmartMoving's windows
+- Pay period list: status order, a box on the newest period only (Delete), Create New Payroll Period opens at the right with the name filled in.
+- Period page: Payroll > period > department > person at the top, SmartMoving's tiles, new tabs Open Jobs and Unpublished Events (Dispatch crew events that passed and are not in payroll; Add to Payroll opens a filled wage), departments with SmartMoving's columns, search and pay bar.
+- A person's name opens a page of their pay (Activity, one row per job), Print Pay Details, Apply Misc Payment / Deduction.
+- A crew period cannot be closed while a job is still under Open Jobs, as in SmartMoving. No database change.
+
+## 2026-12-28: settings that saved but changed nothing (SmartMoving thread)
+- Accounting, Payment Agreements: a saved edit is now also written to setting `pay_terms`, which crm_pay_terms() gives to the customer page and card authorizations. Restore default writes an empty value. Terms already accepted keep their version.
+- Estimates, Price Ranges: a saved table is also written to `sm_est.price_ranges`, which estimates, Quick Price, reports and crm_inv_rerate read. Both were identical before this change, so no range moved.
+- Storage account wizard: one time discounts from Settings other than "First Month 50% off" were shown but took nothing off. They are now worked out and saved as a Credit on the first invoice. Repeating discounts are refused with a message, because crm_storage_bill_core cannot apply them. Oversized items fill in their monthly fee.
+- New Claim on the job page starts with the complaint type and status marked Default. The old stops window uses the parking list from Settings.
+- smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
+- Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
