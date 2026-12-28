@@ -107,9 +107,12 @@ css.textContent=`
 #view .smx .trip2 .spsel{width:auto;max-width:176px;margin-left:-4px}@media(max-width:800px){#view .smx .jobbox .jobtabs{overflow-x:auto}#view .smx .jobbox .jobtabs .add{flex:none;white-space:nowrap}}
 @media(min-width:1101px){#view .smx .trip2 .sprow{grid-template-columns:112px repeat(4,188px);gap:0;height:63px;padding:0;box-sizing:border-box;align-items:center;border-top:0}#view .smx .trip2:not(.cl){min-height:247px;justify-content:flex-start}}
 #view .smx .notes textarea.fb{background:var(--panel2)}:root:not([data-ui="dark"]) #view .smx .notes textarea.fb{background:#f2f2f2}#view .smx .notes .nvis .lnk{margin-right:12px;font-size:12px}
+#es_pop #smx_tags{padding:2px 0}#es_pop .q{position:relative}#es_pop .q input{padding-right:44px;border:1.5px solid #999;border-radius:3px}#es_pop .q svg{position:absolute;right:20px;top:21px;width:20px;height:20px;color:var(--link);pointer-events:none}#es_pop:has([data-chg=smxroom]) label{flex-direction:row;justify-content:flex-start;height:37px;font-size:14px;line-height:20px;letter-spacing:0;margin:0}#es_pop label input{flex:none;accent-color:#306eba}#es_pop button:focus-visible{outline-offset:-2px}
 #es_pop.jmn{overflow:hidden}#es_pop.jmn button{min-height:42px;padding:9px 10px;color:var(--link);line-height:21px}#es_pop.jmn button svg{width:18px;height:18px;flex:none}#es_pop.jmn button[aria-disabled]{color:var(--muted);opacity:.6;cursor:default}
-@media(min-width:801px){#modal .mbox.jb-dlg{width:500px;min-height:345px;box-sizing:border-box;display:flex;flex-direction:column}}#modal .jb-dlg h2{margin:0 0 20px}#modal .jb-dlg .chk{font-size:14px;font-weight:600;line-height:21px;margin-top:16px}#modal .jb-dlg .jb-f{display:flex;gap:8px;justify-content:flex-end;margin-top:auto;padding-top:24px}#modal .jb-dlg .jb-f .btn{height:45px;font-size:16px;font-weight:500;border-radius:3px;padding:0 16px}
-#modal .jb-l{margin:-20px -25px 0}#modal .jb-l button{display:block;width:100%;min-height:74px;box-sizing:border-box;padding:24px 48px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:400 16px/24px inherit;font-family:inherit;text-align:left;cursor:pointer}#modal .jb-l button:hover{background:var(--panel2)}#modal .jb-n{font-size:12px;line-height:18px;color:var(--muted);margin:16px 23px 24px}
+@media(min-width:801px){#modal .mbox.jb-dlg{width:500px;min-height:345px;box-sizing:border-box;display:flex;flex-direction:column}}#modal .jb-dlg h2{margin:0 0 20px}#modal .jb-dlg .chk{font-size:14px;font-weight:600;line-height:21px;margin-top:16px}#modal .jb-dlg .jb-f{display:flex;gap:8px;justify-content:flex-end;margin-top:auto;padding-top:24px}#modal .mbox.jb-dlg .jb-f .btn.btn{height:45px;min-height:45px;font-size:16px;font-weight:500;border-radius:3px;padding:0 10.4px;border-width:1.5px;letter-spacing:0}
+#modal .mbox.jb-dlg :is(select,input:not([type=checkbox])){border:1.5px solid #999;border-radius:3px;appearance:revert}#modal .mbox.cfd{min-height:0}#modal .mbox.cfd h2{overflow-wrap:anywhere}#modal .cfd input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#modal .cfd input{appearance:textfield!important}
+#modal .mbox:is(.jb-dlg,.st-w,.sf-dlg) :is(input:not([type=checkbox]),select,textarea):not(.stmpop):focus{outline:0;border-color:#306eba!important;box-shadow:0 0 0 .5px #306eba}#modal .mbox.sf-dlg .sf-dt input:focus{box-shadow:none}
+#modal .jb-l{margin:-20px -25px 0}@media(max-width:640px){#modal .mbox:has(>.jb-l){overflow-x:hidden}}#es_pop .fi input:focus,#es_pop input[type=text]:focus,#es_pop input:not([type]):focus{outline:0;box-shadow:none;border-color:var(--link,#306eba)}#modal .jb-l button{display:block;width:100%;min-height:74px;box-sizing:border-box;padding:24px 48px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font-family:inherit;font-size:16px;font-weight:400;line-height:24px;text-align:left;cursor:pointer}#modal .jb-l button:focus-visible{outline-offset:-3px}#modal .nl-h a:has(>svg){display:flex;padding:3px}#modal .nl-h a>svg{width:24px;height:24px;fill:currentColor}#modal .jb-l button:hover{background:var(--panel2)}#modal .jb-n{font-size:12px;line-height:18px;color:var(--muted);margin:16px 23px 24px}
 /* side panel */
 #smxd{position:fixed;inset:0;z-index:90;display:none}#smxd.open{display:block}
 #smxd .sh{position:absolute;inset:0;background:rgba(0,0,0,.35)}
@@ -603,9 +606,9 @@ function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)
   const op=(arr,v,blank)=>(blank!=null?`<option value="">${blank}</option>`:"")+arr.map(a=>{const [id,nm]=Array.isArray(a)?a:[a,a];return `<option value="${esc(id)}" ${String(v)===String(id)?"selected":""}>${esc(nm)}</option>`}).join("");
   const pts=ptList();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(pts.find(x=>x[1]===d.ptype)||[d.ptype])[0];
   const pks=(window.crmList?window.crmList("parking-options"):ST_PK).slice(); /* the list in Settings, setlists.js */if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
-  const std=(n,tip)=>`<span class="hcl${s?"":" off"} st-tip" tabindex="-1" data-tip="${esc(tip)}"><i>${n}</i></span>`,hourly=EST.method==="hourly"&&!isLD(P.opp),TP=w=>hourly?`An hourly job has no ${w} charge: it only makes the job longer.`:`The ${w} charge of the tariff is added to Charges.`,lk=s?"data-lock":"data-lock disabled";
+  const std=(n,tip)=>`<span class="hcl${s?"":" off"} st-tip" tabindex="-1" data-tip="${esc(tip)}"${n.length>17?" data-w":""}><i>${n}</i></span>`,hourly=EST.method==="hourly"&&!isLD(P.opp),TP=w=>hourly?`An hourly job has no ${w} charge: it only makes the job longer.`:`The ${w} charge of the tariff is added to Charges.`,lk=s?"data-lock":"data-lock disabled";
   modal(`<div class="stm stme${s?"":" add"}"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
-   <div class="stf stad"><div class="stl"><label for="stm_q">Address${s?"":" *"}</label><a href="#" class="lnk" data-act="stcustom" id="stm_cl">Custom Address</a></div>
+   <div class="stf stad"><div class="stl"><label for="stm_q">Address *</label><a href="#" class="lnk" data-act="stcustom" id="stm_cl">Custom Address</a></div>
    <div id="stm_search"><div class="stq"><div class="stqi"><input id="stm_q" data-chg="stq" placeholder="Enter a location" autocomplete="off" value="${esc(STF.q)}"></div><button data-act="stlook" title="${s?"See this address on Google Maps":"Find this address"}" aria-label="${s?"See this address on Google Maps":"Find this address"}">${s?stIc("M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"):ic("search")}</button></div><div id="stm_hint" class="sml mut"></div></div>
    <div id="stm_custom" style="display:none"><div class="stg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div class="w2"><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
    <div class="stg"><div><label for="stm_name">Property Name</label><input id="stm_name" ${lk} value="${esc(d.name||"")}"></div><div><label for="stm_unit">Unit Number</label><input id="stm_unit" ${lk} value="${esc(d.unit||"")}"></div>
@@ -636,7 +639,7 @@ window.crmStopPick=(v,exact)=>{const inp=$("#stm_q");if(!STF||!inp)return;const 
     STF.verified={...v,city:v.city||p.city,zip:p.zip};const n=fullAddr(STF.verified);STF.q=n;if($("#stm_q"))$("#stm_q").value=n;hint()})();
   STF.pend=run.finally(()=>{if(STF===mine)STF.pend=null})};
 Object.assign(ACT,{
- stopmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
+ stopmenu:el=>{const i=+el.dataset.i,k=byKey();STMENU=STMENU===i?null:i;refreshEst();menuKey(k)},
  stadd:()=>{STMENU=null;openStop(null)},
  stedit:el=>{STMENU=null;if($("#obody .smx"))refreshEst();openStop(+el.dataset.i)},
  stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
@@ -718,18 +721,18 @@ const stcss=document.createElement("style");stcss.textContent=`
 .st-tip{position:relative;cursor:pointer;outline:none}.st-tip:is(:hover,:focus)::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;box-sizing:border-box;background:#222;color:#fff;font-size:12px;font-weight:400;line-height:17px;padding:6px 9px;border-radius:4px;white-space:normal;text-align:center;z-index:50;pointer-events:none}
 .smx .stops2 .sh .leg.st-tip:first-of-type::after{left:0;transform:none}
 #view .smx .stop .z{color:#006aff;display:inline-flex;align-items:center}:root[data-ui=dark] #view .smx .stop .z{color:#6ba6ff}
-.smx .stop .stmn .menu.stm3{min-width:112px;border-radius:4.8px;padding:0;overflow:hidden}.smx .menu.stm3 button{display:flex;align-items:center;gap:6px;width:100%;height:42px;padding:9px 10px;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:400;line-height:21px;white-space:nowrap;cursor:pointer}.smx .menu.stm3 button:hover{background:var(--panel2)}.smx .menu.stm3 svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+.smx .stop .stmn .menu.stm3{width:112px;min-width:0;box-sizing:border-box;border-radius:4.8px;padding:0;overflow:hidden}.smx .menu.stm3 button{display:flex;align-items:center;gap:3px;width:100%;height:42px;padding:9px 5px;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:400;line-height:21px;white-space:nowrap;cursor:pointer}.smx .menu.stm3 button:hover{background:var(--panel2)}.smx .menu.stm3 button{letter-spacing:-.168px}.smx .menu.stm3 svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
 :root[data-ui=dark] .smx .menu.stm3{box-shadow:0 0 0 1px var(--line),0 4px 16px rgba(0,0,0,.6)}
-#modal .mbox.st-w{width:min(560px,100%);box-sizing:border-box;display:flex;flex-direction:column}#modal .st-w>.stm{flex:1;max-width:none;display:flex;flex-direction:column}#modal .st-w .stmf{margin-top:auto;padding-top:20px;gap:10px;align-items:center}#modal .mbox.st-w .stm .stmf .btn{height:45px;min-height:45px;font-size:16px;font-weight:500;padding:0 12px;border-radius:3px}#modal .st-w .stmf .btn.link{color:var(--link)}#modal .st-w .stmf .btn:disabled{opacity:.5;cursor:default}
-@media(min-width:801px){#modal .mbox.st-e{min-height:712px}#modal .mbox.st-n{min-height:672px}}
-#modal .mbox.st-n h2{margin:0 0 16px}#modal .mbox.st-n textarea{flex:1;min-height:439px;padding:12px 16px;border:1.5px solid #999;border-radius:3px;background:var(--panel);resize:none}@media(max-width:800px){#modal .mbox.st-n textarea{min-height:260px}}
+#modal .mbox.st-w{width:min(560px,100%);box-sizing:border-box;display:flex;flex-direction:column}#modal .st-w>.stm{flex:1;max-width:none;display:flex;flex-direction:column}#modal .st-w .stmf{margin-top:auto;padding-top:20px;gap:10px;align-items:center}#modal .mbox.st-w .stm .stmf .btn{height:45px;min-height:45px;font-size:16px;font-weight:500;padding:0 10.4px;border-width:1.5px;letter-spacing:0;border-radius:3px}#modal .st-w .stmf .btn.link{color:var(--link)}#modal .st-w .stmf .btn:disabled{opacity:.5;cursor:default}
+@media(min-width:801px){#modal .mbox.st-w{padding:31px}#modal .mbox.st-e{min-height:712px}#modal .mbox.st-n{min-height:672px}}
+#modal .mbox.st-n h2{margin:0 0 16px}#modal .mbox.st-n textarea{flex:none;height:439px;padding:12px 16px;border:1.5px solid #999;border-radius:3px;background:var(--panel);resize:none}@media(max-width:800px){#modal .mbox.st-n textarea{min-height:260px}}
 #modal .mbox.st-e .stmh{margin:0 0 22px;gap:14px}#modal .mbox.st-e .stmh h2{margin:0}#modal .mbox.st-e .stmh select.stmpop{width:auto;min-height:0;height:28px;padding:0 2px;border:0;color:var(--link);font-size:16px;font-weight:400;background:transparent}#modal .st-e .stmpop option{color:var(--text);background:var(--panel)}
 #modal .st-e label{margin:0 0 4px;color:var(--sm64,var(--muted));display:block}#modal .st-e .stl{display:flex;justify-content:space-between;gap:8px;line-height:20px}#modal .st-e .stl>label{white-space:nowrap}#modal .st-e .stl .lnk{font-size:14px;font-weight:600;color:var(--link)}
 #modal .st-e .stg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:19px 16px}#modal .st-e .w2{grid-column:1/-1}#modal .st-e .stad{margin-bottom:19px;position:relative}
 #modal .mbox.st-e .stme :is(input,select):not(.stmpop){height:47px;border:1.5px solid #999;border-radius:3px;background-color:var(--panel);color:var(--text);font-size:16px;font-weight:400;padding:8px 16px}#modal .mbox.st-e .stme :is(input,select):not(.stmpop):disabled{background-color:#f2f2f2;border-color:#ccc;opacity:1;color:rgba(0,0,0,.4)}:root[data-ui=dark] #modal .mbox.st-e .stme :is(input,select):not(.stmpop):disabled{background-color:var(--panel2);border-color:var(--line);color:rgba(255,255,255,.4)}
 #modal .st-e .stq{display:flex;gap:4px;position:relative}#modal .st-e .stqi{flex:1;min-width:0;position:relative}#modal .st-e .stq>button{width:56px;height:47px;flex:none;border:1.5px solid #999;border-radius:3px;background:var(--panel);color:var(--link);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}#modal .st-e .stq svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;margin:0}#modal .st-e .add .stq>button{position:absolute;right:8px;top:7.5px;width:32px;height:32px;border:0}#modal .mbox.st-e .add #stm_q{padding-right:46px}
 #modal .st-e #stm_hint{margin:0;min-height:0;font-size:12px;line-height:17px}@media(min-width:601px){#modal .st-e #stm_hint{position:absolute;left:0;right:0;top:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-#modal .st-e .hcl{font-size:14px;font-weight:500;color:var(--link);min-width:0;display:block}#modal .st-e .hcl i{display:block;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modal .st-e .hcl.off{color:var(--text);opacity:.45}#modal .st-e .hcl.st-tip::after{left:auto;right:0;transform:none}
+#modal .st-e .hcl{font-size:14px;font-weight:500;color:var(--link);min-width:0;display:block}#modal .st-e .hcl[data-w] i{max-width:103px}#modal .st-e .hcl i{display:block;margin-left:auto;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modal .st-e .hcl.off{color:var(--text);opacity:.45}#modal .st-e .hcl.st-tip::after{left:auto;right:0;transform:none}
 #modal .st-e .sthc{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:19px 0 0;padding:0;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:600;line-height:21px;cursor:pointer}#modal .st-e .sthc:disabled{color:var(--text);opacity:.25;cursor:default}#modal .st-e .sthc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 #modal .st-e #stm_hc:not(:empty){margin-top:10px;display:flex;flex-direction:column;gap:8px}#modal .st-e .hcr{display:flex;align-items:center;gap:8px;font-size:14px}#modal .st-e .hcr>span:first-child{flex:1;min-width:0}#modal .mbox.st-e .stme .hcr input{width:64px;height:36px;min-height:0;padding:4px 8px}#modal .st-e .hcx{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:4px}
 @media(max-width:600px){#modal .st-e .stg{grid-template-columns:minmax(0,1fr)}}`;document.head.appendChild(stcss);
@@ -757,7 +760,7 @@ function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   /* only the lines of the job that is open. data-i stays the place in the whole list, so edit, menu and drag reach the right charge */
   const m1=JOB==="j1",js=jobSum(JOB);
   const rows=c.lines.map((l,i)=>jobId(l)!==JOB?"":`<tr data-i="${i}"><td class="dr" ${manual?`draggable="true" data-drag="${i}" title="Drag to change the order" style="cursor:grab"`:""}>${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}</td><td class="rt" title="${esc(l.detail||"")}">${esc(rateTxt(l.detail))}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">${msi("edit")}Edit Charge</div><div data-act="smxdel" data-i="${i}">${msi("delete")}Remove Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">${msi("arrow_upward")}Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">${msi("arrow_downward")}Move down</div></div>`:""}</td></tr>`).join("");
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu" role="menu"><div role="menuitem" tabindex="0" data-act="smxedit" data-i="${i}">${msi("edit")}Edit Charge</div><div role="menuitem" tabindex="0" data-act="smxdel" data-i="${i}">${msi("delete")}Remove Charge</div><div role="menuitem" tabindex="0" data-act="smxmove" data-i="${i}" data-d="-1">${msi("arrow_upward")}Move up</div><div role="menuitem" tabindex="0" data-act="smxmove" data-i="${i}" data-d="1">${msi("arrow_downward")}Move down</div></div>`:""}</td></tr>`).join("");
   const extraDisc=m1&&num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg${SHUT.ch?" cl":""}" data-fold><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${!m1?"":manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}${foldBtn("ch","the charges")}</div>
@@ -827,10 +830,19 @@ const CK0=[{label:"Items to take apart / assemble (0 if none)"},{label:"Glass / 
 const estTags=()=>Array.isArray(EST.tags)?EST.tags:(SMI().tags||[]);
 /* a small list that opens under the word that was clicked and closes with Escape or a click elsewhere */
 const popClose=()=>{const d=$("#es_pop");if(d)d.remove()};
-function pop(el,html,w){popClose();const d=document.createElement("div");d.id="es_pop";d.style.width=w+"px";d.innerHTML=html;document.body.appendChild(d);const b=el.getBoundingClientRect();d.style.left=Math.max(8,Math.min(b.left,innerWidth-w-8))+"px";const h=d.offsetHeight;d.style.top=(b.bottom+4+h>innerHeight&&b.top-h-4>0?b.top-h-4:b.bottom+4)+"px";return d}
+/* a second press on the same word closes its list, a press on another word opens that one */
+const popSame=el=>{const d=$("#es_pop"),same=!!d&&d.dataset.o===el.dataset.act;popClose();return same};
+/* the page is drawn again after each change, so the word is looked up by its name */
+const popFrom=d=>d._o&&d._o.isConnected?d._o:document.querySelector(`#obody [data-act="${d.dataset.o||"-"}"]`);
+function popPut(d,el){const b=el.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;d.style.left=Math.max(8,Math.min(d.classList.contains("jmn")?b.right-w:b.left,innerWidth-w-8))+"px";
+  d.style.top=(b.bottom+4+h>innerHeight&&b.top-h-4>0?b.top-h-4:Math.max(8,Math.min(b.bottom+4,innerHeight-h-8)))+"px"}
+["scroll","resize"].forEach(k=>addEventListener(k,e=>{const d=$("#es_pop");if(!d||(e.target.nodeType===1&&d.contains(e.target)))return;const el=popFrom(d);if(!el)return;const b=el.getBoundingClientRect();if((b.bottom<0||b.top>innerHeight)&&!d.contains(document.activeElement))return popClose();popPut(d,el)},true));
+/* opened with the keyboard (a click without a mouse): the first line gets the focus */
+const byKey=()=>{const e=window.event;return !!e&&e.type==="click"&&e.detail===0&&e.isTrusted};
+function pop(el,html,w){popClose();const d=document.createElement("div");d.id="es_pop";d.style.width=w+"px";d.innerHTML=html;document.body.appendChild(d);d._o=el;d.dataset.o=el.dataset.act||"";popPut(d,el);if(byKey())setTimeout(()=>{const f=d.querySelector("button:not(:disabled),input");if(f)f.focus({preventScroll:true})},0);return d}
 window.esPop=pop;window.esPopClose=popClose;
 document.addEventListener("pointerdown",e=>{const d=$("#es_pop");if(d&&!d.contains(e.target)&&!e.target.closest('[data-act="smxvmenu"],[data-act="smxtag"],[data-act="smxrooms"],[data-act="smxjobmenu"]'))popClose()},true);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")popClose()});window.addEventListener("hashchange",popClose);
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const d=$("#es_pop");if(!d)return;const el=d.contains(document.activeElement)&&popFrom(d);popClose();if(el)el.focus({preventScroll:true})});window.addEventListener("hashchange",popClose);
 /* a tag is a label for the office: adding one is not a change of the estimate, so a copy from Smart Moving stays one */
 const tagSave=L=>{if(!mayEdit())return;EST.tags=L;_qs()};
 const TAGS=["Piano Move","Repeat Customer","VIP"];
@@ -838,9 +850,9 @@ ACT.smxtagx=el=>tagSave(estTags().filter(x=>x!==el.dataset.v));
 ACT.smxtagon=el=>{const v=el.dataset.v,L=estTags();popClose();tagSave(L.includes(v)?L.filter(x=>x!==v):[...L,v])};
 const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS,...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
   return F.map(x=>`<button data-act="smxtagon" data-v="${esc(x)}"><i>${L.includes(x)?"✓":""}</i>${esc(x)}</button>`).join("")+(k&&!A.some(x=>x.toLowerCase()===k)?`<button data-act="smxtagon" data-v="${esc(q.trim())}"><i>+</i>Add "${esc(q.trim())}"</button>`:"")};
-ACT.smxtag=el=>{if($("#es_pop"))return popClose();const d=pop(el,`<div class="q"><input id="smx_tag" maxlength="40" autocomplete="off" placeholder="Search tags" aria-label="Search tags"></div><div id="smx_tags">${tagRows("")}</div>`,250),i=$("#smx_tag");i.focus();i.addEventListener("input",()=>{$("#smx_tags").innerHTML=tagRows(i.value)});i.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=d.querySelector("#smx_tags button");if(b)b.click()}})};
+ACT.smxtag=el=>{if(popSame(el))return;const d=pop(el,`<div class="q"><input id="smx_tag" maxlength="40" autocomplete="off" placeholder="Search tags" aria-label="Search tags">${ic("search")}</div><div id="smx_tags">${tagRows("")}</div>`,250),i=$("#smx_tag");i.focus();i.addEventListener("input",()=>{$("#smx_tags").innerHTML=tagRows(i.value)});i.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=d.querySelector("#smx_tags button");if(b)b.click()}})};
 /* a custom field is changed in its own small window, like Smart Moving */
-ACT.smxcf=el=>{const k=el.dataset.k,l=el.dataset.l,n=k!=="custom_field_3";modal(`<h2>Edit ${esc(l)}</h2><label>${esc(l)}<input id="smx_cf" ${n?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(el.dataset.v)}" placeholder="${esc(l)}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxcfok" data-k="${k}">Save</button></div>`,true);setTimeout(()=>{const i=$("#smx_cf");if(i)i.focus()},50)};
+ACT.smxcf=el=>{const k=el.dataset.k,l=el.dataset.l,n=k!=="custom_field_3";const m=modal(`<h2>Edit ${esc(l)}</h2><label>${esc(l)}<input id="smx_cf" ${n?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(el.dataset.v)}" placeholder="${esc(l)}"></label><div class="jb-f"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxcfok" data-k="${k}">Save</button></div>`);m.querySelector(".mbox").classList.add("jb-dlg","cfd");setTimeout(()=>{const i=$("#smx_cf");if(i)i.focus()},50)};
 ACT.smxcfok=async el=>{const i=$("#smx_cf"),key=el.dataset.k;if(!i)return;const value=i.value.trim();el.disabled=true;try{setBundle(await sapi("extra_save",{id:P.opp.id,key,value}));closeModal();refreshEst();toast("Changes saved!")}catch(e){el.disabled=false;fail(e)}};
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
@@ -901,8 +913,11 @@ function smxEstimate(){
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
   ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}${notesCard()}</div></div>
    <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
-  ensureDrawer();
+  ensureDrawer();menuFit();
 }
+/* the 3-dot menu of a charge or a stop opens upwards when there is no room under it */
+function menuFit(){const m=$(".smx :is(.mn,.stmn) .menu");if(!m||(innerWidth<=800&&m.closest(".mn")))return;const r=m.getBoundingClientRect(),b=m.parentElement.getBoundingClientRect();if(r.bottom>innerHeight-8&&b.top-r.height>64){m.style.top="auto";m.style.bottom="100%"}}
+const menuKey=k=>{if(k){const f=$(".smx :is(.mn,.stmn) .menu>*");if(f)f.focus()}};
 /* the old code calls these after each change: point them at the new layout */
 window.tabEstimate=smxEstimate;
 /* leaving a text box saves and draws the page again. That may not happen between mouse down and mouse up, or the click on a tab or button is lost,
@@ -948,7 +963,7 @@ window.esProfit={smProfit,pfNeed,pfTarget,pfColor,mayEdit,save}; /* for esttotal
 Object.assign(ACT,{
  smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
    if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge({cat:"AdditionalServices",name:f[0],type:"FlatFee",s:{amount:num(f[1])}});ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}save();toast("Charge added")},
- smxmenu:el=>{const i=+el.dataset.i;MENU=MENU===i?null:i;refreshEst()},
+ smxmenu:el=>{const i=+el.dataset.i,k=byKey();MENU=MENU===i?null:i;refreshEst();menuKey(k)},
  /* looking at a charge does not turn automatic pricing off, saving it does */
  smxedit:el=>{MENU=null;const ch=chargesNow()[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
  smxdel:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,ch=EST.charges[i];if(!ch)return;EST.charges.splice(i,1);save();toast("Removed: "+ch.name)},
@@ -968,8 +983,8 @@ Object.assign(ACT,{
      toast(Math.abs(CALC.total-t)>0.005?`Volume saved: ${money(t)} → ${money(CALC.total)}`:Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")};
    i.addEventListener("click",e=>e.stopPropagation());i.addEventListener("blur",()=>end(true));i.addEventListener("keydown",e=>{if(e.key==="Enter")end(true);else if(e.key==="Escape"){e.stopPropagation();end(false)}})},
  /* rooms on top of the move size (Smart Moving's Room Sizes). They count while the volume comes from the move size */
- smxrooms:el=>{if($("#es_pop"))return popClose();const L=EST.add_rooms||[];pop(el,ROOMS.map(x=>`<label><input type="checkbox" data-chg="smxroom" value="${x[0]}" ${L.includes(x[0])?"checked":""}>${x[0]}</label>`).join(""),200)},
- smxvmenu:el=>{if($("#es_pop"))return popClose();const o=P.opp,inv=num((CALC.inv||{}).inv),tv=sizeVol(),m=num(EST.manual_vol),on=m>0?(EST.vol_mode==="size"?"size":"man"):"inv";
+ smxrooms:el=>{if(popSame(el))return;const L=EST.add_rooms||[];pop(el,ROOMS.map(x=>`<label><input type="checkbox" data-chg="smxroom" value="${x[0]}" ${L.includes(x[0])?"checked":""}>${x[0]}</label>`).join(""),200)},
+ smxvmenu:el=>{if(popSame(el))return;const o=P.opp,inv=num((CALC.inv||{}).inv),tv=sizeVol(),m=num(EST.manual_vol),on=m>0?(EST.vol_mode==="size"?"size":"man"):"inv";
    pop(el,[["size","Move Size",tv?tv+" cuft":""],["inv","Inventory",r1(inv)+" cuft"],["man","Manual",""]].map(x=>`<button data-act="smxvmode" data-v="${x[0]}" ${x[0]==="size"&&!tv?"disabled":""}><i>${on===x[0]?"✓":""}</i>${x[1]}<em>${x[2]}</em></button>`).join(""),240)},
  smxvmode:el=>{popClose();if(!mayEdit())return;const k=el.dataset.v,was=CALC.total;if(k==="man")return ACT.smxved($(".smx .ved[data-k=v]"));
    EST.manual_vol=k==="size"?sizeVol():"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
@@ -985,7 +1000,6 @@ Object.assign(ACT,{
 });
 Object.assign(ACT,{
  smxjobedit:()=>{JOBEDIT=!JOBEDIT;refreshEst()},
- smxenddate:()=>{JOBEDIT=true;refreshEst();setTimeout(()=>{const i=$('#obody [data-f="end_date"]');if(i){i.focus();try{i.showPicker&&i.showPicker()}catch(_){}}},50)},
  smxrecalc:(el,e)=>{if(e)e.preventDefault();refreshEst();toast("Profit recalculated")},
  smxversions:()=>{const I=SMI(),se=(P.opp.extra||{}).sm_est||{},vn=parseInt(String(I.version||"").replace(/\D/g,""))||1;
   const rows=[];if(I.signedAt)rows.push(`<tr><td>Signed version</td><td>${esc(smTs(I.signedAt))}</td><td class="r">${money(I.accepted)}</td><td>${esc(I.mode||"Signed")}</td></tr>`);
@@ -1002,10 +1016,10 @@ Object.assign(ACT,{
  smxspdelgo:()=>{closeModal();const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));delete ex.spread;TRIPOPEN=false;patchOpp({extra:ex},"Spread removed")},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  /* Smart Moving's side panel: one click on a row adds the job. It starts with the date of the move */
- smxaddjob:()=>{if(!mayEdit())return;const m=modal(`<div class="nl-h"><b>Add Job</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="jb-l">${svcTypes().map(t=>`<button data-act="smxaddjobok" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="jb-n">For example a packing day before the move. The calendar and the dispatch board still show the first job only, so tell dispatch about this day.</p>`);const b=m.querySelector(".mbox");if(b&&innerWidth>900)b.classList.add("nl-side")},
+ smxaddjob:()=>{if(!mayEdit())return;const m=modal(`<div class="nl-h"><b>Add Job</b><a href="#" data-act="closemodal" aria-label="Close">${msi("close")}</a></div><div class="jb-l">${svcTypes().map(t=>`<button data-act="smxaddjobok" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="jb-n">For example a packing day before the move. The calendar and the dispatch board still show the first job only, so tell dispatch about this day.</p>`);const b=m.querySelector(".mbox");if(innerWidth>900)b.classList.add("nl-side");b.tabIndex=-1;b.style.outline="none";b.focus({preventScroll:true})},
  smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
- smxjobmenu:el=>{if($("#es_pop"))return popClose();const main=curJob().main,why="The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
-   const d=pop(el,`<button data-act="smxjobtypeq">${ic("edit")}Change Service Type</button><button data-act="smxjobdup">${ic("doc")}Duplicate</button><button data-act="smxjobdel" ${main?`aria-disabled="true" title="${why}"`:""}>${X}Delete</button>`,192);d.classList.add("jmn");d.style.left=Math.max(8,el.getBoundingClientRect().right-192)+"px"},
+ smxjobmenu:el=>{if(popSame(el))return;const main=curJob().main,why="The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+   const d=pop(el,`<button data-act="smxjobtypeq">${ic("edit")}Change Service Type</button><button data-act="smxjobdup">${ic("doc")}Duplicate</button><button data-act="smxjobdel" ${main?`aria-disabled="true" title="${why}"`:""}>${X}Delete</button>`,192);d.classList.add("jmn");popPut(d,el)},
  smxjobtypeq:()=>{popClose();if(!mayEdit())return;const J=jobsOf(),cur=curJob(),no=P.opp.quote_number+"-"+(J.findIndex(j=>j.id===cur.id)+1);const m=modal(`<h2>Change service type of job ${no}?</h2><label>New service type<select id="smx_st" data-chg="smxjobtypef"><option value="">New service type</option>${svcTypes().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="smx_strr" checked> Re-rate job ${no}</label>
    <div class="jb-f"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="smx_stok" data-act="smxjobtype" data-j="${esc(cur.id)}" disabled>Yes, proceed</button></div>`);m.querySelector(".mbox").classList.add("jb-dlg")},
  smxjobtype:async el=>{const v=$("#smx_st").value,rr=$("#smx_strr").checked,id=el.dataset.j,opp=P.opp.id;if(!v||!mayEdit())return;closeModal();if(id==="j1")await patchOpp({service_type:v},"Service type: "+v);else if(jobPut(id,{type:v}))toast("Service type: "+v);
@@ -1043,7 +1057,30 @@ function ensureDrawer(){if(!$("#smxd")){const d=document.createElement("div");d.
 function openDrawer(state){ensureDrawer();DR=state;drawDrawer();const d=$("#smxd");d.classList.add("open","in");setTimeout(()=>d.classList.remove("in"),300)}
 function closeDrawer(){DR=null;const d=$("#smxd");if(d){d.classList.remove("open");d.innerHTML=""}}
 ACT.smxclose=closeDrawer;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DR)closeDrawer()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(DR)return closeDrawer();if(MENU!=null){const i=MENU;MENU=null;if($("#obody .smx")){refreshEst();const b=$(`.smx [data-act="smxmenu"][data-i="${i}"]`);if(b)b.focus()}}});
+/* ---------- keyboard and mouse in the windows of this page ----------
+   Tab stays inside the open window, Enter in a box presses the blue button, the arrows walk through a list or a menu */
+const winBox=()=>$("#smxd.open .pn")||[...document.querySelectorAll("#modal.open .mbox")].pop(),OWN=".st-w,.jb-dlg,.sf-dlg";
+document.addEventListener("keydown",e=>{const t=e.target,a=document.activeElement;if(e.defaultPrevented)return;
+  if(e.key==="Tab"){const w=winBox();if(!w||(a&&a!==document.body&&!w.contains(a)))return;
+    const L=[...w.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex='0']")].filter(x=>!x.disabled&&x.getClientRects().length);if(!L.length)return;
+    const i=L.indexOf(a);if(e.shiftKey?i<=0:i===L.length-1||!w.contains(a)){e.preventDefault();L[e.shiftKey?L.length-1:0].focus()}return}
+  const m=t.closest&&t.closest("#es_pop,.smx .menu,#sxbm");
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){const d=m||$("#es_pop");if(!d)return;const L=[...d.querySelectorAll("button:not(:disabled),[role=menuitem],input[type=checkbox]")];if(!L.length)return;e.preventDefault();const i=L.indexOf(a);L[e.key==="ArrowDown"?(i+1)%L.length:i<=0?L.length-1:i-1].focus();return}
+  if(e.key==="Enter"&&!e.repeat&&t.matches){
+    if(t.matches("[role=menuitem]:not(button)")){e.preventDefault();return t.click()}
+    if(t.id==="smx_fq"){e.preventDefault();const f=$("#smxd .it.fee");if(f&&t.value.trim())f.click();return}
+    if(!t.matches("input:not([type=checkbox],[type=radio])"))return;const w=t.closest("#smxd .pn")||(t.closest("#modal")&&t.closest(OWN));if(!w)return;e.preventDefault();
+    /* a half typed address is not saved with Enter: pick it from the list, or press Save */
+    if(t.id==="stm_q"&&!(STF&&STF.verified&&STF.q===t.value.trim()))return;
+    t.dispatchEvent(new Event("change",{bubbles:true}));const b=w.querySelector(".pri");if(b&&!b.disabled)b.click()}});
+/* number boxes take digits only: no e, plus or minus (a price that is already below zero keeps its minus), and "$1,200" can be pasted */
+const numBox=t=>t&&t.matches&&t.matches("input[type=number]")&&!!t.closest("#smxd,#modal :is(.st-w,.cfd),.smx .kpi");
+document.addEventListener("beforeinput",e=>{const t=e.target;if(numBox(t)&&e.data&&/[^\d.]/.test(e.data)&&!(e.data==="-"&&num(t.defaultValue)<0))e.preventDefault()},true);
+document.addEventListener("paste",e=>{const t=e.target;if(!numBox(t))return;const v=((e.clipboardData||{getData:()=>""}).getData("text")||"").replace(/[$,\s]|cuft|lbs|mi$/gi,"");e.preventDefault();if(/^\d*\.?\d+$/.test(v))document.execCommand("insertText",false,v)},true);
+/* text marked with the mouse from a box to outside the window must not close it: only a press that starts outside does */
+let PDOWN=null;document.addEventListener("pointerdown",e=>{PDOWN=e.target},true);
+document.addEventListener("click",e=>{if(e.target.id==="modal"&&PDOWN&&PDOWN.id!=="modal"&&e.detail)e.stopPropagation()},true);
 
 /* fees offered for a category on this job's tariff */
 function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
@@ -1077,7 +1114,7 @@ const msi=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${MSI[n]
 const chcss=document.createElement("style");chcss.textContent=`
 #smxd{--cbox:#e6e6e6;--cdis:#f2f2f2;--cb:#c4cad2;--clab:rgba(0,0,0,.87);--cft:#f6f8fa;--cftl:#ccd7e3}:root[data-ui="dark"] #smxd{--cbox:#3a3f49;--cdis:rgba(255,255,255,.06);--cb:#b0b0b0;--clab:rgba(255,255,255,.8);--cft:#2a2f3a;--cftl:#3a4a5a}
 #smxd.in .pn{animation:smxdin .25s ease-out}@keyframes smxdin{from{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){#smxd.in .pn{animation:none}}
-#smxd .pn.w6{width:min(600px,100vw)!important}#smxd .ph2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#smxd .ph2 button svg{fill:currentColor;display:block}
+#smxd .pn:focus{outline:0}#smxd .cx input:focus{outline:0}#smxd .it:focus-visible{outline-offset:-3px}#smxd .pn.w6{width:min(600px,100vw)!important}#smxd .ph2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#smxd .ph2 button svg{fill:currentColor;display:block}
 #smxd .it{min-height:100px;box-sizing:border-box;padding:24px;gap:16px;font-size:16px;font-weight:400;line-height:24px;color:var(--text)}#smxd .it .ico{width:50px;height:50px;flex:none;background:#f6f8fa;color:#306eba}:root[data-ui="dark"] #smxd .it .ico{background:#2a2f3a;color:#5096eb}#smxd .it .ico svg{width:18px;height:18px;fill:currentColor}
 #smxd .it.fee{min-height:72px}#smxd .it .pr{font-size:14px;color:var(--muted)}#smxd .srch{padding:16px 24px}#smxd .srch input{height:47px;font-size:16px;padding:8px 16px;border-radius:3px;border-color:var(--cb)}
 #smxd .cfm{padding:25px;font-size:16px;line-height:24px;color:var(--text)}
@@ -1095,7 +1132,7 @@ const chcss=document.createElement("style");chcss.textContent=`
 #smxd .cfm .lk{border:0;background:none;padding:0;color:var(--link);font-size:14px;font-weight:400;line-height:21px;cursor:pointer}#smxd .cl2 .lk{margin-left:10px}#smxd .cf .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 #smxd .cfm details{border-top:1px solid var(--line);padding-top:15px}#smxd .cfm summary{color:var(--link);font-size:14px;line-height:21px;cursor:pointer;margin-bottom:15px}#smxd .cfm .lk.rm{color:var(--bad);display:block;margin-top:5px}
 #smxd .mt{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}#smxd .mt>span:first-child{flex:1}#smxd .mt button{width:28px;height:28px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--link);font-size:17px;line-height:1;cursor:pointer}#smxd .mt b{display:inline-block;min-width:28px;text-align:center;font-weight:500}
-#smxd .ftr{height:79px;box-sizing:border-box;padding:16px 25px;background:var(--cft);border-top:1px solid var(--cftl);justify-content:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}#smxd .ftr .btn{height:45px;padding:0 16px;font-size:16px;font-weight:500;line-height:24px;border-radius:3px}#smxd .ftr .btn.link{background:none;border-color:transparent;color:var(--link)}
+#smxd .ftr{height:79px;box-sizing:border-box;padding:16px 25px;background:var(--cft);border-top:1px solid var(--cftl);justify-content:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}#smxd .ftr .btn{height:45px;padding:0 10.4px;border-width:1.5px;letter-spacing:0;font-size:16px;font-weight:500;line-height:24px;border-radius:3px}#smxd .ftr .btn.link{background:none;border-color:transparent;color:var(--link)}
 @media(max-width:800px){#smxd .cfm{padding:20px 16px}}@media(max-width:480px){#smxd .cr.g3{grid-template-columns:minmax(0,1fr)}}
 .smx .mn .menu{width:192px;padding:0;border-radius:4.8px;background:var(--panel)}.smx .mn .menu div{display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:9px 10px;font-size:14px;font-weight:400;line-height:21px;color:var(--link)}@media(min-width:801px){.smx .chg div:has(>table.ch):has(.mn .menu){overflow:visible!important}}@media(max-width:800px){.smx .chg div:has(>table.ch):has(.mn .menu){padding-bottom:150px}}.smx .mn .menu svg{width:18px;height:18px;fill:currentColor;flex:none}
 `;document.head.appendChild(chcss);
@@ -1221,15 +1258,17 @@ function drawDrawer(){
   const wide=(DR.mode==="edit"||DR.mode==="form")&&body.includes('data-f="hest"');
   d.innerHTML=`<div class="sh" data-act="smxclose"></div><div class="pn${wide?" w6":""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ph2">${DR.mode==="fees"||DR.mode==="form"?`<button data-act="smxback" aria-label="Back">${msi("arrow_back")}</button>`:""}<span style="flex:1">${esc(title)}</span><button data-act="smxclose" aria-label="Close">${msi("close")}</button></div><div class="bd">${body}</div>${foot?`<div class="ftr">${foot}</div>`:""}</div>`;
   const det=$("#smxd details");if(det)det.addEventListener("toggle",()=>{if(DR)DR.more=det.open});
-  const f=DR.mode==="form"?$("#smxd .cfm input:not([disabled])"):$("#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);
+  const f=DR.mode==="form"?$("#smxd .cfm input:not([disabled])"):$("#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);else{const w=$("#smxd .pn");w.tabIndex=-1;setTimeout(()=>{if(DR&&!w.contains(document.activeElement))w.focus({preventScroll:true})},30)}
 }
 Object.assign(ACT,{
  smxcat:el=>{const cat=el.dataset.c,list=feesFor(cat);if(cat==="Custom"||list.length===1){DR={mode:"form",cat,ch:newCharge(list[0]||{name:"",type:"Custom",cat})};drawDrawer();return}DR={mode:"fees",cat};drawDrawer()},
  smxfee:el=>{const f=feesFor(DR.cat)[+el.dataset.i];DR={mode:"form",cat:DR.cat,ch:newCharge(f)};drawDrawer()},
  smxback:()=>{if(DR.mode==="form"&&DR.cat&&feesFor(DR.cat).length>1){DR={mode:"fees",cat:DR.cat}}else DR={mode:"cats"};drawDrawer()},
- smxsave:()=>{const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim())return toast("Give the charge a name",true);ensureCharges();
+ smxsave:()=>{if(!DR||!DR.ch)return;const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim()){const i=$('#smxd [data-inp="smxname"]:not(:disabled)');if(i){const d=i.closest("details");if(d)d.open=true;i.focus()}return toast("Give the charge a name",true)}
+   if(DR.ovt!=null&&!String(DR.ovt).trim()){const i=$("#cf_sub");if(i)i.focus();return toast("Type the subtotal",true)}
+   if(!wasEdit&&ch.type==="Materials"&&!(ch.q.items||[]).some(x=>num(x.n)>0))return toast("Pick at least one material",true);ensureCharges();
    if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
- smxdrdel:()=>{ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
+ smxdrdel:()=>{if(!DR)return;ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
    if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum()},
  smxrst:el=>{const ch=DR.ch,k=el.dataset.k;if(k==="sub"){const o=ovrOf(ch);DR.ovt=null;if(o)o.off()}else{ch.q[k]=null;if(k==="hours")delete ch.q.tm;DR.ovt=null;DR.ovr=0}updSum(true)},
