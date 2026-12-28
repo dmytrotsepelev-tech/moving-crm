@@ -1593,3 +1593,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Part 32: the Documents side panel has the same lighter blue head in dark as the other side panels.
 
 - Sales pages part 6: Sales Dashboard on SmartMoving's measured sizes and colors, help marks (`hmQ` from home.js), revenue chart and referral sources side by side. New file `saleslook.js`: styles only for the Sales pages, loads just before smlook.js.
+
+## 2026-12-28 Accounting: payroll like SmartMoving's windows
+- Pay period list: status order, a box on the newest period only (Delete), Create New Payroll Period opens at the right with the name filled in.
+- Period page: Payroll > period > department > person at the top, SmartMoving's tiles, new tabs Open Jobs and Unpublished Events (Dispatch crew events that passed and are not in payroll; Add to Payroll opens a filled wage), departments with SmartMoving's columns, search and pay bar.
+- A person's name opens a page of their pay (Activity, one row per job), Print Pay Details, Apply Misc Payment / Deduction.
+- A crew period cannot be closed while a job is still under Open Jobs, as in SmartMoving. No database change.
