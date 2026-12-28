@@ -47,8 +47,8 @@ css.textContent=`
 .sf-sa .sf-m{height:38px;display:inline-flex;align-items:center;gap:6px;background:${BLUE};border:1.5px solid ${BLUE};color:#fff;font-size:15px;padding:6px 12px;border-radius:3px 0 0 3px;cursor:pointer;font-family:inherit}
 .sf-sa .sf-a{height:38px;background:${BLUE};border:1.5px solid ${BLUE};border-left:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 9px;border-radius:0 3px 3px 0;cursor:pointer}
 .sf-sa .sf-m svg,.sf-sa .sf-a svg{width:16px;height:16px}
-.sf-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:200px;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 0}
-.sf-menu div{padding:5px 14px;font-size:14px;color:rgba(0,0,0,.87);cursor:pointer;white-space:nowrap}
+.sf-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:205px;box-sizing:border-box;background:#fff;border:1.5px solid rgba(17,17,17,.15);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:8px 0}
+.sf-menu div{padding:4px 24px;font-size:16px;line-height:24px;color:rgba(0,0,0,.87);cursor:pointer;white-space:nowrap}
 .sf-menu div:hover{background:rgba(0,0,0,.05)}
 .sf-menu div.off{color:rgba(0,0,0,.38);cursor:default;background:none}
 .sf-held{margin-left:8px;font-size:12px;background:rgba(0,0,0,.05);border-radius:4px;padding:3px 6px;color:rgba(0,0,0,.64)}
@@ -110,7 +110,7 @@ function smartAction(){
   const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
     create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
-    send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
+    send:[["book","Book"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
     confirmed:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],

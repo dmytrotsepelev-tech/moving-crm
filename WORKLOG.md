@@ -1584,3 +1584,4 @@ Part 2, after the live measurements of the same day (sm_reference 'look3:estimat
 - Part 30: those center windows also sit in the middle of the screen, top to bottom (a tall one starts at the top and scrolls).
 
 - Part 31: status label "Storage Only" is blue #306eba and Cancelled is the light gray of SmartMoving.
+Part 3: a note typed in one Job Notes tab could be saved in another, and the first click after typing was lost, because the page was drawn again between mouse down and mouse up: `refreshEst` now waits. Volume footer opens Move Size / Inventory / Manual (`EST.vol_mode`), Add Rooms ticks SmartMoving's Room Sizes on top of the move size (`EST.add_rooms`), tags are a search list, custom fields open "Edit ...", Signed at, visibility texts, profit green above zero (our target is the small line under it), roles without Estimate editor cannot type a volume. `esPop(el, html, width)` is the small list for other modules.
