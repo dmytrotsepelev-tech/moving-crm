@@ -28,7 +28,7 @@ const svc=o=>o.service_type||"Moving";
 /* ---------- CSS, sizes and colours measured on Smart Moving ---------- */
 const css=document.createElement("style");
 css.textContent=`
-#modal .mbox.sf-dlg{width:min(500px,100%);border-radius:9px;padding:24px;margin:auto 0;color:rgba(0,0,0,.87);border:0}
+#modal .mbox.sf-dlg{width:min(500px,100%);border-radius:9px;padding:32px;box-sizing:border-box;margin:auto 0;color:rgba(0,0,0,.87);border:0}
 #modal .mbox.sf-dlg.sf-wide{width:min(764px,100%)}
 .sf-dlg h2{font-size:24px;font-weight:600;margin:0 0 18px;line-height:1.3}
 .sf-dlg .sf-p{font-size:16px;color:rgba(0,0,0,.64);margin:0 0 14px}
@@ -37,8 +37,8 @@ css.textContent=`
 .sf-dlg .sf-ct{display:flex!important;flex-direction:row!important;text-align:left!important;font-weight:400!important;color:rgba(0,0,0,.87)!important;align-items:center;gap:8px;border:1.5px solid #999;border-radius:3px;background:rgba(0,0,0,.05);padding:10px 11px;font-size:13px;margin-bottom:6px}
 .sf-dlg .sf-ct span{text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sf-dlg .sf-ct input{width:17px!important;height:17px;min-width:17px;padding:0!important;flex:none;accent-color:${BLUE};margin:0}
-.sf-ft{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:22px}
-.sf-b{height:45px;padding:9px 10.4px;font-size:16px;border-radius:3px;border:1.5px solid transparent;background:transparent;color:${BLUE};cursor:pointer;font-family:inherit}
+.sf-ft{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:24px}
+.sf-b{height:45px;padding:9px 10.4px;font-size:16px;font-weight:500;letter-spacing:0;border-radius:3px;border:1.5px solid transparent;background:transparent;color:${BLUE};cursor:pointer;font-family:inherit}
 .sf-b.pri{background:${BLUE};border-color:${BLUE};color:#fff}
 .sf-b:disabled{opacity:.65;cursor:default}
 .sf-note{font-size:12px;color:rgba(0,0,0,.5);margin-top:6px}
@@ -47,15 +47,15 @@ css.textContent=`
 .sf-sa .sf-m{height:38px;display:inline-flex;align-items:center;gap:6px;background:${BLUE};border:1.5px solid ${BLUE};color:#fff;font-size:15px;padding:6px 12px;border-radius:3px 0 0 3px;cursor:pointer;font-family:inherit}
 .sf-sa .sf-a{height:38px;background:${BLUE};border:1.5px solid ${BLUE};border-left:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 9px;border-radius:0 3px 3px 0;cursor:pointer}
 .sf-sa .sf-m svg,.sf-sa .sf-a svg{width:16px;height:16px}
-.sf-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:200px;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 0}
-.sf-menu div{padding:5px 14px;font-size:14px;color:rgba(0,0,0,.87);cursor:pointer;white-space:nowrap}
-.sf-menu div:hover{background:rgba(0,0,0,.05)}
+.sf-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:205px;letter-spacing:-.168px;box-sizing:border-box;background:#fff;border:1.5px solid rgba(17,17,17,.15);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:8px 0}
+.sf-menu div{padding:4px 24px;font-size:16px;line-height:24px;color:rgba(0,0,0,.87);cursor:pointer;white-space:nowrap}
+.sf-menu div[role=menuitem]:focus-visible{outline-offset:-2px}.sf-menu div:hover{background:rgba(0,0,0,.05)}
 .sf-menu div.off{color:rgba(0,0,0,.38);cursor:default;background:none}
 .sf-held{margin-left:8px;font-size:12px;background:rgba(0,0,0,.05);border-radius:4px;padding:3px 6px;color:rgba(0,0,0,.64)}
 .chipg.sf-sch{background:#65c87a!important;color:#fff!important;border-color:#65c87a!important}
-.sf-dt{display:flex;border:1.5px solid #999;border-radius:4px;height:47px;align-items:center;margin:4px 0 16px}
-.sf-dt input{flex:1;border:0!important;height:44px;font-size:16px;padding:0 12px;background:transparent;color:#495057;outline:none;box-shadow:none!important}
-.sf-av{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sf-dt{display:flex;border:1.5px solid #999;border-radius:3px;height:47px;box-sizing:border-box;align-items:center;margin:4px 0 24px}.sf-dt:focus-within{border-color:#306eba;box-shadow:0 0 0 .5px #306eba}.sf-dl{display:block;font-size:14px;font-weight:600;line-height:20px;color:rgba(0,0,0,.64)}.sf-er{font-size:14px;line-height:20px;color:#c5221f;margin:-16px 0 0}
+.sf-dt input{flex:1;border:0!important;height:44px!important;min-height:0!important;font-size:16px;padding:0 16px!important;background:transparent;color:#495057;outline:none;box-shadow:none!important}
+.sf-av{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;height:24px}
 .sf-av b{font-size:14px;font-weight:700}
 .sf-av button{background:none;border:0;cursor:pointer;font-size:24px;line-height:1;color:rgba(0,0,0,.64);padding:0 6px}
 .sf-days{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
@@ -70,6 +70,7 @@ css.textContent=`
 .sf-pc{margin-top:auto;font-size:13px;text-decoration:underline;color:rgba(0,0,0,.87)}
 .sf-pc.lock{color:#d33}
 .sf-cl{font-size:12px;color:#d33;font-weight:600}
+@media(max-width:600px){.sf-days{overflow-x:auto;grid-template-columns:repeat(5,minmax(96px,1fr))}}
 @media (prefers-color-scheme:dark){}
 `;
 document.head.appendChild(css);
@@ -96,7 +97,7 @@ function paintStatus(){const o=P&&P.opp;if(!o)return;const b=document.getElement
   const h=document.querySelector(".sh-st");if(h&&o.status==="booked"){const i=h.querySelector("i");h.textContent=BOARD[o.id]===false?"Booked":"Scheduled";if(i)h.prepend(i)}}
 
 /* ---------- Smart Action button + menu (replaces SX.bookMenu) ---------- */
-const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></svg>',
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
   dn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'};
@@ -110,19 +111,22 @@ function smartAction(){
   const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
     create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
-    send:[["book","Book Estimate"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
+    send:[["book","Book"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
-    confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    confirmed:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxmarkclosed","Mark Closed"],["sxdup","Duplicate Opportunity"]]
+    confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"],["sxmarkclosed","Mark Closed"]]
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
   return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
-   <div id="sxbm" class="sf-menu" style="display:none">${items.map(a=>a[0]?`<div data-act="${a[0]}" ${a[0]==="book"?'data-s="booked"':""}>${a[1]}</div>`:`<div class="off">${a[1]}</div>`).join("")}</div></span>
+   <div id="sxbm" class="sf-menu" role="menu" style="display:none">${items.map(a=>a[0]?`<div role="menuitem" tabindex="0" data-act="${a[0]}" ${a[0]==="book"?'data-s="booked"':""}>${a[1]}</div>`:`<div class="off">${a[1]}</div>`).join("")}</div></span>
    ${hold&&hold.on?`<span class="sf-held" title="Held by ${e(hold.by||"")}">Slot held ${typeof sdate==="function"?sdate(hold.date):hold.date}</span>`:""}`;
 }
 window.SX=Object.assign(window.SX||{},{bookMenu:smartAction,smartAction});
 window.sfSmartAction=smartAction;
+/* Escape closes the menu; opened with the keyboard, the first line gets the focus */
+document.addEventListener("keydown",ev=>{const m=document.getElementById("sxbm");if(ev.key!=="Escape"||!m||m.style.display==="none")return;m.style.display="none";if(m.contains(document.activeElement)){const b=m.parentElement.querySelector(".sf-a");if(b)b.focus()}});
+document.addEventListener("click",ev=>{if(ev.detail||!ev.isTrusted||!ev.target.closest||!ev.target.closest(".sf-a"))return;const m=document.getElementById("sxbm"),f=m&&m.style.display!=="none"&&m.querySelector("[role=menuitem]");if(f)f.focus()});
 /* menu items close the menu */
 document.addEventListener("click",ev=>{const it=ev.target.closest&&ev.target.closest("#sxbm div[data-act]");if(it){const m=document.getElementById("sxbm");if(m)m.style.display="none"}},true);
 
@@ -158,7 +162,9 @@ ACT.sfconfirmgo=async el=>{
 const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);
 ACT.sfunbook=()=>may("UnbookJobs")&&dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
-ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
+  if(EST&&Array.isArray(EST.jobs)&&EST.jobs.some(j=>j.confirmed)){EST.jobs.forEach(j=>delete j.confirmed);try{await saveEstimate(true)}catch(_){}}
+  await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
 
 /* ---------- Reopen a cancelled job, a lost quote or a bad lead: back to an open one, not booked, without the old reasons ---------- */
 ACT.sfreopen=()=>{const o=P.opp,back=o.sent_at||num(o.est_total)>0?"opportunity":"lead";
@@ -194,27 +200,41 @@ const offNote=d=>{const L=window.crmDaysOff?Object.values(window.crmDaysOff(d)):
   return L.length?`<span class="mut sml" style="display:block;text-align:center" title="${e(L.map(x=>x.name).join(", "))}">${[t?t+" truck"+(t===1?"":"s"):"",c?c+" mover"+(c===1?"":"s"):""].filter(Boolean).join(", ")} off</span>`:""};
 /* a closed day: only an admin can move a job onto it, also when the date is typed */
 const sdShut=()=>!isAdmin()&&SD.d!==SD.d0&&!!rateNote(SD.d).closed;
+const okDay=d=>/^20[2-9]\d-\d\d-\d\d$/.test(d||"");
+const sdReady=()=>{const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(okDay(SD.d)&&!sdShut()&&(SD.d!==SD.d0||SD.w!==SD.w0))};
+let SDN=0;
 async function sdDraw(){
-  const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
+  sdReady();const my=++SDN;const days=[-2,-1,0,1,2].map(n=>addD(SD.base,n)),W=winList();let L={};
   try{L=(typeof sapi==="function"?await sapi("days_load",{from:days[0],to:days[4]}):null)||{}}catch(_){}
-  const box=document.getElementById("sf_days");if(!box)return;
+  const box=document.getElementById("sf_days");if(!box||my!==SDN)return;
   box.innerHTML=days.map(d=>{const dt=new Date(d+"T12:00:00"),lab=dt.toLocaleDateString("en-US",{weekday:"short"})+" "+dt.getDate(),rn=rateNote(d),l=L[d]||{},pct=Number(l.pct)||0;
     const tip=l.jobs!=null?`${l.jobs} booked local job${l.jobs===1?"":"s"}, ${Math.round((Number(l.man_hours)||0)*10)/10} of ${Number(l.capacity_man_hours)||0} man-hours${l.locked?". Locked until the empty day next to it has a job.":""}`:"";
     return `<div class="sf-day ${d===SD.d?"on":""}"><div class="sf-dh"><span>${e(lab)}</span><span>${rn.closed?`<span class="sf-cl">Closed</span>`:e(rn.txt)}</span></div>
      ${W.map(w=>`<button class="sf-tile ${d===SD.d&&w===SD.w?"on":""}" data-act="sfsdpick" data-d="${d}" data-w="${e(w)}" ${rn.closed&&!isAdmin()?"disabled":""}>${e(w)}</button>`).join("")}
      <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span>${offNote(d)}</div>`}).join("");
-  const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&!sdShut()&&(SD.d!==SD.d0||SD.w!==SD.w0));
+  sdReady();
 }
-ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
-  dlg(`<div class="sf-l" style="margin-top:0;font-size:14px">Service Date</div><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
+/* another job than the first keeps its date in the estimate (window.estJob, estimate.js), never on the opportunity */
+ACT.smxdate=()=>{const o=P.opp,x=o.extra||{},j=SD.j=window.estJob?window.estJob.cur():null;SD.d0=(j?j.date:o.service_date)||"";SD.w0=(j?j.window:x.arrival_window)||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
+  dlg(`<label class="sf-dl" for="sf_sd">Service Date</label><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
    <div class="sf-av"><b>Availability</b><span><button data-act="sfsdnav" data-n="-5" aria-label="Earlier days">‹</button><button data-act="sfsdnav" data-n="5" aria-label="Later days">›</button></span></div>
    <div class="sf-days" id="sf_days"><div class="mut sml" style="grid-column:1/-1;padding:20px">Loading…</div></div>
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" id="sf_sdok" data-act="sfsdok" disabled>Apply</button></div>`,true);
   sdDraw()};
 ACT.sfsdnav=el=>{SD.base=addD(SD.base,+el.dataset.n);sdDraw()};
 ACT.sfsdpick=el=>{SD.d=el.dataset.d;SD.w=el.dataset.w;const i=document.getElementById("sf_sd");if(i)i.value=SD.d;sdDraw()};
-CHG.sfsddate=el=>{if(!el.value)return;SD.d=el.value;SD.base=el.value;sdDraw()};
-ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
+/* while the year is being typed the box holds dates like 0002-12-30: the days stay as they are and Apply waits */
+CHG.sfsddate=el=>{SD.d=el.value;if(okDay(el.value)){SD.base=el.value;sdDraw()}else{document.querySelectorAll("#sf_days .on").forEach(x=>x.classList.remove("on"));sdReady()}};
+ACT.sfsdok=async el=>{if(!okDay(SD.d))return toast("Pick a date",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;if(SD.j){closeModal();if(window.estJob.put(SD.j.id,{date:SD.d,window:SD.w}))toast("Changes saved!");return}const ex={...(P.opp.extra||{}),...(SD.w?{arrival_window:SD.w}:{})};closeModal();
   await patchOpp({service_date:SD.d,extra:ex},"Changes saved!")};
 ACT.smxdateok=ACT.sfsdok;
+/* ---------- End date: its own small window like the service date (it opened the whole "Edit job details" block). What Smart Moving opens here was not looked at ---------- */
+const ED={};
+const edWrong=v=>okDay(v)&&!!ED.from&&v<ED.from;
+ACT.smxenddate=()=>{const o=P.opp,j=ED.j=window.estJob?window.estJob.cur():null;ED.from=(j?j.date:o.service_date)||"";ED.v0=(j?j.end_date:(o.extra||{}).end_date)||"";
+  dlg(`<label class="sf-dl" for="sf_ed">End Date</label><div class="sf-dt"><input type="date" id="sf_ed" value="${e(ED.v0)}" ${ED.from?`min="${e(ED.from)}"`:""}></div><div class="sf-er" id="sf_eder" role="alert" hidden>The end date is before the service date (${e(mdy(ED.from))}).</div>
+   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" id="sf_edok" data-act="sfedok" disabled>Apply</button></div>`)};
+document.addEventListener("input",ev=>{if(ev.target.id!=="sf_ed")return;const v=ev.target.value,bad=edWrong(v);document.getElementById("sf_eder").hidden=!bad;document.getElementById("sf_edok").disabled=!okDay(v)||bad||v===ED.v0});
+ACT.sfedok=async el=>{const v=(document.getElementById("sf_ed")||{}).value;if(!okDay(v)||edWrong(v)||el.disabled)return;el.disabled=true;closeModal();
+  if(ED.j){if(window.estJob.put(ED.j.id,{end_date:v}))toast("Changes saved!");return}await patchOpp({extra:{...(P.opp.extra||{}),end_date:v}},"Changes saved!")};
 })();

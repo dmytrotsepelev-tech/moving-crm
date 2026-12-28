@@ -1550,3 +1550,50 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 
 ## 2026-12-27 A slow note no longer wipes the text typed on the next job
 salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons do: when the answer comes after another job was opened, only the draft of the first job goes.
+
+## 2026-12-27 Log a call with one click
+`callresult.js`: row under the Note and Call tabs (salestab.js composer calls `crmCallRow`) with No Answer, Left Voicemail, Busy (one press, Undo for a minute) and Connected (opens the call log). Same activity_add entry as Log Call. Counted 12-27: about 250 such logs in 30 days, four clicks each.
+After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
+- The database file sales_match is applied (Dec 27, migration 20261227700000).
+- Add Charge, Valuation: the price comes from Settings, valuation (the words in the customer's documents): $2,450 flat, home insurance $0 (Daniel, Dec 27). Charges already saved do not change.
+
+## 2026-12-27 — Stops: address can always be changed during a call
+- estimate.js Edit Stop: Save never stops for a missing ZIP or an address the map cannot confirm; it saves what was typed and says "No ZIP code yet". Custom Address no longer requires a ZIP.
+- Address suggestions: Esri address list first (US house numbers, ZIP included), Photon second. A name with no number lists the city first.
+- The address line on the Estimate tab and on the Sales tab Stops card is clickable ("Change"). Sales tab card shows the full address.
+- Sales tab Stops window: a full line typed in Street address is split into street, city, ZIP; miles are worked out again when the addresses change. (v52/v53 had a bug for about 10 minutes where this window closed without saving; fixed in v54.)
+- Lead #17323: pickup 1617 Hawk Ridge Pl, Escondido 92027 and drop-off 9255 N Magnolia Ave, Santee 92071 (New Frontier) entered from the Dec 27 call; stop types put back to pick-up / drop-off.
+
+## 2026-12-28 — Card payment bank confirmation starts at $2,000 (was $1,000)
+- Database: crm_pay, crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed, crm_pay_bank_check now use 2000. payments.js wording updated.
+
+## Dec 28, 2026: the Estimate page against SmartMoving again (part 1)
+Order of the right column is SmartMoving's (Information, Opportunity Total, Payments, Survey, Box Delivery, Inventory, Tasks), our own cards after it. "Credit/Debit Card NOT Saved on File" on top while no card is saved (payments.js, `crmCardBanner`). Volume and weight are typed in place on the tile (`ACT.smxved`), the eye of Est. Profit moved to the footer, tags can be added and removed (kept in `estimate.tags`), custom fields show on every job with "--" and a pencil, Unlocked and Request sit at the bottom of the Inventory card, the arrow on the Stops line folds the stops, row heights, note box and total line have SmartMoving's sizes.
+## 2026-12-28 SmartMoving look, part 27 (Estimate page, shared pieces)
+- Right column card titles are 16/500 with the icon beside the words (Payments, Customer estimate, Survey, Box Delivery, Tasks); "Add task" is a link; the payment tabs are equal thirds, 41 high.
+- Phone: a stop's address uses the whole row, Zillow and "See the place" sit under it.
+Part 2, after the live measurements of the same day (sm_reference 'look3:estimate:*', read in SmartMoving's light theme): Job Notes sit inside the job card, Stops, Charges and Job Notes fold with an arrow, fixed column widths and one-line names in Charges, "444.00 cuft @", "minimum" written out, stop labels "PICK-UP - STOP #1", icons beside the card titles, 16 px links, whole tariff name, visibility chip with the eye.
+
+## 2026-12-28 SmartMoving look, part 28 (Estimate page sizes from the new reading)
+- SmartMoving's Estimate page was read again in the light theme (sm_reference look3:estimate:*). smlook.js sets its sizes on our page: 24 padding, 72 high charge rows, fixed charge columns, 70/96 high stops, 310 high notes box joined to the job card, 16px totals, payment rows, empty texts.
+- Only the Estimate page is touched (`.smx:has(>.col>.kpis)`); the Accounting tab keeps its own.
+
+## 2026-12-28 SmartMoving look, part 29 (windows)
+- Center windows (#modal) on a computer: corners 9, title 24/600, as SmartMoving. Side panels keep `.mbox.nl-side` with `.nl-h` head and `.nl-foot` footer: use these for any form SmartMoving opens at the right side.
+
+- Part 30: those center windows also sit in the middle of the screen, top to bottom (a tall one starts at the top and scrolls).
+
+- Part 31: status label "Storage Only" is blue #306eba and Cancelled is the light gray of SmartMoving.
+Part 3: a note typed in one Job Notes tab could be saved in another, and the first click after typing was lost, because the page was drawn again between mouse down and mouse up: `refreshEst` now waits. Volume footer opens Move Size / Inventory / Manual (`EST.vol_mode`), Add Rooms ticks SmartMoving's Room Sizes on top of the move size (`EST.add_rooms`), tags are a search list, custom fields open "Edit ...", Signed at, visibility texts, profit green above zero (our target is the small line under it), roles without Estimate editor cannot type a volume. `esPop(el, html, width)` is the small list for other modules.
+
+- Part 4 (windows of the Estimate page like SmartMoving). estimate.js: Add/Edit Charge side panels for every kind of charge (Override is kept in the charge's own rate, minimum or price, because SQL `crm_inv_rerate` knows no override), Add/Edit Stop 560x712, stop notes and menu, one job card for every job (`EST.jobs[i]` holds type, date, window, end_date, trucks, men, hours, confirmed, notes; the charges table lists the open job only), Trip Info saves on one click. New files: `stopmap.js` (Map window, OpenStreetMap), `esttotal.js` (Summary Breakdown, Add Expense into `extra.job_expenses`, discounts, tax windows that save only 0, `EST.price_range` typed by hand and read by `crmRangeOf`, Not-to-Exceed), `surveycal.js` (#surveycal, survey and box delivery calendar), `estpanels.js` (Activity, Add Task, menus), `sendest.js` (Send Estimate side panel, `EST.deposit_set`, `EST.pricing_display`). inventory.js: the whole Inventory page. Not possible yet: sales tax, density factor for one estimate, card on file in place of a deposit.
+
+- Part 5 (second look): `estlook.js` (styles only) puts the Estimate page on SmartMoving's measured sizes; windows keep Tab inside, Enter saves, Escape closes the top one, number fields refuse letters, one click saves once. Opening another job closes every open window (`jobWindowsOff`), because Save used to write into the job opened last. Office-only facts of the estimate (Not-to-Exceed, tags, notes of second jobs) are saved in `estimate.notes.office`: the customer page never receives `notes`. Expenses are read again just before saving. A page that waits in `reboot()` stops when another page was opened meanwhile (`IN_ROUTE`): the Dashboard could draw itself over a job.
+
+## 2026-12-28 — Settings and Reports against SmartMoving (smset.js, insights.js)
+- All Settings pages and the 51 reports were compared with SmartMoving's copy. Buttons that did nothing now work (Inventory editor, tariff distance tables, Branding logo, Tags, document editor tools, ☰ dragging), columns and sizes follow SmartMoving, numbers of 5 digits are no longer cut off, percents keep their decimals.
+- Leaving a Settings page with unsaved changes asks first. Settings pages and open reports have their own address (Back, Forward, Refresh work).
+- Users: changing an email asks for a new password and switches the old sign-in off. Renaming or deleting a role never leaves a user on a role that does not exist.
+- Reports: editing a schedule changes that schedule (it used to add a second one), saved insights and schedules are read again before each save, a failed load shows "Try again". CSV and Print follow the filters.
+- Rows of the simple lists are dragged with `sxDrag`; move sizes, scripts and property types with `sr3dr`.
+- Rates on the Tariff pages did not change; estimates still read `tariffs` / `tariff`, not these pages.

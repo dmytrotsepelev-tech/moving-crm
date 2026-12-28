@@ -854,7 +854,10 @@ function setKeep(b){if(!b)return b;
   return b}
 async function bootGet(){const v=setCopy().v;return setKeep(await api("boot",v?{sv:v}:{}))||setKeep(await api("boot"))}
 function bootFetch(){const p=bootGet().then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
-async function reboot(force){const age=Date.now()-BOOT_AT;
+/* a page that waits here while the person already opened another page stops for good, else it would draw itself over the new page */
+let IN_ROUTE=null;
+async function reboot(force){const from=IN_ROUTE;await reboot0(force);if(from){const v=$("#view");if(v&&v.dataset.cur!==from)return new Promise(()=>{})}}
+async function reboot0(force){const age=Date.now()-BOOT_AT;
   if(!force&&BOOT&&BOOT_AT&&age<8000)return;
   if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
   if(!force&&BOOT_P){await BOOT_P;return}
@@ -881,9 +884,16 @@ const roomList=()=>lines(SET.rooms);
 
 /* ============ pricing engine (same rules as the "Guaranteed Local (per cu ft)" tariff in Smart Moving) ============ */
 function newEstimate(o){return {v:2,method:"guaranteed",rooms:[],manual_vol:o&&o.volume?num(o.volume):"",up_cuft:"",rt_miles:o&&o.rt_miles?num(o.rt_miles):"",od_miles:"",services:{},extras:[],discount:"",valuation:"",notes:{}}}
+/* Facts only for the office: Not-to-Exceed, tags, the notes of a second job, the charges of the other price type. The customer's page receives the
+   whole saved estimate, but of estimate.notes only "customer" (database, crm_portal_payload). So they are SAVED inside notes.office; in EST they stay where they were. */
+const OFFICE=["nte","tags","alt_charges"];
+function officeIn(e){const x={},n={...(e.notes||{})};delete n.office;OFFICE.forEach(k=>{if(e[k]!=null&&e[k]!==""){x[k]=e[k]}delete e[k]});
+  if(Array.isArray(e.jobs))e.jobs=e.jobs.map(j=>{if(!j||!j.notes)return j;const {notes,...r}=j;(x.jobs=x.jobs||{})[j.id]=notes;return r});
+  e.notes=Object.keys(x).length?{...n,office:x}:n;return e}
+function officeOut(e){const x=e.notes&&e.notes.office;if(!x)return e;delete e.notes.office;OFFICE.forEach(k=>{if(x[k]!=null)e[k]=x[k]});(e.jobs||[]).forEach(j=>{if(x.jobs&&x.jobs[j.id])j.notes=x.jobs[j.id]});return e}
 function normEstimate(e,o){
   if(!e||typeof e!=="object") return newEstimate(o);
-  e=JSON.parse(JSON.stringify(e)); e.rooms=e.rooms||[]; e.services=e.services||{}; e.extras=e.extras||[]; e.notes=e.notes||{};
+  e=JSON.parse(JSON.stringify(e)); e.rooms=e.rooms||[]; e.services=e.services||{}; e.extras=e.extras||[]; e.notes=e.notes||{}; officeOut(e);
   if(Array.isArray(e.items)&&e.items.length&&!e.rooms.length){e.rooms=[{name:"Other",items:e.items}]} delete e.items;
   if(num(e.boxes)>0){e.services["Packing - Medium Box (box + packing, each)"]=num(e.boxes)} delete e.boxes;
   if(num(e.heavy)>0){e.services["Heavy Item over 250 lbs (each)"]=num(e.heavy)} delete e.heavy;
@@ -1013,7 +1023,7 @@ function docContext(o,S,link){
    JobDate:o.service_date?fdate(o.service_date):"to be decided",EstimateCreatedDate:fdate(iso(new Date(o.sent_at||o.created_at||Date.now()))),ArrivalWindow:ex.arrival_window||"to be confirmed",PickupWindow:(w=>w&&w.pu_from?fdate(w.pu_from)+(w.pu_to&&w.pu_to!==w.pu_from?" to "+fdate(w.pu_to):""):"to be confirmed")(ex.windows),DeliveryWindow:(w=>w&&w.de_from?fdate(w.de_from)+(w.de_to&&w.de_to!==w.de_from?" to "+fdate(w.de_to):""):"to be confirmed")(ex.windows),
    PickupSpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_from),PickupSpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).pu_to||(ex.windows||{}).pu_from),DeliverySpreadFirstAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_from),DeliverySpreadLastAvailableDate:(d=>d?fdate(d):"to be confirmed")((ex.windows||{}).de_to||(ex.windows||{}).de_from),OriginFlightsOfStairs:String(((ex.stops||{}).origin||{}).flights||"0"),DestinationFlightsOfStairs:String(((ex.stops||{}).dest||{}).flights||"0"),OriginHasElevator:((ex.stops||{}).origin||{}).elevator?"Yes":"No",DestinationHasElevator:((ex.stops||{}).dest||{}).elevator?"Yes":"No",OriginWalkDistance:String(((ex.stops||{}).origin||{}).walk||"Normal"),DestinationWalkDistance:String(((ex.stops||{}).dest||{}).walk||"Normal"),CustomField01:String(ex.items_to_assemble||"0"),CustomField02:String(ex.glass_items||"0"),ValuationValue:(()=>{const n=String(c.valuationText||est.valuation||""),w=fw;if(ex.declared_value)return money(ex.declared_value);if(/25,?000/.test(n))return money(25000);if(/home|own .*insurance/i.test(n))return money(0);return money(w*0.6)})(),ValuationFee:money(Number(c.valuation)||0),MaterialsTableAll:hrl?{html:mTable}:"Packing materials are listed in the charges.",CustomerInitials:String(o.customer_name||"").trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join(""),ValuationDate:fdate(String(o.created_at||new Date().toISOString()).slice(0,10)),DestinationStreet:o.dest_address||"",DestinationCity:o.dest_city||"",CustomerAndContactNames:o.customer_name||"",OriginStreet:o.origin_address||"",OriginCity:o.origin_city||"",WarehouseAddressFull:C.address||"",RecurringStorageDescription:"",RecurringStorageTotal:"",OversizedItemsList:"",OversizedItemsTotal:"",WarehouseHandlingDescription:"",WarehouseHandlingTotal:"",StorageValuationDescription:"",StorageValuationTotal:"",StorageTotalMonthlyCharges:"",PricingType:ldj?"Non-Binding":est.method==="hourly"?"Hourly":nb?"Non-Binding":est.method==="flat"?"Flat price":"Binding",BindingOrNonBinding:ldj||nb||est.method==="hourly"?"Non-Binding":"Binding",JobNumber:(o.quote_number||"")+"-1",QuoteNumber:o.quote_number||"",
    OriginFormatted:fmtStop(o,"origin"),DestinationFormatted:fmtStop(o,"dest"),StopsFormatted:(Array.isArray((ex.stops||{}).mid)&&ex.stops.mid.length?ex.stops.mid.map(m=>(m.type==="DropOff"?"Drop-off: ":"Pick-up: ")+[addrFull(m.address,m.city,m.zip),m.unit?"Unit "+String(m.unit).replace(/^\s*(?:unit)?\s*#?\s*/i,""):""].filter(Boolean).join(", ")).join("; "):Array.isArray(ex.legs)&&ex.legs.length?ex.legs.map(l=>[l.address,l.city].filter(Boolean).join(", ")).filter(Boolean).join("; "):"None"),MoveSizeName:o.move_size||"",JobType:o.service_type||"Moving",ReferralSource:o.source||"",
-   Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmPriceRange(c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
+   Volume:(hrl?fv:c.vol??o.volume??"")+" cuft",Weight:(hrl?fw.toLocaleString("en-US"):c.weight??"")+" lbs",NumberOfCrew:hrl?hMen:c.men??"",NumberOfTrucks:hrl?hTrk:c.trucks??"",EstimatedJobTotal:money(c.total??o.est_total),PriceRange:(r=>r&&r.length===2&&num(r[1])?money(r[0])+" - "+money(r[1]):money(c.total??o.est_total))(c.range||(typeof SET!=="undefined"&&SET.sm_est&&(c.total??o.est_total)?crmRangeOf(est,c.total??o.est_total):null)),EstimatedSubtotal:money(c.subtotal??c.total),DepositAmount:money(c.deposit),
    DistanceRoundTrip:est.rt_miles?est.rt_miles+" miles":"",SalesPersonName:o.sales_rep||C.name,SalesPersonFirstName:String(o.sales_rep||"").split(/\s+/)[0],
    ValuationName:c.valuation||"",ValuationDescription:c.valuationText||"",CardFeePercent:num(T.card_fee_pct)+"%",FuelTravelTerms:fuelTerms(T),EstimateLink:link||"",InventoryLink:/\?e=/.test(link||"")?link.replace("?e=","?i="):link?"(inventory link)":"",
    AssignedSalesPersonFullName:o.sales_rep||me.name||C.name,AssignedSalesPersonFirstName:String(o.sales_rep||me.name||"").split(/\s+/)[0],AssignedSalesPersonTitle:"Certified Moving Consultant",AssignedSalesPersonPhone:C.phone,
@@ -1103,16 +1113,17 @@ function shell(){
 }
 function go(r){if((location.hash||"").slice(1)===r)route();else location.hash=r}
 function route(){
-  let r=(location.hash||"#home").slice(1); if((r==="opp"||r==="inventory")&&!ST.oppId)r="sales"; if(!VIEWS[r])r="home";
-  const nav=(r==="opp"||r==="inventory")?"sales":r; $$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r===nav));
+  let r=(location.hash||"#home").slice(1); if((r==="opp"||r==="inventory"||r==="surveycal")&&!ST.oppId)r="sales"; if(!VIEWS[r])r="home";
+  const nav=(r==="opp"||r==="inventory"||r==="surveycal")?"sales":r; $$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r===nav));
   const v=$("#view"); if(!v)return; const moved=v.dataset.cur!==r; if(!v.dataset.cur||moved)v.innerHTML='<p class="mut">Loading…</p>'; v.dataset.cur=r;
-  if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.querySelectorAll("#dxmenu,#dxdw,.pjp,.pjbg,.jt-side,.jt-side-bg,.jt-modal-bg,.jt-lb-bg").forEach(x=>x.remove());window.scrollTo(0,0)}
-  VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
+  if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.querySelectorAll("#dxmenu,#dxdw,.pjp,.pjbg,.jt-side,.jt-side-bg,.jt-modal-bg,.jt-lb-bg").forEach(x=>x.remove());window.scrollTo(0,0);v.scrollTop=0}
+  let q;IN_ROUTE=r;try{q=VIEWS[r]()}finally{IN_ROUTE=null}
+  q.catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
 /* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
    A new button of this kind belongs in this list, or switches itself off. */
-const ONCE=new Set("qsrun ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+const ONCE=new Set("crlog qsrun ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
 function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
   const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
   let r;try{r=f(el,e)}catch(x){free();throw x}
@@ -1287,6 +1298,10 @@ let P=null, EST=null, CALC=null, estTimer=null, estSaving=false;
 let EST_ID=null, EST_REV=null, estBusy=null;
 function loadEst(){EST=normEstimate(P.opp.estimate,P.opp);EST_ID=P.opp.id;EST_REV=P.est_rev||null}
 async function loadJob(){await estFlush();P=await api("opp",{id:ST.oppId});loadEst()}
+/* a change to the estimate of a job that is no longer on the screen (its first save was slow): read it fresh, change it, save it to its own job */
+async function estOther(id,change){const b=await api("opp",{id}),was=[P,EST,CALC];let patch;
+  try{P=b;EST=normEstimate(b.opp.estimate,b.opp);CALC=calcEstimate(EST,b.opp);change();patch=estPatch()}finally{[P,EST,CALC]=was}
+  await api("save_opp",{id,patch,est_rev:b.est_rev||undefined})}
 /* leaving a job within a second of the last change: that change is saved to its own job first */
 function estFlush(){
   if(!estTimer&&!saveAgain)return estBusy;
@@ -1297,7 +1312,11 @@ const COMP={tab:"note",follow:false};
 /* two jobs opened one after the other: the last one pressed is shown, even when the first one answers later */
 let OPENING=0;
 async function openOpp(id,tab){const n=++OPENING;try{await estFlush();const b=await api("opp",{id});if(n===OPENING)showOpp(b,tab||"sales")}catch(e){if(n===OPENING)fail(e)}}
-function showOpp(b,tab){estFlush();P=b;ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
+/* windows, drawers and small menus belong to the job they were opened on: another job on the screen closes them, or Save would write into the wrong job.
+   A window also remembers a charge by its place in the list, so it closes when the estimate is read again. pay: the payment panel too */
+function jobWindowsOff(pay){closeModal();if(ACT.smxclose)ACT.smxclose();["es_pop","ep_menu","dp_paymenu"].forEach(k=>{const e=$("#"+k);if(e)e.remove()});
+  if(pay){if($("#sxpanel")&&ACT.sxpanelclose)ACT.sxpanelclose();if($("#smxdoc")&&ACT.smxdocclose)ACT.smxdocclose()}}
+function showOpp(b,tab){estFlush();const other=P&&P.opp&&P.opp.id!==b.opp.id;P=b;if(other)jobWindowsOff(true);ST.oppId=b.opp.id;loadEst();CALC=calcEstimate(EST,b.opp);if(tab)ST.otab=tab;COMP.tab="note";COMP.follow=false;if((location.hash||"").slice(1)!=="opp")location.hash="opp";else route()}
 /* The answer to a save on the job that is open. When it comes back after the person has opened another job, it is left out:
    it would put the first job behind the screen of the second one, and the next note, text or price would go to the wrong customer. */
 function setBundle(b){if(P&&P.opp&&b&&b.opp&&b.opp.id!==P.opp.id&&(location.hash||"").slice(1)==="opp")return;P=b;CALC=calcEstimate(EST,P.opp)}
@@ -1448,10 +1467,12 @@ CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)retur
 function crmPriceRange(t){t=num(t);const R=(((typeof SET!=="undefined"&&SET.sm_est)||{}).price_ranges||[]).slice().sort((a,b)=>num(a.value)-num(b.value));const e=R.find(x=>num(x.value)>=t);
   if(e&&num(e.highValue))return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
 window.crmPriceRange=crmPriceRange;
+/* the range of one estimate: typed by hand (EST.price_range) or the automatic one */
+function crmRangeOf(est,t){const h=est&&est.price_range;return Array.isArray(h)&&num(h[1])>0?[num(h[0]),num(h[1])]:crmPriceRange(t)}
 /* the packing material price list of the hourly tariff, kept with the estimate so the customer page can show it */
 const hourlyMats=()=>{const T=Array.isArray(SET.tariffs)?SET.tariffs:[],has=t=>t&&(t.materials||[]).length,t=[T.find(x=>x.id===EST.tariff_id),T.find(x=>/legacy/i.test(x.name||"")),...T].find(has);return t?t.materials.map(m=>[m.name,num(m.price)]):HOURLY_MATS};
 function estPatch(extra){const c=CALC=calcEstimate(EST,P.opp);
-  const doc={...EST,calc:{range:c.total?crmPriceRange(c.total):null,lines:c.lines,subtotal:c.subtotal,discount:c.discount,total:c.total,vol:c.vol,weight:c.weight,men:c.men,hours:c.hours,trucks:c.trucks,deposit:c.deposit,valuation:c.valuation,valuationText:c.valuationText,...(EST.method==="hourly"?{volAuto:!!c.volAuto,drive:c.drive,mats:hourlyMats()}:{})}};
+  const doc=officeIn({...EST,calc:{range:c.total?crmRangeOf(EST,c.total):null,lines:c.lines,subtotal:c.subtotal,discount:c.discount,total:c.total,vol:c.vol,weight:c.weight,men:c.men,hours:c.hours,trucks:c.trucks,deposit:c.deposit,valuation:c.valuation,valuationText:c.valuationText,...(EST.method==="hourly"?{volAuto:!!c.volAuto,drive:c.drive,mats:hourlyMats()}:{})}});
   return {estimate:doc,est_total:c.total,volume:c.vol||null,rt_miles:num(EST.rt_miles)||null,crew:c.men,trucks:c.trucks,est_hours:c.hours,pricing_method:EST.method==="guaranteed"?"Guaranteed":EST.method==="hourly"?"Hourly":"Flat",...(extra||{})}}
 function estInd(t){const e=$("#es_ind");if(e)e.textContent=t}
 let saveAgain=false,saveExtra=null;
@@ -1467,7 +1488,7 @@ async function saveEstimate(quiet,extra){
   try{const b=await go;if(EST_ID===id)EST_REV=b.est_rev||null;BOOT_AT=0;if(P&&P.opp.id===id)P=b;estInd("All changes saved");if(!quiet)toast("Estimate saved")}
   catch(e){estInd("Not saved");clash=/estimate was changed/i.test(String(e&&e.message||e));fail(e)}
   finally{estSaving=false;estBusy=null;
-    if(clash){saveAgain=false;saveExtra=null;try{const b=await api("opp",{id});if(P&&P.opp.id===id){P=b;loadEst();CALC=calcEstimate(EST,P.opp);route()}}catch(_){}}
+    if(clash){saveAgain=false;saveExtra=null;try{const b=await api("opp",{id});if(P&&P.opp.id===id){P=b;loadEst();jobWindowsOff();CALC=calcEstimate(EST,P.opp);route()}}catch(_){}}
     else if(saveAgain){const x=saveExtra;saveAgain=false;saveExtra=null;if(P&&P.opp.id===id)await saveEstimate(true,x||undefined)}}
 }
 /* closing the window before the last change is saved asks first */
@@ -2048,20 +2069,20 @@ function estView(){
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="portal.js?v=40" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=78"></script>
+<script src="portal.js?v=41" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=80"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=46"></script>
+<script src="smset.js?v=47"></script>
 <script src="tpltags.js?v=2"></script>
 <script src="calendars.js?v=26"></script>
 <script src="tasks.js?v=5"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
-<script src="payments.js?v=9"></script>
+<script src="payments.js?v=13"></script>
 <script src="notify.js?v=10"></script>
 <script src="storage.js?v=18"></script>
-<script src="insights.js?v=26"></script>
+<script src="insights.js?v=27"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -2083,16 +2104,16 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=50"></script>
+<script src="estimate.js?v=59"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=15"></script>
+<script src="smx.js?v=16"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
 <script src="invoice.js?v=9"></script>
 <script src="profit.js?v=5"></script>
 <script src="pnljob.js?v=5"></script>
 <script src="smdoc.js?v=24"></script>
-<script src="inventory.js?v=10"></script>
+<script src="inventory.js?v=12"></script>
 <script src="typelist.js?v=3"></script>
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=3"></script>
@@ -2102,7 +2123,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=45"></script>
+<script src="salestab.js?v=47"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2112,7 +2133,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="leads.js?v=19"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
 <script src="home.js?v=10"></script>
@@ -2121,7 +2142,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=9"></script>
 <script src="vmdrop.js?v=5"></script>
-<script src="docpanel.js?v=7"></script>
+<script src="docpanel.js?v=9"></script>
 <script src="motive.js?v=30"></script>
 <script src="fleet2.js?v=6"></script>
 <script src="fleet3.js?v=4"></script>
@@ -2130,21 +2151,21 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet6.js?v=2"></script>
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
-<script src="keepplace.js?v=1"></script>
-<script src="schedflow.js?v=7"></script>
+<script src="keepplace.js?v=2"></script>
+<script src="schedflow.js?v=10"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=8"></script>
+<script src="payplus.js?v=9"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=7"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=3"></script>
+<script src="tasknew.js?v=5"></script>
 <script src="tasktpl.js?v=6"></script>
 <script src="myaccount.js?v=1"></script>
-<script src="jobdates.js?v=1"></script>
+<script src="jobdates.js?v=2"></script>
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
-<script src="setlists.js?v=7"></script>
+<script src="setlists.js?v=8"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>
@@ -2168,11 +2189,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=22"></script>
+<script src="whatsnew.js?v=24"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=1"></script>
+<script src="callresult.js?v=2"></script>
 <script src="placelook.js?v=1"></script>
 <script src="undosend.js?v=1"></script>
+<script src="sendest.js?v=2"></script>
 <script src="sendcheck.js?v=4"></script>
 <script src="pricecheck.js?v=4"></script>
 <script src="repeatcheck.js?v=1"></script>
@@ -2188,7 +2211,12 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
 <script src="quickgo.js?v=18"></script>
-<script src="smlook.js?v=30"></script>
+<script src="stopmap.js?v=1"></script>
+<script src="esttotal.js?v=2"></script>
+<script src="surveycal.js?v=2"></script>
+<script src="estpanels.js?v=2"></script>
+<script src="estlook.js?v=1"></script>
+<script src="smlook.js?v=36"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>
 <script src="peek.js?v=2"></script>
