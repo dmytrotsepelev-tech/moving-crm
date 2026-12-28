@@ -157,12 +157,18 @@ function show(inp){close();if(!rows.length)return;cur=inp;const r=inp.getBoundin
   box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,420)+"px";
   box.innerHTML=`<div style="cursor:default;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7">Existing customers · click to use</div>`+rows.map((o,i)=>`<div data-i="${i}"><b>${esc(o.customer_name||"(no name)")}</b> · ${esc(o.phone||"")}<small>${esc(o.email||"")} · #${esc(o.quote_number)} ${esc(STAT[o.status]||o.status||"")}${o.service_date?" · move "+esc(o.service_date):""} <a href="#" data-open="${esc(o.id)}" style="float:right">Open this lead</a></small></div>`).join("");
   box.addEventListener("mousedown",e=>{e.preventDefault();const a=e.target.closest("[data-open]");if(a){close();closeModal();openOpp(a.dataset.open);return}
-    const d=e.target.closest("[data-i]");if(!d)return;const o=rows[+d.dataset.i];set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();toast("Customer filled in from #"+o.quote_number)});
+    const d=e.target.closest("[data-i]");if(d)use(+d.dataset.i)});
   document.body.appendChild(box)}
+function use(i){const o=rows[i];if(!o)return;clearTimeout(timer);seq++;set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();if(cur&&cur.isConnected)cur.dispatchEvent(new Event("change",{bubbles:true}));toast("Customer filled in from #"+o.quote_number)}
 async function look(inp){const v=inp.value.trim(),dg=v.replace(/\D/g,"");const ok=inp.id==="n_phone"?dg.length>=6:v.length>=3;if(!ok){close();return}const my=++seq;
   try{const d=await api("opps",{view:"all",q:v,limit:8});if(my!==seq||document.activeElement!==inp)return;const seen=new Set();rows=(d.rows||[]).filter(o=>{const k=(o.customer_name||"").toLowerCase()+"|"+String(o.phone||"").replace(/\D/g,"").slice(-10);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);show(inp)}catch(_){}}
 document.addEventListener("input",e=>{const t=e.target;if(!t||!F[t.id])return;clearTimeout(timer);timer=setTimeout(()=>look(t),MODE==="mcp"?700:350)});
 document.addEventListener("focusout",e=>{if(e.target&&F[e.target.id])setTimeout(close,180)});
+/* arrows and Enter pick from the list, Escape closes the list only: without this it closed the whole window */
+document.addEventListener("keydown",e=>{if(!box||e.target!==cur)return;const L=[...box.querySelectorAll("[data-i]")];let i=L.findIndex(x=>x.classList.contains("on"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();i=e.key==="ArrowDown"?Math.min(i+1,L.length-1):Math.max(i-1,0);L.forEach((x,k)=>x.classList.toggle("on",k===i));L[i].scrollIntoView({block:"nearest"})}
+  else if(e.key==="Enter"&&i>=0){e.preventDefault();e.stopPropagation();use(i)}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();seq++;close()}},true);
 })();
 
 /* ============ Password reset that does not depend on the Supabase redirect: our own emailed one-time link ============ */

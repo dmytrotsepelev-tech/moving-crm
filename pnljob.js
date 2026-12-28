@@ -118,21 +118,25 @@ function sorted(rows){
 }
 
 /* ---------- render ---------- */
-async function load(q,force){
-  if(S.loading)return;S.loading=true;
-  try{S.d=await restCall("crm_profit",{p:{q}},true);S.q=q;S.err=null}catch(e){S.err=String(e&&e.message||e);S.d=null}
-  S.loading=false;
+/* one question at a time for a job; the answer for a job that was left in the meantime is dropped */
+function load(q){
+  if(S.lq===q&&S.lp)return S.lp;
+  S.lq=q;
+  const p=S.lp=(async()=>{let d=null,err=null;try{d=await restCall("crm_profit",{p:{q}},true)||{}}catch(e){err=String(e&&e.message||e)}
+    if(S.lp===p){S.d=d;S.err=err;S.q=q;S.at=Date.now();S.lp=S.lq=null}})();
+  return p;
 }
 function tabPnlJob(){
   const ob=$("#obody");if(!ob)return;
   const admin=typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin";
   if(!admin){salesMargin(ob);return}
   const o=P.opp,q=+o.quote_number;
-  if(S.q!==q||!S.d){
+  if(S.q!==q||S.lp||!S.d&&(!S.err||Date.now()-S.at>15000)){
     ob.innerHTML=`<div class="pj"><div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2></div><div class="card muted">Loading…</div></div>`;
     load(q).then(()=>{if(P&&P.opp&&+P.opp.quote_number===q&&ST.otab==="profit")tabPnlJob()});return;
   }
-  if(S.err||!S.d.job){if(typeof prev==="function")return prev();ob.innerHTML=`<div class="card">${esc(S.err||"No Smart Moving profitability for this job yet.")}</div>`;return}
+  if(S.err){ob.innerHTML=`<div class="pj"><div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2></div><div class="card">The numbers did not load: ${esc(S.err)} <button class="chipb" data-act="pjrecalc">Try Again</button></div></div>`;return}
+  if(!S.d.job){if(typeof prev==="function")return prev();ob.innerHTML=`<div class="card">${esc(S.err||"No Smart Moving profitability for this job yet.")}</div>`;return}
   draw(ob);
 }
 /* the target is for the job's own costs, so it is compared with the job lines, not with the company's share */
@@ -143,7 +147,7 @@ function salesMargin(ob){
   const o=P.opp,q=+o.quote_number;
   const shell=inner=>`<div class="pj"><div class="hd"><h2 class="t">Profitability - #${esc(o.quote_number)}</h2></div><div class="kp"><div class="card"><div class="lbl">Profit margin</div>${inner}</div></div></div>`;
   if(!(q in SM)){ob.innerHTML=shell('<div class="kv">…</div>');
-    restCall("crm_job_margin",{p:{q}},true).then(r=>{SM[q]=r&&r.pct!=null?+r.pct:null}).catch(()=>{SM[q]=null}).then(()=>{if(P&&P.opp&&+P.opp.quote_number===q&&ST.otab==="profit")salesMargin($("#obody"))});return}
+    restCall("crm_job_margin",{p:{q}},true).then(r=>{SM[q]=r&&r.pct!=null?+r.pct:null}).catch(()=>{if(P&&P.opp&&+P.opp.quote_number===q&&ST.otab==="profit")$("#obody").innerHTML=shell('<div class="ks">The number did not load. Open this tab again in a moment.</div>');return 1}).then(e=>{if(!e&&P&&P.opp&&+P.opp.quote_number===q&&ST.otab==="profit")salesMargin($("#obody"))});return}
   const v=SM[q];
   ob.innerHTML=shell(v==null?'<div class="ks">Shown once the job is done and its expenses are in.</div>':`<div class="kv ${v<0?"bad":"good"}">${v.toFixed(1)}%</div><div class="ks">Profit after job costs and this job's share of company costs.</div>`);
 }
@@ -152,7 +156,7 @@ function draw(ob){
   const rev=N(T.revenue),smExp=N(T.expenses),crmExp=B.rows.filter(r=>r.src==="crm").reduce((t,r)=>t+r.total,0),
         plExp=B.rows.filter(r=>r.src==="pl").reduce((t,r)=>t+r.total,0),exp=smExp+crmExp+plExp,profit=rev-exp,pp=rev?profit/rev*100:0;
   const smProfit=N(T.profit),smPct=N(T.profitPercentage);
-  const col=(k,l,cls)=>`<th class="${cls||""}" data-act="pjsort" data-k="${k}">${l}${S.sort===k?`<span class="ar">${S.dir>0?"▲":"▼"}</span>`:""}</th>`;
+  const col=(k,l,cls)=>`<th class="${cls||""}" data-act="pjsort" data-k="${k}">${l}<span class="ar">${S.sort!==k?"⇅":S.dir>0?"▲":"▼"}</span></th>`;
   const tr=r=>`<tr class="${r.src==="pl"?"pl":""}"><td>${esc(r.cat)}${r.src==="pl"?' <span class="tg">P&amp;L</span>':r.src==="crm"?' <span class="tg crm">CRM</span>':""}</td><td>${esc(r.st||"--")}</td><td>${esc(r.job||"--")}</td><td>${esc(r.claim||"--")}</td><td class="ds">${esc(r.desc||"--")}</td><td class="c">${r.auto?'<span class="ok">✓</span>':""}</td><td class="r">${M(r.total)}</td><td class="c">${r.src==="crm"?`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button data-act="pjadd" data-i="${r.i}">Edit</button><button data-act="pjdel" data-i="${r.i}">Delete</button></div></details>`:""}</td></tr>`;
   const body=B.rows.length?`<div class="tw"><table><thead><tr>${col("cat","Category")}${col("st","Service type")}${col("job","Job #")}${col("claim","Claim #")}${col("desc","Description")}${col("auto",'Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span>',"c")}${col("total","Total","r")}<th></th></tr></thead>
      <tbody>${rows.map(tr).join("")}<tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(exp)}</td><td></td></tr></tbody></table></div>`
@@ -166,13 +170,15 @@ function draw(ob){
     <div class="card"><div class="lbl">Revenue</div><div class="kv">${M(rev)}</div></div>
     <div class="card"><div class="lbl">Expenses</div><div class="kv">${M(exp)}</div><div class="ks">Job lines ${M(smExp+crmExp)} · P&amp;L share ${M(plExp)}</div></div>
    </div>
-   <div class="card"><div class="hd"><h3>Expenses</h3><button class="chipb" data-act="pjadd">⊕ Add Expense</button><span class="sp"></span><button class="chv" data-act="pjtoggle" title="Collapse">${S.open?"⌃":"⌄"}</button></div>
+   <div class="card"><div class="hd"><h3>Expenses</h3><button class="chipb" data-act="pjadd">Add Expense</button><span class="sp"></span><button class="chv" data-act="pjtoggle" title="Collapse">${S.open?"⌃":"⌄"}</button></div>
     ${S.open?body+`<p class="note">${note}</p>`:""}</div>
   </div>`;
 }
 window.tabProfit=tabPnlJob;
 
 /* ---------- Add Expense panel (CRM only; nothing goes to SmartMoving) ---------- */
+let SAVING=false; /* a double click must not add or delete two */
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel()});
 function closePanel(){document.querySelectorAll(".pjp,.pjbg").forEach(x=>x.remove())}
 async function saveExp(list,log){
   const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:list,log}},true);
@@ -181,7 +187,7 @@ async function saveExp(list,log){
 Object.assign(ACT,{
  pjsort:el=>{const k=el.dataset.k;if(S.sort===k)S.dir=-S.dir;else{S.sort=k;S.dir=1}tabPnlJob()},
  pjtoggle:()=>{S.open=!S.open;tabPnlJob()},
- pjrecalc:async()=>{const q=+P.opp.quote_number;S.d=null;await load(q,true);tabPnlJob();toast("Expenses recalculated")},
+ pjrecalc:async el=>{const q=+P.opp.quote_number;if(el)el.disabled=true;await load(q);if(!P||!P.opp||+P.opp.quote_number!==q||ST.otab!=="profit"||!$("#obody"))return;tabPnlJob();if(S.err)toast("The numbers did not load",true);else toast("Expenses recalculated")},
  pjadd:el=>{closePanel();const q=P.opp.quote_number,L=(P.opp.extra||{}).job_expenses||[],ei=el&&el.dataset.i!=null&&el.dataset.i!==""?+el.dataset.i:-1,E=L[ei]||null,ec=E?E.category||E.name||"":"";
    const jobs=[...new Set([q+"-1"].concat(((S.d&&S.d.job||{}).expenses||[]).map(e=>e.jobNumber).filter(Boolean),E&&E.job?[E.job]:[]))].sort();
    let cats=(window.crmList&&window.crmList("profitability/manual-expense-categories"))||MANUAL;if(ec&&!cats.includes(ec))cats=cats.concat(ec);
@@ -197,10 +203,11 @@ Object.assign(ACT,{
    const old=(P.opp.extra||{}).job_expenses||[],i=el.dataset.i===""||el.dataset.i==null?-1:+el.dataset.i,E=old[i];
    const x={...(E||{}),name:c,category:c,job:jn,st:E&&E.st||P.opp.service_type||"Moving",amount:R(t),note:ds};if(E)x.edited_at=new Date().toISOString();else{x.at=new Date().toISOString();x.by=(BOOT.me&&BOOT.me.name)||""}
    const cur=E?old.map((y,k)=>k===i?x:y):old.concat(x);
-   try{await saveExp(cur,(E?"Expense changed: ":"Expense added: ")+c+" "+money(t));closePanel();tabPnlJob();toast(E?"Expense saved":"Expense added")}catch(e){fail(e)}},
+   if(SAVING)return;SAVING=true;el.disabled=true;
+   try{await saveExp(cur,(E?"Expense changed: ":"Expense added: ")+c+" "+money(t));closePanel();tabPnlJob();toast(E?"Expense saved":"Expense added")}catch(e){el.disabled=false;fail(e)}finally{SAVING=false}},
  pjdel:el=>{const i=+el.dataset.i;modal(`<h2>Delete expense</h2><p>Remove this expense from the CRM job? SmartMoving is not changed.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pjdelgo" data-i="${i}">Delete</button></div>`)},
- pjdelgo:async el=>{const i=+el.dataset.i,cur=((P.opp.extra||{}).job_expenses||[]).filter((_,k)=>k!==i);
-   try{await saveExp(cur,"Expense removed");closeModal();tabPnlJob()}catch(e){fail(e)}}
+ pjdelgo:async el=>{if(SAVING)return;SAVING=true;el.disabled=true;const i=+el.dataset.i,cur=((P.opp.extra||{}).job_expenses||[]).filter((_,k)=>k!==i);
+   try{await saveExp(cur,"Expense removed");closeModal();tabPnlJob()}catch(e){el.disabled=false;fail(e)}finally{SAVING=false}}
 });
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp"&&typeof ST!=="undefined"&&ST.otab==="profit"&&typeof renderOpp==="function"){try{renderOpp()}catch(_){}}
 })();

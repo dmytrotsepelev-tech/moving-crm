@@ -147,9 +147,11 @@ ACT.book=async el=>{
   dlg(`<h2>Book Opportunity?</h2><p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfbookgo">Yes, Proceed</button></div>`);
 };
+/* saving the estimate takes a moment. When another job was opened meanwhile, the answer must not book, confirm or unbook that one */
+const still=id=>P&&P.opp&&P.opp.id===id||(toast("Nothing was changed: another job was opened too soon. Open the first one and press again.",true),false);
 ACT.sfsendest=()=>{closeModal();ACT.sendest()};
-ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
-  await patchOpp({status:"booked"},"Booked")};
+ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
+  if(!still(id))return;await patchOpp({status:"booked"},"Booked")};
 
 /* ---------- Confirm ---------- */
 ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_date}].concat(typeof EST!=="undefined"&&EST&&Array.isArray(EST.jobs)?EST.jobs:[])}catch(_){}
@@ -159,8 +161,8 @@ ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_dat
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
 ACT.sfconfirmgo=async el=>{
   /* several jobs on one opportunity: only the ticked ones are confirmed. The first is the move itself, the others keep their own mark */
-  const T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
-  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
+  const id=P.opp.id,T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
+  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!still(id))return;if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
   if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
   ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
 
@@ -168,9 +170,9 @@ ACT.sfconfirmgo=async el=>{
 const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);
 ACT.sfunbook=()=>may("UnbookJobs")&&dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
-ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
+ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const id=P.opp.id,ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
   if(EST&&Array.isArray(EST.jobs)&&EST.jobs.some(j=>j.confirmed)){EST.jobs.forEach(j=>delete j.confirmed);try{await saveEstimate(true)}catch(_){}}
-  await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+  if(!still(id))return;await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
 
 /* ---------- Reopen a cancelled job, a lost quote or a bad lead: back to an open one, not booked, without the old reasons ---------- */
 ACT.sfreopen=()=>{const o=P.opp,back=o.sent_at||num(o.est_total)>0?"opportunity":"lead";

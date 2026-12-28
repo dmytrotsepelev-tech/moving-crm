@@ -1629,3 +1629,5 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Dispatch: new job window, filter windows, "Publish N changes", confirmation menu, Monitoring sizes. "1-5 PM" is read as 1 PM.
 - Trips: only the name is required, side panel, Remove From List, drag onto a trip.
 - Job Calendar views Summary, Booked, Opportunity, End Date; day page with Job List and Availability View. Office Calendar "Create New Event" side panel and type filter.
+
+- Sales pages part 7: job tabs (Sales, Files, Storage, Profitability, Claims), lead lists, Follow-ups, Sales Goals and the windows of Sales compared again. Fixed: late answers of another job or tab no longer draw over the page or save into it, photos stay with the job they were dropped on, Profitability no longer freezes the browser when jobs are switched while it loads, one click saves once, errors keep tabs and filters, New Lead cannot make a second lead when only its note failed. Follow-ups open in the side panel (`stfuopen`), Create New Follow-up. Styles in `saleslook.js` (blocks sl_css, sl_job_css, sl_lists, windows).
