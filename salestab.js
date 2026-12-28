@@ -438,19 +438,20 @@ function headRefresh(){if(!P||!P.opp)return;const n=$("#st-nf");if(n)n.outerHTML
 function drawer(f){
   const me=BOOT.me.name,d=f||{},due=d.due?String(d.due):"",dd=d.hasTime?new Date(due).toLocaleDateString("en-CA",{timeZone:TZ}):due.slice(0,10),
     tm=d.hasTime?new Date(due).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}):"";
-  let w=$("#st-dr");if(w)w.remove();w=document.createElement("div");w.id="st-dr";w.className="st-dr";
-  w.innerHTML=`<div class="st-drb" role="dialog" aria-modal="true" aria-label="${f?"Edit":"Add"} Follow-up"><div class="st-drh"><h2>${f?"Edit":"Add"} Follow-up</h2><button class="btn link" data-act="stdrclose" aria-label="Close">${sv("x")}</button></div>
-   <div class="st-drc">
-    <label><span>Type <i>*</i></span><select id="fd_type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select></label>
-    <label><span>Title <i>*</i></span><input id="fd_title" value="${esc2(d.title||"")}"></label>
-    <label><span>Assigned To <i>*</i></span><select id="fd_who">${opts(repNames(),d.who||me)}</select></label>
-    <label><span>Due Date <i>*</i></span><span class="st-date"><input type="date" id="fd_due" value="${esc2(dd||BOOT.today)}"><button data-act="stclrdate" title="Clear">${sv("x")}</button></span></label>
-    <div id="fd_tw">${tm?`<label>Due Time<input type="time" id="fd_time" value="${tm}"></label>`:'<button class="st-lnk" data-act="staddtime">+ Add Time</button>'}</div>
-    <label>Notes<textarea id="fd_notes" rows="4">${esc2(d.notes||"")}</textarea></label>
-   </div><div class="st-drf"><button class="btn" data-act="stdrclose">Cancel</button><button class="btn pri" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save Follow-up":"Create Follow-up"}</button></div></div>`;
-  document.body.appendChild(w);w.addEventListener("click",e=>{if(e.target===w)w.remove()});$("#fd_title").focus();
+  const f1=(l,h,w)=>`<div class="tn-f${w?" w":""}"><span class="tn-l">${l}</span>${h}</div>`;
+  /* the same panel as Create New Follow-up of the plus menu (tasknew.js); another job on the screen closes it like every window */
+  const m=modal(`<div class="nl-h"><b>${f?"Edit":"Create New"} Follow-up</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="tn-g">
+    ${f1("Type *",`<select id="fd_type" aria-label="Type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select>`,1)}
+    ${f1("Title *",`<input id="fd_title" data-enter="stfusave" autocomplete="off" placeholder="Title" aria-label="Title" value="${esc2(d.title||"")}">`,1)}
+    ${f1("Assigned To *",`<select id="fd_who" aria-label="Assigned To">${opts(repNames(),d.who||me)}</select>`,1)}
+    ${f1("Due Date *",`<input type="date" id="fd_due" aria-label="Due Date" value="${esc2(dd||BOOT.today)}">`)}
+    ${f1("Due Time",`<div id="fd_tw">${tm?`<input type="time" id="fd_time" aria-label="Due Time" value="${tm}">`:'<a href="#" class="tn-add" data-act="staddtime">+ Add Time</a>'}</div>`)}
+    ${f1("Notes",`<textarea id="fd_notes" placeholder="Notes" aria-label="Notes">${esc2(d.notes||"")}</textarea>`,1)}
+   </div><div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="fd_go" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save":"Create Follow-up"}</button></div>`),
+   x=$(".mbox",m),ok=()=>{$("#fd_go").disabled=!($("#fd_title").value.trim()&&$("#fd_due").value)};
+  x.classList.add("nl-side");["input","change"].forEach(n=>x.addEventListener(n,ok));ok();$("#fd_title").focus();
 }
-async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
+async function tabCall(p){const id=P.opp.id,r=await st("crm_sales_tab",{opp_id:id,...p});/* the answer belongs to the job it was asked for */if(S.id===id&&P&&P.opp&&P.opp.id===id)S.tab=r;return r}
 /* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
 window.crmSalesTabReload=()=>{S.load=false;return load(true)};
 window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.tab=r;if($("#st-root"))draw()};
@@ -459,7 +460,7 @@ window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.
 document.addEventListener("click",e=>{if(!S.menu)return;if(e.target.closest(".st-menu,.st-pop,[data-act=stmenu]"))return;S.menu=null;if($("#st-root"))draw()},true);
 document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="stseg")seg();
   if(el.dataset.inp==="stpopq"){const q=el.value.toLowerCase();el.parentNode.querySelectorAll(".st-opts button").forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?"":"none")}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(S.menu){S.menu=null;draw()}}});
 const need=()=>P&&P.opp;
 /* the email goes out as plain text: a link keeps its address and a list keeps its marks */
 /* the same email with its bold, lists and links, for the database that can send them (crm_mail_html there lets only these tags through) */
@@ -546,12 +547,11 @@ Object.assign(ACT,{
    try{await tabCall({action:d==="unpin"?"unmark":"mark",act:id,kind});draw();toast(d==="pin"?"Pinned":d==="unpin"?"Unpinned":"Marked reviewed")}catch(e){fail(e)}},
  stcnsave:async el=>{try{await tabCall({action:"mark",act:el.dataset.id,kind:"callnote",value:$("#cn_v").value});closeModal();draw();toast("Call notes saved")}catch(e){fail(e)}},
  stfuopen:()=>drawer(),
- stdrclose:()=>{const w=$("#st-dr");if(w)w.remove()},
- staddtime:()=>{$("#fd_tw").innerHTML=`<label>Due Time<input type="time" id="fd_time" value="09:00"></label>`;$("#fd_time").focus()},
- stclrdate:()=>{$("#fd_due").value=""},
- stfusave:async el=>{const p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
+ staddtime:()=>{$("#fd_tw").innerHTML=`<input type="time" id="fd_time" aria-label="Due Time" value="09:00">`;$("#fd_time").focus()},
+ stfusave:async()=>{const el=$("#fd_go"),box=el&&el.closest(".mbox");if(!el||el.disabled)return;const id=P.opp.id,p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
    if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
-   try{await tabCall(p);if(el.dataset.hide)await tabCall({action:"mark",act:el.dataset.hide,kind:"fuhide"});$("#st-dr").remove();BOOT_AT=0;draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
+   /* a follow-up copied from Smart Moving: ours is made first, then the copy is hidden. If only the second step fails, Save must not make ours again */
+   try{if(!el.dataset.made)await tabCall(p);el.dataset.made=1;if(el.dataset.hide)await tabCall({opp_id:id,action:"mark",act:el.dataset.hide,kind:"fuhide"});if(box.isConnected)closeModal();BOOT_AT=0;if($("#st-root"))draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
  stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f&&f.raw&&f.raw.is_task&&window.crmTaskEdit){const t=f.raw,o=P.opp;return crmTaskEdit({id:t.id,opp_id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,claim_id:t.claim_id,claim_no:t.claim_no,is_task:true,title:t.title,task_type:t.type,due_at:t.due,due_ts:t.ts,notes:t.notes,priority:t.priority,sales_rep:t.who,stage:t.done?"done":t.started?"go":"new"})}if(f)drawer(f)},
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
  stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
