@@ -108,7 +108,7 @@ function tabProfitPL(){
    <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
    <div class="kp">${kp("Profit",M(J.gross),pct(J.gross,J.rev).toFixed(1)+"%",J.gross<0?"bad":"good")}${kp("Revenue",M(J.rev),"","")}${kp("Expenses",M(J.direct),"","")}</div>
    <div class="card pf-x"><div class="hd"><h3 title="Revenue: ${esc(J.revSrc)}">Expenses</h3><button class="btn sm" data-act="pfaddexp">Add Expense</button></div>
-    <div class="tw"><table><thead><tr>${["Category","Service Type","Job #","Claim #","Description"].map(h=>`<th class="thsort">${h}</th>`).join("")}<th title="Worked out by the CRM">Auto-generated</th><th class="r thsort">Total</th><th></th></tr></thead><tbody>
+    <div class="tw"><table><thead><tr>${["Category","Service Type","Job #","Claim #","Description"].map(h=>`<th class="thsort">${h}</th>`).join("")}<th>Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span></th><th class="r thsort">Total</th><th></th></tr></thead><tbody>
     ${J.lines.map(l=>`<tr><td>${esc(CAT[l.k]||l.name)}</td><td>${l.k==="man"?"--":esc(svc)}</td><td>${l.k==="man"?"--":esc(jn)}</td><td>--</td><td>${esc(l.k==="man"?l.how.replace(/^added by hand( · )?/,"")||"--":how(l))}</td><td>${l.k==="man"?"":CK}</td><td class="r" data-s="${R(l.amt)}">${M(l.amt)}</td><td class="r">${l.k==="man"?`<button class="pf-rm" data-act="pfdelexp" data-i="${l.i}" title="Remove this expense" aria-label="Remove this expense">✕</button>`:""}</td></tr>`).join("")}</tbody>
     <tfoot><tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(J.direct)}</td><td></td></tr></tfoot></table></div></div>
   </div><details class="pf-m"><summary>Overhead and net profit</summary><div class="col">
@@ -133,16 +133,17 @@ function tabProfitPL(){
   </div></details></div>`;
 }
 window.tabProfit=tabProfitPL;
+let SAVING=false; /* a double click must not add or delete two */
 
 Object.assign(ACT,{
  pfrecalc:()=>{tabProfitPL();toast("Expenses recalculated")},
  pfaddexp:()=>modal(`<h2>Add expense</h2><p class="mut sml" style="margin:0 0 10px">A cost for this job only (materials, tolls, parking, extra helper …).</p><label>Name<input id="pf_n" placeholder="e.g. Parking ticket"></label><label>Amount $<input id="pf_a" type="number" step="0.01" min="0"></label><label>Note<input id="pf_note"></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pfaddexpgo">Add</button></div>`),
- pfaddexpgo:async()=>{const n=$("#pf_n").value.trim(),a=N($("#pf_a").value);if(!n||!(a>0))return toast("Type a name and an amount",true);
+ pfaddexpgo:async el=>{const n=$("#pf_n").value.trim(),a=N($("#pf_a").value);if(!n||!(a>0))return toast("Type a name and an amount",true);if(SAVING)return;SAVING=true;if(el)el.disabled=true;
    const cur=((P.opp.extra||{}).job_expenses||[]).concat({name:n,amount:R(a),note:$("#pf_note").value.trim(),at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""});
-   try{const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:cur,log:"Expense added: "+n+" "+money(a)}},true);if(b&&b.opp)setBundle(b);else{P.opp.extra=Object.assign({},P.opp.extra,{job_expenses:cur})}closeModal();tabProfitPL();toast("Expense added")}catch(e){fail(e)}},
- pfdelexp:async el=>{const i=+el.dataset.i,cur=((P.opp.extra||{}).job_expenses||[]).filter((_,k)=>k!==i);
-   try{const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:cur,log:"Expense removed"}},true);if(b&&b.opp)setBundle(b);else{P.opp.extra=Object.assign({},P.opp.extra,{job_expenses:cur})}tabProfitPL()}catch(e){fail(e)}},
+   try{const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:cur,log:"Expense added: "+n+" "+money(a)}},true);if(b&&b.opp)setBundle(b);else{P.opp.extra=Object.assign({},P.opp.extra,{job_expenses:cur})}closeModal();tabProfitPL();toast("Expense added")}catch(e){if(el)el.disabled=false;fail(e)}finally{SAVING=false}},
+ pfdelexp:async el=>{if(SAVING)return;SAVING=true;const i=+el.dataset.i,cur=((P.opp.extra||{}).job_expenses||[]).filter((_,k)=>k!==i);
+   try{const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:cur,log:"Expense removed"}},true);if(b&&b.opp)setBundle(b);else{P.opp.extra=Object.assign({},P.opp.extra,{job_expenses:cur})}tabProfitPL()}catch(e){fail(e)}finally{SAVING=false}},
  pfedit:()=>{const pm=PM(),D=pm.direct||{};const f=(id,l,v,st)=>`<label>${l}<input id="${id}" type="number" step="${st||"0.01"}" value="${esc(v)}"></label>`;
    modal(`<h2>Profitability assumptions</h2><p class="mut sml" style="margin:0 0 10px">Used for jobs without Smart Moving payroll. Built from the 2026 P&L; change them any time.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${f("pf_ch","Crew cost per mover-hour $",D.crew_hour)}${f("pf_fm","Fuel per mile $",D.fuel_mile)}${f("pf_sp","Sales commission %",D.sales_pct,"0.1")}${f("pf_sj","Sales $ per booked job",D.sales_per_job)}${f("pf_cf","Card & bank fees %",D.card_fee_pct,"0.1")}${f("pf_tp","Truck purchases per year $",pm.truck_purchases_yearly||0,"1")}${f("pf_fx","Fixed costs per month $",pm.fixed_total,"1")}${f("pf_ad","Advertising per month (avg) $",pm.advertising_avg,"1")}</div>
