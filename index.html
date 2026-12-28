@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=26"></script>
+<script src="net.js?v=27"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1639,8 +1639,8 @@ Object.assign(ACT,{
  copyfrom:async el=>{const s=$("#"+el.dataset.src);const se=/^se_/.test(el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast(se?"Copied. The estimate is marked as sent.":"Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}
    if(se)await estSent()},
  logsent:async()=>{try{await estSent();setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
- preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
-   renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
+ preview:async()=>{try{const id=P.opp.id,gone=()=>!P||!P.opp||P.opp.id!==id||(location.hash||"").slice(1)!=="opp";await saveEstimate(true);const d=await api("portal_preview",{id});if(gone())return;/* the customer's page of the first job must not open, or be signed, on another one */modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
+   renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
    <h3 style="margin:14px 0 6px">Electronic signature record</h3><div class="doc" style="font-size:13px;line-height:1.7">Signer: <b>${esc(d.signed_name||"")}</b><br>Date and time: ${fts(d.signed_at)}<br>How: ${esc(d.via||"online")}, drawn signature, typed name and agreement box${String(d.consent)==="true"?", agreed to electronic records and signatures":""}<br>IP address: ${esc(d.ip||"not recorded (signed before Dec 12, 2026)")}<br>Device: ${esc(d.ua||"not recorded")}<br>Document fingerprint (SHA-256): <span style="word-break:break-all">${esc(d.sha256||"not recorded (signed before Dec 12, 2026)")}</span></div>
    <h3 style="margin:14px 0 6px">What was on the page when it was signed</h3><div class="doc" style="white-space:pre-wrap;max-height:50vh;overflow:auto;font-size:13px">${esc(d.rendered||"(no text copy stored)")}</div><div style="text-align:right"><button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(e){fail(e)}},
@@ -1687,17 +1687,18 @@ const isPM=w=>{w=String(w||"");const m=w.match(/(\d{1,2})(?::\d\d)?\s*(am|pm|a\b
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
-  const all=await api("calendar",{from:iso(start),to:iso(end)}), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||j.move_type===ST.cjd)); jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+  const all=await (window.crmCalJobs||((a,b)=>api("calendar",{from:a,to:b})))(iso(start),iso(end)), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const vw=["booked","opportunity","end"].includes(ST.calv)?ST.calv:"",dK=j=>vw==="end"?j.end_date||j.service_date:j.service_date,cj=j=>vw==="opportunity"?j.status==="opportunity":j.status!=="opportunity",moves=new Set();
+  const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||(ST.cjd==="All Long Distance"?(j.move_type||"Local")!=="Local":(j.move_type||"Local")===ST.cjd))); jobs.forEach(j=>(by[dK(j)]=by[dK(j)]||[]).push(j));
   const sel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${(ST[k]&&!L.includes(ST[k])?L.concat(ST[k]):L).map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
   let cells="",monthJobs=0;
   const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
-  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
-    if(inM)monthJobs+=bk.length; const pm=bk.filter(j=>isPM(j.window)).length;
+  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(cj),inM=d.getMonth()===cur.getMonth();
+    if(inM){monthJobs+=bk.length;bk.forEach(j=>moves.add(j.id))} const pm=bk.filter(j=>isPM(j.window)).length;
     cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
-      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}
+      ${vw?bk.slice(0,6).map(j=>`<div class="cj-l cj-n" title="${esc(j.customer_name||"")}"><b>${esc(j.quote_number)}-${j.xn||1}</b> ${esc(j.customer_name||"")}</div>`).join("")+(bk.length>6?`<div class="cj-l">+${bk.length-6} more</div>`:""):`${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}`}
       <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i></i></div><span class="mut"></span></div></div>`}
-  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate"]))
-   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
+  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"]))
+   +`<p class="cj-tot">Total ${vw==="opportunity"?"Opportunities":"Booked Moves"} for ${cur.toLocaleDateString("en-US",{month:"long"})} : <b>${moves.size}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -2072,12 +2073,12 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="portal.js?v=41" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=80"></script>
+<script src="sales.js?v=81"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=49"></script>
 <script src="tpltags.js?v=2"></script>
-<script src="calendars.js?v=26"></script>
+<script src="calendars.js?v=27"></script>
 <script src="tasks.js?v=5"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
@@ -2100,39 +2101,39 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=12"></script>
+<script src="extras.js?v=13"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="accounting.js?v=32"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=59"></script>
+<script src="estimate.js?v=60"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=16"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
 <script src="invoice.js?v=10"></script>
-<script src="profit.js?v=5"></script>
-<script src="pnljob.js?v=5"></script>
+<script src="profit.js?v=6"></script>
+<script src="pnljob.js?v=6"></script>
 <script src="smdoc.js?v=24"></script>
 <script src="inventory.js?v=12"></script>
 <script src="typelist.js?v=3"></script>
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=28"></script>
-<script src="trips.js?v=1"></script>
+<script src="dispatch.js?v=29"></script>
+<script src="trips.js?v=2"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=47"></script>
+<script src="salestab.js?v=48"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
-<script src="jobtabs.js?v=9"></script>
+<script src="jobtabs.js?v=10"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=20"></script>
+<script src="leads.js?v=21"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=4"></script>
@@ -2154,14 +2155,14 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=10"></script>
+<script src="schedflow.js?v=12"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=10"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=7"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=5"></script>
+<script src="tasknew.js?v=6"></script>
 <script src="tasktpl.js?v=6"></script>
 <script src="myaccount.js?v=2"></script>
 <script src="jobdates.js?v=2"></script>
@@ -2193,7 +2194,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="keys.js?v=1"></script>
 <script src="whatsnew.js?v=24"></script>
 <script src="pastelead.js?v=3"></script>
-<script src="keepnew.js?v=1"></script>
+<script src="keepnew.js?v=2"></script>
 <script src="callresult.js?v=2"></script>
 <script src="placelook.js?v=1"></script>
 <script src="undosend.js?v=1"></script>
@@ -2218,10 +2219,10 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="surveycal.js?v=2"></script>
 <script src="estpanels.js?v=2"></script>
 <script src="estlook.js?v=1"></script>
-<script src="saleslook.js?v=1"></script>
+<script src="saleslook.js?v=2"></script>
 <script src="smlook.js?v=37"></script>
 <script src="mailchimp.js?v=1"></script>
-<script src="listnav.js?v=1"></script>
+<script src="listnav.js?v=2"></script>
 <script src="peek.js?v=2"></script>
 </body>
 </html>
