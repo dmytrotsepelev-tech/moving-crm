@@ -97,7 +97,7 @@ function paintStatus(){const o=P&&P.opp;if(!o)return;const b=document.getElement
   const h=document.querySelector(".sh-st");if(h&&o.status==="booked"){const i=h.querySelector("i");h.textContent=BOARD[o.id]===false?"Booked":"Scheduled";if(i)h.prepend(i)}}
 
 /* ---------- Smart Action button + menu (replaces SX.bookMenu) ---------- */
-const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></svg>',
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
   dn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>'};
