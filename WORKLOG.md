@@ -1597,3 +1597,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Reports: editing a schedule changes that schedule (it used to add a second one), saved insights and schedules are read again before each save, a failed load shows "Try again". CSV and Print follow the filters.
 - Rows of the simple lists are dragged with `sxDrag`; move sizes, scripts and property types with `sr3dr`.
 - Rates on the Tariff pages did not change; estimates still read `tariffs` / `tariff`, not these pages.
+## 2026-12-28: Customer Profiles from the new reading of Smart Moving (leads.js, myaccount.js)
+- Opportunities filters by Opportunity and Booked only; the ticked rows bar says "Merge Customer Profiles" with its icon; the current page number is #306eba in the light theme. Smart Moving's red Delete in that bar is left out: the CRM never deletes a customer.
+- My Account has the same white title band as the other pages.
+- Part 32: the Documents side panel has the same lighter blue head in dark as the other side panels.
+
+- Sales pages part 6: Sales Dashboard on SmartMoving's measured sizes and colors, help marks (`hmQ` from home.js), revenue chart and referral sources side by side. New file `saleslook.js`: styles only for the Sales pages, loads just before smlook.js.
