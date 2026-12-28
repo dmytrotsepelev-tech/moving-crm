@@ -854,7 +854,10 @@ function setKeep(b){if(!b)return b;
   return b}
 async function bootGet(){const v=setCopy().v;return setKeep(await api("boot",v?{sv:v}:{}))||setKeep(await api("boot"))}
 function bootFetch(){const p=bootGet().then(b=>{BOOT=b;BOOT_AT=Date.now();applySettings(b.settings);return b});BOOT_P=p;p.then(()=>{if(BOOT_P===p)BOOT_P=null},()=>{if(BOOT_P===p)BOOT_P=null});return p}
-async function reboot(force){const age=Date.now()-BOOT_AT;
+/* a page that waits here while the person already opened another page stops for good, else it would draw itself over the new page */
+let IN_ROUTE=null;
+async function reboot(force){const from=IN_ROUTE;await reboot0(force);if(from){const v=$("#view");if(v&&v.dataset.cur!==from)return new Promise(()=>{})}}
+async function reboot0(force){const age=Date.now()-BOOT_AT;
   if(!force&&BOOT&&BOOT_AT&&age<8000)return;
   if(!force&&BOOT&&BOOT_AT&&age<300000){if(!BOOT_P)bootFetch().catch(()=>{});return}
   if(!force&&BOOT_P){await BOOT_P;return}
@@ -1114,7 +1117,8 @@ function route(){
   const nav=(r==="opp"||r==="inventory"||r==="surveycal")?"sales":r; $$("#rail a").forEach(a=>a.classList.toggle("on",a.dataset.r===nav));
   const v=$("#view"); if(!v)return; const moved=v.dataset.cur!==r; if(!v.dataset.cur||moved)v.innerHTML='<p class="mut">Loading…</p>'; v.dataset.cur=r;
   if(moved){closeModal();if(typeof closeSearch==="function")closeSearch();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.querySelectorAll("#dxmenu,#dxdw,.pjp,.pjbg,.jt-side,.jt-side-bg,.jt-modal-bg,.jt-lb-bg").forEach(x=>x.remove());window.scrollTo(0,0);v.scrollTop=0}
-  VIEWS[r]().catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
+  let q;IN_ROUTE=r;try{q=VIEWS[r]()}finally{IN_ROUTE=null}
+  q.catch(e=>{console.error(e);v.innerHTML=`<div class="banner bad">${esc(friendly(e))} <button class="btn sm" data-act="reload">Try again</button></div>`});
 }
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
 /* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
