@@ -212,7 +212,11 @@ function listView(){
     (past.length?`<div class="card" style="padding:10px 14px"><h2 style="margin:0">Yesterday</h2></div>`+past.map(card).join(""):"")+
     `<div class="row"><button class="btn sm" data-refresh="1">Refresh</button><a class="btn sm" href="training/?k=${encodeURIComponent(TOKEN)}" target="_blank" rel="noopener">Training (videos and tests)</a></div>`;
 }
-function access(a){if(!a)return"";const p=[];if(a.flights!=null&&Number(a.flights)>0)p.push(a.flights+" flight"+(Number(a.flights)>1?"s":"")+" of stairs");if(a.elevator)p.push("elevator");if(a.long_walk||a.walk)p.push("long walk");if(a.note)p.push(a.note);return p.join(" · ")}
+/* unit, gate and parking details of one address, on their own lines */
+const stopInfo=a=>a?[a.name,a.unit?"Unit "+a.unit:"",a.parking?"Parking: "+a.parking:"",a.notes].filter(Boolean).map(t=>`<div class="sml" style="white-space:pre-wrap">${esc(t)}</div>`).join(""):"";
+const midStops=j=>(j.mids||[]).map((m,i)=>`<h2 style="margin-top:12px">Extra stop${j.mids.length>1?" "+(i+1):""}${/pick/i.test(m.kind||"")?": pick up":/drop/i.test(m.kind||"")?": drop off":""}</h2><div>${esc(m.address||"")}</div><div class="mut sml">${esc([m.type,access(m.access)].filter(Boolean).join(" · "))}</div>${stopInfo(m.access)}<a class="btn sm" style="margin-top:6px" target="_blank" rel="noopener" href="${mapUrl(m.address)}">Directions to this stop</a>`).join("");
+const crewNotes=j=>j.crew_notes?`<div class="card" style="border-left:4px solid #fbd75b"><b>Notes from the office</b><div style="margin-top:4px;white-space:pre-wrap">${esc(j.crew_notes)}</div></div>`:"";
+function access(a){if(!a)return"";const p=[];if(a.flights!=null&&Number(a.flights)>0)p.push(a.flights+" flight"+(Number(a.flights)>1?"s":"")+" of stairs");if(a.elevator)p.push("elevator");if(a.long_walk||Number(a.walk)>0)p.push("long walk");if(a.note)p.push(a.note);return p.join(" · ")}
 const thumbs=list=>list.length?`<div class="ph">${list.map(l=>{const u=S.urls[(l.data||{}).path];return u?`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc((l.data||{}).label||"Picture")}"></a>`:`<span class="phx">✓</span>`}).join("")}</div>`:"";
 
 /* ===== Inventory check on the phone: tick every item at loading and at the drop-off, note damage (descriptive inventory) ===== */
@@ -258,7 +262,7 @@ function lockedView(j){
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">Job #${esc(j.quote)}</b><span class="pill">${fdate(j.date)}</span></div>
     <div style="margin-top:8px;font-size:18px"><b>Meet at the office at ${esc(j.meet||"7:45 AM")}</b></div><div class="mut sml">1720 Cleveland Ave, National City, CA 91950</div>
     <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Directions to the office</a><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
-  <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span><span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
+  <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span>${(j.mids||[]).map(m=>`<span>Extra stop</span><span>${esc(m.address||"")}</span>`).join("")}<span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
   <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at ${esc(j.meet||"7:45 AM")} on the job day.</div>`;
 }
 function tinvGet(j){if(!S.tinv||S.tinvJob!==j.id){S.tinvJob=j.id;S.tinv=LS.get("efm_tinv_"+j.id,null)||{truck:j.trucks||"",q:{},trash:""}}return S.tinv}
@@ -300,7 +304,7 @@ function wzSteps(j,st,bal){
 }
 function stepBody(k,j,st,bal){
   const ph=digits(j.phone);
-  if(k==="go")return `<div style="font-size:18px;font-weight:700">${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>
+  if(k==="go")return `<div style="font-size:18px;font-weight:700">${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>${stopInfo(j.origin.access)}
     <a class="btn go" style="display:block;margin-top:10px" target="_blank" rel="noopener" href="${mapUrl(j.origin.address)}">Directions (Google Maps)</a>
     <div class="row" style="margin-top:8px">${ph?`<a class="btn" href="tel:+1${ph}">Call customer</a>${st.texted?`<span class="btn" style="opacity:.6">✓ Texted</span>`:`<button class="btn" data-textcust="1">Text: we are on the way</button>`}`:`<span class="mut sml">No phone number. Call the office.</span>`}</div>
     ${(j.contacts||[]).filter(c=>digits(c.phone)).map(c=>`<a class="btn" style="display:block;margin-top:8px" href="tel:+1${digits(c.phone).slice(-10)}">Call ${esc(c.name||"contact")}${c.relation?` (${esc(c.relation)})`:""}</a>`).join("")}
@@ -315,7 +319,7 @@ function stepBody(k,j,st,bal){
     <a class="btn" style="display:block;margin-top:8px" href="tel:${OFFICE_TEL}">Call dispatch: update the contract</a>${SIGNCARD(j,st)}`;
   if(k==="start")return `<div class="mut sml">The customer signed. Start the job: the time is saved.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="load_start">Start the job</button>`;
   if(k==="move"){const nx=MOVE4.find(m=>!st.has(m[0]));
-    return `${MOVE4.map(m=>st.has(m[0])?`<div class="sml" style="margin:3px 0">✓ ${esc(m[1])} <span class="mut">${tOf(j,m[0])}</span></div>`:"").join("")}
+    return `${(st.has("load_finish")&&!st.has("unload_start"))||((j.mids||[]).length&&!st.has("unload_finish"))?`<div class="row" style="margin-bottom:8px">${(j.mids||[]).map((m,i)=>`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(m.address)}">Directions: extra stop${j.mids.length>1?" "+(i+1):""}</a>`).join("")}<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions: drop-off</a></div>`:""}${MOVE4.map(m=>st.has(m[0])?`<div class="sml" style="margin:3px 0">✓ ${esc(m[1])} <span class="mut">${tOf(j,m[0])}</span></div>`:"").join("")}
     ${nx?`<button class="btn go" style="width:100%;margin-top:8px;font-size:18px" data-log="${nx[0]}">${esc(nx[1])}</button>`:""}
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>Something changed?</b><div class="mut sml">Extra items, a risky item, more stairs: use these. The customer signs on your phone.</div>
     <div class="row" style="margin-top:8px"><button class="btn ${S.form==="co"?"go":""}" data-form="co">Change order</button><button class="btn ${S.form==="release"?"go":""}" data-form="release">Release of liability</button></div>
@@ -369,16 +373,17 @@ function jobView(){
       :s.done?`<div class="sml" style="padding:6px 4px;color:#7be0a0">✓ ${i+1}. ${esc(s.t)} <span class="mut">${esc(s.when||"")}</span></div>`
       :`<div class="sml mut" style="padding:6px 4px">${i+1}. ${esc(s.t)}</div>`).join("");
   }
-  const tools=`<div class="row" style="margin:12px 0"><a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Take a break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
+  const cph=digits(j.phone);
+  const tools=`<div class="row" style="margin:12px 0">${cph&&!st.out&&!(cur&&cur.k==="go")?`<a class="btn sm" href="tel:+1${cph}">Call customer</a>`:""}<a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Take a break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
   const more=`<div class="card"><details><summary><b>More about this job</b> <span class="mut sml">(addresses, items, charges, notes)</span></summary><div style="margin-top:10px">${moreInfo(j,st,bal)}</div></details></div>`;
-  $("#view").innerHTML=head+body+tools+(j.lead&&!st.out?`<div class="card"><details><summary><b>Crew time clocks</b> <span class="mut sml">(foreman: helpers in and out)</span></summary><div style="margin-top:8px">${crewCard(j).replace(/^<div class="card">/,"<div>")}</div></details></div>`:"")+more;
+  $("#view").innerHTML=head+crewNotes(j)+body+tools+(j.lead&&!st.out?`<div class="card"><details><summary><b>Crew time clocks</b> <span class="mut sml">(foreman: helpers in and out)</span></summary><div style="margin-top:8px">${crewCard(j).replace(/^<div class="card">/,"<div>")}</div></details></div>`:"")+more;
   sigInit(); signUrls(j);
 }
 function moreInfo(j,st,bal){
   const items=(j.rooms||[]).map(r=>`<tr><td colspan="2" style="font-weight:700;padding-top:10px">${esc(r.name||"Room")}</td></tr>`+(r.items||[]).map(i=>`<tr><td>${esc(i.n||i.name||"")}</td><td class="r">${esc(i.q||i.qty||1)}</td></tr>`).join("")).join("");
   const jobPh=st.photos;
-  return `<h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>
-    <h2 style="margin-top:12px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div><a class="btn sm" style="margin-top:6px" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions to the drop-off</a>
+  return `<h2>Pick up</h2><div>${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>${stopInfo(j.origin.access)}${midStops(j)}
+    <h2 style="margin-top:12px">Drop off</h2><div>${esc(j.dest.address||"")}</div><div class="mut sml">${esc([j.dest.type,access(j.dest.access)].filter(Boolean).join(" · "))}</div>${stopInfo(j.dest.access)}<a class="btn sm" style="margin-top:6px" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions to the drop-off</a>
     <h2 style="margin-top:12px">Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>Crew</span><span>${esc(j.crew||"")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div>
     ${j.notes?`<div style="margin-top:8px;white-space:pre-wrap">${esc(j.notes)}</div>`:""}
     ${j.total!=null?`<h2 style="margin-top:12px">Charges</h2>${(j.lines||[]).length?`<table>${j.lines.map(l=>`<tr><td>${esc(l.label||"")}</td><td class="r money">${money(l.amount)}</td></tr>`).join("")}</table>`:""}<div class="kv" style="margin-top:6px"><span>Total</span><span>${money(j.total)}</span><span>Balance</span><span>${money(bal)}</span></div>`:""}
@@ -567,9 +572,9 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
   setInterval(()=>{flush()},20000);setInterval(()=>{ping()},90000);
 })();
 </script>
-<script src="crewfleet.js?v=2"></script>
-<script src="crewmsg.js?v=2"></script>
-<script src="crewwalk.js?v=1"></script>
+<script src="crewfleet.js?v=5"></script>
+<script src="crewmsg.js?v=3"></script>
+<script src="crewwalk.js?v=3"></script>
 <script src="crewpapers.js?v=1"></script>
 </body>
 </html>

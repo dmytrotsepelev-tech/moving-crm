@@ -367,7 +367,9 @@ function totHtml(t){return `<div class="jt-tot"><span>Recurring Storage Charges<
   ${t.val?`<div class="jt-tot"><span>Valuation</span><b>${m2(t.val)} /Month</b></div>`:""}${t.over?`<div class="jt-tot"><span>Oversized Items</span><b>${m2(t.over)}</b></div>`:""}
   ${t.disc?`<div class="jt-tot"><span>Discounts (first month)</span><b>-${m2(t.disc)}</b></div>`:""}${t.val||t.over||t.disc?`<div class="jt-tot" style="border-top:1px solid var(--line);margin-top:4px;padding-top:7px"><span><b>First Month Total</b></span><b>${m2(t.first)}</b></div>`:""}`}
 function stChanged(redraw){SS._touched=true;if(redraw)draw();else{const el=$("#jt_sttot");if(el)el.innerHTML=totHtml(stTotals(SS))}
-  clearTimeout(saveT);const opp=P.opp.id;saveT=setTimeout(async()=>{if(P.opp.id!==opp)return;const v={...SS,savedAt:new Date().toISOString()};delete v._touched;delete v._fromLoad;
+  clearTimeout(saveT);const opp=P.opp.id,cur=SS;saveT=setTimeout(async()=>{const v={...cur,savedAt:new Date().toISOString()};delete v._touched;delete v._fromLoad;
+    /* another job was opened in the meantime: still save, without touching what is on the screen */
+    if(!P||!P.opp||P.opp.id!==opp)return restCall("crm_sales",{action:"extra_save",p:{id:opp,key:"storage_estimate",value:v,log:"Storage estimate updated"}},true).catch(fail);
     try{await saveExtra("storage_estimate",v,"Storage estimate updated");SS.savedAt=v.savedAt;const sv_=$("#jt_stsaved");if(sv_)sv_.textContent="Saved";}catch(e){fail(e)}},900)}
 C.stf=el=>{SS[el.dataset.f]=el.value;stChanged(false)};
 C.ovq=el=>{SS.oversizedItems[+el.dataset.i].quantity=el.value;stChanged(false)};
@@ -460,7 +462,7 @@ function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="marg
 H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(o=>`<option ${o===cur?"selected":""}>${e_(o)}</option>`).join("")}</select>`;
-  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",COMPLAINT,"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,st[0])}</div>
+  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,st[0])}</div>
     <div class="jt-f"><span>Claim Received Date *</span><input id="jt_cd" type="date" value="${e_(today())}"></div><div class="jt-f"><span>Agency *</span>${sel("jt_ca",AGENCY,"Unregulated")}</div>
     <div class="jt-f"><span>Assigned To *</span><select id="jt_cu"><option value=""></option>${users.map(u=>`<option ${u===me?"selected":""}>${e_(u)}</option>`).join("")}</select></div>`,
     `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="clnewgo">Create</button>`)};

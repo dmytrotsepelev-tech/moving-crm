@@ -26,7 +26,7 @@ async function cached(action,p,onFresh){const k=lcKey(action,p),hit=LC.get(k);
   return fresh}
 async function srpc(action,p){setBusy(1);try{return await restCall("crm_sales",{action,p:p||{}},true)}finally{setBusy(-1)}}
 const E=s=>esc(s==null?"":String(s));
-const STL={NewLead:"New Lead",LeadInProgress:"Lead In Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
+const STL={NewLead:"New Lead",LeadInProgress:"Lead in Progress",Opportunity:"Opportunity",Booked:"Booked",Completed:"Completed",Closed:"Closed",Cancelled:"Cancelled",Lost:"Lost",BadLead:"Bad Lead"};
 const STC={NewLead:"#306eba",LeadInProgress:"#e37f46",Opportunity:"#65c87a",Booked:"#65c87a",Completed:"#65c87a",Closed:"#212121",Cancelled:"light",Lost:"#212121",BadLead:"#212121",Hot:"#e94b35",Storage:"#306eba",NotBooked:"#e37f46"};
 const badge=(code,label)=>{const c=STC[code];return c&&c!=="light"?`<span class="ll-b" style="background:${c}">${E(label||STL[code]||code||"")}</span>`:`<span class="ll-b lt">${E(label||STL[code]||code||"")}</span>`};
 const fmtD=d=>{if(!d)return"";const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[2]}/${+m[3]}/${m[1]}`:""};
@@ -70,6 +70,8 @@ css.textContent=`
 .ll-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 12px;font-size:14px;line-height:21px;color:var(--text);cursor:pointer;white-space:nowrap}
 .ll-menu button:hover{background:var(--panel2)} .ll-menu button.on{font-weight:600}
 .ll-tw{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+@media(min-width:801px){#view .ll-tw{max-height:max(320px,calc(100vh - 300px));overflow:auto}#view .ll-tw thead th{position:sticky;top:0;z-index:2;background:var(--panel)}#view .ll-tw .ck{position:sticky;left:0;z-index:1;background:var(--panel)}#view .ll-tw thead .ck{z-index:3}}
+@media(min-width:801px){#view .ll-cust{max-height:max(300px,calc(100vh - 350px));overflow:auto}#view .ll-cust thead th{position:sticky;top:0;z-index:2}#view .ll-cust .ll-t{table-layout:fixed}#view .ll-cust .ll-t .ck{width:auto}#view .ll-cust .ll-t td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-t th{font-size:12px;font-weight:500;line-height:18px;text-transform:uppercase;color:var(--text);text-align:left;padding:12px 12px 12px 14px;white-space:nowrap;border-bottom:1.5px solid var(--line);background:var(--panel2)}
 .ll-t th.s{cursor:pointer} .ll-t th.s i{font-style:normal;opacity:.7;margin-left:4px;font-size:10px}
@@ -88,7 +90,7 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-pg{display:flex;justify-content:flex-start;gap:0;padding:12px 0}
 .ll-pg button{border:1px solid var(--line);background:var(--panel);color:#306eba;font-size:14px;line-height:21px;padding:4px 10px;cursor:pointer;margin-left:-1px}
 .ll-pg button:first-child{border-radius:4px 0 0 4px} .ll-pg button:last-child{border-radius:0 4px 4px 0}
-.ll-pg button.on{background:#306eba;color:#fff;border-color:#306eba} .ll-pg button:disabled{color:var(--muted);cursor:default}
+.ll-pg button.on{background:#306eba;color:#fff;border-color:#306eba} html:not([data-ui="dark"]) #view .ll-pg button.on{background:#306eba;border-color:#306eba} .ll-pg button:disabled{color:var(--muted);cursor:default}
 .ll-dlg h2{font-size:24px;font-weight:600;margin:0 0 14px} .ll-dlg p{margin:0 0 12px;font-size:16px}
 .ll-dlg select{width:100%;height:47px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px}
 .ll-dlg .ft{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:20px}
@@ -246,6 +248,7 @@ function bulkDlg(k){const n=LS.sel.size,R=LS.refs||{},w=n===1?"1 lead":n+" leads
 async function bulkGo(k){const v=($("#ll_to")||{}).value;if(!v)return toast(k==="assign"?"Pick a salesperson first":"Pick a status first",true);
   const ids=[...LS.sel];try{const r=await srpc("bulk",k==="assign"?{ids,sales_rep:v}:{ids,status:v});closeModal();LS.sel.clear();
     toast(k==="assign"?`Reassigned ${r.changed} to ${v}`:`${r.changed} marked ${v==="lost"?"Lost":"Bad Lead"}`);
+    const left=ids.length-(Number(r.changed)||0);if(left>0)toast(`${r.changed} changed, ${left} skipped. Booked and finished jobs keep their ${k==="assign"?"salesperson":"status"} here; change those on the job.`,true);
     lcClear();try{await lrpc("refresh")}catch(_){}route()}catch(e){fail(e)}}
 
 /* ---------- Customers: Customer Profiles ---------- */
@@ -263,26 +266,34 @@ function drawCust(){const s=CS,R=LS.refs||{};
   const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
   const th=(k,l)=>`<th class="s ${s.sort===k?"on":""}" data-act="lcsort" data-k="${k}">${l}<i>${s.sort===k?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`;
   const allOn=s.rows.length&&s.rows.every(r=>s.sel.has(r.id));
-  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b></div></th></tr>`
+  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b><button data-act="lcmerge" ${s.sel.size===2?"":'disabled title="Tick exactly two profiles"'}><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17 20.4 18.4 19 15 15.6 13.6 17 17 20.4zM7.5 8H11v5.6L5.6 19 7 20.4l6-6V8h3.5L12 3.5 7.5 8z"/></svg>Merge Customer Profiles</button><button data-act="lcclear">Clear</button></div></th></tr>`
     :`<tr><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""} aria-label="Select all"></th><th>Status</th>${th("name","Name")}<th>Open Opportunity</th><th>Balance</th>${th("source","Source")}<th>Latest Assigned To</th></tr>`;
   const body=s.rows.length?s.rows.map(r=>{const st=r.st||(r.has_storage?"Storage":"");
-    const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(r.cur_type):'<span class="ll-mu">--</span>';
+    const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(typL(r.cur_type)):'<span class="ll-mu">--</span>';
     return `<tr><td class="ck"><input type="checkbox" data-chg="lcone" data-id="${E(r.id)}" ${s.sel.has(r.id)?"checked":""}></td><td>${st?badge(st,st==="Storage"?"Storage Only":null):""}</td>
     <td><a data-act="lcopen" data-id="${E(r.opp_id||"")}" data-q="${E(r.quote||"")}">${E(r.name||"(no name)")}</a></td><td>${open}</td><td>${money2(r.balance)}</td><td>${E(r.source)}</td><td>${E(r.rep)}</td></tr>`}).join("")
     :`<tr><td colspan="7" class="ll-empty">No customer profiles match your filters. Try choosing a different filter or changing your search.</td></tr>`;
-  $("#view").innerHTML=ph("",`<span class="ll-ttl">Customer Profiles</span><span class="ll-tot">${s.total.toLocaleString()} TOTAL</span>`)+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw"><table class="ll-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,s.total,30,"lcpage")}</div></div>`}
+  $("#view").innerHTML=ph("",`<span class="ll-ttl">Customer Profiles</span><span class="ll-tot">${s.total.toLocaleString()} TOTAL</span>`)+`<div class="ll-wrap">${side}<div class="ll-main"><div class="ll-bar">${bar}</div><div class="ll-tw ll-cust"><table class="ll-t"><colgroup>${[6.8,13.7,19.2,16.3,10.2,15.4,18.4].map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead>${thead}</thead><tbody>${body}</tbody></table></div>${pages(s.page,s.total,30,"lcpage")}</div></div>`}
+/* what is known about the ticked rows, also after a page change */
+const CPICK={};
 Object.assign(ACT,{
-  lcview:el=>{CS.view=el.dataset.v;CS.page=1;CS.sel.clear();route()},
+  lcclear:()=>{CS.sel.clear();drawCust()},
+  lcmerge:()=>{const A=[...CS.sel].map(i=>CS.rows.find(r=>r.id===i)||CPICK[i]).filter(Boolean);if(A.length!==2)return toast("Tick exactly two profiles",true);
+    if(A.some(a=>!a.opp_id))return toast("One of these customers has no move in the CRM, so there is nothing to merge",true);
+    modal(`<div class="ll-dlg"><h2>Merge Customer Profiles</h2><p>${A.map(a=>`<b>${E(a.name||"(no name)")}</b>${a.quote?" #"+E(a.quote):""}`).join(" and ")} will share one customer profile with all of their moves. Names, phones and emails on the moves stay as they are. You can separate them again on the profile.</p>
+      <div class="ft"><a data-act="closemodal">Not Now</a><button data-act="lcmergego" data-a="${E(A[0].opp_id)}" data-b="${E(A[1].opp_id)}">Merge Profiles</button></div></div>`)},
+  lcmergego:async el=>{el.disabled=true;try{await restCall("crm_client",{action:"link",p:{opp:el.dataset.a,other:el.dataset.b}},true);closeModal();CS.sel.clear();toast("Profiles merged");lcClear();openOpp(el.dataset.a,"profile")}catch(e){el.disabled=false;fail(e)}},
+  lcview:el=>{CS.view=el.dataset.v;if(CS.view==="opportunities"&&!C_ST.slice(0,2).includes(CS.status))CS.status="";CS.page=1;CS.sel.clear();route()},
   lcsort:el=>{const k=el.dataset.k;if(CS.sort===k)CS.dir=CS.dir==="asc"?"desc":"asc";else{CS.sort=k;CS.dir="asc"}CS.page=1;route()},
   lcpage:el=>{CS.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
   lcq:el=>{CS.q=el.value.trim();CS.page=1;route()},
   lcopen:el=>{if(el.dataset.id)return openOpp(el.dataset.id);toast("This customer has no move in the CRM yet. Open it in Smart Moving for now.",true)}
 });
-ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...C_ST.map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
+ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...(CS.view==="opportunities"?C_ST.slice(0,2):C_ST).map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
   if(k==="cuser")return openMenu(el,[["","Any User"],...((LS.refs||{}).users||[]).map(u=>[u,u])],CS.user,v=>{CS.user=v;CS.page=1;route()});return orig(el)})(ACT.lldd);
 Object.assign(CHG,{
-  lcone:el=>{if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
-  lcall:el=>{CS.rows.forEach(r=>el.checked?CS.sel.add(r.id):CS.sel.delete(r.id));drawCust()}
+  lcone:el=>{CPICK[el.dataset.id]=CS.rows.find(r=>r.id===el.dataset.id);if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
+  lcall:el=>{CS.rows.forEach(r=>{CPICK[r.id]=r});CS.rows.forEach(r=>el.checked?CS.sel.add(r.id):CS.sel.delete(r.id));drawCust()}
 });
 
 /* ---------- Global search overlay ---------- */

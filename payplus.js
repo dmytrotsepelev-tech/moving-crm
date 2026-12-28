@@ -33,7 +33,7 @@ const may=k=>typeof window.can==="function"?window.can(k):BOOT.me.role==="admin"
 const inAcc=()=>(location.hash||"").slice(1)==="accjob";
 const REF=/(cs_|pi_)[A-Za-z0-9_]+/;
 const refOf=p=>(String(p.note||"").match(REF)||[""])[0];
-const isTip=p=>p.kind==="tip"&&/^Tip for the crew, added by the customer/.test(p.note||"");
+const isTip=p=>p.kind==="tip";
 const accJ=()=>window.accJobApi?window.accJobApi.get():null,accRefresh=()=>window.accJobApi?window.accJobApi.refresh():null;
 const list=()=>inAcc()?((accJ()||{}).payments||[]):((P&&P.payments)||[]);
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
@@ -45,8 +45,8 @@ window.payRefunded=(p,L)=>{const r=refOf(p);return r&&N(p.amount)>0?R2(-(L||list
 window.payAdjusted=(p,L)=>R2(-(L||list()).filter(x=>x.adj_of===p.id).reduce((t,x)=>t+N(x.amount),0));
 /* Move Payment / Payment Adjustment items for the ⋮ menu; rfd = refunded so far */
 window.payMenuExtra=(p,rfd)=>{if(p.adj_of||N(p.amount)<=0)return "";const adj=window.payAdjusted(p);
-  return (may("MovePayment")&&!(refOf(p)&&rfd>0)?`<a data-act="pxmove" data-id="${esc(p.id)}">Move Payment</a>`:"")
-    +(may("RefundOrDeletePayment")&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxadj" data-id="${esc(p.id)}">Payment Adjustment</a>`:"")};
+  return (may("RefundOrDeletePayment")&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxadj" data-id="${esc(p.id)}">Payment Adjustment</a>`:"")
+    +(may("MovePayment")&&!(refOf(p)&&rfd>0)?`<a data-act="pxmove" data-id="${esc(p.id)}">Move Payment</a>`:"")};
 window.payAdjRows=p=>list().filter(x=>x.adj_of===p.id).map(x=>`<div class="px-adj"><span><b>Payment Adjustment</b><small>${esc(sdate(x.paid_at))}${x.note?" · "+esc(x.note):""}</small><small>No funds processed.</small></span><span class="a"><b>−${money(Math.abs(N(x.amount)))}</b>${may("RefundOrDeletePayment")?`<br><a data-act="pxundo" data-id="${esc(x.id)}">Delete</a>`:""}</span></div>`).join("");
 
 /* ---------- show the result on whichever page is open ---------- */
@@ -99,14 +99,14 @@ ACT.pxundo=el=>{const a=find(el.dataset.id);if(!a)return;
 ACT.pxundogo=async el=>{if(el.disabled)return;el.disabled=true;try{const r=await px("adjust_undo",{id:el.dataset.id});closeModal();await done(r.bundle);toast("Adjustment deleted")}catch(e){el.disabled=false;fail(e)}};
 
 /* ---------- Payments card on the Accounting job page ---------- */
-window.accPayRows=(pays,sm)=>pays.filter(p=>!p.adj_of).map(p=>{const rfd=window.payRefunded(p,pays),adm=BOOT.me.role==="admin",neg=N(p.amount)<0,items=window.payMenuExtra(p,rfd)||adm;
+window.accPayRows=(pays,sm,one)=>(one?[one]:pays.filter(p=>!p.adj_of)).map(p=>{const rfd=window.payRefunded(p,pays),adm=BOOT.me.role==="admin",neg=N(p.amount)<0,items=window.payMenuExtra(p,rfd)||adm;
   const note=String(p.note||"").replace(/stripe\s*/i,"").replace(/(refund\s+)?(pyr_|re_|cs_|pi_)[A-Za-z0-9_]+(\s+of\s+(cs_|pi_)[A-Za-z0-9_]+)?/ig,"").replace(/^[\s·]+|[\s·]+$/g,"");
   /* the Payments card like Smart Moving's: method, kind, amount and menu on one line, date and note under it */
-  if(sm)return `<div class="ac-pr"><b>${esc(String(p.method||"Payment").replace(/\s*\(stripe\)/i,""))}</b><i class="ac-bg">${esc(neg?"Refund":p.kind==="payment"?"Balance Due":p.kind||"Payment")}</i><span class="sp"></span><b>${money(p.amount)}</b>${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}<small>${sdate(p.paid_at)}${rfd>0?` · −${money(rfd)} refunded`:""}</small>${note?`<small title="${esc(note)}" class="nt">${esc(note)}</small>`:""}${window.payAdjRows(p)}</div>`;
+  if(sm)return `<div class="ac-pr"><b>${esc(String(p.method||"Payment").replace(/\s*\(stripe\)/i,"").replace(/^credit card\b/i,"Credit Card"))}</b><i class="ac-bg">${esc(neg?"Refund":/^(payment|final|balance)$/i.test(p.kind||"")?"Balance Due":p.kind||"Payment")}</i><span class="sp"></span><b>${money(p.amount)}</b>${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}<small>${sdate(p.paid_at)}${rfd>0?` · −${money(rfd)} refunded`:""}</small>${note?`<small title="${esc(note)}" class="nt">${esc(note)}</small>`:""}${window.payAdjRows(p)}</div>`;
   return `<tr><td>${sdate(p.paid_at)}<div class="sml muted">${esc([neg?"refund":p.kind,String(p.method||"").replace(/\s*\(stripe\)/i,""),note].filter(Boolean).join(" · "))}</div>${window.payAdjRows(p)}</td><td class="r" style="vertical-align:top">${money(p.amount)}${rfd>0?`<div class="sml muted">−${money(rfd)} refunded</div>`:""}</td><td style="width:26px;vertical-align:top">${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}</td></tr>`}).join("");
 ACT.pxkb=(el,e)=>{if(e)e.stopPropagation();const old=el$("px_menu");if(old){const same=old.dataset.id===el.dataset.id;old.remove();if(same)return}
   const p=find(el.dataset.id);if(!p)return;const rfd=window.payRefunded(p),adj=window.payAdjusted(p),adm=BOOT.me.role==="admin",card=!!refOf(p),neg=N(p.amount)<0;
-  const h=(adm&&card&&!neg&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxrefund" data-id="${esc(p.id)}">Refund</a>`:"")+window.payMenuExtra(p,rfd)+(adm&&(!card||neg)&&!adj?`<a class="bad" data-act="pxvoid" data-id="${esc(p.id)}">Void entry</a>`:"");
+  const h=(adm&&card&&!neg&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxrefund" data-id="${esc(p.id)}">Refund</a>`:"")+window.payMenuExtra(p,rfd)+(adm&&(!card||neg)&&!adj?`<a class="bad" data-act="pxvoid" data-id="${esc(p.id)}">Delete</a>`:"");
   const m=document.createElement("div");m.id="px_menu";m.dataset.id=p.id;m.innerHTML=h||'<a style="cursor:default;color:#9aa3ad">No actions</a>';document.body.appendChild(m);
   const b=el.getBoundingClientRect();m.style.top=Math.min(b.bottom+4,innerHeight-m.offsetHeight-8)+"px";m.style.left=Math.max(8,b.right-m.offsetWidth)+"px"};
 document.addEventListener("click",e=>{if(!e.target.closest("#px_menu,.px-kb")){const m=el$("px_menu");if(m)m.remove()}},true);
@@ -133,21 +133,31 @@ async function sendInvoice(oppId,D){
    <div style="font-weight:600;margin-top:12px">Send to</div>
    ${I.phone?`<label class="chk"><input type="checkbox" id="px_ph"> ${esc(phoneTxt(I.phone))} (Text)</label>`:'<p class="sml mut" style="margin:6px 0">No phone number on this job.</p>'}
    ${I.email?`<label class="chk"><input type="checkbox" id="px_em" checked> ${esc(I.email)} (Email)</label>`:'<p class="sml mut" style="margin:6px 0">No email on this job.</p>'}
+   <p class="sml mut" style="margin:6px 0 0">Emails carry the invoice as a PDF file.</p>
    <label>Another email<input id="px_e2" type="email" placeholder="Optional"></label>
    <label style="margin-top:8px">Message<textarea id="px_msg" maxlength="900" style="min-height:90px">${esc(msg)}</textarea></label>
    <div class="ft"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="pxinvopen">Open / Print PDF</button><button class="btn pri" data-act="pxinvsend">Send</button></div></div>`,true);
   const f=el$("px_if");if(f)f.srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">').replace("html{background:#525659}","html{background:#fff;zoom:.8}")}
 ACT.pxinvopen=()=>IV&&window.smInvoiceOpen(IV.D);
+/* the invoice as a PDF file, saved with the job's files; the email carries it */
+async function invoicePdf(D){const blob=await window.smInvoicePdf(D),q=String(IV.I.quote),name=`Invoice ${q}.pdf`,path=`${q}/invoices/${Date.now()}-invoice-${q}.pdf`;
+  const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+path,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/pdf"},body:blob});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("The invoice PDF could not be saved, so nothing was sent: "+(j.message||r.status))}
+  return {name,path}}
 ACT.pxinvsend=async el=>{if(el.disabled||!IV)return;const c=id=>el$(id)&&el$(id).checked,e2=el$("px_e2").value.trim(),message=el$("px_msg").value.trim(),I=IV.I;
   const to=[];if(c("px_ph")&&!el$("px_ph").disabled)to.push(["text",I.phone,"px_ph"]);if(c("px_em")&&!el$("px_em").disabled)to.push(["email",I.email,"px_em"]);if(e2&&!el$("px_e2").disabled)to.push(["email",e2,"px_e2"]);
   if(!to.length)return toast("Pick who gets the invoice",true);if(!message)return toast("Type a message",true);
   const {jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays}=IV.D,data={jobs,discs,tax,fees,grand,paid,bal,sub,billed,quote,pays};el.disabled=true;el.textContent="Sending…";const sent=[];
-  try{for(const [via,addr,id] of to){const r=await px("invoice_send",{opp_id:IV.opp,via,to:addr,message,data});sent.push(via+" to "+addr);el$(id).disabled=true;/* a retry after an error does not send this one twice */
+  try{if(!IV.pdf&&to.some(x=>x[0]==="email")&&MODE==="rest"&&window.smInvoicePdf){await px("invoice_info",{opp_id:IV.opp}); /* refreshes the sign-in if needed */IV.pdf=await invoicePdf(IV.D)}
+    for(const [via,addr,id] of to){const r=await px("invoice_send",{opp_id:IV.opp,via,to:addr,message,data,file:via==="email"?IV.pdf||null:null});sent.push(via+" to "+addr);el$(id).disabled=true;/* a retry after an error does not send this one twice */
       const J=accJ();if(inAcc()&&J&&J.job.id===IV.opp)J.acct={...(J.acct||{}),invoiced_at:r.invoiced_at}}
     closeModal();toast("Invoice sent by "+sent.join(" and "));if(inAcc())await accRefresh();else{setBundle(await api("opp",{id:IV.opp}));renderOpp()}}
   catch(e){if(el.isConnected){el.disabled=false;el.textContent="Send"}fail(sent.length?new Error("Sent by "+sent.join(" and ")+". The rest was not sent: "+e.message):e)}};
 ACT.sxinvoice=()=>{if(!P||!P.opp)return;try{return sendInvoice(P.opp.id,window.smInvoiceData())}catch(e){fail(e)}};
-ACT.ajinvoice=()=>{const J=accJ();if(!J)return;try{return sendInvoice(J.job.id,window.smInvoiceFinalData(J))}catch(e){fail(e)}};
+ACT.ajinvoice=()=>{const J=accJ();if(!J)return;
+  /* like Smart Moving: a non-binding or hourly job has no invoice until its actual charges are entered */
+  if(J.job.stage==="pending"&&window.accJobApi&&window.accJobApi.bind&&window.accJobApi.bind(J)!=="Binding")return toast("Finalize the job first. "+({Hourly:"An hourly"}[window.accJobApi.bind(J)]||"A non-binding")+" job is invoiced on its actual charges.",true);
+  try{return sendInvoice(J.job.id,window.smInvoiceFinalData(J))}catch(e){fail(e)}};
 
 /* ---------- signature requests ---------- */
 /* the request that is out for a document: {at,n}. The estimate counts as requested once it was sent. */

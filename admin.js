@@ -22,11 +22,20 @@ const allowed=k=>!PAGE[k]||canAny(PAGE[k]);
 function gateNav(){document.querySelectorAll('a[href^="#"]').forEach(a=>{const k=(a.getAttribute("href")||"").slice(1);if(PAGE[k]&&a.closest("nav,aside,#rail,.rail"))a.style.display=allowed(k)?"":"none"})}
 Object.keys(PAGE).forEach(k=>{const v=VIEWS[k];if(typeof v!=="function")return;VIEWS[k]=async function(){if(!allowed(k)&&k==="home"){const f=["sales","calendars","dispatch","tasks","customers","accounting","storage","insights","service","settings"].find(x=>allowed(x)&&typeof VIEWS[x]==="function");if(f){location.hash="#"+f;return}}if(!allowed(k)){$("#view").innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h2>No access</h2><p class="mut">Your role (${esc(myRole())}) does not include this page. Ask an admin to change your role in Settings → Roles &amp; Permissions.</p></div>`;return}const r=await v.apply(this,arguments);gateNav();return r}});
 /* estimate editor: read-only without "Estimate editor" */
-const _te=window.tabEstimate;window.tabEstimate=function(){const r=_te.apply(this,arguments);if(!can("EstimateEditor")){const ob=$("#obody");if(ob){ob.querySelectorAll(".smx .col:first-child input,.smx .col:first-child select,.smx .col:first-child textarea").forEach(i=>i.disabled=true);ob.querySelectorAll('[data-act="smxadd"],[data-act="smxmenu"],[data-act="smxedit"],[data-act="smxauto"],[data-act="smxaddjob"],[data-act="smxjobmenu"]').forEach(b=>{b.style.pointerEvents="none";b.style.opacity=".45"});
-  const h=ob.querySelector(".smx .hd");if(h)h.insertAdjacentHTML("afterend",'<div class="warn">Read only: your role cannot edit estimates.</div>')}}return r};
+const estLock=()=>{if(!can("EstimateEditor")){const ob=$("#obody");if(ob){ob.querySelectorAll(".smx .col:first-child input,.smx .col:first-child select,.smx .col:first-child textarea").forEach(i=>i.disabled=true);ob.querySelectorAll('[data-act="smxadd"],[data-act="smxmenu"],[data-act="smxedit"],[data-act="smxauto"],[data-act="smxaddjob"],[data-act="smxjobmenu"]').forEach(b=>{b.style.pointerEvents="none";b.style.opacity=".45"});
+  const h=ob.querySelector(".smx .hd");if(h)h.insertAdjacentHTML("afterend",'<div class="warn" data-ro>Read only: your role cannot edit estimates.</div>')}}};
+/* the page is drawn again after each change (refreshEst), not only when the tab opens */
+["tabEstimate","refreshEst","renderOpp"].forEach(k=>{const f=window[k];window[k]=function(){const r=f.apply(this,arguments);if(!$("#obody .smx [data-ro]"))estLock();return r}});
+document.addEventListener("dragstart",e=>{if(e.target.closest&&e.target.closest("#obody .smx")&&!can("EstimateEditor")){e.preventDefault();e.stopPropagation()}},true);
+/* the windows save by themselves, so the actions behind their buttons check the role too; a field that was changed is drawn again with its old value */
+const EST_CHG=/^(smx(bind|tariff|sp|truckjobs|room)|est(note|f|x))$/;
+const gateChg=()=>Object.keys(CHG).filter(k=>(EST_CHG.test(k)||k==="oppf")&&!CHG[k].gated).forEach(k=>{const f=CHG[k],g=function(el){if(!can("EstimateEditor")&&(k!=="oppf"||el&&el.closest&&el.closest(".smx"))){toast("Your role cannot edit estimates",true);return window.refreshEst()}return f.apply(this,arguments)};g.gated=true;CHG[k]=g});
+gateChg();window.addEventListener("load",gateChg);
 /* deleting opportunities/customers and refunding/deleting payments */
-const GATED={DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund)$/,UnbookJobs:/^(unbook)$/,CancelJobs:/^(canceljob|cancel_job)$/};
-Object.entries(GATED).forEach(([p,re])=>Object.keys(ACT).filter(k=>re.test(k)).forEach(k=>{const f=ACT[k];ACT[k]=function(){if(!can(p))return toast("Your role cannot do this ("+p.replace(/([A-Z])/g," $1").trim().toLowerCase()+").",true);return f.apply(this,arguments)}}));
+const GATED={EstimateEditor:/^(smx(save|drdel|del|move|autoyes|rerate|rerateyes|ld|tv|volok|spdelgo|jobdelyes|jobdup)|st(opsave|notesgo|distgo|askgo)|sxlegs)$/,DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund|p[xy]refund|p[xy]void)$/,UnbookJobs:/^(unbook|sfunbook)$/,CancelJobs:/^(canceljob|cancel_job)$/};
+/* some payment buttons come from files loaded after this one, so the check is put on again once the page has loaded */
+const gateActs=()=>Object.entries(GATED).forEach(([p,re])=>Object.keys(ACT).filter(k=>re.test(k)&&!ACT[k].gated).forEach(k=>{const f=ACT[k],g=function(){if(!can(p))return toast("Your role cannot do this ("+p.replace(/([A-Z])/g," $1").trim().toLowerCase()+").",true);return f.apply(this,arguments)};g.gated=true;ACT[k]=g}));
+gateActs();window.addEventListener("load",gateActs);
 setTimeout(gateNav,500);
 
 /* ---------------- Settings pages ---------------- */

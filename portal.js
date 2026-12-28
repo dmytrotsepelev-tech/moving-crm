@@ -487,7 +487,7 @@ function render(box,d,opt,T){
  const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
  const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
- const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&T.pricing_display==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
+ const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&((d.estimate||{}).pricing_display||T.pricing_display)==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
  const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 
@@ -603,7 +603,7 @@ function render(box,d,opt,T){
    ${okC}
    <div id="pdocs">${hero}${steps}${hub}${ready}<div id="cp-est">${signed&&!jd?`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Your signed estimate</div>`:""}</div>${jd?"":terms+incl+charges+matC+valH+invC+noteC}</div>
    <div id="pterms">${jd||docs.length?`${jd?"":`<div class="cp-lbl" style="color:var(--mut);margin:16px 2px 8px">Full estimate and terms</div>`}${docsH}`:""}</div>
-   ${attC}${signC}${rep}${foot}</div>${sticky}</div>`;
+   ${attC}${signC}${jd||T.hide_reviews||!window.crmCustReviews?"":window.crmCustReviews(d.portal)}${jd||!window.crmCustFaq?"":window.crmCustFaq(d.portal)}${rep}${foot}</div>${sticky}</div>`;
   /* the full estimate reads like a document: header, parties and bordered tables, as on Smart Moving */
   $$("#pterms .cp-docbody",box).forEach((b,i)=>$(".smt",b)?0:smdDoc(b,{co:[C.name,[phone,C.license].filter(Boolean).join(" | "),C.address||""].filter(Boolean),title:(docs[i]||{}).title||"Estimate",meta:[["Date",hideDates?"":ctx.JobDate],["Type",HL?"Hourly":NB||TF?"Non-Binding":"Binding"],["Number",String(d.quote_number||"")]],parties:[["Shipper",[d.customer_name,d.phone].filter(Boolean).join(" ")],["Origin",ctx.OriginFormatted],["Destination",ctx.DestinationFormatted]]}));
  }

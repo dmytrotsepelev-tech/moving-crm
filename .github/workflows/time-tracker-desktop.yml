@@ -42,6 +42,8 @@ jobs:
           mv *.exe Elite-Time-Tracker-Setup.exe
           gh release view time-tracker-app >/dev/null 2>&1 || gh release create time-tracker-app --target "$GITHUB_SHA" --title "Elite Time Tracker" --notes "Desktop time tracker for Windows and Mac. Sign in with your CRM email and password."
           gh release upload time-tracker-app Elite-Time-Tracker-Setup.exe --clobber
+          node -p "require('../package.json').version" > version-win.txt   # the installed app looks here for a newer version
+          gh release upload time-tracker-app version-win.txt --clobber
   mac:
     runs-on: macos-latest
     steps:
@@ -71,3 +73,5 @@ jobs:
           mv *.dmg Elite-Time-Tracker.dmg
           gh release view time-tracker-app >/dev/null 2>&1 || gh release create time-tracker-app --target "$GITHUB_SHA" --title "Elite Time Tracker" --notes "Desktop time tracker for Windows and Mac. Sign in with your CRM email and password."
           gh release upload time-tracker-app Elite-Time-Tracker.dmg --clobber
+          node -p "require('../package.json').version" > version-mac.txt   # the installed app looks here for a newer version
+          gh release upload time-tracker-app version-mac.txt --clobber
