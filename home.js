@@ -45,6 +45,8 @@ const TIP={
  conf:"Customer confirmation texts for today's and tomorrow's moves. Green: replied or confirmed. Amber: delivered, no reply yet. Blue: sent. Red: failed. Gray: no text yet.",
  sources:"Top referrers for moves booked this month ordered by actual / potential revenue (does not include taxes or tips)."};
 const q=t=>`<span class="hm-q" tabindex="0" data-tip="${e(TIP[t])}">?</span>`;
+/* the same help marks for the Sales dashboard */
+window.hmQ=(t,own)=>own?`<span class="hm-q" tabindex="0" data-tip="${e(own)}">?</span>`:TIP[t]?q(t):"";
 
 /* ---------- styles ---------- */
 const css=document.createElement("style");css.textContent=`
