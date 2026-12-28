@@ -1590,6 +1590,13 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - Part 5 (second look): `estlook.js` (styles only) puts the Estimate page on SmartMoving's measured sizes; windows keep Tab inside, Enter saves, Escape closes the top one, number fields refuse letters, one click saves once. Opening another job closes every open window (`jobWindowsOff`), because Save used to write into the job opened last. Office-only facts of the estimate (Not-to-Exceed, tags, notes of second jobs) are saved in `estimate.notes.office`: the customer page never receives `notes`. Expenses are read again just before saving. A page that waits in `reboot()` stops when another page was opened meanwhile (`IN_ROUTE`): the Dashboard could draw itself over a job.
 
+## 2026-12-28 — Settings and Reports against SmartMoving (smset.js, insights.js)
+- All Settings pages and the 51 reports were compared with SmartMoving's copy. Buttons that did nothing now work (Inventory editor, tariff distance tables, Branding logo, Tags, document editor tools, ☰ dragging), columns and sizes follow SmartMoving, numbers of 5 digits are no longer cut off, percents keep their decimals.
+- Leaving a Settings page with unsaved changes asks first. Settings pages and open reports have their own address (Back, Forward, Refresh work).
+- Users: changing an email asks for a new password and switches the old sign-in off. Renaming or deleting a role never leaves a user on a role that does not exist.
+- Reports: editing a schedule changes that schedule (it used to add a second one), saved insights and schedules are read again before each save, a failed load shows "Try again". CSV and Print follow the filters.
+- Rows of the simple lists are dragged with `sxDrag`; move sizes, scripts and property types with `sr3dr`.
+- Rates on the Tariff pages did not change; estimates still read `tariffs` / `tariff`, not these pages.
 ## 2026-12-28: Customer Profiles from the new reading of Smart Moving (leads.js, myaccount.js)
 - Opportunities filters by Opportunity and Booked only; the ticked rows bar says "Merge Customer Profiles" with its icon; the current page number is #306eba in the light theme. Smart Moving's red Delete in that bar is left out: the CRM never deletes a customer.
 - My Account has the same white title band as the other pages.
