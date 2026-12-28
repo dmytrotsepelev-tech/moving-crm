@@ -59,7 +59,7 @@ function fromOpp(){
     if(!rf.length&&N(p.refunded))pays.push({amount:-N(p.refunded),at:null,refund:true,how:hw,ts:p.at||""});
   });
   (P.payments||[]).filter(p=>!cardTip(p)).forEach(p=>{const neg=/refund/i.test(p.kind||"")||N(p.amount)<0;
-    pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:p.method||"",refund:neg,adj:!!p.adj_of,ts:String(p.paid_at||p.created_at||"")})});
+    pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:p.method||"",refund:neg,adj:!!p.adj_of&&p.kind!=="refund",ts:String(p.paid_at||p.created_at||"")})});
   pays.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
   return finish({quote:o.quote_number,billed:[...new Set([o.customer_name||X.cust].concat((Array.isArray(X.contacts)?X.contacts:[]).filter(x=>x!==X.cust)).filter(Boolean).map(x=>String(x).trim()))].join(", "),jobs,sub,discs,tax,fees,grand,pays,src});
 }
@@ -117,7 +117,7 @@ window.smInvoiceFinalData=function(d){
   const D=finish({quote:q,billed:j.customer_name||o.customer_name||"",
     jobs:[{title:`Job ${j.job_number||q+"-1"} - ${j.job_type||"Moving"} ${day(j.service_date)}`,lines:L.map(l=>({name:l.name||"Charge",rate:rate(l),sub:R(l.amount),disc:0,total:R(l.amount)}))}],
     sub:null,discs,tax,fees,grand:j.bill,
-    pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:p.method||"",refund:N(p.amount)<0,adj:!!p.adj_of,ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
+    pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:p.method||"",refund:N(p.amount)<0,adj:!!p.adj_of&&p.kind!=="refund",ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
     src:"CRM final bill"});
   return D;
 };

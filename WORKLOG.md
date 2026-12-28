@@ -1615,7 +1615,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Job Time shows start and end, deductions, the crew's clock steps (Crew Activity) and an Add Deduction button. A job not finalized yet shows "Job needs to be finalized." in place of times and charges; the estimate is behind View Estimated (Estimated beside Actual).
 - Click a charge to change it at the right (quantity, rate, subtotal, discount); menus Edit Charge, Remove Charge, Edit Tips; Add Charge and Add Discount. New crm_acct action `job_charges`: the bill moves by the difference only, and it is refused when the bill changed elsewhere, or the job is pending or closed.
 - Payroll cards: Add Wage per person, wage lines as Type, Amount, Rate, Total, menus. Job Notes in tabs (Accounting, Internal, Customer, Crew Notes, Crew Feedback, Dispatcher Notes, All Notes).
-- Migration 20261228300000_crm_acct_charges_activity.sql (applied).
+- Migration 20261228300100_crm_acct_charges_activity.sql (applied).
 ## 2026-12-28: settings that saved but changed nothing (SmartMoving thread)
 - Accounting, Payment Agreements: a saved edit is now also written to setting `pay_terms`, which crm_pay_terms() gives to the customer page and card authorizations. Restore default writes an empty value. Terms already accepted keep their version.
 - Estimates, Price Ranges: a saved table is also written to `sm_est.price_ranges`, which estimates, Quick Price, reports and crm_inv_rerate read. Both were identical before this change, so no range moved.
@@ -1624,6 +1624,10 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
 - Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
 
+## 2026-12-28 Accounting: jobs filters, invoice page, payment menu
+- Jobs: the first filter lists the pay periods by name (Closed opens on the newest one; a search looks in all of them), and the branch filter San Diego / San Jose really filters, also on Account Balances (crm_private.job_branch, migration 20261228310100). The job page shows the job's own branch.
+- Send Invoice in Accounting opens the invoice as a page first, with Back to Summary and Send Invoice.
+- Payment menu: Delete, Refund, Resend Receipt, Change Category, Payment Adjustment, Move Payment. Refund on a payment that was not made online only records money given back (crm_payx `adjust` with reason Refund, kind refund, linked by adj_of). Resend Receipt emails the customer only after a press on Send, with the day of the payment (crm_payx `receipt`). Migration 20261228310000. All three migrations are applied.
 ## 2026-12-28: Dispatch and calendars against SmartMoving's windows (dispatch thread)
 - Extra jobs of an estimate (estimate.jobs, 17315-2 and so on) are now on the Job Calendar, the Job List and the dispatch board. Function crm_extra_jobs (migration 20261228400000, applied). `window.crmCalJobs(from,to)` in dispatch.js gives calendar rows plus extra jobs (`xn`, `xj`); the board saves them with `xopp`/`xj`, never `opp`, so the first job's crew is not overwritten. The crew app keeps its records per opportunity and still shows the first job only.
 - Dispatch: new job window, filter windows, "Publish N changes", confirmation menu, Monitoring sizes. "1-5 PM" is read as 1 PM.

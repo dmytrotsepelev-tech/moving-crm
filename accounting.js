@@ -119,6 +119,7 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .acx table.at td .ac-mn{display:inline-block;margin:0 -6px 0 6px;vertical-align:middle}.acx table.at td .ac-mn summary{width:22px;text-align:center;color:var(--link);font-size:17px;line-height:20px}.acx .ac-nm{border:0;background:none;padding:0;color:var(--link);font:inherit;text-align:left;cursor:pointer;min-height:0}.acx table.at tr.ca td{color:var(--muted)}.acx table.at td.ds{color:var(--muted);font-size:13px}.ac-ot0{color:var(--muted);opacity:.55;font-size:12px;line-height:18px;display:block;cursor:default}
 #view .ac-cw .whd td{font-size:12px;color:var(--muted)}#view .ac-cw .ft td{font-weight:700}.acx .warnline svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
 #modal .mbox.ac-est{width:1000px;max-width:calc(100vw - 24px);box-sizing:border-box}.ac-est table{width:100%;border-collapse:collapse;font-size:16px}.ac-est th{font-size:12px;font-weight:500;text-align:right;padding:12px;color:var(--muted);border-bottom:1px solid var(--line)}.ac-est td{padding:14px 12px;border-bottom:1px solid var(--line);text-align:right}.ac-est :is(td,th):first-child{text-align:left}.ac-est tr.g td{font-weight:600}.ac-est .ac-eh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.ac-est .ac-eh h2{margin:0}
+.ac-iv .hdx{align-items:flex-end;margin-bottom:16px}.acx .ac-ib{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--link);cursor:pointer;display:block;margin-bottom:6px}.acx .ac-is{display:inline-flex;gap:8px;align-items:center;color:var(--link);font-size:16px;cursor:pointer}.ac-iv iframe{display:block;width:100%;height:802px;border:1px solid var(--line);border-radius:4px;background:#fff}
 #modal .acf label.of{display:flex;flex-direction:row;justify-content:space-between}#modal .acf .of a{color:var(--link);font-weight:400;cursor:pointer}#modal .acf input:read-only,#modal .acf input:disabled{background:var(--panel2)}#modal .ac-ct{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:16px 0;font-size:16px}#modal .ac-ct b{font-size:24px;font-weight:400}
 #modal .acf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 15px;margin-bottom:25px}#modal .acf label{display:block;margin:0;font-size:14px;font-weight:600;line-height:20px;color:var(--muted)}#modal .acf .w2{grid-column:1/-1}#modal .acf :is(input,select){width:100%;height:47px;box-sizing:border-box;margin:4px 0 0;font-size:16px;font-weight:400}#modal .acf label i{font-style:normal;color:#e94b35}@media(max-width:1000px){.ac-tls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){#view .ac-tl small{display:none}#view .ph .ac-mn>div{right:auto;left:0}}.ac-tl{background:var(--panel);border:1.5px solid var(--line);border-radius:4px;padding:16px;min-height:72px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px}.ac-tl b{font-size:14px;font-weight:600;display:block}.ac-tl small{font-size:11px;line-height:15px;color:var(--muted);display:block}
@@ -170,14 +171,22 @@ VIEWS.accounting=async()=>{railOn();ST.accView="";await rb();const s=accState();
   if(s.sec==="payroll")return accPayroll();
   if(s.sec==="balances")return accBalances();
   return accJobs()};
-async function accJobs(){const s=accState();return swr("jobs",{tab:s.tab,q:s.q,from:s.from,to:s.to,wages:s.wages,bal:s.bal,sort:s.srt||"",dir:s.dir||"",limit:30,offset:s.off},d=>accJobsR(s,d))}
+const BRS=[["San Diego","San Diego"],["San Jose","San Jose"]];
+/* the pay periods in the Jobs filter, newest first (payroll is for admins; others keep the plain date ranges) */
+let ACC_PF=null;
+async function accPF(){if(ACC_PF||BOOT.me.role!=="admin")return;try{ACC_PF=((await acct("periods",{limit:200})).rows||[]).sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)))}catch(_){}}
+async function accJobs(){const s=accState();if(!ACC_PF){const h=location.hash;await accPF();if(location.hash!==h)return}
+  /* like Smart Moving, Closed opens on the newest pay period; the other lists open on all of them */
+  if(s.auto===1){const p=(ACC_PF||[]).find(x=>x.period_type==="crew_biweekly"&&x.start_date<=BOOT.today);if(p){s.from=p.start_date;s.to=p.end_date;s.auto=2}else s.auto=0}
+  return swr("jobs",{tab:s.tab,q:s.q,from:s.from,to:s.to,wages:s.wages,bal:s.bal,branch:s.br||"",sort:s.srt||"",dir:s.dir||"",limit:30,offset:s.off},d=>accJobsR(s,d))}
 function jobsHead(rows){const n=ACC_SEL.size,s=accState();rows=rows.filter(j=>j.stage!=="upcoming");
-  if(n)return `<tr class="ac-bulk"><th colspan="7"><div class="bb"><b>${n} SELECTED</b><button data-act="accbulk" data-s="closed">Close Out Jobs</button><button data-act="accbulk" data-s="finalized">Mark Finalized</button><button data-act="accbulk" data-s="pending">Reset to Pending Finalize</button><button data-act="accselclr">Clear</button></div></th></tr>`;
+  if(n)return `<tr class="ac-bulk"><th colspan="7"><div class="bb"><b>${n} SELECTED</b><button data-act="accbulk" data-s="closed">Close Jobs</button><button data-act="accbulk" data-s="finalized">Mark Finalized</button><button data-act="accbulk" data-s="pending">Reset to Pending Finalize</button><button data-act="accselclr">Clear</button></div></th></tr>`;
   return `<tr><th class="ck"><input type="checkbox" data-act="accselall" aria-label="Select all" ${rows.length&&rows.every(j=>ACC_SEL.has(j.id))?"checked":""}></th><th>Status</th>${[["name","Customer Name"],["job","Job #"],["type","Service Type"],["date","Job Date"],["bill","Billed"]].map(([k,l])=>`<th class="${k==="bill"?"r ":""}thsort ${s.srt===k?(s.dir==="desc"?"dn":"up"):""}" data-act="accsort" data-k="${k}">${l}</th>`).join("")}</tr>`}
 function accJobsR(s,d){const S=d.sums,C=d.counts||{};ACC_COUNTS={...C,bal:d.bal};ACC_ROWS=d.rows;const tabName=(ACC_TABS.find(t=>t[0]===s.tab)||["",""])[1];
-  const t0=BOOT.today,m0=t0.slice(0,8)+"01",lm1=addDays(m0,-1),lm0=lm1.slice(0,8)+"01",RG=[[m0+"|"+t0,"This month"],[lm0+"|"+lm1,"Last month"],[addDays(t0,-13)+"|"+t0,"Last 2 weeks"],[t0.slice(0,5)+"01-01|"+t0,"This year"]],rk=s.from||s.to?s.from+"|"+s.to:"",own=ST.accRg||(rk&&!RG.some(x=>x[0]===rk));
+  const t0=BOOT.today,m0=t0.slice(0,8)+"01",lm1=addDays(m0,-1),lm0=lm1.slice(0,8)+"01",PF=ACC_PF&&ACC_PF.length,RG=PF?ACC_PF.map(p=>[p.start_date+"|"+p.end_date,p.label||perName(p.start_date,p.end_date,p.period_type)]):[[m0+"|"+t0,"This month"],[lm0+"|"+lm1,"Last month"],[addDays(t0,-13)+"|"+t0,"Last 2 weeks"],[t0.slice(0,5)+"01-01|"+t0,"This year"]],rk=s.from||s.to?s.from+"|"+s.to:"",own=ST.accRg||(rk&&!RG.some(x=>x[0]===rk));
   const bar=`<div class="ac-bar">${lnkSel("accrange","All Payroll Records",RG.concat([["own","Choose dates"]]),own?"own":rk)}${own?`<span class="ac-dts"><input type="date" data-chg="accd" data-f="from" value="${s.from}" aria-label="From"> to <input type="date" data-chg="accd" data-f="to" value="${s.to}" aria-label="To"></span>`:""}
-   ${lnkSel("accbal","All",[["due","Balance due"],["paid","Paid in full"]],s.bal)}
+   ${lnkSel("accbranch","All",BRS,s.br,'title="Branch"')}
+   ${lnkSel("accbal","All Balances",[["due","Balance due"],["paid","Paid in full"]],s.bal)}
    ${lnkSel("accwages","All Crew Wages",[["ood","Crew Wages Out of Date"]],s.wages)}
    <span class="ac-sb"><input type="search" placeholder="Search jobs..." value="${esc(s.q)}" data-chg="accq" aria-label="Search jobs"></span></div>`;
   const rows=d.rows.map(j=>`<tr class="rw" data-act="accjob" data-id="${j.id}"><td class="ck"><input type="checkbox" data-act="accsel" data-id="${j.id}" aria-label="Select job ${esc(j.job_number)}" ${j.stage==="upcoming"?"disabled":""} ${ACC_SEL.has(j.id)?"checked":""}></td><td>${stg(j.stage)}${j.wages_ood?" "+oodChip():""}</td><td class="w">${esc(j.customer_name||"(no name)")}</td><td><a data-act="accjob" data-id="${j.id}">${esc(j.job_number)}</a></td><td>${esc(j.service_type||j.move_type||"")}</td><td>${sdate(j.service_date)}</td><td class="r">${money(j.bill)}</td></tr>`).join("");
@@ -277,7 +286,7 @@ function renderAccJob(){const d=ACCJ,j=d.job,o=d.opp||{},a=d.acct||{},F=a.final|
   const NTE=num(CR.nte)||num(E0.nte);
   const right=`
   <div class="card"><h3 class="ct" style="margin:0 0 10px;font-size:16px;font-weight:500">Information <i class="ac-i" title="${esc(HIS)}">i</i></h3>
-   <div class="kvr">${kv("Quote",esc(String(j.quote_number)))}${emb?"":kv("Job #",esc(j.job_number))+kv("Customer",esc(j.customer_name||""))+kv("Phone",esc(j.phone||o.phone||""))}${kv("Binding Type",bind)}${kv("Branch","San Diego")}${kv("Tariff",esc(trf))}${kv("Type",esc([...new Set([j.move_type||o.move_type,j.service_type].filter(Boolean))].join(", ")))}${kv("Sales",esc(j.sales_rep||""))}${kv("Estimator",esc(SI.estimator||"Unassigned"))}${kv("Move Coordinator",esc(SI.coordinator||"Unassigned"))}${kv("Source",esc(o.source||""))}${kv("Signed at",o.signed_at?fts(o.signed_at):"")}${kv("Lead Status",esc(o.lead_status||""))}${kv("Tags",(SI.tags||[]).map(esc).join(", ")||"--")}</div>
+   <div class="kvr">${kv("Quote",esc(String(j.quote_number)))}${emb?"":kv("Job #",esc(j.job_number))+kv("Customer",esc(j.customer_name||""))+kv("Phone",esc(j.phone||o.phone||""))}${kv("Binding Type",bind)}${kv("Branch",esc(String((o.extra||{}).branch||(sm.find(x=>x.branch_name)||{}).branch_name||"San Diego").replace(" (National City)","")))}${kv("Tariff",esc(trf))}${kv("Type",esc([...new Set([j.move_type||o.move_type,j.service_type].filter(Boolean))].join(", ")))}${kv("Sales",esc(j.sales_rep||""))}${kv("Estimator",esc(SI.estimator||"Unassigned"))}${kv("Move Coordinator",esc(SI.coordinator||"Unassigned"))}${kv("Source",esc(o.source||""))}${kv("Signed at",o.signed_at?fts(o.signed_at):"")}${kv("Lead Status",esc(o.lead_status||""))}${kv("Tags",(SI.tags||[]).map(esc).join(", ")||"--")}</div>
    <div class="links">${kI("M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z","Send Invoice",'data-act="ajinvoice"')}${kI("M5 3h10l4 4v14H5zM9 12h6M9 16h6","Activity",`data-act="open" data-id="${j.id}" data-tab="sales"`)}${kI("M8 8h12v12H8zM16 8V4H4v12h4","Docs",`data-act="open" data-id="${j.id}" data-tab="files"`)}</div></div>
   <div class="card ot"><div class="hdx" style="margin-bottom:4px"><h3 style="font-weight:500">Opportunity Total</h3><span class="sp"></span><button class="ac-ch" data-act="ajest">View Estimated</button></div>
    <div class="l"><span>Subtotal</span><span>${pend?"--":money(sub||j.bill)}</span></div><div class="l"><span>Discounts${fin?`<a class="ac-sl" data-act="ajchg" data-i="disc">+ Add Discount</a>`:`<span class="ac-ot0" title="${pend?"Finalize":"Reopen"} the job first">+ Add Discount</span>`}</span><span>${disc&&!pend?"-"+money(disc):"--"}</span></div>
@@ -360,7 +369,11 @@ const perMovers=()=>{const M=[...ACCP.movers],ids=new Set(M.map(m=>m.id));ACCP.j
 const wageCtx=()=>ST.accView==="per"&&ACCP?{movers:perMovers(),periods:ACCP.allPeriods||[ACCP.period]}:ACCJ?{movers:ACCJ.movers,periods:ACCJ.periods}:{movers:[],periods:[]};
 const allWages=()=>ST.accView==="per"&&ACCP?ACCP.lines:(ACCJ&&ACCJ.wages)||[];
 /* the open accounting job, for payplus.js (Move Payment, Payment Adjustment, Send Invoice) */
-window.accJobApi={get:()=>ACCJ,refresh:()=>accRefresh(),bind:accBind,charges:chargeRows};
+/* Send Invoice opens the invoice as a page first, like Smart Moving; the link at the right picks who gets it */
+function invPage(D){const el=accEmbed()?ACC_EL:$("#view");
+  el.innerHTML=`<div class="smx2 acx ac-iv"><div class="hdx"><div><a class="ac-ib" data-act="ajinvback">‹ Back to Summary</a><h2 class="t">Accounting</h2></div><span class="sp"></span><a class="ac-is" data-act="ajinvsend">Send Invoice <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><iframe title="Invoice" sandbox=""></iframe></div>`;
+  $("iframe",el).srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">').replace("html{background:#525659}","html{background:#fff}");scrollTo(0,0)}
+window.accJobApi={get:()=>ACCJ,invoice:invPage,refresh:()=>accRefresh(),bind:accBind,charges:chargeRows};
 async function accRefresh(){if(ST.accView==="per"&&!accEmbed())return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
 /* Starting charge lines for Finalize: saved lines, else the CRM estimate, else Smart Moving's actual charges, else the basics. */
 function startLines(D=ACCJ){const j=D.job,F=(D.acct&&D.acct.final)||{};if(Array.isArray(F.lines)&&F.lines.length)return F.lines.map(l=>({...l}));
@@ -496,11 +509,11 @@ function fzCalc(e){if(!$("#fz_bill"))return;if(e&&e.target){const t=e.target;if(
   $("#fz_tshow").textContent=money($("#fz_total").value)}
 /* ---------- account balances: closed jobs that still owe money (Smart Moving's columns) ---------- */
 const POP='<svg class="ac-pop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>';
-async function accBalances(){const s=accState();return swr("balances",{q:s.bq,sort:s.bsort==="balance"?"balance":"date",limit:50,offset:s.boff},d=>accBalancesR(s,d))}
+async function accBalances(){const s=accState();return swr("balances",{q:s.bq,branch:s.br||"",sort:s.bsort==="balance"?"balance":"date",limit:50,offset:s.boff},d=>accBalancesR(s,d))}
 function accBalancesR(s,d){const sum=d.sum!=null?d.sum:(d.aging||{}).all;if(ACC_COUNTS)ACC_COUNTS.bal={n:d.total,sum};
   const th=(k,l,cls="")=>`<th class="s ${cls} ${s.bsort===k?"on":""}" data-act="accbsort" data-k="${k}">${l}</th>`;
   $("#view").innerHTML=shell("Account Balances",Number(d.total).toLocaleString()+" total","",
-   `<div class="ac-bar">${lnkSel("accbranch","All Branches",[["San Diego","San Diego"]],ST.accBr)}<span class="ac-sb"><input type="search" placeholder="Search..." title="Search customer, phone or quote #" value="${esc(s.bq)}" data-chg="accbq" aria-label="Search balances"></span></div>
+   `<div class="ac-bar">${lnkSel("accbranch","All Branches",BRS,s.br)}<span class="ac-sb"><input type="search" placeholder="Search..." title="Search customer, phone or quote #" value="${esc(s.bq)}" data-chg="accbq" aria-label="Search balances"></span></div>
    <div class="ac-tw"><table class="ac-t"><thead><tr><th>Customer</th><th>Quote #</th>${th("date","Service Date")}<th>Invoice Sent At</th><th class="r">Amount</th><th class="r">Payments</th>${th("balance","Balance","r")}</tr></thead><tbody>
    ${(ACC_BAL=d.rows).map(j=>`<tr class="rw" data-act="accjob" data-id="${j.id}"><td class="w">${esc(j.customer_name||"(no name)")}</td><td><a data-act="accjob" data-id="${j.id}">${esc(String(j.quote_number))}${POP}</a></td><td>${sdate(j.service_date)}</td><td>${j.invoiced_at?fts(j.invoiced_at):"--"}</td><td class="r">${money(j.bill)}</td><td class="r">${money(j.paid)}</td><td class="r ac-col"><button class="ac-btn s p" data-act="acccollect" data-id="${j.id}">Collect</button>${money(j.balance)}</td></tr>`).join("")||'<tr><td colspan="7" class="ac-empty">No closed jobs owe money.</td></tr>'}</tbody></table></div>${d.rows.length?`<p class="mut sml ac-foot">Total balance on ${Number(d.total).toLocaleString()} job${d.total===1?"":"s"}: ${money(sum)}</p>`:""}`+acPager("accbpage",s.boff,d.total))}
 
@@ -742,7 +755,7 @@ function payModal(id,amt){const M=ACCP.movers,owed=Object.fromEntries(perPeople(
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="perpaysave">Record payment</button></div>`);
   const s=$("#mp_mover"),a=$("#mp_amount");s.addEventListener("change",()=>{a.value=owed[s.value]||""});if(id&&!a.value)a.value=owed[id]||""}
 Object.assign(ACT,{
- accsec:el=>{const s=accState();s.sec=el.dataset.s;if(el.dataset.t){s.tab=el.dataset.t;s.off=0}ACC_SEL.clear();ST.accView="";go("accounting")},
+ accsec:el=>{const s=accState();s.sec=el.dataset.s;if(el.dataset.t){const t0=s.tab;s.tab=el.dataset.t;s.off=0;if(s.auto&&s.tab!=="closed"){s.from=s.to="";s.auto=0}else if(s.tab==="closed"&&t0!=="closed"&&!s.from&&!s.to&&!s.q)s.auto=1}ACC_SEL.clear();ST.accView="";go("accounting")},
  accpage:el=>{const s=accState();ACC_SEL.clear();s.off=Math.max(0,s.off+ +el.dataset.d);route()},
  accbpage:el=>{const s=accState();s.boff=Math.max(0,s.boff+ +el.dataset.d);route()},
  accppage:el=>{const s=accState();s.poff=Math.max(0,s.poff+ +el.dataset.d);route()},
@@ -752,6 +765,7 @@ Object.assign(ACT,{
  accjob:el=>{if(typeof openOpp==="function")return openOpp(el.dataset.id,"accounting");ST.accJob=el.dataset.id;ST.accJobTab=ST.accJobTab||"info";ST.accView="job";go("accjob")},
  accjobq:async el=>{try{const d=await acct("jobs",{tab:"all",q:el.dataset.q,limit:1});if(d.rows[0])ACT.accjob({dataset:{id:d.rows[0].id}});else toast("That job is not in Accounting",true)}catch(e){fail(e)}},
  accper:el=>{const id=el.dataset.id,p=(ACC_PERIODS||[]).find(x=>x.id===id),sale=p&&p.period_type==="sales_month";if(ST.accPer!==id){PSEL.clear();POPEN.clear()}ST.accPer=id;ST.perRole="";ST.perWho="";ST.perQ="";ST.perTab=sale?"sales":"depts";go("accper")},
+ ajinvback:()=>renderAccJob(),
  accback:()=>{ST.accView="";go("accounting")},
  ajtab:el=>{ST.accJobTab=el.dataset.t;renderAccJob()},
  ajfinal:el=>finalModal(!!(el&&el.dataset.nowage)),
@@ -819,9 +833,9 @@ Object.assign(ACT,{
  wagedel:async el=>{if(!confirm("Remove this wage line?"))return;try{await acct("wage_del",{id:el.dataset.id});await accRefresh();toast("Wage removed")}catch(e){fail(e)}},
  pernew:()=>perNew(),
  peredit:()=>perModal(ACCP.period),
- persave:async el=>{const g=id=>$("#"+id).value.trim();if(!g("pp_start")||!g("pp_end")||!g("pp_label"))return toast("Enter the start date, the end date and the name",true);if(g("pp_end")<g("pp_start"))return toast("The end date is before the start date",true);try{const r=await acct("period_save",{id:el.dataset.id||null,label:g("pp_label"),period_type:g("pp_type"),start_date:g("pp_start"),end_date:g("pp_end"),payday:g("pp_pay"),notes:g("pp_notes")});closeModal();ACC_PERIODS=[];ST.accPer=r.id;ST.perTab=el.dataset.id?ST.perTab:g("pp_type")==="sales_month"?"sales":"crew";PSEL.clear();POPEN.clear();toast(el.dataset.id?"Pay period saved":"Pay period created");go("accper")}catch(e){fail(e)}},
- perdel:async el=>{if(!confirm("Delete this pay period?"))return;try{await acct("period_del",{id:el.dataset.id});closeModal();ACC_PERIODS=[];toast("Pay period deleted");ST.accView="";go("accounting")}catch(e){fail(e)}},
- perstatus:async el=>{try{ACCP={...ACCP,...await acct("period_status",{id:ST.accPer,status:el.dataset.s})};ACC_PERIODS=[];renderAccPer();toast(el.dataset.s==="closed"?"Pay period closed":"Pay period reopened")}catch(e){fail(e)}},
+ persave:async el=>{const g=id=>$("#"+id).value.trim();if(!g("pp_start")||!g("pp_end")||!g("pp_label"))return toast("Enter the start date, the end date and the name",true);if(g("pp_end")<g("pp_start"))return toast("The end date is before the start date",true);try{const r=await acct("period_save",{id:el.dataset.id||null,label:g("pp_label"),period_type:g("pp_type"),start_date:g("pp_start"),end_date:g("pp_end"),payday:g("pp_pay"),notes:g("pp_notes")});closeModal();ACC_PERIODS=[];ACC_PF=null;ST.accPer=r.id;ST.perTab=el.dataset.id?ST.perTab:g("pp_type")==="sales_month"?"sales":"crew";PSEL.clear();POPEN.clear();toast(el.dataset.id?"Pay period saved":"Pay period created");go("accper")}catch(e){fail(e)}},
+ perdel:async el=>{if(!confirm("Delete this pay period?"))return;try{await acct("period_del",{id:el.dataset.id});closeModal();ACC_PERIODS=[];ACC_PF=null;toast("Pay period deleted");ST.accView="";go("accounting")}catch(e){fail(e)}},
+ perstatus:async el=>{try{ACCP={...ACCP,...await acct("period_status",{id:ST.accPer,status:el.dataset.s})};ACC_PERIODS=[];ACC_PF=null;renderAccPer();toast(el.dataset.s==="closed"?"Pay period closed":"Pay period reopened")}catch(e){fail(e)}},
  perpull:async()=>{try{const r=await acct("period_pull",{id:ST.accPer});ACCP={...ACCP,...r};renderAccPer();toast(r.added?r.added+" wage lines added from Dispatch":"Every crew member on these jobs already has wages")}catch(e){fail(e)}},
  pertab:el=>{ST.perTab=el.dataset.t;ST.perRole="";ST.perWho="";ST.perQ="";renderAccPer()},
  perpick:(el,e)=>{if(e)e.stopPropagation();PERDEL=el.checked?el.dataset.id:"";const same=PERDEL;$$('[data-act="perpick"]').forEach(i=>i.checked=i.dataset.id===same);const h=$("#perlhead");if(h)h.innerHTML=perListHead()},
@@ -917,11 +931,11 @@ Object.assign(ACT,{
    wageModal({kind:"sales_commission",period_id:ACCP.period.id,amount:r2n(num(r.revenue)*pc/100),description:pc+"% of "+money(r.revenue)+" on "+r.jobs+" jobs ("+r.rep+")",mover_id:m?m.id:""},wageCtx())}
 });
 Object.assign(CHG,{
- accq:el=>{const s=accState();ACC_SEL.clear();s.q=el.value.trim();s.off=0;route()},
+ accq:el=>{const s=accState();ACC_SEL.clear();s.q=el.value.trim();if(s.auto){s.from=s.to="";s.auto=0}s.off=0;route()},
  accd:el=>{const s=accState();ACC_SEL.clear();s[el.dataset.f]=el.value;s.off=0;route()},
  accbq:el=>{const s=accState();s.bq=el.value.trim();s.boff=0;route()},
- accrange:el=>{const s=accState(),v=el.value;ACC_SEL.clear();ST.accRg=v==="own";if(v!=="own"){[s.from,s.to]=v?v.split("|"):["",""]}s.off=0;route()},
- accbranch:el=>{ST.accBr=el.value},
+ accrange:el=>{const s=accState(),v=el.value;s.auto=0;ACC_SEL.clear();ST.accRg=v==="own";if(v!=="own"){[s.from,s.to]=v?v.split("|"):["",""]}s.off=0;route()},
+ accbranch:el=>{const s=accState();ACC_SEL.clear();s.br=el.value;s.off=s.boff=0;route()},
  accptstat:el=>{const s=accState();s.pstat=el.value==="open"?"open":el.value;s.poff=0;route()},
  accwages:el=>{const s=accState();ACC_SEL.clear();s.wages=el.value;s.off=0;route()},
  accbal:el=>{const s=accState();ACC_SEL.clear();s.bal=el.value;s.off=0;route()},
