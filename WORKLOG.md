@@ -1572,3 +1572,18 @@ Order of the right column is SmartMoving's (Information, Opportunity Total, Paym
 ## 2026-12-28 SmartMoving look, part 27 (Estimate page, shared pieces)
 - Right column card titles are 16/500 with the icon beside the words (Payments, Customer estimate, Survey, Box Delivery, Tasks); "Add task" is a link; the payment tabs are equal thirds, 41 high.
 - Phone: a stop's address uses the whole row, Zillow and "See the place" sit under it.
+Part 2, after the live measurements of the same day (sm_reference 'look3:estimate:*', read in SmartMoving's light theme): Job Notes sit inside the job card, Stops, Charges and Job Notes fold with an arrow, fixed column widths and one-line names in Charges, "444.00 cuft @", "minimum" written out, stop labels "PICK-UP - STOP #1", icons beside the card titles, 16 px links, whole tariff name, visibility chip with the eye.
+
+## 2026-12-28 SmartMoving look, part 28 (Estimate page sizes from the new reading)
+- SmartMoving's Estimate page was read again in the light theme (sm_reference look3:estimate:*). smlook.js sets its sizes on our page: 24 padding, 72 high charge rows, fixed charge columns, 70/96 high stops, 310 high notes box joined to the job card, 16px totals, payment rows, empty texts.
+- Only the Estimate page is touched (`.smx:has(>.col>.kpis)`); the Accounting tab keeps its own.
+
+## 2026-12-28 SmartMoving look, part 29 (windows)
+- Center windows (#modal) on a computer: corners 9, title 24/600, as SmartMoving. Side panels keep `.mbox.nl-side` with `.nl-h` head and `.nl-foot` footer: use these for any form SmartMoving opens at the right side.
+
+- Part 30: those center windows also sit in the middle of the screen, top to bottom (a tall one starts at the top and scrolls).
+
+- Part 31: status label "Storage Only" is blue #306eba and Cancelled is the light gray of SmartMoving.
+Part 3: a note typed in one Job Notes tab could be saved in another, and the first click after typing was lost, because the page was drawn again between mouse down and mouse up: `refreshEst` now waits. Volume footer opens Move Size / Inventory / Manual (`EST.vol_mode`), Add Rooms ticks SmartMoving's Room Sizes on top of the move size (`EST.add_rooms`), tags are a search list, custom fields open "Edit ...", Signed at, visibility texts, profit green above zero (our target is the small line under it), roles without Estimate editor cannot type a volume. `esPop(el, html, width)` is the small list for other modules.
+
+- Part 4 (windows of the Estimate page like SmartMoving). estimate.js: Add/Edit Charge side panels for every kind of charge (Override is kept in the charge's own rate, minimum or price, because SQL `crm_inv_rerate` knows no override), Add/Edit Stop 560x712, stop notes and menu, one job card for every job (`EST.jobs[i]` holds type, date, window, end_date, trucks, men, hours, confirmed, notes; the charges table lists the open job only), Trip Info saves on one click. New files: `stopmap.js` (Map window, OpenStreetMap), `esttotal.js` (Summary Breakdown, Add Expense into `extra.job_expenses`, discounts, tax windows that save only 0, `EST.price_range` typed by hand and read by `crmRangeOf`, Not-to-Exceed), `surveycal.js` (#surveycal, survey and box delivery calendar), `estpanels.js` (Activity, Add Task, menus), `sendest.js` (Send Estimate side panel, `EST.deposit_set`, `EST.pricing_display`). inventory.js: the whole Inventory page. Not possible yet: sales tax, density factor for one estimate, card on file in place of a deposit.

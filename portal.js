@@ -489,7 +489,7 @@ function render(box,d,opt,T){
  const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
  const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
- const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&T.pricing_display==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
+ const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&((d.estimate||{}).pricing_display||T.pricing_display)==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
  const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 

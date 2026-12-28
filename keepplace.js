@@ -9,7 +9,7 @@
 if(typeof ST==="undefined"||typeof route!=="function")return;
 const KEY="crm_place";
 const h=()=>(location.hash||"#home").slice(1).split("/")[0];
-const onOpp=()=>h()==="opp"||h()==="inventory";
+const onOpp=()=>h()==="opp"||h()==="inventory"||h()==="surveycal";
 const qs=()=>new URLSearchParams(location.search);
 const idOk=s=>/^[0-9a-f-]{36}$/i.test(s||"");
 let saved={};try{saved=JSON.parse(sessionStorage.getItem(KEY)||"{}")||{}}catch(_){}
@@ -34,7 +34,7 @@ window.route=function(){
       const v=document.getElementById("view");if(v){v.innerHTML='<p class="mut">Loading…</p>';v.dataset.cur=""}
       api("opp",{id}).then(b=>{restoring=false;restored=true;
         showOpp(b,t&&/^[a-z]{2,20}$/.test(t)?t:(ST.otab||"sales"));
-        if(want==="inventory")setTimeout(()=>{location.hash="inventory"},0);
+        if(want!=="opp")setTimeout(()=>{location.hash=want},0);
         backScroll()}).catch(e=>{restoring=false;restored=true;try{orig()}catch(_){}if(typeof fail==="function")fail(e)});
       return}}
   return orig.apply(this,arguments)};

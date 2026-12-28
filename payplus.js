@@ -45,8 +45,8 @@ window.payRefunded=(p,L)=>{const r=refOf(p);return r&&N(p.amount)>0?R2(-(L||list
 window.payAdjusted=(p,L)=>R2(-(L||list()).filter(x=>x.adj_of===p.id).reduce((t,x)=>t+N(x.amount),0));
 /* Move Payment / Payment Adjustment items for the ⋮ menu; rfd = refunded so far */
 window.payMenuExtra=(p,rfd)=>{if(p.adj_of||N(p.amount)<=0)return "";const adj=window.payAdjusted(p);
-  return (may("MovePayment")&&!(refOf(p)&&rfd>0)?`<a data-act="pxmove" data-id="${esc(p.id)}">Move Payment</a>`:"")
-    +(may("RefundOrDeletePayment")&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxadj" data-id="${esc(p.id)}">Payment Adjustment</a>`:"")};
+  return (may("RefundOrDeletePayment")&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxadj" data-id="${esc(p.id)}">Payment Adjustment</a>`:"")
+    +(may("MovePayment")&&!(refOf(p)&&rfd>0)?`<a data-act="pxmove" data-id="${esc(p.id)}">Move Payment</a>`:"")};
 window.payAdjRows=p=>list().filter(x=>x.adj_of===p.id).map(x=>`<div class="px-adj"><span><b>Payment Adjustment</b><small>${esc(sdate(x.paid_at))}${x.note?" · "+esc(x.note):""}</small><small>No funds processed.</small></span><span class="a"><b>−${money(Math.abs(N(x.amount)))}</b>${may("RefundOrDeletePayment")?`<br><a data-act="pxundo" data-id="${esc(x.id)}">Delete</a>`:""}</span></div>`).join("");
 
 /* ---------- show the result on whichever page is open ---------- */
@@ -106,7 +106,7 @@ window.accPayRows=(pays,sm,one)=>(one?[one]:pays.filter(p=>!p.adj_of)).map(p=>{c
   return `<tr><td>${sdate(p.paid_at)}<div class="sml muted">${esc([neg?"refund":p.kind,String(p.method||"").replace(/\s*\(stripe\)/i,""),note].filter(Boolean).join(" · "))}</div>${window.payAdjRows(p)}</td><td class="r" style="vertical-align:top">${money(p.amount)}${rfd>0?`<div class="sml muted">−${money(rfd)} refunded</div>`:""}</td><td style="width:26px;vertical-align:top">${items?`<button class="px-kb" data-act="pxkb" data-id="${esc(p.id)}" title="Actions" aria-label="Payment actions">⋮</button>`:""}</td></tr>`}).join("");
 ACT.pxkb=(el,e)=>{if(e)e.stopPropagation();const old=el$("px_menu");if(old){const same=old.dataset.id===el.dataset.id;old.remove();if(same)return}
   const p=find(el.dataset.id);if(!p)return;const rfd=window.payRefunded(p),adj=window.payAdjusted(p),adm=BOOT.me.role==="admin",card=!!refOf(p),neg=N(p.amount)<0;
-  const h=(adm&&card&&!neg&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxrefund" data-id="${esc(p.id)}">Refund</a>`:"")+window.payMenuExtra(p,rfd)+(adm&&(!card||neg)&&!adj?`<a class="bad" data-act="pxvoid" data-id="${esc(p.id)}">Void entry</a>`:"");
+  const h=(adm&&card&&!neg&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxrefund" data-id="${esc(p.id)}">Refund</a>`:"")+window.payMenuExtra(p,rfd)+(adm&&(!card||neg)&&!adj?`<a class="bad" data-act="pxvoid" data-id="${esc(p.id)}">Delete</a>`:"");
   const m=document.createElement("div");m.id="px_menu";m.dataset.id=p.id;m.innerHTML=h||'<a style="cursor:default;color:#9aa3ad">No actions</a>';document.body.appendChild(m);
   const b=el.getBoundingClientRect();m.style.top=Math.min(b.bottom+4,innerHeight-m.offsetHeight-8)+"px";m.style.left=Math.max(8,b.right-m.offsetWidth)+"px"};
 document.addEventListener("click",e=>{if(!e.target.closest("#px_menu,.px-kb")){const m=el$("px_menu");if(m)m.remove()}},true);
