@@ -56,13 +56,13 @@ const css=`
 .st-sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
 .st-sec .hd{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:600} .st-sec .hd .sp{flex:1}
 .st-sec .bd{padding:10px 14px} .st-sec table th{background:var(--panel2)}
-.st-wiz{display:grid;grid-template-columns:230px minmax(0,560px);background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:800px}
+.st-wiz{display:grid;grid-template-columns:230px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:1002px}
 .st-steps{background:var(--panel2);padding:18px 16px;border-right:1px solid var(--line);border-radius:8px 0 0 8px}
 .st-steps h3{font-size:18px;margin-bottom:14px} .st-steps button{display:flex;gap:10px;align-items:center;background:none;border:0;padding:8px 0;font:inherit;color:var(--text);cursor:pointer;width:100%;text-align:left}
 .st-steps button i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600}
-.st-steps button.on{font-weight:700} .st-steps button.on i{background:var(--accent);color:var(--accent-ink)} .st-steps button.done i{background:var(--accent-soft);color:var(--link)}
+.st-steps button.on{font-weight:700} .st-steps button.on i{background:var(--accent);color:var(--accent-ink)}
 .st-steps button:disabled{cursor:default;opacity:.6}
-.st-form{padding:18px 20px;display:flex;flex-direction:column;gap:12px} .st-form h2{font-size:20px} .st-form .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-form{min-width:0;padding:18px 20px;display:flex;flex-direction:column;gap:12px} .st-form h2{font-size:20px} .st-form .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .st-form .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .st-res{border:1px solid var(--line);border-radius:6px;max-height:230px;overflow:auto;background:var(--panel)}
 .st-res button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 10px;font:inherit;color:var(--text);cursor:pointer}
@@ -72,7 +72,7 @@ const css=`
 .st-pay{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;background:var(--panel)}
 .st-pay.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .st-inv{font-size:13.5px} .st-inv table td,.st-inv table th{padding:6px 8px}
-@media (max-width:1100px){.st-cards{grid-template-columns:1fr 1fr}.st-charts,.st-sched{grid-template-columns:minmax(0,1fr)}.st-acct{grid-template-columns:minmax(0,1fr)}.st-wiz{grid-template-columns:1fr}}
+@media (max-width:1100px){.st-cards{grid-template-columns:1fr 1fr}.st-charts,.st-sched{grid-template-columns:minmax(0,1fr)}.st-acct{grid-template-columns:minmax(0,1fr)}.st-wiz{grid-template-columns:minmax(0,1fr)}}
 .st-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px} .st-foot .btn{min-height:45px;padding:0 18px} .st-panel{display:flex;flex-direction:column;gap:12px} .st-panel table input{width:100%;min-width:0} .st-panel .r input{text-align:right}
 .st-note{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;background:var(--panel2)} .st-note.bad{border-left-color:var(--bad)}
 @media print{#rail,#top,.st-noprint{display:none!important}}
@@ -168,7 +168,7 @@ const kb=(act,data,label)=>`<button class="sv-kb" data-act="${act}" ${Object.ent
 /* a yes / no window in the app (true only for yes) */
 let askDone=null;
 function ask(title,html,yes,no,bad){if(askDone)askDone(false);return new Promise(r=>{askDone=v=>{askDone=null;r(v)};
-  modal(`<h2>${esc(title)}</h2><div style="margin:10px 0 16px">${html}</div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="stgno">${esc(no||"Cancel")}</button><button class="btn ${bad?"bad":"pri"}" data-act="stgyes">${esc(yes)}</button></div>`)})}
+  modal(`<h2>${esc(title)}</h2><div style="margin:10px 0 16px">${html}</div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn link" data-act="stgno">${esc(no||"Cancel")}</button><button class="btn ${bad?"bad":"pri"}" data-act="stgyes">${esc(yes)}</button></div>`)})}
 ACT.stgno=()=>{const f=askDone;closeModal();if(f)f(false)};ACT.stgyes=()=>{const f=askDone;closeModal();if(f)f(true)};
 const TI=t=>`<span class="stg-i" title="${esc(t)}" tabindex="0" role="note" aria-label="${esc(t)}">ⓘ</span>`;
 /* print a page of our own */
@@ -350,14 +350,14 @@ ACT.stinv=async(el,e)=>{if(e&&e.target.closest('[data-act="stacct"]'))return;try
       ${i.status==="Unpaid"&&a.has_card?`<button class="btn pri" data-act="stinvcharge" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}" data-card="${esc(a.card_on_file||"")}">${ic("dollar")}Charge ${money(withFee(i.balance,a))} to ${esc(a.card_on_file||"card")}</button>`:""}
       ${i.status==="Unpaid"?`<button class="btn" data-act="stinvlink" data-id="${a.id}" data-inv="${i.id}">Card payment link</button><button class="btn ${a.has_card?"":"pri"}" data-act="stpaymodal" data-id="${a.id}" data-inv="${i.id}" data-amt="${i.balance}">${ic("dollar")}Record payment</button>`:""}
       <button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(x){fail(x)}};
-ACT.stinvcharge=async el=>{const a=(S.invDoc||{}).a;if(!confirm(`Charge ${money(withFee(el.dataset.amt,a))} to ${el.dataset.card||"the saved card"} now?\n(${feeTxt(el.dataset.amt,a,"invoice")})`))return;
+ACT.stinvcharge=async el=>{const a=(S.invDoc||{}).a;if(!await ask("Charge the card now?",`<p>Charge <b>${money(withFee(el.dataset.amt,a))}</b> to ${esc(el.dataset.card||"the saved card")}.</p><p class="mut sml">${feeTxt(el.dataset.amt,a,"invoice")}</p>`,"Charge Card"))return ACT.stinv({dataset:{id:el.dataset.inv}});
   try{const r=await stc("charge",{id:el.dataset.id,invoice_id:el.dataset.inv,amount:el.dataset.amt});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));closeModal();toast(r.recovered?"Stripe had already taken this payment of "+money(r.amount)+". It is saved now, not charged again.":"Charged "+money(r.amount));route()}catch(e){fail(e)}};
 ACT.stinvlink=async el=>{try{if(!S.cur||S.cur.a.id!==el.dataset.id)S.cur=await stc("account",{id:el.dataset.id});const r=await stc("card_link",{id:el.dataset.id,invoice_id:el.dataset.inv});S.lastCard=S.cur.a.stripe_pm?S.cur.a.card_on_file:null;cardModal(r,el.dataset.inv)}catch(e){fail(e)}};
 /* the printed invoice is Smart Moving's "Storage Invoice" page (invdoc.js) */
 ACT.stprintinv=()=>{const d=S.invDoc;if(!d)return;const i=d.i,a=d.a;
   window.smStorageInvOpen({no:i.inv_no,due:i.due,amount:i.amount,bal:i.balance,status:invState(i),from:i.period_from,to:i.period_to,billed:a.customer_name||"",acct:a.acct_no,
     lines:(i.lines||[]).map(l=>({name:l.item+(l.note?` (${l.note})`:""),rate:l.units!=null&&l.units!==""?`${l.units} @ ${money(l.price)}`:"",sub:l.amount,disc:0,total:l.amount}))})};
-ACT.stsend=async el=>{if(!confirm("Email this invoice to the customer now?"))return;try{const r=await stc("invoice_send",{id:el.dataset.id});if(r&&r.ok===false)throw new Error(r.error||"The email did not send");toast("Invoice emailed");closeModal();route()}catch(e){fail(e)}};
+ACT.stsend=async el=>{if(!await ask("Email this invoice?","<p>It goes to the customer now.</p>","Send"))return ACT.stinv({dataset:{id:el.dataset.id}});try{const r=await stc("invoice_send",{id:el.dataset.id});if(r&&r.ok===false)throw new Error(r.error||"The email did not send");toast("Invoice emailed");closeModal();route()}catch(e){fail(e)}};
 ACT.stvoid=()=>{const d=S.invDoc;if(!d)return;const i=d.i,paid=Math.round((num(i.amount)-num(i.balance))*100)/100,days=i.period_from&&i.kind!=="charges"&&d.payments;
   stPanel("Void invoice "+esc(i.inv_no),`<p>The invoice stays in the list as Void and nothing is owed on it.</p>${paid>0&&d.payments?`<div class="st-note">The ${money(paid)} already paid on it goes back to the account as unused money.</div>`:""}${d.payments?`<p class="mut sml">Its one-time charges, credits and discounts go back to the account.</p>`:""}
   ${days?`<div><b>Storage ${dt(i.period_from)} – ${dt(i.period_to)}</b><label class="chk" style="margin-top:8px"><input type="radio" name="sv_re" value="1" checked> Bill these days again on the next invoice</label><label class="chk" style="margin-top:6px"><input type="radio" name="sv_re" value="0"> Do not bill these days again</label></div>`:""}`,
@@ -380,7 +380,7 @@ ACT.stinvedsave=async el=>{const L=[...document.querySelectorAll("#sed tbody tr"
 
 /* ---------- payments / credits ---------- */
 ACT.stpaymodal=el=>{const kind=el.dataset.kind||"Payment";
-  modal(`<h2>${kind==="Credit"?"Add Credit":"Add Payment"}</h2><div class="grid" style="margin-top:8px">
+  formWin(`<h2>${kind==="Credit"?"Add Credit":"Add Payment"}</h2><div class="grid" style="margin-top:8px">
     ${sel("Type","sp_kind",kind,["Payment","Credit","Refund"])}${fld("Amount *","sp_amt",el.dataset.amt||"","number")}${fld("Date","sp_date",today(),"date")}
     ${fld("Description","sp_desc",kind==="Credit"?"Storage Credit - ":"","text","w2",'placeholder="e.g. Credit Card - Visa 1234, Cash, Zelle"')}</div>
     <p class="mut sml" style="margin-top:8px">A payment or credit pays ${el.dataset.inv?"this invoice first, then the oldest open one":"the oldest open invoice first"}. Anything left stays on the account as unused money. A refund is only recorded here: send the money back in Stripe or your bank. It is taken off the unused money.</p>
@@ -440,7 +440,7 @@ async function renderAcct(){
     ${subtabs("statab",S.acctTab,[["details","Details"],["inventory","Inventory"],["files","Files &amp; Photos"]])}
     ${S.acctTab==="inventory"?`<div id="st_invbox"><p class="mut">Loading inventory…</p></div>`:
      S.acctTab==="files"?`<div class="st-sec"><div class="bd">${d.opp?`Photos and files are kept on the linked job <b>${esc(d.opp.quote_number)}</b>. <button class="btn sm" data-act="stjob" data-id="${d.opp.id}">Open job</button>`:"Link a job to keep photos and files with this account."}</div></div>`:`
-    <div class="st-sec"><div class="hd">Unbilled Charges<span class="sp"></span>${"billed_through" in d&&(a.one_time||[]).length?`<a href="#" data-act="stinvgen" title="Invoice only the ticked charges. The monthly invoice date stays the same.">Invoice Now</a>`:""}<a href="#" data-act="stcharge" data-kind="one_time">Add charge</a></div><div class="bd">
+    <div class="st-sec"><div class="hd">Unbilled Charges<span class="sp"></span>${"billed_through" in d&&(a.one_time||[]).length?`<a href="#" data-act="stinvgen" title="Invoice only the ticked charges. The monthly invoice date stays the same.">Invoice Now</a>`:""}<a href="#" data-act="stcharge" data-kind="one_time">Add Charge</a></div><div class="bd">
       ${(a.one_time||[]).length||(a.recurring||[]).length?`<table class="tight"><thead><tr><th style="width:30px"></th><th>Item</th><th>Kind</th><th class="r">Units</th><th class="r">Unit Price</th><th class="r">Amount</th><th></th></tr></thead><tbody>
       ${(a.recurring||[]).map((x,i)=>`<tr><td></td><td>${esc(x.item)}</td><td>Recurring</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="recurring" data-i="${i}">×</a></td></tr>`).join("")}
       ${(a.one_time||[]).map((x,i)=>`<tr><td>${"billed_through" in d?`<input type="checkbox" class="sub" value="${i}" checked aria-label="Invoice ${esc(x.item)}">`:""}</td><td>${esc(x.item)}</td><td>One time</td><td class="r">${num(x.units)}</td><td class="r">${money(x.price)}</td><td class="r">${money(num(x.units)*num(x.price))}</td><td><a href="#" data-act="stchargedel" data-kind="one_time" data-i="${i}">×</a></td></tr>`).join("")}
@@ -468,7 +468,7 @@ const cur=()=>S.cur&&S.cur.a;
 async function save(patch,msg){try{await stc("save",{id:cur().id,patch});closeModal();if(msg)toast(msg);await renderAcct()}catch(e){fail(e)}}
 ACT.sttoggle=el=>{const f=el.dataset.f;if(f==="auto_collect"&&!cur().auto_collect&&!cur().stripe_pm){toast("Add a card first (Payment Methods › Add Payment Method), then turn on Auto-Collection",true);return}save({[f]:!cur()[f]},"Saved")};
 ACT.stedit_contact=()=>{const a=cur();const ph=(a.phones||[]).concat([{},{}]).slice(0,Math.max(2,(a.phones||[]).length));
-  modal(`<h2>Edit customer</h2><div class="grid" style="margin-top:8px">${fld("Name *","se_name",a.customer_name,"text","w2")}${sel("Customer type","se_type",a.customer_type,["Residential","Commercial"])}${fld("Email","se_email",a.email,"email")}
+  formWin(`<h2>Edit customer</h2><div class="grid" style="margin-top:8px">${fld("Name *","se_name",a.customer_name,"text","w2")}${sel("Customer type","se_type",a.customer_type,["Residential","Commercial"])}${fld("Email","se_email",a.email,"email")}
   ${ph.map((p,i)=>fld("Phone "+(i+1),"se_ph"+i,p.number||"","tel")+sel("Phone type","se_pt"+i,p.type||"Mobile",PHONE_TYPES)).join("")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stsavecontact" data-n="${ph.length}">Save</button></div>`)};
 ACT.stsavecontact=el=>{const phones=[];for(let i=0;i<+el.dataset.n;i++){const n=$("#se_ph"+i).value.trim();if(n)phones.push({number:n,type:$("#se_pt"+i).value})}
@@ -503,20 +503,20 @@ ACT.stovadd=()=>{const box=$("#se_ov");box.insertAdjacentHTML("beforeend",ovRow(
 ACT.stovdel=el=>el.closest(".se-ovr").remove();
 const readOv=()=>$$(".se-ovr").map(r=>{const v=$$("input,select",r).map(i=>i.value);return {item:v[0].trim(),zone:v[1],fee:num(v[2]),qty:num(v[3])||1,...(r.dataset.item?{item_id:r.dataset.item}:{})}}).filter(x=>x.item);
 ACT.stsaveutil=()=>save({volume:$("#se_v").value,weight:$("#se_w").value,pads:$("#se_p").value||0,oversized:readOv()},"Saved");
-ACT.stlotadd=()=>modal(`<h2>Add Lot Number</h2><div class="grid" style="margin-top:8px">${fld("Number *","sl_n","","text","w2")}${sel("Color","sl_c","",LIST("lot_colors"))}<span></span>${fld("From *","sl_f","")}${fld("To *","sl_t","")}</div>
+ACT.stlotadd=()=>formWin(`<h2>Add Lot Number</h2><div class="grid" style="margin-top:8px">${fld("Number *","sl_n","","text","w2")}${sel("Color","sl_c","",LIST("lot_colors"))}${fld("From *","sl_f","")}${fld("To *","sl_t","")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stlotsave">Add</button></div>`);
 ACT.stlotsave=()=>{const n=$("#sl_n").value.trim();if(!n||!$("#sl_f").value||!$("#sl_t").value){toast("Fill in number, from and to",true);return}
   save({lots:[...(cur().lots||[]),{number:n,color:$("#sl_c").value,from:$("#sl_f").value,to:$("#sl_t").value}]},"Lot number added")};
-ACT.stlotdel=el=>{if(!confirm("Remove this lot number?"))return;const l=[...(cur().lots||[])];l.splice(+el.dataset.i,1);save({lots:l})};
+ACT.stlotdel=async el=>{if(!await ask("Remove this lot number?","","Remove"))return;const l=[...(cur().lots||[])];l.splice(+el.dataset.i,1);save({lots:l})};
 ACT.stcharge=el=>{const kind=el.dataset.kind||"one_time";
-  modal(`<h2>Add Charge</h2><div class="grid" style="margin-top:8px">${sel("Recurring or one time","sch_k",kind==="recurring"?"Recurring (every month)":"One time (next invoice)",["One time (next invoice)","Recurring (every month)"],"w2",'data-chg="stchk"')}
+  formWin(`<h2>Add Charge</h2><div class="grid" style="margin-top:8px">${sel("Recurring or one time","sch_k",kind==="recurring"?"Recurring (every month)":"One time (next invoice)",["One time (next invoice)","Recurring (every month)"],"w2",'data-chg="stchk"')}
   <label class="w2">Charge Type *<select id="sch_t">${opts(kind==="recurring"?LIST("recurring_types"):LIST("one_time_types"),"",true)}</select></label>
   ${fld("Custom name","sch_n","","text","w2",'placeholder="Only for Custom"')}${fld("Units *","sch_u",1,"number")}${fld("Per unit amount *","sch_p","","number")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stchargesave">Add</button></div>`)};
 CHG.stchk=el=>{$("#sch_t").innerHTML=opts(el.value.startsWith("Rec")?LIST("recurring_types"):LIST("one_time_types"),"",true)};
 ACT.stchargesave=async()=>{const t=$("#sch_t").value==="Custom"?$("#sch_n").value.trim():$("#sch_t").value;if(!t||!$("#sch_p").value){toast("Pick a charge type and amount",true);return}
   try{await stc("charge_add",{id:cur().id,kind:$("#sch_k").value.startsWith("Rec")?"recurring":"one_time",item:t,units:$("#sch_u").value,price:$("#sch_p").value});closeModal();toast("Charge added");renderAcct()}catch(e){fail(e)}};
-ACT.stchargedel=async el=>{if(!confirm("Remove this charge?"))return;try{await stc("charge_del",{id:cur().id,kind:el.dataset.kind,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
+ACT.stchargedel=async el=>{if(!await ask("Remove this charge?","<p>It will not be on the next invoice.</p>","Remove"))return;try{await stc("charge_del",{id:cur().id,kind:el.dataset.kind,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
 ACT.stcardadd=async()=>{S.lastCard=cur().stripe_pm?cur().card_on_file:null;try{const r=await stc("card_link",{id:cur().id});cardModal(r,null)}catch(e){fail(e)}};
 function cardModal(r,inv){S.cardWait=true;const a=cur()||{};S.cardBal=S.cur?num(S.cur.balance):null;S.cardInv=inv;
   modal(`<h2>${inv?"Card payment":"Add card"}${r.livemode===false?' <span class="mut sml">(Stripe TEST mode)</span>':""}</h2>
@@ -536,16 +536,16 @@ async function pollCard(){if(!S.cardWait||!$("#st_cardstat"))return;try{const st
 ACT.stcarddone=()=>{S.cardWait=false;closeModal();renderAcct()};
 ACT.stcardmail=async el=>{try{await stc("card_email",{id:cur().id,url:el.dataset.url,invoice_id:el.dataset.inv||null});toast("Sent to the customer")}catch(e){fail(e)}};
 ACT.stcardcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.url);toast("Link copied")}catch(_){prompt("Copy this link",el.dataset.url)}};
-ACT.stcardrm=async()=>{if(!confirm("Remove this card from the account? Auto-Collection turns off."))return;try{await stc("card_remove",{id:cur().id});renderAcct()}catch(e){fail(e)}};
-ACT.stcharge_go=async el=>{const a=cur();if(!confirm(`Charge ${money(withFee(el.dataset.amt,a))} to ${a.card_on_file} now?\n(${feeTxt(el.dataset.amt,a,"balance")})`))return;
+ACT.stcardrm=async()=>{if(!await ask("Remove this card?","<p>The card is taken off the account and Auto-Collection turns off.</p>","Remove Card"))return;try{await stc("card_remove",{id:cur().id});renderAcct()}catch(e){fail(e)}};
+ACT.stcharge_go=async el=>{const a=cur();if(!await ask("Charge the card now?",`<p>Charge <b>${money(withFee(el.dataset.amt,a))}</b> to ${esc(a.card_on_file)}.</p><p class="mut sml">${feeTxt(el.dataset.amt,a,"balance")}</p>`,"Charge Card"))return;
   try{const r=await stc("charge",{id:a.id,invoice_id:el.dataset.inv||null,amount:el.dataset.amt});if(!r.ok)throw new Error("The card was not charged: "+(r.error||"declined"));toast(r.recovered?"Stripe had already taken this payment of "+money(r.amount)+". It is saved now, not charged again.":"Charged "+money(r.amount));closeModal();renderAcct()}catch(e){fail(e);renderAcct()}};
 ACT.stcard=()=>{const a=cur();modal(`<h2>Payment Method</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Card or account on file","scd",a.card_on_file||"","text","",'placeholder="e.g. Visa Credit Ending 3780"')}</div>
   <p class="mut sml" style="margin-top:8px">Only write the card brand and last 4 digits here — never the full card number. Charging the card itself happens in Stripe.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcardsave">Save</button></div>`)};
 ACT.stcardsave=()=>{const v=$("#scd").value.trim();if(/\d{8,}/.test(v.replace(/[\s-]/g,""))){toast("Only the last 4 digits, please",true);return}save({card_on_file:v},"Saved")};
-ACT.stnote=()=>modal(`<h2>Add Note</h2><textarea id="snt" style="min-height:120px;margin-top:8px" placeholder="Unit number, gate code, what was agreed…"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesave">Add Note</button></div>`);
+ACT.stnote=()=>formWin(`<h2>Add Note</h2><textarea id="snt" style="min-height:120px;margin-top:8px" placeholder="Unit number, gate code, what was agreed…"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesave">Add Note</button></div>`);
 ACT.stnotesave=async()=>{try{await stc("note_add",{id:cur().id,text:$("#snt").value});closeModal();renderAcct()}catch(e){fail(e)}};
-ACT.stnotedel=async el=>{if(!confirm("Delete this note?"))return;try{await stc("note_del",{id:cur().id,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
+ACT.stnotedel=async el=>{if(!await ask("Delete this note?","","Delete"))return;try{await stc("note_del",{id:cur().id,idx:+el.dataset.i});renderAcct()}catch(e){fail(e)}};
 ACT.staudit=()=>{const a=cur();modal(`<h2>Audit History</h2><div style="margin-top:10px;max-height:60vh;overflow:auto">${[...(a.audit||[])].reverse().map(x=>`<div style="display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)"><div class="mut sml nw" style="min-width:120px">${dtt(x.at)}<br>${esc(x.by||"")}</div><div>${esc(x.text)}</div></div>`).join("")||'<p class="mut">Nothing yet.</p>'}</div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)};
 /* closing: the unbilled days first, then the balance, then the account */
 ACT.stclose=()=>stCloseWin(S.closeDay||cur().date_out||today());
@@ -653,13 +653,13 @@ function renderWiz(){const w=S.w;
     body=`<h2>Basic Information</h2><p class="mut sml">Confirm the information below is correct. Edit anything that isn't and press continue.</p>
     <label>Storage Type<select data-chg="stwmode"><option value="existing" ${w.mode==="existing"?"selected":""}>Existing Customer</option><option value="new" ${w.mode==="new"?"selected":""}>New Customer</option></select></label>
     ${w.mode==="existing"?(w.cust?`<label>Existing Customer<div class="st-chip"><b>${esc(w.cust.name||"")}</b><span class="mut sml">${esc(w.cust.phone||"")} ${esc(w.cust.email||"")}</span><span class="sp"></span><a href="#" data-act="stwclearcust">Change</a></div></label>`
-      :`<label>Existing Customer<input type="search" id="sw_cq" placeholder="🔍 Search customers by name, phone, email or job #" data-chg="stwcq" autocomplete="off"></label><div id="sw_cres"></div>`)
-     +(w.cust?`<label>Link Job (optional)${w.job?`<div class="st-chip"><b>${esc(w.job.quote_number)}</b><span class="mut sml">${esc(w.job.service_type||"")} · ${dt(w.job.service_date)}${num(w.job.volume)?" · "+num(w.job.volume)+" cu ft":""}</span><span class="sp"></span><a href="#" data-act="stwclearjob">Remove</a></div>`:`<div id="sw_jobs"><button class="btn sm" data-act="stwjobs">+ Add a job</button></div>`}</label>`:"")
+      :`<label>Existing Customer<input type="search" id="sw_cq" placeholder="Search Customers" title="Name, phone, email or job number" data-chg="stwcq" autocomplete="off"></label><div id="sw_cres"></div>`)
+     +`<label>Link Job (optional)${w.job?`<div class="st-chip"><b>${esc(w.job.quote_number)}</b><span class="mut sml">${esc(w.job.service_type||"")} · ${dt(w.job.service_date)}${num(w.job.volume)?" · "+num(w.job.volume)+" cu ft":""}</span><span class="sp"></span><a href="#" data-act="stwclearjob">Remove</a></div>`:`<div id="sw_jobs"><button class="btn sm" data-act="stwjobs">+ Add a job</button></div>`}</label>`
     :fld("New Customer *","sw_name",w.customer_name)}
-    <label>Customer Type<select id="sw_ct">${opts(["Residential","Commercial"],w.customer_type,false)}</select></label>
     <div class="g2">${fld("Billing Address","sw_ba",w.bill_address)}${fld("City","sw_bc",w.bill_city)}${fld("State / Province","sw_bs",w.bill_state)}${fld("Postal Code","sw_bz",w.bill_zip)}
     ${w.phones.map((p,i)=>fld("Phone Number","sw_ph"+i,p.number,"tel")+`<label>Phone Type<select id="sw_pt${i}">${opts(PHONE_TYPES,p.type||"Mobile",false)}</select></label>`).join("")}</div>
-    <a href="#" data-act="stwaddph" class="sml">⊕ Add Another Number</a>${fld("Email Address","sw_em",w.email,"email")}`;
+    <a href="#" data-act="stwaddph" class="sml">⊕ Add Another Number</a>${fld("Email Address","sw_em",w.email,"email")}
+    <label>Customer Type<select id="sw_ct">${opts(["Residential","Commercial"],w.customer_type,false)}</select></label>`;
   }else if(w.step===1){
     body=`<h2>Storage Settings</h2><p class="mut sml">Enter the total weight, volume, storage type, storage date, and move out date (if known).${w.fromEst?" The details from the job's Storage tab are filled in.":""}</p><div class="g2">
     <label>Warehouse *<select id="sw_wh">${opts(LIST("warehouses"),w.warehouse,false)}</select></label><label>Storage Type<select id="sw_st">${opts(["SIT","Permanent"],w.storage_type,false)}</select></label>
@@ -718,8 +718,18 @@ function renderWiz(){const w=S.w;
       <div>One Time Charges<b>${money(t.oneT)}</b></div>${t.discs.map(x=>`<div>${esc(x.kind)}<b>-${money(x.amount)}</b></div>`).join("")}${t.credit?`<div>Credit<b>-${money(t.credit)}</b></div>`:""}<div>Sub Total<b>${money(t.total-t.tax)}</b></div>${t.tax?`<div>Tax (${t.rate}%)<b>${money(t.tax)}</b></div>`:""}<div style="font-size:18px">${due}<b>${money(t.total)}</b></div>`
       :`<div class="mut">Pick pre-pay or post-pay to see the total.</div>`}</div>`;
   }
-  $("#view").innerHTML=`<div class="ph"><div><div class="kick">Storage</div><h1>Create Account</h1></div></div><div class="st-wiz">${stepsNav}<div class="st-form">${body}${acts(w.step===7)}</div></div>`;
+  $("#view").innerHTML=`<div class="ph"><div><div class="kick">Storage</div><h1>Create Account</h1></div></div><div class="st-wiz">${stepsNav}<div class="st-form">${body}${acts(w.step===7)}</div></div>`;wizGate();
 }
+/* Continue and Create Account stay off until the step is filled; the reason shows when you point at the button */
+function wizGate(){const b=$(".st-form [data-act=stwnext],.st-form [data-act=stwcreate]"),w=S.w;if(!b||!w)return;readStep();
+  const e=check()||(w.step<7?null:!w.prepay?"Pick pre-pay or post-pay.":w.prepay==="Pre-Pay"&&!w.collect?"Pick Collect Now or Send Invoice.":null);b.disabled=!!e;b.title=e||""}
+/* small windows: the blue button stays off until every box marked * is filled */
+const FORM_ACTS=["stwcontadd","stwovsave","stwlotsave","stwchargesave","stwcredgo","stlotsave","stchargesave","stpaysave","stnotesave","stsavecontact"].map(a=>`[data-act=${a}]`).join();
+function formWin(html,wide){modal(html,wide);winGate()}
+function winGate(){const m=$("#modal.open"),bs=m?$$(FORM_ACTS,m):[];if(!bs.length)return;const nt=$("#snt",m),cl=$("#swc_list",m);
+  const off=$$("label",m).some(l=>{const i=$("input,select,textarea",l);return i&&!l.closest("[hidden]")&&String(l.firstChild.textContent).trim().endsWith("*")&&!String(i.value).trim()})||!!(nt&&!nt.value.trim())||!!(cl&&!$("input:checked",cl));
+  bs.forEach(x=>{x.disabled=off})}
+["input","change"].forEach(t=>document.addEventListener(t,e=>{const c=e.target.dataset&&e.target.dataset.chg;if(t==="input"&&(c==="stwcq"||c==="stwcq2"))CHG[c](e.target);if(e.target.closest(".st-form"))wizGate();else if(e.target.closest("#modal"))setTimeout(winGate,0)}));
 const wv=id=>{const e=$("#"+id);return e?e.value:undefined};
 function readStep(){const w=S.w;
   if(w.step===0){if(w.mode==="new")w.customer_name=wv("sw_name")??w.customer_name;["ba","bc","bs","bz"].forEach(k=>{const v=wv("sw_"+k);if(v!==undefined)w[{ba:"bill_address",bc:"bill_city",bs:"bill_state",bz:"bill_zip"}[k]]=v});
@@ -739,37 +749,38 @@ function checkTo(i){for(let k=0;k<i;k++){const e=check(k);if(e){S.w.step=k;rende
 ACT.stwnext=()=>{readStep();const e=check();if(e){toast(e,true);return}S.w.step++;S.w.max=Math.max(S.w.max,S.w.step);renderWiz()};
 ACT.stwback=()=>{readStep();S.w.step--;renderWiz()};
 ACT.stwstep=el=>{readStep();const i=+el.dataset.i;if(i>S.w.max)return;if(i>S.w.step&&!checkTo(i))return;S.w.step=i;renderWiz()};
-ACT.stwcancel=()=>{if(!confirm("Cancel this new storage account?"))return;S.w=null;S.page=S.from||"dash";route()};
+ACT.stwcancel=async()=>{if(!await ask("Cancel this new storage account?","<p>What you filled in is not kept.</p>","Yes, Cancel","Keep Editing"))return;S.w=null;S.page=S.from||"dash";route()};
 CHG.stwmode=el=>{readStep();S.w.mode=el.value;renderWiz()};
-CHG.stwcq=async el=>{clearTimeout(CHG.stwcq.t);CHG.stwcq.t=setTimeout(async()=>{const q=el.value.trim();const box=$("#sw_cres");if(!box)return;if(q.length<2){box.innerHTML="";return}
+/* searches while typing, not only after leaving the box */
+CHG.stwcq=async(el,e)=>{if(e&&e.type==="change")return;clearTimeout(CHG.stwcq.t);CHG.stwcq.t=setTimeout(async()=>{const q=el.value.trim();const box=$("#sw_cres");if(!box)return;if(q.length<2){box.innerHTML="";return}
   try{const r=await stc("search_customers",{q});S.cres=r;box.innerHTML=`<div class="st-res">${r.map((c,i)=>`<button data-act="stwpick" data-i="${i}"><b>${esc(c.name||"")}</b> <span class="mut sml">${esc(c.phone||"")} · ${esc(c.email||"")} · last job ${esc(c.quote_number)}</span></button>`).join("")||'<p class="mut" style="padding:10px">No customers found. Switch to New Customer to add one.</p>'}</div>`}catch(e){fail(e)}},300)};
 ACT.stwpick=async el=>{readStep();const c=S.cres[+el.dataset.i];const w=S.w;w.cust=c;w.customer_name=c.name;if(c.phone)w.phones=[{number:c.phone,type:"Mobile"}];if(c.email)w.email=c.email;
   if(c.address&&!w.bill_address){const m=String(c.address).match(/^(.*?),\s*([^,]+),\s*([A-Za-z .]+?)\s+(\d{5})/);if(m){w.bill_address=m[1];w.bill_city=m[2];w.bill_state=m[3];w.bill_zip=m[4]}else{w.bill_address=c.address;w.bill_city=c.city||"";w.bill_zip=c.zip||""}}
   renderWiz()};
 ACT.stwclearcust=()=>{readStep();S.w.cust=null;S.w.job=null;renderWiz()};
 ACT.stwclearjob=()=>{readStep();S.w.job=null;renderWiz()};
-ACT.stwjobs=async()=>{readStep();const w=S.w;try{const r=await stc("search_jobs",{phone:w.cust.phone||"",email:w.cust.email||"",q:w.cust.phone||w.cust.email?"":w.cust.name});S.jres=r;
+ACT.stwjobs=async()=>{readStep();const w=S.w;if(!w.cust){toast("Pick the customer first",true);const q=$("#sw_cq");if(q)q.focus();return}try{const r=await stc("search_jobs",{phone:w.cust.phone||"",email:w.cust.email||"",q:w.cust.phone||w.cust.email?"":w.cust.name});S.jres=r;
   $("#sw_jobs").innerHTML=`<div class="st-res">${r.map((j,i)=>`<button data-act="stwpickjob" data-i="${i}"><b>${esc(j.quote_number)}</b> <span class="mut sml">${esc(j.service_type||"")} · ${dt(j.service_date)} · ${esc(j.status)}${num(j.volume)?" · "+num(j.volume)+" cu ft":""}</span></button>`).join("")||'<p class="mut" style="padding:10px">No jobs for this customer.</p>'}</div>`}catch(e){fail(e)}};
 ACT.stwpickjob=async el=>{readStep();const j=S.jres[+el.dataset.i];S.w.job=j;const w=S.w;if(num(j.volume)){w.volume=num(j.volume);w.weight=Math.round(num(j.volume)*7)}if(j.service_date)w.date_in=String(j.service_date).slice(0,10);
   try{const o=(await api("opp",{id:j.id})).opp;if(S.w===w&&w.job===j){if(num(o.weight))w.weight=Math.round(num(o.weight));await fromEstimate(w,o)}}catch(e){fail(e)}renderWiz()};
 ACT.stwaddph=()=>{readStep();S.w.phones.push({number:"",type:"Mobile"});renderWiz()};
-ACT.stwcont=async()=>{try{const d=await stc("containers",{view:"empty"});const have=new Set(S.w.containers.map(c=>c.id));S.empty=d.rows.filter(c=>!have.has(c.id)&&(!c.warehouse||!S.w.warehouse||c.warehouse===S.w.warehouse));
-  modal(`<h2>Add Container</h2><div style="display:flex;gap:8px;margin:8px 0"><select id="swc_by" style="width:auto"><option>Number</option><option>Location</option></select><input type="search" id="swc_q" placeholder="Number" data-chg="stwcq2"></div>
+ACT.stwcont=async()=>{try{const d=await uic("containers",{view:"empty"}).catch(e=>{if(!noFn(e))throw e;return stc("containers",{view:"empty"})});const have=new Set(S.w.containers.map(c=>c.id));S.empty=d.rows.filter(c=>!have.has(c.id)&&(!c.warehouse||!S.w.warehouse||c.warehouse===S.w.warehouse));
+  formWin(`<h2>Add Container</h2><div style="display:flex;gap:8px;margin:8px 0"><select id="swc_by" style="width:130px;flex:none"><option>Number</option><option>Location</option></select><input type="search" id="swc_q" placeholder="Number" data-chg="stwcq2"></div>
   <label class="chk"><input type="checkbox" checked disabled> Search only empty containers</label><div class="st-res" id="swc_list" style="margin-top:8px">${S.empty.map(c=>`<label class="chk" style="padding:6px 10px;border-bottom:1px solid var(--line)"><input type="checkbox" value="${c.id}"> <b>${esc(c.number)}</b> <span class="mut sml">${esc([c.ctype,c.zone,c.location].filter(Boolean).join(" · "))}</span></label>`).join("")||'<p class="mut" style="padding:10px">No containers found. Add containers on the Containers tab first.</p>'}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stwcontadd">Add</button></div>`)}catch(e){fail(e)}};
 CHG.stwcq2=el=>{const q=el.value.toLowerCase(),by=$("#swc_by").value;$$("#swc_list label").forEach((l,i)=>{const c=S.empty[i];l.style.display=((by==="Location"?c.location:c.number)||"").toLowerCase().includes(q)?"":"none"})};
 ACT.stwcontadd=()=>{const ids=$$("#swc_list input:checked").map(i=>i.value);S.w.containers.push(...S.empty.filter(c=>ids.includes(c.id)));closeModal();renderWiz()};
 ACT.stwcontdel=el=>{S.w.containers.splice(+el.dataset.i,1);renderWiz()};
-ACT.stwov=async()=>{await cfg();modal(`<h2>Add Oversized Item</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">
+ACT.stwov=async()=>{await cfg();formWin(`<h2>Add Oversized Item</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">
   <label>Select Item<select id="sov_s" data-chg="stwovs"><option>Custom</option>${CF.oversized.filter(o=>o.name!=="Custom").map(o=>`<option value="${esc(o.name)}" data-fee="${num(o.monthlyFee)}">${esc(o.name)}${num(o.monthlyFee)?" ("+money(o.monthlyFee)+")":""}</option>`).join("")}</select></label><div id="sov_nb">${fld("Name *","sov_n","")}</div>
   <label>Zone<select id="sov_z"><option value="">Zone</option>${opts(zonesFor(S.w.warehouse),"",false)}</select></label>${fld("Monthly Fee *","sov_f",0,"number")}${fld("Quantity *","sov_q",1,"number")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="stwovsave" data-more="1">Save and Add Another</button><button class="btn pri" data-act="stwovsave">Add</button></div>`)};
 CHG.stwovs=el=>{const c=el.value==="Custom";$("#sov_nb").hidden=!c;$("#sov_f").value=c?0:el.selectedOptions[0].dataset.fee||0};
 ACT.stwovsave=el=>{const nm=$("#sov_s").value==="Custom"?$("#sov_n").value.trim():$("#sov_s").value;if(!nm){toast("Enter the item name",true);return}
   S.w.oversized.push({item:nm,zone:$("#sov_z").value,fee:num($("#sov_f").value),qty:num($("#sov_q").value)||1});
-  if(el.dataset.more){$("#sov_n").value="";$("#sov_f").value=0;$("#sov_q").value=1;toast("Added")}else{closeModal();renderWiz()}};
+  if(el.dataset.more){$("#sov_n").value="";$("#sov_f").value=0;$("#sov_q").value=1;winGate();toast("Added")}else{closeModal();renderWiz()}};
 ACT.stwovdel=el=>{S.w.oversized.splice(+el.dataset.i,1);renderWiz()};
-ACT.stwlot=()=>modal(`<h2>Add Lot Number</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Number *","swl_n","")}<label>Color<select id="swl_c"><option value="">Color</option>${opts(LIST("lot_colors"),"",false)}</select></label>${fld("From *","swl_f","")}${fld("To *","swl_t","")}</div>
+ACT.stwlot=()=>formWin(`<h2>Add Lot Number</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Number *","swl_n","")}<label>Color<select id="swl_c"><option value="">Color</option>${opts(LIST("lot_colors"),"",false)}</select></label>${fld("From *","swl_f","")}${fld("To *","swl_t","")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stwlotsave">Add</button></div>`);
 ACT.stwlotsave=()=>{const n=$("#swl_n").value.trim();if(!n||!$("#swl_f").value||!$("#swl_t").value){toast("Fill in number, from and to",true);return}S.w.lots.push({number:n,color:$("#swl_c").value,from:$("#swl_f").value,to:$("#swl_t").value});closeModal();renderWiz()};
 ACT.stwlotdel=el=>{S.w.lots.splice(+el.dataset.i,1);renderWiz()};
@@ -785,13 +796,14 @@ function applyPreset(w,id){const r=(BIG().rate_presets||[]).find(x=>x.id===id);w
   w.handling_rate=hm==="By Container"?num(r.warehouseHandlingPerContainer):hm==="By Hour"?num(r.warehouseHandlingPerHour):hm==="By Cubic Foot"?num(r.warehouseHandlingPerCubicFoot):num(r.warehouseHandlingPerHundredWeightAmount)}
 CHG.stwpreset=el=>{readStep();applyPreset(S.w,el.value);S.w.rate_edit=false;renderWiz();toast(el.value?"Rates filled from the storage rate. Check them before continuing.":"")};
 ACT.stwcharge=el=>{const rec=el.dataset.kind==="recurring";
-  modal(`<h2>${rec?"Add Recurring Charge":"Add One Time Charge"}</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr"><label>Charge Type *<select id="swch_t">${opts(rec?LIST("recurring_types"):LIST("one_time_types"),"",true)}</select></label>
+  formWin(`<h2>${rec?"Add Recurring Charge":"Add One Time Charge"}</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr"><label>Charge Type *<select id="swch_t">${opts(rec?LIST("recurring_types"):LIST("one_time_types"),"",true)}</select></label>
   ${fld("Custom name","swch_n","","text","",'placeholder="Only for Custom"')}${fld("Units *","swch_u",1,"number")}${fld("Per Unit Amount *","swch_p","","number")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stwchargesave" data-kind="${el.dataset.kind}">Add</button></div>`)};
 ACT.stwchargesave=el=>{const t=$("#swch_t").value==="Custom"?$("#swch_n").value.trim():$("#swch_t").value;if(!t||$("#swch_p").value===""){toast("Pick a charge type and amount",true);return}
   (el.dataset.kind==="recurring"?S.w.recurring:S.w.one_time).push({item:t,units:num($("#swch_u").value)||1,price:num($("#swch_p").value)});closeModal();renderWiz()};
 ACT.stwchargedel=el=>{const i=+el.dataset.i;if(i<0)return;(el.dataset.kind==="recurring"?S.w.recurring:S.w.one_time).splice(i,1);renderWiz()};
-CHG.stwdisc=el=>{readStep();const k=el.value;if(!k)return;if(k==="Credit"){const a=prompt("Credit amount ($)");if(!num(a)){renderWiz();return}S.w.discounts.push({kind:"Credit",amount:num(a)})}else if(!S.w.discounts.some(x=>x.kind===k))S.w.discounts.push({kind:k});renderWiz()};
+CHG.stwdisc=el=>{readStep();const k=el.value;if(!k)return;if(k==="Credit"){renderWiz();formWin(`<h2>Add Credit</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">${fld("Amount *","swcr_a","","number")}</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stwcredgo">Add</button></div>`);return}if(!S.w.discounts.some(x=>x.kind===k))S.w.discounts.push({kind:k});renderWiz()};
+ACT.stwcredgo=()=>{const a=num($("#swcr_a").value);if(!(a>0)){toast("Enter an amount",true);return}S.w.discounts.push({kind:"Credit",amount:a});closeModal();renderWiz()};
 ACT.stwdiscdel=el=>{readStep();S.w.discounts.splice(+el.dataset.i,1);renderWiz()};
 ACT.stwpay=el=>{readStep();S.w.pay=S.w.pay===el.dataset.p?"":el.dataset.p;renderWiz()};
 CHG.stwbill=el=>{readStep();if(el.name==="sw_bill")S.w.bill_choice=el.value;renderWiz()};
@@ -907,7 +919,7 @@ ACT.stivadv=()=>{const f=S.iv,cs=S.cur.containers||[],o=k=>[...new Set(cs.map(c=
   `<button class="btn" data-act="stivadvgo" data-clear="1">Clear</button><button class="btn pri" data-act="stivadvgo">Apply</button>`)};
 ACT.stivadvgo=el=>{["x","y","z","zone","from","to","lot","pack","type","asg"].forEach(k=>{S.iv[k]=el.dataset.clear?"":$("#va_"+k).value.trim()});closeP();ivDraw()};
 ACT.stpcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.url);toast("Link copied")}catch(_){prompt("Copy this link",el.dataset.url)}};
-ACT.stpmail=async el=>{if(!confirm("Email the storage page link to "+cur().email+"?"))return;try{await inv("portal_email",{id:cur().id,url:el.dataset.url});toast("Sent to the customer")}catch(e){fail(e)}};
+ACT.stpmail=async el=>{if(!await ask("Email the storage page link?",`<p>It goes to <b>${esc(cur().email)}</b>.</p>`,"Send"))return;try{await inv("portal_email",{id:cur().id,url:el.dataset.url});toast("Sent to the customer")}catch(e){fail(e)}};
 
 /* ---------- actions on one item or on the ticked items ---------- */
 const itOf=id=>S.inv2.items.find(x=>x.id===id);
@@ -1041,7 +1053,7 @@ ACT.stitprint=()=>{const a=cur(),its=ivList();printWin("Inventory "+a.acct_no,`<
 /* ---------- Files & Photos on the account itself ---------- */
 async function renderFiles(){const d=S.cur,a=d.a,L=a.files||[],can="files" in a;const box=$("#st_files")||(()=>{const s=$$(".st-acct>div")[1];const o=s&&s.querySelector(".subtabs+.st-sec");if(!o)return null;const n=document.createElement("div");n.id="st_files";o.before(n);n.after(o);if(!d.opp)o.remove();return n})();if(!box)return;
   const img=f=>/^image\//.test(f.type||"")||/\.(jpe?g|png|webp|gif)$/i.test(f.name||"");
-  box.innerHTML=!can?"":`<div class="st-sec"><div class="hd">Files &amp; Photos<span class="sp"></span><label class="btn pri sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap">${ic("plus")}Upload<input type="file" multiple hidden data-chg="stfileup"></label></div><div class="bd">${L.length?`<div class="stg-ph">${L.map(f=>`<figure>${img(f)?`<img data-stthumb="${esc(f.path)}" alt="${esc(f.name)}" data-act="stfileopen" data-path="${esc(f.path)}">`:`<button class="stg-file" data-act="stfileopen" data-path="${esc(f.path)}">${ic("doc")}</button>`}<figcaption class="sml"><a href="#" data-act="stfileopen" data-path="${esc(f.path)}">${esc(f.name)}</a><div class="mut">${dtt(f.at)} ${esc(f.by||"")} · <a href="#" data-act="stfiledel" data-path="${esc(f.path)}">Remove</a></div></figcaption></figure>`).join("")}</div>`:'<p class="mut">No files yet. Upload photos, signed papers or anything else for this account.</p>'}</div></div>`;loadStThumbs()}
+  box.innerHTML=!can?"":`<div class="st-sec"><div class="hd">Files &amp; Photos<span class="sp"></span><label class="btn pri sm" style="cursor:pointer;display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap">${ic("plus")}Upload<input type="file" multiple hidden data-chg="stfileup"></label></div><div class="bd">${L.length?`<div class="stg-ph">${L.map(f=>`<figure>${img(f)?`<img data-stthumb="${esc(f.path)}" alt="${esc(f.name)}" data-act="stfileopen" data-path="${esc(f.path)}">`:`<button class="stg-file" data-act="stfileopen" data-path="${esc(f.path)}">${ic("doc")}</button>`}<figcaption class="sml"><a href="#" data-act="stfileopen" data-path="${esc(f.path)}">${esc(f.name)}</a><div class="mut">${dtt(f.at)} ${esc(f.by||"")} · <a href="#" data-act="stfiledel" data-path="${esc(f.path)}">Remove</a></div></figcaption></figure>`).join("")}</div>`:'<p class="mut">No files yet. Upload photos, signed papers or anything else for this account.</p>'}</div></div>`;loadStThumbs()}
 CHG.stfileup=async el=>{const files=[...el.files];if(!files.length)return;if(MODE!=="rest")return toast("Open the CRM from its web address to add files",true);const big=files.find(f=>f.size>20*1048576);if(big)return toast(big.name+" is too large (20 MB is the most)",true);const a=cur();let n=0;toast("Uploading "+plural(files.length,"file")+"…");
   try{await uic("next_contact",{id:a.id})/* renews the sign-in */;for(const f of files){const im=/^image\/(jpeg|png|webp|heic|heif)/.test(f.type),b=im?await shrink(f):f,ty=im&&b!==f?"image/jpeg":f.type||"application/octet-stream",nm=im&&b!==f?f.name.replace(/\.[^.]+$/,"")+".jpg":f.name,path="storage/"+a.acct_no+"/files/"+Date.now()+"-"+(n)+"-"+nm.replace(/[^A-Za-z0-9._-]+/g,"_").replace(/\.{2,}/g,".").slice(-80);
       const r=await sfetch("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":ty},body:b});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
@@ -1075,8 +1087,8 @@ ACT.strefund=el=>{const d=S.cur||{},pay=((d.payments)||[]).find(x=>x.id===el.dat
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rf_open"> Put this amount back on the invoice as still owed</label>${num(pay.unapplied)>0?`<p class="mut sml" style="margin-top:8px">${money(pay.unapplied)} of this payment is not used on an invoice. That part is given back first.</p>`:""}
   <p class="mut sml" style="margin-top:8px">This sends real money back to the customer's card through Stripe. It cannot be undone.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn bad" data-act="strefundgo" data-id="${pay.id}">Refund</button></div>`)};
-ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("Enter an amount",true);return}if(!confirm("Send "+money(amt)+" back to the customer's card?"))return;el.disabled=true;
-  try{setBusy(1);await restCall("crm_storage_more",{action:"refund",p:{payment_id:el.dataset.id,amount:amt,reopen:$("#rf_open").checked}},true);closeModal();toast(money(amt)+" refunded");renderAcct()}catch(e){el.disabled=false;fail(e)}finally{setBusy(-1)}};
+ACT.strefundgo=async el=>{const amt=num($("#rf_amt").value);if(!(amt>0)){toast("Enter an amount",true);return}const reopen=$("#rf_open").checked;if(!await ask("Refund to the card?",`<p>Send <b>${money(amt)}</b> back to the customer's card. It cannot be undone.</p>`,"Refund","Cancel",true))return;
+  try{setBusy(1);await restCall("crm_storage_more",{action:"refund",p:{payment_id:el.dataset.id,amount:amt,reopen}},true);closeModal();toast(money(amt)+" refunded");renderAcct()}catch(e){fail(e)}finally{setBusy(-1)}};
 /* the page shell can be drawn before this file loads: add the menu link then, and draw Storage if it is the page being opened */
 (function(){const r=document.getElementById("rail");if(!r||r.querySelector('[data-r="storage"]'))return;const a=document.createElement("a");a.href="#storage";a.dataset.r="storage";a.innerHTML=ic("box")+"<span>Storage</span>";
   const b=r.querySelector('[data-r="accounting"]');r.insertBefore(a,b?(b.closest(".fold")||b):null);if((location.hash||"").slice(1)==="storage"&&document.getElementById("view")){try{route()}catch(_){}}})();
