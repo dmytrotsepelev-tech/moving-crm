@@ -41,7 +41,7 @@ const dirty=()=>fields().length>0&&!!window.crmWz&&state()!==base,question=()=>d
 let back=null;
 function askOff(){const q=question();if(q)q.remove();if(back&&back.isConnected)back.focus();back=null}
 function askLeave(){if(question())return;back=document.activeElement;const d=document.createElement("div");d.className="kn-q";
-  d.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="kn_t"><h2 id="kn_t">You have unsaved changes</h2><p>If you leave now, your changes will not be saved.</p><div><button class="btn link" data-act="knstay">Cancel</button><button class="btn pri" data-act="knleave">Yes, Proceed</button></div></div>`;
+  d.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="kn_t"><h2 id="kn_t">You have unsaved changes</h2><p>If you leave now, your changes will be lost.</p><div><button class="btn link" data-act="knstay">Cancel</button><button class="btn pri" data-act="knleave">Yes, Proceed</button></div></div>`;
   document.getElementById("modal").appendChild(d);d.querySelector(".pri").focus()}
 ACT.knstay=askOff;ACT.knleave=()=>{if(tm){clearTimeout(tm);store()}closeModal()};
 [["sxnewopp",ACT],["sxnewlead",ACT],["crmLeadEst",window]].forEach(([n,o])=>{const f=o[n];if(f)o[n]=function(){const r=f.apply(this,arguments);base=state();return r}});
