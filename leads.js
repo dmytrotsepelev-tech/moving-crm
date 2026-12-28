@@ -337,7 +337,7 @@ function openSearch(q){closeSearch();const bg=document.createElement("div");bg.c
 function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
   const tl=(TYPES.find(t=>t[0]===GS.type)||TYPES[0])[1];
   const top=`<div class="gs-top"><div class="gs-tabs"><button class="${GS.tab==="moving"?"on":""}" data-act="gstab" data-v="moving">Moving</button><button class="${GS.tab==="storage"?"on":""}" data-act="gstab" data-v="storage">Storage</button></div>
-    <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Search by name, phone, email, or job #":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
+    <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Enter a job number, phone number, email, or partial name":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
   if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
   const b=document.getElementById("gs_body");if(!b)return;b.innerHTML=results()}
 /* the last jobs opened on this computer by this person, shown before anything is typed. Forgotten on sign out. */
