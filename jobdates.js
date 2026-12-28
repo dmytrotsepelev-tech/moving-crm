@@ -10,12 +10,17 @@ const MARK={survey:"(from the Survey card)",box_delivery:"(from the Box Delivery
 const call=(id,p)=>restCall("crm_sales_tab",{p:{opp_id:id,...p}},true);
 const saved=k=>((typeof P!=="undefined"&&P&&P.opp&&P.opp.extra)||{})[k]||{};
 const n=v=>Number(v)||0;
+/* the start of a typed time window ("9-11am", "1:30 PM", "13:00") in minutes after midnight, -1 when there is none.
+   Without am or pm: 7 to 11 is the morning, 12 to 6 the afternoon; "7-9pm" takes the pm of its end. */
+const winMin=window.crmWinMin=t=>{const m=String(t||"").match(/(?:^|[^\d:])(\d{1,2})(?::(\d\d))?\s*(am|pm)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::\d\d)?\s*(am|pm)?)?/i);if(!m||+m[1]>23||+(m[2]||0)>59)return -1;
+  let h=+m[1];const p=(m[3]||"").toLowerCase(),q=(m[5]||"").toLowerCase();if(h<13){h%=12;if(p?p==="pm":+m[1]===12||+m[1]<7||(q==="pm"&&+m[4]!==12&&+m[4]>+m[1]))h+=12}return h*60+ +(m[2]||0)};
+const hm=m=>m<0?"":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 /* what the task should say for the values on the card; null = no task wanted */
 function want(k,v){
   if(!v.date)return null;
   if(k==="survey")return {type:/in person/i.test(v.kind||"")?"other":"call",title:"Survey: "+(v.kind||"with the customer"),who:v.by||"",due:v.date,time:/^\d\d:\d\d/.test(v.time||"")?v.time.slice(0,5):"",notes:[v.note,MARK[k]].filter(Boolean).join(" ")};
   const b=[["s","small"],["m","medium"],["l","large"],["w","wardrobe"]].filter(x=>n(v[x[0]])>0).map(x=>n(v[x[0]])+" "+x[1]).join(", ");
-  return {type:"other",title:"Box delivery"+(b?": "+b:""),who:"",due:v.date,time:"",notes:[v.win&&"Time: "+v.win,MARK[k]].filter(Boolean).join(" ")};
+  return {type:"other",title:"Box delivery"+(b?": "+b:""),who:v.by||"",due:v.date,time:hm(winMin(v.win)),notes:[v.win&&"Time: "+v.win,MARK[k]].filter(Boolean).join(" ")};
 }
 async function sync(k){
   const id=P.opp.id,v=saved(k),w=want(k,v);

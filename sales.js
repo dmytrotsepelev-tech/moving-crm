@@ -578,7 +578,7 @@ function boxCard(){
    <div class="sml mut" style="margin-top:6px">Box prices: small $13 · medium $16 · large $19. Add the boxes as charges on the estimate.</div>
    <div style="margin-top:8px"><button class="btn sm pri" data-act="sxbox">Save box delivery</button></div></div>`;
 }
-ACT.sxbox=async()=>{const v={date:$("#bx_date").value,win:$("#bx_win").value,s:$("#bx_s").value,m:$("#bx_m").value,l:$("#bx_l").value,w:$("#bx_w").value,note:$("#bx_note").value};
+ACT.sxbox=async()=>{const v={date:$("#bx_date").value,win:$("#bx_win").value,s:$("#bx_s").value,m:$("#bx_m").value,l:$("#bx_l").value,w:$("#bx_w").value,note:$("#bx_note").value};if($("#bx_by"))v.by=$("#bx_by").value;
   try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"box_delivery",value:v,log:v.date?`Box delivery set for ${v.date} ${v.win||""}`:"Box delivery updated"}));toast("Box delivery saved");renderOpp();return true}catch(e){fail(e)}};
 function tasksCard(){
   const open=P.activities.filter(a=>a.kind==="task"&&!a.done).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
