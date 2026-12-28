@@ -646,7 +646,7 @@ ACT.sxhold=async()=>{const o=P.opp,h=(o.extra||{}).hold||{};
   try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:true,date:o.service_date,by:meRep(),at:new Date().toISOString()},log:"Spot held for "+o.service_date+" (not booked yet)"}));renderOpp();toast("Spot held for "+sdate(o.service_date))}catch(e){fail(e)}};
 ACT.sxmarkclosed=()=>modal(`<h2>Mark closed?</h2><p>This closes quote #${P.opp.quote_number}. Use it when the job is done and paid.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcloseyes">Mark closed</button></div>`);
 ACT.sxcloseyes=()=>{closeModal();patchOpp({status:"closed"},"Marked closed")};
-ACT.sxdup=async()=>{try{const r=await sapi("duplicate",{id:P.opp.id});toast("Copied to a new quote");openOpp(r.id,"estimate")}catch(e){fail(e)}};
+ACT.sxdup=async()=>{try{if(typeof estFlush==="function")await estFlush();const r=await sapi("duplicate",{id:P.opp.id});toast("Copied to a new quote");openOpp(r.id,"estimate")}catch(e){fail(e)}};
 
 /* =====================================================================
    DOCUMENTS → PDF (Smart Moving wording from Settings → Documents)
@@ -1045,6 +1045,13 @@ ACT.savecust=async(...a)=>{const o=P.opp,ns=[...document.querySelectorAll("#moda
   if(phones.some(p=>short(p.n)&&!sxPhones(o).some(x=>x.n===p.n)))return toast("One of the other phone numbers is too short",true);
   if(gv("e_email")&&gv("e_email")!==String(o.email||"").trim()&&!/^[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/.test(gv("e_email")))return toast("That email address is not valid",true);
   const pt=(document.getElementById("e_ptype")||{}).value||null,was=(o.extra||{}).phone_type||"Mobile",changed=JSON.stringify(phones)!==JSON.stringify(sxPhones(o))||(pt&&pt!==was),id=o.id;
+  /* one save for everything. The window stays open until it worked, so an error does not lose what was typed */
+  if(document.getElementById("e_name")){const box=document.querySelector("#modal .mbox"),btn=box&&box.querySelector("[data-act=savecust]"),patch={customer_name:gv("e_name")||null,phone:gv("e_phone")||null,email:gv("e_email")||null};
+    if(changed){const x={...(o.extra||{}),phones};if(pt)x.phone_type=pt;delete x.phone2;delete x.phone2_type;patch.extra=x}
+    if(btn){if(btn.disabled)return;btn.disabled=true}
+    try{const b=await api("save_opp",{id,patch});BOOT_AT=0;if(box&&box.isConnected)closeModal();if(P&&P.opp&&P.opp.id===id){setBundle(b);renderOpp()}toast("Customer saved");
+      if(window.leadsCacheClear)leadsCacheClear();if(MODE==="rest"){const rf=()=>restCall("crm_leads",{action:"refresh",p:{}},true).catch(()=>{});rf();setTimeout(rf,16000)}}
+    catch(e){if(btn)btn.disabled=false;fail(e)}return}
   if(changed){try{const x={...((P.opp&&P.opp.extra)||{}),phones};if(pt)x.phone_type=pt;delete x.phone2;delete x.phone2_type;await patchOpp({extra:x})}catch(e){fail(e)}}
   return prevSave?prevSave(...a):null}}
 function sxPhonesDeco(){if((location.hash||"").slice(1)!=="opp"||typeof P==="undefined"||!P||!P.opp)return;const ph=sxPhones(P.opp),old=document.getElementById("sx_phones"),sig=JSON.stringify(ph)+P.opp.id;
@@ -1193,9 +1200,9 @@ function wzStop(p){const v=WZ.v,k=n=>p+"_"+n,custom=!!v[k("custom")];
    ${wzs("Walk Distance",k("walk"),WZ_WALK,"Less than 100 feet")}${wzs("Elevator(s)",k("elev"),["No","Yes"],"No")}</div>`}
 const wzf=(label,key,cls="",type="text",ph="")=>`<label class="${cls}">${label}<input ${key==="phone"||key==="email"?`id="n_${key}" autocomplete="off"`:""} data-wz="${key}" type="${type}" value="${esc(WZ.v[key]||"")}" placeholder="${esc(ph||label.replace(" *",""))}"></label>`;
 const wzs=(label,key,list,def,blank)=>`<label>${label}<select data-wz="${key}">${opts(list,WZ.v[key]||def||"",!!blank)}</select></label>`;
-function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-n="${n}" style="display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer;opacity:${s===n?1:.75};font-weight:${s===n?600:400}"><span style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-grid;place-items:center;font-size:10px">${s>n?"✓":s===n?"●":""}</span><span><b>Step ${n}</b> &nbsp;${t}</span></div>`;
+function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div class="wz-st${s===n?" on":""}" data-act="wzgo" data-n="${n}" role="button" tabindex="0" ${s===n?'aria-current="step"':""}><i>${s>n?"✓":s===n?"●":""}</i><span><b>Step ${n}</b> ${t}</span></div>`;
   let body;
-  if(s===1) body=`<div class="sml mut" style="margin-bottom:8px">${esc((SET.company&&SET.company.city)||"San Diego")} · Opportunity</div><div class="grid" style="grid-template-columns:1fr 1fr">
+  if(s===1) body=`<div class="wz-br"><select data-wz="branch" aria-label="Branch">${opts(["San Diego","San Jose"],v.branch||"San Diego",false)}</select></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Name *<input id="n_name" autocomplete="off" data-wz="name" value="${esc(v.name||"")}" placeholder="Name"></label>
     ${wzf("Phone Number","phone","","tel","(###) ###-####")}<label>Phone Type<span style="display:flex;gap:6px"><select data-wz="ptype" style="flex:1">${opts(WZ_PHONE,v.ptype||"Mobile",false)}</select>${(v.phones_n||1)>=6?"":`<button class="btn sm" data-act="wzphone" title="Add another phone number">+</button>`}</span></label>
     ${wzMore().map(i=>wzf("Phone Number "+i,"phone"+i,"","tel","(###) ###-####")+wzs("Phone Type","ptype"+i,WZ_PHONE,"Home")).join("")}
@@ -1210,23 +1217,37 @@ function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div data-act="wzgo" data-
   const foot=s===1?`<button class="btn" data-act="closemodal">Cancel</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :s===2?`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn" data-act="wzsave">Save &amp; Close</button><button class="btn pri" data-act="wznext">Next</button>`
     :`<button class="btn" data-act="wzback">Back</button><span style="flex:1"></span><button class="btn pri" data-act="wzsave">Save &amp; Close</button>`;
-  const m=modal(`<div class="wz"><div class="wz-s"><div class="sml" style="opacity:.7;letter-spacing:.08em">CREATE</div><h2 style="color:#fff;margin:2px 0 18px">Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}</div>
+  const m=modal(`<div class="wz"><div class="wz-s"><div class="sml">CREATE</div><h2>Opportunity</h2>${st(1,"Personal Info")}${st(2,"Origin")}${st(3,"Destination")}<svg class="wz-tr" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 12h12l18 82h62"/><circle cx="46" cy="106" r="8"/><path d="M50 84l-8-36 40-9 8 36zM46 40l-5-22 26-6 5 22zM60 45l3 13"/></svg></div>
    <div class="wz-b"><div style="flex:1">${body}</div><div class="wz-f">${foot}</div></div></div>`);
   const f=m.querySelector(s===1?'[data-wz="name"]':'[data-wz$="_addr"],[data-wz$="_street"]');if(f)f.focus()}
+/* the window was closed while the server was still saving: the person stays where they are now */
+const wzGone=(box,b,say,bad)=>{if(box&&box.isConnected)return false;toast(say+(b&&b.opp&&b.opp.quote_number?" (#"+b.opp.quote_number+")":""),bad);return true};
 function wzNeed(){const v=WZ.v,miss=[];if(!String(v.name||"").trim())miss.push("Name");if(!v.tbd&&!v.date)miss.push("Move Date");if(!v.service)miss.push("Type of Service");if(!v.size)miss.push("Move Size");if(!v.source)miss.push("Referral Source");return miss}
+/* the empty fields turn orange, like SmartMoving's, until something is typed in them */
+const WZ_REQ={Name:"name","Customer Name":"name","Move Date":"date","Type of Service":"service","Move Size":"size","Referral Source":"source"};
+function wzMark(miss){let f=null;document.querySelectorAll("#modal [data-wz].wz-m").forEach(e=>e.classList.remove("wz-m"));miss.forEach(m=>{const e=document.querySelector(`#modal [data-wz="${WZ_REQ[m]}"]`);if(!e)return;e.classList.add("wz-m");f=f||e});if(f)f.focus();
+  toast("Fill in: "+miss.join(", "),true)}
+["input","change"].forEach(n=>document.addEventListener(n,e=>{if(e.target.classList&&e.target.classList.contains("wz-m")&&e.target.value)e.target.classList.remove("wz-m")}));
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("wz-st")){e.preventDefault();e.target.click()}});
 function wzAddr(p){const v=WZ.v,g=k=>String(v[p+"_"+k]||"").trim()||null;if(v[p+"_custom"])return{street:g("street"),city:g("city"),state:g("state"),zip:g("zip")};
   const a=g("addr");if(!a)return{};const zm=a.match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/),parts=a.replace(/,?\s*(USA|United States)\s*$/i,"").split(",").map(x=>x.trim()).filter(Boolean);
-  const stm=a.match(/,\s*([A-Z]{2})\b(?:\s+\d{5})?/);
+  /* "123 Main St, Apt 5, San Diego": the unit stays with the street, it is not the city */
+  if(parts.length>2&&/^(apt|apartment|unit|suite|ste|#|no\.)\W*\w*$/i.test(parts[1]))parts.splice(0,2,parts[0]+" "+parts[1]);
+  const stm=a.match(/,\s*([A-Z]{2})\b(?:\s+\d{5})?/)||(/,\s*California\b/i.test(a)?[0,"CA"]:null);
   /* only a city, a ZIP or both ("San Diego, CA, USA", "92101"): no street */
   const p0=(parts[0]||"").replace(/\s*\d{5}(-\d{4})?$/,"").trim(),p0s=p0.replace(/\s+[A-Z]{2}$/,""),rest=parts.slice(1).join(" ");
   if(!/^\d+\s|\b(st|street|ave|avenue|blvd|rd|road|dr|drive|ln|lane|way|ct|court|pl|place|hwy|pkwy|cir|ter|unit|apt)\b\.?$/i.test(p0)&&/^([A-Z]{2}|California)?\s*(\d{5}(-\d{4})?)?$/.test(rest))return{street:null,city:p0s||null,state:stm?stm[1]:p0s!==p0?p0.slice(-2):null,zip:zm?zm[1]:null};
   return{street:parts[0]||a,city:parts.length>1?parts[1].replace(/\s+[A-Z]{2}(\s+\d{5}.*)?$/,"").replace(/\s*\d{5}.*$/,"").trim()||null:null,state:stm?stm[1]:null,zip:zm?zm[1]:null}}
+/* a phone or email that cannot work is stopped, as in the customer window. Anything else is saved as typed */
+const wzBad=()=>{const v=WZ.v,t=k=>String(v[k]||"").trim(),short=k=>t(k)&&t(k).replace(/\D/g,"").length<10;
+  if(short("phone"))return "The phone number is too short";if(wzMore().some(i=>short("phone"+i)))return "One of the other phone numbers is too short";
+  return t("email")&&!/^[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/.test(t("email"))?"That email address is not valid":""};
 const wzStopExtra=p=>{const v=WZ.v,g=k=>v[p+"_"+k];return{unit:String(g("unit")||"").trim()||null,name:String(g("pname")||"").trim()||null,parking:g("parking")||"Private Driveway",flights:Math.max(0,WZ_STAIRS.indexOf(g("stairs")||"No Stairs")),walk:Math.max(0,WZ_WALK.indexOf(g("walk")||WZ_WALK[0])),walk_label:g("walk")||WZ_WALK[0],elevator:g("elev")==="Yes",state:wzAddr(p).state||null}};
 /* for quickprice.js: the map lookup, and New Opportunity opened with fields already filled in */
 window.crmGeo={geocode,office:OFFICE};window.crmWz=()=>WZ.v;window.crmNewOpp=v=>{ACT.sxnewopp();Object.assign(WZ.v,v);["o_stairs","d_stairs"].forEach(k=>{const n=parseInt(WZ.v[k]);if(n>0)WZ.v[k]=WZ_STAIRS[Math.min(6,n)]});wzRender();if(WZ.v.date)wzLoad()};
 /* Create Estimate on a lead: the same three steps, filled in with what the lead already has; saving changes this lead, it does not make a second one */
 const wzLines=(p,o,e)=>{const s=[o[p+"_address"],o[p+"_city"],[e.state,o[p+"_zip"]].filter(Boolean).join(" ")].map(x=>String(x||"").trim()).filter(Boolean);return s.length>1&&s[0].toLowerCase().includes(s[1].toLowerCase())?s[0]:s.join(", ")};
-window.crmLeadEst=()=>{const o=P&&P.opp;if(!o)return;const x=o.extra||{},S=x.stops||{},v={_id:o.id,name:o.customer_name,phone:o.phone,email:o.email,ptype:x.phone_type||"Mobile",date:o.service_date||"",tbd:!!x.date_tbd&&!o.service_date,service:o.service_type,size:o.move_size,source:o.source,mtype:o.move_type||"Local",rep:o.sales_rep};
+window.crmLeadEst=()=>{const o=P&&P.opp;if(!o)return;const x=o.extra||{},S=x.stops||{},v={_id:o.id,name:o.customer_name,phone:o.phone,email:o.email,ptype:x.phone_type||"Mobile",date:o.service_date||"",tbd:!!x.date_tbd&&!o.service_date,service:o.service_type,size:o.move_size,source:o.source,mtype:o.move_type||"Local",rep:o.sales_rep,branch:/san jose/i.test(x.branch||"")?"San Jose":"San Diego"};
   (x.phones||[]).slice(0,5).forEach((p,i)=>{v["phone"+(i+2)]=p.n;v["ptype"+(i+2)]=p.type;v.phones_n=i+2});
   if(x.affiliate)v.aff=x.affiliate.id;
   [["o","origin"],["d","dest"]].forEach(([k,p])=>{const e=S[p]||{};v[k+"_addr"]=wzLines(p,o,e);v[k+"_type"]=o[p+"_type"]||"House";v[k+"_unit"]=e.unit;v[k+"_pname"]=e.name;v[k+"_parking"]=e.parking;v[k+"_stairs"]=WZ_STAIRS[Math.min(6,num(e.flights))];v[k+"_walk"]=WZ_WALK.includes(e.walk_label)?e.walk_label:WZ_WALK[num(e.walk)]||WZ_WALK[0];v[k+"_elev"]=e.elevator?"Yes":"No"});
@@ -1235,19 +1256,20 @@ ACT.sxleadest=()=>window.crmLeadEst();
 Object.assign(ACT,{
   newlead:()=>{const w=WZ.want;WZ.want=null;if(w&&Date.now()-w.at<1500){if(w.w==="opp"||w.w==="opportunity")return ACT.sxnewopp();if(w.w==="lead")return ACT.sxnewlead()}modal(`<h2>Create</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn pri" style="padding:22px 10px;font-size:15px" data-act="sxnewopp">New Opportunity</button><button class="btn" style="padding:22px 10px;font-size:15px" data-act="sxnewlead">New Lead</button></div><p class="mut sml" style="margin:10px 0 0">Opportunity: you have the move details (3 steps). Lead: just the contact, to qualify later.</p><div style="text-align:right;margin-top:10px"><button class="btn" data-act="closemodal">Cancel</button></div>`)},
   sxnewopp:()=>{WZ.step=1;WZ.v={ptype:"Mobile"};WZ.load=null;WZ.more=false;wzRender()},
-  wzgo:el=>{wzKeep();const n=Number(el.dataset.n);if(n>1){const m=wzNeed();if(m.length)return toast("Fill in: "+m.join(", "),true)}WZ.step=n;wzRender()},
-  wznext:()=>{wzKeep();const m=wzNeed();if(m.length)return toast("Fill in: "+m.join(", "),true);WZ.step=Math.min(3,WZ.step+1);wzRender()},
+  wzgo:el=>{wzKeep();const n=Number(el.dataset.n);if(n>1){const m=wzNeed();if(m.length)return wzMark(m)}WZ.step=n;wzRender()},
+  wznext:()=>{wzKeep();const m=wzNeed();if(m.length)return wzMark(m);WZ.step=Math.min(3,WZ.step+1);wzRender()},
   wzback:()=>{wzKeep();WZ.step=Math.max(1,WZ.step-1);wzRender()},
   wzphone:()=>{wzKeep();WZ.v.phones_n=(WZ.v.phones_n||1)+1;wzRender()},
   wzcustom:el=>{wzKeep();const k=el.dataset.p+"_custom";WZ.v[k]=!WZ.v[k];wzRender()},
   wzmore:()=>{WZ.more=!WZ.more;wzPaint()},
-  wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return toast("Fill in: "+m.join(", "),true)}
-    const v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
+  wzsave:async el=>{wzKeep();const m=wzNeed();if(m.length){if(WZ.step!==1){WZ.step=1;wzRender()}return wzMark(m)}
+    const bad=wzBad();if(bad){if(WZ.step!==1){WZ.step=1;wzRender()}return toast(bad,true)}
+    const box=document.querySelector("#modal .mbox"),v=WZ.v,t=x=>String(x||"").trim()||null,o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
     const X=v._id&&P&&P.opp.id===v._id?P.opp.extra||{}:null;if(v._id&&!X){if(el)el.disabled=false;return toast("Another job is open now. Open the lead again.",true)}const Y=X&&X.stops||{};
     try{const b=await api("save_opp",{...(X?{id:v._id}:{}),patch:{...(X?{}:{status:"lead",lead_status:crmLeadDefault()}),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:v.rep||(MODE==="rest"?BOOT.me.name:null),service_date:v.tbd?null:v.date,move_size:v.size,move_type:v.mtype||"Local",service_type:v.service,
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,origin_type:v.o_type||"House",dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,dest_type:v.d_type||"House",
-        extra:{...(X||{}),...wzAffX(),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{...Y,origin:{...(Y.origin||{}),...wzStopExtra("o")},dest:{...(Y.dest||{}),...wzStopExtra("d")}}}}});
-      closeModal();BOOT_AT=0;showOpp(b,"estimate");toast(X?"Estimate started":"Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
+        extra:{...(X||{}),...wzAffX(),...(v.branch==="San Jose"||X&&X.branch&&v.branch&&!String(X.branch).includes(v.branch)?{branch:v.branch}:{}),created_as:"opportunity",date_tbd:!!v.tbd,phone_type:v.ptype||"Mobile",phones:wzMore().map(i=>({n:t(v["phone"+i]),type:v["ptype"+i]||"Home"})).filter(p=>p.n),stops:{...Y,origin:{...(Y.origin||{}),...wzStopExtra("o")},dest:{...(Y.dest||{}),...wzStopExtra("d")}}}}});
+      BOOT_AT=0;if(wzGone(box,b,X?"Estimate started":"Opportunity created"))return;closeModal();showOpp(b,"estimate");toast(X?"Estimate started":"Opportunity created")}catch(e){if(el)el.disabled=false;fail(e)}},
   sxnewlead:()=>{WZ.v={};WZ.load=null;WZ.more=false;const m=modal(`<div class="nl-h"><b>Create New Lead</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr">
     <label style="grid-column:1/-1">Customer Name *<input id="n_name" autocomplete="off" data-wz="name" placeholder="Customer Name"></label>
     ${wzf("Email","email","","email")}<label>Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents"></div>
@@ -1261,12 +1283,14 @@ Object.assign(ACT,{
     <label class="w2" style="grid-column:1/-1">Notes<textarea data-wz="note" placeholder="Notes"></textarea></label></div>
     <div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="wzleadsave">Save</button></div>`);
     const box=m.querySelector(".mbox");if(box&&innerWidth>900)box.classList.add("nl-side")},
-  wzleadsave:async el=>{wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return toast("Fill in: "+miss.join(", "),true);
+  wzleadsave:async el=>{const box=document.querySelector("#modal .mbox");wzKeep();const v=WZ.v,t=x=>String(x||"").trim()||null,miss=[];if(!t(v.name))miss.push("Customer Name");if(!v.source)miss.push("Referral Source");if(miss.length)return wzMark(miss);const bad=wzBad();if(bad)return toast(bad,true);
     const o=wzAddr("o"),d=wzAddr("d");if(el)el.disabled=true;
     try{const b=await api("save_opp",{patch:{status:"lead",lead_status:crmLeadDefault(),customer_name:t(v.name),phone:t(v.phone),email:t(v.email),source:v.source,sales_rep:t(v.rep),service_date:t(v.date),move_size:t(v.size),move_type:v.mtype||"Local",service_type:t(v.service),
         origin_address:o.street||null,origin_city:o.city||null,origin_zip:o.zip||null,dest_address:d.street||null,dest_city:d.city||null,dest_zip:d.zip||null,extra:{...wzAffX(),created_as:"lead",phone_type:t(v.ptype),stops:{origin:{state:o.state||null},dest:{state:d.state||null}}}}});
-      let B=b;if(t(v.note))B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:t(v.note)});
-      closeModal();BOOT_AT=0;showOpp(B,"sales");toast("Lead created")}catch(e){if(el)el.disabled=false;fail(e)}}
+      /* the lead is saved now: a note that fails must not leave the window open, a second Save would make the lead twice */
+      let B=b,lost=false;if(t(v.note))try{B=await api("activity_add",{opp_id:b.opp.id,kind:"note",body:t(v.note)})}catch(_){lost=true;try{localStorage.setItem("crm_draft_"+b.opp.id,JSON.stringify({note:t(v.note),at:Date.now(),q:b.opp.quote_number,n:t(v.name)||""}))}catch(_){}}
+      const say=lost?"Lead created, but the note was not saved. It waits under Note, press Add Note.":"Lead created";
+      BOOT_AT=0;if(wzGone(box,B,say,lost))return;closeModal();showOpp(B,"sales");toast(say,lost)}catch(e){if(el)el.disabled=false;fail(e)}}
 });
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-act="xnewgo"]');if(el)WZ.want={w:el.dataset.w,at:Date.now()}},true);
 Object.assign(CHG,{wzdate:el=>{WZ.v.date=el.value;wzLoad()},wztbd:el=>{wzKeep();WZ.v.tbd=el.checked;WZ.load=null;wzRender();if(!el.checked)wzLoad()}});
