@@ -34,7 +34,7 @@ function jKind(svc,mt,stopTypes){svc=String(svc||"");mt=String(mt||"");
   if(/storage/i.test(svc)||(stopTypes||[]).some(x=>/warehouse|storage facility/i.test(String(x||""))))return "storage";
   if(/inter/i.test(mt))return "inter";if(/intra|long/i.test(mt))return "intra";
   if(/^pack/i.test(svc))return "pack";if(/^commercial/i.test(svc))return "comm";return "local"}
-const jStyle=(k,col)=>{const c=JPICK.includes(col)?col:(JCOL[k]||JCOL.local)[1];return `background:color-mix(in srgb,${c} 18%,var(--panel));border-left-color:${c};`};
+const jStyle=(k,col,p)=>{const c=JPICK.includes(col)?col:(JCOL[k]||JCOL.local)[1];return `background:color-mix(in srgb,${c} ${p||8.2}%,var(--panel));border-left-color:${c};`};
 const jCol=J=>(B.row&&B.row.jobs&&B.row.jobs[J.key]||{}).col;
 const jLegend=()=>`<span class="dx-leg">${Object.values(JCOL).map(c=>`<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join("")}</span>`;
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
@@ -132,12 +132,12 @@ css.textContent=`
 .dx-ln .ch{padding:1px 5px!important;font-weight:500!important;font-size:10.5px!important;background:#eceef1!important}
 .dx-ln .ch.tk{background:#d1e4fb!important;color:#1a3a5c!important;max-width:calc(100% - 22px)}.dx-ln .ch.tk button{color:inherit}.dx-ln .ch .p{display:inline-flex!important}.dx-ln .ch .p .dx-i{width:12px;height:12px}.dx-ln .ch button{display:none}.dx-ln .ch:hover button,.dx-ln .ch:focus-within button{display:inline}
 .dx-sn .dx-ln{margin:3px 0}.dx-sn{padding:10px 8px 8px 12px}
-.dx-j{padding:4px 8px;font-size:11px;line-height:1.38}
+.dx-j{padding:3px 8px 4px;font-size:12px;line-height:20.5px}.dx-j .h{font-size:14px}.dx-j .h .z{font-weight:400}
 .dx-rt .dx-bh{white-space:nowrap}.dx-sdl{display:flex;gap:6px;align-items:flex-start;color:var(--text)!important;text-decoration:none!important;margin:3px 0;font-size:12px}.dx-sdl .dx-i{color:#5f6b7a;flex:none;margin-top:1px}a.dx-sdl:hover span{text-decoration:underline}
 .dx-pubd .btn{opacity:.55}.dx-green{background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}.dx-green:disabled{opacity:.7}.dx-more{padding:7px 10px}
 .dx-board .dx-lane>i{border-right:0}
 .dx-lev{position:absolute;left:6px;bottom:4px;background:var(--panel);border:1px solid var(--line);color:var(--dxb);border-radius:4px;font-size:12px;padding:3px 8px;cursor:pointer;opacity:0;z-index:2}.dx-lane:hover>.dx-lev,.dx-lev:focus-visible{opacity:1}@media(hover:none){.dx-lev{display:none}}@media print{.dx-lev{display:none}}
-.dx-tlin{position:relative}.dx-now{position:absolute;top:32px;bottom:0;width:2px;margin-left:-1px;background:#e94b35;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-12px;left:-12px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;background:#e94b35;border:3px solid #fff}
+.dx-tlin{position:relative}.dx-now{position:absolute;top:32px;bottom:0;width:1.5px;margin-left:-.75px;background:#e94b35;z-index:3;pointer-events:none}.dx-now:before{content:"";position:absolute;top:-12px;left:-12px;width:25px;height:25px;box-sizing:border-box;border-radius:50%;background:#e94b35;border:4.5px solid #fff}
 .dx-mon .dx-tl{min-height:calc(100vh - 186px)}.dx-rowm .dx-sn{padding:8px 8px 6px 12px}.dx-mres{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11px;color:var(--muted)}.dx-mres span{display:inline-flex;gap:3px;align-items:center}
 .dx-ct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.dx-jmo{padding:3px 7px!important;font-size:11px}.dx-jmo>div{margin:0!important;line-height:1.28}.dx-ck{margin-left:auto;color:#5f6b7a}
 .dx-br{font-size:12px;color:var(--muted);margin-right:4px}.dx-br a{color:var(--dxb);text-decoration:none}
@@ -165,10 +165,16 @@ css.textContent=`
 .dx-x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted)}
 .dx-cks label{display:flex;gap:8px;align-items:center;margin:6px 0}.dx-cks input{width:auto}
 .dx-note{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}.dx-note small{color:var(--muted)}
-.dx-jm{margin:-32px}.dx-jmh{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--jc,#5484ed) 62%,#10131a);color:#fff;flex-wrap:wrap;padding:12px 16px;border-radius:10px 10px 0 0}.dx-jmh .sp{flex:1}.dx-jt{font-size:11px;font-weight:700;letter-spacing:.04em}
-.dx-jmb{padding:14px 18px}.dx-kv{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:13px}.dx-kv>span{width:190px;color:var(--muted)}
-.dx-route{display:flex;gap:14px;margin:12px 0;align-items:stretch}.dx-stops{flex:1;min-width:0;font-size:13px}.dx-stops>div{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eef1f4}.dx-stops>div:last-child{border-bottom:0}.dx-stops>div>div{display:flex;flex-direction:column;min-width:0}.dx-stops b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}.dx-stops small{color:var(--muted)}.dx-sl{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}.dx-sl.a{background:#2e8b57}.dx-sl.b{background:#2c6db6}.dx-map{flex:none;width:260px;height:170px;border:1px solid #dde3ea;border-radius:6px}@media(max-width:700px){.dx-route{flex-direction:column}.dx-map{width:100%}}
-.dx-ntabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:12px 0 10px}.dx-ntabs a{padding:6px 0;color:var(--muted);text-decoration:none}.dx-ntabs a.on{color:var(--text);border-bottom:2px solid #2f6db5;font-weight:600}
+#modal .mbox:has(>.dx-jm){width:600px;max-width:calc(100vw - 24px);padding:0;max-height:calc(100vh - 40px);overflow:auto}.dx-jmh{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;color:#fff;box-sizing:border-box;min-height:104px;padding:26px 32px;font-size:16px;line-height:26px}.dx-jmh b{display:block;font-weight:700}.dx-jmh a{color:inherit;text-decoration:none}.dx-jt{display:flex;align-items:center;gap:10px;font-weight:600;text-align:right}.dx-jr{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center}.dx-jr .dx-i{width:16px;height:16px}.dx-jmh .dx-x{display:none;color:inherit}
+.dx-jm [hidden]{display:none!important}.dx-jmb{padding:20px 32px 24px}.dx-jn{font-size:16px;line-height:24px;margin-bottom:8px}.dx-jn a{color:#306eba;text-decoration:none}.dx-jn svg{vertical-align:-3px}.dx-kv{display:flex;gap:10px;align-items:center;min-height:32px;font-size:16px}.dx-kv>span{width:220px;flex:none;color:#5c5c5c;font-size:14px}.dx-kv>b{font-weight:500;color:rgba(0,0,0,.87)}.dx-kv .dx-ii svg{vertical-align:-3px}
+#modal select.dx-ca{width:auto;height:30px;min-height:0;border:0!important;background-color:transparent;color:#306eba;font-size:16px;font-weight:500;padding:0 4px 0 0!important;margin-left:-4px;cursor:pointer}.dx-cd summary{list-style:none;color:#306eba;cursor:pointer;font-size:14px;line-height:32px}.dx-cd summary::-webkit-details-marker{display:none}.dx-jmb .btn.sm{margin-top:6px}.dx-jmb hr{border:0;border-top:1.5px solid rgba(17,17,17,.1);margin:14px 0}
+.dx-ad{margin-bottom:12px}.dx-ad a{display:block;font-size:20px;font-weight:400;line-height:26px;color:var(--text);text-decoration:none}.dx-ad small{display:block;font-size:12.8px}.dx-ad span{font-size:16px;font-weight:300;color:#5c5c5c}.dx-own{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}#modal .dx-own .dx-pk button{width:14px;height:14px}
+:root[data-ui="dark"] :is(.dx-kv>span,.dx-ad span){color:var(--muted)}:root[data-ui="dark"] .dx-kv>b{color:var(--text)}:root[data-ui="dark"] :is(.dx-jn a,.dx-cd summary,#modal select.dx-ca){color:#6ba8ef}:root[data-ui="dark"] .dx-jmb hr{border-color:var(--line)}
+#modal .mbox:has(>.dx-fm){width:500px;max-width:calc(100vw - 24px);padding:0;overflow:hidden}.dx-fm{display:flex;flex-direction:column;max-height:min(617px,calc(100vh - 40px))}.dx-fm h2{margin:0;padding:24px 32px 12px}.dx-fb0{overflow:auto;padding:4px 32px 12px}.dx-ff{padding:16px 32px 24px;display:flex;justify-content:flex-end}.dx-fg{margin-top:18px}.dx-fg b{display:block;font-size:14px;font-weight:600;margin-bottom:8px}.dx-fg>div{display:flex;flex-wrap:wrap;gap:8px}.dx-chip{border:1px solid #b0b0b0;border-radius:16px;background:none;color:var(--text);font:inherit;font-size:14px;line-height:20px;padding:5px 12px;cursor:pointer}.dx-chip.on{background:#306eba;border-color:#306eba;color:#fff}
+.dx-menu button:disabled{opacity:.5;cursor:default}#view .ph .btn.pri.sm.dx-more{background:#306eba;border-color:#306eba;color:#fff}
+:root:not([data-ui="dark"]) #view :is(.dx-c .dx-dn .t,.dx-wkh b.t){background:#306eba;color:#fff}:root:not([data-ui="dark"]) #view .dx-c .dx-pb i{background:#306eba}
+.dx-board .dx-lane:not(:has(.dx-j)):hover{background:rgba(0,0,0,.05)}
+.dx-ntabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:12px 0 10px}.dx-ntabs a{padding:6px 0;color:var(--muted);text-decoration:none}.dx-ntabs a.on{color:var(--text);border-bottom:2px solid #2f6db5;font-weight:600}.dx-ntabs i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#306eba;margin-left:5px;vertical-align:middle}
 .dx-ntx{font-size:13px;white-space:pre-wrap;min-height:40px}
 .dx-tr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.dx-tr .sp{flex:1}
 .dx-st{font-size:14px;font-weight:400;line-height:14px;border-radius:4px;padding:5px 8px;display:inline-block}.dx-st.no{background:#e37f46!important;color:#fff}
@@ -188,10 +194,10 @@ css.textContent=`
 .dx-hold{border-left:3px solid #e37f46;background:color-mix(in srgb,#e37f46 14%,var(--panel))}.dx-hb{background:#e37f46;color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:600;line-height:14px}.dx-hn{margin:8px;padding:8px 10px;border-radius:4px;font-size:12.5px;background:color-mix(in srgb,#e37f46 14%,var(--panel))}.dx-cn{opacity:.75}
 .dx-pk{display:flex;gap:6px;flex-wrap:wrap;width:auto!important;align-items:center}.dx-pk button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}.dx-pk button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--text)}
 #view .dx-tlin{--dxn:170px}@media(min-width:1280px){#view .dx-tlin{--dxn:208px}}
-#view .dx-mon .dx-tlin{--dxn:272px;min-width:calc(272px + var(--hrs)*115px)}#view .dx-mon .dx-th,#view .dx-mon .dx-row{grid-template-columns:272px 1fr;min-height:57px}
-@media(max-width:700px){#view .dx-mon .dx-tlin{--dxn:150px;min-width:calc(150px + var(--hrs)*115px)}#view .dx-mon .dx-th,#view .dx-mon .dx-row{grid-template-columns:150px 1fr}.dx-jm{margin:-14px}.dx-kv{flex-wrap:wrap}.dx-kv>span{width:100%}}
-#dxdw .dx-dwb{background:rgba(0,0,0,.67)}#dxdw .dx-dw{width:min(525px,100%)}#dxdw .dx-dwh{height:62px;box-sizing:border-box;background:#5096eb;color:#fff;padding:0 25px;border:0}#dxdw .dx-dwh h2{font-size:20px;font-weight:400;color:#fff}#dxdw .dx-x{color:#fff}#dxdw .dx-dwc{padding:25px 25px 0}
-#dxdw .dx-dwc input:not([type=checkbox]):not([type=radio]),#dxdw .dx-dwc select{height:47px;font-size:16px}#dxdw .dx-dwc textarea{font-size:16px}#dxdw .dx-dwc label{font-size:14px;font-weight:600}#dxdw .dx-dwf{position:sticky;bottom:0;margin:auto -25px 0;padding:16px 25px;background:var(--panel2);border-top:1px solid var(--line)}
+#view .dx-mon .dx-tlin{--dxn:max(272px,20%);min-width:calc(272px + var(--hrs)*115px)}#view .dx-mon .dx-th,#view .dx-mon .dx-row{grid-template-columns:var(--dxn) 1fr;min-height:57px}.dx-mon .dx-jmo{height:71px;box-sizing:border-box;padding:6px 8px!important;font-size:13px}.dx-mon .dx-jmo .h{font-size:14px}.dx-mon .dx-jmo .z{font-size:14px;font-weight:400}
+@media(max-width:700px){#view .dx-mon .dx-tlin{--dxn:150px;min-width:calc(150px + var(--hrs)*115px)}#view .dx-mon .dx-th,#view .dx-mon .dx-row{grid-template-columns:150px 1fr}.dx-jmh{padding:16px 20px}.dx-jmb{padding:16px 20px}.dx-kv>span{width:150px}}@media(max-width:900px){.dx-jmh .dx-x{display:block}}
+#dxdw .dx-dwb{background:rgba(0,0,0,.67)}#dxdw .dx-dw{width:min(525px,100%)}#dxdw .dx-dwh{height:62px;box-sizing:border-box;background:#306eba;color:#fff;padding:0 25px;border:0}#dxdw .dx-dwh h2{font-size:20px;font-weight:400;color:#fff}#dxdw .dx-x{color:#fff}#dxdw .dx-dwc{padding:25px 25px 0}
+:root[data-ui="dark"] #dxdw .dx-dwh{background:#5096eb}#dxdw .dx-dwc input:not([type=checkbox]):not([type=radio]),#dxdw .dx-dwc select{height:47px;font-size:16px;font-weight:400}#dxdw .dx-dwc textarea{font-weight:400}#dxdw .dx-dwc textarea{font-size:16px}#dxdw .dx-dwc label{font-size:14px;font-weight:600}#dxdw .dx-dwf{position:sticky;bottom:0;margin:auto -25px 0;padding:16px 25px;background:var(--panel2);border-top:1px solid var(--line)}
 @media print{@page{size:landscape;margin:8mm}body:has(.dx-board) *{visibility:hidden}body:has(.dx-board) .dx-tl,body:has(.dx-board) .dx-tl *{visibility:visible}body:has(.dx-board) .dx-tl{position:fixed;inset:0;overflow:visible!important;border:0}body:has(.dx-board) .dx-tlin{min-width:0!important}}
 @media(max-width:1100px){.dx-sch{grid-template-columns:1fr}.dx-board .dx-sch{height:auto}.dx-board .dx-rl,.dx-jl{max-height:420px}}
 `;
@@ -203,8 +209,13 @@ async function load(from,to){
   const d=await restCall("crm_sm_dispatch",{p:{from,to}},true);
   CACHE[k]=d; return d;
 }
-async function crmJobs(from,to){try{return await api("calendar",{from,to})}catch(_){return []}}
-const byQuote=list=>{const m={};(list||[]).forEach(j=>{if(j.quote_number!=null)m[String(j.quote_number)]=j});return m};
+/* the second, third ... job of an estimate (EST.jobs) comes from crm_extra_jobs as its own row: xn = 2, 3 ... and xj = its id.
+   Asked again only after a reload when the database does not have that function. */
+let XJOFF=false;
+const extraJobs=(from,to)=>XJOFF?Promise.resolve([]):restCall("crm_extra_jobs",{p:{from,to}},true).then(r=>{const L=((r&&r.jobs)||[]).filter(j=>j&&n0(j.xn)>1);L.ends=(r&&r.ends)||{};return L},()=>{XJOFF=true;return []});
+const calJobs=window.crmCalJobs=async(from,to)=>{const [a,x]=await Promise.all([api("calendar",{from,to}),extraJobs(from,to)]);return x.length||Object.keys(x.ends||{}).length?(a||[]).map(j=>x.ends&&x.ends[j.id]?{...j,end_date:x.ends[j.id]}:j).concat(x).sort((p,q)=>String(p.service_date).localeCompare(String(q.service_date))||n0(p.quote_number)-n0(q.quote_number)||n0(p.xn)-n0(q.xn)):a||[]};
+async function crmJobs(from,to){try{return await calJobs(from,to)}catch(_){return []}}
+const byQuote=list=>{const m={};(list||[]).forEach(j=>{if(j.quote_number!=null&&!j.xn)m[String(j.quote_number)]=j});return m};
 const syncLine=d=>d&&d.synced_at?`<span class="dx-sync">Copied from Smart Moving · ${esc(new Date(d.synced_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</span>`:"";
 const quoteOf=n=>String(n||"").split("-")[0];
 
@@ -226,19 +237,23 @@ const learnRet=sm=>Object.values((sm&&sm.days)||{}).forEach(d=>(d.trucks||[]).fo
 /* the board of any day, without touching the day that is open on the screen */
 function withDay(day,f,fn){const keep={...B};try{applyDay(day,f);return fn()}finally{Object.keys(B).forEach(k=>delete B[k]);Object.assign(B,keep)}}
 /* 0 hours stays 0 here, a job without hours takes no room of the day */
+const distOk=window.crmDistOk=(mt,f)=>!f||(f==="All Long Distance"?(mt||"Local")!=="Local":(mt||"Local")===f);
 const estH=J=>n0((J.opp||{}).est_hours)||n0((J.sm||{}).h);
 const dayHrs=()=>window.crmDisp?crmDisp.hours():10;
 function dayModel(day,f,ev,plain){return withDay(day,f,()=>{
-  const all=Object.values(B.jobs),ok=J=>plain||(!ST.dxfs||jf(J).type===ST.dxfs)&&(!ST.dxfd||(jf(J).mt||"Local")===ST.dxfd),js=all.filter(ok),un=unsched().filter(ok).filter(J=>B.saved||B.smDay||!/completed|closed/.test((J.opp||{}).status)); /* a finished job of a day without any board is not waiting for one */
+  const all=Object.values(B.jobs),ok=J=>plain||(!ST.dxfs||jf(J).type===ST.dxfs)&&distOk(jf(J).mt,ST.dxfd),js=all.filter(ok),un=unsched().filter(ok).filter(J=>B.saved||B.smDay||!/completed|closed/.test((J.opp||{}).status)); /* a finished job of a day without any board is not waiting for one */
   const cap=B.row.slots.length*dayHrs(),evH=(ev||[]).filter(e=>e.reduce_capacity).reduce((a,e)=>a+n0(e.duration_min)/60,0);
   const hrs=js.reduce((a,J)=>a+estH(J),0)+(!plain&&(ST.dxfs||ST.dxfd)?0:evH);
   const cnt=t=>{const L=B.res.filter(r=>!B.row.off[r.id]&&!(r.attrs||{}).test&&(t==="truck"?r.kind==="truck":r.kind==="crew"&&r.crew_type===t));return [L.filter(r=>!slotsWith(r.id).length).length,L.length]};
   return {bk:js.length,un:un.length,cap,hrs,pct:cap?Math.round(hrs/cap*100):0,evn:(ev||[]).length+n0(((B.smDay||{}).sum||{}).totalBookedCrewEvents),
     truck:cnt("truck"),dr:cnt("Driver"),fm:cnt("Foreman"),mb:cnt("Member"),
-    jobs:js.map(J=>{const r=B.row.jobs[J.key]||{},f=jf(J),sl=B.row.slots.find(s=>s.id===r.slot);return {key:J.key,id:J.opp&&J.opp.id,name:f.name,from:f.from[0],to:f.to[0],v:f.v,wt:f.wt,kind:f.kind,st:n0(r.st??jWin(J)[0]),h:f.h,slot:sl?sl.n:"",crew:sl?["dr","fm","mb"].flatMap(k=>sl[k]||[]).map(rName):[],trucks:sl?(sl.tr||[]).map(rName):[]}})}})}
+    jobs:js.map(J=>{const r=B.row.jobs[J.key]||{},f=jf(J),sl=B.row.slots.find(s=>s.id===r.slot);return {key:J.key,id:J.opp&&J.opp.id,nt:f.nt,nc:f.nc,sj:J.opp&&(J.opp.xj||""),tr:sl?sl.tr||[]:[],name:f.name,from:f.from[0],to:f.to[0],v:f.v,wt:f.wt,kind:f.kind,st:n0(r.st??jWin(J)[0]),h:f.h,slot:sl?sl.n:"",crew:sl?["dr","fm","mb"].flatMap(k=>sl[k]||[]).map(rName):[],trucks:sl?(sl.tr||[]).map(rName):[]}})}})}
 /* booked percent of each day for the Job Calendar and Rate Overrides, the same number as on the Resource Calendar */
-window.crmDayPct=async(from,to)=>{const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),api("calendar",{from,to}),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]),o={};
+window.crmDayPct=async(from,to)=>{const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),calJobs(from,to),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]),o={};
   for(let d=from;d<=to;d=addDays(d,1)){const m=dayModel(d,{g,sm,crm:(crm||[]).filter(j=>j.service_date===d)},(Array.isArray(evs)?evs:[]).filter(e=>e.day===d),true);o[d]={pct:m.pct,hrs:m.hrs,cap:m.cap,truck:m.truck,dr:m.dr,fm:m.fm,mb:m.mb,bk:m.bk,un:m.un}}return o};
+/* one day for the Availability View of the Job Calendar: the trucks in service and the jobs with their times */
+window.crmDayBoard=async day=>{const f=await fetchDay(day);learnRet(f.sm);return {...dayModel(day,f,[],true),trucks:withDay(day,f,()=>B.res.filter(r=>r.kind==="truck"&&!(RET.has(r.id)&&B.row.off[r.id])).map(r=>({id:r.id,name:r.name,off:!!B.row.off[r.id]})).sort((a,b)=>a.name.localeCompare(b.name)))}};
+window.crmJobColor=k=>(JCOL[k]||JCOL.local)[1];
 const rcSel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${L.map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
 async function rcal(){
   const wk=ST.dxwk==="week", today=BOOT.today;
@@ -248,12 +263,12 @@ async function rcal(){
   else{const b=new Date((ST.mon||today.slice(0,7))+"-01T12:00:00"),y=b.getFullYear(),m=b.getMonth();start=new Date(y,m,1);start.setDate(1-start.getDay());
     const last=new Date(y,m+1,0);end=new Date(last);end.setDate(last.getDate()+(6-last.getDay()));label=b.toLocaleDateString("en-US",{month:"long",year:"numeric"})}
   const from=isoOf(start),to=isoOf(end);
-  const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),api("calendar",{from,to}),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]);
+  const [g,sm,crm,evs]=await Promise.all([restCall("crm_dispatch_get",{p:{from,to}},true),load(from,to).catch(()=>null),calJobs(from,to),restCall("crm_crew_event",{p:{action:"list",from,to}},true).catch(()=>[])]);
   learnRet(sm);if(!RET.size)learnRet(await load(today,today).catch(()=>null));
   const by={},evBy={};(crm||[]).forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));(Array.isArray(evs)?evs:[]).forEach(e=>(evBy[e.day]=evBy[e.day]||[]).push(e));
   const days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
   const M=days.map(x=>{const k=isoOf(x);return {x,k,ev:evBy[k]||[],...dayModel(k,{g,sm,crm:by[k]||[]},evBy[k])}});
-  const right=rcSel("dxfb","All Branches",["San Diego"])+rcSel("dxfs","All Service Types",lines(SET.service_types||""))+rcSel("dxfd","All Distances",["Local","Intrastate","Interstate"])+`<span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
+  const right=rcSel("dxfb","All Branches",["San Diego"])+rcSel("dxfs","All Service Types",lines(SET.service_types||""))+rcSel("dxfd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+`<span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
   const nav=(wk?`<button class="btn dx-tdy" data-act="dxnav" data-d="0">Today</button>`:"")+`<button class="btn sm" data-act="dxnav" data-d="-1" aria-label="Previous">‹</button><button class="btn sm" data-act="dxnav" data-d="1" aria-label="Next">›</button> `;
   $("#view").innerHTML=header(nav+label,right,"rcal")+`<div class="dx">${wk?rcWeek(M):rcMonth(M)}</div>`;
   if(wk){const w=document.querySelector(".dx-wkb");if(w)w.scrollTop=0}
@@ -361,8 +376,8 @@ async function confirm(){
   /* the source and the salesperson of a job Smart Moving never had are only on the job itself */
   await Promise.all(L.filter(x=>!x.J.sm&&x.J.opp).map(async x=>{try{const b=await api("opp",{id:x.J.opp.id});x.full=b.opp||b}catch(_){}}));
   if(ST.disp!=="confirm"||ST.day!==day)return true;
-  const ed=canEdit(),rows=L.map(({J,f,h,jc,cs,full})=>{const o=J.opp,lnk=t=>o?`<a href="#" data-act="open" data-id="${esc(o.id)}" data-tab="estimate">${t}</a>`:t,phn=fmtPh(f.phone),ok=(cs&&cs.status==="confirmed")||(!cs&&jc.conf),sent=cs&&["sent","delivered","replied"].includes(cs.status);
-    return `<tr><td>${lnk(esc(J.key))}</td><td>${esc(f.type)}</td><td><span class="dx-st ${ok?"ok":"no"}">${ok?"Confirmed":"Not Confirmed"}</span>${!ok&&sent?`<div class="mut sml" title="${esc(cs.reply?"Last answer: "+cs.reply:"")}">${cs.status==="replied"?"Customer wrote back":"Reminder sent"}</div>`:""}</td><td>${lnk(esc(f.name))}</td><td>${phn?`<a href="tel:${esc(phn.replace(/\D/g,""))}">${esc(phn)}</a>`:""}</td><td>${esc(f.from.filter(Boolean).join(" "))} → ${esc(f.to.filter(Boolean).join(" "))}</td><td>${+h.toFixed(2)} hours / ${cash((o&&o.est_total)??jc.cost)}</td><td>${f.nt||f.nc?`<span class="dx-cb">${IC.truck} ${f.nt}</span> <span class="dx-cb">${IC.user} ${f.nc}</span>`:""}</td><td>${Math.round(f.v)}cft / ${Math.round(f.wt)}lb</td><td>${esc((full&&full.source)||f.src||"")}</td><td>${esc((cs&&cs.sales_rep)||(full&&full.sales_rep)||jc.sn||"")}</td><td>${o&&ed?`<button class="dx-kb" data-act="dxmenu" data-m="cust" data-id="${esc(o.id)}" data-on="${ok?1:""}" aria-label="Options for ${esc(J.key)}">⋮</button>`:""}</td></tr>`}).join("");
+  const ed=canEdit(),rows=L.map(({J,f,h,jc,cs,full})=>{const o=J.opp,lnk=t=>o?`<a href="#" data-act="open" data-id="${esc(o.id)}" data-tab="estimate">${t}</a>`:t,phn=fmtPh(f.phone),xo=!!(o&&o.xn),ok=xo?!!o.confirmed&&o.confirmed!=="false":(cs&&cs.status==="confirmed")||(!cs&&jc.conf),sent=!xo&&cs&&["sent","delivered","replied"].includes(cs.status);
+    return `<tr><td>${lnk(esc(J.key))}</td><td>${esc(f.type)}</td><td><span class="dx-st ${ok?"ok":"no"}">${ok?"Confirmed":"Not Confirmed"}</span>${!ok&&sent?`<div class="mut sml" title="${esc(cs.reply?"Last answer: "+cs.reply:"")}">${cs.status==="replied"?"Customer wrote back":"Reminder sent"}</div>`:""}</td><td>${lnk(esc(f.name))}</td><td>${phn?`<a href="tel:${esc(phn.replace(/\D/g,""))}">${esc(phn)}</a>`:""}</td><td>${esc([f.from[0],f.ozip].filter(Boolean).join(" "))} → ${esc([f.to[0],f.dzip].filter(Boolean).join(" "))}</td><td>${+h.toFixed(2)} hours${(v=>v==null?"":" / "+cash(v).replace(/\.00$/,""))((o&&o.est_total)??jc.cost)}</td><td>${f.nt||f.nc?`<span class="dx-cb">${IC.truck} ${f.nt}</span> <span class="dx-cb">${IC.user} ${f.nc}</span>`:""}</td><td>${Math.round(f.v)}cft / ${Math.round(f.wt)}lb</td><td>${esc((full&&full.source)||f.src||"")}</td><td>${esc((cs&&cs.sales_rep)||(full&&full.sales_rep)||jc.sn||"")}</td><td>${o&&ed?`<button class="dx-kb" data-act="dxmenu" data-m="cust" data-id="${esc(o.id)}" data-x="${xo?1:""}" data-on="${ok?1:""}" aria-label="Options for ${esc(J.key)}">⋮</button>`:""}</td></tr>`}).join("");
   $("#view").innerHTML=header("Schedule",brNav()+`<button class="btn pri" disabled title="Customer reminders are switched off in the CRM. Smart Moving sends them while it is still in use.">Send Reminders</button>`+dateBox(day),"confirm")+
    `<div class="dx dx-tbl dx-nw"><div class="tw"><table><thead><tr><th>Job #</th><th>Job Type</th><th>Confirmation</th><th>Customer Name</th><th>Customer Phone</th><th>Location</th><th>Duration/Cost</th><th>Crew</th><th>Weight/Cubic Feet</th><th>Source</th><th>Assigned To</th><th aria-label="Options"></th></tr></thead><tbody>${rows||NORES(12)}</tbody></table></div></div>`;
   return true;
@@ -427,8 +442,10 @@ function applyDay(day,{g,sm,crm,holds,trips}){
   B.day=day;B.S=S;B.sm=sm;B.smDay=smDay;B.meta=g.meta||{};if(B.meta.smsync&&B.meta.smsync.on&&isAdmin())smBridge();B.outbox=g.outbox||[];
   B.res=(g.resources||[]).filter(r=>r.active!==false&&(!r.end_date||r.end_date>=day));B.R={};(g.resources||[]).forEach(r=>B.R[r.id]=r);
   const byQ=byQuote((crm||[]).filter(o=>["booked","completed","closed"].includes(o.status)));
+  const byX={};(crm||[]).forEach(o=>{if(o.xn&&["booked","completed","closed"].includes(o.status))byX[o.quote_number+"-"+o.xn]=o});
   const jobs={},smJobs=(smDay&&smDay.jobs)||[];
-  smJobs.filter(onBoard).forEach(j=>{const q=quoteOf(j.n);jobs[j.n]={key:j.n,q,sm:j,opp:byQ[q]||null};delete byQ[q]});
+  smJobs.filter(onBoard).forEach(j=>{const q=quoteOf(j.n);if(byX[j.n]){jobs[j.n]={key:j.n,q,sm:j,opp:byX[j.n]};delete byX[j.n];return}jobs[j.n]={key:j.n,q,sm:j,opp:byQ[q]||null};delete byQ[q]});
+  Object.keys(byX).forEach(k=>{jobs[k]={key:k,q:String(byX[k].quote_number),sm:null,opp:byX[k]}});
   Object.values(byQ).forEach(o=>{const k=o.quote_number+"-1";jobs[k]={key:k,q:String(o.quote_number),sm:null,opp:o}});
   B.jobs=jobs;B.holds=holds||[];B.trips=trips||[];
   const cq=byQuote((crm||[]).filter(o=>o.status==="cancelled")),canc={};
@@ -443,8 +460,10 @@ function applyDay(day,{g,sm,crm,holds,trips}){
   Object.keys(B.row.off).forEach(id=>{if((B.row.off[id]==="leave"||B.row.off[id]===false)&&!B.leave[id])delete B.row.off[id]});
   Object.keys(B.leave).forEach(id=>{if(B.row.off[id]===undefined)B.row.off[id]="leave";
     if(!B.saved&&B.row.off[id])B.row.slots.forEach(s=>["tr","dr","fm","mb"].forEach(k=>s[k]=(s[k]||[]).filter(x=>x!==id)))});
-  Object.values(jobs).forEach(J=>{const r=B.row.jobs[J.key];if(!r)B.row.jobs[J.key]={slot:null,st:jWin(J)[0],opp:J.opp?J.opp.id:null};else if(J.opp&&!r.opp)r.opp=J.opp.id});
+  Object.values(jobs).forEach(J=>{const r=B.row.jobs[J.key];if(!r)B.row.jobs[J.key]={slot:null,st:jWin(J)[0],...oppRef(J)};else if(J.opp&&!r.opp)Object.assign(r,oppRef(J))});
 }
+/* only the first job writes its team, trucks and crew on the opportunity itself, another job of the same estimate keeps them on the board */
+function oppRef(J){return !J.opp?{opp:null}:J.opp.xn?{xopp:J.opp.id,xj:J.opp.xj}:{opp:J.opp.id}}
 function roleOf(id){const r=B.R[id];if(r&&r.crew_type)return TYPE2ROLE[r.crew_type]||"mb";const p=(B.S.people||{})[id];return TYPE2ROLE[(p&&p.ty)||"Member"]||"mb"}
 const retOff=()=>Object.fromEntries([...RET].map(id=>[id,true]));
 const inUse=l=>(l||[]).filter(id=>!(B.R[id]&&(B.R[id].active===false||(B.R[id].end_date&&B.R[id].end_date<B.day)))&&!(B.leave||{})[id]&&!RET.has(id));
@@ -453,7 +472,7 @@ function seed(day){
   const sd=B.smDay,tp=tplFor(day),used=sd&&((sd.slots||[]).some(s=>(s.tr||[]).length||(s.cm||[]).length)||(sd.jobs||[]).some(j=>onBoard(j)&&j.slot));
   if(sd&&(sd.slots||[]).length&&(used||!tp)){
     const slots=(sd.slots||[]).slice().sort((a,b)=>n0(a.no)-n0(b.no)).map(s=>{const o={id:s.id,n:s.n,no:s.no,tr:[...(s.tr||[])],dr:[],fm:[],mb:[]};(s.cm||[]).forEach(id=>o[roleOf(id)].push(id));return o});
-    const jobs={};Object.values(B.jobs).forEach(J=>{if(J.sm)jobs[J.key]={slot:J.sm.slot||null,st:startH(J.sm),opp:J.opp?J.opp.id:null}});
+    const jobs={};Object.values(B.jobs).forEach(J=>{if(J.sm)jobs[J.key]={slot:J.sm.slot||null,st:startH(J.sm),...oppRef(J)}});
     const off={};(sd.trucks||[]).forEach(t=>{if(!t[1]||t[3])off[t[0]]=true});
     return {slots,jobs,off,notes:[],seeded_from:"Smart Moving"};
   }
@@ -467,18 +486,20 @@ function tplFor(day){
   return name?T.find(t=>t.name===name):null;
 }
 /* job facts, from the Smart Moving copy first, then the CRM job */
-function jWin(J){const s=J.sm;if(s&&s.w&&s.w[1]!=null)return [n0(s.w[1]),n0(s.w[2])];const w=String((J.opp&&J.opp.window)||"").match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i);if(w){let h=+w[1]%12;if(/pm/i.test(w[3]||""))h+=12;return [h+(+w[2]||0)/60,h+2]}return [8,10]}
+function jWin(J){const s=J.sm;if(s&&s.w&&s.w[1]!=null)return [n0(s.w[1]),n0(s.w[2])];const m=String((J.opp&&J.opp.window)||"").match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?)?/i);
+  if(m){const h1=+m[1]%12,h2=+m[4]%12,pm=x=>/pm/i.test(x||"");let a=m[3]?pm(m[3]):m[6]?pm(m[6])&&h1<=h2:h1>0&&h1<7||+m[1]===12;const s0=h1+(a?12:0)+(+m[2]||0)/60; /* "1-5 PM" starts at 1 PM */
+    let e0=m[4]?h2+((m[6]?pm(m[6]):a||h2<=h1)?12:0)+(+m[5]||0)/60:0;return [s0,e0>s0?e0:s0+2]}return [8,10]}
 function jf(J){
   const s=J.sm||{},o=J.opp||{},st=s.stops||[];
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
   const addr=x=>x?[x[5],[x[0],ab(x[1])].filter(Boolean).join(", ")+(x[2]?" "+x[2]:"")].filter(Boolean).join(", "):"";
-  const CS=J.full&&typeof window.crmStopList==="function"?window.crmStopList(J.full).map(x=>({a:window.crmStopAddress(x),k:x.k,t:x.type||""})).filter(x=>x.a):null;
+  const CS=J.full&&typeof window.crmStopList==="function"?window.crmStopList(J.full).map(x=>({a:window.crmStopAddress(x),k:x.k,t:x.ptype||"",u:[x.name,x.unit].filter(Boolean).join(", "),w:window.crmWalkLabel?window.crmWalkLabel(x.walk):""})).filter(x=>x.a):null;
   return {stops:CS,kind:jKind(s.t||o.service_type,s.ot||o.move_type,[org&&org[4],dst&&dst[4]]),mt:s.ot||o.move_type||"",name:o.customer_name||s.c||"",ms:s.ms||o.move_size||"",type:o.service_type||tName(s.t)||"Moving",
-    from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],zip:(dst&&dst[2])||o.origin_zip||"",dzip:(dst&&dst[2])||(String(o.dest_address||"").match(/\b(\d{5})(?:-\d{4})?\s*(?:,?\s*USA)?$/)||[])[1]||"",
+    from:org?[org[0],ab(org[1])]:[o.origin_city||"",""],to:dst?[dst[0],ab(dst[1])]:[o.dest_city||"",""],ozip:(org&&org[2])||o.origin_zip||"",zip:(dst&&dst[2])||o.origin_zip||"",dzip:(dst&&dst[2])||(String(o.dest_address||"").match(/\b(\d{5})(?:-\d{4})?\s*(?:,?\s*USA)?$/)||[])[1]||"",
     oaddr:CS&&CS.length?CS[0].a:org?addr(org):(o.origin_address||o.origin_city||""),daddr:CS&&CS.length>1?CS[CS.length-1].a:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",
     v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:estH(J)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
-    win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
+    win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||(J.full||{}).source||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
 }
 const MEET=7.75,MEET_PM=12.75; /* crew meeting time at the office: 7:45 AM, or 12:45 PM for a job that starts at noon or later */
 const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);const st=n0(r.st??jWin(J)[0]);return st>=12?MEET_PM:Math.min(MEET,st-0.25)};
@@ -510,19 +531,28 @@ function bsave(msg){
 }
 
 /* ---------- drawing ---------- */
+/* jobs that differ from the last publish. doPublish keeps on every job what was published (pb); -1 = changed, but published before that was kept */
+const pubSig=J=>{const r=B.row.jobs[J.key]||{},s=B.row.slots.find(x=>x.id===r.slot);return s?[s.id,n0(r.st),r.arr??"",r.cn||"",["tr","dr","fm","mb"].map(k=>(s[k]||[]).slice().sort().join()).join("/")].join("|"):""};
+function pubN(){const L=Object.values(B.jobs),at=B.pub&&B.pub.at;if(!at)return L.filter(pubSig).length;
+  if(!Object.values(B.row.jobs).some(r=>r.pb!=null))return B.pub.upd>at?-1:0;
+  return L.filter(J=>pubSig(J)!==((B.row.jobs[J.key]||{}).pb||"")).length}
 function bheader(tab="sched",title="Schedule"){
-  const pubd=B.pub&&B.pub.at,changed=pubd&&B.pub.upd&&B.pub.upd>B.pub.at;
+  const pubd=B.pub&&B.pub.at,pn=pubN(),changed=pubd&&pn!==0;
   /* Smart Moving shows Branch, Publish, a blue ⋮ and the date box in one row, with no status line under the tabs; the publish status is the button's tooltip */
   const st=pubd?`Published by ${B.pub.by||""} · ${new Date(B.pub.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${changed?" · changed since then, publish again":""}`:(B.saved?"Not published yet":"Copied from "+(B.row.seeded_from||"Smart Moving")+" · your first change saves it to the CRM");
   const anyJob=Object.values(B.jobs).some(J=>(B.row.jobs[J.key]||{}).slot);
-  const right=tab==="monitor"?brNav():brNav()+`<span class="dx-split ${pubd&&!changed?"dx-pubd":""}"><button class="btn pri sm" data-act="dxpub" title="${esc(anyJob?st:"No jobs are on the board yet")}" ${canEdit()&&anyJob?"":"disabled"}>Publish</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn pri sm dx-more" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dateBox(B.day);
+  const right=tab==="monitor"?brNav():brNav()+`<span class="dx-split ${pn===0?"dx-pubd":""}"><button class="btn pri sm" data-act="dxpub" title="${esc(anyJob?st:"No jobs are on the board yet")}" ${canEdit()&&anyJob?"":"disabled"}>${pn>0?`Publish ${pn} change${pn===1?"":"s"}`:pn<0?"Publish changes":"Publish"}</button><button class="btn pri sm" data-act="dxmenu" data-m="pub" aria-label="More publish options">▾</button></span><button class="btn pri sm dx-more" data-act="dxmenu" data-m="more" aria-label="More">⋮</button>`+dateBox(B.day);
   const tabs=subtabs("dtab",tab,[["rcal","Resource Calendar"],["sched","Scheduling"],["confirm","Customer Confirmation"],["crewc","Crew Confirmation"],["monitor","Monitoring"],["trips","Trips"]]);
   const still=Object.keys(B.leave||{}).filter(id=>B.row.off[id]&&slotsWith(id).length);
   return ph("Dispatch",title,right)+tabs+(still.length?`<div class="banner warn" style="margin:8px 0">${esc(still.map(rName).join(", "))} ${still.length===1?"has":"have"} this day off but ${still.length===1?"is":"are"} still on a crew below.</div>`:"");
 }
-function fpass(r){const f=ST.dxf||{};if(f.q&&!r.name.toLowerCase().includes(f.q.toLowerCase()))return false;const off=!!B.row.off[r.id],av=f.av||"avail";if(av==="avail"&&off&&(r.kind!=="truck"||RET.has(r.id)))return false;if(av==="unavail"&&!off)return false;
-  if(r.kind==="crew"&&f.ty&&f.ty.length&&!f.ty.includes(r.crew_type))return false;
-  if(f.tags&&f.tags.length){const t=[...((r.attrs||{}).att||[]),...((r.attrs||{}).tags||[])];if(!f.tags.some(x=>t.includes(x)))return false}return true}
+const rTags=r=>{const a=r.attrs||{};return [...(a.att||[]),...(a.tags||[]),...(a.trip?["Available for Trip Planning"]:[]),...(a.cdl?["Requires CDL"]:[])]};
+const fOf=k=>{ST.dxf=ST.dxf||{};return ST.dxf[k]=ST.dxf[k]||{}},fOn=f=>!!(f.q||f.av&&f.av!=="all"||["ty","cap","tags"].some(k=>(f[k]||[]).length));
+function fpass(r){const f=fOf(r.kind==="truck"?"truck":"crew"),av=f.av||"all",off=!!B.row.off[r.id];if(f.q&&!r.name.toLowerCase().includes(f.q.toLowerCase()))return false;
+  if(off&&(av==="avail"||av==="all"&&RET.has(r.id)))return false;if(av==="unavail"&&!off)return false; /* a truck past its end of service shows only under Unavailable */
+  if((f.ty||[]).length&&!f.ty.includes(r.crew_type))return false;
+  if((f.cap||[]).length&&!f.cap.includes(String(n0((r.attrs||{}).cap))))return false;
+  return !(f.tags||[]).length||f.tags.some(x=>rTags(r).includes(x))}
 function rcard(r){
   const k=slotsWith(r.id).length,off=!!B.row.off[r.id],ed=canEdit();
   const w=r.name.split(/\s+/),bd=r.kind==="truck"?(w[0][0]+(w[1]?w[1][0]:"")):r.name.trim().split(/\s+/).slice(0,3).map(x=>x[0]).join("").toUpperCase(); /* Smart Moving: first letter of up to 3 words */
@@ -537,7 +567,7 @@ function bleft(){
   else{const T_=dTypes(),G=[["Foreman",T_.Foreman],["Member",T_.Member],["Driver",T_.Driver]],cl=ST.dxcol||{};
     body=G.map(([t,l])=>{const L=crew.filter(r=>r.crew_type===t&&fpass(r)).sort(srt);if(!L.length)return "";
       return `<div class="dx-grp"><span>${l}</span><button class="dx-colb" data-act="dxcol" data-g="${t}" aria-label="${cl[t]?"Show":"Hide"} ${l}">${cl[t]?"+":"−"}</button></div>${cl[t]?"":L.map(rcard).join("")}`}).join("")}
-  const nf=ST.dxf&&(ST.dxf.q||ST.dxf.av&&ST.dxf.av!=="avail"||(ST.dxf.ty||[]).length||(ST.dxf.tags||[]).length);
+  const nf=fOn(fOf(tab==="trucks"?"truck":"crew"));
   return `<div class="dx-box dx-drop" data-dxdrop="pool"><div class="dx-bh">Resources<span class="sp"></span><a href="#" class="l dx-tag" data-act="dxtags" title="${ST.dxtags?"Hide":"Show"} crew tags" aria-label="${ST.dxtags?"Hide":"Show"} crew tags" aria-pressed="${!!ST.dxtags}">${IC.tag}</a><a href="#" class="l" data-act="dxfilt">Filters${nf?" •":""}</a></div><div class="dx-tabs"><span class="${tab==="trucks"?"on":""}" data-act="dres" data-v="trucks" tabindex="0">Trucks (${free(trucks)})</span><span class="${tab==="crew"?"on":""}" data-act="dres" data-v="crew" tabindex="0">Crew (${free(crew)})</span></div><div class="dx-rl">${body||'<div class="mut sml" style="padding:10px">Nothing matches the filters.</div>'}</div>${canEdit()?`<div class="dx-foot"><button class="dx-fb" data-act="dxaddres" data-k="${tab==="trucks"?"truck":"crew"}">+ ${tab==="trucks"?"Add Rental Truck":"Add Temp Crew"}</button></div>`:""}</div>`;
 }
 /* Card fields (Dec 26, 2026), like Smart Moving's own choice of what a job card shows. Saved for the whole company in crm_dispatch_meta "cards":
@@ -554,14 +584,14 @@ function cextra(J,f,on){const o=J.opp||{},L=[],add=(k,ic,t)=>{if(on.includes(k)&
   add("notes",IC.note,String(f.dn||"").replace(/\s+/g," ").trim());return L}
 /* height of a job on the board, one step for every line on it, so jobs that overlap in time never cover each other */
 const schLines=()=>1+Math.max(...[null,...Object.values(B.jobs||{})].map(J=>cset("sch",J).filter(k=>k!=="zip").length));
-const laneH=()=>Math.ceil(10+schLines()*15.3);
+const laneH=()=>Math.ceil(10+schLines()*20.5);
 /* the crew's last step today, from the Crew App first, then Smart Moving's copy */
 const STEP={clock_in:"Clocked In",on_the_way:"On The Way",arrive:"Arrived",start:"Started",load_start:"Loading",load_finish:"Finished Loading",drive_start:"Driving",unload_start:"Unloading",unload_finish:"Finished Unloading",finish:"Finished",signoff:"Signed Off",complete:"Completed",clock_out:"Clocked Out",break_start:"On Break",break_end:"Back From Break"};
-const stepOf=J=>STEP[(B.steps||{})[(J.opp||{}).id]]||(J.sm&&J.sm.act)||"";
+const stepOf=J=>STEP[(B.steps||{})[(J.opp||{}).xn?"":(J.opp||{}).id]]||(J.sm&&J.sm.act)||"";
 function bjob(J,ctx,ro){
   const r=B.row.jobs[J.key],f=jf(J),st=Math.max(ctx.H0,n0(r.st)),lane=ctx.lanes[J.key]||0;
-  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="${jStyle(f.kind,jCol(J))}left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${4+lane*50}px" title="${esc(J.key)} · ${esc(f.name)}">
-    <div class="h">${ring(J)}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span>${(J.sm&&J.sm.pub)||(B.pub&&B.pub.at)?'<span class="dx-ck" title="Published">✓</span>':""}</div>
+  if(ctx.mon)return `<div class="dx-j dx-jmo" data-act="dxjob" data-key="${esc(J.key)}" style="${jStyle(f.kind,jCol(J),15)}left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${Math.max(.75,Math.min(ctx.H0+ctx.HN-st,f.h))/ctx.HN*100}% - 4px);top:${8+lane*79}px" title="${esc(J.key)} · ${esc(f.name)}">
+    <div class="h">${ring(J)}<span class="nm">${esc(J.key)} - ${esc(f.name)}</span><span class="z">${esc(f.win.replace(/\s*arrival$/i,""))}</span>${(J.sm&&J.sm.pub)||(B.pub&&B.pub.at)?'<span class="dx-ck" title="Published">✓</span>':""}</div>
     ${stepOf(J)?`<div><span class="act">${esc(stepOf(J))}</span></div>`:`<div>${IC.home} ${esc(f.ms||f.type)}</div>`}
     <div class="ic"><span>${IC.truck} ${f.nt}</span><span>${IC.crew} ${f.nc}</span></div></div>`;
   const on=cset("sch",J),w=jWin(J);
@@ -579,7 +609,7 @@ const holdSlot=id=>(B.row.slots||[]).find(s=>s.hd&&s.hd[id]!=null);
 const slotHolds=sl=>sl.hd?(B.holds||[]).filter(h=>sl.hd[h.id]!=null):[];
 function bhold(h,sl,ctx,ro){
   const st=Math.max(ctx.H0,n0(sl.hd[h.id])),len=Math.max(.75,Math.min(ctx.H0+ctx.HN-st,n0(h.hours)||1)),lane=ctx.lanes["h:"+h.id]||0,t=h.quote_number?h.quote_number+(h.customer_name?" - "+h.customer_name:""):h.label||"Hold";
-  return `<div class="dx-j dx-hold ${ro?"":"mv"}" ${ro?"":`draggable="true" data-dxdrag="hold" data-id="${esc(h.id)}"`} ${ACT.hdopen?'data-act="dxholds" tabindex="0"':""} style="color:var(--text);left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${len/ctx.HN*100}% - 4px);top:${ctx.mon?4+lane*50:6+lane*laneH()}px" title="Hold: ${esc(t)}"><div class="h"><span class="dx-hb">HOLD</span><span class="nm">${esc(t)}</span></div><div class="ic"><span>${IC.truck} ${n0(h.trucks)}</span><span>${IC.crew} ${n0(h.men)}</span></div></div>`;
+  return `<div class="dx-j dx-hold ${ro?"":"mv"}" ${ro?"":`draggable="true" data-dxdrag="hold" data-id="${esc(h.id)}"`} ${ACT.hdopen?'data-act="dxholds" tabindex="0"':""} style="color:var(--text);left:${(st-ctx.H0)/ctx.HN*100}%;width:calc(${len/ctx.HN*100}% - 4px);top:${ctx.mon?8+lane*79:6+lane*laneH()}px" title="Hold: ${esc(t)}"><div class="h"><span class="dx-hb">HOLD</span><span class="nm">${esc(t)}</span></div><div class="ic"><span>${IC.truck} ${n0(h.trucks)}</span><span>${IC.crew} ${n0(h.men)}</span></div></div>`;
 }
 function brow(sl,ctx,ro){
   const js=slotJobs(sl.id),ends=[];ctx.lanes={};
@@ -590,7 +620,7 @@ function brow(sl,ctx,ro){
   const L=ctx.L,name=ST.dxren===sl.id&&!ro?`<span class="dx-ren"><input value="${esc(sl.n)}" data-enter="dxrenok" data-s="${esc(sl.id)}" aria-label="Slot name" id="dxren_in"><button data-act="dxrenok" data-s="${esc(sl.id)}" aria-label="Save name">✓</button><button data-act="dxdelslot" data-s="${esc(sl.id)}" aria-label="Delete slot" title="Delete slot">🗑</button></span>`:`<b ${ro?"":`data-act="dxren" data-s="${esc(sl.id)}" tabindex="0" style="cursor:pointer"`}>${esc(sl.n)}</b>`;
   if(ctx.mon){const ids=[...(sl.tr||[]).map(id=>[IC.truck,rName(id)]),...["dr","fm","mb"].flatMap(k=>(sl[k]||[]).map(id=>[k==="dr"?IC.wheel:k==="fm"?IC.hat:IC.user,shortName(rName(id))]))];
     return `<div class="dx-row dx-rowm"><div class="dx-sn"><b>${esc(sl.n)}</b>${ids.length?`<div class="dx-mres">${ids.map(([ic,n])=>`<span>${ic}${esc(n)}</span>`).join("")}</div>`:""}</div>
-     <div class="dx-lane" style="min-height:${Math.max(40,8+ends.length*50)}px">${js.map(J=>bjob(J,ctx,true)).join("")}${hs.map(h=>bhold(h,sl,ctx,true)).join("")}</div></div>`}
+     <div class="dx-lane" style="min-height:${Math.max(56,8+ends.length*79)}px">${js.map(J=>bjob(J,ctx,true)).join("")}${hs.map(h=>bhold(h,sl,ctx,true)).join("")}</div></div>`}
   return `<div class="dx-row"><div class="dx-sn dx-drop" data-dxdrop="box" data-slot="${esc(sl.id)}">${name}${ln("tr",IC.truck,"Truck")}${dOff("dr",sl)?"":ln("dr",IC.wheel,L.driverLabel||"Driver")}${dOff("fm",sl)?"":ln("fm",IC.hat,L.foremanLabel||"Crew Foreman")}${ln("mb",IC.user,L.crewLabel||"Crew Member")}</div>
    <div class="dx-lane dx-drop" data-dxdrop="lane" data-slot="${esc(sl.id)}" style="min-height:${Math.max(92,12+ends.length*laneH())}px">${"<i></i>".repeat(ctx.HN)}${js.map(J=>bjob(J,ctx,ro)).join("")}${hs.map(h=>bhold(h,sl,ctx,ro)).join("")}${!ro&&ACT.cevnew?`<button class="dx-lev" data-act="cevnew" data-d="${esc(B.day)}" data-crew="${esc([...(sl.dr||[]),...(sl.fm||[]),...(sl.mb||[])].join(","))}" aria-label="Add a crew event for ${esc(sl.n)}">+ Add Event</button>`:""}</div></div>`;
 }
@@ -610,8 +640,8 @@ function bright(){
   const strat=(B.meta.strategy&&B.meta.strategy.name)||((B.S.strategies||[])[0]||{}).name||"Balanced";
   const opt=B.meta.strategy||{};
   const capH=B.row.slots.length*(window.crmDisp?crmDisp.hours():10),bookedH=Object.values(B.jobs).filter(J=>!uns.includes(J)).reduce((a,J)=>a+estH(J),0),pct=capH?Math.round(bookedH/capH*100):(placed?100:0);
-  const jt=ST.dxjt==="canc"?"canc":"uns",jfl=ST.dxjf||"";
-  const list=(jt==="uns"?uns.filter(J=>!jfl||jf(J).type===jfl):[]);
+  const jt=ST.dxjt==="canc"?"canc":"uns",jfl=jfOn();
+  const list=(jt==="uns"?uns.filter(jpass):[]);
   const on=cset("uns"),ujob=(J,cn)=>{const f=jf(J),w=jWin(J);return `<div class="dx-uj ${cn===true?"dx-cn":""}" style="${jStyle(f.kind,jCol(J))}" ${ed&&cn!==true?`draggable="true" data-dxdrag="job" data-key="${esc(J.key)}"`:""} data-act="dxjob" data-key="${esc(J.key)}" tabindex="0"><div class="h">${ring(J)}<b>${esc(J.key)}</b>${J.opp&&J.opp.id?`<a href="#" class="dx-uji" data-act="open" data-id="${esc(J.opp.id)}" data-tab="estimate" title="Open job" aria-label="Open job ${esc(J.key)}">${IC.pen}</a>`:`<span class="dx-uji">${IC.pen}</span>`}<span class="dx-uji" title="${f.dn?"Has dispatch notes":"No notes"}">${IC.note}</span><span class="sp"></span>${on.includes("window")?`<b>${hlong(w[0])} - ${hlong(w[1])}</b>`:""}</div><div>${IC.user} ${esc(f.name)}</div>${on.includes("size")?`<div>${IC.home} ${esc(f.ms||f.type)}</div>`:""}${on.includes("volume")?`<div><span class="dx-ujb">${IC.box}</span> ${Math.round(f.v)} cft / ${Math.round(f.wt)}lb</div>`:""}${on.includes("places")?`<div>${IC.pin} ${esc(f.from[0])}${f.from[1]?", "+esc(f.from[1]):""} → ${esc(f.to[0])}${f.to[1]?", "+esc(f.to[1]):""}</div>`:""}${on.includes("zip")&&f.zip?`<div>${IC.map} ${esc(f.zip)}</div>`:""}${cextra(J,f,on).join("")}${on.includes("crew")?`<div>${IC.truck} ${f.nt} &nbsp;${IC.user} ${f.nc} &nbsp;${IC.glass} ${+f.h.toFixed(2)}hrs</div>`:""}</div>`};
   const HL=(B.holds||[]).filter(h=>!holdSlot(h.id)),hj=h=>`<div class="dx-uj dx-hold" ${ed?`draggable="true" data-dxdrag="hold" data-id="${esc(h.id)}"`:""} ${ACT.hdopen?'data-act="dxholds" tabindex="0"':""}><div class="h"><span class="dx-hb">HOLD</span><b>${esc(h.quote_number?String(h.quote_number):h.label||"Hold")}</b><span class="sp"></span>${h.win?`<b>${esc(h.win)}</b>`:""}</div>${h.customer_name?`<div>${IC.user} ${esc(h.customer_name)}</div>`:""}<div>${IC.truck} ${n0(h.trucks)} &nbsp;${IC.user} ${n0(h.men)} &nbsp;${IC.glass} ${n0(h.hours)}hrs${n0(h.crews)>1?` &nbsp;${n0(h.crews)} crews`:""}</div>${h.note?`<div>${IC.note} <span class="dx-ct">${esc(h.note)}</span></div>`:""}</div>`;
   const nn=(B.row.notes||[]).length;
@@ -673,7 +703,7 @@ function bdrop(d,z,ev){
 function closeMenu(){const m=document.getElementById("dxmenu");if(m)m.remove()}
 document.addEventListener("click",e=>{const m=document.getElementById("dxmenu");if(m&&!m.contains(e.target)&&!e.target.closest('[data-act="dxmenu"]'))m.remove()},true);
 function openMenu(el,items){const was=document.getElementById("dxmenu");closeMenu();if(was&&was._el===el)return;const r=el.getBoundingClientRect(),m=document.createElement("div");m.id="dxmenu";m._el=el;m.className="dx-menu";m.setAttribute("role","menu");
-  m.innerHTML=items.map(i=>`<button role="menuitem" class="${i[6]?"dx-mb":""}" data-act="${i[1]}" ${Object.entries(i[2]||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(" ")}>${i[5]?`<span class="dx-mi">${i[5]}</span>`:""}${esc(i[0])}${i[3]?`<small class="dx-md">${esc(i[3])}</small>`:""}${i[4]?'<span class="dx-mck">✓</span>':""}</button>`).join("");
+  m.innerHTML=items.map(i=>`<button role="menuitem" class="${i[6]?"dx-mb":""}" ${i[7]?"disabled":`data-act="${i[1]}"`} ${Object.entries(i[2]||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(" ")}>${i[5]?`<span class="dx-mi">${i[5]}</span>`:""}${esc(i[0])}${i[3]?`<small class="dx-md">${esc(i[3])}</small>`:""}${i[4]?'<span class="dx-mck">✓</span>':""}</button>`).join("");
   document.body.appendChild(m);const w=m.offsetWidth;m.style.top=(r.bottom+window.scrollY+4)+"px";m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w+window.scrollX))+"px";const f=m.querySelector("button");if(f)f.focus()}
 function drawer(title,html){closeDrawer();const w=document.createElement("div");w.id="dxdw";w.innerHTML=`<div class="dx-dwb" data-act="dxclosedw"></div><div class="dx-dw" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dx-dwh"><h2>${esc(title)}</h2><button class="dx-x" data-act="dxclosedw" aria-label="Close">×</button></div><div class="dx-dwc">${html}</div></div>`;document.body.appendChild(w);const f=w.querySelector(".dx-dwc input,.dx-dwc textarea,.dx-dwc select");if(f)f.focus()}
 function closeDrawer(){const w=document.getElementById("dxdw");if(w)w.remove()}
@@ -692,36 +722,49 @@ function addResDrawer(kind){
    <div><div class="sml mut">Compensation</div><label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dxr_pay" value="pct" style="width:auto"> Percentage</label><label style="display:inline-flex;gap:6px"><input type="radio" name="dxr_pay" value="hr" checked style="width:auto"> Hourly</label></div>${fld("Rate *","dxr_rate","","number")}</div>
    <div class="dx-dwf"><button class="btn" data-act="dxclosedw">Cancel</button><button class="btn pri" data-act="dxressave" data-k="crew">Add Crew Member</button></div>`);
 }
+/* the filter windows work as Smart Moving's: a click on a chip filters at once, Close only closes */
+const chips=(t,k,L,cur)=>L.length?`<div class="dx-fg"><b>${t}</b><div>${L.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<button type="button" class="dx-chip ${cur.includes(v)?"on":""}" data-act="dxchip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${cur.includes(v)}">${esc(l)}</button>`}).join("")}</div></div>`:"";
+const fModal=(title,w,body)=>{modal(`<div class="dx-fm" data-w="${w}"><h2>${title}</h2><div class="dx-fb0">${body}</div><div class="dx-ff"><button class="btn pri" data-act="closemodal">Close</button></div></div>`)};
 function filtModal(){
-  const f=ST.dxf||{},tags=[...new Set(B.res.flatMap(r=>[...((r.attrs||{}).att||[]),...((r.attrs||{}).tags||[])]))].sort();
-  modal(`<h2>Filters</h2><div class="grid" style="grid-template-columns:1fr;gap:12px">${fld("Search","dxf_q",f.q||"")}
-   <div><div class="sml mut">Availability</div>${[["all","All"],["avail","Available"],["unavail","Unavailable"]].map(([v,l])=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="radio" name="dxf_av" value="${v}" ${(f.av||"avail")===v?"checked":""} style="width:auto"> ${l}</label>`).join("")}</div>
-   <div><div class="sml mut">Crew Type</div>${[["Driver","Driver"],["Foreman","Crew Foreman"],["Member","Crew Member"]].map(([v,l])=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="checkbox" class="dxf_ty" value="${v}" ${(f.ty||[]).includes(v)?"checked":""} style="width:auto"> ${l}</label>`).join("")}</div>
-   ${tags.length?`<div><div class="sml mut">Tags</div>${tags.map(t=>`<label style="display:inline-flex;gap:6px;margin-right:14px"><input type="checkbox" class="dxf_tag" value="${esc(t)}" ${(f.tags||[]).includes(t)?"checked":""} style="width:auto"> ${esc(t)}</label>`).join("")}</div>`:""}</div>
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="dxfclear">Clear</button><button class="btn pri" data-act="dxfok">Close</button></div>`);
-}
+  const tk=ST.dres!=="crew",w=tk?"truck":"crew",f=fOf(w),L=B.res.filter(r=>(r.kind==="truck")===tk),T_=dTypes(),std=tk?["Attic","Available for Trip Planning","Lift gate","Ramp","Requires CDL"]:[];
+  fModal(tk?"Truck Filters":"Crew Filters",w,`<input type="search" id="dxf_q" placeholder="Search" aria-label="Search" value="${esc(f.q||"")}">`+chips("Availability","av",[["all","All"],["avail","Available"],["unavail","Unavailable"]],[f.av||"all"])
+   +(tk?chips("Capacity","cap",[...new Set(L.map(r=>n0((r.attrs||{}).cap)).filter(Boolean))].map(c=>[String(c),c+"cft"]),f.cap||[]):chips("Crew Type","ty",["Foreman","Member","Driver"].map(t=>[t,T_[t]]),f.ty||[]))
+   +chips("Tags","tags",[...new Set(std.concat(L.flatMap(rTags)))].sort(),f.tags||[]))}
+const fullOf=J=>J.full||!J.opp?Promise.resolve():api("opp",{id:J.opp.id}).then(b=>{J.full=b&&(b.opp||b)}).catch(()=>{});
+const jTags=J=>{const e=(J.full||{}).estimate||{};return Array.isArray(e.tags)?e.tags.map(t=>typeof t==="string"?t:(t&&t.name)||""):[]};
+const jBr=J=>((J.full||{}).extra||{}).branch||"San Diego";
+const jfOn=()=>["tags","src","br","ty","win"].some(k=>((ST.dxjf||{})[k]||[]).length);
+const jpass=J=>{const F=ST.dxjf||{},has=(k,v)=>!(F[k]||[]).length||F[k].includes(v);return has("ty",jf(J).type)&&has("src",jf(J).src)&&has("br",jBr(J))&&has("win",jf(J).win)&&(!(F.tags||[]).length||jTags(J).some(t=>F.tags.includes(t)))};
+async function jfiltModal(){
+  const U=unsched();await Promise.all(U.map(fullOf)); /* source and tags are only on the job itself */
+  const F=ST.dxjf||{},src=[...new Set([...(BOOT.sources||[]),...Object.keys(SET.sources||{})])].filter(x=>x&&typeof x==="string").sort(),wn=lines(SET.windows||""),uq=(a,k)=>[...new Set(a.concat(U.map(J=>jf(J)[k]),F[k==="type"?"ty":k]||[]).filter(Boolean))];
+  fModal("Unscheduled Job Filters","job",chips("Tags","tags",[...new Set(["Piano Move","Repeat Customer","VIP"].concat(U.flatMap(jTags)))].filter(Boolean),F.tags||[])+chips("Sources","src",uq(src,"src"),F.src||[])+chips("Branches","br",["San Diego"],F.br||[])+chips("Job Types","ty",uq(lines(SET.service_types||""),"type"),F.ty||[])+chips("Arrival Window","win",uq(wn,"win"),F.win||[]))}
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="dxf_q"){fOf(ST.dres==="crew"?"crew":"truck").q=t.value.trim();bdraw()}
+  if(t.id==="dxdn"||t.id==="dxcn"){const b=document.querySelector(`[data-for="${t.id}"]`);if(b)b.hidden=false}});
+
+const WI={open:"M5 21q-.8 0-1.4-.6T3 19V5q0-.8.6-1.4T5 3h7v2H5v14h14v-7h2v7q0 .8-.6 1.4T19 21zm4.7-5.3-1.4-1.4L17.6 5H14V3h7v7h-2V6.4z",info:"M11 17h2v-6h-2zm1-8q.4 0 .7-.3T13 8t-.3-.7T12 7t-.7.3T11 8t.3.7.7.3m0 13a10 10 0 1 1 0-20 10 10 0 0 1 0 20m0-2a8 8 0 1 0 0-16 8 8 0 0 0 0 16"};
+const wi=(n,z)=>`<svg viewBox="0 0 24 24" width="${z||18}" height="${z||18}" fill="currentColor" aria-hidden="true"><path d="${WI[n]}"/></svg>`;
 function jobModal(key){
   const J=B.jobs[key]||(B.canc||{})[key];if(!J)return;
-  if(J.opp&&!J.full&&!J.fullTry){J.fullTry=1;api("opp",{id:J.opp.id}).then(b=>{J.full=b&&(b.opp||b);if(J.full&&document.querySelector(".dx-jm")&&!document.querySelector("#modal textarea:focus,#modal input:focus,#modal select:focus"))jobModal(key)}).catch(()=>{})}
-  const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit()&&!!B.jobs[key],w=jWin(J),o=J.opp;
-  const SS=f.stops&&f.stops.length?f.stops:[f.oaddr&&{a:f.oaddr,k:"origin",t:f.otype},f.daddr&&{a:f.daddr,k:"dest",t:f.dtype}].filter(Boolean);
-  const SLB=s=>s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop";
-  const MAP=SS.length>1?"saddr="+encodeURIComponent(SS[0].a)+"&daddr="+SS.slice(1).map(s=>encodeURIComponent(s.a)).join("+to:"):SS.length?"q="+encodeURIComponent(SS[0].a):"";
+  if(J.opp&&!J.full&&!J.fullTry){J.fullTry=1;fullOf(J).then(()=>{if(J.full&&document.querySelector(".dx-jm")&&!document.querySelector("#modal textarea:focus,#modal input:focus,#modal select:focus"))jobModal(key)})}
+  const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit()&&!!B.jobs[key],w=jWin(J),o=J.opp,c=JPICK.includes(r.col)?r.col:(JCOL[f.kind]||JCOL.local)[1];
+  const SS=f.stops&&f.stops.length?f.stops:[f.oaddr&&{a:f.oaddr,t:f.otype},f.daddr&&{a:f.daddr,t:f.dtype}].filter(Boolean);
   const times=['<option value="">Not Set</option>'];for(let h=5;h<=14;h+=.25)times.push(`<option value="${h}" ${r.arr!=null&&n0(r.arr)===h?"selected":""}>${tm(h)}</option>`);
-  const nt=ST.dxnt||"disp",tabs=[["disp","Dispatcher"],["int","Internal"],["cust","Customer"],["crew","Crew"]];
-  const ntxt={disp:f.dn,int:"",cust:"",crew:r.cn||""}[nt];
-  modal(`<div class="dx-jm"><div class="dx-jmh" style="--jc:${JPICK.includes(r.col)?r.col:(JCOL[f.kind]||JCOL.local)[1]}"><b>${esc(f.name)}</b>${f.phone?` <span class="sml">${esc(fmtPh(f.phone))}</span>`:""}<span class="sp"></span><span class="dx-jt">${esc(((f.mt&&f.kind!=="storage"?f.mt+" · ":"")+f.type).toUpperCase())}</span><button class="dx-x" data-act="closemodal" aria-label="Close" style="color:#fff">×</button></div>
-   <div class="dx-jmb"><div class="dx-kv"><span>JOB:</span><b>${o?`<a href="#" data-act="open" data-id="${o.id}" data-tab="estimate">${esc(key)}</a>`:esc(key)}</b></div>
-   <div class="dx-kv"><span>Arrival Window</span><b>${esc(f.win||hlong(w[0])+"-"+hlong(w[1])+" arrival")}</b></div>
-   <div class="dx-kv"><span>Calculated Arrival Time</span><b title="15 minutes before the job's start on the board">${tm(calcArr({...J,key}))}</b></div>
-   <div class="dx-kv"><span>Custom Office Arrival Time</span>${ed?`<select data-chg="dxarr" data-key="${esc(key)}" style="width:auto" aria-label="Custom office arrival time">${times.join("")}</select>`:`<b>${r.arr!=null?tm(r.arr):"Not Set"}</b>`}</div>
-   ${ed?`<details ${r.cn?"open":""}><summary style="color:var(--dxb);cursor:pointer;margin:6px 0">Add notes to crew confirmation message</summary><textarea id="dxcn" rows="3" aria-label="Notes for the crew text">${esc(r.cn||"")}</textarea><button class="btn sm" data-act="dxcnsave" data-key="${esc(key)}" style="margin-top:6px">Save note</button></details>`:""}
-   ${ed?`<div class="dx-kv"><span>Color</span><span class="dx-pk">${JPICK.map(c=>`<button data-act="dxcolor" data-key="${esc(key)}" data-v="${c}" class="${(r.col||(JCOL[f.kind]||JCOL.local)[1])===c?"on":""}" style="background:${c}" aria-label="Color ${c}"></button>`).join("")}${r.col?`<a href="#" data-act="dxcolor" data-key="${esc(key)}" data-v="">Reset</a>`:""}</span></div>`:""}
-   <div class="dx-kv"><span>Move Size</span><b>${esc(f.ms||"—")}</b></div><div class="dx-kv"><span>Estimated Hours</span><b>${+f.h.toFixed(2)} hours</b></div><div class="dx-kv"><span>Referral Source</span><b>${esc(f.src||"—")}</b></div><div class="dx-kv"><span>CuFt</span><b>${Math.round(f.v*10)/10}cft / ${Math.round(f.wt*10)/10}lb</b></div>
-   <div class="dx-route"><div class="dx-stops">${SS.length?SS.map((s,n)=>`<div><span class="dx-sl ${n===0?"a":"b"}">${String.fromCharCode(65+n)}</span><div><b>${SLB(s)}</b><span>${esc(s.a)}</span>${s.t?`<small>${esc(s.t)}</small>`:""}</div></div>`).join(""):`<div class="mut">No addresses yet.</div>`}</div>${MAP?`<iframe class="dx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Route map" src="https://maps.google.com/maps?${MAP}&output=embed"></iframe>`:""}</div>
-   <div class="dx-ntabs">${tabs.map(t=>`<a href="#" class="${t[0]===nt?"on":""}" data-act="dxnt" data-v="${t[0]}" data-key="${esc(key)}">${t[1]}</a>`).join("")}</div>
-   ${nt==="disp"&&ed&&o?`<textarea id="dxdn" rows="3" aria-label="Dispatcher notes">${esc(f.dn)}</textarea><button class="btn sm" data-act="dxdnsave" data-key="${esc(key)}" style="margin-top:6px">Save dispatcher notes</button>`:`<div class="dx-ntx">${ntxt?esc(ntxt):`<span class="mut">No ${tabs.find(t=>t[0]===nt)[1].toLowerCase()} notes.</span>`}</div>`}
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${ed&&r.slot?`<button class="btn" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</button>`:""}${o?`<button class="btn" data-act="open" data-id="${o.id}" data-tab="estimate">Open job</button>`:""}<button class="btn pri" data-act="closemodal">Close</button></div></div></div>`);
+  const est=(J.full||{}).estimate||{},own=o&&o.xj?((est.jobs||[]).find(x=>x.id===o.xj)||{}).notes||{}:{},en={...(est.notes||{}),...own};
+  const nt=ST.dxnt||"disp",N={disp:f.dn||en.dispatcher||"",int:en.internal||"",cust:en.customer||"",crew:en.crew||""},tabs=[["disp","Dispatcher"],["int","Internal"],["cust","Customer"],["crew","Crew"]];
+  const kv=(l,v)=>`<div class="dx-kv"><span>${l}</span>${v}</div>`,keep=(document.querySelector("#modal .mbox:has(>.dx-jm)")||{}).scrollTop||0;
+  const m=modal(`<div class="dx-jm"><div class="dx-jmh" style="background:${c};${/^#(5484ed|dc2127|51b749|d93636|7b4fc4)$/i.test(c)?"":"color:rgba(0,0,0,.87)"}"><div><b>${esc(f.name)}</b><span>${f.phone?`<a href="tel:${esc(String(f.phone).replace(/\D/g,""))}">${esc(fmtPh(f.phone))}</a>`:""}</span></div><div class="dx-jt"><span class="dx-jr" style="color:${c}">${IC.truck}</span>${esc(f.type.toUpperCase())}</div><button class="dx-x" data-act="closemodal" aria-label="Close">×</button></div>
+   <div class="dx-jmb"><div class="dx-jn">JOB: ${o?`<a href="#" data-act="open" data-id="${esc(o.id)}" data-tab="estimate">${esc(key)} ${wi("open")}</a>`:esc(key)}</div>
+   ${kv("Arrival Window",`<b>${esc(f.win||hlong(w[0])+"-"+hlong(w[1])+" arrival")}</b>`)}
+   ${kv(`Calculated Arrival Time <i class="dx-ii" title="When the crew has to be at the office: 7:45 AM, 12:45 PM for an afternoon job, or 15 minutes before an earlier start">${wi("info",16)}</i>`,`<b>${tm(calcArr({...J,key}))}</b>`)}
+   ${kv("Custom Office Arrival Time",ed?`<select class="dx-ca" data-chg="dxarr" data-key="${esc(key)}" aria-label="Custom office arrival time">${times.join("")}</select>`:`<b>${r.arr!=null?tm(r.arr):"Not Set"}</b>`)}
+   ${ed?`<details class="dx-cd" ${r.cn?"open":""}><summary>Add notes to crew confirmation message</summary><textarea id="dxcn" rows="3" aria-label="Notes for the crew text">${esc(r.cn||"")}</textarea><button class="btn sm" data-for="dxcn" hidden data-act="dxcnsave" data-key="${esc(key)}">Save note</button></details>`:""}
+   ${kv("Move Size",`<b>${esc(f.ms||"--")}</b>`)}${kv("Estimated Hours",`<b>${+f.h.toFixed(2)} hours</b>`)}${kv("Referral Source",`<b>${esc(f.src||"--")}</b>`)}${kv("CuFt",`<b>${Math.round(f.v*10)/10} cuft / ${Math.round(f.wt*10)/10} lb</b>`)}
+   <hr>${SS.map(s=>`<div class="dx-ad">${s.u?`<small>${esc(s.u)}</small>`:""}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.a)}" target="_blank" rel="noopener" title="Open in Google Maps">${esc(s.a)}</a><span>${esc([s.w,s.t].filter(Boolean).join(", "))}</span></div>`).join("")||'<p class="mut">No addresses yet.</p>'}
+   <div class="dx-ntabs">${tabs.map(t=>`<a href="#" class="${t[0]===nt?"on":""}" data-act="dxnt" data-v="${t[0]}" data-key="${esc(key)}">${t[1]}${String(N[t[0]]).trim()?'<i title="Has a note"></i>':""}</a>`).join("")}</div>
+   ${nt==="disp"&&ed&&o&&!o.xn?`<textarea id="dxdn" rows="3" aria-label="Dispatcher notes" placeholder="Please click to edit">${esc(N.disp)}</textarea><button class="btn sm" data-for="dxdn" hidden data-act="dxdnsave" data-key="${esc(key)}">Save dispatcher notes</button>`:`<div class="dx-ntx">${N[nt]?esc(N[nt]):`<span class="mut">None</span>`}</div>`}
+   ${ed?`<div class="dx-own"><span class="dx-pk">${JPICK.map(x=>`<button data-act="dxcolor" data-key="${esc(key)}" data-v="${x}" class="${(r.col||(JCOL[f.kind]||JCOL.local)[1])===x?"on":""}" style="background:${x}" aria-label="Color ${x}"></button>`).join("")}${r.col?`<a href="#" data-act="dxcolor" data-key="${esc(key)}" data-v="">Reset</a>`:""}</span>${r.slot?`<a href="#" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</a>`:""}</div>`:""}</div></div>`);
+  const bx=m.querySelector(".mbox");if(keep)bx.scrollTop=keep;if(document.activeElement&&bx.contains(document.activeElement))document.activeElement.blur();
 }
 
 /* one question before a step that takes something away */
@@ -793,9 +836,9 @@ async function pmList(){
   const say=t=>{z.innerHTML=`<p class="mut">${t}</p>`};
   if(!a||!b||b<a)return say("Pick a start and an end day.");if(a<BOOT.today)return say("Past days cannot be published.");if(addDays(a,30)<b)return say("Pick 31 days or fewer.");
   say("Checking the days…");
-  try{const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{from:a,to:b}},true),load(a,b).catch(()=>null),api("calendar",{from:a,to:b})]);if(v!==B.pmv||!$("#dxpm_l"))return;
+  try{const [g,sm,crm]=await Promise.all([restCall("crm_dispatch_get",{p:{from:a,to:b}},true),load(a,b).catch(()=>null),calJobs(a,b)]);if(v!==B.pmv||!$("#dxpm_l"))return;
     const by={},L=[];(crm||[]).forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
-    for(let d=a;d<=b;d=addDays(d,1))L.push(withDay(d,{g,sm,crm:by[d]||[]},()=>{const on=Object.values(B.jobs).length-unsched().length,M=crewMsgs(),ph=M.filter(m=>String(((B.R[m.person_id]||{}).attrs||{}).phone||"").replace(/\D/g,"").length>=10).length,done=B.pub.at&&!(B.pub.upd&&B.pub.upd>B.pub.at);
+    for(let d=a;d<=b;d=addDays(d,1))L.push(withDay(d,{g,sm,crm:by[d]||[]},()=>{const on=Object.values(B.jobs).length-unsched().length,M=crewMsgs(),ph=M.filter(m=>String(((B.R[m.person_id]||{}).attrs||{}).phone||"").replace(/\D/g,"").length>=10).length,done=B.pub.at&&pubN()===0;
       return {d,go:!!on&&!done,ph,t:!on?"No scheduled jobs":done?"Already published":`${on} job${on===1?"":"s"}, ${ph} crew text${ph===1?"":"s"}${M.length>ph?`, ${M.length-ph} held (no phone)`:""}`}}));
     B.pm={go:L.filter(x=>x.go).map(x=>x.d)};const n=B.pm.go.length,tx=L.filter(x=>x.go).reduce((s,x)=>s+x.ph,0);
     z.innerHTML=`<div class="tw" style="max-height:300px;overflow:auto"><table><tbody>${L.map(x=>`<tr class="${x.go?"":"mut"}"><td>${esc(fdate(x.d))}</td><td>${esc(x.t)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -803,8 +846,12 @@ async function pmList(){
   catch(e){say("The days could not be checked.");fail(e)}}
 async function doPublish(){
   const M=crewMsgs().map(({jobs,...m})=>m);
-  if(!B.saved)await restCall("crm_dispatch_save",{p:{day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}},true);
-  const r=await restCall("crm_dispatch_publish",{p:{day:B.day,msgs:M}},true);B.saved=true;return r;
+  await SAVEQ;
+  const save=()=>restCall("crm_dispatch_save",{p:{day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}},true);
+  const old={};Object.values(B.jobs).forEach(J=>{const r=B.row.jobs[J.key];if(r){old[J.key]=r.pb;r.pb=pubSig(J)}});
+  await save();
+  try{const r=await restCall("crm_dispatch_publish",{p:{day:B.day,msgs:M}},true);B.saved=true;return r}
+  catch(e){Object.keys(old).forEach(k=>{const r=B.row.jobs[k];if(old[k]==null)delete r.pb;else r.pb=old[k]});await save().catch(()=>{});throw e}
 }
 function reportModal(){
   const rows=Object.values(B.jobs).filter(J=>(B.row.jobs[J.key]||{}).slot).sort((a,b)=>n0(B.row.jobs[a.key].st)-n0(B.row.jobs[b.key].st)).map(J=>{const f=jf(J),st=n0(B.row.jobs[J.key].st);
@@ -870,10 +917,10 @@ Object.assign(ACT,{
   dxcol:el=>{ST.dxcol=ST.dxcol||{};ST.dxcol[el.dataset.g]=!ST.dxcol[el.dataset.g];bdraw()},
   dxjt:el=>{ST.dxjt=el.dataset.v;bdraw()},
   dxfilt:()=>filtModal(),
-  dxfok:()=>{ST.dxf={q:gv("dxf_q"),av:(document.querySelector('input[name=dxf_av]:checked')||{}).value||"avail",ty:$$(".dxf_ty").filter(x=>x.checked).map(x=>x.value),tags:$$(".dxf_tag").filter(x=>x.checked).map(x=>x.value)};closeModal();bdraw()},
-  dxfclear:()=>{ST.dxf={};closeModal();bdraw()},
-  dxjfilt:()=>{const types=[...new Set(Object.values(B.jobs).map(J=>jf(J).type))];modal(`<h2>Job filters</h2>${sel("Job Type","dxjf",ST.dxjf||"",types)}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="dxjfok" data-clear="1">Clear</button><button class="btn pri" data-act="dxjfok">Close</button></div>`)},
-  dxjfok:el=>{ST.dxjf=el.dataset.clear?"":gv("dxjf");closeModal();bdraw()},
+  dxchip:el=>{const w=el.closest(".dx-fm").dataset.w,f=w==="job"?ST.dxjf=ST.dxjf||{}:fOf(w),{k,v}=el.dataset;
+    if(k==="av")f.av=v;else{const L=f[k]||[];f[k]=L.includes(v)?L.filter(x=>x!==v):L.concat(v)}
+    el.parentElement.querySelectorAll(".dx-chip").forEach(b=>{const on=k==="av"?b.dataset.v===v:f[k].includes(b.dataset.v);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});bdraw()},
+  dxjfilt:()=>jfiltModal(),
   dxnotes:()=>{ST.dxne=null;notesDrawer()},
   dxnoteadd:()=>{const t=gv("dxnote");if(!t)return toast("Type a note first",true);B.row.notes=[...(B.row.notes||[]),{t,by:BOOT.me.name,at:new Date().toISOString()}];closeDrawer();bsave("Note added").then(notesDrawer)},
   dxnoterm:el=>{closeModal();B.row.notes=(B.row.notes||[]).filter((_,i)=>i!==+el.dataset.i);closeDrawer();bsave("Note deleted").then(notesDrawer)},
@@ -887,7 +934,7 @@ Object.assign(ACT,{
     if(m==="pub")openMenu(el,[["Publish Multi-day Schedule","dxpubmulti"]].concat(B.pub&&B.pub.at?[["Mark not published","dxunpub"]]:[])); /* Smart Moving lists only Publish Multi-day Schedule here; the main button publishes the day */
     else if(m==="more")openMenu(el,[["Print","dxprint",{},"","",IC.print],["Report","dxreport",{},"","",IC.grid],[ST.dxsdx?"Show Smart Dispatch":"Hide Smart Dispatch","dxsdx",{},"","",IC.spark]].concat(canEdit()?[["Choose Card Fields","dxcards",{},"","",IC.pen]]:[],B.smDay&&canEdit()?[["Copy Smart Moving's board for this day","dxrecopy",{},"","",IC.copy]]:[],ACT.hdopen?[["Holds","dxholds",{},"","",IC.lock]]:[],window.crmDaysOff?[["Days Off","dfopen",{},"","",IC.cal]]:[],[["Smart Moving copy (read-only)","dxsrc",{v:"sm"},"","",IC.eye]]).concat(isAdmin()?[["Hourly Smart Moving copy","dxsync",{},(B.meta.smsync&&B.meta.smsync.on)?"On":"Off","",IC.sync]]:[]));
     else if(m==="branch")openMenu(el,[["All","dxbr",{v:""},"",!ST.dxfb],["San Diego","dxbr",{v:"San Diego"},"",ST.dxfb==="San Diego"]]);
-    else if(m==="cust"){const on=!!el.dataset.on;openMenu(el,[on?["Mark not confirmed","dxcust",{id:el.dataset.id,on:""}]:["Mark confirmed","dxcust",{id:el.dataset.id,on:1}]])}
+    else if(m==="cust"){const on=!!el.dataset.on,id=el.dataset.id;openMenu(el,(el.dataset.x?[]:[on?["Mark not confirmed","dxcust",{id,on:""}]:["Mark confirmed","dxcust",{id,on:1}],["Send confirmation","","","Switched off in the CRM. Smart Moving sends it.","","","",1]]).concat([["Reschedule","open",{id,tab:"estimate"}]]))}
     else if(m==="strat"){const cur=(B.meta.strategy&&B.meta.strategy.name)||"Balanced";openMenu(el,STRATS.map(s=>[s[0],"dxstrat",{v:s[0]},s[1],s[0]===cur]))}
     else if(m==="res"){const r=B.R[el.dataset.id];if(!r)return;const off=!!B.row.off[r.id],tk=r.kind==="truck";
       openMenu(el,[[off?(tk?"Mark truck in service":"Mark crew member available"):(tk?"Mark truck out of service":"Mark crew member unavailable"),"dxoff",{id:r.id},"","","",1]].concat(r.temp?[[tk?"Remove rental truck":"Remove temp crew member","dxresoff",{id:r.id},"","","",1]]:[],window.crmDaysOff&&isAdmin()?[["Days off, several days…","dfopen",{id:r.id},"","","",1]]:[]))}},
@@ -911,7 +958,7 @@ Object.assign(ACT,{
   dxreport:()=>{closeMenu();reportModal()},
   dxprintrep:()=>{const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print",true);w.document.write(`<title>Dispatch report ${esc(B.day)}</title><style>body{font:13px system-ui;margin:20px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}</style><h2>Report · ${esc(fdate(B.day))}</h2>`+$("#dxrep").innerHTML);w.document.close();w.focus();w.print()},
   dxrecopy:()=>{if(!B.smDay)return;modal(`<h2>Copy Smart Moving's board?</h2><p>The CRM board for ${esc(fdate(B.day))} is replaced with Smart Moving's slots, trucks, crew and job times for that day (copied ${B.sm&&B.sm.synced_at?esc(new Date(B.sm.synced_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})):""}). Notes stay.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="dxrecopyok">Copy board</button></div>`)},
-  dxrecopyok:()=>{closeModal();const notes=B.row.notes;B.row=seed(B.day);B.row.notes=notes;Object.values(B.jobs).forEach(J=>{if(!B.row.jobs[J.key])B.row.jobs[J.key]={slot:null,st:jWin(J)[0],opp:J.opp?J.opp.id:null}});bsave("Copied Smart Moving's board")},
+  dxrecopyok:()=>{closeModal();const notes=B.row.notes;B.row=seed(B.day);B.row.notes=notes;Object.values(B.jobs).forEach(J=>{if(!B.row.jobs[J.key])B.row.jobs[J.key]={slot:null,st:jWin(J)[0],...oppRef(J)}});bsave("Copied Smart Moving's board")},
   dxunsch:el=>{closeModal();B.row.jobs[el.dataset.key].slot=null;bsave(el.dataset.key+" moved back to Unscheduled")},
   dxcnsave:el=>{B.row.jobs[el.dataset.key].cn=gv("dxcn");bsave("Crew note saved").then(()=>jobModal(el.dataset.key))},
   dxnt:el=>{ST.dxnt=el.dataset.v;jobModal(el.dataset.key)},

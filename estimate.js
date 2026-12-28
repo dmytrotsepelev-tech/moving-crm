@@ -471,8 +471,8 @@ function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},J=jobsOf();if(!J.some(j=>
   const win=main?ex.arrival_window||sj.arrival||"":cur.window||"",d=cur.date?jobDay(cur.date):main?"No move date":"No date",end=(main?ex.end_date:cur.end_date)||"",endD=end?jobDay(end):"";
   const inprog=main&&(I.inProgress||aj.inProgress)&&!aj.finalized&&o.status!=="completed"&&o.status!=="closed",conf=main?ex.confirmed==="yes":cur.confirmed===true||cur.confirmed==="yes";
   const booked=["booked","completed","closed"].includes(o.status),done=["completed","closed"].includes(o.status);
-  /* the dispatch board holds the first job only, so another job is not scheduled until the work is done */
-  const badge=!main?`<span class="chipg ${done?"st-ok sf-sch":""}" title="${done?"":"The calendar and the dispatch board show the first job only"}">${done?"Scheduled":"Unscheduled"}</span>`:window.sfJobBadge?window.sfJobBadge(o):`<span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span>`;
+  /* another job is its own card on the dispatch board: scheduled once it has a truck slot there */
+  const badge=!main?window.sfJobBadgeX?window.sfJobBadgeX(o,cur):`<span class="chipg ${done?"st-ok sf-sch":""}">${done?"Scheduled":"Unscheduled"}</span>`:window.sfJobBadge?window.sfJobBadge(o):`<span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span>`;
   const lab=jobLabor(cur.id)||{},cr=main?{trucks:c.trucks,men:c.men,hours:c.hours}:{trucks:N(cur.trucks)??lab.trucks??0,men:N(cur.men)??lab.men??0,hours:N(cur.hours)??lab.hours??0},rate=EST.method==="hourly"&&lab.rate?lab.rate:0,mh=num((SET.tariff||{}).min_hours);
   const F=(l,a,v,x)=>`<label>${l}<input ${a} value="${esc(v??"")}" ${x||""}></label>`,jf=f=>`data-chg="smxjobf" data-j="${esc(cur.id)}" data-f="${f}"`;
   const off=!main&&(cur.men&&lab.men&&num(cur.men)!==lab.men||cur.hours&&lab.hours&&Math.abs(num(cur.hours)-lab.hours)>0.01);

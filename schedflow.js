@@ -91,9 +91,15 @@ async function boardCheck(o){
   setTimeout(()=>{delete boardBusy[k]},20000)}
 function stateOf(o){const b=["booked","completed","closed"].includes(o.status);if(!b)return "un";if(o.status!=="booked")return "sch";return BOARD[o.id]===true?"sch":BOARD[o.id]===false?"un":"sch"}
 window.sfJobBadge=function(o){boardCheck(o);const s=stateOf(o);return `<span id="sf_jst" class="chipg ${s==="sch"?"st-ok sf-sch":""}">${s==="sch"?"Scheduled":"Unscheduled"}</span>`};
+/* the second, third ... job of an estimate: its own card on the board of its own day (saved there with xopp and xj) */
+const XB={};
+window.sfJobBadgeX=function(o,j){const done=["completed","closed"].includes(o.status),k=o.id+"|"+j.id+"|"+j.date,day=/^\d{4}-\d\d-\d\d/.test(j.date||"")?j.date.slice(0,10):"";
+  const put=()=>{const b=document.getElementById("sf_jst");if(b&&b.dataset.x===k){const on=done||XB[k]===true;b.className="chipg "+(on?"st-ok sf-sch":"");b.textContent=on?"Scheduled":"Unscheduled"}};
+  if(!done&&o.status==="booked"&&day&&!boardBusy[k]){boardBusy[k]=1;restCall("crm_dispatch_get",{p:{day}},true).then(g=>{const d=(g&&g.days&&g.days[day])||{};XB[k]=Object.values(d.jobs||{}).some(x=>x&&x.xopp===o.id&&x.xj===j.id&&x.slot);put()},()=>{});setTimeout(()=>{delete boardBusy[k]},20000)}
+  const on=done||XB[k]===true;return `<span id="sf_jst" data-x="${e(k)}" class="chipg ${on?"st-ok sf-sch":""}">${on?"Scheduled":"Unscheduled"}</span>`};
 window.sfHeadStatus=function(o,txt){if(o&&o.status==="booked"){boardCheck(o);return BOARD[o.id]===false?"Booked":"Scheduled"}return txt};
 function paintStatus(){const o=P&&P.opp;if(!o)return;const b=document.getElementById("sf_jst");
-  if(b){const s=stateOf(o);b.textContent=s==="sch"?"Scheduled":"Unscheduled";b.classList.toggle("st-ok",s==="sch");b.classList.toggle("sf-sch",s==="sch")}
+  if(b&&!b.dataset.x){const s=stateOf(o);b.textContent=s==="sch"?"Scheduled":"Unscheduled";b.classList.toggle("st-ok",s==="sch");b.classList.toggle("sf-sch",s==="sch")}
   const h=document.querySelector(".sh-st");if(h&&o.status==="booked"){const i=h.querySelector("i");h.textContent=BOARD[o.id]===false?"Booked":"Scheduled";if(i)h.prepend(i)}}
 
 /* ---------- Smart Action button + menu (replaces SX.bookMenu) ---------- */
@@ -141,9 +147,11 @@ ACT.book=async el=>{
   dlg(`<h2>Book Opportunity?</h2><p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfbookgo">Yes, Proceed</button></div>`);
 };
+/* saving the estimate takes a moment. When another job was opened meanwhile, the answer must not book, confirm or unbook that one */
+const still=id=>P&&P.opp&&P.opp.id===id||(toast("Nothing was changed: another job was opened too soon. Open the first one and press again.",true),false);
 ACT.sfsendest=()=>{closeModal();ACT.sendest()};
-ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
-  await patchOpp({status:"booked"},"Booked")};
+ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
+  if(!still(id))return;await patchOpp({status:"booked"},"Booked")};
 
 /* ---------- Confirm ---------- */
 ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_date}].concat(typeof EST!=="undefined"&&EST&&Array.isArray(EST.jobs)?EST.jobs:[])}catch(_){}
@@ -153,8 +161,8 @@ ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_dat
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
 ACT.sfconfirmgo=async el=>{
   /* several jobs on one opportunity: only the ticked ones are confirmed. The first is the move itself, the others keep their own mark */
-  const T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
-  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
+  const id=P.opp.id,T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
+  if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!still(id))return;if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
   if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
   ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
 
@@ -162,9 +170,9 @@ ACT.sfconfirmgo=async el=>{
 const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);
 ACT.sfunbook=()=>may("UnbookJobs")&&dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
-ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
+ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const id=P.opp.id,ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
   if(EST&&Array.isArray(EST.jobs)&&EST.jobs.some(j=>j.confirmed)){EST.jobs.forEach(j=>delete j.confirmed);try{await saveEstimate(true)}catch(_){}}
-  await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+  if(!still(id))return;await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
 
 /* ---------- Reopen a cancelled job, a lost quote or a bad lead: back to an open one, not booked, without the old reasons ---------- */
 ACT.sfreopen=()=>{const o=P.opp,back=o.sent_at||num(o.est_total)>0?"opportunity":"lead";
