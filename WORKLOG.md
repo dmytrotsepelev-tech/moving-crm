@@ -1563,3 +1563,6 @@ After a logged call without an answer the row also offers "Text them" (8 AM to 9
 - The address line on the Estimate tab and on the Sales tab Stops card is clickable ("Change"). Sales tab card shows the full address.
 - Sales tab Stops window: a full line typed in Street address is split into street, city, ZIP; miles are worked out again when the addresses change. (v52/v53 had a bug for about 10 minutes where this window closed without saving; fixed in v54.)
 - Lead #17323: pickup 1617 Hawk Ridge Pl, Escondido 92027 and drop-off 9255 N Magnolia Ave, Santee 92071 (New Frontier) entered from the Dec 27 call; stop types put back to pick-up / drop-off.
+
+## 2026-12-28 — Card payment bank confirmation starts at $2,000 (was $1,000)
+- Database: crm_pay, crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed, crm_pay_bank_check now use 2000. payments.js wording updated.

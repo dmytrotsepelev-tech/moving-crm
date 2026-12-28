@@ -64,7 +64,7 @@ ACT.sxpaycard=async el=>{const num=v=>Number(v)||0,amt=num($("#pp_amt").value),k
 ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
   try{const r=await pay("charge_saved",PC.pending);
     if(r&&r.status==="needs_link"){el.disabled=false;el.textContent="Charge card";const pn=$("#sxpanel");if(pn)pn.remove();
-      modal(`<h2>Customer confirms with their bank</h2><p class="sml">Card payments of $1,000 or more are confirmed by the customer, so the bank verifies the cardholder. Send this link. Their saved card is offered on the page; they tap Pay and enter the code from their bank. Nothing is charged until they do.</p>
+      modal(`<h2>Customer confirms with their bank</h2><p class="sml">Card payments of $2,000 or more are confirmed by the customer, so the bank verifies the cardholder. Send this link. Their saved card is offered on the page; they tap Pay and enter the code from their bank. Nothing is charged until they do.</p>
       <label>Payment link (${money(r.amount)})<input id="pc_url" readonly value="${esc(r.url)}"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end"><button class="btn" data-act="copyfrom" data-src="pc_url">Copy link</button><button class="btn pri" data-act="closemodal">Done</button></div>`);
       try{pollAfter()}catch(_){}
       return}
@@ -76,7 +76,7 @@ ACT.pcsavedgo=async el=>{el.disabled=true;el.textContent="Charging…";
     toast(r.status==="authorized"?"Card pre-authorized (held)":"Card charged");PC.opp=null;renderOpp()}catch(e){el.disabled=false;el.textContent="Try again";fail(e)}};
 /* Dec 22, 2026 (Daniel): type the card the customer reads over the phone. Stripe's own card box: the number goes from this
    browser straight to Stripe and is saved on file for this job; the CRM only keeps brand, last 4 and expiry. Then the charge
-   (or hold) runs on the saved card, same as "on file" (payments of $1,000+ still go to the customer's bank by link). */
+   (or hold) runs on the saved card, same as "on file" (payments of $2,000+ still go to the customer's bank by link). */
 async function typeCard(o){o=o||{};const nm=P.opp.customer_name||"";
   modal(`<h2>${o.then?(o.then.hold?"Pre-authorize ":"Charge ")+money(o.tot):"Add a card"}</h2><p class="sml mut" style="margin-top:0">Type the card the customer reads to you. It is saved on file for move #${esc(P.opp.quote_number)}.</p>
    <label>Name on card<input id="tc_name" value="${esc(nm)}" autocomplete="off"></label>
