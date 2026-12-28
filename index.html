@@ -2073,19 +2073,19 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="portal.js?v=41" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=81"></script>
-<script src="settings.js?v=17"></script>
+<script src="sales.js?v=82"></script>
+<script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=49"></script>
+<script src="smset.js?v=50"></script>
 <script src="tpltags.js?v=2"></script>
 <script src="calendars.js?v=27"></script>
-<script src="tasks.js?v=5"></script>
+<script src="tasks.js?v=6"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=13"></script>
-<script src="notify.js?v=10"></script>
+<script src="notify.js?v=11"></script>
 <script src="storage.js?v=19"></script>
-<script src="insights.js?v=27"></script>
+<script src="insights.js?v=28"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -2101,9 +2101,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=13"></script>
+<script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=31"></script>
+<script src="accounting.js?v=32"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -2112,7 +2112,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="smx.js?v=16"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
-<script src="invoice.js?v=9"></script>
+<script src="invoice.js?v=10"></script>
 <script src="profit.js?v=6"></script>
 <script src="pnljob.js?v=6"></script>
 <script src="smdoc.js?v=24"></script>
@@ -2133,13 +2133,13 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=10"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=21"></script>
+<script src="leads.js?v=22"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=4"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=11"></script>
+<script src="home.js?v=13"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -2157,14 +2157,14 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="keepplace.js?v=2"></script>
 <script src="schedflow.js?v=12"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=9"></script>
+<script src="payplus.js?v=10"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=7"></script>
+<script src="client.js?v=8"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
 <script src="tasknew.js?v=6"></script>
 <script src="tasktpl.js?v=6"></script>
-<script src="myaccount.js?v=2"></script>
+<script src="myaccount.js?v=3"></script>
 <script src="jobdates.js?v=2"></script>
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
@@ -2192,7 +2192,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=24"></script>
+<script src="whatsnew.js?v=25"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=2"></script>
 <script src="callresult.js?v=2"></script>
@@ -2220,7 +2220,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="estpanels.js?v=2"></script>
 <script src="estlook.js?v=1"></script>
 <script src="saleslook.js?v=2"></script>
-<script src="smlook.js?v=37"></script>
+<script src="smlook.js?v=38"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=2"></script>
 <script src="peek.js?v=2"></script>

@@ -337,7 +337,7 @@ function openSearch(q){closeSearch();const bg=document.createElement("div");bg.c
 function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
   const tl=(TYPES.find(t=>t[0]===GS.type)||TYPES[0])[1];
   const top=`<div class="gs-top"><div class="gs-tabs"><button class="${GS.tab==="moving"?"on":""}" data-act="gstab" data-v="moving">Moving</button><button class="${GS.tab==="storage"?"on":""}" data-act="gstab" data-v="storage">Storage</button></div>
-    <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Search by name, phone, email, or job #":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
+    <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Enter a job number, phone number, email, or partial name.":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
   if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
   const b=document.getElementById("gs_body");if(!b)return;b.innerHTML=results()}
 /* the last jobs opened on this computer by this person, shown before anything is typed. Forgotten on sign out. */
@@ -346,7 +346,7 @@ const recent=()=>{try{const L=JSON.parse(localStorage.getItem(RKEY())||"[]");ret
 const _so=window.showOpp;if(typeof _so==="function")window.showOpp=function(b){try{const o=b&&b.opp;if(o&&o.id){const L=recent().filter(x=>x.id!==o.id);L.unshift({id:o.id,quote:o.quote_number,name:o.customer_name||"",status:o.status,service_date:o.service_date||"",phone:o.phone||""});localStorage.setItem(RKEY(),JSON.stringify(L.slice(0,10)))}}catch(_){}return _so.apply(this,arguments)};
 const _out=window.signOut;if(typeof _out==="function")window.signOut=function(){try{localStorage.removeItem(RKEY())}catch(_){}return _out.apply(this,arguments)};
 const recentRows=()=>{const L=recent();return L.length?`<div class="gs-sec">RECENTLY OPENED</div>`+L.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row r" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}</span><span>${fphone(j.phone)}</span><span>${j.service_date?fmtD3(j.service_date):""}</span></div>`}).join(""):""};
-function results(){const q=GS.q.trim();if(q.length<2)return `<div class="gs-mu">Type at least 2 letters or numbers.</div>`+(GS.tab==="moving"&&GS.type==="search"?recentRows():"");
+function results(){const q=GS.q.trim();if(q.length<2)return (q?`<div class="gs-mu">Type at least 2 letters or numbers.</div>`:"")+(GS.tab==="moving"&&GS.type==="search"?recentRows():"");
   const d=GS.d;if(!d)return `<div class="gs-mu">Searching…</div>`;
   let h="";
   const stor=GS.tab==="storage"||GS.type==="lot";

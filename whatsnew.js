@@ -95,7 +95,7 @@ ACT.wnopen=el=>{const r=el.dataset.r;if(sales.has(r)){ST.sales.tab=r;return go("
 ACT.wngo=()=>{const m=document.getElementById("x_acctmenu");if(m)m.hidden=true;if((location.hash||"").slice(1)==="whatsnew")route();else location.hash="whatsnew"};
 function dot(){const a=document.getElementById("x_av"),m=document.getElementById("x_acctmenu");if(!a||!m||!BOOT)return;const n=fresh().length;
   let b=m.querySelector("[data-act=wngo]");if(!b){b=document.createElement("button");b.className="btn link";b.style.cssText="display:block;width:100%;text-align:left";b.dataset.act="wngo";m.insertBefore(b,m.querySelector('[data-act="signout"]'))}
-  const t=n?`What's New (${n})`:"What's New";if(b.textContent!==t)b.textContent=t;
+  if(b.textContent!=="What's New")b.textContent="What's New";b.classList.toggle("nw",n>0);b.title=n?n+" new":"";
   let d=a.querySelector(".wn-d");if(n&&!d){d=document.createElement("i");d.className="wn-d";d.setAttribute("aria-hidden","true");a.appendChild(d)}else if(!n&&d)d.remove()}
 setInterval(dot,1700);
 const st=document.createElement("style");st.textContent="#view .card.wn-g{margin-bottom:14px}.wn-g h3{margin:0 0 6px;font-size:16px}.wn-r{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.wn-r p{margin:3px 0 0;max-width:80ch}.wn-r .btn{flex:none}.wn-n{background:#b45309;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;font-weight:600}.wn-d{position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#e8590c;border:2px solid var(--panel,#fff);box-sizing:content-box;pointer-events:none}#wn_q{max-width:260px}";
