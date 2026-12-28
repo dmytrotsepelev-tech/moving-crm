@@ -173,6 +173,10 @@ const freeName=t=>{let n=t,k=2;while(EST.rooms.some(r=>r.name===n))n=t+" "+(k++)
 function pickRoom(n){IV.room=n;IV.q="";IV.nav="inv";IV.cat="all"}
 /* a change that does not touch any amount or size: saved without re-rating the charges */
 function kept(){if(!EST.inv_sid||IV.sidFor!==EST.inv_sid)EST.inv_sid=IV.sidFor=newSid();IV.dirty=true;queueSave()}
+/* Enter in a box of an item window presses its Save; a letter is not taken in the number boxes */
+document.addEventListener("keydown",e=>{const t=e.target;if(!t.matches||!t.matches("#modal .iw input:not([type=checkbox],[type=radio])"))return;if(t.type==="number"&&/^[eE+-]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();else if(e.key==="Enter"){e.preventDefault();const b=$("#modal .nl-foot .pri");if(b&&!b.hidden&&!b.disabled)b.click()}});
+/* the list follows the typing, like Smart Moving */
+let STM=0;document.addEventListener("input",e=>{const s=e.target;if(!s.matches||!s.matches(".ivx .ivbar input[type=search]"))return;clearTimeout(STM);STM=setTimeout(()=>{if(s.isConnected&&s.value!==IV.q)CHG.ivsearch(s)},300)});
 function svcHtml(it){const L=it&&it.svc||[];return `<div class="sh"><b>Services</b><button type="button" class="addb" data-act="ivsvcadd" ${it?"":"disabled"}>${sv("plus")}Add Services</button></div>${it?"":'<p style="margin:0">Save how many are going first.</p>'}
   <div class="svs">${L.map((n,i)=>`<div class="sv"><span>${esc(n)}</span><button type="button" data-act="ivsvcdel" data-i="${i}">Remove</button></div>`).join("")}</div>${it&&!L.length?'<p class="no" style="margin:0">No services added.</p>':""}<p class="mut sml" style="margin:0">A mark on the item only. The price does not change: add the charge on the estimate.</p>`}
 const svcIt=()=>{const p=$("#ie_sv"),r=p&&rm(p.dataset.r);return r&&(r.items||[]).find(i=>i.n===p.dataset.n)};
@@ -186,7 +190,7 @@ function changed(){const o=P.opp,was=CALC||{},wi=was.inv||{};if(!EST.inv_sid||IV
   IV.dirty=true;queueSave();priceLine();const nv=$(".ivx .ivnav"),cr=EST.rooms.find(r=>r.name===IV.room);if(nv&&cr)nv.innerHTML=catNav(cr);document.querySelectorAll(".ivx .ivrh[data-r]").forEach(h=>{const r=EST.rooms.find(x=>x.name===h.dataset.r),m=h.querySelector(".m");if(r&&m)m.innerHTML=sums(r)});const S=stats();const e=$("#inv_stats");if(e)e.querySelectorAll("b").forEach((b,i)=>{b.textContent=[S.rooms,S.items,S.cp,S.pbo,S.vol+" cuft",S.w.toLocaleString()+" lbs"][i]})}
 Object.assign(CHG,{
  ivrntype:el=>{const t=el.value,i=$("#iv_rn");i.value=t==="Other / Custom"?"":freeName(t);i.focus();i.select()},
- ivsearch:el=>{IV.q=el.value;route();setTimeout(()=>{const s=$('.ivx input[type=search]');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},0)}
+ ivsearch:el=>{if(IV.q===el.value)return;IV.q=el.value;route();setTimeout(()=>{const s=$('.ivx input[type=search]');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length)}},0)}
 });
 /* Enter in the search box adds one of the item with that short code, or of the first item shown; Enter twice adds two */
 document.addEventListener("keydown",e=>{const s=e.target;if(e.key!=="Enter"||!s.matches||!s.matches(".ivx .ivbar input[type=search]")||!s.value.trim())return;e.preventDefault();
@@ -241,9 +245,9 @@ Object.assign(ACT,{
    side(s.n+" details",`<div class="iwt"><button type="button" class="on" data-act="ivtab" data-t="d">Item Details</button><button type="button" data-act="ivtab" data-t="s">Services</button></div>
     <div class="iw" id="ie_dt"><div class="r2">${stepBox("Going","ie_q",cur.q)}${stepBox("Not Going","ie_ng",cur.ng)}</div>${sizeBoxes(cur.c,cur.lb)}<hr><label>Notes<textarea id="ie_no" placeholder="Add a note">${esc(cur.note||"")}</textarea></label>
      <hr><label>Name<input id="ie_n" value="${esc(s.n)}"></label><label>Description<input id="ie_d" value="${esc(s.d)}"></label><span class="mut sml">${esc(r.name)}${c.sc!=null?" · short code "+esc(c.sc):""}</span></div>
-    <div class="iw" id="ie_sv" data-r="${esc(r.name)}" data-n="${esc(el.dataset.n)}" hidden>${svcHtml(it)}</div>`,`<button class="btn pri" id="ie_save" data-act="ieditgo" data-r="${esc(r.name)}" data-n="${esc(el.dataset.n)}">Save</button>`,528);if(innerWidth>900)$("#ie_q").focus()},
+    <div class="iw" id="ie_sv" data-r="${esc(r.name)}" data-n="${esc(el.dataset.n)}" hidden>${svcHtml(it)}</div>`,`<button class="btn pri" id="ie_save" data-act="ieditgo" data-c="${N(cur.c)}" data-r="${esc(r.name)}" data-n="${esc(el.dataset.n)}">Save</button>`,528);if(innerWidth>900)$("#ie_q").focus()},
  ieditgo:el=>{const r=rm(el.dataset.r,true);let it=r.items.find(i=>i.n===el.dataset.n);if(!it){it={n:el.dataset.n};r.items.push(it)}
-   const n=$("#ie_n").value.trim(),d=$("#ie_d").value.trim();if(!n)return toast("Name is required",true);const full_=d?`${n} (${d})`:n;if(r.items.some(i=>i!==it&&i.n===full_)){if(!N(it.q)&&!N(it.ng))r.items=r.items.filter(i=>i!==it);return toast("This room already has "+full_+". Change its number instead.",true)}it.n=full_;it.c=N($("#ie_c").value);const lb=isAuto()?0:N($("#ie_lb").value);if(lb>0)it.lb=lb;else delete it.lb;
+   const n=$("#ie_n").value.trim(),d=$("#ie_d").value.trim();if(!n)return toast("Name is required",true);if($("#ie_q").value.trim()==="")return toast("Type how many are going",true);if(!(N($("#ie_c").value)>0)&&!($("#ie_c").value.trim()!==""&&!N(el.dataset.c)))return toast("Type the volume",true);const full_=d?`${n} (${d})`:n;if(r.items.some(i=>i!==it&&i.n===full_)){if(!N(it.q)&&!N(it.ng))r.items=r.items.filter(i=>i!==it);return toast("This room already has "+full_+". Change its number instead.",true)}it.n=full_;it.c=N($("#ie_c").value);const lb=isAuto()?0:N($("#ie_lb").value);if(lb>0)it.lb=lb;else delete it.lb;
    it.q=Math.max(0,N($("#ie_q").value));packCap(it);it.ng=Math.max(0,N($("#ie_ng").value));if(!it.ng)delete it.ng;const no=$("#ie_no").value.trim();if(no)it.note=no;else delete it.note;
    if(!it.q&&!it.ng)r.items=r.items.filter(i=>i!==it);closeModal();changed();route()},
  ivlink:async()=>{const link=(typeof portalBase==="function"&&portalBase()?portalBase():location.origin+location.pathname)+"?i="+P.opp.portal_token;

@@ -14,10 +14,10 @@ css.textContent=`.ep-dots{border:0;background:none;padding:0;width:24px;height:2
 .ot .ep-v{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #ep_menu{position:fixed;z-index:95;background:var(--panel);border-radius:4.8px;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden}#ep_menu button{display:flex;align-items:center;gap:8px;width:100%;height:42px;box-sizing:border-box;padding:9px 10px;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:400;line-height:21px;text-align:left;white-space:nowrap;cursor:pointer}#ep_menu button:is(:hover,:focus-visible){background:var(--panel2)}
 .ep-layer{position:fixed;inset:0;z-index:3;background:rgba(10,16,13,.5)}
-#modal .ep-f{display:block;margin:0 0 24px;color:var(--muted);font-size:14px;font-weight:600;line-height:20px}#modal .ep-f>span:first-child{display:block;margin-bottom:6px}
+#modal .ep-f{display:block;margin:0 0 18px;color:var(--muted);font-size:14px;font-weight:600;line-height:20px}#modal .ep-f>span:first-child{display:block;margin-bottom:4px}
 #modal .ep-f :is(input,select,textarea){width:100%;height:47px;box-sizing:border-box;margin:0;padding:8px 12px;border:1.5px solid #999;border-radius:3px;background-color:var(--panel);color:var(--text);font-size:16px;font-weight:400}#modal .ep-f textarea{height:100px;resize:vertical}#modal .ep-f :is(input,select,textarea):focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px rgba(48,110,186,.25)}
 #modal .ep-m{display:flex;position:relative}#modal .ep-m i{flex:0 0 41px;height:47px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#e6e6e6;color:rgba(0,0,0,.64);border:1.5px solid #999;font-style:normal;font-size:16px;font-weight:400}#modal .ep-m i:first-child{border-right:0;border-radius:3px 0 0 3px}#modal .ep-m i:last-child{border-left:0;border-radius:0 3px 3px 0}#modal .ep-m i:first-child+input{border-radius:0 3px 3px 0}#modal .ep-m input:not(:last-child){border-radius:3px 0 0 3px}${D} #modal .ep-m i{background:#3a404c;color:rgba(255,255,255,.8);border-color:#b0b0b0}
-#modal .ep-body{flex:1 0 auto}#modal .ep-n{margin:-8px 0 20px;font-size:14px;line-height:21px;color:var(--muted)}#modal .nl-foot .btn.link{padding:0 16px}#modal .ep-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}#modal .ep-row a{margin-left:12px}
+#modal .ep-body{flex:1 0 auto}#modal .ep-n{margin:-6px 0 20px;font-size:14px;line-height:21px;color:var(--muted)}#modal .nl-side:has(>.ep-body) .nl-foot .btn{padding:0 8px}#modal .nl-side:has(>.ep-body) .nl-foot .btn.link{padding:0 16px}#ep_menu.s button{padding-right:8px;gap:6px}#ep_menu.s svg{width:18px;height:18px}#modal .ep-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}#modal .ep-row a{margin-left:12px}
 #modal .ep-dd{position:absolute;left:0;right:0;top:47px;z-index:4;max-height:294px;overflow:auto;background:var(--panel);color:var(--text);border-radius:4.8px;box-shadow:0 2px 8px rgba(0,0,0,.35)}#modal .ep-dd div{padding:10px 12px;font-size:14px;font-weight:400;line-height:21px;cursor:pointer}#modal .ep-dd div:is(.on,:hover){background:var(--panel2)}
 #modal .mbox.ep-c{box-sizing:border-box;padding:32px;flex:none;color:var(--text)}#modal .ep-c .ep-h{display:flex;justify-content:space-between;align-items:center;gap:12px}#modal .ep-c .ep-h h2{margin:0}#modal .ep-c .ep-h a{color:var(--muted);font-size:22px;line-height:30px;text-decoration:none}
 #modal .ep-c .tw{overflow-x:auto;border:0}#modal .ep-c table{width:100%;border-collapse:collapse;border:1.5px solid var(--line)}#modal .ep-c th{background:var(--panel2);font-size:12px;font-weight:500;letter-spacing:0;text-transform:uppercase;text-align:left;color:var(--text);white-space:nowrap}#modal .ep-c td{font-size:14px;font-weight:400;vertical-align:middle}#modal .ep-c :is(th,td).r{text-align:right}
@@ -29,9 +29,9 @@ css.textContent=`.ep-dots{border:0;background:none;padding:0;width:24px;height:2
 document.head.appendChild(css);
 
 /* ---------- the menu behind three dots ---------- */
-let MB=null;
+let MB=null,BUSY=false;
 const shut=()=>{const m=$("#ep_menu");if(m)m.remove();MB=null};
-function menu(el,items,w){if(MB===el){shut();return}shut();MB=el;const m=document.createElement("div");m.id="ep_menu";m.style.width=w+"px";
+function menu(el,items,w){if(MB===el){shut();return}shut();MB=el;const m=document.createElement("div");m.id="ep_menu";m.style.width=w+"px";if(w<100)m.className="s";
   m.innerHTML=items.map(([act,ic,t,d])=>`<button data-act="${act}" ${d||""}>${ic}${E(t)}</button>`).join("");document.body.appendChild(m);
   const b=el.getBoundingClientRect(),h=m.offsetHeight;m.style.left=Math.max(8,Math.min(b.right-w,innerWidth-w-8))+"px";m.style.top=(b.bottom+4+h>innerHeight?b.top-h-4:b.bottom+4)+"px";
   m.addEventListener("click",()=>setTimeout(shut,0))}
@@ -47,19 +47,21 @@ function side(title,body,go,fn,off){OK=fn;
   else $(".mbox",modal(html)).classList.add("nl-side");
   const f=$("#modal .nl-side :is(input,select,textarea)");if(f){f.focus();if(f.select)f.select()}}
 const close=()=>{const o=layer();if(o)o.remove();else closeModal()};
+/* a minus, a plus or an "e" is a letter in a money box: the browser would take it and read the box as empty */
+document.addEventListener("keydown",e=>{if(e.target.matches&&e.target.matches("#modal .ep-m input[type=number]")&&!e.ctrlKey&&!e.metaKey&&/^[eE+-]$/.test(e.key))e.preventDefault()});
 /* after a save: the page is already redrawn, the breakdown behind the panel follows */
 const done=()=>{if($("#modal.open .ep-b"))ACT.smxbreak();else closeModal()};
 ACT.epclose=close;
-ACT.epgo=el=>OK&&OK(el);
+ACT.epgo=()=>{const b=$("#ep_go");if(OK&&b&&!b.disabled&&!BUSY)return OK(b)};
 document.addEventListener("click",e=>{if(e.target.classList&&e.target.classList.contains("ep-layer"))close()});
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(MB){shut();e.stopPropagation()}else if(layer()){close();e.stopPropagation()}},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const dd=$("#modal .ep-dd");if(dd){dd.remove();e.stopPropagation()}else if(MB){shut();e.stopPropagation()}else if(layer()){close();e.stopPropagation()}},true);
 const fld=(label,h)=>`<label class="ep-f"><span>${label}</span>${h}</label>`;
 const box=(id,v,pre,post,ph)=>`<span class="ep-m">${pre?`<i>${pre}</i>`:""}<input id="${id}" type="number" step="any" min="0" value="${E(v)}" placeholder="${ph||""}" data-enter="epgo">${post?`<i>${post}</i>`:""}</span>`;
 const val=id=>{const i=$("#"+id);return i?num(i.value):0};
 
 /* ---------- Opportunity Total ---------- */
 ACT.eptaxm=el=>menu(el,[["eptax",I.edit,"Edit"],["eptaxb",I.cash,"View Tax Breakdown"]],243);
-ACT.eprngm=el=>menu(el,[["eprng",I.edit,"Edit"]],80);
+ACT.eprngm=el=>menu(el,[["eprng",I.edit,"Edit"]],69);
 /* the total is worked out in the browser and in the database, neither knows a tax: a rate above 0 would show a tax nobody charges */
 ACT.eptax=()=>side("Edit Tax Rate",fld("Tax Rate *",box("ep_tax",0,"","%"))+`<p class="ep-n">Sales tax is not charged in this CRM and is not part of any total. Only 0 can be saved.</p>`,"Save Changes",()=>{
   const i=$("#ep_tax");if(i.value.trim()===""||num(i.value)!==0)return toast("Sales tax is not charged in this CRM. Only 0 can be saved.",true);close();toast("Tax rate: 0%")});
@@ -75,18 +77,21 @@ ACT.eprng=()=>{const [lo,hi]=crmRangeOf(EST,CALC.total),own=Array.isArray(EST.pr
     if(a!==num(lo)||b!==num(hi)){EST.price_range=[a,b];X.save()}close()})};
 ACT.eprngauto=()=>{if(!X.mayEdit())return;delete EST.price_range;X.save();close();toast("Price range: automatic")};
 ACT.smxnte=()=>side((num(EST.nte)?"Edit":"Add")+" Not-to-Exceed",fld("Not-to-Exceed *",box("ep_nte",num(EST.nte)||0,"$"))+`<p class="ep-n">The most the customer will pay for this move. For the office, it is not printed on the estimate.${num(EST.nte)?" Save 0 to remove it.":""}</p>`,"Save",()=>{
-  if(!X.mayEdit())return;const v=val("ep_nte");if(v<0)return toast("Type an amount",true);if(v!==num(EST.nte)){EST.nte=v||"";X.save()}close()});
+  if(!X.mayEdit())return;const v=R(val("ep_nte"));if($("#ep_nte").value.trim()===""||v<0)return toast("Type an amount",true);if(v!==num(EST.nte)){EST.nte=v||"";X.save()}close()});
 
 /* ---------- discounts ----------
    EST.discount stays the one number the price is worked out from. EST.discounts keeps the names behind it; when the two do not agree (changed somewhere else) the number wins. */
 const discs=()=>{const L=Array.isArray(EST.discounts)?EST.discounts:[],n=num(EST.discount);return Math.abs(L.reduce((a,x)=>a+num(x.amount),0)-n)<0.005?L:n>0?[{name:"Amount Discount",amount:n}]:[]};
+/* the amount of a percent discount is kept as it was when it was added; after the charges change the breakdown shows the percent it really is now */
+const pctNow=x=>{const s=num(CALC.subtotal);return x.pct==null||!(s>0)||Math.abs(R(s*x.pct/100)-num(x.amount))<0.011?x.pct:num(x.amount)/s*100};
 function setDiscs(L){if(L.length)EST.discounts=L;else delete EST.discounts;EST.discount=R(L.reduce((a,x)=>a+num(x.amount),0))||"";X.save()}
 ACT.smxdisc=()=>{const g=(SET["smx:discounts"]||{}).global||{},O=(window.crmDiscounts?window.crmDiscounts():[]).map(x=>{const pc=x.discountType==="Percentage",n=String(x.name||"Discount").trim();return {n,pc:pc?num(x.amount)*100:0,a:num(x.amount),t:`${n} (${pc?R(num(x.amount)*100)+"%":money(x.amount)})`}});
   if(g.allowAmountDiscount!==false)O.push({n:"Amount Discount",t:"Amount Discount",ask:"$"});if(g.allowPercentageDiscount)O.push({n:"Percent Discount",t:"Percent Discount",ask:"%"});
   const have=discs();
   side("Add Discount",fld("Discount",`<select id="ep_d"><option value="" hidden>Discount</option>${O.map((x,i)=>`<option value="${i}">${E(x.t)}</option>`).join("")}</select>`)+`<div id="ep_da"></div>${g.allowAmountDiscount===false?'<p class="ep-n">Your own amounts are switched off in Settings, Job Discounts.</p>':""}${have.length?`<p class="ep-n" style="margin:0">On this estimate</p>${have.map((x,i)=>`<div class="ep-row"><span>${E(x.name)}</span><span>-${money(x.amount)}<a href="#" data-act="epdrm" data-i="${i}">Remove</a></span></div>`).join("")}`:""}`,"Add Discount",()=>{
     if(!X.mayEdit())return;const x=O[$("#ep_d").value];if(!x||$("#ep_d").value==="")return toast("Pick a discount",true);const v=x.ask?val("ep_dv"):0;if(x.ask&&!(v>0))return toast("Type the discount",true);if(x.ask==="%"&&v>100)return toast("A discount cannot be over 100%",true);
-    const pct=x.ask==="%"?v:x.pc,a=pct?R(num(CALC.subtotal)*pct/100):x.ask?R(v):x.a;if(!(a>0))return toast("The estimate has no charges yet",true);
+    const pct=x.ask==="%"?v:x.pc,a=pct?R(num(CALC.subtotal)*pct/100):x.ask?R(v):x.a;if(!(a>0))return toast(num(CALC.subtotal)>0?"This discount is too small":"The estimate has no charges yet",true);
+    if(R(num(CALC.discount)+a)>R(CALC.subtotal))return toast("The discounts would be more than the charges, "+money(CALC.subtotal),true);
     setDiscs([...discs(),{name:x.n,amount:a,...(pct?{pct}:{})}]);done();toast("Discount added: "+money(a))});
   $("#ep_d").onchange=e=>{const x=O[e.target.value];$("#ep_da").innerHTML=x&&x.ask?fld(x.ask==="$"?"Amount *":"Percent of the subtotal *",x.ask==="$"?box("ep_dv","","$","","Amount"):box("ep_dv","","","%","Percent")):"";if(x&&x.ask)$("#ep_dv").focus()}};
 ACT.epdrm=el=>{if(!X.mayEdit())return;const L=discs().slice(),x=L.splice(+el.dataset.i,1)[0];if(!x)return;setDiscs(L);done();toast("Discount removed")};
@@ -94,12 +99,12 @@ ACT.epdrm=el=>{if(!X.mayEdit())return;const L=discs().slice(),x=L.splice(+el.dat
 /* ---------- expenses added by hand: cost and net only, never the customer's price ---------- */
 const CATS=()=>[...new Set([...(window.crmList?window.crmList("profitability/manual-expense-categories"):[]),"Additional Service","Credit Card Processing Fees","Fuel Cost","Lead Cost","Materials","Payroll","Payroll Taxes","Sales Commission","Truck Expenses","Workers' Comp"])];
 const exps=()=>((P.opp.extra||{}).job_expenses||[]).slice();
-async function saveExps(L,log){const id=P.opp.id,b=await restCall("crm_sales",{action:"extra_save",p:{id,key:"job_expenses",value:L,log}},true);if(!P||P.opp.id!==id)return;if(b&&b.opp)setBundle(b);refreshEst();done()}
+async function saveExps(L,log){const id=P.opp.id,b=await restCall("crm_sales",{action:"extra_save",p:{id,key:"job_expenses",value:L,log}},true);if(!P||P.opp.id!==id)return;if(b&&b.opp)setBundle(b);if((location.hash||"").slice(1)!=="opp")return;refreshEst();return true}
 function expense(i){const x=i==null?null:exps()[i];if(i!=null&&!x)return;const C=CATS();if(x&&!C.includes(x.name))C.unshift(x.name);
   side((x?"Edit":"Add")+" Expense",fld("Category *",`<span class="ep-m"><input id="ep_c" autocomplete="off" placeholder="Category" role="combobox" aria-expanded="false" value="${E(x&&x.name)}"></span>`)+fld("Description",`<textarea id="ep_n" maxlength="500">${E(x&&x.note)}</textarea>`)+fld("Total *",box("ep_a",x?x.amount:"","$","","Total")),x?"Save Changes":"+ Add Expense",async el=>{
     if(!X.mayEdit())return;const name=$("#ep_c").value.trim(),amount=R(val("ep_a"));if(!C.includes(name)||!(amount>0))return;const L=exps(),n={name,amount,note:$("#ep_n").value.trim(),at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""};
-    if(x)L[i]={...x,...n,at:x.at||n.at,by:x.by||n.by};else L.push(n);el.disabled=true;
-    try{await saveExps(L,`Expense ${x?"changed":"added"}: ${name} ${money(amount)}`);toast(x?"Expense saved":"Expense added")}catch(e){el.disabled=false;fail(e)}},!x);
+    if(x)L[i]={...x,...n,at:x.at||n.at,by:x.by||n.by};else L.push(n);const pn=el.closest(".mbox");el.disabled=BUSY=true;
+    try{if(await saveExps(L,`Expense ${x?"changed":"added"}: ${name} ${money(amount)}`)&&pn.isConnected)done();toast(x?"Expense saved":"Expense added")}catch(e){el.disabled=false;fail(e)}finally{BUSY=false}},!x);
   const c=$("#ep_c"),ready=()=>{$("#ep_go").disabled=!(C.includes(c.value.trim())&&val("ep_a")>0)},hide=()=>{const d=$("#modal .ep-dd");if(d)d.remove();c.setAttribute("aria-expanded","false")};
   const show=all=>{hide();const k=all?"":c.value.trim().toLowerCase(),F=C.filter(v=>v.toLowerCase().includes(k)),d=document.createElement("div");d.className="ep-dd";d.innerHTML=F.map((v,n)=>`<div data-v="${E(v)}" class="${n===0&&k?"on":""}">${E(v)}</div>`).join("")||"<div>No match</div>";
     d.addEventListener("mousedown",e=>{e.preventDefault();const o=e.target.closest("[data-v]");if(o)pick(o.dataset.v)});c.parentElement.appendChild(d);c.setAttribute("aria-expanded","true")};
@@ -110,7 +115,7 @@ function expense(i){const x=i==null?null:exps()[i];if(i!=null&&!x)return;const C
   $("#ep_a").addEventListener("input",ready)}
 ACT.epexp=()=>expense(null);
 ACT.epexpe=el=>expense(+el.dataset.i);
-ACT.epexpx=async el=>{if(!X.mayEdit())return;const L=exps(),x=L.splice(+el.dataset.i,1)[0];if(!x)return;el.disabled=true;try{await saveExps(L,`Expense removed: ${x.name} ${money(x.amount)}`);toast("Expense removed")}catch(e){el.disabled=false;fail(e)}};
+ACT.epexpx=async el=>{if(!X.mayEdit())return;const L=exps(),x=L.splice(+el.dataset.i,1)[0];if(!x||BUSY)return;BUSY=true;try{if(await saveExps(L,`Expense removed: ${x.name} ${money(x.amount)}`)&&$("#modal.open .ep-b"))done();toast("Expense removed")}catch(e){fail(e)}finally{BUSY=false}};
 
 /* ---------- Estimated Profitability (Summary breakdown) ---------- */
 ACT.epbm=el=>{const d=`data-i="${el.dataset.i}"`,k=el.dataset.k;menu(el,k==="exp"?[["epexpe",I.edit,"Edit",d],["epexpx",I.del,"Remove",d]]:k==="disc"?[["epdrm",I.del,"Remove",d]]:[["epre",I.re,"Recalculate"]],k==="auto"?140:112)};
@@ -119,13 +124,13 @@ ACT.smxbreak=()=>{const p=X.smProfit(),old=$("#modal"),top=old?old.scrollTop:0,d
   const T=(h,rows,no)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th class="${x?"":"m"}">${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")||`<tr><td class="no" colspan="${h.length}">${no}</td></tr>`}</tbody></table></div>`;
   const ok='<svg class="ok" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="Yes"><path d="M5 13l5 5 9-11"/></svg>';
   /* what lowers the price: the discounts of the whole opportunity, then those typed into a charge */
-  const D=p.src==="sm"?p.disc.map(x=>[x.type,x.desc,x.pct,x.total,null]):[...discs().map((x,i)=>[x.name,"",x.pct,x.amount,i]),...(CALC.lines||[]).filter(l=>num(l.disc)>0).map(l=>["Charge discount",l.label,null,l.disc,null])];
+  const D=p.src==="sm"?p.disc.map(x=>[x.type,x.desc,x.pct,x.total,null]):[...discs().map((x,i)=>[x.name,"",pctNow(x),x.amount,i]),...(CALC.lines||[]).filter(l=>num(l.disc)>0).map(l=>["Charge discount",l.label,null,l.disc,null])];
   $(".mbox",modal(`<div class="ep-h"><h2>Estimated Profitability</h2><a href="#" data-act="closemodal" aria-label="Close">✕</a></div>
    <div class="ep-s"><h3>Employee Compensation</h3></div>${T(["Role","Job","Estimated Total",""],p.comp.map(x=>`<tr><td>${E(x.role)}</td><td>${E(x.job)}</td><td>${money(x.total)}</td>${dots("auto","")}</tr>`),"No compensation")}
    <div class="ep-s"><h3>Other Expenses</h3><a href="#" data-act="epexp">${I.add}Add Expense</a></div>${T(["Expense Name","Description","Job","Auto-generated","Estimated Total",""],p.other.map(x=>`<tr><td>${E(x.name)}</td><td>${E(x.desc)||"--"}</td><td>${E(x.job)||"--"}</td><td>${x.auto||p.src==="sm"&&x.man==null?ok:""}</td><td>${money(x.total)}</td>${x.man!=null?dots("exp",x.man):dots("auto","")}</tr>`),"No other expenses")}
    <div class="ep-s"><h3>Discounts</h3><a href="#" data-act="smxdisc">${I.add}Add Discounts</a></div>${T(["Discount Type","Description","Discount %","Estimated Total",""],D.map(([t,d,pc,a,i])=>`<tr><td>${E(t)}</td><td>${E(d)||"--"}</td><td>${pc!=null?R(pc)+"%":"--"}</td><td>${money(a)}</td>${i==null?'<td class="m"></td>':dots("disc",i)}</tr>`),"No discounts added")}
    <div class="ep-k"><div><small>Total Revenue</small><b>${money(p.revenue)}</b></div><div><small>Total Cost</small><b>${money(p.cost)}</b></div><div><small>Net Profit</small><b>${money(p.net)}</b></div><div><small>Profit %</small><b style="color:${X.pfColor(p.pct)}">${num(p.pct).toFixed(2)}%</b></div></div>
-   ${p.revenue>0?`<p style="margin:16px 0 0">Target for ${E(P.opp.move_type||"Local")} jobs: <b>${Math.round(X.pfTarget())}%</b>. ${p.pct>=X.pfTarget()?"This estimate meets it.":(n=>n?`A total of about <b>${money0(n)}</b> would reach it, with the same crew, hours and miles.`:"This estimate is under it.")(X.pfNeed(p))}</p>`:""}
-   <p class="sml mut" style="margin:8px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate"+(p.other.some(x=>x.man!=null)?", plus the expenses added by hand.":"."):`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>`)).classList.add("ep-c","ep-b");
+   ${p.revenue>0?`<p style="margin:12px 0 0">Target for ${E(P.opp.move_type||"Local")} jobs: <b>${Math.round(X.pfTarget())}%</b>. ${p.pct>=X.pfTarget()?"This estimate meets it.":(n=>n?`A total of about <b>${money0(n)}</b> would reach it, with the same crew, hours and miles.`:"This estimate is under it.")(X.pfNeed(p))}</p>`:""}
+   <p class="sml mut" style="margin:4px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate"+(p.other.some(x=>x.man!=null)?", plus the expenses added by hand.":"."):`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>`)).classList.add("ep-c","ep-b");
   $("#modal").scrollTop=top};
 })();
