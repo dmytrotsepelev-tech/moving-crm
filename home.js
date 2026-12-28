@@ -363,7 +363,7 @@ function navPatch(){
     const mk=(html)=>{const t=document.createElement("div");t.innerHTML=html;return t.firstElementChild};
     const acct=(typeof MODE!=="undefined"&&MODE==="rest")?mk('<a class="btn link" style="display:block;text-align:left" href="#myaccount">My Account</a>'):null;
     const dark=document.documentElement.getAttribute("data-ui")==="dark";
-    const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme">${dark?"Light Mode":"Dark Mode"}</button>`);
+    const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme" role="switch" aria-checked="${dark}">Dark Mode</button>`);
     const live=mk(`<div class="hm-live">${e((document.getElementById("mode")||{}).textContent||"Live")}</div>`);
     const first=set||so;if(acct)m.insertBefore(acct,first);m.insertBefore(th,so||null);m.appendChild(live);
   }
@@ -373,7 +373,7 @@ const navCss=document.createElement("style");navCss.textContent=`
 #x_acctmenu .hm-live{padding:6px 10px 2px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}`;
 document.head.appendChild(navCss);
 setInterval(navPatch,1500);window.crmTopPatch=()=>{topPatch();navPatch()};setTimeout(navPatch,300);
-document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.textContent=d?"Light Mode":"Dark Mode"},50)});
+document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.setAttribute("aria-checked",d)},50)});
 
 /* re-render if the home page is already showing when this file loads */
 if((location.hash||"#home").replace("#","").split("/")[0]==="home"&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{VIEWS.home()}catch(_){}},50);

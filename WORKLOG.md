@@ -1640,3 +1640,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Job Calendar views Summary, Booked, Opportunity, End Date; day page with Job List and Availability View. Office Calendar "Create New Event" side panel and type filter.
 
 - Sales pages part 7: job tabs (Sales, Files, Storage, Profitability, Claims), lead lists, Follow-ups, Sales Goals and the windows of Sales compared again. Fixed: late answers of another job or tab no longer draw over the page or save into it, photos stay with the job they were dropped on, Profitability no longer freezes the browser when jobs are switched while it loads, one click saves once, errors keep tabs and filters, New Lead cannot make a second lead when only its note failed. Follow-ups open in the side panel (`stfuopen`), Create New Follow-up. Styles in `saleslook.js` (blocks sl_css, sl_job_css, sl_lists, windows).
+
+## 2026-12-28 Top bar windows like Smart Moving (look part 33)
+- Sizes from sm_reference `look3:home_top_bar_px`. Search is a two row strip 80px from the top. Flag list has no heading. Inbox list has round initials and an icon per message, "See all" moved to its heading. Name menu has a blue head, icons, NEW! label and a Dark Mode switch.
+- The paper icon opens a small Sales Script box at the bottom right (Incoming Call / Outgoing Call, then the script). Its open-out icon opens the old large window with search, rebuttals and editing.
+- Files: smlook.js, extras.js, leads.js, home.js, settings.js, notify.js, whatsnew.js.
