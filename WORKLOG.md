@@ -1566,3 +1566,7 @@ After a logged call without an answer the row also offers "Text them" (8 AM to 9
 
 ## 2026-12-28 — Card payment bank confirmation starts at $2,000 (was $1,000)
 - Database: crm_pay, crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed, crm_pay_bank_check now use 2000. payments.js wording updated.
+
+## 2026-12-28 SmartMoving look, part 27 (Estimate page, shared pieces)
+- Right column card titles are 16/500 with the icon beside the words (Payments, Customer estimate, Survey, Box Delivery, Tasks); "Add task" is a link; the payment tabs are equal thirds, 41 high.
+- Phone: a stop's address uses the whole row, Zillow and "See the place" sit under it.
