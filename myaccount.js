@@ -20,7 +20,7 @@ const css=document.createElement("style");css.textContent=`.my-p{max-width:900px
 const phone=v=>{const d=String(v||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:v||""};
 VIEWS.myaccount=async()=>{if(!BOOT)await reboot();const [a,s]=await Promise.all([me(),restCall("crm_my_signature",{p:{}},true).catch(()=>null)]);if(location.hash!=="#myaccount")return;
   D=a||{};SIG=s||{};const off=new Set(a?a.off||[]:local()),m=BOOT.me,cnt=(v,n)=>`${String(v||"").length} / ${n}`;
-  $("#view").innerHTML=`<div class="my-p"><h1 style="margin:0 0 16px">My Account</h1>
+  $("#view").innerHTML=ph("","My Account")+`<div class="my-p">
   <div class="card"><h3>Contact Info</h3><div class="my-g"><label>Name<input value="${E(m.name)}" disabled></label><label>Role<input value="${m.role==="admin"?"Admin":"Sales"}" disabled></label><label>Email address<input value="${E(m.email||"")}" disabled></label>${a?`<label>Mobile number<input id="my_mob" type="tel" autocomplete="tel" value="${E(phone(a.mobile))}"></label>`:""}</div><p class="mut sml" style="margin:12px 0 0">Your name and email are how the CRM knows you. An admin changes them under Settings, Users.</p></div>
   <div class="card"><h3>Email &amp; SMS Signature</h3><p class="mut sml" style="margin:0">Added to the emails and texts you write from a job. Tags work too, for example @CompanyPhone.</p><div class="my-g">
    <label class="w">Email signature<span class="my-n" data-for="my_se">${cnt(SIG.email_sig,2000)}</span><textarea id="my_se" rows="6" maxlength="2000">${E(SIG.email_sig)}</textarea></label>
