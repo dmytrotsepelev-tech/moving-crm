@@ -70,7 +70,7 @@ function jobNumbers(){
   /* lead cost */
   const lp=N(((o.extra||{}).lead_price)||((o.extra||{}).xd&&o.extra.xd.lead_price));if(lp>0)lines.push({k:"lead",name:"Lead cost",amt:lp,how:"Lead price"});
   /* job expenses added by hand */
-  ((o.extra||{}).job_expenses||[]).forEach((x,i)=>lines.push({k:"man",i,name:x.name||"Expense",amt:N(x.amount),how:"added by hand"+(x.note?" · "+x.note:""),real:true}));
+  ((o.extra||{}).job_expenses||[]).forEach((x,i)=>lines.push({k:"man",i,job:x.job,st:x.st,name:x.category||x.name||"Expense",amt:N(x.amount),how:"added by hand"+(x.note?" · "+x.note:""),real:true}));
   const direct=lines.reduce((t,l)=>t+l.amt,0);
   /* overhead share */
   const m=monthOf(o),jm=N((pm.jobs||{})[m]),jobsM=jm>=15?jm:N(pm.jobs_avg||38),ads=N((pm.advertising||{})[m]??pm.advertising_avg),fixed=N(pm.fixed_total),yearly=N(pm.yearly_total)+N(pm.truck_purchases_yearly);
@@ -107,10 +107,10 @@ function tabProfitPL(){
   ob.innerHTML=`<div class="pf"><div class="col">
    <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
    <div class="kp">${kp("Profit",M(J.gross),pct(J.gross,J.rev).toFixed(1)+"%",J.gross<0?"bad":"good")}${kp("Revenue",M(J.rev),"","")}${kp("Expenses",M(J.direct),"","")}</div>
-   <div class="card pf-x"><div class="hd"><h3 title="Revenue: ${esc(J.revSrc)}">Expenses</h3><button class="btn sm" data-act="pfaddexp">Add Expense</button></div>
-    <div class="tw"><table><thead><tr>${["Category","Service Type","Job #","Claim #","Description"].map(h=>`<th class="thsort">${h}</th>`).join("")}<th>Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span></th><th class="r thsort">Total</th><th></th></tr></thead><tbody>
-    ${J.lines.map(l=>`<tr><td>${esc(CAT[l.k]||l.name)}</td><td>${l.k==="man"?"--":esc(svc)}</td><td>${l.k==="man"?"--":esc(jn)}</td><td>--</td><td>${esc(l.k==="man"?l.how.replace(/^added by hand( · )?/,"")||"--":how(l))}</td><td>${l.k==="man"?"":CK}</td><td class="r" data-s="${R(l.amt)}">${M(l.amt)}</td><td class="r">${l.k==="man"?`<button class="pf-rm" data-act="pfdelexp" data-i="${l.i}" title="Remove this expense" aria-label="Remove this expense">✕</button>`:""}</td></tr>`).join("")}</tbody>
-    <tfoot><tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(J.direct)}</td><td></td></tr></tfoot></table></div></div>
+   <div class="card pf-x"><div class="hd"><h3 title="Revenue: ${esc(J.revSrc)}">Expenses</h3><button class="btn sm" data-act="pjadd">Add Expense</button><span class="sp"></span><button class="pf-fold" data-act="pftoggle" aria-label="${OPEN?"Collapse":"Expand"}" aria-expanded="${OPEN}">${OPEN?"⌃":"⌄"}</button></div>
+    ${OPEN?`<div class="tw"><table><thead><tr>${["Category","Service Type","Job #","Claim #","Description"].map(h=>`<th class="thsort">${h}</th>`).join("")}<th>Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span></th><th class="r thsort">Total</th><th></th></tr></thead><tbody>
+    ${J.lines.map(l=>`<tr><td>${esc(CAT[l.k]||l.name)}</td><td>${esc(l.k==="man"?l.st||"--":svc)}</td><td>${esc(l.k==="man"?l.job||"--":jn)}</td><td>--</td><td>${esc(l.k==="man"?l.how.replace(/^added by hand( · )?/,"")||"--":how(l))}</td><td>${l.k==="man"?"":CK}</td><td class="r" data-s="${R(l.amt)}">${M(l.amt)}</td><td class="r">${l.k==="man"?`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button data-act="pjadd" data-i="${l.i}">Edit</button><button data-act="pjdel" data-i="${l.i}">Delete</button></div></details>`:window.pjRoMenu?pjRoMenu("Calculated automatically"):""}</td></tr>`).join("")}</tbody>
+    <tfoot><tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(J.direct)}</td><td></td></tr></tfoot></table></div>`:""}</div>
   </div><details class="pf-m"><summary>Overhead and net profit</summary><div class="col">
    <div class="card"><div class="hd"><h3>Overhead share · ${mName(J.m)}</h3><span class="sp"></span><span class="muted" style="font-size:12px">${J.partial?"month not finished: using the average of "+R(pm.jobs_avg)+" jobs/month":R(J.jobsM)+" jobs done that month"}</span></div>
     <table><tbody>${J.oh.map(l=>`<tr><td>${esc(l.name)}</td><td class="muted">${esc(l.how)}</td><td class="r">${M(l.amt)}</td></tr>`).join("")}
@@ -133,9 +133,11 @@ function tabProfitPL(){
   </div></details></div>`;
 }
 window.tabProfit=tabProfitPL;
+let OPEN=true; /* the Expenses card is unfolded */
 let SAVING=false; /* a double click must not add or delete two */
 
 Object.assign(ACT,{
+ pftoggle:()=>{OPEN=!OPEN;tabProfitPL()},
  pfrecalc:()=>{tabProfitPL();toast("Expenses recalculated")},
  pfaddexp:()=>modal(`<h2>Add expense</h2><p class="mut sml" style="margin:0 0 10px">A cost for this job only (materials, tolls, parking, extra helper …).</p><label>Name<input id="pf_n" placeholder="e.g. Parking ticket"></label><label>Amount $<input id="pf_a" type="number" step="0.01" min="0"></label><label>Note<input id="pf_note"></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pfaddexpgo">Add</button></div>`),
