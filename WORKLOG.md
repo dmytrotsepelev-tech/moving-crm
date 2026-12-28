@@ -1572,3 +1572,4 @@ Order of the right column is SmartMoving's (Information, Opportunity Total, Paym
 ## 2026-12-28 SmartMoving look, part 27 (Estimate page, shared pieces)
 - Right column card titles are 16/500 with the icon beside the words (Payments, Customer estimate, Survey, Box Delivery, Tasks); "Add task" is a link; the payment tabs are equal thirds, 41 high.
 - Phone: a stop's address uses the whole row, Zillow and "See the place" sit under it.
+Part 2, after the live measurements of the same day (sm_reference 'look3:estimate:*', read in SmartMoving's light theme): Job Notes sit inside the job card, Stops, Charges and Job Notes fold with an arrow, fixed column widths and one-line names in Charges, "444.00 cuft @", "minimum" written out, stop labels "PICK-UP - STOP #1", icons beside the card titles, 16 px links, whole tariff name, visibility chip with the eye.

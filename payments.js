@@ -14,7 +14,7 @@ async function loadCards(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="r
     if(d.open===0&&PC.wasOpen){PC.wasOpen=false;try{if(typeof setBundle==="function"){setBundle(await api("opp",{id:P.opp.id}));renderOpp()}}catch(_){}}
     PC.wasOpen=d.open>0;PC.known=P.opp.id}catch(e){console.warn(e)}finally{PC.loading=false}drawBox()}
 /* SmartMoving's line on top of the right column while no card is saved. Empty until the answer is in, so it never says something untrue */
-const cardBanner=()=>PC.known===P.opp.id&&!PC.cards.length&&!PC.holds.length?'<div class="sgb">Credit/Debit Card NOT Saved on File <span class="i">ⓘ</span></div>':"";
+const cardBanner=()=>PC.known===P.opp.id&&!PC.cards.length&&!PC.holds.length?'<div class="sgb"><span>Credit/Debit Card <b>NOT</b> Saved on File</span> <span class="i">ⓘ</span></div>':"";
 window.crmCardBanner=()=>`<div id="es_cardb" title="A card is saved the first time it is charged or held">${cardBanner()}</div>`;
 function drawBox(){const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
   box.innerHTML=`${PC.holds.length?`<div class="sml mut" style="margin:10px 0 6px">Pre-authorized (held, not charged yet)</div>${PC.holds.map(h=>`<div class="line"><span>${esc(h.card||"Card")} <span class="chip gray">${esc(h.kind)}</span><small>held ${sdate(String(h.created_at).slice(0,10))} · expires ${sdate(String(h.expires_at).slice(0,10))}</small></span>
