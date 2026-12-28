@@ -1580,3 +1580,5 @@ Part 2, after the live measurements of the same day (sm_reference 'look3:estimat
 
 ## 2026-12-28 SmartMoving look, part 29 (windows)
 - Center windows (#modal) on a computer: corners 9, title 24/600, as SmartMoving. Side panels keep `.mbox.nl-side` with `.nl-h` head and `.nl-foot` footer: use these for any form SmartMoving opens at the right side.
+
+- Part 30: those center windows also sit in the middle of the screen, top to bottom (a tall one starts at the top and scrolls).
