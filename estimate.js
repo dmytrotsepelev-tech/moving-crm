@@ -382,14 +382,16 @@ let MENU=null;
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
 const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(!EST.ld||EST.ld==="shared"?2:1))):1;
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});{const cr=window.crmProfit&&window.crmProfit.crewRate();if(cr)R.crew_rate=cr}
-  if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
+  /* expenses added by hand (extra.job_expenses, the Profitability tab's list): a cost only, the customer's price never sees them */
+  const man=((P.opp.extra||{}).job_expenses||[]).map((x,i)=>({name:x.name||"Expense",desc:x.note||"",job:"",total:num(x.amount),man:i})),manT=r2(man.reduce((a,x)=>a+x.total,0));
+  if(X&&X.totals&&EST.src==="sm"){const v=num(X.totals.revenue),n=r2(num(X.totals.net)-manT);return {comp:X.comp||[],other:[...(X.other||[]),...man],disc:X.disc||[],revenue:v,cost:r2(num(X.totals.cost)+manT),net:n,pct:manT?(v?n/v*100:0):num(X.totals.pct)*100,src:"sm"}}
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
   /* long-distance crew pay, Daniel's rule: $24 an hour for loading and unloading, and $24 an hour for the round-trip drive (map time + 10% for traffic), the drive split between the jobs on the truck */
   const LD=isLD(P.opp),lg=((P.opp.extra||{}).legs||{}).legs||[],driveH=LD?r2((lg.length?lg.reduce((a,l)=>a+num(l.min),0)/60:mi/50)*1.1):0,ldRate=num(R.ld_crew_rate)||24;
   const comp=LD?[{role:"Crew, loading and unloading",job,total:r2(men*hrs*ldRate),auto:true},{role:`Crew, driving ${fx(driveH,1)} h round trip incl. 10% traffic${truckJobs()>1?", split across "+truckJobs()+" jobs":""}`,job,total:r2(men*driveH*ldRate/truckJobs()),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}]:[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
   /* long-distance trips carry more than one job on the truck: the truck and fuel cost of the trip is split between them (shared truck: 2 unless changed) */
   const nj=truckJobs(),sh=nj>1?`, split across ${nj} jobs on the truck`:"";
-  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
+  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true},...man];
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
 /* profit against the target in Settings: green at the target, amber under it, red under 30% */
@@ -827,15 +829,14 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
    <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
-function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
-  if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
-function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
+const dots=(act,t)=>`<button class="ep-dots" data-act="${act}" aria-label="${t}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`;
+function totalSide(){const c=CALC,[lo,hi]=crmRangeOf(EST,c.total),nte=num(EST.nte);
   return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">${ic("info")}Opportunity Total</h3></div>
    <div class="l"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>
-   <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">${c.discount?"Change discount":"Add Discount"}</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
-   <div class="l"><span>Sales Tax</span><span>--</span></div>
+   <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">Add Discount</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
+   <div class="l"><span>Sales Tax</span><span class="ep-v">-- ${dots("eptaxm","Sales tax options")}</span></div>
    <div class="l big"><span>Estimated Total</span><span>${money(c.total)}</span></div>
-   <div class="rng"><span>Price Range</span><span>${money(lo)} - ${money(hi)}</span></div>
+   <div class="rng"><span>Price Range</span><span class="ep-v">${money(lo)} - ${money(hi)} ${dots("eprngm","Price range options")}</span></div>${Array.isArray(EST.price_range)&&hi<c.total?`<div class="sml" style="padding-top:8px;color:#e37f46">The typed price range is below the total.</div>`:""}
    ${nte?`<div class="l"><span>Not-to-Exceed<br><a href="#" class="lnk" data-act="smxnte">Change</a></span><span>${money(nte)}</span></div>`:`<div class="l" style="border:0"><a href="#" class="lnk" data-act="smxnte">${ic("plus")}Add Not-to-Exceed</a></div>`}
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
    <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
@@ -906,6 +907,7 @@ CHG.smxbind=el=>setBindType(el.value);
 const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
 function ensureCharges(){EST.charges=chargesNow()}
 const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
+window.esProfit={smProfit,pfNeed,pfTarget,pfColor,mayEdit,save}; /* for esttotal.js */
 Object.assign(ACT,{
  smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
    if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge({cat:"AdditionalServices",name:f[0],type:"FlatFee",s:{amount:num(f[1])}});ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}save();toast("Charge added")},
@@ -943,22 +945,6 @@ Object.assign(ACT,{
    if(old===undefined)delete EST.rated;else EST.rated=old;
    modal(`<h2>Re-rate this shipment?</h2><p>The charges will follow the inventory, the stops and the miles as they are now.</p><p>Total now: <b>${money(was)}</b><br>New total: <b>${money(now)}</b></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxrerateyes">Yes, Proceed</button></div>`)},
  smxrerateyes:()=>{closeModal();const was=CALC.total;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));save();toast(`Shipment re-rated: ${money(was)} → ${money(CALC.total)}`)},
- smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
- smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
- smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
-  modal(`<div class="smx" style="display:block;min-width:min(860px,92vw)"><h2 style="font-size:18px;font-weight:600;margin:0 0 12px">Estimated Profitability</h2>
-   <div style="font-weight:600;margin-top:6px">Employee Compensation</div>
-   ${T(["Role","Job","Estimated Total"],p.comp.map(x=>`<tr><td>${esc(x.role||"")}</td><td>${esc(x.job||"")}</td><td class="r">${money(x.total)}</td></tr>`),"")}
-   <div style="font-weight:600">Other Expenses</div>
-   ${T(["Expense Name","Description","Job","Auto-Generated","Estimated Total"],p.other.map(x=>`<tr><td>${esc(x.name||"")}</td><td>${esc(x.desc||"")}</td><td>${esc(x.job||"")}</td><td style="color:#2e9d48">${x.auto?"✓":""}</td><td class="r">${money(x.total)}</td></tr>`),"No other expenses")}
-   <div style="font-weight:600">Discounts</div>
-   ${T(["Discount Type","Description","Discount %","Estimated Total"],p.disc.map(x=>`<tr><td>${esc(x.type||"")}</td><td>${esc(x.desc||"")}</td><td>${x.pct!=null?fx(x.pct,2)+"%":""}</td><td class="r">${money(x.total)}</td></tr>`),"No discounts added")}
-   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid #e3e7ec;padding-top:14px">
-    <div><div class="lbl">Total Revenue</div><div style="font-size:16px">${money(p.revenue)}</div></div><div><div class="lbl">Total Cost</div><div style="font-size:16px">${money(p.cost)}</div></div>
-    <div><div class="lbl">Net Profit</div><div style="font-size:16px">${money(p.net)}</div></div><div><div class="lbl">Profit %</div><div style="font-size:16px;color:${pfColor(p.pct)}">${fx(p.pct,2)}%</div></div></div>
-   ${p.revenue>0?`<p style="margin:12px 0 0">Target for ${esc(P.opp.move_type||"Local")} jobs: <b>${fx(pfTarget(),0)}%</b>. ${p.pct>=pfTarget()?"This estimate meets it.":(n=>n?`A total of about <b>${money0(n)}</b> would reach it, with the same crew, hours and miles.`:"This estimate is under it.")(pfNeed(p))}</p>`:""}
-   <p class="sml mut" style="margin:12px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate.":`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>
-   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div></div>`,true)}
 });
 Object.assign(ACT,{
  smxjobedit:()=>{JOBEDIT=!JOBEDIT;refreshEst()},
@@ -985,8 +971,6 @@ Object.assign(ACT,{
  smxjobdup:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];EST.jobs=J.filter(j=>!j.main);const n={id:"j"+(Date.now()%1e6),type:cur.type,date:cur.date,window:cur.window};EST.jobs.push(n);ensureCharges();EST.charges.filter(ch=>(ch.job||"j1")===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;closeModal();save();toast("Job duplicated")},
  smxjobdel:()=>modal(`<h2>Remove job?</h2><p>This job and its charges are removed from the estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobdelyes">Yes, proceed</button></div>`),
  smxjobdelyes:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
- smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. For the office, it is not printed on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
- smxnteok:()=>{EST.nte=num($("#smx_nte").value)||"";closeModal();save()},
  smxdate:async()=>{const o=P.opp,base=o.service_date||BOOT.today,days=[-2,-1,0,1,2].map(d=>addDays(base,d));let jobs=[];try{jobs=await api("calendar",{from:days[0],to:days[4]})}catch(_){}
    const cap=Math.max(1,lines(SET.trucks).length||5),W=lines(SET.windows),win=(o.extra||{}).arrival_window||"";
    modal(`<h2>Service date</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px">${days.map(d=>{const n=jobs.filter(j=>j.service_date===d&&j.status==="booked").length,pct=Math.round(n/cap*100);
