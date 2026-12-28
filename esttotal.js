@@ -94,12 +94,14 @@ ACT.epdrm=el=>{if(!X.mayEdit())return;const L=discs().slice(),x=L.splice(+el.dat
 /* ---------- expenses added by hand: cost and net only, never the customer's price ---------- */
 const CATS=()=>[...new Set([...(window.crmList?window.crmList("profitability/manual-expense-categories"):[]),"Additional Service","Credit Card Processing Fees","Fuel Cost","Lead Cost","Materials","Payroll","Payroll Taxes","Sales Commission","Truck Expenses","Workers' Comp"])];
 const exps=()=>((P.opp.extra||{}).job_expenses||[]).slice();
-async function saveExps(L,log){const id=P.opp.id,b=await restCall("crm_sales",{action:"extra_save",p:{id,key:"job_expenses",value:L,log}},true);if(!P||P.opp.id!==id)return;if(b&&b.opp)setBundle(b);refreshEst();done()}
+/* the list is read again just before it is saved, so an expense a colleague added meanwhile stays. change(list) works on that fresh copy */
+const sameExp=(L,x)=>{const k=v=>JSON.stringify([v.name,num(v.amount),v.note||"",v.at||""]),i=L.findIndex(v=>k(v)===k(x));if(i<0)throw new Error("This expense was changed by somebody else. Open the list again.");return i};
+async function saveExps(change,log){const id=P.opp.id,f=await api("opp",{id}),L=((f.opp.extra||{}).job_expenses||[]).slice();change(L);const b=await restCall("crm_sales",{action:"extra_save",p:{id,key:"job_expenses",value:L,log}},true);if(!P||P.opp.id!==id)return;if(b&&b.opp)setBundle(b);refreshEst();done()}
 function expense(i){const x=i==null?null:exps()[i];if(i!=null&&!x)return;const C=CATS();if(x&&!C.includes(x.name))C.unshift(x.name);
   side((x?"Edit":"Add")+" Expense",fld("Category *",`<span class="ep-m"><input id="ep_c" autocomplete="off" placeholder="Category" role="combobox" aria-expanded="false" value="${E(x&&x.name)}"></span>`)+fld("Description",`<textarea id="ep_n" maxlength="500">${E(x&&x.note)}</textarea>`)+fld("Total *",box("ep_a",x?x.amount:"","$","","Total")),x?"Save Changes":"+ Add Expense",async el=>{
-    if(!X.mayEdit())return;const name=$("#ep_c").value.trim(),amount=R(val("ep_a"));if(!C.includes(name)||!(amount>0))return;const L=exps(),n={name,amount,note:$("#ep_n").value.trim(),at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""};
-    if(x)L[i]={...x,...n,at:x.at||n.at,by:x.by||n.by};else L.push(n);el.disabled=true;
-    try{await saveExps(L,`Expense ${x?"changed":"added"}: ${name} ${money(amount)}`);toast(x?"Expense saved":"Expense added")}catch(e){el.disabled=false;fail(e)}},!x);
+    if(!X.mayEdit())return;const name=$("#ep_c").value.trim(),amount=R(val("ep_a"));if(!C.includes(name)||!(amount>0))return;const n={name,amount,note:$("#ep_n").value.trim(),at:new Date().toISOString(),by:(BOOT.me&&BOOT.me.name)||""};
+    el.disabled=true;
+    try{await saveExps(L=>{if(x)L[sameExp(L,x)]={...x,...n,at:x.at||n.at,by:x.by||n.by};else L.push(n)},`Expense ${x?"changed":"added"}: ${name} ${money(amount)}`);toast(x?"Expense saved":"Expense added")}catch(e){el.disabled=false;fail(e)}},!x);
   const c=$("#ep_c"),ready=()=>{$("#ep_go").disabled=!(C.includes(c.value.trim())&&val("ep_a")>0)},hide=()=>{const d=$("#modal .ep-dd");if(d)d.remove();c.setAttribute("aria-expanded","false")};
   const show=all=>{hide();const k=all?"":c.value.trim().toLowerCase(),F=C.filter(v=>v.toLowerCase().includes(k)),d=document.createElement("div");d.className="ep-dd";d.innerHTML=F.map((v,n)=>`<div data-v="${E(v)}" class="${n===0&&k?"on":""}">${E(v)}</div>`).join("")||"<div>No match</div>";
     d.addEventListener("mousedown",e=>{e.preventDefault();const o=e.target.closest("[data-v]");if(o)pick(o.dataset.v)});c.parentElement.appendChild(d);c.setAttribute("aria-expanded","true")};
@@ -110,7 +112,7 @@ function expense(i){const x=i==null?null:exps()[i];if(i!=null&&!x)return;const C
   $("#ep_a").addEventListener("input",ready)}
 ACT.epexp=()=>expense(null);
 ACT.epexpe=el=>expense(+el.dataset.i);
-ACT.epexpx=async el=>{if(!X.mayEdit())return;const L=exps(),x=L.splice(+el.dataset.i,1)[0];if(!x)return;el.disabled=true;try{await saveExps(L,`Expense removed: ${x.name} ${money(x.amount)}`);toast("Expense removed")}catch(e){el.disabled=false;fail(e)}};
+ACT.epexpx=async el=>{if(!X.mayEdit())return;const x=exps()[+el.dataset.i];if(!x)return;el.disabled=true;try{await saveExps(L=>{L.splice(sameExp(L,x),1)},`Expense removed: ${x.name} ${money(x.amount)}`);toast("Expense removed")}catch(e){el.disabled=false;fail(e)}};
 
 /* ---------- Estimated Profitability (Summary breakdown) ---------- */
 ACT.epbm=el=>{const d=`data-i="${el.dataset.i}"`,k=el.dataset.k;menu(el,k==="exp"?[["epexpe",I.edit,"Edit",d],["epexpx",I.del,"Remove",d]]:k==="disc"?[["epdrm",I.del,"Remove",d]]:[["epre",I.re,"Recalculate"]],k==="auto"?140:112)};

@@ -560,7 +560,7 @@ async function saveStops(S,msg,extra){const o=P.opp,ex=JSON.parse(JSON.stringify
   ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
   if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
   patch.extra=ex;STMENU=null;
-  try{setBundle(await api("save_opp",{id:o.id,patch}));if(P.opp.id!==o.id)return toast(msg);if(extra)extra();hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+  try{setBundle(await api("save_opp",{id:o.id,patch}));if(P.opp.id!==o.id){await estOther(o.id,()=>{if(moved){EST.rt_miles="";EST.od_miles=""}if(extra)extra();hcEnsure()});return toast(msg)}if(extra)extra();hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
 /* an hourly job has none of these: stairs, elevator and walk make it longer. */
 /* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */

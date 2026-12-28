@@ -75,6 +75,7 @@ function takeDep(v){const n=Math.round(num(v)*100)/100,t=num(D.f.c.total),was=de
 /* save what was changed in the panel. false = not saved, so nothing may go out */
 async function keep(){if(!dirty())return true;const id=P.opp.id,dep=D.dep,pd=D.pd,old=[EST.deposit_set,EST.pricing_display],put=(k,v)=>{if(v)EST[k]=v;else delete EST[k]};
   for(let i=0;i<100&&estSaving;i++)await new Promise(r=>setTimeout(r,100));
+  if(!P||P.opp.id!==id||EST_ID!==id)return false; /* another job was opened while waiting */
   put("deposit_set",dep);put("pricing_display",pd);await saveEstimate(true);
   if(P&&P.opp.id===id&&num(saved().deposit_set)===dep&&(saved().pricing_display||"")===pd){CALC=calcEstimate(EST,P.opp);return true}
   if(EST_ID===id){put("deposit_set",old[0]);put("pricing_display",old[1]);CALC=calcEstimate(EST,P.opp)}
