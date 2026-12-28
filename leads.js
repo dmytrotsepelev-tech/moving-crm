@@ -90,7 +90,7 @@ table.ll-t{width:100%;border-collapse:collapse;font-size:14px;line-height:21px}
 .ll-pg{display:flex;justify-content:flex-start;gap:0;padding:12px 0}
 .ll-pg button{border:1px solid var(--line);background:var(--panel);color:#306eba;font-size:14px;line-height:21px;padding:4px 10px;cursor:pointer;margin-left:-1px}
 .ll-pg button:first-child{border-radius:4px 0 0 4px} .ll-pg button:last-child{border-radius:0 4px 4px 0}
-.ll-pg button.on{background:#306eba;color:#fff;border-color:#306eba} .ll-pg button:disabled{color:var(--muted);cursor:default}
+.ll-pg button.on{background:#306eba;color:#fff;border-color:#306eba} html:not([data-ui="dark"]) #view .ll-pg button.on{background:#306eba;border-color:#306eba} .ll-pg button:disabled{color:var(--muted);cursor:default}
 .ll-dlg h2{font-size:24px;font-weight:600;margin:0 0 14px} .ll-dlg p{margin:0 0 12px;font-size:16px}
 .ll-dlg select{width:100%;height:47px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:16px}
 .ll-dlg .ft{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:20px}
@@ -266,7 +266,7 @@ function drawCust(){const s=CS,R=LS.refs||{};
   const bar=dd("cst",s.status?STL[s.status]:"Any Status")+(s.view==="all"?dd("cuser",s.user||"Any User"):"")+`<div class="ll-sb"><input type="search" placeholder="Search customer profiles..." value="${E(s.q)}" data-enter="lcq" aria-label="Search customer profiles"><span>${IC.srch}</span></div>`;
   const th=(k,l)=>`<th class="s ${s.sort===k?"on":""}" data-act="lcsort" data-k="${k}">${l}<i>${s.sort===k?(s.dir==="asc"?IC.su:IC.sd):IC.srt}</i></th>`;
   const allOn=s.rows.length&&s.rows.every(r=>s.sel.has(r.id));
-  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b><button data-act="lcmerge" ${s.sel.size===2?"":'disabled title="Tick exactly two profiles"'}>Merge Profiles</button><button data-act="lcclear">Clear</button></div></th></tr>`
+  const thead=s.sel.size?`<tr class="ll-bulk"><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""}></th><th colspan="6"><div class="bb"><b>${s.sel.size} SELECTED</b><button data-act="lcmerge" ${s.sel.size===2?"":'disabled title="Tick exactly two profiles"'}><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17 20.4 18.4 19 15 15.6 13.6 17 17 20.4zM7.5 8H11v5.6L5.6 19 7 20.4l6-6V8h3.5L12 3.5 7.5 8z"/></svg>Merge Customer Profiles</button><button data-act="lcclear">Clear</button></div></th></tr>`
     :`<tr><th class="ck"><input type="checkbox" data-chg="lcall" ${allOn?"checked":""} aria-label="Select all"></th><th>Status</th>${th("name","Name")}<th>Open Opportunity</th><th>Balance</th>${th("source","Source")}<th>Latest Assigned To</th></tr>`;
   const body=s.rows.length?s.rows.map(r=>{const st=r.st||(r.has_storage?"Storage":"");
     const open=r.cur_type&&["NewLead","LeadInProgress","Opportunity","Booked"].includes(r.st)?E(typL(r.cur_type)):'<span class="ll-mu">--</span>';
@@ -280,16 +280,16 @@ Object.assign(ACT,{
   lcclear:()=>{CS.sel.clear();drawCust()},
   lcmerge:()=>{const A=[...CS.sel].map(i=>CS.rows.find(r=>r.id===i)||CPICK[i]).filter(Boolean);if(A.length!==2)return toast("Tick exactly two profiles",true);
     if(A.some(a=>!a.opp_id))return toast("One of these customers has no move in the CRM, so there is nothing to merge",true);
-    modal(`<div class="ll-dlg"><h2>Merge Profiles</h2><p>${A.map(a=>`<b>${E(a.name||"(no name)")}</b>${a.quote?" #"+E(a.quote):""}`).join(" and ")} will share one customer profile with all of their moves. Names, phones and emails on the moves stay as they are. You can separate them again on the profile.</p>
+    modal(`<div class="ll-dlg"><h2>Merge Customer Profiles</h2><p>${A.map(a=>`<b>${E(a.name||"(no name)")}</b>${a.quote?" #"+E(a.quote):""}`).join(" and ")} will share one customer profile with all of their moves. Names, phones and emails on the moves stay as they are. You can separate them again on the profile.</p>
       <div class="ft"><a data-act="closemodal">Not Now</a><button data-act="lcmergego" data-a="${E(A[0].opp_id)}" data-b="${E(A[1].opp_id)}">Merge Profiles</button></div></div>`)},
   lcmergego:async el=>{el.disabled=true;try{await restCall("crm_client",{action:"link",p:{opp:el.dataset.a,other:el.dataset.b}},true);closeModal();CS.sel.clear();toast("Profiles merged");lcClear();openOpp(el.dataset.a,"profile")}catch(e){el.disabled=false;fail(e)}},
-  lcview:el=>{CS.view=el.dataset.v;CS.page=1;CS.sel.clear();route()},
+  lcview:el=>{CS.view=el.dataset.v;if(CS.view==="opportunities"&&!C_ST.slice(0,2).includes(CS.status))CS.status="";CS.page=1;CS.sel.clear();route()},
   lcsort:el=>{const k=el.dataset.k;if(CS.sort===k)CS.dir=CS.dir==="asc"?"desc":"asc";else{CS.sort=k;CS.dir="asc"}CS.page=1;route()},
   lcpage:el=>{CS.page=Math.max(1,+el.dataset.p);route();window.scrollTo(0,0)},
   lcq:el=>{CS.q=el.value.trim();CS.page=1;route()},
   lcopen:el=>{if(el.dataset.id)return openOpp(el.dataset.id);toast("This customer has no move in the CRM yet. Open it in Smart Moving for now.",true)}
 });
-ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...C_ST.map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
+ACT.lldd=(orig=>el=>{const k=el.dataset.k;if(k==="cst")return openMenu(el,[["","Any Status"],...(CS.view==="opportunities"?C_ST.slice(0,2):C_ST).map(c=>[c,STL[c]])],CS.status,v=>{CS.status=v;CS.page=1;route()});
   if(k==="cuser")return openMenu(el,[["","Any User"],...((LS.refs||{}).users||[]).map(u=>[u,u])],CS.user,v=>{CS.user=v;CS.page=1;route()});return orig(el)})(ACT.lldd);
 Object.assign(CHG,{
   lcone:el=>{CPICK[el.dataset.id]=CS.rows.find(r=>r.id===el.dataset.id);if(el.checked)CS.sel.add(el.dataset.id);else CS.sel.delete(el.dataset.id);drawCust()},
