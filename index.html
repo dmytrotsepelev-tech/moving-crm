@@ -1446,7 +1446,7 @@ Object.assign(ACT,{
    if(window.leadsCacheClear)leadsCacheClear();if(MODE==="rest"){const rf=()=>restCall("crm_leads",{action:"refresh",p:{}},true).catch(()=>{});rf();setTimeout(rf,16000)}})},
  editstops:()=>{const o=P.opp,x=(o.extra||{}).stops||{};
    const blk=(p,k,t)=>{const e=x[k]||{};return `<h3 style="margin:12px 0 6px">${t}</h3><div class="grid">${fld("Street address","st_"+p+"_address",o[p+"_address"],"text","w2")}${fld("City","st_"+p+"_city",o[p+"_city"])}${fld("ZIP","st_"+p+"_zip",o[p+"_zip"])}
-     ${sel("Property type","st_"+p+"_type",o[p+"_type"],lines(SET.property_types))}${fld("Unit number","st_"+p+"_unit",e.unit)}${sel("Parking","st_"+p+"_parking",e.parking,lines(SET.parking))}${fld("Flights of stairs","st_"+p+"_flights",e.flights,"number")}
+     ${sel("Property type","st_"+p+"_type",o[p+"_type"],lines(SET.property_types))}${fld("Unit number","st_"+p+"_unit",e.unit)}${sel("Parking","st_"+p+"_parking",e.parking,window.crmList?[...new Set([...crmList("parking-options"),e.parking].filter(Boolean))]:lines(SET.parking))}${fld("Flights of stairs","st_"+p+"_flights",e.flights,"number")}
      ${fld("Long walk segments (0 if none)","st_"+p+"_walk",e.walk,"number")}<label class="chk" style="align-self:end"><input type="checkbox" id="st_${p}_elevator" ${e.elevator?"checked":""}> Elevator</label></div>`};
    modal(`<h2>Stops</h2><p class="mut sml" style="margin:0">Dispatch: ${esc(SET.company.address)}</p>${blk("origin","origin","Pick-up · origin")}${blk("dest","dest","Drop-off · destination")}
     <h3 style="margin:12px 0 6px">Distance</h3><div class="grid">${fld("Round-trip miles (office → pick-up → drop-off → office)","st_rt",EST.rt_miles,"number","w2")}${fld("Origin to destination miles","st_od",EST.od_miles,"number")}<label>&nbsp;<a class="btn" href="${esc(mapsUrl())}" target="_blank" rel="noopener">Open route in Google Maps</a></label></div>
@@ -2075,7 +2075,7 @@ function estView(){
 <script src="sales.js?v=80"></script>
 <script src="settings.js?v=17"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=47"></script>
+<script src="smset.js?v=49"></script>
 <script src="tpltags.js?v=2"></script>
 <script src="calendars.js?v=26"></script>
 <script src="tasks.js?v=5"></script>
@@ -2083,7 +2083,7 @@ function estView(){
 <script src="documents.js?v=3"></script>
 <script src="payments.js?v=13"></script>
 <script src="notify.js?v=10"></script>
-<script src="storage.js?v=18"></script>
+<script src="storage.js?v=19"></script>
 <script src="insights.js?v=27"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
@@ -2130,7 +2130,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
-<script src="jobtabs.js?v=8"></script>
+<script src="jobtabs.js?v=9"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
 <script src="leads.js?v=20"></script>
 <script src="listcols.js?v=1"></script>
@@ -2142,7 +2142,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=9"></script>
+<script src="reputation.js?v=10"></script>
 <script src="vmdrop.js?v=5"></script>
 <script src="docpanel.js?v=9"></script>
 <script src="motive.js?v=30"></script>
@@ -2167,7 +2167,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobdates.js?v=2"></script>
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
-<script src="setlists.js?v=8"></script>
+<script src="setlists.js?v=9"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>

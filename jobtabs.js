@@ -462,7 +462,7 @@ function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="marg
 H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(o=>`<option ${o===cur?"selected":""}>${e_(o)}</option>`).join("")}</select>`;
-  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,st[0])}</div>
+  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,window.crmListDefault&&crmListDefault("claims/complaint-types")||"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,window.crmListDefault&&crmListDefault("claims/statuses")||st[0])}</div>
     <div class="jt-f"><span>Claim Received Date *</span><input id="jt_cd" type="date" value="${e_(today())}"></div><div class="jt-f"><span>Agency *</span>${sel("jt_ca",AGENCY,"Unregulated")}</div>
     <div class="jt-f"><span>Assigned To *</span><select id="jt_cu"><option value=""></option>${users.map(u=>`<option ${u===me?"selected":""}>${e_(u)}</option>`).join("")}</select></div>`,
     `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="clnewgo">Create</button>`)};
