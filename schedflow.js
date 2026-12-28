@@ -91,9 +91,15 @@ async function boardCheck(o){
   setTimeout(()=>{delete boardBusy[k]},20000)}
 function stateOf(o){const b=["booked","completed","closed"].includes(o.status);if(!b)return "un";if(o.status!=="booked")return "sch";return BOARD[o.id]===true?"sch":BOARD[o.id]===false?"un":"sch"}
 window.sfJobBadge=function(o){boardCheck(o);const s=stateOf(o);return `<span id="sf_jst" class="chipg ${s==="sch"?"st-ok sf-sch":""}">${s==="sch"?"Scheduled":"Unscheduled"}</span>`};
+/* the second, third ... job of an estimate: its own card on the board of its own day (saved there with xopp and xj) */
+const XB={};
+window.sfJobBadgeX=function(o,j){const done=["completed","closed"].includes(o.status),k=o.id+"|"+j.id+"|"+j.date,day=/^\d{4}-\d\d-\d\d/.test(j.date||"")?j.date.slice(0,10):"";
+  const put=()=>{const b=document.getElementById("sf_jst");if(b&&b.dataset.x===k){const on=done||XB[k]===true;b.className="chipg "+(on?"st-ok sf-sch":"");b.textContent=on?"Scheduled":"Unscheduled"}};
+  if(!done&&o.status==="booked"&&day&&!boardBusy[k]){boardBusy[k]=1;restCall("crm_dispatch_get",{p:{day}},true).then(g=>{const d=(g&&g.days&&g.days[day])||{};XB[k]=Object.values(d.jobs||{}).some(x=>x&&x.xopp===o.id&&x.xj===j.id&&x.slot);put()},()=>{});setTimeout(()=>{delete boardBusy[k]},20000)}
+  const on=done||XB[k]===true;return `<span id="sf_jst" data-x="${e(k)}" class="chipg ${on?"st-ok sf-sch":""}">${on?"Scheduled":"Unscheduled"}</span>`};
 window.sfHeadStatus=function(o,txt){if(o&&o.status==="booked"){boardCheck(o);return BOARD[o.id]===false?"Booked":"Scheduled"}return txt};
 function paintStatus(){const o=P&&P.opp;if(!o)return;const b=document.getElementById("sf_jst");
-  if(b){const s=stateOf(o);b.textContent=s==="sch"?"Scheduled":"Unscheduled";b.classList.toggle("st-ok",s==="sch");b.classList.toggle("sf-sch",s==="sch")}
+  if(b&&!b.dataset.x){const s=stateOf(o);b.textContent=s==="sch"?"Scheduled":"Unscheduled";b.classList.toggle("st-ok",s==="sch");b.classList.toggle("sf-sch",s==="sch")}
   const h=document.querySelector(".sh-st");if(h&&o.status==="booked"){const i=h.querySelector("i");h.textContent=BOARD[o.id]===false?"Booked":"Scheduled";if(i)h.prepend(i)}}
 
 /* ---------- Smart Action button + menu (replaces SX.bookMenu) ---------- */

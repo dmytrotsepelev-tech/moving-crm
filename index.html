@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=26"></script>
+<script src="net.js?v=27"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -1687,17 +1687,18 @@ const isPM=w=>{w=String(w||"");const m=w.match(/(\d{1,2})(?::\d\d)?\s*(am|pm|a\b
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
-  const all=await api("calendar",{from:iso(start),to:iso(end)}), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||j.move_type===ST.cjd)); jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+  const all=await (window.crmCalJobs||((a,b)=>api("calendar",{from:a,to:b})))(iso(start),iso(end)), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const vw=["booked","opportunity","end"].includes(ST.calv)?ST.calv:"",dK=j=>vw==="end"?j.end_date||j.service_date:j.service_date,cj=j=>vw==="opportunity"?j.status==="opportunity":j.status!=="opportunity",moves=new Set();
+  const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||(ST.cjd==="All Long Distance"?(j.move_type||"Local")!=="Local":(j.move_type||"Local")===ST.cjd))); jobs.forEach(j=>(by[dK(j)]=by[dK(j)]||[]).push(j));
   const sel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${(ST[k]&&!L.includes(ST[k])?L.concat(ST[k]):L).map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
   let cells="",monthJobs=0;
   const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
-  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
-    if(inM)monthJobs+=bk.length; const pm=bk.filter(j=>isPM(j.window)).length;
+  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(cj),inM=d.getMonth()===cur.getMonth();
+    if(inM){monthJobs+=bk.length;bk.forEach(j=>moves.add(j.id))} const pm=bk.filter(j=>isPM(j.window)).length;
     cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
-      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}
+      ${vw?bk.slice(0,6).map(j=>`<div class="cj-l cj-n" title="${esc(j.customer_name||"")}"><b>${esc(j.quote_number)}-${j.xn||1}</b> ${esc(j.customer_name||"")}</div>`).join("")+(bk.length>6?`<div class="cj-l">+${bk.length-6} more</div>`:""):`${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}`}
       <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i></i></div><span class="mut"></span></div></div>`}
-  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate"]))
-   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
+  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"]))
+   +`<p class="cj-tot">Total ${vw==="opportunity"?"Opportunities":"Booked Moves"} for ${cur.toLocaleDateString("en-US",{month:"long"})} : <b>${moves.size}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -2077,7 +2078,7 @@ function estView(){
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=49"></script>
 <script src="tpltags.js?v=2"></script>
-<script src="calendars.js?v=26"></script>
+<script src="calendars.js?v=27"></script>
 <script src="tasks.js?v=5"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
@@ -2106,7 +2107,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=59"></script>
+<script src="estimate.js?v=60"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=16"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2120,8 +2121,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=3"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=28"></script>
-<script src="trips.js?v=1"></script>
+<script src="dispatch.js?v=29"></script>
+<script src="trips.js?v=2"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
@@ -2154,7 +2155,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=10"></script>
+<script src="schedflow.js?v=11"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=9"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
