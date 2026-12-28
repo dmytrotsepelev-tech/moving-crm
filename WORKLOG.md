@@ -1556,3 +1556,19 @@ salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons d
 After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
 - The database file sales_match is applied (Dec 27, migration 20261227700000).
 - Add Charge, Valuation: the price comes from Settings, valuation (the words in the customer's documents): $2,450 flat, home insurance $0 (Daniel, Dec 27). Charges already saved do not change.
+
+## 2026-12-27 — Stops: address can always be changed during a call
+- estimate.js Edit Stop: Save never stops for a missing ZIP or an address the map cannot confirm; it saves what was typed and says "No ZIP code yet". Custom Address no longer requires a ZIP.
+- Address suggestions: Esri address list first (US house numbers, ZIP included), Photon second. A name with no number lists the city first.
+- The address line on the Estimate tab and on the Sales tab Stops card is clickable ("Change"). Sales tab card shows the full address.
+- Sales tab Stops window: a full line typed in Street address is split into street, city, ZIP; miles are worked out again when the addresses change. (v52/v53 had a bug for about 10 minutes where this window closed without saving; fixed in v54.)
+- Lead #17323: pickup 1617 Hawk Ridge Pl, Escondido 92027 and drop-off 9255 N Magnolia Ave, Santee 92071 (New Frontier) entered from the Dec 27 call; stop types put back to pick-up / drop-off.
+
+## 2026-12-28 — Card payment bank confirmation starts at $2,000 (was $1,000)
+- Database: crm_pay, crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed, crm_pay_bank_check now use 2000. payments.js wording updated.
+
+## Dec 28, 2026: the Estimate page against SmartMoving again (part 1)
+Order of the right column is SmartMoving's (Information, Opportunity Total, Payments, Survey, Box Delivery, Inventory, Tasks), our own cards after it. "Credit/Debit Card NOT Saved on File" on top while no card is saved (payments.js, `crmCardBanner`). Volume and weight are typed in place on the tile (`ACT.smxved`), the eye of Est. Profit moved to the footer, tags can be added and removed (kept in `estimate.tags`), custom fields show on every job with "--" and a pencil, Unlocked and Request sit at the bottom of the Inventory card, the arrow on the Stops line folds the stops, row heights, note box and total line have SmartMoving's sizes.
+## 2026-12-28 SmartMoving look, part 27 (Estimate page, shared pieces)
+- Right column card titles are 16/500 with the icon beside the words (Payments, Customer estimate, Survey, Box Delivery, Tasks); "Add task" is a link; the payment tabs are equal thirds, 41 high.
+- Phone: a stop's address uses the whole row, Zillow and "See the place" sit under it.

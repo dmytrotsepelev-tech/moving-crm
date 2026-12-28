@@ -317,10 +317,12 @@ function infoCard2(){
 }
 function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
   const det=(p,k)=>{const e=x[k]||{};return [o[p+"_type"]||"",(num(e.flights)||0)+" flights of stairs",e.elevator?"Elevator":""].filter(Boolean).join(" • ")};
-  const a=p=>esc2(String(o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,q,ch)=>q+ch.toUpperCase()));
+  /* the whole address (street, city, state, ZIP), the same line the Estimate tab shows */
+  const full=p=>{try{const L=window.crmStopList?window.crmStopList(o):[],s=L.find(z=>z.k===p);if(s&&window.crmStopAddress)return window.crmStopAddress(s)}catch(_){}return ""};
+  const a=p=>esc2(String(full(p)||o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,q,ch)=>q+ch.toUpperCase()));
   return `<div class="st-card"><h3>Stops<span class="st-sp"></span><button class="st-lnk" data-act="editstops">${ic("edit")}</button></h3>
-   <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div>${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
-   <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div>${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
+   <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div data-act="editstops" title="Click to change this address" style="cursor:pointer">${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
+   <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div data-act="editstops" title="Click to change this address" style="cursor:pointer">${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
 function detailsCard(){const c=CALC||{},o=P.opp;
   return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)||num(c.vol||o.volume)*7).toLocaleString()}</b> lbs</div>
    <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
