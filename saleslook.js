@@ -31,13 +31,16 @@ ${D} #view .jt .jt-tile.doc{background:#2a2a2a;border-color:#505050}${D} #view .
 `;document.head.appendChild(s)})();
 /* Lists: New Leads, My Leads, Follow-ups, Sales Goals. Column widths and places from SmartMoving's own lists (sm_reference leads, followups, diff2:*), light colors from look3:home_customers and look3:shared:status_labels. */
 (()=>{const s=document.createElement("style");s.id="sl_lists";const L=':root:not([data-ui="dark"])',
- W=(t,a)=>a.map((w,i)=>w?`#view .ll-wrap table.${t} thead tr:not(.ll-bulk)>th:nth-child(${i+1}){min-width:${w}px;box-sizing:border-box}`:"").join("");
-s.textContent=W("ll-my",[58,89,148,162,163,74,165,115,115,102,310,85,111,121,170,93,149,128])+W("ll-new",[58])+W("ll-fu",[58,89,118,158,258,362,127,126,115,121,157])+`
+ /* a = narrowest widths, b = SmartMoving's widths on a wide screen (look3:sales:*), used as shares of the table. Also on the first row, which holds the columns while the bar of ticked rows covers the headings */
+ W=(t,a,b)=>{const T=b.reduce((x,y)=>x+y,0),l=b.length;return b.map((w,i)=>{const n=t==="ll-fu"&&i===l-1?"last-child":`nth-child(${i+1})`;return `#view .ll-wrap table.${t} :is(thead tr:not(.ll-bulk)>th,tbody tr:first-child:has(>td:nth-child(2))>td):${n}{width:${(w/T*100).toFixed(3)}%;${a[i]?`min-width:${a[i]}px;`:""}box-sizing:border-box}`}).join("")};
+s.textContent=W("ll-my",[58,89,148,162,163,74,165,115,115,102,310,85,111,121,170,93,149,128],[63,97,160,176,177,80,179,125,124,110,337,92,120,131,184,101,162,139])+W("ll-new",[58],[154,256,177,316,190,232,410,213,233,228,166])+W("ll-fu",[58,89,118,158,258,362,127,126,115,121,157,58],[85,130,173,232,378,530,186,185,168,177,229,85])+`
 #view .ll-wrap .ll-t th.ck{min-width:58px;box-sizing:border-box}#view .ll-wrap .ll-t .ck input{display:block}
 #view .ll-wrap .ll-t.ll-fu td.fu-m,#view .ll-wrap .ll-t.ll-fu thead tr:not(.ll-bulk)>th:last-child{min-width:58px;box-sizing:border-box}
 #view .fu-k{border:0;background:none;color:var(--link);font-size:18px;line-height:24px;width:30px;height:32px;padding:0;cursor:pointer}
 #view .ll-wrap .ll-bar .ll-sb{order:3;margin-left:auto}#view .ll-wrap .ll-bar .lc-b{order:2;margin-left:0}
-#view .ll-wrap .ll-bulk th{height:48px!important}
+#view .ll-wrap .ll-bulk th{height:48px!important}#view .ll-wrap .ll-bulk .bb{position:sticky;left:72px;width:max-content}
+${L} #view .ll-wrap .ll-t thead th:is(.on,.up,.dn){background:#e8f0fa}#view .ll-wrap .ll-bulk .fu-dl svg{color:#e94b35}
+#view .ph:has(+.subtabs) [data-act=sxgoaledit]{min-height:42px;align-self:center}
 #view .ll-tw.ll-old tbody{opacity:.5}#view .ll-wrap .ll-un svg{vertical-align:middle}
 .ll-menu button{padding:8px 12px}.ll-menu button:focus{background:var(--panel2);outline:none}
 ${L} #view .ll-wrap .ll-side button.on{border-left-color:#306eba}${L} #view .ll-wrap .ll-pg button.on{background:#306eba;border-color:#306eba;color:#fff}

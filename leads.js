@@ -153,7 +153,7 @@ function openMenu(btn,items,cur,onpick){const again=MENU&&MENU._btn===btn;closeM
 /* was the last thing pressed a key or the mouse */
 let KEYB=false,FOC=null;document.addEventListener("keydown",()=>{KEYB=true},true);document.addEventListener("mousedown",()=>{KEYB=false},true);
 document.addEventListener("scroll",e=>{if(MENU&&MENU._btn.closest(".ll-tw")&&!MENU.contains(e.target))closeMenu()},true);
-window.crmMenu=openMenu;
+window.crmMenu=openMenu;window.crmPages=(...a)=>pages(...a);window.crmBarIcon=k=>IC[k];
 /* draws a list again without losing the place: the scroll of the table (same list), the focus, and what is being typed in the search box */
 window.crmKeep=(same,draw)=>{const v=$("#view"),t=v.querySelector(".ll-tw"),y=same&&t?[t.scrollTop,t.scrollLeft]:null,a=document.activeElement,mine=a&&a!==v&&v.contains(a);let q=mine?a.tagName.toLowerCase()+[...a.attributes].filter(x=>x.name.startsWith("data-")&&x.name!=="data-on").map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(""):"";
   const typ=mine&&a.matches(".ll-sb input")?[a.value,a.selectionStart]:null;if(FOC){q=FOC;FOC=null}else if(q&&!q.includes("["))q="";draw();

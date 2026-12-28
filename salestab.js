@@ -434,7 +434,8 @@ ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};
 function headRefresh(){if(!P||!P.opp)return;const n=$("#st-nf");if(n)n.outerHTML=nfHtml();const c=$("#sh-ct"),o=P.opp;if(c){const m=c.querySelector(".st-dd");if(m&&o.phone)m.outerHTML=phoneMenu(o)}}
 
 /* ---------- follow-up drawer ---------- */
-function drawer(f){
+/* o = the job when the panel is opened from the Follow-ups list (sales.js) and no job is open */
+function drawer(f,o){
   const me=BOOT.me.name,d=f||{},due=d.due?String(d.due):"",dd=d.hasTime?new Date(due).toLocaleDateString("en-CA",{timeZone:TZ}):due.slice(0,10),
     tm=d.hasTime?new Date(due).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}):"";
   const f1=(l,h,w)=>`<div class="tn-f${w?" w":""}"><span class="tn-l">${l}</span>${h}</div>`;
@@ -446,10 +447,11 @@ function drawer(f){
     ${f1("Due Date *",`<input type="date" id="fd_due" aria-label="Due Date" value="${esc2(dd||BOOT.today)}">`)}
     ${f1("Due Time",`<div id="fd_tw">${tm?`<input type="time" id="fd_time" aria-label="Due Time" value="${tm}">`:'<a href="#" class="tn-add" data-act="staddtime">+ Add Time</a>'}</div>`)}
     ${f1("Notes",`<textarea id="fd_notes" placeholder="Notes" aria-label="Notes">${esc2(d.notes||"")}</textarea>`,1)}
-   </div><div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="fd_go" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save":"Create Follow-up"}</button></div>`),
+   </div><div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="fd_go" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}" data-opp="${esc2(o||"")}">${f?"Save":"Create Follow-up"}</button></div>`),
    x=$(".mbox",m),ok=()=>{$("#fd_go").disabled=!($("#fd_title").value.trim()&&$("#fd_due").value)};
   x.classList.add("nl-side");["input","change"].forEach(n=>x.addEventListener(n,ok));ok();$("#fd_title").focus();
 }
+window.crmFuPanel=drawer;
 async function tabCall(p){const id=P.opp.id,r=await st("crm_sales_tab",{opp_id:id,...p});/* the answer belongs to the job it was asked for */if(S.id===id&&P&&P.opp&&P.opp.id===id)S.tab=r;return r}
 /* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
 window.crmSalesTabReload=()=>{S.load=false;return load(true)};
@@ -547,10 +549,10 @@ Object.assign(ACT,{
  stcnsave:async el=>{try{await tabCall({action:"mark",act:el.dataset.id,kind:"callnote",value:$("#cn_v").value});closeModal();draw();toast("Call notes saved")}catch(e){fail(e)}},
  stfuopen:()=>drawer(),
  staddtime:()=>{$("#fd_tw").innerHTML=`<input type="time" id="fd_time" aria-label="Due Time" value="09:00">`;$("#fd_time").focus()},
- stfusave:async()=>{const el=$("#fd_go"),box=el&&el.closest(".mbox");if(!el||el.disabled)return;const id=P.opp.id,p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
+ stfusave:async()=>{const el=$("#fd_go"),box=el&&el.closest(".mbox");if(!el||el.disabled)return;const far=el.dataset.opp,id=far||P.opp.id,call=far?p=>st("crm_sales_tab",{opp_id:id,...p}):tabCall,p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
    if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
    /* a follow-up copied from Smart Moving: ours is made first, then the copy is hidden. If only the second step fails, Save must not make ours again */
-   try{if(!el.dataset.made)await tabCall(p);el.dataset.made=1;if(el.dataset.hide)await tabCall({opp_id:id,action:"mark",act:el.dataset.hide,kind:"fuhide"});if(box.isConnected)closeModal();BOOT_AT=0;if($("#st-root"))draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
+   try{if(!el.dataset.made)await call(p);el.dataset.made=1;if(el.dataset.hide)await call({opp_id:id,action:"mark",act:el.dataset.hide,kind:"fuhide"});if(box.isConnected)closeModal();BOOT_AT=0;if(far)route();else if($("#st-root"))draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
  stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f&&f.raw&&f.raw.is_task&&window.crmTaskEdit){const t=f.raw,o=P.opp;return crmTaskEdit({id:t.id,opp_id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,claim_id:t.claim_id,claim_no:t.claim_no,is_task:true,title:t.title,task_type:t.type,due_at:t.due,due_ts:t.ts,notes:t.notes,priority:t.priority,sales_rep:t.who,stage:t.done?"done":t.started?"go":"new"})}if(f)drawer(f)},
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
  stfudelyes:async el=>{if(el.disabled)return;el.disabled=true;try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){el.disabled=false;fail(e)}},
