@@ -112,9 +112,9 @@ function smartAction(){
     create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
     send:[["book","Book"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
-    confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    confirmed:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxmarkclosed","Mark Closed"],["sxdup","Duplicate Opportunity"]]
+    confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"],["sxmarkclosed","Mark Closed"]]
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
   return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
