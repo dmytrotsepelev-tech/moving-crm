@@ -405,7 +405,7 @@ Object.assign(ACT,{
    await api("user_save",{name:o.displayName,email,role,password:pw||"",active:!!active});
    if(moved&&old.crm)await api("user_save",{name:old.crm.name||old.name,email:old.email,role:old.crm.role,password:"",active:false});
    const ux=JSON.parse(JSON.stringify(UX()));const was=(old&&ux[old.email])||{};["noteList","notes"].forEach(k=>{if(was[k])o[k]=was[k]});if(moved)ux[old.email]={movedTo:email};ux[email]=o;await api("setting_save",{key:"smx:user-management",value:ux});SET["smx:user-management"]=ux;
-   const lid=old?sr2licId(old):email,lc=sr2lic(lid,old&&old.sm&&old.sm.userApplicationAccess||{},true);if(survey!==(lc==="survey"))await sr2licSet(lid,survey?"survey":"none",true);
+   const lid=old&&old.sm?sr2licId(old):email,lc=sr2lic(old?sr2licId(old):email,old&&old.sm&&old.sm.userApplicationAccess||{},true),ln=survey?"survey":lc==="survey"?"none":lc;if(ln!==(moved&&!old.sm?"none":lc))await sr2licSet(lid,ln,true);
    UCACHE=null;BOOT_AT=0;ST.sxu=null;toast("User saved in the CRM (Smart Moving is not changed)");route()}catch(e){fail(e)}}
 });
 Object.assign(CHG,{sxuf:el=>{ST.uf=Object.assign({},ST.uf||{},{[el.dataset.k]:el.value});route()}});
@@ -2994,7 +2994,8 @@ let SR9TOP=0,SR9D=false,SR9T=0,SR9K="",SR9POP=false,SR9ON=false;
 const sr9view=()=>location.hash==="#settings"&&(document.getElementById("view")||{dataset:{}}).dataset.cur==="settings";
 const sr9key=()=>["sxr","sxu","tplid","dlid","x8cm","cpt","sxt"].map(k=>String(ST[k]??"")).join("|");
 const sr9dirty=()=>SR9D||!!(ST.dldirty||ST.y5tfd||ST.y6d||ST.x8dirty);
-const sr9clean=()=>{SR9D=false;ST.dldirty=false;ST.y5tfd=false;ST.y6d=null;ST.x8dirty=false};
+/* the kept drafts go too, so dropped changes never come back looking saved */
+const sr9clean=()=>{SR9D=false;D7D=null;if(ST.dldirty&&ST.dlnew){ST.dlid=null;ST.dlnew=null}ST.dldirty=false;ST.y5tfd=false;ST.y6d=null;ST.x8dirty=false;ST.x8tmp={};ST.x8awd=null;ST.tpldraft=null};
 /* same window as the crew member page */
 const sr9ask=fn=>{modal(`<h2>You have unsaved changes</h2><p>If you leave now, your changes will be lost.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="sr9_lv">Yes, Proceed</button></div>`);const b=document.getElementById("sr9_lv");if(b)b.onclick=()=>{closeModal();sr9clean();fn()}};
 const sr9small=()=>innerWidth<=900;
