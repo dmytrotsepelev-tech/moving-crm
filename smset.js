@@ -150,22 +150,73 @@ const tplFill=(x,txt)=>{const m={...SAMPLE};tplToks(x).forEach(k=>{if(k.sampleVa
  const pc=((cur("branding")||{}).customerPortalBranding||{}).buttonColor||"#2d6cc0";const once=v=>String(v||"").replace(/@[A-Za-z]+/g,k=>k==="@PrimaryColor"?pc:m[k]!==undefined?m[k]:k);return once(once(txt))};
 function tplEditor(t){const x=tplDetail(t);const hasE=x.raw.emailAllowed??t.emailEnabled,hasS=x.raw.smsAllowed??t.smsEnabled;let tab=ST.tpltab||"email";if(tab==="email"&&!hasE)tab="sms";if(tab==="sms"&&!hasS)tab="email";
  const onoff=(ok,on)=>ok?`<i class="sx-oo ${on?"on":""}" title="In Smart Moving">${on?"On":"Off"}</i>`:"";const adm=isAdm();
- return `<div class="sx-ed"><div class="sx-edh"><a class="sx-back" data-act="sxtpl" data-id="">‹</a><b>${esc(t.name)}</b><span class="sp"></span><span class="mut sml" style="margin-right:12px">Test sends are off while Smart Moving runs</span>${tplEdit(t.id)&&adm?`<button class="btn" data-act="sxtplreset" data-id="${esc(t.id)}">Reset</button>`:""}${saveTop("tpl:"+t.id)}</div>
-  ${x.raw.warningMessage?`<div class="sx-note">${esc(x.raw.warningMessage)}</div>`:""}
+ return `<div class="sx-ed"><div class="sx-edh"><a class="sx-back" data-act="sxtpl" data-id="">‹</a><b>${esc(t.name)}</b><span class="sp"></span>${tplEdit(t.id)&&adm?`<button class="btn" data-act="sxtplreset" data-id="${esc(t.id)}">Reset</button>`:""}${adm?saveTop("tpl:"+t.id).replace("<button ",tplDirty(t,x)?"<button ":"<button disabled "):""}</div>
+  ${x.raw.warningMessage?`<div class="sx-note sx-or">${esc(x.raw.warningMessage)}</div>`:""}
   <div class="sx-card" style="padding:0"><div class="sx-edbar">${hasE?`<span class="mut">Subject:</span> <input id="sx_tsub" value="${esc(x.subject)}">`:""}<span class="sp"></span>
    ${[["email","Email Editor",hasE,x.raw.emailEnabled],["sms","SMS Editor",hasS,x.raw.smsEnabled],["preview","Preview",1]].map(([k,l,ok,on])=>ok?`<a class="sx-tab ${tab===k?"on":""}" data-act="sxtpltab" data-k="${k}">${l}${k==="preview"?"":onoff(ok,on)}</a>`:`<span class="sx-tab off" title="Smart Moving has no ${k==="sms"?"text":"email"} for this template">${l}</span>`).join("")}</div>
-   <div style="padding:14px">${tab!=="preview"&&adm&&tplToks(x).length?`<div style="text-align:right;margin-bottom:6px"><a class="sx-lnk" data-act="sxtpltag" data-id="${esc(t.id)}" data-k="${tab}">Insert Tag ⌄</a></div>`:""}${tab==="email"?`<div class="mut sml" style="margin-bottom:6px">HTML. Keep the @tokens; they are filled in when it is sent.</div><textarea id="sx_tbody" style="min-height:380px;font-family:ui-monospace,Menlo,monospace;font-size:12px">${esc(x.body)}</textarea>`
-   :tab==="sms"?`<textarea id="sx_tsms" style="min-height:160px" oninput="this.nextElementSibling.textContent=this.value.length+' characters'">${esc(x.sms)}</textarea><div class="mut sml">${String(x.sms||"").length} characters</div>`
+   <div style="padding:14px">${tab!=="preview"&&adm&&tplToks(x).length?`<div style="text-align:right;margin-bottom:6px"><a class="sx-lnk" data-act="sxtpltag" data-id="${esc(t.id)}" data-k="${tab}">+ Add Token</a></div>`:""}${tab==="email"?emEditor(x,adm)
+   :tab==="sms"?`<textarea id="sx_tsms" style="min-height:160px" oninput="sxSegs(this,'sx_tseg')" ${adm?"":"readonly"}>${esc(x.sms)}</textarea><div class="mut sml" id="sx_tseg">${smsLine(x.sms)}</div>`
    :`<div class="sx-prev">${hasE?`<div class="mut sml">Subject: <b>${esc(tplFill(x,x.subject))}</b></div><div class="sx-mail">${s5c(tplFill(x,x.body))}</div>`:""}${hasS&&x.sms?`<div class="sx-bub">${esc(tplFill(x,x.sms))}</div>`:""}</div>`}</div></div>
   <div class="sx-ev" style="margin-top:8px">${esc(String(t.description||"").trim()||evOf(t))}${/[.!?]$/.test(String(t.description||"").trim())?"":"."} ${esc(tplState(t)[1])}.</div></div>`}
 Object.assign(ACT,{
  sxtpltag:el=>{const x=(TRIG().detail||[]).find(z=>(z.triggerId||z.id)===el.dataset.id)||{};const L=(x.tokens||[]).filter(k=>el.dataset.k==="email"||!k.emailOnly),cats=[...new Set(L.map(k=>k.category||"Other"))].sort();
   const a=document.getElementById(el.dataset.k==="sms"?"sx_tsms":"sx_tbody");if(a)TAGAT=a.dataset.at?+a.dataset.at:a.value.length;
   s6menu(el,`<input class="sx6-tq" placeholder="Search tags" aria-label="Search tags" onclick="event.stopPropagation()" oninput="var q=this.value.toLowerCase();this.parentNode.querySelectorAll('button,small').forEach(function(b){b.hidden=q&&(b.tagName==='SMALL'||b.textContent.toLowerCase().indexOf(q)<0)})">${cats.map(c=>`<small class="mut" style="display:block;padding:6px 10px 2px">${esc(c)}</small>`+L.filter(k=>(k.category||"Other")===c).map(k=>`<button data-act="sxtpltagin" data-k="${el.dataset.k}" data-t="${esc(k.placeholder)}" title="${esc(k.description||"")}">${esc(k.name)}</button>`).join("")).join("")}`,"sx6-tagm")},
- sxtpltagin:el=>{const a=document.getElementById(el.dataset.k==="sms"?"sx_tsms":"sx_tbody");if(!a)return;const p=TAGAT;a.value=a.value.slice(0,p)+el.dataset.t+a.value.slice(p);a.focus();a.selectionStart=a.selectionEnd=p+el.dataset.t.length;a.dataset.at=a.selectionStart;a.dispatchEvent(new Event("input"))},
+ sxtpltagin:el=>{if(el.dataset.k!=="sms"&&emDoc())return emRun("insertText",el.dataset.t);const a=document.getElementById(el.dataset.k==="sms"?"sx_tsms":"sx_tbody");if(!a)return;const p=TAGAT;a.value=a.value.slice(0,p)+el.dataset.t+a.value.slice(p);a.focus();a.selectionStart=a.selectionEnd=p+el.dataset.t.length;a.dataset.at=a.selectionStart;a.dispatchEvent(new Event("input",{bubbles:true}))},
  sxtplreset:async el=>{if(!s5gate())return;if(!confirm("Put back Smart Moving's wording for this template? Your changes in the CRM are lost."))return;const m={...(SET.tpl_edit||{})};delete m[el.dataset.id];
   try{await api("setting_save",{key:"tpl_edit",value:m});SET.tpl_edit=m;ST.tpldraft=null;toast("Smart Moving's wording is back");route()}catch(e){fail(e)}}});
 let TAGAT=0;
+/* ---- the email editor: the message as the customer sees it, with Smart Moving's toolbar. It is drawn in a frame that cannot run scripts.
+   #sx_tbody always holds the HTML that is saved; it changes only when somebody types or presses a tool, so opening a template never rewrites it. ---- */
+const tplNow=(t,x)=>({subject:$("#sx_tsub")?$("#sx_tsub").value:x.subject,body:$("#sx_tbody")?$("#sx_tbody").value:x.body,sms:$("#sx_tsms")?$("#sx_tsms").value:x.sms});
+/* a text box turns every line end into one kind, so they are compared the same way */
+const tplDirty=(t,now)=>{const d=ST.tpldraft;ST.tpldraft=null;const s=tplDetail(t);ST.tpldraft=d;const n=v=>String(v||"").replace(/\r\n?/g,"\n");return ["subject","body","sms"].some(k=>n(s[k])!==n(now[k]))};
+const tplCur=()=>ST.tplid&&(TRIG().list||[]).find(z=>z.id===ST.tplid);
+const tplChanged=()=>{const t=tplCur();return !!(t&&document.querySelector("#view .sx-ed")&&tplDirty(t,tplNow(t,tplDetail(t))))};
+const tplFade=()=>{const b=document.querySelector("#view .sx-ed .sx-save");if(b)b.disabled=!tplChanged()};
+const tplLeave=()=>!tplChanged()||confirm("Leave without saving your changes?");
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#view .sx-ed"))tplFade()});
+const EMB=[["bold","Bold","<b>B</b>"],["italic","Italic","<i>I</i>"],["underline","Underline","<u>U</u>"],["strikeThrough","Strikethrough","<s>S</s>"],0,["size","Font Size","A<small>A</small> ⌄"],["color","Text Color",'<span style="border-bottom:3px solid #e94b35">A</span> ⌄'],0,["para","Paragraph Format","¶ ⌄"],["align","Align","≡ ⌄"],["insertOrderedList","Ordered List","1."],["insertUnorderedList","Unordered List","•"],["outdent","Decrease Indent","⇤"],["indent","Increase Indent","⇥"],0,["link","Insert Link","🔗"],["image","Insert Image","🖼"],["table","Insert Table","▦"],["insertHorizontalRule","Insert Horizontal Line","―"],0,["removeFormat","Clear Formatting","<s>T</s>x"],["undo","Undo","↶"],["redo","Redo","↷"],["code","Code View","&lt;/&gt;"],["emo","Emoticons","☺"]];
+/* a whole web page (its own head) would lose that part in the frame, so it is shown as code only */
+const emWhole=h=>/<(html|head|body|!doctype)[\s>]/i.test(String(h||""));
+function emEditor(x,adm){const code=ST.tplcode||emWhole(x.body);if(!code)setTimeout(()=>emStart(adm),0);
+ return `<div class="sx-em">${adm?`<div class="sx-emb" role="toolbar" aria-label="Email editor">${EMB.map(b=>!b?"<i></i>":`<button type="button" data-act="sxem" data-c="${b[0]}" title="${b[1]}" aria-label="${b[1]}" ${b[0]==="code"?`aria-pressed="${!!code}" class="${code?"on":""}"`:code?"disabled":""}>${b[2]}</button>`).join("")}</div>`:""}
+  ${code?"":'<iframe id="sx_tfr" sandbox="allow-same-origin" title="Email text"></iframe>'}<textarea id="sx_tbody" class="sx-emc" ${code?"":"hidden"} ${adm?"":"readonly"} aria-label="Email HTML">${esc(x.body)}</textarea></div>`}
+const emDoc=()=>{const f=document.getElementById("sx_tfr");return f&&f.contentDocument&&f.contentDocument.body?f.contentDocument:null};
+let EMR=null;
+function emStart(adm){const f=document.getElementById("sx_tfr"),a=document.getElementById("sx_tbody");if(!f||!a)return;EMR=null;
+ f.onload=()=>{const d=f.contentDocument;if(!d||f.dataset.on)return;f.dataset.on=1;const b=d.body;b.contentEditable=!!adm;b.spellcheck=true;
+  d.addEventListener("selectionchange",()=>{const s=d.getSelection();if(s.rangeCount&&b.contains(s.anchorNode))EMR=s.getRangeAt(0).cloneRange()});
+  d.addEventListener("mousedown",()=>document.getElementById("sx_kbm")?.remove());d.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault()});
+  b.addEventListener("input",emKeep);
+  b.addEventListener("paste",e=>{const h=e.clipboardData&&e.clipboardData.getData("text/html");if(!h)return;e.preventDefault();const m=/<!--StartFragment-->([\s\S]*)<!--EndFragment-->/.exec(h);emRun("insertHTML",s5c(m?m[1]:h.replace(/^[\s\S]*<body[^>]*>|<\/body>[\s\S]*$/gi,"")))})};
+ f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:14px;font:14px/1.5 Arial,Helvetica,sans-serif;color:#222;background:#fff;min-height:400px;outline:0;overflow-wrap:break-word}img{max-width:100%}</style></head><body>${a.value}</body></html>`}
+function emKeep(){const d=emDoc(),a=document.getElementById("sx_tbody");if(!d||!a)return;a.value=d.body.innerHTML;tplFade()}
+function emRun(c,v){const d=emDoc();if(!d||d.body.contentEditable!=="true")return;d.body.focus();const s=d.getSelection();
+ if(EMR&&d.body.contains(EMR.startContainer)){s.removeAllRanges();s.addRange(EMR)}else{const r=d.createRange();r.selectNodeContents(d.body);r.collapse(false);s.removeAllRanges();s.addRange(r)}
+ d.execCommand("styleWithCSS",false,c==="foreColor");
+ if(c==="px"){/* the browser only knows sizes 1 to 7, so size 7 is a marker that becomes pixels */const had=new Set(d.querySelectorAll('font[size="7"]'));d.execCommand("fontSize",false,"7");d.querySelectorAll('font[size="7"]').forEach(f=>{if(had.has(f))return;f.removeAttribute("size");f.style.fontSize=v+"px"})}
+ else d.execCommand(c,false,v);if(s.rangeCount)EMR=s.getRangeAt(0).cloneRange();emKeep()}
+const emPop=(el,h)=>s6menu(el,h,"sx-emp");
+const emAsk=(el,f,act,go)=>{emPop(el,`<div onclick="event.stopPropagation()">${f.map(([id,l,t,v])=>`<label class="sx-f">${l}<input id="${id}" type="${t||"text"}" value="${v||""}" onkeydown="if(event.key==='Enter')document.getElementById('sx_emgo').click()"></label>`).join("")}</div><button id="sx_emgo" class="btn pri" data-act="${act}">${go}</button>`);setTimeout(()=>document.getElementById(f[0][0])?.focus(),0)};
+Object.assign(ACT,{
+ sxem:el=>{const c=el.dataset.c,L=(k,o)=>emPop(el,o.map(([v,l,s])=>`<button data-act="sxemv" data-c="${k}" data-v="${v}" ${s?`style="${s}"`:""}>${l}</button>`).join(""));
+  if(c==="code"){const t=tplCur();if(!t)return;if(emWhole(document.getElementById("sx_tbody").value))return toast("This email is a whole web page, so it can only be changed as code.",true);ST.tpldraft=Object.assign({id:t.id},tplNow(t,tplDetail(t)));ST.tplcode=!ST.tplcode;return route()}
+  if(c==="size")return L("px",[10,12,14,16,18,24,30,36,48].map(n=>[n,n]));
+  if(c==="para")return L("formatBlock",[["p","Normal"],["h1","Heading 1"],["h2","Heading 2"],["h3","Heading 3"],["h4","Heading 4"],["pre","Code"]]);
+  if(c==="align")return L("align",[["justifyLeft","Align Left"],["justifyCenter","Align Center"],["justifyRight","Align Right"],["justifyFull","Align Justify"]]);
+  if(c==="color")return emPop(el,`<div class="sx-emg">${["#000000","#444444","#888888","#cccccc","#ffffff","#e94b35","#f39c12","#f1c40f","#65c87a","#16a085","#306eba","#5096eb","#8e44ad","#d35400"].map(v=>`<button data-act="sxemv" data-c="foreColor" data-v="${v}" title="${v}" aria-label="${v}" style="background:${v}"></button>`).join("")}</div>`);
+  if(c==="emo")return emPop(el,`<div class="sx-emg em">${[..."😀😄😉😊😍😎🙂🤔👍👏🙌🙏💪👋🎉✨⭐❤📦🚚🏠📞📅✅"].map(v=>`<button data-act="sxemv" data-c="insertText" data-v="${v}">${v}</button>`).join("")}</div>`);
+  if(c==="link")return emAsk(el,[["sx_eml","Link","url","https://"],["sx_emt","Text"]],"sxemlink","Insert");
+  if(c==="image")return emAsk(el,[["sx_eml","Image address","url","https://"]],"sxemimg","Insert");
+  if(c==="table")return emAsk(el,[["sx_emr","Rows","number","2"],["sx_emk","Columns","number","2"]],"sxemtab","Insert");
+  emRun(c)},
+ sxemv:el=>{const {c,v}=el.dataset;c==="align"?emRun(v):emRun(c,v)},
+ sxemlink:()=>{const u=$("#sx_eml").value.trim(),t=$("#sx_emt").value.trim();if(!/^(https?:\/\/[^\s]+\.|mailto:|tel:|@[A-Za-z])/i.test(u))return toast("The link must start with https://",true);const has=EMR&&!EMR.collapsed;if(has&&!t)emRun("createLink",u);else emRun("insertHTML",`<a href="${esc(u)}">${esc(t||u)}</a>`)},
+ sxemimg:()=>{const u=$("#sx_eml").value.trim();if(!/^https:\/\/[^\s]+\./i.test(u))return toast("The address must start with https://",true);emRun("insertHTML",`<img src="${esc(u)}" alt="" style="max-width:100%">`)},
+ sxemtab:()=>{const r=Math.min(30,Math.max(1,+$("#sx_emr").value||1)),k=Math.min(8,Math.max(1,+$("#sx_emk").value||1));emRun("insertHTML",`<table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse"><tbody>${("<tr>"+"<td><br></td>".repeat(k)+"</tr>").repeat(r)}</tbody></table><p><br></p>`)}});
+/* a tool must not take the cursor out of the message */
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest(".sx-emb button,.sx-emp button,.sx6-tagm button"))e.preventDefault()});
 /* where the cursor was in the email or text box, so a tag lands there */
 document.addEventListener("focusout",e=>{const t=e.target;if(t&&(t.id==="sx_tbody"||t.id==="sx_tsms"))t.dataset.at=t.selectionStart});
 /* Company Details: the parts of Smart Moving's page the CRM form doesn't have (time zone, currency, SMS number, business hours, holidays) */
@@ -249,18 +300,18 @@ const splitR=rr=>{const j=rr.indexOf("|");return j<0?[rr,""]:[rr.slice(0,j),rr.s
 const getPath=(o,p)=>p.split(".").reduce((a,k)=>a&&a[k],o);
 const getList=rr=>{const [r,p]=splitR(rr);const v=cur(r);return JSON.parse(JSON.stringify((p?getPath(v,p):v)||[]))};
 const putList=async(rr,list)=>{const [r,p]=splitR(rr);if(!p)return store(r,list);const o=JSON.parse(JSON.stringify(cur(r)||{}));setPath(o,p,list);return store(r,o)};
+const PANEL1={"lead-statuses":{one:"Lead Status",add1:"Add Lead Status",more:1,f:[["name","Name",1]]}};
 function panel(r,i){if(r==="branches")return sr1branch(i);
- if(typeof SIMPLE!=="undefined"&&SIMPLE[r]){const c=SIMPLE[r];const list=getList(r);const o=i>=0?list[i]:{};const has=k=>!list.length||k in list[0];
+ if(typeof SIMPLE!=="undefined"&&(SIMPLE[r]||PANEL1[r])){const c=SIMPLE[r]||PANEL1[r];const list=getList(r);const o=i>=0?list[i]:{};const has=k=>!list.length||k in list[0];
  const ks=c.f.map(([k,l,q])=>{const kk=has(k)?k:(k==="name"&&list.length&&"description" in list[0]?"description":k);return [kk,l,q]});
- sidePanel(c.one,ks.map(([k,l,q])=>`<label class="sx-f">${esc(l)}${q?" *":""}<input data-p="${k}" data-t="s" value="${esc(o[k]||"")}" placeholder="${esc(l)}"></label>`).join(""),
-  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">${i>=0?"Update":c.btn||"Add"}</button>`);return}
- if(r==="lead-statuses"){const o=i>=0?getList(r)[i]||{}:{};const b=(l,m)=>`<button class="btn pri" data-act="sxrowsave" data-r="${r}" data-i="${i}"${m}>${l}</button>`;
-  sidePanel(`${i>=0?"Edit":"Add"} Lead Status`,`<label class="sx-f">Name *<input data-p="name" data-t="s" value="${esc(o.name||"")}" placeholder="Name"></label>`,`<button class="btn" data-act="sxclose">Cancel</button>`+(i>=0?b("Update",""):b("Create","")+b("Create and Add Another",' data-more="1"')));return}
+ sidePanel(c.add1?(i>=0?c.add1.replace("Add","Edit"):c.add1):c.one,ks.map(([k,l,q])=>`<label class="sx-f">${esc(l)}${q?" *":""}<input data-p="${k}" data-t="s" value="${esc(o[k]||"")}" placeholder="${esc(l)}"></label>`).join(""),
+  `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">${i>=0?"Update":c.add1?"Create":c.btn||"Add"}</button>${c.more&&i<0?`<button class="btn pri" data-act="sxrowsave" data-more="1" data-r="${esc(r)}" data-i="-1">Create and Add Another</button>`:""}`);
+ return}
  CUR_R=r;const list=getList(r);const o=i>=0?list[i]:(()=>{const t=list[0]||{name:""};const n={};Object.keys(t).forEach(k=>{if(!isHiddenKey(k))n[k]=typeof t[k]==="boolean"?false:typeof t[k]==="number"?0:typeof t[k]==="string"?"":t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k])?{}:Array.isArray(t[k])?[]:null});return n})();
  document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
  d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp"><div class="xp-h"><b>${i>=0?"Edit":"Add"} ${esc(single(splitR(r)[1]?hum(splitR(r)[1]):labelOf(r)))}</b><button data-act="sxclose">✕</button></div><div class="xp-b sx-grid1">${Object.keys(o).filter(k=>!isHiddenKey(k)).map(k=>field(k,o[k],k)).join("")}</div>
   <div class="xp-f"><span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">${i>=0?"Update":"Create"}</button></div></div>`;document.body.appendChild(d)}
-const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved");route()};
+const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;let bad=false;if(AFTER[r]){try{await AFTER[r](v)}catch(_){bad=true}}BOOT_AT=0;toast(bad?"Saved, but the rest of the CRM did not get the change. Change it again and save once more.":"Saved",bad);route()};
 Object.assign(ACT,{
  sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
@@ -283,7 +334,7 @@ Object.assign(ACT,{
    const eOn=x.raw.emailAllowed??t.emailEnabled;if(eOn&&!($("#sx_tsub")?$("#sx_tsub").value:x.subject||"").trim())return toast("The subject can't be empty.",true);
    if(eOn&&!($("#sx_tbody")?$("#sx_tbody").value:x.body||"").trim())return toast("The email can't be empty.",true);if(!eOn&&!($("#sx_tsms")?$("#sx_tsms").value:x.sms||"").trim())return toast("The text can't be empty.",true);
    m[id]={subject:$("#sx_tsub")?$("#sx_tsub").value:x.subject,body:$("#sx_tbody")?$("#sx_tbody").value:x.body,sms:$("#sx_tsms")?$("#sx_tsms").value:x.sms,at:new Date().toISOString(),by:BOOT.me.name||""};
-   try{await api("setting_save",{key:"tpl_edit",value:m});SET.tpl_edit=m;ST.tpldraft=null;toast("Template saved in the CRM (Smart Moving is not changed)")}catch(e){fail(e)}return}
+   try{await api("setting_save",{key:"tpl_edit",value:m});SET.tpl_edit=m;ST.tpldraft=null;toast("Template saved in the CRM (Smart Moving is not changed)");route()}catch(e){fail(e)}return}
   const host=document.querySelector("#view .sx-host .sx-card");if(!host)return;const v=readFields(host,cur(r));if(r==="sales-common"&&v.useAutoMarkEstimatesLost&&!(Number.isInteger(v.daysToWaitForAutoMarkEstimatesLost)&&v.daysToWaitForAutoMarkEstimatesLost>0))return toast("Days to wait must be a whole number, 1 or more.",true);try{await store(r,v)}catch(e){fail(e)}},
  sxco:async()=>{if(BOOT.me.role!=="admin")return toast("Only an admin can change settings.",true);const o=JSON.parse(JSON.stringify(cur("company")||{}));
   document.querySelectorAll("#view .sx-co [data-p]").forEach(el=>{setPath(o,el.dataset.p,el.type==="checkbox"?el.checked:el.value.trim())});
@@ -295,7 +346,7 @@ Object.assign(ACT,{
   document.querySelectorAll("#view .sx-co [data-c]").forEach(el=>C[el.dataset.c]=el.value.trim());
   try{await api("setting_save",{key:"company",value:C});SET.company=C;await store("company",o)}catch(e){fail(e)}},
  sxholall:el=>{document.querySelectorAll("#view .sx-co [data-hol]").forEach(x=>x.checked=el.checked)},
- sxtpl:el=>{ST.tpldraft=null;ST.tplid=el.dataset.id||"";ST.tpltab="email";route()},
+ sxtpl:el=>{if(ST.tplid&&!tplLeave())return;ST.tplcode=false;ST.tpldraft=null;ST.tplid=el.dataset.id||"";ST.tpltab="email";route()},
  sxtpltab:el=>{/* keep what was typed when switching tabs */const d=ST.tpldraft&&ST.tpldraft.id===ST.tplid?ST.tpldraft:{id:ST.tplid};if($("#sx_tsub"))d.subject=$("#sx_tsub").value;if($("#sx_tbody"))d.body=$("#sx_tbody").value;if($("#sx_tsms"))d.sms=$("#sx_tsms").value;ST.tpldraft=d;ST.tpltab=el.dataset.k;route()}
 });
 Object.assign(CHG,{
@@ -755,7 +806,7 @@ function hrPanel(r,i){const d=pullDraft(r);const e=d.entries||[];const x=i>=0?e[
   `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxhrok" data-r="${r}" data-i="${i}">${i>=0?"Save":"Add"}</button>`)}
 /* a Smart Moving style side panel (title bar, body, footer buttons) */
 function sidePanel(title,bodyHtml,footHtml){document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
- d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp sx-xp"><div class="xp-h"><b>${esc(title)}</b><button data-act="sxclose">✕</button></div><div class="xp-b">${bodyHtml}</div><div class="xp-f"><span class="sp" style="flex:1"></span>${footHtml}</div></div>`;document.body.appendChild(d);setTimeout(()=>d.querySelector(".xp-b input")?.focus(),30)}
+ d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp sx-xp"><div class="xp-h"><b>${esc(title)}</b><button data-act="sxclose">✕</button></div><div class="xp-b">${bodyHtml}</div><div class="xp-f"><span class="sp" style="flex:1"></span>${footHtml}</div></div>`;document.body.appendChild(d);setTimeout(()=>d.querySelector(".xp-b input")?.focus(),30);return d}
 /* every Add and Edit window like Smart Moving: the blue button is faded until something is filled in or changed and the * fields have text (it still works and says what is missing) */
 function swDim(p){const b=p.querySelectorAll(".xp-f .btn.pri");if(!b.length)return;const miss=[...p.querySelectorAll(".xp-b label.sx-f")].some(l=>/\*\s*ⓘ?\s*$/.test([...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim())&&l.offsetParent&&[...l.querySelectorAll("input:not([type=checkbox],[type=radio]),select,textarea")].some(i=>!String(i.value).trim()));
  b.forEach(x=>x.classList.toggle("sw-dim",miss||!p.dataset.ch))}
@@ -763,6 +814,14 @@ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{
  if(n.id==="sx_panel"&&n.querySelector(".xp-b")){const on=()=>{n.dataset.ch="1";swDim(n)};["input","change"].forEach(e=>n.addEventListener(e,on));n.addEventListener("click",e=>{if(e.target.closest(".xp-b button,.xp-b [data-act]"))setTimeout(on,0)});swDim(n)}
 }))).observe(document.body,{childList:true});
 ["hashchange","popstate"].forEach(e=>window.addEventListener(e,()=>document.getElementById("sx_panel")?.remove())); /* Back does not leave a window of the old page open */
+/* like Smart Moving, the blue button stays faded until the window is filled in (new) or changed (edit). ok() says whether it can be saved */
+function panelWait(ok,isNew){const b=document.querySelector("#sx_panel .xp-b");if(!b)return;const all=()=>JSON.stringify([...b.querySelectorAll("input,select,textarea")].map(i=>i.type==="checkbox"?i.checked:i.value)),was=all();
+ const f=()=>{const go=(isNew||all()!==was)&&ok();document.querySelectorAll("#sx_panel .xp-f .btn.pri").forEach(x=>x.disabled=!go)};b.addEventListener("input",f);b.addEventListener("change",f);f()}
+/* text messages are billed by part: 160 plain letters, or 70 with an emoji or special letter; longer texts lose a few letters per part */
+const GSM=/^[@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&'()*+,\-./0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\[~\]|€]*$/;
+const smsParts=t=>{t=String(t||"");if(!t)return 0;const g=GSM.test(t),n=g?t.length+(t.match(/[\^{}\\[~\]|€]/g)||[]).length:t.length;return g?(n<=160?1:Math.ceil(n/153)):(n<=70?1:Math.ceil(n/67))};
+const smsLine=t=>"Estimated number of SMS segments: "+smsParts(t);
+window.sxSegs=(a,id)=>{const o=document.getElementById(id);if(o)o.textContent=smsLine(a.value)};
 /* Service Types: enabled, name, scaling factor, color, activities */
 const SYS_ST=new Set(["Moving","Packing","MovingAndPacking"]);
 OWN["service-types"]=async r=>{const v=cur(r)||[];
@@ -814,7 +873,7 @@ const SIMPLE={"job-cancellation":{card:"Reasons",th:["CANCELLATION REASONS"],one
  "regions":{card:"",top:"Add Region",th:["NAME","DESCRIPTION"],btn:"Create",one:"Region",f:[["name","Name",1],["description","Description"]],empty:"No regions added yet."},
  "job-attributes":{card:"Tags",th:["NAME","DESCRIPTION"],btn:"Create",one:"Tag",f:[["name","Name",1],["description","Description"]],empty:"No tags added yet."},
  "bad-lead-reasons":{card:"Reasons",th:["BAD LEAD REASONS"],one:"Bad Lead Reason",f:[["name","Name",1]]},
- "smart-reputation/affiliate-tags":{card:"Tags",add:"Add Tag",th:["NAME"],one:"Tag",f:[["name","Name",1]],empty:"No tags added yet."},
+ "smart-reputation/affiliate-tags":{card:"Tags",add:"Add Tag",th:["NAME"],one:"Affiliate Tag",add1:"Add Affiliate Tag",f:[["name","Name",1]],empty:"No affiliate tags added yet."},
  "lead-lost-reasons":{az:1,card:"Lead Lost Reasons Settings",th:["NAME"],one:"Lead Lost Reason",f:[["name","Name",1]]}};
 function simpleList(r){const c=SIMPLE[r];let v=cur(r);if(!Array.isArray(v))v=[];const k0=c.f[0][0];const key=v.length&&!(k0 in v[0])?("name" in v[0]?"name":"description"):k0;
  const ord=v.map((o,i)=>[o,i]);if(c.az)ord.sort((a,b)=>String(a[0][key]||"").localeCompare(String(b[0][key]||"")));
@@ -1334,10 +1393,11 @@ HEAD["sales-templates"]=()=>" ";
 const stSave=async T=>{await api("setting_save",{key:"templates",value:T});SET.templates=T;BOOT_AT=0;toast("Saved");document.getElementById("sx_panel")?.remove();route()};
 function stPanel(i,kind){const T=SET.templates||[];const t=i>=0?T[i]:{name:"",kind:kind||"email",subject:"",body:""};const tags=typeof TAGHELP!=="undefined"?TAGHELP:"@CustomerName, @CompanyName";
  sidePanel(i>=0?"Edit Sales Template":"Add Sales Template",`<label class="sx-f">Template Name *<input id="sx_st_n" value="${esc(t.name)}" placeholder="Template Name"></label>
- <label class="sx-f">Template Type<select id="sx_st_k" onchange="document.getElementById('sx_st_sw').hidden=this.value!=='email'"><option value="email" ${t.kind==="email"?"selected":""}>Email</option><option value="text" ${t.kind==="text"?"selected":""}>SMS</option><option value="note" ${t.kind==="note"?"selected":""}>Job note</option></select></label>
+ <label class="sx-f">Template Type<select id="sx_st_k" onchange="document.getElementById('sx_st_sw').hidden=this.value!=='email';document.getElementById('sx_st_g').hidden=this.value!=='text'"><option value="email" ${t.kind==="email"?"selected":""}>Email</option><option value="text" ${t.kind==="text"?"selected":""}>SMS</option><option value="note" ${t.kind==="note"?"selected":""}>Job note</option></select></label>
  <label class="sx-f" id="sx_st_sw" ${t.kind==="email"?"":"hidden"}>Subject<input id="sx_st_s" value="${esc(t.subject||t.name||"")}" placeholder="Subject"></label>
- <label class="sx-f">Message<textarea id="sx_st_b" rows="14" placeholder="Type something" oninput="document.getElementById('sx_st_w').innerHTML=crmTagNote(this.value)">${esc(s5t(t.body))}</textarea></label>${typeof crmTagButton==="function"?crmTagButton("sx_st_b"):`<small class="sx-cap">Tags you can use: ${esc(tags)}</small>`}<div id="sx_st_w">${typeof crmTagNote==="function"?crmTagNote(s5t(t.body)):""}</div>`,
- `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxstok" data-i="${i}">${i>=0?"Update":"Create"}</button>`)}
+ <label class="sx-f">Text<textarea id="sx_st_b" placeholder="Type something" oninput="document.getElementById('sx_st_w').innerHTML=crmTagNote(this.value);sxSegs(this,'sx_st_g')">${esc(s5t(t.body))}</textarea></label><div class="sx-tkr"><span class="mut sml" id="sx_st_g" ${t.kind==="text"?"":"hidden"}>${smsLine(s5t(t.body))}</span><span class="sp"></span>${typeof crmTagButton==="function"?crmTagButton("sx_st_b").replace('class="btn"','class="btn link"').replace("Insert Tag","+ Add Token"):`<small class="sx-cap">Tags you can use: ${esc(tags)}</small>`}</div><div id="sx_st_w">${typeof crmTagNote==="function"?crmTagNote(s5t(t.body)):""}</div>`,
+ `<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxstok" data-i="${i}">${i>=0?"Update":"Add New Template"}</button>`).querySelector(".xp").classList.add("sx-xp7");
+ panelWait(()=>document.getElementById("sx_st_n").value.trim()&&document.getElementById("sx_st_b").value.trim(),i<0)}
 Object.assign(ACT,{
  sxsted:el=>{const i=+el.dataset.i;if(i<0){if(!s5gate())return;if(el.dataset.k!=="note"&&stN(SET.templates)>=100)return toast("The limit is 100 templates.",true)}stPanel(i,el.dataset.k)},
  sxstkb:el=>kbMenu(el,`<button data-act="sxsted" data-i="${el.dataset.i}">✎ Edit</button><button data-act="sxstdup" data-i="${el.dataset.i}">⧉ Duplicate</button><button data-act="sxstdel" data-i="${el.dataset.i}" style="color:var(--bad)">🗑 Delete</button>`),
@@ -1354,7 +1414,7 @@ const s6menu=(el,html,cls)=>{document.getElementById("sx_kbm")?.remove();const m
 const s6tog=(on,attrs)=>`<label class="sx-tog"><input type="checkbox" ${on?"checked":""} ${attrs}><i></i></label>`;
 const s6row=(on,attrs,title,desc,extra)=>`<div class="sx6-row">${s6tog(on,attrs)}<div class="sx6-rt"><b>${title}</b>${desc?`<p>${desc}</p>`:""}${extra||""}</div></div>`;
 /* quiet save: no re-render (for editors that save on blur) */
-const s6quiet=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved")};
+const s6quiet=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;let bad=false;if(AFTER[r]){try{await AFTER[r](v)}catch(_){bad=true}}BOOT_AT=0;toast(bad?"Saved, but the rest of the CRM did not get the change. Change it again and save once more.":"Saved",bad)};
 /* caret memory, so a tag goes where the cursor was */
 let S6R=null;document.addEventListener("selectionchange",()=>{const s=getSelection();if(s&&s.rangeCount){const n=s.anchorNode;const ed=n&&(n.nodeType===1?n:n.parentElement)?.closest?.(".sx-rtx");if(ed)S6R={id:ed.id,range:s.getRangeAt(0).cloneRange()}}});
 const S6TG=["Company Tags","Customer Tags","Stop Tags","Trip Information Tags","Job Information Tags","Estimated Storage Tags","Charge Tags"];
@@ -1498,7 +1558,7 @@ const s6upload=async f=>{if(f.size>15e6)throw new Error("file is over 15 MB");co
 document.addEventListener("dragstart",e=>{const tr=e.target.closest&&e.target.closest("tr.sx6-drag");if(tr)e.dataTransfer.setData("text/sx6",tr.dataset.i)});
 document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("tr.sx6-drag"))e.preventDefault()});
 document.addEventListener("drop",e=>{const tr=e.target.closest&&e.target.closest("tr.sx6-drag");if(!tr)return;const from=+e.dataTransfer.getData("text/sx6"),to=+tr.dataset.i;if(isNaN(from)||from===to)return;e.preventDefault();ctMut(t=>{const a=t.crmAttachments;a.splice(to,0,a.splice(from,1)[0])})});
-const _sxgo6=ACT.sxgo;ACT.sxgo=el=>{ST.cpt=null;ST.msm=null;return _sxgo6(el)};
+const _sxgo6=ACT.sxgo;ACT.sxgo=el=>{if(ST.tplid&&!tplLeave())return;ST.tpldraft=null;ST.cpt=null;ST.msm=null;return _sxgo6(el)};
 
 /* --- Smart Reputation: Crew Review Bonuses --- */
 const CB="smart-reputation-settings/crew-review-bonuses",CBK="/settings/marketing/crew-bonus";
@@ -1596,7 +1656,7 @@ Object.assign(ACT,{
   <label class="sx-f">Notification List <span title="Email addresses of the people to tell, separated by commas">ⓘ</span><input id="sx6_nl" value="${esc(n.list||"")}" placeholder="name@company.com, name2@company.com"></label>
   <label class="sx-f">Review Type<select id="sx6_nt"><option>SmartMoving Only</option></select></label>
   <div class="sx-f">Review Stars *<div class="sx6-starck">${[5,4,3,2,1].map(s=>`<label class="sx6-ck"><input type="checkbox" value="${s}" ${(n.stars||[]).includes(s)?"checked":""}> ${"★".repeat(s)}</label>`).join("")}</div></div>
-  <p class="mut sml">Notifications are saved here. Nothing is emailed while Smart Moving is still in use.</p>`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sx6rvnok" data-i="${i}">Save</button>`)},
+  <p class="mut sml">Notifications are saved here. Nothing is emailed while Smart Moving is still in use.</p>`,`<button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sx6rvnok" data-i="${i}">Save</button>`);panelWait(()=>document.getElementById("sx6_nn").value.trim()&&document.querySelector(".sx6-starck input:checked"),i<0)},
  sx6rvnok:async el=>{const i=+el.dataset.i;const name=document.getElementById("sx6_nn").value.trim();const list=document.getElementById("sx6_nl").value.trim();const stars=[...document.querySelectorAll(".sx6-starck input:checked")].map(x=>+x.value);
   if(!name)return toast("Enter a notification name.",true);if(!stars.length)return toast("Pick at least one star rating.",true);if(list&&list.split(",").some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.trim())))return toast("Check the email addresses in the notification list.",true);
   const d=rvAll();const o={id:(d[RVN][i]||{}).id||s5id(),name,list,reviewType:document.getElementById("sx6_nt").value,stars,updatedAtUtc:new Date().toISOString(),triggered:(d[RVN][i]||{}).triggered||0};if(i>=0)d[RVN][i]=o;else d[RVN].push(o);
@@ -2478,6 +2538,10 @@ OWN[Y3PA]=async r=>{const d=y3pd(r,"/settings/payment-authorization-terms")||{};
  <p class="sml mut">These are the Payment Authorization &amp; Card-on-File Terms your customers read and accept before a card is saved on file. Use <code>[Mover Name]</code> anywhere you want your company name to appear, or the <b>Insert Token</b> button in the editor toolbar to drop in other company details.</p>
  ${sr8rte("y3_pa",body)}<div class="y3-row" style="margin-top:10px;flex-wrap:wrap"><span class="sml mut" style="flex:1;min-width:220px">Saving an edit publishes a new version; agreements already accepted keep the version they were accepted under.</span><button class="btn" data-act="sxgo" data-r="${Y3PA}">Cancel</button>${isAdm()?`<button class="btn pri" data-act="y3pasave">Save Terms</button>`:""}</div></div>`};
 HEAD[Y3PA]=()=>" ";
+/* the customer page and card authorizations read the terms from pay_terms; empty means Smart Moving's default */
+AFTER[Y3PA]=async v=>{const p=v&&v.body?{body:v.body,version:v.version}:{};await api("setting_save",{key:"pay_terms",value:p});SET.pay_terms=p};
+/* estimates, Quick Price and the reports read the price bands from sm_est */
+AFTER["range-tables"]=async v=>{const L=(v&&v.entries||[]).filter(x=>x&&x.value!=null);if(!L.length)return;const o=Object.assign({},SET.sm_est||{},{price_ranges:L});await api("setting_save",{key:"sm_est",value:o});SET.sm_est=o};
 const sr8hist=()=>{const e=edited(Y3PA);return [...((e&&e.history)||[]),...(e&&e.body?[{version:e.version,body:e.body,savedAt:e.savedAt}]:[])].slice(-10)};
 Object.assign(ACT,{
  y3pasave:async()=>{if(!s5gate())return;const b=document.getElementById("y3_pa"),tx=b.parentNode.querySelector("textarea");const h=s5c(tx?tx.value:b.innerHTML).trim();if(!s5t(h))return toast("The terms can't be empty.",true);if(h===sr8was)return toast("Nothing was changed.");const n=new Date();const base=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-crm`;const H=sr8hist();const k=1+Math.max(0,...H.map(x=>String(x.version||"").startsWith(base)?Number(x.version.split("v").pop())||0:0));
@@ -3355,7 +3419,11 @@ const css=document.createElement("style");css.textContent=`
 .sx-trow{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:4px;padding:11px 14px;margin:0 0 10px}
 .sx-tn{font-weight:600;color:var(--text);cursor:pointer;font-size:13px}.sx-tn:hover{color:var(--link)}.sx-auto{color:#2d6cc0;font-size:12px}
 .sx-td{font-size:12px;margin-top:3px}.sx-tm{font-size:11px;color:var(--muted);font-style:italic;margin-top:4px}.sx-ev{font-size:11.5px;color:var(--muted);margin-top:3px}.sx-ts::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9aa5b1}.sx-ts.ok::before{background:#2f9e5b}.sx-ts.wait::before{background:#2f6db5}.sx-ts.no::before{background:#f08a24}
-.sx-ed{max-width:780px;margin:0 auto}.sx-edh{display:flex;align-items:center;gap:10px;margin:4px 0 14px;font-size:15px}.sx-back{cursor:pointer;color:var(--link);font-size:20px;text-decoration:none}
+.sx-ed{max-width:1090px;margin:0 auto}.sx-ed .sx-save:disabled{opacity:.5}.sx-note.sx-or{color:#ea580c}
+.sx-em{border:1px solid var(--line);border-radius:4px;overflow:hidden}.sx-em iframe{display:block;width:100%;height:520px;border:0;background:#fff}#view .sx-em .sx-emc{display:block;width:100%;height:520px;border:0;border-radius:0;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:12px}#view .sx-em .sx-emc[hidden]{display:none}
+.sx-emb{display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:2px 4px;border-bottom:1px solid var(--line);background:var(--panel)}.sx-emb i{width:1px;height:22px;background:var(--line);margin:0 4px}.sx-emb button{min-width:38px;height:40px;border:0;border-radius:3px;background:none;color:var(--text);font-size:15px;cursor:pointer;padding:0 8px}.sx-emb button i{all:unset;font-style:italic}.sx-emb button:hover:not(:disabled),.sx-emb button.on{background:rgba(80,150,235,.16)}.sx-emb button:disabled{opacity:.35;cursor:default}
+#sx_kbm.sx-emp{max-height:60vh;overflow:auto}#sx_kbm.sx-emp .sx-f{display:block;padding:6px 10px;min-width:230px}#sx_kbm.sx-emp #sx_emgo{margin:4px 10px 10px;width:auto;display:inline-block}.sx-emg{display:grid;grid-template-columns:repeat(7,30px);gap:4px;padding:8px}#sx_kbm .sx-emg button{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:3px}#sx_kbm .sx-emg.em button{border:0;font-size:19px;text-align:center}
+#sx_panel .sx-xp7{width:min(700px,100vw)!important}#sx_panel #sx_st_b{height:296px;min-height:0}.sx-tkr{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}.sx-edh{display:flex;align-items:center;gap:10px;margin:4px 0 14px;font-size:15px}.sx-back{cursor:pointer;color:var(--link);font-size:20px;text-decoration:none}
 .sx-edbar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}.sx-edbar input{border:0;background:none;font-size:13px;min-width:260px;box-shadow:none}
 .sx-oo{font-style:normal;font-size:10.5px;margin-left:6px;padding:1px 6px;border-radius:8px;background:rgba(128,128,128,.18);color:var(--muted)}.sx-oo.on{background:rgba(63,186,108,.18);color:#2c9a56}.sx-tab.off{color:var(--muted);cursor:not-allowed;opacity:.6}.sx-tab{white-space:nowrap;cursor:pointer;color:var(--link);padding:2px 0;font-size:12.5px}.sx-tab.on{color:var(--text);border-bottom:2px solid #2d6cc0;font-weight:600}
 .sx-prev{display:flex;flex-direction:column;gap:12px}.sx-mail{border:1px solid var(--line);border-radius:4px;padding:14px;background:#fff;color:#222;max-height:520px;overflow:auto}.sx-bub{align-self:flex-start;max-width:340px;background:#e9edf3;color:#222;border-radius:14px;padding:9px 12px;white-space:pre-wrap;font-size:13px}
@@ -3392,7 +3460,7 @@ const css=document.createElement("style");css.textContent=`
 .sx-pr .sx-t td{padding:9px 12px;font-size:12.5px}.sx-inl{color:#2d63c8}.sx-inl input{width:60px!important;border:0!important;border-bottom:1px dashed #9db5e6!important;background:transparent!important;color:#2d63c8;padding:1px 2px!important;font-size:12.5px;border-radius:0!important}
 .sx-trash{border:0;background:none;color:#e0662b;cursor:pointer;font-size:12px;padding:0 0 0 4px}.sx-prf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #eef0f3}
 .sx-info{background:#e3f4f7;border-radius:4px;padding:10px 12px;font-size:12.5px;color:#245a66}.sx-suf{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}.sx-suf input{border:0!important;width:100%;min-width:0}.sx-suf i{font-style:normal;padding:0 8px;color:var(--mut);background:#f0f1f3;align-self:stretch;display:flex;align-items:center;font-size:12px}
-.sx-xp .xp-b{display:block}.sx-xp .sx-f{margin-bottom:12px}.sw-dim{opacity:.5}@media(max-width:480px){#sx_panel .xp-f{flex-wrap:wrap;height:auto;justify-content:flex-end}#sx_panel .xp-f:has([data-more]) .sp{display:none}}#sx_panel .xp-b :is(input,select,textarea){font-weight:400}
+.sx-xp .xp-b{display:block}.sx-xp .sx-f{margin-bottom:12px}.sw-dim:not(:disabled){opacity:.5}@media(max-width:480px){#sx_panel .xp-f{flex-wrap:wrap;height:auto;justify-content:flex-end}#sx_panel .xp-f:has([data-more]) .sp{display:none}}#sx_panel .xp-b :is(input,select,textarea){font-weight:400}
 .sx-st table{width:100%;border-collapse:collapse;font-size:12.5px}.sx-st th{text-align:left;font-weight:500;padding:6px 4px;font-size:12px}.sx-st td{padding:5px 4px;border-top:1px solid #f0f1f3}.sx-st td:first-child{white-space:nowrap;width:56px}.sx-st td:first-child input{margin-left:8px;vertical-align:middle}.sx-st .sx-g{color:#888}
 .sx-st td input:not([type]){width:100%;min-width:150px;padding:6px 8px}.sx-st .sx-ro{background:#eceef1!important}.sx-st .sx-suf{width:92px}.sx-st .sx-suf input{width:60px!important;padding:5px 4px!important;text-align:right}.sx-st th{text-transform:none!important;letter-spacing:0!important}.sx-st td:nth-child(2){width:210px}.sx-st td:last-child{white-space:nowrap}.sx-dot{width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;display:inline-block;vertical-align:middle}
 .sx-pal{display:grid;grid-template-columns:repeat(5,18px);gap:7px;padding:8px}.sx-pal button{width:18px!important;height:18px;border-radius:50%;border:0!important;padding:0!important;cursor:pointer}
