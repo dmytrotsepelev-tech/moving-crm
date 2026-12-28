@@ -1609,3 +1609,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Period page: Payroll > period > department > person at the top, SmartMoving's tiles, new tabs Open Jobs and Unpublished Events (Dispatch crew events that passed and are not in payroll; Add to Payroll opens a filled wage), departments with SmartMoving's columns, search and pay bar.
 - A person's name opens a page of their pay (Activity, one row per job), Print Pay Details, Apply Misc Payment / Deduction.
 - A crew period cannot be closed while a job is still under Open Jobs, as in SmartMoving. No database change.
+
+## 2026-12-28 Accounting: the job page like SmartMoving's
+- Job Time shows start and end, deductions, the crew's clock steps (Crew Activity) and an Add Deduction button. A job not finalized yet shows "Job needs to be finalized." in place of times and charges; the estimate is behind View Estimated (Estimated beside Actual).
+- Click a charge to change it at the right (quantity, rate, subtotal, discount); menus Edit Charge, Remove Charge, Edit Tips; Add Charge and Add Discount. New crm_acct action `job_charges`: the bill moves by the difference only, and it is refused when the bill changed elsewhere, or the job is pending or closed.
+- Payroll cards: Add Wage per person, wage lines as Type, Amount, Rate, Total, menus. Job Notes in tabs (Accounting, Internal, Customer, Crew Notes, Crew Feedback, Dispatcher Notes, All Notes).
+- Migration 20261228300000_crm_acct_charges_activity.sql (applied).
