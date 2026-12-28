@@ -1623,3 +1623,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - New Claim on the job page starts with the complaint type and status marked Default. The old stops window uses the parking list from Settings.
 - smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
 - Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
+
+## 2026-12-28 — Settings and Reports, second round (smset.js, insights.js)
+- Compared with the windows read in SmartMoving that day (sm_reference look3:settings:*, look3:report:*). Every Add and Edit window is the 525 side panel (`sidePanel`, `y5modal` now opens it too); its blue button is faded (`.sw-dim`) until something changed and all "Label *" fields have text. Delete is in the row menu, not in the window. Browser Back closes an open window.
+- Users: Add User is a page with two tabs; an email that already exists is refused (it used to overwrite that person). MFA is shown as "Not available yet".
+- Reports: all 7 Payments filters, date menu 480x432, Filters, Export, Recent Exports and Scheduled Reports as side panels.
+- Discarded changes no longer come back on the page; percents of storage discounts and handicaps keep their decimals.
