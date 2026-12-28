@@ -226,7 +226,7 @@ document.head.appendChild(css);
    ===================================================================== */
 const CATS=[["MovingLabor","Moving Labor","users"],["Transportation","Transportation","truck"],["Packing","Packing","box"],["Materials","Materials","box"],
  ["AdditionalServices","Additional Services","plus"],["TripAndTravelFees","Trip and Travel","pin"],["FuelSurcharges","Fuel Surcharge","truck"],["Valuation","Valuation","doc"],
- ["BulkyItem","Bulky Item","box"],["Storage","Storage","box"],["StorageInTransitFees","Storage In Transit","box"],["ShuttleFees","Shuttle Fees","truck"],["Custom","Custom Charge","edit"]];
+ ["BulkyItem","Bulky Item","box"],["Storage","Storage","box"],["StorageInTransitFees","Storage in Transit","box"],["ShuttleFees","Shuttle Fees","truck"],["Custom","Custom Charge","edit"]];
 const catName=k=>(CATS.find(c=>c[0]===k)||[k,k])[1];
 const TARIFFS=()=>Array.isArray(SET.tariffs)?SET.tariffs:[];
 function tariffOf(o){o=o||(P&&P.opp)||{};const mt=o.move_type||"Local",forced=EST&&EST.tariff_id;
@@ -676,7 +676,7 @@ const rateTxt=d=>String(d||"").replace(/^([\d.]+) cuft @/,(m,n)=>num(n).toFixed(
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
   const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
   const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr" ${manual?`draggable="true" data-drag="${i}" title="Drag to change the order" style="cursor:grab"`:""}>${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(rateTxt(l.detail))}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">${msi("edit")}Edit Charge</div><div data-act="smxdel" data-i="${i}">${msi("delete")}Remove Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">${msi("arrow_upward")}Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">${msi("arrow_downward")}Move down</div></div>`:""}</td></tr>`).join("");
   const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
   return `<div class="card chg${SHUT.ch?" cl":""}" data-fold><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
     ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}${foldBtn("ch","the charges")}</div>
@@ -962,7 +962,7 @@ const _qs=window.queueSave;window.queueSave=function(){if(EST&&EST.src==="sm"){E
    ===================================================================== */
 let DR=null;
 function ensureDrawer(){if(!$("#smxd")){const d=document.createElement("div");d.id="smxd";document.body.appendChild(d)}}
-function openDrawer(state){ensureDrawer();DR=state;drawDrawer();$("#smxd").classList.add("open")}
+function openDrawer(state){ensureDrawer();DR=state;drawDrawer();const d=$("#smxd");d.classList.add("open","in");setTimeout(()=>d.classList.remove("in"),300)}
 function closeDrawer(){DR=null;const d=$("#smxd");if(d){d.classList.remove("open");d.innerHTML=""}}
 ACT.smxclose=closeDrawer;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DR)closeDrawer()});
@@ -991,23 +991,159 @@ function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
 }
 function priceHint(f){const s=f.s||{};
   return f.type==="FlatFee"?money(s.amount):f.type==="FlatFeeTwoFactor"?"$"+fx(s.costFactor,s.costFactor<1?3:2)+" "+(s.costLabel||""):f.type==="PerItemCwt"?"$"+fx(s.cost)+" / cwt":f.type==="PerMile"?"$"+fx(s.costPerMile)+" / mile":f.type==="Guaranteed"?"per cu ft":f.type==="MileageTable"?"by miles":f.type==="Valuation"?"":""}
+/* The look is Smart Moving's Add Charge and Edit Charge panel (sm_reference look3:estimate:*_charge, Dec 28 2026). The boxes show the value the
+   price uses; nothing is stored until a box is changed, so opening and saving a charge leaves it exactly as it was. */
+const MSI={close:"m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z",arrow_back:"m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z",arrow_downward:"M450-800v526L202-522l-42 42 320 320 320-320-42-42-248 248v-526h-60Z",arrow_upward:"M450-160v-526L202-438l-42-42 320-320 320 320-42 42-248-248v526h-60Z",box_add:"M640-674h140-140Zm-460 0h390-22 21-389Zm17-60h565l-36.41-46H233l-36 46Zm183 305 100-50 100 50v-245H380v245Zm232 309H180q-24.75 0-42.37-17.63Q120-155.25 120-180v-529q0-9.88 3-19.06 3-9.18 9-16.94l52-71q8-11 20.94-17.5Q217.88-840 232-840h495q14.12 0 27.06 6.5T775-816l53 71q6 7.76 9 16.94 3 9.18 3 19.06v235q-14-5-29-8.5t-31-5.5v-186H640v224q-23 16-40.5 37T570-367l-90-45-160 80v-342H180v494h389q8 17 18.5 32.09Q598-132.82 612-120Zm120-3v-120H612v-60h120v-120h60v120h120v60H792v120h-60Z",delete:"M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-41v-60h188v-30h264v30h188v60h-41v570q0 24-18 42t-42 18H261Zm438-630H261v570h438v-570ZM367-266h60v-399h-60v399Zm166 0h60v-399h-60v399ZM261-750v570-570Z",edit:"M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z",edit_note:"M160-410v-60h300v60H160Zm0-165v-60h470v60H160Zm0-165v-60h470v60H160Zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22q0 11-4.5 22.5T862.09-380L643-160H520Zm300-263-37-37 37 37ZM580-220h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z",exposure_plus_1:"M250-280v-130H120v-60h130v-130h60v130h130v60H310v130h-60Zm400 80v-467l-99 71-35-53 153-111h51v560h-70Z",grid_on:"M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-400h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-620h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160Z",group:"M38-160v-94q0-35 18-63.5t50-42.5q73-32 131.5-46T358-420q62 0 120 14t131 46q32 14 50.5 42.5T678-254v94H38Zm700 0v-94q0-63-32-103.5T622-423q69 8 130 23.5t99 35.5q33 19 52 47t19 63v94H738ZM358-481q-66 0-108-42t-42-108q0-66 42-108t108-42q66 0 108 42t42 108q0 66-42 108t-108 42Zm360-150q0 66-42 108t-108 42q-11 0-24.5-1.5T519-488q24-25 36.5-61.5T568-631q0-45-12.5-79.5T519-774q11-3 24.5-5t24.5-2q66 0 108 42t42 108ZM98-220h520v-34q0-16-9.5-31T585-306q-72-32-121-43t-106-11q-57 0-106.5 11T130-306q-14 6-23 21t-9 31v34Zm260-321q39 0 64.5-25.5T448-631q0-39-25.5-64.5T358-721q-39 0-64.5 25.5T268-631q0 39 25.5 64.5T358-541Zm0 321Zm0-411Z",local_gas_station:"M160-120v-660q0-24 18-42t42-18h269q24 0 42 18t18 42v288h65q20.63 0 35.31 14.69Q664-462.63 664-442v219q0 21.68 15.5 36.34Q695-172 717-172t37.5-14.66Q770-201.32 770-223v-295q-11 6-23 9t-24 3q-39.48 0-66.74-27.26Q629-560.52 629-600q0-31.61 18-56.81Q665-682 695-690l-95-95 36-35 153 153q14 14 22.5 30.5T820-600v377q0 43.26-29.82 73.13-29.81 29.87-73 29.87Q674-120 644-149.87q-30-29.87-30-73.13v-219h-65v322H160Zm60-432h269v-228H220v228Zm503-4q18 0 31-13t13-31q0-18-13-31t-31-13q-18 0-31 13t-13 31q0 18 13 31t31 13ZM220-180h269v-312H220v312Zm269 0H220h269Z",local_shipping:"M224.12-161q-49.12 0-83.62-34.42Q106-229.83 106-279H40v-461q0-24 18-42t42-18h579v167h105l136 181v173h-71q0 49.17-34.38 83.58Q780.24-161 731.12-161t-83.62-34.42Q613-229.83 613-279H342q0 49-34.38 83.5t-83.5 34.5Zm-.12-60q24 0 41-17t17-41q0-24-17-41t-41-17q-24 0-41 17t-17 41q0 24 17 41t41 17ZM100-339h22q17-27 43.04-43t58-16q31.96 0 58.46 16.5T325-339h294v-401H100v401Zm631 118q24 0 41-17t17-41q0-24-17-41t-41-17q-24 0-41 17t-17 41q0 24 17 41t41 17Zm-52-204h186L754-573h-75v148ZM360-529Z",location_on:"M480.09-490q28.91 0 49.41-20.59 20.5-20.59 20.5-49.5t-20.59-49.41q-20.59-20.5-49.5-20.5t-49.41 20.59q-20.5 20.59-20.5 49.5t20.59 49.41q20.59 20.5 49.5 20.5ZM480-159q133-121 196.5-219.5T740-552q0-117.79-75.29-192.9Q589.42-820 480-820t-184.71 75.1Q220-669.79 220-552q0 75 65 173.5T480-159Zm0 79Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z",open_in_full:"M120-120v-300h60v198l558-558H540v-60h300v300h-60v-198L222-180h198v60H120Z",paid:"M451-193h55v-52q61-7 95-37.5t34-81.5q0-51-29-83t-98-61q-58-24-84-43t-26-51q0-31 22.5-49t61.5-18q30 0 52 14t37 42l48-23q-17-35-45-55t-66-24v-51h-55v51q-51 7-80.5 37.5T343-602q0 49 30 78t90 54q67 28 92 50.5t25 55.5q0 32-26.5 51.5T487-293q-39 0-69.5-22T375-375l-51 17q21 46 51.5 72.5T451-247v54Zm29 113q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z",pallet:"M80-80v-80h800v80h-80v-40H520v40h-80v-40H160v40H80Zm150-240q-12.75 0-21.37-8.63Q200-337.25 200-350v-500q0-12.75 8.63-21.38Q217.25-880 230-880h500q12.75 0 21.38 8.62Q760-862.75 760-850v510q0 8.5-5.75 14.25T740-320H230Zm10-40h480v-480H240v480Zm120-300h240v-40H360v40ZM240-360v-480 480Z",schedule:"m627-287 45-45-159-160v-201h-60v225l174 181ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Zm0-400Zm0 340q140 0 240-100t100-240q0-140-100-240T480-820q-140 0-240 100T140-480q0 140 100 240t240 100Z",undo:"M259-200v-60h310q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l114 114-42 42-186-186 186-186 42 42-114 114h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H259Z",warehouse:"M140-180h120v-320h440v320h120v-460L480-776 140-640v460Zm-60 60v-560l400-160 400 160v560H640v-320H320v320H80Zm290 0v-60h60v60h-60Zm80-120v-60h60v60h-60Zm80 120v-60h60v60h-60ZM260-500h440-440Z"};
+const CHI={MovingLabor:"group",Transportation:"local_shipping",Packing:"grid_on",Materials:"box_add",AdditionalServices:"exposure_plus_1",TripAndTravelFees:"location_on",FuelSurcharges:"local_gas_station",Valuation:"paid",BulkyItem:"open_in_full",Storage:"pallet",StorageInTransitFees:"warehouse",ShuttleFees:"local_shipping",Custom:"edit_note"};
+const msi=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${MSI[n]||""}"/></svg>`;
+const chcss=document.createElement("style");chcss.textContent=`
+#smxd{--cbox:#e6e6e6;--cdis:#f2f2f2;--cb:#c4cad2;--clab:rgba(0,0,0,.87);--cft:#f6f8fa;--cftl:#ccd7e3}:root[data-ui="dark"] #smxd{--cbox:#3a3f49;--cdis:rgba(255,255,255,.06);--cb:#b0b0b0;--clab:rgba(255,255,255,.8);--cft:#2a2f3a;--cftl:#3a4a5a}
+#smxd.in .pn{animation:smxdin .25s ease-out}@keyframes smxdin{from{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){#smxd.in .pn{animation:none}}
+#smxd .pn.w6{width:min(600px,100vw)!important}#smxd .ph2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#smxd .ph2 button svg{fill:currentColor;display:block}
+#smxd .it{min-height:100px;box-sizing:border-box;padding:24px;gap:16px;font-size:16px;font-weight:400;line-height:24px;color:var(--text)}#smxd .it .ico{width:50px;height:50px;flex:none;background:#f6f8fa;color:#306eba}:root[data-ui="dark"] #smxd .it .ico{background:#2a2f3a;color:#5096eb}#smxd .it .ico svg{width:18px;height:18px;fill:currentColor}
+#smxd .it.fee{min-height:72px}#smxd .it .pr{font-size:14px;color:var(--muted)}#smxd .srch{padding:16px 24px}#smxd .srch input{height:47px;font-size:16px;padding:8px 16px;border-radius:3px;border-color:var(--cb)}
+#smxd .cfm{padding:25px;font-size:16px;line-height:24px;color:var(--text)}
+#smxd .cr{display:grid;gap:0 15px;align-items:end}#smxd .cr.g2{grid-template-columns:repeat(2,minmax(0,1fr))}#smxd .cr.g3{grid-template-columns:repeat(3,minmax(0,1fr))}#smxd .cr.top{align-items:start}
+#smxd .cf{margin-bottom:15px;min-width:0}#smxd .cf label{display:block;font-size:14px;font-weight:600;line-height:20px;letter-spacing:.32px;color:var(--clab);margin:0 0 7px}
+#smxd .cx{display:flex;align-items:center;height:47px;box-sizing:border-box;border:1px solid var(--cb);border-radius:3px;background:var(--panel);overflow:hidden}#smxd .cx:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#smxd .cx input,#smxd .cx select{flex:1;min-width:0;width:100%;height:100%;border:0;outline:0;box-shadow:none;background:none;border-radius:0;padding:0 16px;font-size:16px;font-weight:400;color:var(--text);text-align:left;appearance:textfield;-moz-appearance:textfield}#smxd .cx select{appearance:auto;background:var(--panel)}
+#smxd .cx input::-webkit-outer-spin-button,#smxd .cx input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#smxd .cx input::placeholder{color:var(--muted);opacity:1}
+#smxd .cx.dis{background:var(--cdis)}#smxd .cx.dis input{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1;cursor:default}
+#smxd .cx i{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:44px;box-sizing:border-box;padding:0 12px;background:var(--cbox);font-style:normal;font-size:16px;color:var(--muted)}#smxd .cx i svg,#smxd .cx .ck svg{width:20px;height:20px;fill:currentColor}#smxd .cx .ck{flex:none;display:flex;padding-right:12px;color:var(--muted)}
+#smxd .cx .rs{flex:none;border:0;background:none;padding:0 10px 0 2px;height:100%;color:var(--link);cursor:pointer;display:flex;align-items:center}#smxd .cx .rs svg{width:20px;height:20px;fill:currentColor}
+#smxd .g3 .cx input{padding:0 10px}#smxd .ch-h{font-size:14px;line-height:21px;color:var(--muted);margin:-8px 0 15px}
+#smxd .cl2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:15px}#smxd .cl2 b{font-weight:500}#smxd .cl2.h b{font-size:24px;line-height:36px}#smxd .cl2.h span{font-size:24px;line-height:36px;color:var(--muted)}#smxd .cl2 .mny{white-space:nowrap}
+#smxd .cl2.da{font-size:14px;line-height:21px}#smxd .cl2.ctt .mny{font-size:24px;line-height:36px}#smxd .cl2.ctt{align-items:center}
+#smxd .cfm .lk{border:0;background:none;padding:0;color:var(--link);font-size:14px;font-weight:400;line-height:21px;cursor:pointer}#smxd .cl2 .lk{margin-left:10px}#smxd .cf .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#smxd .cfm details{border-top:1px solid var(--line);padding-top:15px}#smxd .cfm summary{color:var(--link);font-size:14px;line-height:21px;cursor:pointer;margin-bottom:15px}#smxd .cfm .lk.rm{color:var(--bad);display:block;margin-top:5px}
+#smxd .mt{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}#smxd .mt>span:first-child{flex:1}#smxd .mt button{width:28px;height:28px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--link);font-size:17px;line-height:1;cursor:pointer}#smxd .mt b{display:inline-block;min-width:28px;text-align:center;font-weight:500}
+#smxd .ftr{height:79px;box-sizing:border-box;padding:16px 25px;background:var(--cft);border-top:1px solid var(--cftl);justify-content:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}#smxd .ftr .btn{height:45px;padding:0 16px;font-size:16px;font-weight:500;line-height:24px;border-radius:3px}#smxd .ftr .btn.link{background:none;border-color:transparent;color:var(--link)}
+@media(max-width:800px){#smxd .cfm{padding:20px 16px}}@media(max-width:480px){#smxd .cr.g3{grid-template-columns:minmax(0,1fr)}}
+.smx .mn .menu{width:192px;padding:0;border-radius:4.8px;background:var(--panel)}.smx .mn .menu div{display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:9px 10px;font-size:14px;font-weight:400;line-height:21px;color:var(--link)}@media(min-width:801px){.smx .chg div:has(>table.ch):has(.mn .menu){overflow:visible!important}}@media(max-width:800px){.smx .chg div:has(>table.ch):has(.mn .menu){padding-bottom:150px}}.smx .mn .menu svg{width:18px;height:18px;fill:currentColor;flex:none}
+`;document.head.appendChild(chcss);
+const CATSM={TripAndTravel:"TripAndTravelFees",FuelSurcharge:"FuelSurcharges",StorageInTransit:"StorageInTransitFees",ShuttleFee:"ShuttleFees"},catK=k=>CATSM[k]||k;
+/* the facts a charge is priced from: on a booked job the ones it was rated with, the same as in calcEstimate */
+function drCtx(){const c=ctxOf(EST,P.opp,CALC),r=EST.rated;if(!isBookedOpp(P.opp)||!r||typeof r!=="object"||!rateDiff(r,c))return c;
+  const w=Math.round(num(r.vol)*num((SET.tariff||{}).lb_per_cuft||7));return {...c,...r,weight:w,cwt:w/100}}
+const nt=(v,d=2)=>{const n=num(v);return String(+n.toFixed(d))},mny=v=>{const n=num(v);return Math.abs(n*100-Math.round(n*100))<1e-6?n.toFixed(2):String(+n.toFixed(4))};
+const fnum=t=>num(String(t||"").replace(/,/g,""));
+const hmT=m=>{m=Math.max(0,Math.round(num(m)));const h=Math.floor(m/60),x=m%60;return h&&x?`${h}h ${x}m`:h?h+"h":x?x+"m":"0h"};
+/* "7h 15m", "7:15", "45m" or "7.25" (hours) in minutes; null = empty or not a time */
+function toMin(t){t=String(t||"").trim().toLowerCase();if(!t)return null;let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^(?:(\d+(?:\.\d+)?)\s*h[a-z]*)?\s*(?:(\d+)\s*m[a-z]*)?$/);if(m&&(m[1]||m[2]))return Math.round(num(m[1])*60+num(m[2]));return /^\d+(\.\d+)?$/.test(t)?Math.round(num(t)*60):null}
+
+/* A charge copied from Smart Moving (type Fixed) keeps its price and its rate as text. The text is read into the same boxes Smart Moving shows,
+   and a changed box writes the number back in the text and prices it again. A subtotal that is not the text's own result counts as overridden. */
+const FXK=[
+ ["dist",/^([\d.,]+)( cuft(?: minimum)? @ \$)([\d.,]+)( \/ (?:[\d.,]+ )?cuft.*)$/,(v,p)=>v[0]*v[1]/(fnum((p[3].match(/[\d.,]+/)||["1"])[0])||1)],
+ ["fuel",/^([\d.,]+)( Trucks? x )([\d.,]+)( miles @ \$)([\d.,]+)( per mile \(\$)([\d.,]+)( minimum\).*)$/,v=>v[0]===1?Math.max(v[3],v[1]*v[2]):null],
+ ["mile",/^([\d.,]+)( miles @ \$)([\d.,]+)( per mile \(\$)([\d.,]+)( min(?:imum)?\).*)$/,v=>Math.max(v[2],v[0]*v[1])],
+ ["mile",/^([\d.,]+)( miles @ \$)([\d.,]+)( per mile)$/,v=>v[0]*v[1]],
+ ["form",/^([\d.,]+)( Upstairs cu ft @ \$)([\d.,]+)(.*)$/,v=>v[0]*v[1]],
+ ["qty",/^([\d.,]+)( @ \$)([\d.,]+)()$/,v=>v[0]*v[1]]];
+function fxRead(q){const d=String((q||{}).detail||""),price=num((q||{}).price);
+  for(const [k,re,f] of FXK){const m=d.match(re);if(!m)continue;const p=m.slice(1),v=p.filter((_,i)=>i%2===0).map(fnum),c=f(v,p);if(c==null)return null;return {k,p,v,calc:r2(c),f}}
+  let m=d.match(/^(?:(\d+)h)?\s?(?:(\d+)m)? @ (?:\$([\d.,]+)|--)\/hr \((\d+) trucks?, (\d+) crew\)$/);
+  if(m)return {k:"hour",v:[num(m[1])*60+num(m[2]),fnum(m[3]),num(m[4]),num(m[5])],calc:r2((num(m[1])*60+num(m[2]))/60*fnum(m[3]))};
+  m=d.match(/^([\d.,]+) (elevator|flight|long carry segment)s?( of stairs)? @ \$([\d.,]+)( per cwt[^(]*?)\s*(?:\(min: \$([\d.,]+)\))?$/);
+  if(m){const T=SET.tariff||{},u=m[2],n=fnum(m[1]),r=fnum(m[4]),mn=m[6]?fnum(m[6]):u==="elevator"?num(T.elevator_min):u==="flight"?0:num(T.walk_min),each=n*r,live=drCtx().cwt;
+    const cwt=each>0?(price>mn+0.005?price/each:Math.min(live,mn/each)):live;return {k:"cwt",u,v:[n,r,cwt],mn,tail:m[5],calc:price}}
+  return d===""?{k:"flat",v:[],calc:price}:null}
+function fxWrite(ch,i,val){const q=ch.q,x=fxRead(q);if(!x)return;x.v[i]=val;
+  if(x.k==="hour"){q.detail=`${hmT(x.v[0])} @ $${mny(x.v[1])}/hr (${x.v[2]} truck${x.v[2]===1?"":"s"}, ${x.v[3]} crew)`;if(!DR.ovr)q.price=r2(x.v[0]/60*x.v[1]);return}
+  if(x.k==="cwt"){const [n,r,c]=x.v,p=n*r*c,s=n===1?"":"s",u=x.u==="flight"?`flight${s} of stairs`:x.u+s;q.price=n>0?r2(Math.max(x.mn,p)):0;q.detail=`${nt(n)} ${u} @ $${mny(r)}${x.tail}`+(x.mn>p&&n>0?` (min: $${fx(x.mn)})`:"");return}
+  x.p[i*2]=i===0||(x.k==="fuel"&&i===1)?nt(val):mny(val);q.detail=x.p.join("");if(!DR.ovr)q.price=r2(x.f(x.v,x.p))}
+
+/* one box. o: pre / suf = gray box left / right, on = the value was typed over the automatic one (arrow puts it back), dis = shown only */
+function box(id,label,attr,val,o={}){const lab=`<label for="cf_${id}">${label}${o.opt?"":" *"}</label>`;
+  return `<div class="cf" data-f="${id}">${o.link?`<div class="lh">${lab}${o.link}</div>`:lab}<div class="cx${o.dis?" dis":""}">${o.pre?`<i>${o.pre}</i>`:""}<input id="cf_${id}" ${o.text?'type="text"':'type="number" step="any" min="0" inputmode="decimal"'} ${attr} value="${esc(val??"")}" placeholder="${esc(o.ph||"")}" autocomplete="off" ${o.dis?`disabled title="${esc(o.title||"")}"`:""}>${o.on?`<button type="button" class="rs" data-act="smxrst" data-k="${o.on}" title="Back to the automatic value" aria-label="Back to the automatic value">${msi("undo")}</button>`:""}${o.clock?`<span class="ck">${msi("schedule")}</span>`:""}${o.suf?`<i>${o.suf}</i>`:""}</div></div>`}
+const g2=(...a)=>`<div class="cr g2">${a.join("")}</div>`,g3=(...a)=>`<div class="cr g3">${a.join("")}</div>`,TRK=msi("local_shipping"),CRW=msi("group");
+/* the parts of an hourly charge's time, in minutes. Only the total (q.hours) prices the charge; labor is the total less the drive and the access time */
+function hourTimes(ch,c){const q=ch.q||{},T=SET.tariff||{},tot=Math.round((N(q.hours)??Math.max(c.hours||0,num(T.min_hours)||3))*60),men=N(q.crew)??c.men,ex=((P.opp.extra||{}).stops)||{},mid=Array.isArray(ex.mid)?ex.mid:[];let t=q.hours!=null&&q.hours!==""?q.tm:null;
+  if(!t){const base=c.vol/(num(T.cuft_per_man_hour)*Math.max(1,men)||1)*60,part=[["hc_stairs",x=>num(x.flights)>0],["hc_elevator",x=>!!x.elevator],["hc_walk",x=>num(x.walk)>0]],at=[[ex.origin||{}],mid,[ex.dest||{}]],r=[0,0,0];
+    if(num(T.cuft_per_man_hour)>0)part.forEach(([k,has])=>{const n=at.map(a=>a.filter(has).length),all=n[0]+n[1]+n[2];if(all)n.forEach((x,i)=>r[i]+=base*num(T[k])/100*x/all)});
+    t={d:Math.round(num(CALC.drive)),o:Math.round(r[0]),s:Math.round(r[1]),e:Math.round(r[2])}}
+  const rest=num(t.d)+num(t.o)+num(t.s)+num(t.e);if(rest>tot)t={d:0,o:0,s:0,e:0};
+  return {tot,d:num(t.d),o:num(t.o),s:num(t.s),e:num(t.e),l:tot-(rest>tot?0:rest)}}
+const PUNIT={PerFlightOfStairs:["Flights of Stairs","Flight"],PerElevator:["Elevators","Elevator"],PerLongCarrySegment:["Long Carry Segments","Segment"],PerAdditionalStop:["Additional Stops","Stop"]};
+const isSet=v=>v!=null&&v!=="";
+/* the boxes of a charge, in Smart Moving's order. more = what only this CRM has, behind "More options" */
+function formFor(ch){const c=drCtx(),q=ch.q||{},s=ch.s||{},t=ch.type,cat=catK(ch.cat),X=t==="Fixed"?fxRead(q):null;let h="",more="",nameOn=t==="Custom"||cat==="Custom"||cat==="FuelSurcharges"||(t==="Fixed"&&!X)||!ch.name;
+  const Q=(id,label,k,auto,o={})=>box(id,label,`data-inp="smxq" data-k="${k}"${o.x?` data-x="${o.x}"`:""}`,isSet(q[k])?(o.x?nt(num(q[k])*o.x):o.m?mny(q[k]):q[k]):(o.m?mny(auto):nt(o.x?num(auto)*o.x:auto)),{...o,pre:o.m?"$":o.pre,on:o.rs!==0&&isSet(q[k])&&auto!=null?k:""});
+  const F=(id,label,i,val,o={})=>box(id,label,`data-inp="smxfx" data-i="${i}"${o.x?` data-x="${o.x}"`:""}`,o.m?mny(val):nt(o.x?num(val)*o.x:val),{...o,pre:o.m?"$":o.pre});
+  const ONE="This CRM's price does not use this number",dis=(id,label,v,o={})=>box(id,label,"",v,{...o,dis:1,title:o.title||ONE});
+  const nm=on=>box("name","Name",'data-inp="smxname" maxlength="200"',ch.name,on?{text:1}:{text:1,dis:1,title:"Rename it under More options"});
+  const line=(a,b)=>`<div class="cl2"><span>${a}</span><span>${b}</span></div>`,desc=()=>box("note","Description",'data-inp="smxnote"',q.note,{text:1,opt:1}),help=x=>`<div class="ch-h">${x}</div>`;
+  const dst=()=>dis("dist","Distance",nt(c.od),{suf:"mi",title:"The miles between the stops. They do not change this price"});
+  const miles=(a,b,c2,d)=>(cat==="FuelSurcharges"?desc()+dis("trk","Number of Trucks","1",{pre:TRK,title:"The price counts one truck"}):"")+a+help(cat==="FuelSurcharges"?"Includes office to origin":"Mileage is round-trip.")+g3(b,c2,d);
+  const hours=(top,T)=>top+`<div class="cl2 h cf" data-f="hest"><b>Estimated Time</b><span>${hmT(T.l+T.d)}</span></div>`+g2(T.box("l","Labor Time"),T.box("d","Double Drive Time"))+`<div class="cl2 h cf" data-f="hhc"><b>Handicap Time</b><span>${hmT(T.o+T.s+T.e)}</span></div>`+g3(T.box("o","Origin"),T.box("s","Stops"),T.box("e","Destination"))+`<div class="cl2 cf" data-f="htot"><b>Total Time</b><span>${hmT(T.tot)}</span></div>`+T.min+`<div class="cl2 h cf" data-f="hbil"><b>Billable Time</b><span>${hmT(Math.max(T.tot,T.mn))}</span></div>`;
+  if(X){const v=X.v,k=X.k;
+    if(k==="dist"){const per=(X.p[3].match(/[\d.,]+/)||["1"])[0];h=line("Distance Rate","Per Cubic Foot")+nm(nameOn)+F("vol","Volume",0,v[0],{suf:"cuft"})+dst()+F("rate",`Cost per ${per} cuft`,1,v[1],{m:1})}
+    else if(k==="fuel")h=nm(nameOn)+miles(F("mi","Mileage",1,v[1],{suf:"mi"}),F("per","Cost per Mile",2,v[2],{m:1}),F("min","Min Cost",3,v[3],{m:1}),dis("inc","Included Miles","0",{suf:"mi"}));
+    else if(k==="mile")h=nm(nameOn)+miles(F("mi","Mileage",0,v[0],{suf:"mi"}),F("per","Cost per Mile",1,v[1],{m:1}),v.length>2?F("min","Min Cost",2,v[2],{m:1}):dis("min","Min Cost","0.00",{pre:"$"}),dis("inc","Included Miles","0",{suf:"mi"}));
+    else if(k==="form")h=nm(nameOn)+g3(F("per","Price per upstairs cu ft",1,v[1],{m:1}),F("mult","Upstairs cu ft",0,v[0]),dis("qty","Quantity","1"));
+    else if(k==="qty")h=nm(nameOn)+g2(F("amt","Amount",1,v[1],{m:1}),F("qty","Quantity",0,v[0]));
+    else if(k==="cwt"){const u=X.u==="flight"?PUNIT.PerFlightOfStairs:X.u==="elevator"?PUNIT.PerElevator:PUNIT.PerLongCarrySegment;h=nm(nameOn)+F("units",u[0],0,v[0])+F("cwt","Weight",2,Math.round(v[2]*100)/100,{suf:"lbs",x:100})+F("cost","Per Cwt Per "+u[1],1,v[1],{m:1})}
+    else if(k==="hour")h=hours(g3(F("trk","Number of Trucks",2,v[2],{pre:TRK}),F("crew","Number of Crew",3,v[3],{pre:CRW}),F("rate","Hourly Rate",1,v[1],{m:1})),{tot:v[0],l:v[0],d:0,o:0,s:0,e:0,mn:0,box:(p,l)=>p==="l"?box("t_l",l,'data-inp="smxfx" data-i="0" data-t="1"',hmT(v[0]),{text:1,clock:1}):box("t_"+p,l,"","0h",{text:1,clock:1,dis:1,title:"Smart Moving's copy has the total time only. Change it under Labor Time"}),min:""});
+    else h=nm(nameOn)+g2(Q("amt","Amount","price",null,{m:1}),dis("qty","Quantity","1"));
+    if(k!=="flat")more+=box("det","Rate (shown on the estimate)",'data-inp="smxdetail"',q.detail,{text:1,opt:1})}
+  else if(t==="Fixed")h=nm(1)+box("det","Rate (shown on the estimate)",'data-inp="smxdetail"',q.detail,{text:1,opt:1})+Q("amt","Amount","price",null,{m:1});
+  else if(t==="Guaranteed"){h=line("Distance Rate","Per Cubic Foot")+nm(nameOn)+Q("vol","Volume","vol",c.vol,{suf:"cuft"})+dst()+Q("rate","Cost per 1 cuft","rate",c.rate??1.25,{m:1});more+=Q("min","Minimum cu ft","min",c.min_cuft,{suf:"cuft"})}
+  else if(t==="FlatFee")h=nm(nameOn)+g2(Q("amt","Amount","price",num(s.amount),{m:1}),Q("qty","Quantity","qty",1,{rs:0}));
+  else if(t==="FlatFeeTwoFactor"){const up=/upstairs/i.test(ch.name);h=nm(nameOn)+(cat==="FuelSurcharges"?desc():"")+g3(Q("cost",up?"Price per upstairs cu ft":esc(s.costLabel||"Price"),"cost",num(s.costFactor),{m:1}),Q("mult",up?"Upstairs cu ft":esc(s.multiplierLabel||"Units"),"mult",up?(c.up||c.upDefault):num(s.multiplierFactor)),dis("qty","Quantity","1"))}
+  else if(t==="PerItemCwt"){const u=PUNIT[s.unit]||["Quantity","Item"],auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
+    h=nm(nameOn)+Q("units",u[0],"units",auto||(ch.manual?1:0))+Q("cwt","Weight","cwt",c.cwt,{suf:"lbs",x:100})+Q("cost","Per Cwt Per "+u[1],"cost",num(s.cost),{m:1});more+=Q("min","Min Cost","min",num(s.minimumPrice),{m:1})}
+  else if(t==="PerItem"){const u=PUNIT[s.unit]||["Quantity"];h=nm(nameOn)+g3(Q("units",u[0],"units",s.unit==="PerAdditionalStop"?num(c.xstops)||1:1),Q("cost","Amount","cost",num(s.cost),{m:1}),Q("min","Min Cost","min",num(s.minimumPrice),{m:1}))}
+  else if(t==="PerMile")h=nm(nameOn)+miles(Q("mi","Mileage","miles",milesOf(ch,c,/origin|destination|truck fee 500/i),{suf:"mi"}),Q("per","Cost per Mile","cost",num(s.costPerMile),{m:1}),Q("min","Min Cost","min",num(s.minimumCost),{m:1}),box("inc","Included Miles",'data-inp="smxinc"',nt(s.includedMiles),{suf:"mi"}));
+  else if(t==="MileageTable")h=nm(nameOn)+Q("mi","Mileage","miles",milesOf(ch,c,/truck fee/i),{suf:"mi"})+help((s.distanceRangeStartValues||[]).map(r=>`from ${esc(r.rangeStart)} mi: $${esc(r.value)}`).join(" · "));
+  else if(t==="Hourly"){const T=hourTimes(ch,c),mn=Math.round((N(q.minh)??0)*60);h=hours(g3(Q("trk","Number of Trucks","trucks",c.trucks,{pre:TRK}),Q("crew","Number of Crew","crew",c.men,{pre:CRW}),Q("rate","Hourly Rate","rate",hourlyFor(N(q.crew)??c.men),{m:1})),
+    {...T,mn,box:(p,l)=>box("t_"+p,l,`data-inp="smxtm" data-k="${p}"`,hmT(T[p]),{text:1,clock:1,on:p==="l"&&isSet(q.hours)?"hours":""}),min:box("t_min","Minimum Time",'data-inp="smxtm" data-k="minh"',hmT(mn),{text:1,clock:1})})}
+  else if(t==="Flat"||t==="DistanceRate")h=nm(nameOn)+g2(Q("amt","Amount","price",num(s.amount)||null,{m:1}),dis("qty","Quantity","1"));
+  else if(t==="PackingCwt")h=nm(nameOn)+Q("cwt","Weight","cwt",c.cwt,{suf:"lbs",x:100})+Q("rate","Per Cwt","rate",null,{m:1});
+  else if(t==="Materials"){const mats=matList();h=mats.length?"":help("No materials on this tariff.");h+=mats.map((m,i)=>{const it=(q.items||[]).find(x=>x.name===m.name),b=(d,l)=>`<button type="button" data-act="smxmat" data-n="${esc(m.name)}" data-p="${esc(m.price)}" data-d="${d}" aria-label="${l}">${d>0?"+":"−"}</button>`;return `<div class="cf mt" data-f="m${i}" style="margin:0"><span>${esc(m.name)} <span class="mut sml">${esc(m.desc||"")}</span></span><span class="mut">${money(m.price)}</span><span>${b(-1,"One less")}<b>${it?esc(it.n):0}</b>${b(1,"One more")}</span></div>`}).join("")+`<div style="height:20px"></div>`}
+  else if(t==="Valuation"){const o=ch.vopts||[];h=nm(nameOn)+(o.length?`<div class="cf" data-f="val"><label for="cf_val">Declared Value *</label><div class="cx"><select id="cf_val" data-inp="smxval">${o.map((v,i)=>`<option value="${i}" ${num(q.declared)===num(v.declaredValue)?"selected":""}>$${num(v.declaredValue).toLocaleString()} · $${esc(v.value)} · $${esc(v.deductible)} deductible</option>`).join("")}</select></div></div>`:"")+Q("amt","Amount","price",null,{m:1})}
+  else if(t==="Storage")h=nm(nameOn)+g2(Q("amt","Amount per Month","price",null,{m:1}),Q("mon","Months","months",1,{rs:0}));
+  else h=nm(nameOn)+g2(Q("amt","Amount","price",null,{m:1}),Q("qty","Quantity","qty",1,{rs:0}));
+  if(!h.includes('data-inp="smxname"')||!nameOn)more=box("ren","Charge name",'data-inp="smxname" maxlength="200"',ch.name,{text:1})+more;
+  return {h:h.replace(/(id="cf_name"[^>]*?) data-inp="smxname"([^>]*disabled)/,"$1$2"),more}}
+function matList(){const t=tariffOf(P.opp);let m=(t&&t.materials)||[];if(!m.length){const any=TARIFFS().find(x=>(x.materials||[]).length);m=any?any.materials:[]}return m}
+
+/* Override: Smart Moving lets the subtotal be typed. It is kept in the numbers the charge already has (its rate, or its price), so every page and the
+   customer's inventory page price it the same way. null = this kind has no Override (its amount is typed in a box) */
+function ovrOf(ch){const q=ch.q||{},c=drCtx(),t=ch.type,s=ch.s||{};
+  if(t==="Fixed"){const x=fxRead(q);return x&&x.k!=="flat"?{hid:["cwt","form","qty"].includes(x.k),on:!!DR.ovr,set:v=>{q.price=v;if(x.k!=="cwt")DR.ovr=1},off:()=>{DR.ovr=0;q.price=fxRead(q).calc}}:null}
+  if(t==="MileageTable")return {on:isSet(q.price),set:v=>{q.price=v},off:()=>{q.price=null}};
+  const w={Guaranteed:["rate",Math.max(N(q.vol)??c.vol,N(q.min)??c.min_cuft)],Hourly:["rate",Math.max(N(q.hours)??Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3),N(q.minh)??0)],
+    PerMile:["cost",Math.max(0,(N(q.miles)??milesOf(ch,c,/origin|destination|truck fee 500/i))-num(s.includedMiles)),num(s.minimumCost)]}[t];
+  if(!w)return null;const [k,n,m0]=w;if(!(n>0)&&m0==null)return null;
+  return {on:!!DR.ovr,set:v=>{const x=num(v);if(m0!=null){if(!(n>0)||x<(N(q.min)??m0))q.min=x;if(!(n>0))return}q[k]=x/n},off:()=>{DR.ovr=0;q[k]=null;if(m0!=null)q.min=null}}}
+const minNote=ch=>{const c=drCtx(),q=ch.q||{},s=ch.s||{};if(ch.type==="Guaranteed"){const m=N(q.min)??c.min_cuft;if(m&&(N(q.vol)??c.vol)<m)return `Priced at the ${nt(m)} cuft minimum.`}
+  if(ch.type==="PerItemCwt"){const m=N(q.min)??num(s.minimumPrice),r=priceCharge(ch,c);if(m>0&&r.sub===r2(m))return `The ${money(m)} minimum applies.`}return ""};
+/* Subtotal, Discount, Discount Amount and Total under the boxes */
+function sumHtml(ch){const r=priceCharge(ch,drCtx()),o=ovrOf(ch),amt=DR.dm==="amt",ov=o&&(o.on||DR.ovt),n=minNote(ch);
+  return (ov?box("sub","Subtotal",'data-inp="smxsub"',DR.ovt??mny(r.sub),{pre:"$",on:"sub"}):`<div class="cl2 cf" data-f="sub"><span><b>Subtotal</b>${o&&!o.hid?`<button type="button" class="lk" data-act="smxovr">Override</button>`:""}</span><span class="mny">${money(r.sub)}</span></div>`)+
+   `<div class="cf" data-f="mnote" style="margin:0">${n?`<div class="ch-h">${n}</div>`:""}</div>`+
+   box("disc","Discount",`data-inp="smxdisc" data-k="${amt?"disc_amt":"disc"}"${amt?"":' max="100"'}`,num(ch[amt?"disc_amt":"disc"])?ch[amt?"disc_amt":"disc"]:"",{opt:1,ph:amt?"Discount amount":"Discount percent",pre:amt?"$":"",suf:amt?"":"%",link:`<button type="button" class="lk" data-act="smxdmode">Change to ${amt?"Percent":"Amount"}</button>`})+
+   `<div class="cl2 da cf" data-f="da"><b>Discount Amount</b><span class="mny">${r.disc?"-"+money(r.disc):"--"}</span></div><div class="cl2 ctt cf" data-f="tt"><b>Total</b><span class="mny">${money(r2(r.sub-r.disc))}</span></div>`}
+const chBody=()=>{const f=formFor(DR.ch);return `<div class="cfm">${f.h}${sumHtml(DR.ch)}${f.more||DR.mode==="edit"?`<details ${DR.more?"open":""}><summary>More options</summary>${f.more}${(ovrOf(DR.ch)||{}).hid&&DR.ovt==null&&!DR.ovr?`<button type="button" class="lk" data-act="smxovr" style="display:block;margin-bottom:12px">Override the subtotal</button>`:""}${DR.mode==="edit"?`<button type="button" class="lk rm" data-act="smxdrdel">Remove Charge</button>`:""}</details>`:""}</div>`};
+function chTitle(ch){const t=ch.type,add=DR.mode!=="edit";if(t==="Hourly"||(t==="Fixed"&&catK(ch.cat)==="MovingLabor"&&(fxRead(ch.q)||{}).k==="hour"))return (add?"Add ":"Edit ")+(ch.name||"Moving Labor - Hourly");return (add?"Add ":"Edit ")+catName(catK(ch.cat))}
 function drawDrawer(){
   const d=$("#smxd");if(!d||!DR)return;let title="Add Charge",body="",foot="";
   if(DR.mode==="cats"){
-    body=CATS.map(c=>`<div class="it" data-act="smxcat" data-c="${c[0]}"><span class="ico">${ic(c[2])}</span><span>${c[1]}</span></div>`).join("");
+    body=CATS.map(c=>`<div class="it" role="button" tabindex="0" data-act="smxcat" data-c="${c[0]}"><span class="ico">${msi(CHI[c[0]])}</span><span>${c[1]}</span></div>`).join("");
   }else if(DR.mode==="fees"){
     const list=feesFor(DR.cat),q=(DR.q||"").toLowerCase();title="Add "+catName(DR.cat);
     const shown=list.map((f,i)=>({f,i})).filter(x=>!q||x.f.name.toLowerCase().includes(q));
     body=(list.length>8?`<div class="srch"><input type="search" id="smx_fq" placeholder="Search charges…" value="${esc(DR.q||"")}" data-inp="smxfq"></div>`:"")+
-     (shown.map(x=>`<div class="it" data-act="smxfee" data-i="${x.i}"><span>${esc(x.f.name)}</span><span class="pr">${esc(priceHint(x.f))}</span></div>`).join("")||`<p class="mut" style="padding:16px 18px">This tariff (${esc((tariffOf(P.opp)||{}).name||"")}) has no ${esc(catName(DR.cat).toLowerCase())} charges. Use Custom Charge instead.</p>`);
-    foot=`<button class="btn" data-act="smxback">Back</button>`;
+     (shown.map(x=>`<div class="it fee" role="button" tabindex="0" data-act="smxfee" data-i="${x.i}"><span>${esc(x.f.name)}</span><span class="pr">${esc(priceHint(x.f))}</span></div>`).join("")||`<p class="mut" style="padding:16px 24px">This tariff (${esc((tariffOf(P.opp)||{}).name||"")}) has no ${esc(catName(DR.cat).toLowerCase())} charges. Use Custom Charge instead.</p>`);
   }else{
-    const ch=DR.ch;title=(DR.mode==="edit"?"Edit ":"Add ")+(ch.name?esc(ch.name):catName(ch.cat));
-    body=`<div class="frm">${formFor(ch)}<div id="smx_sum">${sumHtml(ch)}</div></div>`;
-    foot=`${DR.mode==="edit"?`<button class="btn bad" data-act="smxdrdel" style="margin-right:auto">Remove</button>`:`<button class="btn" data-act="smxback" style="margin-right:auto">Back</button>`}<button class="btn link" data-act="smxclose">Cancel</button><button class="btn pri" data-act="smxsave">${DR.mode==="edit"?"Save":"+ Add New"}</button>`;
+    const ch=DR.ch;if(DR.dm==null){DR.dm=num(ch.disc_amt)?"amt":"pct";if(ch.type==="Fixed"){const x=fxRead(ch.q);DR.ovr=x&&Math.abs(x.calc-num((ch.q||{}).price))>0.011?1:0}}
+    title=chTitle(ch);body=chBody();
+    foot=`<button class="btn link" data-act="smxclose">Cancel</button><button class="btn pri" data-act="smxsave">${DR.mode==="edit"?"Save Changes":"+ Add New"}</button>`;
   }
-  d.innerHTML=`<div class="sh" data-act="smxclose"></div><div class="pn" role="dialog" aria-label="${esc(title)}"><div class="ph2">${DR.mode==="fees"||DR.mode==="form"?`<button data-act="smxback" aria-label="Back">‹</button>`:""}<span style="flex:1">${title}</span><button data-act="smxclose" aria-label="Close">×</button></div><div class="bd">${body}</div>${foot?`<div class="ftr">${foot}</div>`:""}</div>`;
-  const f=$("#smxd .frm input,#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);
+  const wide=(DR.mode==="edit"||DR.mode==="form")&&body.includes('data-f="hest"');
+  d.innerHTML=`<div class="sh" data-act="smxclose"></div><div class="pn${wide?" w6":""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ph2">${DR.mode==="fees"||DR.mode==="form"?`<button data-act="smxback" aria-label="Back">${msi("arrow_back")}</button>`:""}<span style="flex:1">${esc(title)}</span><button data-act="smxclose" aria-label="Close">${msi("close")}</button></div><div class="bd">${body}</div>${foot?`<div class="ftr">${foot}</div>`:""}</div>`;
+  const det=$("#smxd details");if(det)det.addEventListener("toggle",()=>{if(DR)DR.more=det.open});
+  const f=DR.mode==="form"?$("#smxd .cfm input:not([disabled])"):$("#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);
 }
 Object.assign(ACT,{
  smxcat:el=>{const cat=el.dataset.c,list=feesFor(cat);if(cat==="Custom"||list.length===1){DR={mode:"form",cat,ch:newCharge(list[0]||{name:"",type:"Custom",cat})};drawDrawer();return}DR={mode:"fees",cat};drawDrawer()},
@@ -1017,7 +1153,10 @@ Object.assign(ACT,{
    if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
  smxdrdel:()=>{ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
-   if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum(true)}
+   if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum()},
+ smxrst:el=>{const ch=DR.ch,k=el.dataset.k;if(k==="sub"){const o=ovrOf(ch);DR.ovt=null;if(o)o.off()}else{ch.q[k]=null;if(k==="hours")delete ch.q.tm;DR.ovt=null;DR.ovr=0}updSum(true)},
+ smxovr:()=>{DR.ovt=mny(priceCharge(DR.ch,drCtx()).sub);updSum(true);const i=$("#cf_sub");if(i){i.focus();i.select()}},
+ smxdmode:()=>{const ch=DR.ch,r=priceCharge(ch,drCtx());if(DR.dm==="amt"){DR.dm="pct";if(num(ch.disc_amt)){ch.disc=r.sub>0?+(r.disc/r.sub*100).toFixed(4):null;ch.disc_amt=null}}else{DR.dm="amt";if(isSet(ch.disc)){ch.disc_amt=r.disc;ch.disc=null}}updSum(true);const i=$("#cf_disc");if(i)i.focus()}
 });
 const valPrice=name=>{const k=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,""),a=plist(SET.valuation).find(x=>k(x[0])===k(name));return a?{price:num(a[1]),note:a[2]||""}:null};
 function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s:JSON.parse(JSON.stringify(f.s||{})),q:{},manual:1};
@@ -1027,42 +1166,33 @@ function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s
   else if(f.type==="Valuation"&&f.v){ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":"";ch.vopts=f.v.flat||[];if(ch.vopts.length){ch.q.declared=ch.vopts[0].declaredValue;ch.q.price=ch.vopts[0].value;ch.q.ded=ch.vopts[0].deductible}else ch.q.price=0}
   if(f.type==="Materials")ch.q.items=[];
   return ch}
-const inp=(label,k,v,ph,extra)=>`<label>${label}<input type="number" step="any" data-inp="smxq" data-k="${k}" value="${esc(v??"")}" placeholder="${esc(ph??"")}" ${extra||""}></label>`;
-function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;let h="";
-  const nameEditable=t==="Custom"||t==="Flat"||ch.cat==="Custom";
-  h+=nameEditable?`<label>Charge name<input data-inp="smxname" value="${esc(ch.name)}" placeholder="e.g. Piano moving"></label>`:"";
-  if(t==="Guaranteed")h+=`<div class="g3">${inp("Volume (cu ft)","vol",q.vol,r1(c.vol))}${inp("Rate $ / cu ft","rate",q.rate,fx(c.rate||1.25))}${inp("Minimum cu ft","min",q.min,c.min_cuft)}</div><div class="hint">Blank fields follow the inventory and the tariff rate automatically.</div>`;
-  else if(t==="FlatFee")h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,fx(s.amount))}</div>`;
-  else if(t==="FlatFeeTwoFactor")h+=`<div class="g2">${inp(esc(s.multiplierLabel||"Quantity"),"mult",q.mult,/upstairs/i.test(ch.name)?(c.up||c.upDefault):s.multiplierFactor)}${inp("$ "+esc(s.costLabel||"each"),"cost",q.cost,s.costFactor)}</div>`;
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
-    h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
-  else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
-  else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/origin|destination|truck fee 500/i)))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
-  else if(t==="MileageTable")h+=`<div class="g2">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/truck fee/i)))}${inp("Price $ (override)","price",q.price,"")}</div><div class="hint">${(s.distanceRangeStartValues||[]).map(r=>`from ${r.rangeStart} mi: $${r.value}`).join(" · ")}</div>`;
-  else if(t==="Hourly")h+=`<div class="g3">${inp("Number of trucks","trucks",q.trucks,c.trucks)}${inp("Number of crew","crew",q.crew,c.men)}${inp("Hourly rate $","rate",q.rate,hourlyFor(N(q.crew)??c.men))}</div>
-    <div class="g2">${inp("Estimated hours (labor + travel)","hours",q.hours,Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3))}${inp("Minimum hours","minh",q.minh,"0")}</div>`;
-  else if(t==="Flat")h+=`<div class="g2">${inp("Price $","price",q.price,fx(s.amount))}</div>`;
-  else if(t==="Fixed")h+=`<label>Charge name<input data-inp="smxname" value="${esc(ch.name)}"></label><label>Rate (shown on the estimate)<input data-inp="smxdetail" value="${esc(q.detail||"")}"></label><div class="g2">${inp("Subtotal $","price",q.price,"0")}</div><div class="hint">Copied from Smart Moving as a fixed amount. Change the amount here, or remove it and add the charge again from the tariff to price it automatically.</div>`;
-  else if(t==="PackingCwt")h+=`<div class="g2">${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","rate",q.rate,"0")}</div>`;
-  else if(t==="Materials"){const mats=matList();h+=`<div class="hint">${mats.length?"Tap + on each material.":"No materials on this tariff."}</div><div style="display:flex;flex-direction:column;gap:6px">${mats.map(m=>{const it=(q.items||[]).find(x=>x.name===m.name);return `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(m.name)} <span class="mut sml">${esc(m.desc||"")}</span></span><span class="mut sml">${money(m.price)}</span><span class="smi"><span class="q"><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="-1">−</button><b>${it?it.n:0}</b><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="1">+</button></span></span></div>`}).join("")}</div>`}
-  else if(t==="Valuation"){const o=ch.vopts||[];h+=o.length?`<label>Declared value<select data-inp="smxval">${o.map((v,i)=>`<option value="${i}" ${num(q.declared)===num(v.declaredValue)?"selected":""}>$${num(v.declaredValue).toLocaleString()} · $${v.value} · $${v.deductible} deductible</option>`).join("")}</select></label>`:"";h+=`<div class="g2">${inp("Price $","price",q.price,"0")}</div>`}
-  else if(t==="Storage")h+=`<div class="g2">${inp("Months","months",q.months,"1")}${inp("$ per month","price",q.price,"0")}</div>`;
-  else h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,"0")}</div>`;
-  h+=`<div class="g2"><label>Discount %<input type="number" step="any" min="0" max="100" data-inp="smxdisc" data-k="disc" value="${esc(ch.disc??"")}" placeholder="0"></label><label>or discount $<input type="number" step="any" min="0" data-inp="smxdisc" data-k="disc_amt" value="${esc(ch.disc_amt??"")}" placeholder="0"></label></div>`;
-  return h}
-function matList(){const t=tariffOf(P.opp);let m=(t&&t.materials)||[];if(!m.length){const any=TARIFFS().find(x=>(x.materials||[]).length);m=any?any.materials:[]}return m}
-function sumHtml(ch){const r=priceCharge(ch,ctxOf(EST,P.opp,CALC));return `<div class="sum"><div class="mut sml">${esc(r.detail||"")}</div><div><span>Subtotal</span><span>${money(r.sub)}</span></div><div><span>Discount</span><span>${r.disc?"-"+money(r.disc):"--"}</span></div><div class="t"><span>Total</span><span>${money(r2(r.sub-r.disc))}</span></div></div>`}
-function updSum(redraw){if(!DR||!DR.ch)return;if(redraw){drawDrawer();return}const s=$("#smx_sum");if(s)s.innerHTML=sumHtml(DR.ch)}
+/* put the new numbers on the panel. The box being typed in is left alone until the cursor leaves it (all = that one too) */
+function updSum(all){if(!DR||!DR.ch)return;const was=$("#smxd .cfm");if(!was)return;const t=document.createElement("div");t.innerHTML=chBody();const act=all?null:document.activeElement;
+  const a=[...was.querySelectorAll(".cf")],b=[...t.querySelectorAll(".cf")];
+  if(a.length!==b.length||a.some((x,i)=>x.dataset.f!==b[i].dataset.f)){if(all||!was.contains(act))was.replaceWith(t.firstElementChild);else a.forEach(x=>{const y=b.find(z=>z.dataset.f===x.dataset.f);if(y&&!x.contains(act))x.replaceWith(y)});return}
+  a.forEach((x,i)=>{const n=x.querySelector("input"),m=b[i].querySelector("input");if(!(act&&x.contains(act)&&act.matches("input,select"))&&(x.outerHTML!==b[i].outerHTML||(n&&n.value!==m.value)))x.replaceWith(b[i])})}
+document.addEventListener("toggle",e=>{if(DR&&e.target.matches&&e.target.matches("#smxd details"))DR.more=e.target.open},true);
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest("#smxd .rs,#smxd .cfm .lk"))e.preventDefault()});
+document.addEventListener("focusout",e=>{if(DR&&DR.ch&&e.target.matches&&e.target.matches("#smxd .cfm input"))setTimeout(()=>updSum(),0)});
+document.addEventListener("wheel",e=>{const a=document.activeElement;if(DR&&a&&a.type==="number"&&a===e.target&&a.closest("#smxd"))a.blur()},{passive:true});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("#smxd .it")){e.preventDefault();e.target.click()}});
 document.addEventListener("input",e=>{const el=e.target.closest&&e.target.closest("[data-inp]");if(!el||!DR)return;const k=el.dataset.inp;
   if(k==="smxfq"){DR.q=el.value;const pos=el.selectionStart;drawDrawer();const n=$("#smx_fq");if(n){n.focus();n.setSelectionRange(pos,pos)}return}
-  const ch=DR.ch;if(!ch)return;
-  if(k==="smxq"){ch.q[el.dataset.k]=el.value===""?null:el.value}
+  const ch=DR.ch;if(!ch)return;const x=num(el.dataset.x),val=el.value===""?null:x?String(+(num(el.value)/x).toFixed(6)):el.value;ch.q=ch.q||{};
+  const o=DR.ovt!=null&&k!=="smxsub"&&k!=="smxdisc"&&k!=="smxname"&&k!=="smxnote";if(o){DR.ovt=null;if(ch.type!=="Fixed")DR.ovr=0}
+  if(k==="smxq"){ch.q[el.dataset.k]=val}
+  else if(k==="smxfx"){const n=el.dataset.t?toMin(el.value):num(val);if(n!=null)fxWrite(ch,+el.dataset.i,n)}
+  else if(k==="smxtm"){const m=toMin(el.value),f=el.dataset.k;if(m==null&&el.value.trim())return;
+    if(f==="minh")ch.q.minh=m==null?null:String(m/60);
+    else{const T=hourTimes(ch,drCtx());if(f==="l"&&m==null){ch.q.hours=null;delete ch.q.tm}else{T[f]=m||0;ch.q.hours=String((T.l+T.d+T.o+T.s+T.e)/60);if(f!=="l")ch.q.tm={d:T.d,o:T.o,s:T.s,e:T.e}}}}
+  else if(k==="smxinc"){ch.s=ch.s||{};ch.s.includedMiles=num(el.value)}
+  else if(k==="smxsub"){DR.ovt=el.value;const v=ovrOf(ch);if(v&&el.value!=="")v.set(el.value)}
   else if(k==="smxname"){ch.name=el.value}
-  else if(k==="smxdetail"){ch.q.detail=el.value}
+  else if(k==="smxnote"){ch.q.note=el.value}
+  else if(k==="smxdetail"){ch.q.detail=el.value;const y=ch.type==="Fixed"&&fxRead(ch.q);DR.ovr=y&&Math.abs(y.calc-num(ch.q.price))>0.011?1:0}
   else if(k==="smxdisc"){ch[el.dataset.k]=el.value===""?null:el.value;if(el.dataset.k==="disc"&&el.value!=="")ch.disc_amt=null;if(el.dataset.k==="disc_amt"&&el.value!=="")ch.disc=null}
-  else if(k==="smxval"){const v=(ch.vopts||[])[+el.value];if(v){ch.q.declared=v.declaredValue;ch.q.price=v.value;ch.q.ded=v.deductible;drawDrawer();return}}
+  else if(k==="smxval"){const v=(ch.vopts||[])[+el.value];if(v){ch.q.declared=v.declaredValue;ch.q.price=v.value;ch.q.ded=v.deductible;updSum(true);return}}
   updSum()});
-document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-inp=smxval]");if(el&&DR&&DR.ch){const v=(DR.ch.vopts||[])[+el.value];if(v){DR.ch.q.declared=v.declaredValue;DR.ch.q.price=v.value;DR.ch.q.ded=v.deductible;drawDrawer()}}});
 
 /* =====================================================================
    INVENTORY (Smart Moving item list, rooms and categories; instant search)
