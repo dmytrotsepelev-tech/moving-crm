@@ -1609,3 +1609,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Period page: Payroll > period > department > person at the top, SmartMoving's tiles, new tabs Open Jobs and Unpublished Events (Dispatch crew events that passed and are not in payroll; Add to Payroll opens a filled wage), departments with SmartMoving's columns, search and pay bar.
 - A person's name opens a page of their pay (Activity, one row per job), Print Pay Details, Apply Misc Payment / Deduction.
 - A crew period cannot be closed while a job is still under Open Jobs, as in SmartMoving. No database change.
+
+## 2026-12-28: settings that saved but changed nothing (SmartMoving thread)
+- Accounting, Payment Agreements: a saved edit is now also written to setting `pay_terms`, which crm_pay_terms() gives to the customer page and card authorizations. Restore default writes an empty value. Terms already accepted keep their version.
+- Estimates, Price Ranges: a saved table is also written to `sm_est.price_ranges`, which estimates, Quick Price, reports and crm_inv_rerate read. Both were identical before this change, so no range moved.
+- Storage account wizard: one time discounts from Settings other than "First Month 50% off" were shown but took nothing off. They are now worked out and saved as a Credit on the first invoice. Repeating discounts are refused with a message, because crm_storage_bill_core cannot apply them. Oversized items fill in their monthly fee.
+- New Claim on the job page starts with the complaint type and status marked Default. The old stops window uses the parking list from Settings.
+- smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
+- Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
