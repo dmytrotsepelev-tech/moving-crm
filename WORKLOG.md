@@ -1611,6 +1611,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - A person's name opens a page of their pay (Activity, one row per job), Print Pay Details, Apply Misc Payment / Deduction.
 - A crew period cannot be closed while a job is still under Open Jobs, as in SmartMoving. No database change.
 
+## 2026-12-28 Accounting: the job page like SmartMoving's
+- Job Time shows start and end, deductions, the crew's clock steps (Crew Activity) and an Add Deduction button. A job not finalized yet shows "Job needs to be finalized." in place of times and charges; the estimate is behind View Estimated (Estimated beside Actual).
+- Click a charge to change it at the right (quantity, rate, subtotal, discount); menus Edit Charge, Remove Charge, Edit Tips; Add Charge and Add Discount. New crm_acct action `job_charges`: the bill moves by the difference only, and it is refused when the bill changed elsewhere, or the job is pending or closed.
+- Payroll cards: Add Wage per person, wage lines as Type, Amount, Rate, Total, menus. Job Notes in tabs (Accounting, Internal, Customer, Crew Notes, Crew Feedback, Dispatcher Notes, All Notes).
+- Migration 20261228300000_crm_acct_charges_activity.sql (applied).
 ## 2026-12-28: settings that saved but changed nothing (SmartMoving thread)
 - Accounting, Payment Agreements: a saved edit is now also written to setting `pay_terms`, which crm_pay_terms() gives to the customer page and card authorizations. Restore default writes an empty value. Terms already accepted keep their version.
 - Estimates, Price Ranges: a saved table is also written to `sm_est.price_ranges`, which estimates, Quick Price, reports and crm_inv_rerate read. Both were identical before this change, so no range moved.
