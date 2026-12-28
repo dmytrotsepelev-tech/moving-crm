@@ -1049,12 +1049,12 @@ begin
     return jsonb_build_object('rows',res,'flagged',exists(select 1 from crm_storage_flags f where f.opp_id = o.id));
 
   elsif action = 'containers' then
-    select coalesce(jsonb_agg(to_jsonb(z) order by z.number),'[]') into res from (
+    select coalesce(jsonb_agg(to_jsonb(k) order by k.number),'[]') into res from (
       select c.*, s.acct_no, s.customer_name from crm_storage_containers c left join crm_storage_accounts s on s.id = c.account_id
        where (coalesce(p->>'type','') = '' or c.ctype = p->>'type')
          and (coalesce(p->>'view','all') = 'all' or (p->>'view' = 'empty') = (c.account_id is null))
          and (q is null or c.number ilike '%'||q||'%' or c.location ilike '%'||q||'%' or s.customer_name ilike '%'||q||'%' or s.acct_no ilike '%'||q||'%')
-    ) z;
+    ) k;
     return jsonb_build_object('rows',res);
   elsif action = 'container_save' then
     if nullif(trim(p->>'number'),'') is null then raise exception 'Enter a container number'; end if;

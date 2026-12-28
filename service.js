@@ -217,7 +217,7 @@ const svForm=()=>{const v=i=>($("#"+i)||{}).value||"";return {name:v("sv_name").
 function svReady(){const f=svForm(),off=!f.name||!!SV.t&&JSON.stringify(f)===svSnap;document.querySelectorAll("#svpanel [data-act=svsave],#svpanel [data-act=svsaveadd]").forEach(b=>b.disabled=off)}
 function pkDraw(){const c=$("#sv_cusb"),j=$("#sv_jobb"),o=PK.opp||{};if(!c||!j)return;
   c.innerHTML=PK.cust?`<div class="sv-pk"><i>${esc(ncIni(PK.cust))}</i><span><b title="${esc(PK.cust)}">${esc(PK.cust)}</b><small>${esc($("#sv_phone").value)}</small></span><a href="#" class="x" data-act="svpkx" data-k="cust" aria-label="Remove customer">✕</a></div>`:'<a href="#" class="sv-add" data-act="svpkfind" data-k="cust">+ Add a customer</a>';
-  j.innerHTML=PK.job?`<div class="sv-pk"><span><b>${o.id?`<a href="#" data-act="svjob" data-id="${esc(o.id)}" title="Open the job">Quote ${esc(PK.job)}</a>`:"Quote "+esc(PK.job)}</b><small>${esc(o.move_type||o.service_type||"")}</small></span>${PK.lock?"":'<a href="#" class="x" data-act="svpkx" data-k="job" aria-label="Remove job">✕</a>'}</div>`:'<a href="#" class="sv-add" data-act="svpkfind" data-k="job">+ Add a job</a>';
+  j.innerHTML=PK.job?`<div class="sv-pk"><span><b>${o.id?`<a href="#" data-act="svjob" data-id="${esc(o.id)}" title="Open the job">Quote ${esc(PK.job)}</a>`:"Quote "+esc(PK.job)}</b><small>${esc(o.move_type||o.service_type||"")}</small></span><a href="#" class="x" data-act="svpkx" data-k="job" aria-label="Remove job">✕</a></div>`:'<a href="#" class="sv-add" data-act="svpkfind" data-k="job">+ Add a job</a>';
   $("#sv_jobinfo").textContent=PK.job&&o.id?["Move date "+sdate(o.service_date),"crew: "+(o.crew_names||"--"),o.total!=null?money(o.total):""].filter(Boolean).join(" · "):"";svReady()}
 ACT.svpkx=el=>{SV.typed=true;if(el.dataset.k==="cust")PK.cust="";else{PK.job="";PK.opp=null}pkDraw()};
 ACT.svpkfind=el=>{const b=$("#sv_find"),shut=!b.hidden&&PK.k===el.dataset.k;PK.k=el.dataset.k;PK.res=[];b.hidden=shut;if(shut)return;b.innerHTML=`<input type="search" id="sv_pq" autocomplete="off" placeholder="${PK.k==="cust"?"Search Customer: name, phone or number":"Search Job: number, name or phone"}" aria-label="Search"><div id="sv_pr"></div>`;$("#sv_pq").focus()};
@@ -233,7 +233,7 @@ function openPanel(b,pre){
   SV.t=b; const t=b?b.ticket:Object.assign({status:"Not Started",priority:"Low",ticket_type:"Claim",customer_type:"Residential"},pre); const [fd,ft]=localParts(t.follow_up_at);
   const users=[...new Set([...(SV.users||[]),t.assigned_to].filter(Boolean))], rsn=b?((SV.meta||{}).reasons||{})[t.id]:"";
   const o=b&&b.opp, cl=b&&b.claim;
-  PK={cust:t.customer_name||"",job:t.job_no||"",opp:o||null,lock:!!(b&&t.job_no)};
+  PK={cust:t.customer_name||"",job:t.job_no||"",opp:o||null};
   const p=panelEl();p.setAttribute("aria-label",b?"Edit Ticket":"Add Ticket");
   p.innerHTML=`<div class="hd">${b?"Edit Ticket":"Add Ticket"}<span class="sp"></span><button data-act="svclose" aria-label="Close">×</button></div>
   <div class="bd">
@@ -274,12 +274,12 @@ async function svJobLook(v){const my=PK;try{const o=await svc("job",{job:String(
 function followVal(){const d=$("#sv_fd").value;if(!d)return "";const t=($("#sv_ft")||{}).value||"15:00";return new Date(d+"T"+t).toISOString()}
 ACT.svsave=async(el,_e,more)=>{
   const {reason:rsn,job_no,...p}=svForm(),was=SV.t&&SV.t.ticket; if(!p.name){toast("Give the ticket a name",true);return}
-  if(was)p.id=was.id;if(!was||!was.job_no)p.job_no=job_no;
+  if(was)p.id=was.id;const jc=was&&job_no!==String(was.job_no||"");if(!was||jc&&job_no)p.job_no=job_no;else if(jc)p.job_clear=true;
   if(el)el.disabled=true;
   try{const r=await svc("save",p);const rid=(was&&was.id)||(r&&(r.id||(r.ticket&&r.ticket.id)));
     if(rid&&MODE==="rest"&&rsn!==((((SV.meta||{}).reasons||{})[rid])||""))await rc("crm_cs_tickets","reason",{id:rid,reason:rsn}).catch(()=>{});
-    const lost=was&&p.job_no&&!(((await svc("ticket",{id:rid}).catch(()=>null))||{}).ticket||{}).job_no;
-    toast(lost?"Ticket updated, but the job could not be linked to it":was?"Ticket updated":"Ticket created",!!lost);closePanel();loadCounts(true);if(onSvc())route();if(more)openPanel(null)}catch(e){if(el)el.disabled=false;fail(e)}};
+    const lost=jc&&String((((await svc("ticket",{id:rid}).catch(()=>null))||{}).ticket||{}).job_no||"")!==job_no;
+    toast(lost?"Ticket updated, but the job could not be changed":was?"Ticket updated":"Ticket created",!!lost);closePanel();loadCounts(true);if(onSvc())route();if(more)openPanel(null)}catch(e){if(el)el.disabled=false;fail(e)}};
 ACT.svsaveadd=el=>ACT.svsave(el,null,true);
 /* a note is saved at once. Only the Activity list is drawn again, what is typed in the ticket stays. */
 let svNoting=false;
