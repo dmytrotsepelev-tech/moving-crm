@@ -777,7 +777,7 @@ function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
    <span>Service</span>${s("service_type",svcTypes(),o.service_type||"Moving")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
-   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
+   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="epact">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
 function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
   if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}

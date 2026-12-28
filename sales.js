@@ -583,8 +583,8 @@ ACT.sxbox=async()=>{const v={date:$("#bx_date").value,win:$("#bx_win").value,s:$
 function tasksCard(){
   const open=P.activities.filter(a=>a.kind==="task"&&!a.done).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
   const done=P.activities.filter(a=>a.kind==="task"&&a.done).slice(0,3);
-  return `<div class="card"><div class="ch"><h3>${ic("tasks")} Tasks</h3><span class="sp"></span><button class="btn link sml" data-act="followmodal">${ic("plus")}Add Task</button></div>
-   ${open.map(a=>`<div class="line"><span>${esc(cap(a.task_type||"Task"))}: ${esc(a.body||"")}<small style="color:${a.due_at<=BOOT.today?"var(--bad)":"inherit"}">Due ${sdate(a.due_at)}</small></span><a href="#" class="sml" data-act="actdone" data-id="${a.id}">done</a></div>`).join("")||'<p class="mut" style="margin:0;text-align:center;font-size:14px">No Tasks Added</p>'}
+  return `<div class="card"><div class="ch"><h3>${ic("tasks")} Tasks</h3><span class="sp"></span><button class="btn link sml" data-act="${window.crmTaskNew?"eptask":"followmodal"}">${ic("plus")}Add Task</button></div>
+   ${open.map(a=>`<div class="line"><span>${esc(cap(a.task_type||"Task"))}: ${esc(a.body||"")}<small style="color:${a.due_at<=BOOT.today?"var(--bad)":"inherit"}">Due ${sdate(a.due_at)}</small></span><a href="#" class="sml" data-act="actdone" data-id="${a.id}">done</a></div>`).join("")||(done.length?"":'<p class="mut" style="margin:0;text-align:center;font-size:14px">No Tasks Added</p>')}
    ${done.map(a=>`<div class="line mut"><span><s>${esc(a.body||a.task_type||"Task")}</s></span><span class="sml">done</span></div>`).join("")}</div>`;
 }
 function payOptionsHtml(){

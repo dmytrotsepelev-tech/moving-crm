@@ -16,13 +16,18 @@ async function loadCards(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="r
 /* SmartMoving's line on top of the right column while no card is saved. Empty until the answer is in, so it never says something untrue */
 const cardBanner=()=>PC.known===P.opp.id&&!PC.cards.length&&!PC.holds.length?'<div class="sgb"><span>Credit/Debit Card <b>NOT</b> Saved on File</span> <span class="i">ⓘ</span></div>':"";
 window.crmCardBanner=()=>`<div id="es_cardb" title="A card is saved the first time it is charged or held">${cardBanner()}</div>`;
-function drawBox(){const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
+/* the count after "Cards", the orange dot after "Payments": both only once the answer for this job is in */
+const known=()=>typeof P!=="undefined"&&P&&P.opp&&PC.known===P.opp.id,smCards=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.cards)||[]).length;
+window.crmCardBadge=()=>{const n=known()?PC.cards.length||smCards():0;return n?`<b class="pc-n">${n}</b>`:""};
+window.crmPayDot=()=>known()&&!PC.cards.length&&!smCards()&&!PC.holds.length?'<i class="pc-dot" role="img" title="No card is saved on file" aria-label="No card is saved on file">i</i>':"";
+function drawBox(){const bg=$("#pc_badge"),dt=$("#pc_dot");if(bg)bg.innerHTML=window.crmCardBadge();if(dt)dt.innerHTML=window.crmPayDot();const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
   box.innerHTML=`${PC.holds.length?`<div class="sml mut" style="margin:10px 0 6px">Pre-authorized (held, not charged yet)</div>${PC.holds.map(h=>`<div class="line"><span>${esc(h.card||"Card")} <span class="chip gray">${esc(h.kind)}</span><small>held ${sdate(String(h.created_at).slice(0,10))} · expires ${sdate(String(h.expires_at).slice(0,10))}</small></span>
       <span><b>${money(Number(h.amount)+Number(h.fee||0))}</b> <a href="#" class="sml" data-act="pchcap" data-id="${esc(h.id)}">charge</a> · <a href="#" class="sml" data-act="pchrel" data-id="${esc(h.id)}">release</a></span></div>`).join("")}`:""}
-   <div class="sml mut" style="margin:10px 0 6px">Cards on file</div>
+   ${PC.cards.length||PC.holds.length||smCards()||!known()?`<div style="display:flex;align-items:center;margin:10px 0 6px"><span class="sml mut">Cards on file</span><span style="flex:1"></span><a href="#" class="pc-add" data-act="pctype">${ic("plus")}Add Card</a></div>`:""}
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
-     :'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'}
-   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pctype">Add card (type it in)</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div>`}
+     :!known()?'<p class="mut sml" style="margin:0">Loading…</p>':PC.holds.length||smCards()?'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'
+     :`<div class="pc-none" title="The card is also saved by itself the first time it is charged or held"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 5H20a1.500 1.500 0 0 1 1.500 1.500v11M18.500 19H4a1.500 1.500 0 0 1-1.500-1.500v-11A1.500 1.500 0 0 1 4 5h.5M2.500 10H9.500M14.500 10h7M3 3l18 18"/></svg><b>No cards on file</b><p>Save a card to speed up payments and pre-authorize them.</p><button class="btn pri" data-act="pctype">${ic("plus")}Add a card</button></div>`}
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
@@ -140,7 +145,7 @@ ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no c
 ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_id:P.opp.id,body:$("#pc_pm").value});if(typeof setBundle==="function")setBundle(b);closeModal();toast("Pay link texted")}catch(e){el.disabled=false;fail(e)}};
 
 /* the Payments card is drawn by smx.js now: fill #pc_box whenever it appears empty */
-new MutationObserver(()=>{const hd=document.querySelector(".pc2 .ch");if(hd&&!hd.querySelector('[data-act="pclink"]'))hd.insertAdjacentHTML("beforeend",'<button class="btn sm" data-act="pclink" style="margin-left:6px" title="Link where the customer pays the balance by card">Pay link</button>');const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- crew-recorded cash / Zelle / check wait for the office to confirm the money ---------- */
 const CREWP={opp:null,rows:[],busy:false};
