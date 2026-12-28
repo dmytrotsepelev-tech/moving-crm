@@ -90,6 +90,8 @@ const css=`
 .stg-tabs{display:flex;border-bottom:1px solid var(--line);padding:0 25px;background:var(--panel)} .stg-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;font:inherit;font-size:14px;color:var(--text);cursor:pointer} .stg-tabs button.on{border-color:#5096eb;font-weight:600}
 .stg-kv{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:12px} .stg-kv span{display:block;font-size:12px;color:var(--muted)} .stg-kv b{font-weight:500;font-size:15px;overflow-wrap:anywhere} .stg-log{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .stg-ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px} .stg-ph figure{margin:0;min-width:0} .stg-ph img,.stg-file{width:100%;height:120px;object-fit:cover;border-radius:6px;background:var(--panel2);cursor:pointer;border:1px solid var(--line)} .stg-ph figcaption{overflow-wrap:anywhere;margin-top:4px} .stg-file svg{width:32px;height:32px}
+#view .st-charts{--ag4:#1c3f73} :root[data-ui=dark] #view .st-charts{--ag4:#e3effc} #view .st-sched .tw input[type=checkbox]{display:block;margin:0 auto} #view .st-sched .tw th{height:45px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+#view .st-sched .hd .ac-lnk{font-size:14px;font-weight:400;color:var(--link)} #view .st-sched .hd .ac-lnk .ic,#view .stg-pop{width:14px;height:14px;vertical-align:-2px} #view .stg-jl{display:flex;align-items:center;gap:6px;min-width:0} #view .stg-jl>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #view .stg-jl svg{flex:none} #view#view .subtabs .tb-r.keep .ac-lnk{color:var(--link)} #view#view .subtabs .tb-r.keep{padding-bottom:0}
 .st-lnkp{display:flex;gap:8px;margin:0 0 0 26px;flex-wrap:wrap}
 @media (max-width:700px){.st-cards{grid-template-columns:1fr} #view .st-cards .card{min-height:0} .stg-q{margin-left:0;width:100%} .st-form .g2,.stg-tgl{grid-template-columns:1fr} .st-form{padding:16px 14px} .st-steps{display:flex;overflow-x:auto;gap:14px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0} .st-steps h3{display:none} .st-steps button{width:auto;white-space:nowrap;padding:4px 0} .st-sec .hd{flex-wrap:wrap;row-gap:6px} .stg-ivf input[type=search],.stg-ivf .cj-f{max-width:none;width:100%} .st-tot div{flex-wrap:wrap;justify-content:flex-end}}
 `;
@@ -152,6 +154,10 @@ function panel(title,body,foot,top){closeP();const d=document.createElement("div
   document.body.appendChild(d);setTimeout(()=>{const f=d.querySelector(".xp-b :is(input,select,textarea):not([type=checkbox])");if(f)f.focus()},30);return d}
 const pf=(label,id,v,o={})=>`<label class="sx-f ${o.cls||""}"><span>${label}</span>${o.list?`<select id="${id}" ${o.x||""}>${o.blank!=null?`<option value="">${esc(o.blank)}</option>`:""}${[...new Set([...o.list,v].filter(z=>z!=null&&z!==""))].map(z=>`<option ${String(z)===String(v??"")?"selected":""}>${esc(z)}</option>`).join("")}</select>`
   :o.area?`<textarea id="${id}" rows="${o.area}" ${o.x||""}>${esc(v??"")}</textarea>`:`<input id="${id}" type="${o.t||"text"}" ${o.t==="number"?'step="any" min="0"':""} value="${esc(v??"")}" ${o.x||""}>`}</label>`;
+/* the blue button stays faded until every field with a * is filled (and, when editing, until something changed) */
+function panelGate(d,btn,edit){const all=()=>$$(".xp-b :is(input,select,textarea)",d),val=()=>JSON.stringify(all().map(i=>i.type==="checkbox"?i.checked:i.value)),was=val();
+  const run=()=>setTimeout(()=>{const b=$(btn,d);if(b)b.disabled=(edit&&val()===was)||$$(".sx-f",d).some(l=>/\*$/.test($("span",l).textContent)&&!$("input,select",l).value.trim())},0);
+  d.addEventListener("input",run);d.addEventListener("change",run);run()}
 const cancelBtn='<button class="btn" data-act="stgx">Cancel</button>';
 /* ⋮ menu: [label, action, data attributes, red] */
 function kmenu(el,items){const o=document.getElementById("sx_kbm");if(o){o.remove();if(S.kbEl===el){S.kbEl=null;return}}S.kbEl=el;const m=document.createElement("div");m.id="sx_kbm";m.className="stg-menu";m.style.cssText="position:fixed;left:0;top:0";
@@ -179,12 +185,14 @@ function bars(pts,fmt){const max=niceMax(Math.max(0,...pts.map(p=>num(p.v))));co
 function line(pts){const W=390,H=120,L=52,T=8,b=18,w=(W-L-16)/(pts.length-1||1);const y=v=>T+H-num(v)/100*H;
   return `<svg viewBox="0 0 ${W} ${T+H+b}" width="100%" role="img" aria-label="Occupancy by month" style="max-height:190px">${[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+3}" font-size="11" text-anchor="end" fill="var(--muted)">${v}%</text>`).join("")}
   <polyline fill="none" stroke="var(--info)" stroke-width="1.5" points="${pts.map((p,i)=>`${L+i*w},${y(p.v)}`).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${L+i*w}" cy="${y(p.v)}" r="2" fill="var(--info)"><title>${p.v}%</title></circle><text x="${L+i*w}" y="${T+H+15}" font-size="11" text-anchor="middle" fill="var(--muted)">${pd(p.m).toLocaleDateString("en-US",{month:"short"})}</text>`).join("")}</svg>`}
-function agingChart(a){const parts=[["0-30 days",a.b1,"#a9cdf5"],["31-60 days",a.b2,"#5096eb"],["61-90 days",a.b3,"#e37f46"],["90+ days",a.b4,"#e94b35"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
+function agingChart(a){const parts=[["0-30 days",a.b1,"#a9cdf5"],["31-60 days",a.b2,"#5096eb"],["61-90 days",a.b3,"#306eba"],["90+ days",a.b4,"var(--ag4)"]];const tot=parts.reduce((s,p)=>s+num(p[1]),0);
   const R=46,C=2*Math.PI*R;let off=0;
   return `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:10px"><svg viewBox="0 0 120 120" width="130" height="130" role="img" aria-label="Past due by age"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--panel2)" stroke-width="20"/>${tot?parts.map(p=>{const l=num(p[1])/tot*C,x=l?`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${p[2]}" stroke-width="20" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${p[0]}: ${money(p[1])}</title></circle>`:"";off+=l;return x}).join(""):""}</svg>
   <div class="st-lg" style="flex:1;min-width:150px">${parts.map(p=>`<div><span style="width:11px;height:11px;background:${p[2]};border-radius:2px"></span>${p[0]}<span class="sp" style="flex:1"></span>${money(p[1])}</div>`).join("")}</div></div>`}
 
 /* ---------- Dashboard ---------- */
+const svgI=(p,cls)=>`<svg class="${cls||"ic"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+const inboxI=svgI("M4 5h16l1 9v5H3v-5zM3 14h5l1.500 3h5L16 14h5"),warnI=svgI("M12 4l9.500 16h-19zM12 10v4.500M12 17.200v.3"),popI=svgI("M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5","stg-pop");
 async function renderDash(){
   let d;try{d=await uic("dash")}catch(e){if(!noFn(e))throw e;d=await stc("dash")}
   const card=(t,body)=>`<div class="card"><h4>${t}</h4>${body}</div>`;const cn=n=>`<div class="mut sml">${num(n)} container${num(n)===1?"":"s"}</div>`;
@@ -192,8 +200,8 @@ async function renderDash(){
   S.pick=new Set();
   $("#view").innerHTML=head("Dashboard")+tabs()+`
   <div class="st-cards">
-    ${card("Release Requests "+TI("Number of requests received from customers via the Storage Portal that have not yet been created into a new job."),`<div class="st-big">${ic("doc")}${d.requests}</div><a href="#" data-act="streq" class="sml">View All Requests</a>`)}
-    ${card("Needs Account "+TI("Booked jobs with storage whose move-in date is today or earlier and that have no storage account yet."),`<div class="st-big">${ic("flag")}${d.needs}</div>`)}
+    ${card("Release Requests "+TI("Number of requests received from customers via the Storage Portal that have not yet been created into a new job."),`<div class="st-big">${inboxI}${d.requests}</div><a href="#" data-act="streq" class="sml">View All Requests</a>`)}
+    ${card("Needs Account "+TI("Booked jobs with storage whose move-in date is today or earlier and that have no storage account yet."),`<div class="st-big"><span class="st-warn" style="display:inline-flex">${warnI}</span>${d.needs}</div>`)}
     ${day("today","Today")}${day("tomorrow","Tomorrow")}
   </div>
   <div class="st-charts">
@@ -204,12 +212,12 @@ async function renderDash(){
   <h2 class="st-sch">Schedule <span>Next 7 days</span></h2>
   <div class="st-sched">
     <div class="st-sec"><div class="hd">Move Ins</div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th>Date</th><th>Job</th><th class="r">Vol/Weight</th><th>Status</th><th style="width:36px"></th></tr></thead><tbody>
-      ${(d.move_ins||[]).map(m=>`<tr><td>${dt(m.service_date)}</td><td class="clip" style="max-width:170px"><a href="#" data-act="stjob" data-id="${m.id}">${esc(m.quote_number)} - ${esc(m.customer_name||"")}</a></td>
+      ${(d.move_ins||[]).map(m=>`<tr><td>${dt(m.service_date)}</td><td class="clip" style="max-width:190px"><a href="#" class="stg-jl" data-act="stjob" data-id="${m.id}"><span>${esc(m.quote_number)} - ${esc(m.customer_name||"")}</span>${popI}</a></td>
         <td class="r nw">${num(m.volume)?`${num(m.volume)} cu.ft / ${Math.round(num(m.weight)||num(m.volume)*7)} lbs`:"--"}</td>
         <td>${m.acct_no?pill("Account "+m.acct_no,"ok"):pill("Missing Account","miss")}</td>
         <td class="r">${kb("stinkb",{id:m.id,acct:m.account_id||"",no:m.acct_no||""},"Choices for job "+m.quote_number)}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">No upcoming move ins.</td></tr>'}
     </tbody></table></div></div>
-    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="btn sm" data-act="stpicksheet">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th style="width:28px"><input type="checkbox" data-chg="stpickall" aria-label="Select all move outs"></th><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
+    <div class="st-sec"><div class="hd">Move Outs<span class="sp"></span><button class="ac-lnk" data-act="stpicksheet">Print Pick Sheet</button></div><div class="tw" style="border:0;box-shadow:none"><table class="tight"><thead><tr><th style="width:28px"><input type="checkbox" data-chg="stpickall" aria-label="Select all move outs"></th><th>Date</th><th>Account</th><th class="r">Containers</th><th class="r">Bal</th><th>Outbound Job</th></tr></thead><tbody>
       ${(d.move_outs||[]).map((m,i)=>`<tr><td><input type="checkbox" class="stpk" data-i="${i}" aria-label="Select ${esc(m.customer_name||"")}"></td><td>${dt(m.d)}</td><td class="clip" style="max-width:180px">${m.id?`<a href="#" data-act="stacct" data-id="${m.id}">${esc(m.acct_no)}</a> · ${esc(m.customer_name||"")}`:`${esc(m.customer_name||"")}<div class="st-warn sml" style="white-space:normal" title="No active storage account has this customer's phone or email.">⚠ No matching storage account</div>`}</td><td class="r">${m.id?num(m.conts):"--"}</td><td class="r">${m.id?money(m.bal):"--"}</td><td>${m.outbound?`<a href="#" data-act="stjob" data-id="${m.outbound.id}">${esc(m.outbound.quote)}</a>`:"--"}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">No upcoming move outs.</td></tr>'}
     </tbody></table></div></div>
   </div>`;
@@ -252,7 +260,7 @@ async function renderContainers(){
   const f=S.cf;await cfg();let d;try{d=await uic("containers",{view:f.view,type:f.type,q:f.q})}catch(e){if(!noFn(e))throw e;d=await stc("containers",{view:f.view,type:f.type,q:f.q})}
   const many=CF.warehouses.length>1;
   $("#view").innerHTML=head("Containers",`${isAdm()?'<button class="btn ol" data-act="stcup">Upload Containers</button>':""}<button class="btn pri" data-act="stcont">Add Container</button>`)+tabs()+`<div class="filters">
-    <select class="cj-f" data-chg="stcf" data-f="view" aria-label="Show"><option value="all" ${f.view==="all"?"selected":""}>All</option><option value="empty" ${f.view==="empty"?"selected":""}>Empty</option><option value="occupied" ${f.view==="occupied"?"selected":""}>Occupied</option></select>
+    <select class="cj-f" data-chg="stcf" data-f="view" aria-label="Show"><option value="all" ${f.view==="all"?"selected":""}>All</option><option value="occupied" ${f.view==="occupied"?"selected":""}>In Use</option><option value="empty" ${f.view==="empty"?"selected":""}>Empty</option></select>
     <select class="cj-f" data-chg="stcf" data-f="type" aria-label="Type"><option value="">All Types</option>${typeNames().map(t=>`<option ${t===f.type?"selected":""}>${esc(t)}</option>`).join("")}</select>
     <input type="search" class="stg-q" placeholder="Search containers…" value="${esc(f.q)}" data-chg="stcf" data-f="q" aria-label="Search containers"></div>
   <div class="tw"><table class="tight"><thead><tr><th class="thsort">Container Number</th><th class="thsort">Type</th><th>Accounts</th>${many?'<th class="thsort">Warehouse</th>':""}<th class="thsort">Zone</th><th>Location</th><th style="width:40px"></th></tr></thead><tbody>
@@ -265,8 +273,8 @@ ACT.stcontkb=(el,e)=>{e.stopPropagation();const c=(S.conts||[]).find(x=>x.id===e
 ACT.stcont=async(el,e)=>{if(e&&e.target.closest&&e.target.closest('[data-act="stacct"]'))return;const id=el.dataset.id;await contPanel(id?(S.conts||[]).find(x=>x.id===id):null)};
 /* the same Add / Edit Container panel on both pages; the warehouse shows only when there is more than one */
 async function contPanel(c,after){await cfg(true);c=c||{};S.contAfter=after||null;const whs=CF.warehouses.map(w=>w.name),wh=c.warehouse||whs[0]||"";
-  panel(c.id?"Edit Container":"Add Container",`${pf("Number *","sc_no",c.number)}${pf("Type *","sc_type",c.ctype||"",{list:typeNames(),blank:"Select a type"})}${whs.length>1?pf("Warehouse *","sc_wh",wh,{list:whs,x:'data-chg="stcwh"'}):`<input type="hidden" id="sc_wh" value="${esc(wh)}">`}
-    <div id="sc_zb">${zoneSel(wh,c.zone)}</div><div class="stg-g3">${["x","y","z"].map(k=>pf(LBL(k),"sc_"+k,c[k])).join("")}</div>${c.location&&!c.x&&!c.y&&!c.z?`<p class="mut sml">Location now: ${esc(c.location)}</p>`:""}`,`${cancelBtn}<button class="btn pri" data-act="stcontsave" data-id="${c.id||""}">${c.id?"Update":"Create"}</button>`)}
+  const d=panel(c.id?"Edit Container":"Add Container",`${pf("Number *","sc_no",c.number)}${pf("Type *","sc_type",c.ctype||"",{list:typeNames(),blank:"Select a type"})}${whs.length>1?pf("Warehouse *","sc_wh",wh,{list:whs,x:'data-chg="stcwh"'}):`<input type="hidden" id="sc_wh" value="${esc(wh)}">`}
+    <div id="sc_zb">${zoneSel(wh,c.zone)}</div><div class="stg-g3">${["x","y","z"].map(k=>pf(LBL(k),"sc_"+k,c[k])).join("")}</div>${c.location&&!c.x&&!c.y&&!c.z?`<p class="mut sml">Location now: ${esc(c.location)}</p>`:""}`,`${cancelBtn}<button class="btn pri" data-act="stcontsave" data-id="${c.id||""}">${c.id?"Update":"Create"}</button>`);panelGate(d,"[data-act=stcontsave]",!!c.id)}
 window.stgContPanel=contPanel;
 const zoneSel=(wh,z)=>{const L=zonesFor(wh);return pf(L.length?"Zone *":"Zone","sc_zone",z&&!L.length?z:L.includes(z)?z:"",{list:L,blank:L.length?"Select a zone":"No zones added yet"})};
 CHG.stcwh=el=>{$("#sc_zb").innerHTML=zoneSel(el.value,"")};
@@ -302,7 +310,7 @@ CHG.stag=el=>{S.ag.q=el.value;clearTimeout(CHG.stag.t);CHG.stag.t=setTimeout(rou
 /* ---------- Invoices ---------- */
 async function renderInvoices(){
   const f=S.inv; const d=await stc("invoices",{view:f.view,q:f.q});
-  const views=[["all","All Invoices"],["paid","Paid"],["unpaid","All Unpaid"],["o30","0-30 Days Overdue"],["o60","31-60 Days Overdue"],["o90","61-90 Days Overdue"],["o90p","90+ Days Overdue"]];
+  const views=[["all","All Invoices"],["paid","All Paid"],["unpaid","All Unpaid"],["o30","0 to 30 Days Overdue"],["o60","31 to 60 Days Overdue"],["o90","61 to 90 Days Overdue"],["o90p","90+ Days Overdue"]];
   $("#view").innerHTML=head("Invoices")+tabs()+`<div class="filters">
     <select class="cj-f" data-chg="stinvf" data-f="view" aria-label="Show">${views.map(v=>`<option value="${v[0]}" ${v[0]===f.view?"selected":""}>${v[1]}</option>`).join("")}</select>
     <input type="search" placeholder="Search invoices…" value="${esc(f.q)}" data-chg="stinvf" data-f="q" style="min-width:220px;margin-left:auto" aria-label="Search invoices"></div>
