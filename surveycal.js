@@ -25,8 +25,8 @@ const laMin=ts=>{const d=new Date(ts);if(!ts||isNaN(d))return -1;const [h,m]=d.t
 const css=document.createElement("style");
 css.textContent=`
 #view .svc{max-width:1404px;margin:0 auto}
-#view .svc-back{display:inline-block;font-size:10px;font-weight:500;line-height:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--text);text-decoration:none}
-#view .svc h1{font-size:24px;font-weight:400;line-height:36px;margin:4px 0 16px}
+#view .svc-back{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:500;line-height:15px;text-transform:uppercase;color:var(--link);text-decoration:none}#view .svc-back i{width:26px;height:31px;border-radius:3px;background:#e1efff;display:flex;align-items:center;justify-content:center}:root[data-ui="dark"] #view .svc-back i{background:#0d1f35}
+#view .svc h1{font-size:24px;font-weight:400;line-height:36px;margin:8px 0 16px}
 #view .svc-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:24px;box-sizing:border-box}
 #view .svc-card>input[type=date]{width:254px;max-width:100%;height:47px;box-sizing:border-box;font-size:16px;margin:0 0 24px}
 .svc-w{overflow-x:auto;border:1px solid var(--line);background:#f9fafa}
@@ -72,7 +72,7 @@ function draw(){
   const row=(m,head,cls)=>`<tr><th scope="row"${cls}><span>${head}</span></th>${names.map(n=>`<td><div class="svc-c">${m<0?"":`<button type="button" class="svc-s" data-act="svcslot" data-m="${m}" data-who="${esc(n)}" aria-label="${esc("Schedule at "+t12(m)+" for "+n)}"></button>`}${E.filter(e=>e.who===n&&slot(e)===m).map(tile).join("")}</div></td>`).join("")}</tr>`;
   let rows=E.some(e=>slot(e)<0)?row(-1,"No time",""):"";for(let m=START;m<=END;m+=STEP)rows+=row(m,t12(m,1),m%60?' class="h"':"");
   const old=$(".svc-w",v),x=old?old.scrollLeft:0;
-  v.innerHTML=`<div class="svc"><a href="#" class="svc-back" data-act="svcback">‹ Back to estimate details</a><h1>Schedule Survey &amp; Box Deliveries</h1><div class="svc-card"><input type="date" id="svc_d" data-chg="svcdate" value="${esc(S.d)}" aria-label="Date">
+  v.innerHTML=`<div class="svc"><a href="#" class="svc-back" data-act="svcback"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></i>Back to estimate details</a><h1>Schedule Survey &amp; Box Deliveries</h1><div class="svc-card"><input type="date" id="svc_d" data-chg="svcdate" value="${esc(S.d)}" aria-label="Date">
    ${S.err?`<div class="banner bad">The surveys and box deliveries of other jobs could not be loaded: ${esc(S.err)} <button class="btn sm" data-act="svcload">Try again</button></div>`:""}
    <div class="svc-w"><table class="svc-t" style="--n:${names.length}"><thead><tr><th scope="col">Time</th>${names.map(n=>`<th scope="col"><div class="svc-p"><i aria-hidden="true">${esc(init(n))}</i><span title="${esc(n)}">${esc(n)}</span></div></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
   if(x)$(".svc-w",v).scrollLeft=x}
@@ -111,7 +111,10 @@ function form(k,at){
    <div data-k="box_delivery">${was("box_delivery")}<p class="svc-n">Boxes are free: up to 50, depending on the size of the move. There is no delivery charge. Only packing is charged, on the estimate.</p>
     <div class="grid">${fld("Delivery date","bx_date",b.date,"date")}${fld("Time window","bx_win",b.win,"text","",'placeholder="e.g. 9-11am"')}${who("bx_by",b.by)}${fld("Small boxes","bx_s",b.s,"number")}${fld("Medium boxes","bx_m",b.m,"number")}${fld("Large boxes","bx_l",b.l,"number")}${fld("Wardrobe boxes","bx_w",b.w,"number")}${fld("Notes","bx_note",b.note,"text","w2")}</div></div>
    <div class="svc-f"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="svc_go">Save</button></div>`,true);
+  $("#modal .mbox").classList.add("svc-w2");$$("#modal .svc-w2 input[type=number]").forEach(i=>{i.min=0;i.step=1});FORM=at?1:0;
   show(k,!at);const f=at?$("#modal [name=svc_k]:checked"):$(k==="survey"?"#sv_kind":"#bx_date");if(f)f.focus()}
+let FORM=0;/* 1 = a new one from a slot: it needs a date. An empty date on a saved one takes it off the calendar, as before */
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches&&e.target.matches("#modal .svc-w2 input:not([type=radio])")){e.preventDefault();const b=$("#svc_go");if(b)b.click()}});
 function show(k,edit){S.k=k;$$("#modal [data-k]").forEach(x=>x.hidden=x.dataset.k!==k);$("#svc_h").textContent=(edit?"Edit ":"Schedule ")+NAME[k];$("#svc_go").dataset.act=k==="survey"?"sxsurvey":"sxbox"}
 /* date, time and person typed for one kind go along to the other */
 CHG.svckind=el=>{const v=id=>$("#"+id).value,set=(id,x)=>{$("#"+id).value=x};
@@ -124,7 +127,8 @@ ACT.svcev=el=>{const e=(S.list||[])[+el.dataset.i];if(!e)return;if(e.own)return 
    <div class="svc-f"><button class="btn" data-act="closemodal">Close</button><button class="btn pri" data-act="open" data-id="${esc(e.opp)}">Open job</button></div>`)};
 /* jobdates.js has moved the calendar task by the time the save comes back */
 [["sxsurvey","survey"],["sxbox","box_delivery"]].forEach(([a,k])=>{const f=ACT[a];ACT[a]=async function(el){
-  const was=P.opp,b=el&&el.tagName==="BUTTON"?el:null;if(b){if(b.disabled)return;b.disabled=true}
+  const was=P.opp,b=el&&el.tagName==="BUTTON"?el:null;if(b){if(b.disabled)return;
+    if(b.id==="svc_go"){const d=$(k==="survey"?"#sv_date":"#bx_date"),bad=$$("#modal [data-k="+k+"] input[type=number]").find(i=>i.validity.badInput||num(i.value)<0||num(i.value)%1);if(!d.value&&FORM||d.validity.badInput){toast("Pick the date",true);return d.focus()}if(bad){toast("Type a whole number of boxes",true);return bad.focus()}}b.disabled=true}
   try{const r=await f.apply(this,arguments);if(here()&&P&&P.opp&&P.opp!==was&&P.opp.id===was.id){const d=extra(k).date;if(d)S.d=d;draw();load()}return r}
   finally{if(b)b.disabled=false}}});
 
