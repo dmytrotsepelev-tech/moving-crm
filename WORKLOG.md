@@ -1566,3 +1566,6 @@ After a logged call without an answer the row also offers "Text them" (8 AM to 9
 
 ## 2026-12-28 — Card payment bank confirmation starts at $2,000 (was $1,000)
 - Database: crm_pay, crm_portal_pay, crm_stripe_charge, crm_stripe_charge_embed, crm_pay_bank_check now use 2000. payments.js wording updated.
+
+## Dec 28, 2026: the Estimate page against SmartMoving again (part 1)
+Order of the right column is SmartMoving's (Information, Opportunity Total, Payments, Survey, Box Delivery, Inventory, Tasks), our own cards after it. "Credit/Debit Card NOT Saved on File" on top while no card is saved (payments.js, `crmCardBanner`). Volume and weight are typed in place on the tile (`ACT.smxved`), the eye of Est. Profit moved to the footer, tags can be added and removed (kept in `estimate.tags`), custom fields show on every job with "--" and a pencil, Unlocked and Request sit at the bottom of the Inventory card, the arrow on the Stops line folds the stops, row heights, note box and total line have SmartMoving's sizes.
