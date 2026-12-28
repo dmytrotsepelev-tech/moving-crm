@@ -202,7 +202,7 @@ function drawer(){
      ${m.length?`<a class="dp-kb" data-act="dpkb" data-i="${r.i}" aria-label="More">${KB}</a>`:""}</div>`};
   const body=secs.map(s=>`<h4 class="dp-sec">${E(s.n)}</h4>${s.rows.map(row).join("")}`).join("")||'<p class="dp-note">No documents for this job yet.</p>';
   return `<div id="smxdoc"><div class="dp-bg" data-act="smxdocclose"></div><div class="dp-pn"><div class="dp-hd"><span>Documents</span><a data-act="smxdocclose" aria-label="Close">${X}</a></div>
-   <div class="dp-bd">${body}</div><div class="dp-ft">${sigs().length||(P.opp||{}).signed_at?`<button class="dp-btn" data-act="smproof">Signed Documents Packet</button>`:""}<button class="dp-btn" data-act="dpregen">Regenerate Documents</button></div></div></div>`;
+   <div class="dp-bd">${body}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button>${sigs().length||(P.opp||{}).signed_at?`<button class="dp-lnk" data-act="smproof">Signed Documents Packet</button>`:""}</div></div></div>`;
 }
 function openDrawer(){const old=document.getElementById("smxdoc"),top=old&&old.querySelector(".dp-bd")?old.querySelector(".dp-bd").scrollTop:0;if(old)old.remove();
   document.body.insertAdjacentHTML("beforeend",drawer());const b=document.querySelector("#smxdoc .dp-bd");if(b)b.scrollTop=top}
@@ -280,7 +280,7 @@ ACT.dpsaved=el=>{const hold=!!el.dataset.h;MODEHOLD=hold;if(hold&&typeof ACT.pch
 /* "+ Payment" menu like SM: Take Payment / Pre-authorize Payment */
 const closePayMenu=()=>{const m=document.getElementById("dp_paymenu");if(m)m.remove()};
 ACT.dppaymenu=(el,e)=>{if(e)e.stopPropagation();if(document.getElementById("dp_paymenu"))return closePayMenu();
-  const m=document.createElement("div");m.id="dp_paymenu";m.innerHTML=`<button data-act="dptake">Take Payment</button>${typeof ACT.pchold==="function"?'<button data-act="dpprehold">Pre-authorize Payment</button>':""}<i></i>`;
+  const m=document.createElement("div");m.id="dp_paymenu";m.innerHTML=`<button data-act="dptake">Take Payment</button>${typeof ACT.pchold==="function"?'<button data-act="dpprehold">Pre-authorize Payment</button>':""}${typeof ACT.pclink==="function"?'<button data-act="pclink" title="Link where the customer pays the balance by card">Pay Link</button>':""}<i></i>`;
   /* like SM: opens under "+ Payment", centred on it, with a small arrow */
   document.body.appendChild(m);const b=el.getBoundingClientRect(),cx=b.left+b.width/2,left=Math.max(8,Math.min(cx-m.offsetWidth/2,innerWidth-m.offsetWidth-8));
   m.style.top=(b.bottom+10)+"px";m.style.left=left+"px";m.querySelector("i").style.left=(cx-left-8)+"px"};

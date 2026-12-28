@@ -57,7 +57,10 @@ function fillTpl(){const s=$("#tn_tpl");if(!s||!s.value)return;const [i,j]=s.val
   if(N.opp&&T){const d=T.due(k,N.opp),w=T.who(k,N.opp).v,b=$("#tn_who");if(d)$("#tn_due").value=d;if([...b.options].some(o=>o.value===w))b.value=w}else if(!k.from)$("#tn_due").value=addDays(BOOT.today,Math.max(0,Number(k.days)||0));return k}
 CHG.tntpl=()=>{const k=fillTpl();if(k){$("#tn_title").value=k.title;$("#tn_notes").value=k.notes||"";if(k.type)$("#tn_type").value=k.type;if(k.priority)$("#tn_pri").value=k.priority}ready()};
 /* show the change on the page behind the panel, also on a job's Sales tab that keeps its own copy */
-function again(id){BOOT_AT=0;if(id&&typeof P!=="undefined"&&P&&P.opp&&P.opp.id===id&&window.crmSalesTabReload)crmSalesTabReload();route()}
+function again(id){BOOT_AT=0;if(id&&typeof P!=="undefined"&&P&&P.opp&&P.opp.id===id&&window.crmSalesTabReload)crmSalesTabReload();route();
+  /* the Tasks card on the Estimate tab reads the open job's own copy: read it again */
+  if(id&&ST.otab!=="sales"&&/^#opp/.test(location.hash)&&typeof P!=="undefined"&&P&&P.opp&&P.opp.id===id)api("opp",{id}).then(b=>{if(P&&P.opp&&P.opp.id===id&&ST.otab!=="sales"){setBundle(b);renderOpp()}}).catch(()=>{})}
+window.crmTaskNew=o=>open("task",{opp:{id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,first_name:o.first_name,last_name:o.last_name,sales_rep:o.sales_rep,service_date:o.service_date}});
 window.crmTaskEdit=t=>open(t.is_task?"task":"follow",{opp:t.opp_id?{id:t.opp_id,quote_number:t.quote_number,customer_name:t.customer_name,sales_rep:t.sales_rep}:null,claim:t.claim_id?{id:t.claim_id,claim_no:t.claim_no}:null},t);
 ACT.tndel=async el=>{if(!N.ed)return;if(!el.dataset.sure){el.dataset.sure=1;el.textContent="Delete for good?";return}el.disabled=true;
   try{await restCall("crm_task_edit",{p:{id:N.ed.id,remove:true}},true);closeModal();toast("Deleted");again(N.opp&&N.opp.id)}catch(e){el.disabled=false;fail(e)}};

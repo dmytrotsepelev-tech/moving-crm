@@ -70,6 +70,7 @@ css.textContent=`
 .sf-pc{margin-top:auto;font-size:13px;text-decoration:underline;color:rgba(0,0,0,.87)}
 .sf-pc.lock{color:#d33}
 .sf-cl{font-size:12px;color:#d33;font-weight:600}
+@media(max-width:600px){.sf-days{overflow-x:auto;grid-template-columns:repeat(5,minmax(96px,1fr))}}
 @media (prefers-color-scheme:dark){}
 `;
 document.head.appendChild(css);
@@ -112,9 +113,9 @@ function smartAction(){
     create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
     send:[["book","Book"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
-    confirm:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    confirmed:[["sfunbook","Unbook"],["cjopen","Cancel Job"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"]],
-    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxmarkclosed","Mark Closed"],["sxdup","Duplicate Opportunity"]]
+    confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
+    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"],["sxmarkclosed","Mark Closed"]]
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
   return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
@@ -158,7 +159,9 @@ ACT.sfconfirmgo=async el=>{
 const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);
 ACT.sfunbook=()=>may("UnbookJobs")&&dlg(`<h2>Unbook this opportunity?</h2><p class="sf-p">Are you sure you wish to proceed?</p>
   <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfunbookgo">Yes, proceed</button></div>`);
-ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
+ACT.sfunbookgo=async el=>{if(el)el.disabled=true;const ex={...(P.opp.extra||{})};delete ex.confirmed;delete ex.cust_confirm;closeModal();
+  if(EST&&Array.isArray(EST.jobs)&&EST.jobs.some(j=>j.confirmed)){EST.jobs.forEach(j=>delete j.confirmed);try{await saveEstimate(true)}catch(_){}}
+  await patchOpp({status:"opportunity",extra:ex},"Unbooked")};
 
 /* ---------- Reopen a cancelled job, a lost quote or a bad lead: back to an open one, not booked, without the old reasons ---------- */
 ACT.sfreopen=()=>{const o=P.opp,back=o.sent_at||num(o.est_total)>0?"opportunity":"lead";
@@ -205,7 +208,8 @@ async function sdDraw(){
      <span class="sf-pc ${l.locked?"lock":""}" title="${e(tip)}">${pct}% booked${l.locked?" · LOCKED":""}</span>${offNote(d)}</div>`}).join("");
   const ap=document.getElementById("sf_sdok");if(ap)ap.disabled=!(SD.d&&SD.w&&!sdShut()&&(SD.d!==SD.d0||SD.w!==SD.w0));
 }
-ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.arrival_window||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
+/* another job than the first keeps its date in the estimate (window.estJob, estimate.js), never on the opportunity */
+ACT.smxdate=()=>{const o=P.opp,x=o.extra||{},j=SD.j=window.estJob?window.estJob.cur():null;SD.d0=(j?j.date:o.service_date)||"";SD.w0=(j?j.window:x.arrival_window)||"";SD.d=SD.d0;SD.w=SD.w0;SD.base=SD.d||BOOT.today;
   dlg(`<div class="sf-l" style="margin-top:0;font-size:14px">Service Date</div><div class="sf-dt"><input type="date" id="sf_sd" value="${e(SD.d)}" data-chg="sfsddate" aria-label="Service Date"></div>
    <div class="sf-av"><b>Availability</b><span><button data-act="sfsdnav" data-n="-5" aria-label="Earlier days">‹</button><button data-act="sfsdnav" data-n="5" aria-label="Later days">›</button></span></div>
    <div class="sf-days" id="sf_days"><div class="mut sml" style="grid-column:1/-1;padding:20px">Loading…</div></div>
@@ -214,7 +218,7 @@ ACT.smxdate=()=>{const o=P.opp,x=o.extra||{};SD.d0=o.service_date||"";SD.w0=x.ar
 ACT.sfsdnav=el=>{SD.base=addD(SD.base,+el.dataset.n);sdDraw()};
 ACT.sfsdpick=el=>{SD.d=el.dataset.d;SD.w=el.dataset.w;const i=document.getElementById("sf_sd");if(i)i.value=SD.d;sdDraw()};
 CHG.sfsddate=el=>{if(!el.value)return;SD.d=el.value;SD.base=el.value;sdDraw()};
-ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
+ACT.sfsdok=async el=>{if(!SD.d||!SD.w)return toast("Pick an arrival window",true);if(sdShut())return toast("This day is closed. Ask an admin to open it.",true);el.disabled=true;if(SD.j){closeModal();if(window.estJob.put(SD.j.id,{date:SD.d,window:SD.w}))toast("Changes saved!");return}const ex={...(P.opp.extra||{}),arrival_window:SD.w};closeModal();
   await patchOpp({service_date:SD.d,extra:ex},"Changes saved!")};
 ACT.smxdateok=ACT.sfsdok;
 })();
