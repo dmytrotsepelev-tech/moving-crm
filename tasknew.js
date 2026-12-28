@@ -8,19 +8,19 @@ let N={},seq=0;
 const tpl=()=>{const L=SET["smx:workflow-automation/task-templates"];return (Array.isArray(L)?L:[]).filter(t=>t&&!t.crmDeleted&&(t.tasks||[]).length)};
 const oname=o=>o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"(no name)";
 const people=()=>{const me=BOOT.me&&BOOT.me.name,L=repNames();return me&&!L.includes(me)?[me,...L]:L};
-const oppBox=()=>N.opp?`<div class="tn-pk"><span>#${E(N.opp.quote_number)} ${E(oname(N.opp))}</span>${N.lock?"":'<a href="#" data-act="tnclear" aria-label="Remove">✕</a>'}</div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add an opportunity</a>';
+const oppBox=()=>!N.opp&&N.kind==="follow"?"":N.opp?`<div class="tn-pk"><span>#${E(N.opp.quote_number)} ${E(oname(N.opp))}</span>${N.lock?"":'<a href="#" data-act="tnclear" aria-label="Remove">✕</a>'}</div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add an opportunity</a>';
 const cusBox=()=>N.opp?`<div class="tn-pk"><span>${E(oname(N.opp))}</span></div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add a customer</a>';
 const clBox=()=>N.claim?`<div class="tn-pk"><span>${E(N.claim.claim_no)}</span>${N.lock?"":'<a href="#" data-act="tnclaimx" aria-label="Remove">✕</a>'}</div>`:N.opp?'<a href="#" class="tn-add" data-act="tnclaim">+ Add a claim</a>':'<span class="tn-add off">+ Add a claim</span>';
-function draw(){const s=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};s("#tn_opp",oppBox());s("#tn_cus",cusBox());s("#tn_cl",clBox());ready()}
+function draw(){const s=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};s("#tn_opp",oppBox());s("#tn_cus",cusBox());s("#tn_cl",clBox());/* a follow-up shows its search box at once */if(N.kind==="follow"){const b=$("#tn_find");if(b)b.hidden=!!N.opp}ready()}
 /* until the database knows tasks without a job (CRM_TASK2, set by notify.js) both stay required */
 const loose=()=>N.kind==="task"&&!!window.CRM_TASK2;
 function ready(){const b=$("#tn_go");if(b)b.disabled=!($("#tn_title").value.trim()&&(loose()||N.opp&&$("#tn_due").value))}
-const finder=()=>`<div id="tn_find" hidden><input type="search" id="tn_q" placeholder="Name, phone or quote #" autocomplete="off" aria-label="Find customer"><div id="tn_res"></div></div>`;
+const finder=()=>`<div id="tn_find" hidden><input type="search" id="tn_q" placeholder="${N.kind==="follow"?"Enter 4 characters to search":"Name, phone or quote #"}" autocomplete="off" aria-label="Find customer"><div id="tn_res"></div></div>`;
 const time=v=>`<div id="tn_tw">${v?`<input type="time" id="tn_time" value="${v}" aria-label="Due time">`:'<a href="#" class="tn-add" data-act="tntime">+ Add Time</a>'}</div>`;
 const f=(l,h,w)=>`<div class="tn-f${w?" w":""}"><span class="tn-l">${l}</span>${h}</div>`;
 const sel=(id,L,v)=>`<select id="${id}" aria-label="${id.slice(3)}">${L.map(x=>{const [a,b]=Array.isArray(x)?x:[x,x];return `<option value="${E(a)}" ${a===v?"selected":""}>${E(b)}</option>`}).join("")}</select>`;
 function open(kind,pre,ed){N=Object.assign({kind},pre||{});N.ed=ed||null;const task=kind==="task",opt=loose()?"":" *",hm=ed&&ed.due_ts?new Date(ed.due_ts).toLocaleTimeString("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit"}):"",me=(BOOT.me&&BOOT.me.name)||"",T=tpl();
-  const who=sel("tn_who",ed&&ed.sales_rep&&!people().includes(ed.sales_rep)?[ed.sales_rep,...people()]:people(),ed?ed.sales_rep||me:(N.opp&&N.opp.sales_rep)||me),TL=task?TASKT:FOLT,type=sel("tn_type",ed&&!TL.some(x=>x[0]===ed.task_type)?[...TL,[ed.task_type||"other",Object.fromEntries(TYPES)[ed.task_type]||"Other"]]:TL,ed?ed.task_type||"other":"call"),title=`<input id="tn_title" autocomplete="off" placeholder="Title" aria-label="Title" value="${E(ed?ed.title||ed.body:"")}">`,
+  const who=sel("tn_who",ed&&ed.sales_rep&&!people().includes(ed.sales_rep)?[ed.sales_rep,...people()]:people(),ed?ed.sales_rep||me:(N.opp&&N.opp.sales_rep)||me),TL=task?TASKT:FOLT,type=sel("tn_type",ed&&!TL.some(x=>x[0]===ed.task_type)?[...TL,[ed.task_type||"other",Object.fromEntries(TYPES)[ed.task_type]||"Other"]]:TL,ed?ed.task_type||"other":"call"),title=`<input id="tn_title" data-enter="tnsave" autocomplete="off" placeholder="Title" aria-label="Title" value="${E(ed?ed.title||ed.body:"")}">`,
     due=`<input type="date" id="tn_due" value="${ed?String(ed.due_at||"").slice(0,10):addDays(BOOT.today,1)}" aria-label="Due date">`,notes=`<textarea id="tn_notes" placeholder="Notes" aria-label="Notes">${E(ed&&ed.notes)}</textarea>`;
   const body=task?`${ed?"":f("Task Template",`<select id="tn_tpl" data-chg="tntpl" aria-label="Task template"><option value="">Please select one...</option>${T.map((t,i)=>`<optgroup label="${E(t.name)}">${t.tasks.map((k,j)=>`<option value="${i}.${j}">${E(k.title)}</option>`).join("")}</optgroup>`).join("")}</select>`,1)}
     ${f("Title *",title,1)}${f("Customer",'<div id="tn_cus"></div>'+finder(),1)}${f("Opportunity"+opt,'<div id="tn_opp"></div>')}${f("Claim",'<div id="tn_cl"></div>')}
@@ -45,12 +45,12 @@ Object.assign(ACT,{
    N.cls=L;$("#tn_cl").innerHTML=L.map((c,i)=>`<a href="#" class="tn-add" data-act="tnclpick" data-i="${i}">${E(c.claim_no)}</a>`).join(" ")}catch(e){fail(e)}},
  tnclpick:el=>{N.claim=N.cls[+el.dataset.i];draw()},
  tntime:()=>{$("#tn_tw").innerHTML='<input type="time" id="tn_time" aria-label="Due time">';$("#tn_time").focus()},
- tnsave:async el=>{const v=id=>{const x=$(id);return x?x.value:""};if(!v("#tn_title").trim()||!loose()&&(!N.opp||!v("#tn_due")))return;el.disabled=true;const id=N.opp?N.opp.id:"";
+ tnsave:async()=>{const el=$("#tn_go"),pn=el&&el.closest(".mbox");if(!el||el.disabled)return;/* the panel this save belongs to may be gone when the answer comes */const shut=()=>{if(pn.isConnected)closeModal()};const v=id=>{const x=$(id);return x?x.value:""};if(!v("#tn_title").trim()||!loose()&&(!N.opp||!v("#tn_due")))return;el.disabled=true;const id=N.opp?N.opp.id:"";
    if(N.ed){try{const p={id:N.ed.id,title:v("#tn_title").trim(),type:v("#tn_type"),who:v("#tn_who"),due:v("#tn_due"),time:v("#tn_time"),notes:v("#tn_notes"),opp_id:id,claim_id:N.claim?N.claim.id:""};
        if(N.kind==="task"){p.priority=v("#tn_pri");p.stage={"In Progress":"go",Completed:"done"}[v("#tn_st")]||"new"}
-       await restCall("crm_task_edit",{p},true);closeModal();toast(N.kind==="task"?"Task saved":"Follow-up saved");again(id)}catch(e){el.disabled=false;fail(e)}return}
+       await restCall("crm_task_edit",{p},true);shut();toast(N.kind==="task"?"Task saved":"Follow-up saved");again(id)}catch(e){el.disabled=false;fail(e)}return}
    try{await restCall("crm_task_new",{p:{kind:N.kind,opp_id:id,claim_id:N.claim?N.claim.id:"",title:v("#tn_title").trim(),type:v("#tn_type"),who:v("#tn_who"),due:v("#tn_due"),time:v("#tn_time"),notes:v("#tn_notes"),priority:v("#tn_pri")==="Not Set"?"":v("#tn_pri"),started:v("#tn_st")==="In Progress"}},true);
-     const t=N.kind==="task";closeModal();toast(t?"Task created":"Follow-up created");again(id)}catch(e){el.disabled=false;fail(e)}},
+     const t=N.kind==="task";shut();toast(t?"Task created":"Follow-up created");again(id)}catch(e){el.disabled=false;fail(e)}},
  clmtask:()=>{const c=window.crmClaimOpen&&window.crmClaimOpen();if(!c)return;if(!c.opp||!c.opp.id)return toast("Link this claim to a job first",true);open("task",{opp:Object.assign({customer_name:c.customer_name},c.opp),claim:{id:c.id,claim_no:c.claim_no},lock:true})}});
 /* a template task also brings its person and a date that counts from the move, once a job is picked */
 function fillTpl(){const s=$("#tn_tpl");if(!s||!s.value)return;const [i,j]=s.value.split("."),k=tpl()[i].tasks[j],T=window.crmTaskTpl;

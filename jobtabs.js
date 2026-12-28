@@ -144,11 +144,12 @@ const H={sideclose:closeSide},C={};
 /* ---------- data load ---------- */
 async function load(force){
   const o=P&&P.opp;if(!o)return;const key=o.id;
-  if(!force&&J.key===key&&J.d)return;if(J.loading===key)return;J.loading=key;
-  try{J.d=await restCall("crm_jobtabs",{p:{quote:String(o.quote_number||""),sm_id:o.sm_id||o.sm_opportunity_id||""}},true);J.key=key}
-  catch(e){console.warn("jobtabs",e);J.d={files:null,storage:null,claims:[],settings:{}};J.key=key}
-  if(J.d&&!J.d.files){try{const x=await restCall("crm_sales",{action:"opp_extra",p:{id:key}},true);J.d.legacy=(x&&x.files)||[]}catch(_){J.d.legacy=[]}}
-  J.loading=false;if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===key&&["files","storage","claims"].includes(ST.otab))draw();
+  if(!force&&J.key===key&&J.d)return;if(J.loading===key)return;J.loading=key;let d;
+  try{d=await restCall("crm_jobtabs",{p:{quote:String(o.quote_number||""),sm_id:o.sm_id||o.sm_opportunity_id||""}},true)}
+  catch(e){console.warn("jobtabs",e);d={files:null,storage:null,claims:[],settings:{}}}
+  if(d&&!d.files){try{const x=await restCall("crm_sales",{action:"opp_extra",p:{id:key}},true);d.legacy=(x&&x.files)||[]}catch(_){d.legacy=[]}}
+  /* the answer for a job that was left in the meantime must not take the place of the open one */
+  if(J.loading!==key)return;J.d=d;J.key=key;J.loading=false;if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===key&&["files","storage","claims"].includes(ST.otab))draw();
 }
 const prevRender=window.renderOpp;
 window.renderOpp=function(){const r=prevRender.apply(this,arguments);try{if(["files","storage","claims"].includes(ST.otab)){if(J.key!==P.opp.id){J.d=null;J.claims=null}draw();load()}}catch(e){console.error(e)}return r};
@@ -274,7 +275,11 @@ async function uploadFiles(files,k){
       const r=await stg("object/crm-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f});
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error("Upload failed: "+(j.message||r.status))}
       added.push({name:f.name,path,category:s.t,at:new Date().toISOString(),by:meName(),mb:(f.size/1048576).toFixed(2)})}
-    if(added.length){await saveExtra("files",[...(extra().files||[]),...added],added.length+" file(s) added to "+s.t);toast(added.length+" uploaded")}
+    if(added.length){const log=added.length+" file(s) added to "+s.t;
+      /* another job was opened during the upload: the files still go to the job they were dropped on */
+      if(P&&P.opp&&P.opp.id===o.id)await saveExtra("files",[...(extra().files||[]),...added],log);
+      else{const b=await api("opp",{id:o.id});await restCall("crm_sales",{action:"extra_save",p:{id:o.id,key:"files",value:[...(((b&&b.opp||{}).extra||{}).files||[]),...added],log}},true)}
+      toast(added.length+" uploaded")}
   }catch(e){fail(e)}finally{setBusy(-1);if(ST.otab==="files")draw()}}
 
 /* photo viewer */
@@ -346,7 +351,7 @@ function drawStorage(b){
   const card=(icon,title,body)=>`<div class="jt-card"><div class="jt-ch"><h3>${sv(icon,17)} ${title}</h3></div><div class="jt-cb">${body}</div></div>`;
   b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Storage - #${e_(o.quote_number)}</h2><span class="sp"></span><span class="sml mut" id="jt_stsaved">${s.savedAt?"Saved "+e_(mdy(s.savedAt)):s.fromSM?"From Smart Moving":""}</span></div>
    <div class="jt-two">
-    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${whd.warehouseOccupancy?e_(whd.warehouseOccupancy)+"%":"–"}</span><span class="jt-lbl">Available Containers: ${whd.availableContainers?e_(whd.availableContainers):"–"}</span></div>
+    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${whd.warehouseOccupancy?e_(whd.warehouseOccupancy)+"%":"--"}</span><span class="jt-lbl">Available Containers: ${whd.availableContainers?e_(whd.availableContainers):"--"}</span></div>
       <div class="jt-row" style="justify-content:space-between;position:relative">${date("moveInDate","Date In",1)}${date("estimatedMoveOutDate","Date Out")}</div>`)}
     ${card("door","Storage Needs",`<div class="jt-row"><label><span class="jt-lbl">Storage Type</span>${dd("storageType",s.storageType==="SIT"?"SIT":"Permanent",[["SIT","SIT"],["Permanent","Permanent"]],"Storage type")}</label></div>
       <div class="jt-row"><label><span class="jt-lbl">Volume:</span>${inp("volume","","cuft","w")}</label><label><span class="jt-lbl">Weight:</span>${inp("weight","","lbs","w")}</label></div>`)}
@@ -433,6 +438,7 @@ function drawClaims(b){
   const key={no:r=>r.no,status:r=>r.status||"",assigned:r=>r.assigned||"",date:r=>r.received||"",ack:r=>r.ack?1:0}[CF.sort]||(r=>r.received||"");
   rows.sort((a,c)=>{const x=key(a),y=key(c);return (x>y?1:x<y?-1:0)*CF.dir});
   const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px"><button class="jt-btn o" data-jt="clform">Send Claim Form</button><button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
+  if(!loading&&J.claims.err&&!all.length){b.innerHTML=`<div class="jt"><div class="jt-card"><div class="jt-empty"><div class="jt-none">The claims did not load: ${e_(J.claims.err)}</div><button class="jt-btn" data-jt="clagain">Try Again</button></div></div></div>`;return}
   if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4zm-9 7.500h-2v-2h2zm0-4.500h-2v-2h2zm0-4.500h-2v-2h2z"/></svg></div><div class="jt-none">No claims</div>
      <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button><button class="jt-btn o" data-jt="clform">Send Claim Form</button></div></div></div>`}</div>`;return}
   const th=(k,l)=>k?`<th class="s" data-jt="clsort" data-k="${k}">${l} ${CF.sort===k?(CF.dir>0?"▲":"▼"):"⇅"}</th>`:`<th>${l}</th>`;
@@ -444,6 +450,7 @@ function drawClaims(b){
       <td>${r.amount!=null&&r.amount!==""&&Number(r.amount)!==0?m2(r.amount):"–"}</td><td>${r.settle!=null&&r.settle!==""&&Number(r.settle)!==0?m2(r.settle):"–"}</td>
       <td style="text-align:right"><button class="jt-x" style="color:#666" data-jt="clmenu" data-id="${e_(r.id)}" data-src="${r.src}" data-jtmenu aria-label="Claim menu">${sv("dots",15)}</button></td></tr>`).join("")||'<tr><td colspan="10" class="mut" style="text-align:center">No claims match these filters.</td></tr>'}</tbody></table></div>
    ${all.some(r=>r.src==="sm")?'<p class="jt-note">Claims marked from Smart Moving are read-only copies; claims created here open in Service.</p>':""}</div>`}
+H.clagain=el=>{el.disabled=true;loadClaims(true)};
 H.clsort=el=>{const k=el.dataset.k;if(CF.sort===k)CF.dir=-CF.dir;else{CF.sort=k;CF.dir=k==="date"?-1:1}draw()};
 H.clflife=el=>openMenu(el,[["","All Lifecycles"],["Closed","Closed"],["New","New"],["Open","Open"]].map(([v,l])=>({label:l,cur:CF.life===v,go:()=>{CF.life=v;draw()}})));
 H.clfstat=el=>openMenu(el,[["","All Statuses"],...statuses().map(s=>[s,s])].map(([v,l])=>({label:l,cur:CF.status===v,go:()=>{CF.status=v;draw()}})));
@@ -462,7 +469,7 @@ function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="marg
 H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
 H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(o=>`<option ${o===cur?"selected":""}>${e_(o)}</option>`).join("")}</select>`;
-  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,st[0])}</div>
+  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,window.crmListDefault&&crmListDefault("claims/complaint-types")||"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,window.crmListDefault&&crmListDefault("claims/statuses")||st[0])}</div>
     <div class="jt-f"><span>Claim Received Date *</span><input id="jt_cd" type="date" value="${e_(today())}"></div><div class="jt-f"><span>Agency *</span>${sel("jt_ca",AGENCY,"Unregulated")}</div>
     <div class="jt-f"><span>Assigned To *</span><select id="jt_cu"><option value=""></option>${users.map(u=>`<option ${u===me?"selected":""}>${e_(u)}</option>`).join("")}</select></div>`,
     `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="clnewgo">Create</button>`)};

@@ -255,7 +255,7 @@ async function loadTypes(){if(PTYPES&&Date.now()-PT_AT<300000)return PTYPES;
 function payOpts(hold){
   const L=PTYPES&&PTYPES.length?PTYPES:[{name:"Credit Card",paymentType:"CCGateway"},{name:"Cash",paymentType:"Cash"},{name:"Debit Card",rowKind:"DebitCard"}];
   return L.map(x=>{const n=x.name||"";
-    if(x.paymentType==="CCGateway")return {l:n||"Credit Card",m:"Credit Card",i:"card",h:1};
+    if(x.paymentType==="CCGateway")return {l:n||"Credit Card",m:"Credit Card",i:"card",h:1,f:typeof feePct==="function"?feePct()+"% Fee":""};
     if(x.rowKind==="DebitCard")return {l:n||"Debit Card",m:"Debit Card",i:"card",h:1};
     if(x.paymentType==="CreditCard")return {l:n,m:n,i:"card"};
     if(x.paymentType==="Cash")return {l:n||"Cash",m:"Cash",i:"cash"};
@@ -265,7 +265,7 @@ function optList(hold){
   const card=(act,data,ic,label)=>`<div class="dp-opt" data-act="${act}" ${data}><span class="i">${ICC[ic]}</span><b>${label}</b><span class="ar">${EAST}</span></div>`;
   const saved=CARDS.length?`<div class="dp-lab">Saved Payment Methods</div>${CARDS.map(c=>card("dpsaved",`data-c="${E(c.id)}" data-h="${hold?1:""}"`,"card",cardTxt(c))).join("")}<hr class="dp-hr">`:"";
   return `<div class="dp-pbody dp-pp">${saved}<div class="dp-lab">Payment Options</div>
-   ${payOpts(hold).map(o=>card(hold?"dpholdform":"sxpayform",`data-m="${E(o.m)}"`,o.i,E(o.l))).join("")}</div>`;
+   ${payOpts(hold).map(o=>card(hold?"dpholdform":"sxpayform",`data-m="${E(o.m)}"`,o.i,E(o.l)+(o.f?`<small>${E(o.f)}</small>`:""))).join("")}</div>`;
 }
 function drawOptions(hold){const s=shell();if(!s)return;MODEHOLD=hold;setTitle(hold?"Pre-authorize Payment":"Customer Payments");
   [...s.children].slice(1).forEach(x=>x.remove());s.insertAdjacentHTML("beforeend",optList(hold));
@@ -283,9 +283,9 @@ ACT.dppaymenu=(el,e)=>{if(e)e.stopPropagation();if(document.getElementById("dp_p
   const m=document.createElement("div");m.id="dp_paymenu";m.innerHTML=`<button data-act="dptake">Take Payment</button>${typeof ACT.pchold==="function"?'<button data-act="dpprehold">Pre-authorize Payment</button>':""}${typeof ACT.pclink==="function"?'<button data-act="pclink" title="Link where the customer pays the balance by card">Pay Link</button>':""}<i></i>`;
   /* like SM: opens under "+ Payment", centred on it, with a small arrow */
   document.body.appendChild(m);const b=el.getBoundingClientRect(),cx=b.left+b.width/2,left=Math.max(8,Math.min(cx-m.offsetWidth/2,innerWidth-m.offsetWidth-8));
-  m.style.top=(b.bottom+10)+"px";m.style.left=left+"px";m.querySelector("i").style.left=(cx-left-8)+"px"};
+  const up=b.bottom+10+m.offsetHeight>innerHeight;m.className=up?"up":"";m.style.top=(up?b.top-m.offsetHeight-10:b.bottom+10)+"px";m.style.left=left+"px";m.querySelector("i").style.left=(cx-left-8)+"px"};
 ACT.dptake=()=>{closePayMenu();ACT.sxpay()};
-document.addEventListener("click",e=>{if(!e.target.closest("#dp_paymenu,[data-act=dppaymenu]"))closePayMenu()},true);
+document.addEventListener("click",e=>{if(!e.target.closest("#dp_paymenu,[data-act=dppaymenu]"))closePayMenu()},true);document.addEventListener("scroll",()=>{closePayMenu();closeMenu()},true);addEventListener("hashchange",closePayMenu);
 if(typeof window.payCard==="function"){const prevCard=window.payCard;window.payCard=function(...a){const h=prevCard.apply(this,a);
   return typeof h==="string"?h.replace(/(<button[^>]*?)data-act="sxpay"([^>]*>)/,'$1data-act="dppaymenu"$2'):h}}
 
@@ -319,7 +319,10 @@ function decorate(){
   const nav=document.createElement("div");nav.style.cssText="display:flex;gap:8px;justify-content:center;width:100%";
   nav.innerHTML=`<button class="dp-lnk" data-dpback1>Back</button><button class="dp-btn" data-dpnext>Next</button>`;foot.appendChild(nav);
   const back2=document.createElement("button");back2.className="dp-lnk";back2.dataset.dpback2="1";back2.textContent="Back";foot.insertBefore(back2,foot.firstChild);
-  const nextB=nav.querySelector("[data-dpnext]");const okAmt=()=>Number(amt.value)>0;const syncNext=()=>{nextB.disabled=!okAmt()};amt.addEventListener("input",syncNext);syncNext();
+  const nextB=nav.querySelector("[data-dpnext]");const okAmt=()=>Number(amt.value)>0;let since=0;
+  /* Save or Charge appears where Next was: the second half of a double click on Next must not press it */
+  foot.addEventListener("click",e=>{const t=Date.now()-since;if((t<300||t<700&&e.detail>1)&&!e.target.closest("[data-dpnext]")){e.stopPropagation();e.preventDefault()}},true);
+  amt.addEventListener("keydown",e=>{if(/^[eE+-]$/.test(e.key))e.preventDefault();else if(e.key==="Enter"){e.preventDefault();nextB.click()}});const syncNext=()=>{nextB.disabled=!okAmt()};amt.addEventListener("input",syncNext);syncNext();
   const show=st=>{const one=st===1;step1.forEach(n=>n.style.display=one?"":"none");step2.forEach(n=>n.style.display=one?"none":"");sum.style.display=one?"none":"";
     btns.forEach(b=>b.style.display=one||(hold&&b.dataset.act==="sxpaysave")?"none":"");if(back1)back1.style.display="none";back2.style.display=one?"none":"";nav.style.display=one?"flex":"none";
     if(!one){const k=$("#pp_kind"),cat=hold?"Opportunity Amount":(k?k.options[k.selectedIndex].text:"Payment"),d=$("#pp_date");
@@ -329,7 +332,7 @@ function decorate(){
       const ed=sum.querySelector("[data-dpedit]");if(ed)ed.onclick=ev=>{ev.preventDefault();show(1)}}};
   nav.querySelector("[data-dpback1]").onclick=e=>{e.preventDefault();if(MODEHOLD){drawOptions(true)}else ACT.sxpay()};
   back2.onclick=e=>{e.preventDefault();show(1)};
-  nextB.onclick=e=>{e.preventDefault();if(!okAmt())return toast("Enter the amount",true);show(2)};
+  nextB.onclick=e=>{e.preventDefault();if(!okAmt())return toast("Enter the amount",true);if(!isCard&&!hold&&$("#pp_date")&&!$("#pp_date").value)return toast("Pick the payment date",true);since=Date.now();show(2)};
   show(1);
 }
 const mo=new MutationObserver(()=>{const s=shell();if(s&&s.querySelector("#pp_amt")&&s.dataset.dp!=="1")decorate();if(s&&!s.querySelector("#pp_amt"))s.dataset.dp=""});
