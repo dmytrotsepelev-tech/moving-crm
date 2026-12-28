@@ -1029,11 +1029,11 @@ window.crmPhones=sxPhones;
 const SX_PT=["Mobile","Home","Office","Spouse / partner","Other"];
 const sxPhoneRow=(p,i)=>`<label>Other phone ${i+1}<input class="sx_pn" type="tel" value="${esc((p&&p.n)||"")}" placeholder="(###) ###-####"></label><label>Whose / type<input class="sx_pt" list="sx_ptl" value="${esc((p&&p.type)||"")}" placeholder="Mobile, Home, spouse's name…"></label>`;
 ACT.editcust=()=>{const o=P.opp,ph=sxPhones(o);
-  modal(`<h2>Customer</h2><div class="grid">${fld("Customer Name *","e_name",o.customer_name,"text","w2")}${fld("Phone Number","e_phone",o.phone,"tel")}<label>Phone type<select id="e_ptype">${opts([...new Set(["Mobile","Home","Office","Other",(o.extra||{}).phone_type].filter(Boolean))],(o.extra||{}).phone_type||"Mobile",false)}</select></label>${fld("Email","e_email",o.email,"email","w2")}</div>
+  const m=modal(`<div class="nl-h"><b>Edit ${esc(o.customer_name||"Customer")}</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid">${fld("Customer Name *","e_name",o.customer_name,"text","w2")}${fld("Email Address","e_email",o.email,"email","w2")}${fld("Phone Number","e_phone",o.phone,"tel")}<label>Phone Type<select id="e_ptype">${opts([...new Set(["Mobile","Home","Office","Other",(o.extra||{}).phone_type].filter(Boolean))],(o.extra||{}).phone_type||"Mobile",false)}</select></label></div>
    <datalist id="sx_ptl">${SX_PT.map(t=>`<option value="${t}">`).join("")}</datalist>
    <div class="grid" id="sx_prow" style="margin-top:8px">${(ph.length?ph:[]).map(sxPhoneRow).join("")}</div>
-   <button class="btn sm" data-act="sxaddphone" style="margin-top:8px">+ Add another phone number</button>
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecust">Save</button></div>`)};
+   <button class="btn link" data-act="sxaddphone" style="margin-top:8px;padding-left:0;align-self:flex-start">+ Add Phone</button>
+   <div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="savecust">Update Customer</button></div>`);const mb=m&&m.querySelector(".mbox");if(mb)mb.classList.add("nl-side")};
 ACT.sxaddphone=()=>{const box=document.getElementById("sx_prow");if(!box)return;const n=box.querySelectorAll(".sx_pn").length;if(n>=5)return toast("Up to 5 other numbers",true);box.insertAdjacentHTML("beforeend",sxPhoneRow(null,n));const a=box.querySelectorAll(".sx_pn");a[a.length-1].focus()};
 {const prevSave=ACT.savecust;
 ACT.savecust=async(...a)=>{const o=P.opp,ns=[...document.querySelectorAll("#modal .sx_pn")],ts=[...document.querySelectorAll("#modal .sx_pt")];
