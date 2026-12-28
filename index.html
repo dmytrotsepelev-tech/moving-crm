@@ -1232,16 +1232,18 @@ async function salesDash(head){
     nl:"M12 5v14M5 12h14",fu:"M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",msg:"M4 5h16v11H8l-4 4z",stale:"M12 3l9 16H3zM12 10v4M12 17h.01",acc:"M5 4h14v16H5zM9 9h6M9 13h6",inv:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",sent:"M4 12l16-8-6 16-3-7z"};
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
   const hk=(k,per)=>m._hs?` data-act="hmdd" data-k="${k}"${per?` data-per="${per}"`:""} title="Show the list"`:"";
-  const tile=(c,ico,l,sub,val,k,per)=>`<div class="smt smt-${c}"${hk(k,per)} style="${m._hs?"cursor:pointer":""}"><span class="smt-i">${sv(ico)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
-  const row=(label,k)=>{const v=a[k]||[0,0,0],L=k==="quote"&&m._hs;return `<tr><td>${label}</td>${["day","week","month"].map((p,i)=>`<td ${L?`class="hm-n" ${dd("quote",` data-per="${p}"`)}`:""}>${v[i]}</td>`).join("")}</tr>`};
-  const oi=(ico,label,n,attrs)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}</span><b>${n==null?"–":n}</b></div>`;
+  const hq=(k,own)=>window.hmQ?window.hmQ(k,own):"",TP={moves:"moves",booked:"booked",not_booked:"nb",avg:"avg"};
+  const tile=(c,ico,l,sub,val,k,per)=>`<div class="smt smt-${c}"${hk(k,per)} style="${m._hs?"cursor:pointer":""}">${hq(TP[k])}<span class="smt-i">${sv(ico)}</span><div><div class="smt-l">${l} <small>${sub}</small></div><div class="smt-v">${val}</div></div></div>`;
+  const SDT={email:"Emails sent to customers.",call:"Calls made to customers, RingCentral calls included. Copied once a day.",text:"Texts sent to customers, RingCentral texts included. Copied once a day.",quote:"The number of initial quotes sent to customers."};
+  const row=(label,k)=>{const v=a[k]||[0,0,0],L=k==="quote"&&m._hs;return `<tr><td>${label}${hq(k,SDT[k])}</td>${["day","week","month"].map((p,i)=>`<td ${L?`class="hm-n" ${dd("quote",` data-per="${p}"`)}`:""}>${v[i]}</td>`).join("")}</tr>`};
+  const oi=(ico,label,n,attrs,k,own)=>`<div class="smo" ${attrs}><span class="smo-i">${sv(ico)}</span><span class="smo-l">${label}${hq(k,own)}</span><b>${n==null?"–":n}</b></div>`;
   const dd=(k,x)=>`data-act="hmdd" data-k="${k}"${x||""} title="Show the list"`;
   const go=(v,t)=>`data-act="dashgo" data-v="${v}" data-t="${t||"my"}"`;
   const unread=rp&&window.crmIbx2?"…":(()=>{const b=document.querySelector("#x_inbox b");return b?b.textContent:0})();
   if(rp&&window.crmIbx2)restCall("crm_inbox",{action:"count",p:{rep:rp}},true).then(x=>{const e=document.querySelector("#sd_unread b");if(e)e.textContent=x.unread}).catch(()=>{const e=document.querySelector("#sd_unread b");if(e)e.textContent="–"});
   else [1500,3500,7000].forEach(ms=>setTimeout(()=>{const e=document.querySelector("#sd_unread b"),b=document.querySelector("#x_inbox b");if(e&&b)e.textContent=b.textContent},ms));
   const mx=Math.max(1,...rev.map(x=>num(x.amt))),step=mx<=5000?1000:mx<=10000?2000:mx<=50000?10000:20000,ymax=Math.max(step,Math.ceil(mx/step)*step),nt=Math.round(ymax/step),ticks=[...Array(nt+1)].map((_,i)=>ymax-i*step);
-  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%3===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
+  const chart=`<div class="smchart"><div class="smy">${ticks.map(v=>`<span>$${v.toLocaleString()}</span>`).join("")}</div><div class="smplot d30">${rev.map((x,i)=>`<div title="${esc(x.d)}: ${money0(x.amt)}"${H?` data-act="hmdd" data-k="rev_day" data-v="${esc(x.d)}"`:""}><i style="height:${num(x.amt)?Math.max(1,num(x.amt)/ymax*100):0}%;width:60%;max-width:12px"></i><span>${i%2===0?(pd(x.d).getMonth()+1)+"/"+pd(x.d).getDate():""}</span></div>`).join("")}</div></div>`;
   const hs0=(H&&H.sources)||[],hst=hs0.reduce((s,x)=>s+num(x.amt),0)||1,hsrc=hs0.map(x=>`<div class="smb" ${dd("source",` data-name="${esc(x.name)}"`)}><div class="smb-h"><span>${esc(x.name)}</span><span>${x.n} move${x.n==1?"":"s"} / ${money0(x.amt)}</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.amt)/hst*100))}%"></i></div></div>`).join("")||'<p class="mut">No moves booked this month.</p>';
   const src=d.top_sources||[],smx=Math.max(1,...src.map(x=>num(x.n)));
   $("#view").innerHTML=head+`<div class="hm sd"><div class="smtiles">
@@ -1250,15 +1252,15 @@ async function salesDash(head){
     ${tile("p",P.nb,"Moves Not Booked","This month",`${m.open_n} / ${money0(m.open_amt)}`,"not_booked")}
     ${tile("b",P.avg,"Avg. Move Value",m._hs||rp?"This month":"90 days",money0(m.avg_move),"avg")}</div>
   <div class="smrow" style="grid-template-columns:1fr 1fr">
-   <div class="smcard"><div class="smh" title="Calls and texts include RingCentral activity, copied once a day.">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
+   <div class="smcard"><div class="smh">Actions Taken</div><table class="smact"><thead><tr><th></th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody>${row("Emails","email")}${row("Calls","call")}${row("Texts","text")}${row("Quotes Sent","quote")}</tbody></table></div>
    <div class="smcard"><div class="smh">Open Items</div><div class="smog">
-     ${oi(P.nl,"New Leads",m.new_leads,go("new","new"))}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"))}
-     ${oi(P.msg,"Unread Messages",unread,`data-act="${rp&&window.crmIbx2?"xinboxall":"xinbox"}" data-rep="${esc(rp||"")}" id="sd_unread"`)}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale")):oi(P.stale,"Stale Opportunities",m.stale,go("stale"))}
-     ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted")):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"))}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"")}
+     ${oi(P.nl,"New Leads",m.new_leads,go("new","new"),"new_leads")}${oi(P.fu,"Follow-ups <small>(due now)</small>",d.followups_due,go("","followups"),"","Follow-ups that are due today or overdue.")}
+     ${oi(P.msg,"Unread Messages",unread,`data-act="${rp&&window.crmIbx2?"xinboxall":"xinbox"}" data-rep="${esc(rp||"")}" id="sd_unread"`,"","Messages from customers that nobody has read yet.")}${H?oi(P.stale,"Stale Opportunities",ho.stale,dd("stale"),"stale"):oi(P.stale,"Stale Opportunities",m.stale,go("stale"),"stale")}
+     ${H?oi(P.acc,"Accepted <small>(not booked)</small>",ho.accepted,dd("accepted"),"accepted"):oi(P.acc,"Accepted <small>(not booked)</small>",m.accepted,go("accepted"),"accepted")}${oi(P.inv,"Inventory Submissions",ho.inventory,m._hs?`data-act="hmdd" data-k="inventory"`:"","inventory")}
    </div></div></div>
-  <div class="smrow smrow2" style="grid-template-columns:1fr 1fr">
-   <div class="smcard"><div class="smh">Job Revenue - Last 30 Days</div>${chart}</div>
-   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small></div><div class="smbars">${H?hsrc:src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
+  <div class="smrow smrow2">
+   <div class="smcard"><div class="smh">Job Revenue - Last 30 Days<span class="sp"></span>${hq("rev")}</div>${chart}</div>
+   <div class="smcard"><div class="smh">Top Referral Sources <small>This month</small><span class="sp"></span>${hq("sources")}</div><div class="smbars">${H?hsrc:src.map(x=>`<div class="smb"><div class="smb-h"><span>${esc(x.source)}</span><span>${x.n} lead${x.n==1?"":"s"} / ${x.booked} booked</span></div><div class="smb-t"><i style="width:${Math.max(1,Math.round(num(x.n)/smx*100))}%"></i></div></div>`).join("")||'<p class="mut">No leads yet this month.</p>'}</div></div>
   </div></div>`;
 }
 async function salesList(head,isNew){
@@ -2136,7 +2138,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="admin.js?v=4"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=10"></script>
+<script src="home.js?v=11"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
@@ -2216,6 +2218,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="surveycal.js?v=2"></script>
 <script src="estpanels.js?v=2"></script>
 <script src="estlook.js?v=1"></script>
+<script src="saleslook.js?v=1"></script>
 <script src="smlook.js?v=36"></script>
 <script src="mailchimp.js?v=1"></script>
 <script src="listnav.js?v=1"></script>

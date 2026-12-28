@@ -1593,3 +1593,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## 2026-12-28: Customer Profiles from the new reading of Smart Moving (leads.js, myaccount.js)
 - Opportunities filters by Opportunity and Booked only; the ticked rows bar says "Merge Customer Profiles" with its icon; the current page number is #306eba in the light theme. Smart Moving's red Delete in that bar is left out: the CRM never deletes a customer.
 - My Account has the same white title band as the other pages.
+- Sales pages part 6: Sales Dashboard on SmartMoving's measured sizes and colors, help marks (`hmQ` from home.js), revenue chart and referral sources side by side. New file `saleslook.js`: styles only for the Sales pages, loads just before smlook.js.
