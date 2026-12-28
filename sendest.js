@@ -14,7 +14,7 @@ const E=s=>esc(s==null?"":String(s)),PD=[["HourlyRate","Hourly Rate"],["Estimate
 const calc0=window.calcEstimate;
 window.calcEstimate=function(est){const r=calc0.apply(this,arguments),d=num(est&&est.deposit_set);if(!r||!(d>0))return r;return {...r,deposit:num(r.total)>0?Math.min(num(r.total),d):d}};
 
-let D=null,BUSY=false; /* what the open panel holds */
+let D=null,BUSY=false,BAD=0; /* what the open panel holds */
 /* what the customer's page shows: hourly jobs show the rate and truck fee jobs the fee with the rate, whatever is picked. Only the other jobs can choose */
 function facts(){const o=oppFull(),c=CALC||{},ctx=docContext(o,SET,portalLink()||""),tf=truckFee(o,c);return {o,c,ctx,tf,hourly:!!ctx.__hourly,nb:!!(ctx.__hourly||ctx.__nb||tf)}}
 function usual(f){if(f.hourly||f.tf)return "HourlyRate";
@@ -68,6 +68,7 @@ ACT.sepdep=()=>{const b=$("#se_dep");b.innerHTML=`<span class="sep-in">$<input i
   i.addEventListener("blur",()=>{if(!i.dataset.off)takeDep(i.value);if($("#se_dep"))$("#se_dep").innerHTML=depView()})};
 /* a zero deposit cannot be kept: the customer's page and Stripe read 0 as "use the usual deposit" */
 function takeDep(v){const n=Math.round(num(v)*100)/100,t=num(D.f.c.total),was=depNow();if(n===was)return;
+  if(!(n>=1)||t>0&&n>t)BAD=Date.now(); /* the click on Send that took the cursor out of the box must not go on with the old amount */
   if(!(n>=1))return toast("The deposit has to be at least $1.00. With $0 the customer would still be asked for the usual deposit.",true);
   if(t>0&&n>t)return toast(`The deposit cannot be more than the estimate, ${money(t)}.`,true);
   D.dep=n===D.std?0:n;const m=$("#se_msg");if(m&&m.value.includes(money(was)))toast(`Check the message: it still says ${money(was)}.`,true)}
@@ -84,7 +85,7 @@ const alone=f=>async el=>{if(BUSY||!D||!P||P.opp.id!==D.id)return;BUSY=true;cons
   try{await f(el)}finally{BUSY=false;bs.forEach(b=>{b[0].disabled=b[1]});if($("#se_go")&&$("#se_own"))CHG.septick()}};
 ACT.sepcopy=alone(async el=>{if(await keep())await ACT.copyfrom(el)});
 ACT.seplog=alone(async el=>{if(await keep())await ACT.logsent(el)});
-ACT.sepgo=alone(async el=>{const em=on("email"),ph=on("phone"),id=P.opp.id,msg=$("#se_msg").value;if(!em&&!ph)return;
+ACT.sepgo=alone(async el=>{if(Date.now()-BAD<600)return;const em=on("email"),ph=on("phone"),id=P.opp.id,msg=$("#se_msg").value;if(!em&&!ph)return;
   if(!await keep()||!el.isConnected)return;
   if(em){await ACT.emailest(el);if(el.isConnected)return} /* still open = the email did not go out, and the reason is on the screen */
   if(ph){closeModal();await toText(id,msg,em)}});
