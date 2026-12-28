@@ -450,10 +450,14 @@ function billInfo(w){const din=pd(w.date_in||today());const mode=w.bill_choice==
   let fb;if(mode==="anniversary"){fb=new Date(din.getFullYear(),din.getMonth()+1,Math.min(din.getDate(),new Date(din.getFullYear(),din.getMonth()+2,0).getDate()))}
   else{const last=m=>new Date(din.getFullYear(),m+1,0).getDate();fb=new Date(din.getFullYear(),din.getMonth(),Math.min(day,last(din.getMonth())));if(fb<=din)fb=new Date(din.getFullYear(),din.getMonth()+1,Math.min(day,last(din.getMonth()+1)))}
   const days=Math.min(Math.max(Math.round((fb-din)/864e5),0),30);return {mode,day,fb,days,prorate:mode!=="anniversary"&&days<30}}
+/* Settings, Storage, Storage Discounts. The invoices know "First Month 50% off" and "Credit", so any other one time discount is worked out here and saved as a credit on the first invoice. */
+const stCfg=r=>{const v=SET["smx:storage/"+r];return (Array.isArray(v)?v:[]).filter(x=>x&&!x.crmDeleted)};
+const discCfg=k=>k==="First Month 50% off"||k==="Credit"?null:stCfg("storage-discounts").find(x=>x.name===k)||null;
+const discAmt=(c,storageOnly,all)=>{const base=c.discountAppliesTo==="MonthlyRecurringStorageOnly"?storageOnly:all;return Math.round(Math.min(all,c.discountAmountType==="Percentage"?base*num(c.amount):Math.min(base,num(c.amount)))*100)/100};
 function wizTotals(w){const L=wizLines(w),b=billInfo(w);const monthly=L.reduce((s,l)=>s+l.amount,0);
   const first=L.map(l=>({...l,amount:b.prorate?Math.round(l.amount*b.days/30*100)/100:l.amount}));const storageFirst=first.reduce((s,l)=>s+l.amount,0);
   const one=[...(handlingLine(w)?[handlingLine(w)]:[]),...w.one_time.map(x=>({...x,amount:Math.round(num(x.units||1)*num(x.price)*100)/100}))];const oneT=one.reduce((s,l)=>s+l.amount,0);
-  let disc=0,credit=0;w.discounts.forEach(x=>{if(x.kind==="First Month 50% off")disc+=Math.round(first.filter(l=>l.kind==="storage").reduce((s,l)=>s+l.amount,0)/2*100)/100;if(x.kind==="Credit")credit+=Math.min(num(x.amount),storageFirst+oneT-disc-credit)});
+  let disc=0,credit=0;const stOnly=first.filter(l=>l.kind==="storage").reduce((s,l)=>s+l.amount,0);w.discounts.forEach(x=>{const c=discCfg(x.kind);if(c){x.amount=Math.min(discAmt(c,stOnly,storageFirst+oneT),Math.max(0,Math.round((storageFirst+oneT-disc-credit)*100)/100));credit+=x.amount}if(x.kind==="First Month 50% off")disc+=Math.round(first.filter(l=>l.kind==="storage").reduce((s,l)=>s+l.amount,0)/2*100)/100;if(x.kind==="Credit")credit+=Math.min(num(x.amount),storageFirst+oneT-disc-credit)});
   return {L,b,monthly,first,storageFirst,one,oneT,disc,credit,total:Math.round((storageFirst+oneT-disc-credit)*100)/100}}
 
 function renderWiz(){const w=S.w;
@@ -564,9 +568,10 @@ CHG.stwcq2=el=>{const q=el.value.toLowerCase(),by=$("#swc_by").value;$$("#swc_li
 ACT.stwcontadd=()=>{const ids=$$("#swc_list input:checked").map(i=>i.value);S.w.containers.push(...S.empty.filter(c=>ids.includes(c.id)));closeModal();renderWiz()};
 ACT.stwcontdel=el=>{S.w.containers.splice(+el.dataset.i,1);renderWiz()};
 ACT.stwov=()=>modal(`<h2>Add Oversized Item</h2><div class="grid" style="margin-top:8px;grid-template-columns:1fr">
-  <label>Select Item<select id="sov_s">${opts(LIST("oversized_items"),"Custom",false)}</select></label>${fld("Name *","sov_n","")}
+  <label>Select Item<select id="sov_s" data-chg="stovpick">${opts(LIST("oversized_items"),"Custom",false)}</select></label>${fld("Name *","sov_n","")}
   <label>Zone<select id="sov_z"><option value="">Zone</option>${opts(LIST("zones"),"",false)}</select></label>${fld("Monthly Fee *","sov_f",0,"number")}${fld("Quantity *","sov_q",1,"number")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="stwovsave" data-more="1">Save and Add Another</button><button class="btn pri" data-act="stwovsave">Add</button></div>`);
+CHG.stovpick=el=>{const c=stCfg("oversized-items").find(x=>x.name===el.value);if(c&&num(c.monthlyFee)>0)$("#sov_f").value=num(c.monthlyFee)};
 ACT.stwovsave=el=>{const nm=$("#sov_s").value==="Custom"?$("#sov_n").value.trim():$("#sov_s").value;if(!nm){toast("Enter the item name",true);return}
   S.w.oversized.push({item:nm,zone:$("#sov_z").value,fee:num($("#sov_f").value),qty:num($("#sov_q").value)||1});
   if(el.dataset.more){$("#sov_n").value="";$("#sov_f").value=0;$("#sov_q").value=1;toast("Added")}else{closeModal();renderWiz()}};
@@ -592,7 +597,7 @@ ACT.stwcharge=el=>{const rec=el.dataset.kind==="recurring";
 ACT.stwchargesave=el=>{const t=$("#swch_t").value==="Custom"?$("#swch_n").value.trim():$("#swch_t").value;if(!t||$("#swch_p").value===""){toast("Pick a charge type and amount",true);return}
   (el.dataset.kind==="recurring"?S.w.recurring:S.w.one_time).push({item:t,units:num($("#swch_u").value)||1,price:num($("#swch_p").value)});closeModal();renderWiz()};
 ACT.stwchargedel=el=>{const i=+el.dataset.i;if(i<0)return;(el.dataset.kind==="recurring"?S.w.recurring:S.w.one_time).splice(i,1);renderWiz()};
-CHG.stwdisc=el=>{readStep();const k=el.value;if(!k)return;if(k==="Credit"){const a=prompt("Credit amount ($)");if(!num(a)){renderWiz();return}S.w.discounts.push({kind:"Credit",amount:num(a)})}else if(!S.w.discounts.some(x=>x.kind===k))S.w.discounts.push({kind:k});renderWiz()};
+CHG.stwdisc=el=>{readStep();const k=el.value;if(!k)return;if(k==="Credit"){const a=prompt("Credit amount ($)");if(!num(a)){renderWiz();return}S.w.discounts.push({kind:"Credit",amount:num(a)})}else if((discCfg(k)||{}).storageDiscountType==="Recurring")toast("A discount that repeats every month is not taken off the monthly invoices. Lower the storage rate instead, or add a Credit.",true);else if(!S.w.discounts.some(x=>x.kind===k))S.w.discounts.push({kind:k});renderWiz()};
 ACT.stwdiscdel=el=>{readStep();S.w.discounts.splice(+el.dataset.i,1);renderWiz()};
 ACT.stwpay=el=>{readStep();S.w.pay=S.w.pay===el.dataset.p?"":el.dataset.p;renderWiz()};
 CHG.stwbill=el=>{readStep();if(el.name==="sw_bill")S.w.bill_choice=el.value;renderWiz()};
@@ -606,7 +611,7 @@ ACT.stwcreatego=async el=>{const w=S.w;el.disabled=true;
     bill_address:w.bill_address,bill_city:w.bill_city,bill_state:w.bill_state,bill_zip:w.bill_zip,opp_id:w.job?w.job.id:"",job_no:w.job?String(w.job.quote_number):"",
     warehouse:w.warehouse,storage_type:w.storage_type,date_in:w.date_in,est_date_out:w.est_date_out,volume:w.volume,weight:w.weight,pads:w.pads,
     storage_method:w.storage_method,storage_rate:w.storage_rate,valuation_method:w.valuation_method,valuation_rate:w.valuation_rate,
-    handling_method:w.handling_method,handling_rate:w.handling_rate,handling_units:w.handling_units,recurring:w.recurring,one_time:w.one_time,discounts:w.discounts,
+    handling_method:w.handling_method,handling_rate:w.handling_rate,handling_units:w.handling_units,recurring:w.recurring,one_time:w.one_time,discounts:w.discounts.map(x=>discCfg(x.kind)?{kind:"Credit",amount:num(x.amount),name:x.kind}:x).filter(x=>x.kind!=="Credit"||num(x.amount)>0),
     bill_day:billInfo(w).day,bill_mode:billInfo(w).mode,prepay:w.prepay,card_on_file:"",auto_collect:!!w.pay,lots:w.lots,oversized:w.oversized,container_ids:w.containers.map(c=>c.id),auto_send:true};
   const wantCard=!!w.pay;
   try{const r=await stc("create",p);closeModal();toast("Storage account "+r.acct_no+" created");S.w=null;S.from="accounts";S.page="acct";S.acct=r.id;S.open={info:true,rates:true,util:false,lots:false};

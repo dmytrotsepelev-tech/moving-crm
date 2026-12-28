@@ -258,7 +258,7 @@ function panel(r,i){if(r==="branches")return sr1branch(i);
  document.getElementById("sx_panel")?.remove();const d=document.createElement("div");d.id="sx_panel";
  d.innerHTML=`<div class="xp-bg" data-act="sxclose"></div><div class="xp"><div class="xp-h"><b>${i>=0?"Edit":"Add"} ${esc(single(splitR(r)[1]?hum(splitR(r)[1]):labelOf(r)))}</b><button data-act="sxclose">✕</button></div><div class="xp-b sx-grid1">${Object.keys(o).filter(k=>!isHiddenKey(k)).map(k=>field(k,o[k],k)).join("")}</div>
   <div class="xp-f">${i>=0?`<button class="btn link" data-act="sxdel" data-r="${esc(r)}" data-i="${i}" style="color:var(--bad)">Delete</button>`:""}<span class="sp" style="flex:1"></span><button class="btn" data-act="sxclose">Cancel</button><button class="btn pri" data-act="sxrowsave" data-r="${esc(r)}" data-i="${i}">Save</button></div></div>`;document.body.appendChild(d)}
-const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved");route()};
+const store=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;let bad=false;if(AFTER[r]){try{await AFTER[r](v)}catch(_){bad=true}}BOOT_AT=0;toast(bad?"Saved, but the rest of the CRM did not get the change. Change it again and save once more.":"Saved",bad);route()};
 Object.assign(ACT,{
  sxretry:()=>route(),
  setgo:el=>{const k=el.dataset.k;if(KEY2R[k]){ST.sxr=KEY2R[k];route()}else if(_go)_go(el)},
@@ -1313,7 +1313,7 @@ const s6menu=(el,html,cls)=>{document.getElementById("sx_kbm")?.remove();const m
 const s6tog=(on,attrs)=>`<label class="sx-tog"><input type="checkbox" ${on?"checked":""} ${attrs}><i></i></label>`;
 const s6row=(on,attrs,title,desc,extra)=>`<div class="sx6-row">${s6tog(on,attrs)}<div class="sx6-rt"><b>${title}</b>${desc?`<p>${desc}</p>`:""}${extra||""}</div></div>`;
 /* quiet save: no re-render (for editors that save on blur) */
-const s6quiet=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;if(AFTER[r]){try{await AFTER[r](v)}catch(_){}}BOOT_AT=0;toast("Saved")};
+const s6quiet=async(r,v)=>{await api("setting_save",{key:ckey(r),value:v});SET[ckey(r)]=v;let bad=false;if(AFTER[r]){try{await AFTER[r](v)}catch(_){bad=true}}BOOT_AT=0;toast(bad?"Saved, but the rest of the CRM did not get the change. Change it again and save once more.":"Saved",bad)};
 /* caret memory, so a tag goes where the cursor was */
 let S6R=null;document.addEventListener("selectionchange",()=>{const s=getSelection();if(s&&s.rangeCount){const n=s.anchorNode;const ed=n&&(n.nodeType===1?n:n.parentElement)?.closest?.(".sx-rtx");if(ed)S6R={id:ed.id,range:s.getRangeAt(0).cloneRange()}}});
 const S6TG=["Company Tags","Customer Tags","Stop Tags","Trip Information Tags","Job Information Tags","Estimated Storage Tags","Charge Tags"];
@@ -2434,6 +2434,10 @@ OWN[Y3PA]=async r=>{const d=y3pd(r,"/settings/payment-authorization-terms")||{};
  <p class="sml mut">These are the Payment Authorization &amp; Card-on-File Terms your customers read and accept before a card is saved on file. Use <code>[Mover Name]</code> anywhere you want your company name to appear, or the <b>Insert Token</b> button in the editor toolbar to drop in other company details.</p>
  ${sr8rte("y3_pa",body)}<div class="y3-row" style="margin-top:10px;flex-wrap:wrap"><span class="sml mut" style="flex:1;min-width:220px">Saving an edit publishes a new version; agreements already accepted keep the version they were accepted under.</span><button class="btn" data-act="sxgo" data-r="${Y3PA}">Cancel</button>${isAdm()?`<button class="btn pri" data-act="y3pasave">Save Terms</button>`:""}</div></div>`};
 HEAD[Y3PA]=()=>" ";
+/* the customer page and card authorizations read the terms from pay_terms; empty means Smart Moving's default */
+AFTER[Y3PA]=async v=>{const p=v&&v.body?{body:v.body,version:v.version}:{};await api("setting_save",{key:"pay_terms",value:p});SET.pay_terms=p};
+/* estimates, Quick Price and the reports read the price bands from sm_est */
+AFTER["range-tables"]=async v=>{const L=(v&&v.entries||[]).filter(x=>x&&x.value!=null);if(!L.length)return;const o=Object.assign({},SET.sm_est||{},{price_ranges:L});await api("setting_save",{key:"sm_est",value:o});SET.sm_est=o};
 const sr8hist=()=>{const e=edited(Y3PA);return [...((e&&e.history)||[]),...(e&&e.body?[{version:e.version,body:e.body,savedAt:e.savedAt}]:[])].slice(-10)};
 Object.assign(ACT,{
  y3pasave:async()=>{if(!s5gate())return;const b=document.getElementById("y3_pa"),tx=b.parentNode.querySelector("textarea");const h=s5c(tx?tx.value:b.innerHTML).trim();if(!s5t(h))return toast("The terms can't be empty.",true);if(h===sr8was)return toast("Nothing was changed.");const n=new Date();const base=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-crm`;const H=sr8hist();const k=1+Math.max(0,...H.map(x=>String(x.version||"").startsWith(base)?Number(x.version.split("v").pop())||0:0));
