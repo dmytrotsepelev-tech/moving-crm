@@ -1623,3 +1623,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - New Claim on the job page starts with the complaint type and status marked Default. The old stops window uses the parking list from Settings.
 - smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
 - Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
+
+## 2026-12-28: Dispatch and calendars against SmartMoving's windows (dispatch thread)
+- Extra jobs of an estimate (estimate.jobs, 17315-2 and so on) are now on the Job Calendar, the Job List and the dispatch board. Function crm_extra_jobs (migration 20261228400000, applied). `window.crmCalJobs(from,to)` in dispatch.js gives calendar rows plus extra jobs (`xn`, `xj`); the board saves them with `xopp`/`xj`, never `opp`, so the first job's crew is not overwritten. The crew app keeps its records per opportunity and still shows the first job only.
+- Dispatch: new job window, filter windows, "Publish N changes", confirmation menu, Monitoring sizes. "1-5 PM" is read as 1 PM.
+- Trips: only the name is required, side panel, Remove From List, drag onto a trip.
+- Job Calendar views Summary, Booked, Opportunity, End Date; day page with Job List and Availability View. Office Calendar "Create New Event" side panel and type filter.
