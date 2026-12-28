@@ -76,6 +76,16 @@ const css=`
 .sv-drop{display:flex;align-items:center;justify-content:center;min-height:96px;border:2px dashed var(--line);border-radius:4px;cursor:pointer;color:var(--muted);margin-top:8px;text-align:center}.sv-drop:hover{border-color:var(--link)}.sv-tl{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #modal .nc-i{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;height:32px;border-radius:50%;background:#306eba;color:#fff;font-style:normal;font-size:13px;font-weight:600}#modal .nc-r{display:flex;align-items:center;gap:8px;font-weight:400;padding:4px 0}#modal .tn-f .nc-r input{width:auto;height:auto}
 .sv-stars{color:#e0a400;letter-spacing:1px;white-space:nowrap}.filters:has(+.sv-rate){margin-top:9px}.sv-rate .sv-stars button{font-size:14px;line-height:20px;height:auto;min-height:0;border:0}@media(max-width:760px){.sv-rate .sv-stars button{font-size:19px;padding:6px 2px!important}}
+/* tickets: side panel, small cards, crew list */
+#svpanel.svpanel .bd{gap:18px}#svpanel .bd :is(input:not([type=checkbox]),select,textarea){width:100%}#svpanel .g2{gap:15px}#svpanel .g2>*{min-width:0}#svpanel textarea#sv_desc{height:240px}#svpanel.svpanel .ft{justify-content:center}#svpanel .ft .btn:disabled{opacity:.5;cursor:default}
+.sv-l{color:var(--muted);font-size:14px;font-weight:600;line-height:20px;letter-spacing:.32px}.sv-add{display:flex;align-items:center;min-height:47px;font-size:16px;font-weight:400;color:var(--link);text-decoration:none}
+.sv-pk{display:flex;align-items:center;gap:8px;min-height:47px;box-sizing:border-box;margin-top:4px;padding:6px 10px;border-radius:4px;background:var(--panel2);font-size:14px;line-height:18px}.sv-pk>i{display:flex;align-items:center;justify-content:center;flex:0 0 32px;height:32px;border-radius:50%;background:#306eba;color:#fff;font-style:normal;font-size:12px;font-weight:600}.sv-pk>span{flex:1;min-width:0}.sv-pk :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sv-pk b{font-weight:500}.sv-pk small{font-size:12px;color:var(--muted)}.sv-pk a{color:var(--link);text-decoration:none}.sv-pk .x{padding:6px 4px}
+#sv_find{border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:-8px}#sv_find a{display:block;padding:9px 4px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px;line-height:18px}#sv_find a small{display:block;font-size:12px;color:var(--muted)}#sv_find a:hover{background:var(--panel2)}
+.sv-md summary{cursor:pointer;color:var(--link);font-size:14px}.sv-md>div{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.sv-menu.sv-crew{width:199px;min-width:0;box-sizing:border-box;padding:8px 0}.sv-crew div{padding:5px 16px;font-size:14px;line-height:21px}
+#view .sv-rd{display:inline-flex;align-items:center;gap:6px}#view .sv-rd input{width:142px;min-width:142px;height:34px;min-height:0;font-size:14px;padding:4px 8px}
+@media(min-width:801px){#view .ph .btn[data-act=svnew]{padding-left:6px;padding-right:6px}}
+@media(max-width:600px){#svpanel.svpanel .ft{padding:16px 8px;gap:6px}#svpanel.svpanel .ft .btn{padding:9px 10px;font-size:15px}}
 `;
 if(!document.getElementById("svcss")){const st=document.createElement("style");st.id="svcss";st.textContent=css;document.head.appendChild(st)}
 
@@ -122,7 +132,7 @@ async function renderTickets(){
   </div>
   <div><div class="filters">
     <select class="cj-f" data-chg="svf" data-f="type" aria-label="Type"><option value="">All Types</option>${TYPES.map(t=>`<option ${t===SV.type?"selected":""}>${t}</option>`).join("")}</select>
-    <select class="cj-f" data-chg="svf" data-f="status" aria-label="Status"><option value="">All Statuses</option><option value="__od" ${SV.od?"selected":""}>Overdue (${c.overdue||0})</option>${STATUSES.map(t=>`<option ${t===SV.status?"selected":""}>${t}</option>`).join("")}</select>
+    <select class="cj-f" data-chg="svf" data-f="status" aria-label="Status"><option value="">All Statuses</option><option value="__od" ${SV.od?"selected":""}>Overdue (${c.overdue||0})</option>${STATUSES.filter(t=>(stCls(t)==="dn")===(SV.view==="completed")).map(t=>`<option ${t===SV.status?"selected":""}>${t}</option>`).join("")}</select>
     <select class="cj-f" data-chg="svf" data-f="emp" aria-label="Employee"><option value="">All Employees</option>${["(unassigned)",...emps].map(t=>`<option ${t===SV.emp?"selected":""}>${esc(t)}</option>`).join("")}</select>
     <input type="search" placeholder="Search..." value="${esc(SV.q)}" data-chg="svf" data-f="q" aria-label="Search tickets" title="Search tickets, job # or customer" class="sv-tq" style="margin-left:auto">
   </div>${npick?`<div class="sv-bulk"><b>${npick} selected</b>
@@ -147,7 +157,9 @@ async function renderTickets(){
   SV.tkrows=d.rows||[];reSort("tickets");
 }
 ACT.svrow=(el,e)=>{e.stopPropagation();const t=(SV.tkrows||[]).find(x=>x.id===el.dataset.id);if(!t)return;const shut=stCls(t.status)==="dn";
-  rowMenu(el,[{l:"Edit",go:()=>ACT.svopen(el,{target:document.body})},shut?{l:"Reopen",go:()=>svSet(t,"In Progress","reopened")}:{l:"Mark completed",go:()=>svSet(t,"Completed","completed")},t.opp_id&&{l:"Open job",go:()=>openOpp(t.opp_id)},isAdmin()&&{l:"Delete",bad:1,go:()=>svDelAsk(t.id,t.ticket_no)}])};
+  const nojob=t.job_no?"":"This ticket is not linked to a job";
+  rowMenu(el,[{l:"Edit",go:()=>ACT.svopen(el,{target:document.body})},isAdmin()&&{l:"Delete",go:()=>svDelAsk(t.id,t.ticket_no)},{l:"Create Claim",go:()=>window.crmNewClaim({ticket:t})},{l:"Send Claim Form",dis:nojob,go:()=>ACT.cllink({dataset:{kind:"form",job:t.job_no}})},
+    t.claim&&t.claim.id&&{l:"Open Claim",go:()=>ACT.svclaim({dataset:{id:t.claim.id}})},shut?{l:"Reopen",go:()=>svSet(t,"In Progress","reopened")}:{l:"Mark Completed",go:()=>svSet(t,"Completed","completed")},t.opp_id&&{l:"Open Job",go:()=>openOpp(t.opp_id)}])};
 async function svSet(t,status,word){try{await svc("save",{id:t.id,status});toast("Ticket "+word);loadCounts(true);route()}catch(e){fail(e)}}
 ACT.svpick=(el,e)=>{e.stopPropagation();if(el.checked)SV.pick[el.dataset.id]=1;else delete SV.pick[el.dataset.id];route()};
 ACT.svpickall=el=>{SV.pick={};if(el.checked)document.querySelectorAll('[data-act="svpick"]').forEach(x=>SV.pick[x.dataset.id]=1);route()};
@@ -162,7 +174,7 @@ ACT.svbulkclose=()=>{const n=Object.keys(SV.pick).length;modal(`<h2>Close ${n} t
 ACT.svbulkclosego=()=>bulk({complete:true,reason:$("#bk_reason").value,note:$("#bk_note").value.trim()},"closed");
 
 ACT.svtab=el=>{SV.tab=el.dataset.t;route()};
-ACT.svview=el=>{SV.view=el.dataset.v;SV.od=false;route()};
+ACT.svview=el=>{SV.view=el.dataset.v;SV.od=false;SV.status="";route()};
 ACT.svod=()=>{SV.tab="tickets";SV.view="active";SV.od=true;SV.sort="follow";route()};
 window.svcShowOverdue=()=>{SV.tab="tickets";SV.view="active";SV.od=true;SV.sort="follow";if((location.hash||"").slice(1)==="service")route();else location.hash="service"};
 ACT.svsort=el=>{SV.sort=el.dataset.k;route()};
@@ -172,7 +184,7 @@ ACT.svopen=async(el,e)=>{if(e.target.closest('[data-act="svjob"]'))return;try{op
 ACT.svnew=()=>openPanel(null);
 
 /* ---------- Edit Ticket side panel ---------- */
-function panelEl(){let p=$("#svpanel");if(!p){p=document.createElement("div");p.id="svpanel";p.setAttribute("role","dialog");p.setAttribute("aria-label","Edit Ticket");document.body.appendChild(p)}return p}
+function panelEl(){let p=$("#svpanel");if(!p){p=document.createElement("div");p.id="svpanel";p.setAttribute("role","dialog");p.className="svpanel";document.body.appendChild(p)}return p}
 const panelOpen=()=>{const p=$("#svpanel");return !!p&&p.classList.contains("open")};
 function closePanel(){const p=$("#svpanel");if(p)p.classList.remove("open");const c=$("#svcover");if(c)c.remove();SV.t=null}
 /* the first Escape closes a question on top of the panel, the next one the panel */
@@ -183,59 +195,79 @@ async function panelLists(p){if((SV.users||[]).length&&SV.meta)return;
   const [l,m]=await Promise.all([svc("list",{view:"active",limit:1}).catch(()=>null),MODE==="rest"&&!SV.meta?rc("crm_cs_tickets","meta").catch(()=>null):SV.meta||{}]);if(l&&l.users)SV.users=l.users;if(m)SV.meta=m;
   if($("#sv_name")!==p)return;const a=$("#sv_assign"),r=$("#sv_reason"),t=SV.t&&SV.t.ticket;
   if(a){const v=a.value;(SV.users||[]).filter(u=>![...a.options].some(o=>o.value===u||o.text===u)).forEach(u=>a.add(new Option(u,u)));a.value=v}
-  if(r&&t&&!r.value){const v=((SV.meta||{}).reasons||{})[t.id];if(v){if(![...r.options].some(o=>o.value===v||o.text===v))r.add(new Option(v,v));r.value=v}}}
+  if(r&&t&&!r.value){const v=((SV.meta||{}).reasons||{})[t.id];if(v){if(![...r.options].some(o=>o.value===v||o.text===v))r.add(new Option(v,v));const same=svSnap===JSON.stringify(svForm());r.value=v;if(same)svSnap=JSON.stringify(svForm());svReady()}}}
 function localParts(t){if(!t)return ["",""];const d=new Date(t);return [iso(d),String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")]}
 const actList=L=>(L||[]).map(n=>`<div class="sv-note ${n.kind==="system"?"system":""}">${esc(n.body)}<div class="m">${dtt(n.created_at)}${n.by_name?" · "+esc(n.by_name):""}</div></div>`).join("")||'<p class="mut sml">No activity yet.</p>';
-function openPanel(b){
-  SV.t=b; const t=b?b.ticket:{status:"Not Started",priority:"Low",ticket_type:"Claim",customer_type:"Residential"}; const [fd,ft]=localParts(t.follow_up_at);
-  const users=[...new Set([...(SV.users||[]),t.assigned_to].filter(Boolean))];
+/* customer and job as small cards. A picked job fills in the customer, and the other way round. */
+let PK={},svSnap="",svSeq=0;
+const svForm=()=>{const v=i=>($("#"+i)||{}).value||"";return {name:v("sv_name").trim(),ticket_type:v("sv_type"),status:v("sv_status"),customer_name:PK.cust||"",customer_phone:v("sv_phone").trim(),customer_type:v("sv_ctype"),priority:v("sv_prio"),assigned_to:v("sv_assign"),follow_up_at:followVal(),description:v("sv_desc"),job_no:String(PK.job||""),reason:v("sv_reason")}};
+function svReady(){const f=svForm(),off=!f.name||!!SV.t&&JSON.stringify(f)===svSnap;document.querySelectorAll("#svpanel [data-act=svsave],#svpanel [data-act=svsaveadd]").forEach(b=>b.disabled=off)}
+function pkDraw(){const c=$("#sv_cusb"),j=$("#sv_jobb"),o=PK.opp||{};if(!c||!j)return;
+  c.innerHTML=PK.cust?`<div class="sv-pk"><i>${esc(ncIni(PK.cust))}</i><span><b title="${esc(PK.cust)}">${esc(PK.cust)}</b><small>${esc($("#sv_phone").value)}</small></span><a href="#" class="x" data-act="svpkx" data-k="cust" aria-label="Remove customer">✕</a></div>`:'<a href="#" class="sv-add" data-act="svpkfind" data-k="cust">+ Add a customer</a>';
+  j.innerHTML=PK.job?`<div class="sv-pk"><span><b>${o.id?`<a href="#" data-act="svjob" data-id="${esc(o.id)}" title="Open the job">Quote ${esc(PK.job)}</a>`:"Quote "+esc(PK.job)}</b><small>${esc(o.move_type||o.service_type||"")}</small></span>${PK.lock?"":'<a href="#" class="x" data-act="svpkx" data-k="job" aria-label="Remove job">✕</a>'}</div>`:'<a href="#" class="sv-add" data-act="svpkfind" data-k="job">+ Add a job</a>';
+  $("#sv_jobinfo").textContent=PK.job&&o.id?["Move date "+sdate(o.service_date),"crew: "+(o.crew_names||"--"),o.total!=null?money(o.total):""].filter(Boolean).join(" · "):"";svReady()}
+ACT.svpkx=el=>{SV.typed=true;if(el.dataset.k==="cust")PK.cust="";else{PK.job="";PK.opp=null}pkDraw()};
+ACT.svpkfind=el=>{const b=$("#sv_find"),shut=!b.hidden&&PK.k===el.dataset.k;PK.k=el.dataset.k;PK.res=[];b.hidden=shut;if(shut)return;b.innerHTML=`<input type="search" id="sv_pq" autocomplete="off" placeholder="${PK.k==="cust"?"Search Customer: name, phone or number":"Search Job: number, name or phone"}" aria-label="Search"><div id="sv_pr"></div>`;$("#sv_pq").focus()};
+async function svpkLook(q){q=q.trim();const n=++svSeq,cu=PK.k==="cust",box=()=>n===svSeq&&$("#sv_pr");if(q.length<2){box().innerHTML="";return}
+  await new Promise(r=>setTimeout(r,300));if(!box())return;
+  try{const d=await api("opps",{view:"all",q,limit:8,offset:0});if(!box())return;PK.res=d.rows||[];
+    box().innerHTML=PK.res.map((o,i)=>`<a href="#" data-act="svpkgo" data-i="${i}">${cu?esc(ncName(o)):"Quote "+esc(o.quote_number)}<small>${[cu?o.phone:ncName(o),cu?o.quote_number:o.move_type,o.service_date&&sdate(o.service_date)].filter(Boolean).map(esc).join(" · ")}</small></a>`).join("")+(cu?`<a href="#" data-act="svpkgo" data-n="${esc(q)}">Use the name "${esc(q)}"<small>not linked to a job</small></a>`:PK.res.length?"":'<p class="mut sml">No match.</p>')}catch(e){fail(e)}}
+const pkJob=o=>{PK.job=String(o.quote_number);PK.opp=o;if(!PK.cust)PK.cust=ncName(o);if(!$("#sv_phone").value)$("#sv_phone").value=o.phone||""};
+ACT.svpkgo=el=>{SV.typed=true;if(el.dataset.n)PK.cust=el.dataset.n;else{const o=PK.res[+el.dataset.i];if(PK.k==="cust"){PK.cust=ncName(o);$("#sv_phone").value=o.phone||""}if(!PK.job||PK.k==="job")pkJob(o)}$("#sv_find").hidden=true;pkDraw()};
+ACT.svaddtime=()=>{$("#sv_ftb").innerHTML='<input id="sv_ft" type="time" value="15:00" aria-label="Follow Up Time">';SV.typed=true;$("#sv_ft").focus();svReady()};
+/* b: a saved ticket; pre: what a new ticket starts with */
+function openPanel(b,pre){
+  SV.t=b; const t=b?b.ticket:Object.assign({status:"Not Started",priority:"Low",ticket_type:"Claim",customer_type:"Residential"},pre); const [fd,ft]=localParts(t.follow_up_at);
+  const users=[...new Set([...(SV.users||[]),t.assigned_to].filter(Boolean))], rsn=b?((SV.meta||{}).reasons||{})[t.id]:"";
   const o=b&&b.opp, cl=b&&b.claim;
-  const p=panelEl();
-  p.innerHTML=`<div class="hd">${b?"Edit Ticket":"New Ticket"}<span class="sp"></span><button data-act="svclose" aria-label="Close">×</button></div>
+  PK={cust:t.customer_name||"",job:t.job_no||"",opp:o||null,lock:!!(b&&t.job_no)};
+  const p=panelEl();p.setAttribute("aria-label",b?"Edit Ticket":"Add Ticket");
+  p.innerHTML=`<div class="hd">${b?"Edit Ticket":"Add Ticket"}<span class="sp"></span><button data-act="svclose" aria-label="Close">×</button></div>
   <div class="bd">
-    ${b?`<div class="mut sml">Ticket ${esc(t.ticket_no||"")} · created ${dtt(t.created_at)}${t.created_by?" by "+esc(t.created_by):""}</div>`:""}
-    <label>Ticket Name *<input id="sv_name" value="${esc(t.name||"")}" placeholder="Customer - what happened"></label>
+    <label>Ticket Name *<input id="sv_name" value="${esc(t.name||"")}"></label>
     <div class="g2">${sel("Type","sv_type",t.ticket_type,TYPES)}${sel("Status","sv_status",t.status,STATUSES)}</div>
-    <div class="g2"><label>Customer<input id="sv_cust" value="${esc(t.customer_name||"")}"></label>
-      <label>Job #<input id="sv_job" value="${esc(t.job_no||"")}" ${b&&t.job_no?"disabled":""} placeholder="e.g. 16794" data-chg="svjoblook"></label></div>
-    <div class="g2"><label>Phone<input id="sv_phone" value="${esc(t.customer_phone||"")}"></label>${sel("Customer Type","sv_ctype",t.customer_type,CTYPES)}</div>
-    <div id="sv_jobinfo" class="mut sml">${o?`${esc(o.customer_name||"")} · ${esc(o.move_type||"")} · move date ${sdate(o.service_date)} · crew: ${esc(o.crew_names||"—")} · ${money(o.total)} <a href="#" data-act="svjob" data-id="${o.id}">Open job</a>`:""}</div>
+    <div class="g2"><div><span class="sv-l">Customer</span><div id="sv_cusb"></div></div><div><span class="sv-l">Job</span><div id="sv_jobb"></div></div></div>
+    <div id="sv_find" hidden></div>
     <div class="g2">${sel("Priority","sv_prio",t.priority,PRIOS)}${sel("Assigned","sv_assign",t.assigned_to,users)}</div>
-    <label>Reason for the complaint<select id="sv_reason"><option value="">(not set)</option>${[...new Set([...REASONS,b&&((SV.meta||{}).reasons||{})[t.id]].filter(Boolean))].map(x=>`<option ${b&&((SV.meta||{}).reasons||{})[t.id]===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
-    <div class="g2"><label>Follow Up Date<input id="sv_fd" type="date" value="${fd}"></label><label>Follow Up Time<input id="sv_ft" type="time" value="${ft||(fd?"15:00":"")}"></label></div>
-    <label>Notes<textarea id="sv_desc" placeholder="What the customer said, photos, the mover's side, the solution…">${esc(t.description||"")}</textarea></label>
-    ${b&&t.opp_id?`<div style="margin:4px 0 8px"><button class="btn sm" data-act="cstpl" data-src="ticket">Message templates</button> <span class="mut sml">ready-made text or email to the customer</span></div>`:""}
+    <div class="g2"><label>Follow Up Date<input id="sv_fd" type="date" value="${fd}"></label><div><span class="sv-l">Follow Up Time</span><div id="sv_ftb" style="margin-top:4px">${ft?`<input id="sv_ft" type="time" value="${ft}" aria-label="Follow Up Time">`:'<a href="#" class="sv-add" data-act="svaddtime">+ Add Time</a>'}</div></div></div>
+    <label>Note<textarea id="sv_desc">${esc(t.description||"")}</textarea></label>
+    <details class="sv-md"><summary>More details</summary><div>
+      <div class="g2"><label>Phone<input id="sv_phone" value="${esc(t.customer_phone||"")}"></label>${sel("Customer Type","sv_ctype",t.customer_type,CTYPES)}</div>
+      <label>Reason for the complaint<select id="sv_reason"><option value="">(not set)</option>${[...new Set([...REASONS,rsn].filter(Boolean))].map(x=>`<option ${rsn===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
+      <div id="sv_jobinfo" class="mut sml"></div>
+      ${b?`<div class="mut sml">Ticket ${esc(t.ticket_no||"")} · created ${dtt(t.created_at)}${t.created_by?" by "+esc(t.created_by):""}</div>`:""}
+      ${b&&isAdmin()?`<div><button class="btn bad sm" data-act="svdel">Delete</button></div>`:""}
+    </div></details>
+    ${b&&t.opp_id?`<div><button class="btn sm" data-act="cstpl" data-src="ticket">Message templates</button> <span class="mut sml">ready-made text or email to the customer</span></div>`:""}
     ${b?`<div class="sv-claimbox">${cl?`<div style="display:flex;align-items:center;gap:8px"><b>Claim ${esc(cl.claim_no)}</b> <span class="mut sml">${esc(cl.status||"")}</span><span style="flex:1"></span><button class="btn sm" data-act="svclaim" data-id="${cl.id}">Open claim</button></div>
       <div class="sml" style="margin-top:6px">Requested ${money(cl.amount_requested)} · Offered ${money(cl.amount_offered)} · <b>Paid ${money(cl.amount_paid)}</b>${cl.paid_by?" by "+esc(cl.paid_by):""}</div>`
-      :`<div style="display:flex;align-items:center;gap:8px"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span>${t.job_no?`<button class="btn sm" data-act="cllink" data-kind="form" data-job="${esc(t.job_no)}">Text claim form</button>`:""}<button class="btn sm" data-act="svclaimnew">${ic("plus")}Open a claim</button></div>`}</div>
+      :`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mut sml">No claim on this ticket.</span><span style="flex:1"></span>${t.job_no?`<button class="btn sm" data-act="cllink" data-kind="form" data-job="${esc(t.job_no)}">Send Claim Form</button>`:""}<button class="btn sm" data-act="svclaimnew">Create Claim</button></div>`}</div>
     <div class="sv-files" data-kind="ticket" data-id="${t.id}"></div>
     <div class="sv-notes"><b>Activity</b>
       <div style="display:flex;gap:6px;margin:8px 0"><input id="sv_note" placeholder="Add a note (call, text, update)…" data-enter="svaddnote"><button class="btn sm" data-act="svaddnote">Add</button></div>
       <div id="sv_acts">${actList(b.notes)}</div>
     </div>`:""}
   </div>
-  <div class="ft">${b&&BOOT.me&&BOOT.me.role==="admin"?`<button class="btn bad sm" data-act="svdel" style="margin-right:auto">Delete</button>`:""}<button class="btn" data-act="svclose">Cancel</button><button class="btn pri" data-act="svsave">${b?"Update":"Create"}</button></div>`;
-  p.classList.add("open");p.oninput=()=>{SV.typed=true};SV.typed=false;
+  <div class="ft"><button class="btn" data-act="svclose">Cancel</button><button class="btn pri" data-act="svsave">${b?"Update":"Create"}</button>${b?"":'<button class="btn pri" data-act="svsaveadd">Create and Add Another</button>'}</div>`;
+  p.classList.add("open");p.oninput=e=>{if(e.target.id==="sv_pq")return svpkLook(e.target.value);SV.typed=true;if(e.target.id==="sv_phone")pkDraw();else svReady()};SV.typed=false;
   if(!$("#svcover")){const c=document.createElement("div");c.id="svcover";c.addEventListener("click",()=>SV.typed?toast("Save the ticket or press Cancel first",true):closePanel());document.body.appendChild(c)}
-  panelLists($("#sv_name")); setTimeout(()=>{const f=$("#sv_name");if(f)f.focus()},50);
-  if(b)drawFiles($(".sv-files",p),"ticket",t.id,t.files||[]);
+  svSnap=JSON.stringify(svForm());pkDraw();
+  panelLists($("#sv_name")); setTimeout(()=>{const f=$("#sv_name");if(f&&!f.value)f.focus()},50);
+  if(b)drawFiles($(".sv-files",p),"ticket",t.id,t.files||[]);else if(PK.job)svJobLook(PK.job);
 }
 ACT.svclose=()=>closePanel();
-CHG.svjoblook=async el=>{const v=el.value.replace(/\D/g,"");const box=$("#sv_jobinfo");if(!v){box.innerHTML="";return}
-  try{const o=await svc("job",{job:v});if(!o){box.innerHTML='<span style="color:var(--bad)">No job with that number.</span>';return}
-    box.innerHTML=`${esc(o.customer_name||"")} · move date ${sdate(o.service_date)} · crew: ${esc(o.crew_names||"—")}`;
-    if(!$("#sv_cust").value)$("#sv_cust").value=o.customer_name||""; if(!$("#sv_phone").value)$("#sv_phone").value=o.phone||"";
-    if(!$("#sv_name").value)$("#sv_name").value=(o.customer_name||"")+" - ";}catch(e){fail(e)}};
-function followVal(){const d=$("#sv_fd").value;if(!d)return "";const t=$("#sv_ft").value||"15:00";return new Date(d+"T"+t).toISOString()}
-ACT.svsave=async el=>{
-  const name=$("#sv_name").value.trim(); if(!name){toast("Give the ticket a name",true);return}
-  const p={name,ticket_type:$("#sv_type").value,status:$("#sv_status").value,customer_name:$("#sv_cust").value.trim(),customer_phone:$("#sv_phone").value.trim(),
-    customer_type:$("#sv_ctype").value,priority:$("#sv_prio").value,assigned_to:$("#sv_assign").value,follow_up_at:followVal(),description:$("#sv_desc").value};
-  if(SV.t)p.id=SV.t.ticket.id; else p.job_no=$("#sv_job").value;
+async function svJobLook(v){const my=PK;try{const o=await svc("job",{job:String(v).replace(/\D/g,"")});if(PK!==my||!$("#sv_name"))return;if(!o||!o.customer_name){if(!o){PK.job="";toast("No job with that number.",true);pkDraw()}return}
+  pkJob(Object.assign({},o,{quote_number:v}));if(!$("#sv_name").value)$("#sv_name").value=(o.customer_name||"")+" - ";pkDraw()}catch(e){fail(e)}}
+function followVal(){const d=$("#sv_fd").value;if(!d)return "";const t=($("#sv_ft")||{}).value||"15:00";return new Date(d+"T"+t).toISOString()}
+ACT.svsave=async(el,_e,more)=>{
+  const {reason:rsn,job_no,...p}=svForm(),was=SV.t&&SV.t.ticket; if(!p.name){toast("Give the ticket a name",true);return}
+  if(was)p.id=was.id;if(!was||!was.job_no)p.job_no=job_no;
   if(el)el.disabled=true;
-  try{const r=await svc("save",p);const rid=(SV.t&&SV.t.ticket.id)||(r&&(r.id||(r.ticket&&r.ticket.id))), rsn=$("#sv_reason")?$("#sv_reason").value:"";
+  try{const r=await svc("save",p);const rid=(was&&was.id)||(r&&(r.id||(r.ticket&&r.ticket.id)));
     if(rid&&MODE==="rest"&&rsn!==((((SV.meta||{}).reasons||{})[rid])||""))await rc("crm_cs_tickets","reason",{id:rid,reason:rsn}).catch(()=>{});
-    toast(SV.t?"Ticket updated":"Ticket created");closePanel();if(el)el.disabled=false;loadCounts(true);if(onSvc())route()}catch(e){if(el)el.disabled=false;fail(e)}};
+    const lost=was&&p.job_no&&!(((await svc("ticket",{id:rid}).catch(()=>null))||{}).ticket||{}).job_no;
+    toast(lost?"Ticket updated, but the job could not be linked to it":was?"Ticket updated":"Ticket created",!!lost);closePanel();loadCounts(true);if(onSvc())route();if(more)openPanel(null)}catch(e){if(el)el.disabled=false;fail(e)}};
+ACT.svsaveadd=el=>ACT.svsave(el,null,true);
 /* a note is saved at once. Only the Activity list is drawn again, what is typed in the ticket stays. */
 let svNoting=false;
 ACT.svaddnote=async()=>{const i=$("#sv_note"),b=SV.t;if(!i||!b||svNoting)return;const body=i.value.trim();if(!body)return;svNoting=true;
@@ -674,6 +706,9 @@ ACT.qcsave=async el=>{const res=$("#qc_res").value,ok=res==="Reached";if(ok&&!(Q
 
 /* ---------- Ratings: Smart Moving style list of completed jobs to rate, plus mover rankings ---------- */
 function rangeFor(k){const t=pd(BOOT.today),y=t.getFullYear(),m=t.getMonth();
+  const day=n=>iso(new Date(y,m,t.getDate()+n)),wd=t.getDay();
+  if(k==="today")return [day(0),day(0)];if(k==="yday")return [day(-1),day(-1)];if(k==="week")return [day(-wd),day(6-wd)];if(k==="lweek")return [day(-wd-7),day(-wd-1)];
+  if(k==="custom")return [SV.rfrom||day(0),SV.rto||day(0)];
   if(k==="last")return [iso(new Date(y,m-1,1)),iso(new Date(y,m,0))];
   if(k==="3m")return [iso(new Date(y,m-2,1)),iso(new Date(y,m+1,0))];
   if(k==="year")return [iso(new Date(y,0,1)),iso(new Date(y,11,31))];
@@ -687,10 +722,10 @@ async function renderRatings(){
   const [d,jobs,mr,sr]=await Promise.all([svc("rankings"),svc("",{from:f,to:t,q:SV.rq,branch:SV.rbr||""},"crm_rating_jobs"),svc("",{from:mrFrom},"crm_mover_rankings"),svc("",{from:mrFrom},"crm_sales_rankings").catch(()=>[])]); const S=d.summary||{};SV.rjobs=jobs||[];
   const card=(l,v,sub)=>`<div class="card stat"><span class="l">${l}</span><b>${v}</b>${sub?`<span class="mut sml">${sub}</span>`:""}</div>`;
   $("#view").innerHTML=head("Ratings")+tabs()+`
-  <div class="filters"><select class="cj-f" data-chg="svrbr" aria-label="Branch"><option value="">All Branches</option>${["San Diego","San Jose"].map(b=>`<option ${b===SV.rbr?"selected":""}>${b}</option>`).join("")}</select><select class="cj-f" data-chg="svrm" aria-label="Period">${[["cur","Current Month"],["last","Last Month"],["3m","Last 3 Months"],["year","This Year"],["ly","Last Year"],["all","All Time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.rmonth?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <div class="filters"><select class="cj-f" data-chg="svrbr" aria-label="Branch"><option value="">All Branches</option>${["San Diego","San Jose"].map(b=>`<option ${b===SV.rbr?"selected":""}>${b}</option>`).join("")}</select><select class="cj-f" data-chg="svrm" aria-label="Period">${[["today","Today"],["yday","Yesterday"],["cur","Current Month"],["week","Current Week"],["last","Last Month"],["lweek","Last Week"],["custom","Custom"],["3m","Last 3 Months"],["year","This Year"],["ly","Last Year"],["all","All Time"]].map(o=>`<option value="${o[0]}" ${o[0]===SV.rmonth?"selected":""}>${o[1]}</option>`).join("")}</select>${SV.rmonth==="custom"?`<span class="sv-rd"><input type="date" data-chg="svrcd" data-k="rfrom" value="${f}" aria-label="From"> to <input type="date" data-chg="svrcd" data-k="rto" value="${t}" aria-label="To"></span>`:""}
     <input type="search" placeholder="Search..." title="Search job #, customer or crew" value="${esc(SV.rq)}" data-chg="svrq" aria-label="Search ratings" style="min-width:240px;margin-left:auto"></div>
   <div class="tw sv-rate" style="margin-bottom:24px"><table class="tight"><thead><tr><th class="thsort">Job #</th><th class="thsort">Customer</th><th class="thsort">Service Date</th><th class="thsort">Job Type</th><th class="thsort">Move Size</th><th class="thsort">Branch</th><th class="thsort">Rating</th><th style="text-align:center">Crew</th><th></th></tr></thead><tbody>
-  ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.job_no||o.quote_number+"-1")}</a></td><td class="clip">${esc(o.customer_name||"")}</td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${esc(o.branch||BRANCH)}</td><td class="nw" data-s="${o.rating?o.rating.rating:0}">${starPick(o)}</td><td class="nw" style="text-align:center">${o.crew_names?`<a href="#" data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}" title="${esc(o.crew_names)}">View Crew</a>`:"--"}</td><td class="r"><button class="sv-kb" data-act="svrmenu" data-id="${o.id}" data-job="${esc(o.job_no||o.quote_number+"-1")}" aria-label="More">⋮</button></td></tr>`).join("")||'<tr><td colspan="9" class="mut">No completed jobs in this period.</td></tr>'}
+  ${(jobs||[]).map(o=>`<tr><td><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.job_no||o.quote_number+"-1")}</a></td><td class="clip"><a href="#" data-act="svjob" data-id="${o.id}">${esc(o.customer_name||"")}</a></td><td>${sdate(o.service_date)}</td><td>${esc(o.job_type||"Moving")}</td><td class="clip">${esc(o.move_size||"")}</td><td class="nw">${esc(o.branch||BRANCH)}</td><td class="nw" data-s="${o.rating?o.rating.rating:0}">${starPick(o)}</td><td class="nw" style="text-align:center">${o.crew_names?`<a href="#" data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}" title="${esc(o.crew_names)}">View Crew</a>`:"--"}</td><td class="r"><button class="sv-kb" data-act="svrmenu" data-id="${o.id}" data-job="${esc(o.job_no||o.quote_number+"-1")}" aria-label="More">⋮</button></td></tr>`).join("")||'<tr><td colspan="9" class="mut">No completed jobs in this period.</td></tr>'}
   </tbody></table></div>
   <div class="sv-more" ${moreOn()?"":"hidden"}><div class="cards">${card("Average rating",S.avg?S.avg+" / 5":"—",`${S.n||0} ratings`)}${card("5-star ratings",S.five||0)}${card("3 stars or less",S.low||0,"call these customers")}</div>
   <div class="card"><div class="ch"><h3 style="margin:0">Mover rankings</h3><span class="mut sml">movers paid for each job in payroll (dispatch crew when a job has no payroll)</span><span class="sp"></span>
@@ -705,15 +740,17 @@ async function renderRatings(){
 
   if(window.bonusSheetFill)window.bonusSheetFill();
 }
-ACT.svcrew=el=>modal(`<h2>Crew on job ${esc(el.dataset.j)}</h2><ul style="margin:8px 0 0 18px;line-height:28px">${el.dataset.n.split(",").map(x=>`<li>${esc(x.trim())}</li>`).join("")}</ul><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="svclmclose">Close</button></div>`);
-CHG.svrm=el=>{SV.rmonth=el.value;route()};CHG.svrbr=el=>{SV.rbr=el.value;route()};
+ACT.svcrew=(el,e)=>{if(e)e.stopPropagation();rowMenu(el,[]);const m=document.querySelector(".sv-menu");if(!m)return;m.className="sv-menu sv-crew";m.removeAttribute("role");m.innerHTML=el.dataset.n.split(",").map(x=>`<div>${esc(x.trim())}</div>`).join("");
+  const r=el.getBoundingClientRect(),h=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.left,innerWidth-207))+"px";m.style.top=(r.bottom+h+6>innerHeight?Math.max(8,r.top-h-2):r.bottom+4)+"px"};
+CHG.svrm=el=>{if(el.value==="custom")[SV.rfrom,SV.rto]=rangeFor(SV.rmonth);SV.rmonth=el.value;route()};
+CHG.svrcd=el=>{if(!el.value)return;SV[el.dataset.k]=el.value;if(SV.rfrom>SV.rto)SV[el.dataset.k==="rfrom"?"rto":"rfrom"]=el.value;route()};CHG.svrbr=el=>{SV.rbr=el.value;route()};
 /* the same star again takes the rating off, like clearing it. A rating from Smart Moving's copy has no id here and gets its own row when changed. */
 const rjOf=el=>(SV.rjobs||[]).find(o=>o.id===el.dataset.id&&(o.job_no||o.quote_number+"-1")===el.dataset.job);
 function rjDraw(o){document.querySelectorAll(".sv-rate tbody tr").forEach(tr=>{const b=tr.querySelector('[data-act="svstar"]');if(b&&rjOf(b)===o){const td=b.closest("td");td.dataset.s=o.rating?o.rating.rating:0;td.innerHTML=starPick(o)}})}
 ACT.svrclear=async el=>{const o=rjOf(el);if(!o||!o.rating||!o.rating.id)return;if(!confirm("Clear the rating of job "+el.dataset.job+"?"))return;try{await svc("rating_save",{id:o.rating.id,delete:"1"});o.rating=null;rjDraw(o);toast("Rating cleared")}catch(e){fail(e)}};
 ACT.svrmenu=el=>{document.getElementById("sx_kbm")?.remove();const o=rjOf(el);if(!o)return;const m=document.createElement("div"),b=el.getBoundingClientRect(),at=`data-id="${esc(o.id)}" data-job="${esc(el.dataset.job)}"`;m.id="sx_kbm";m.style.cssText=`position:fixed;top:${Math.min(b.bottom+2,innerHeight-190)}px;left:${b.right-150}px`;
-  m.innerHTML=`<button data-act="svjob" data-id="${esc(o.id)}">Open Job</button>${o.crew_names?`<button data-act="svcrew" data-n="${esc(o.crew_names)}" data-j="${esc(o.quote_number)}">View Crew</button>`:""}<button data-act="svrtk" ${at}>Create Ticket</button><button data-act="svrlink" ${at}>Rating Link</button>${o.rating&&o.rating.id?`<button data-act="svrclear" ${at} style="color:var(--bad)">Clear Rating</button>`:""}`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)};
-ACT.svrtk=el=>{const o=rjOf(el);if(!o)return;if(typeof closeModal==="function")closeModal();openPanel(null);setTimeout(()=>{const s=(k,v)=>{const i=$("#"+k);if(i)i.value=v};const r=o.rating;s("sv_name",`${o.customer_name||"Customer"} - ${r?r.rating+"★ rating":"job "+el.dataset.job}`);s("sv_type","Review");s("sv_prio",r&&r.rating<=3?"High":"Normal");s("sv_cust",o.customer_name||"");s("sv_job",o.quote_number);s("sv_desc",r?`The customer rated job ${el.dataset.job} ${r.rating} of 5.${r.comments?"\n\""+r.comments+"\"":""}\n\nCall the customer and try to resolve it.`:"")},50)};
+  m.innerHTML=`<button data-act="svrlink" ${at}>Resend</button><button data-act="svjob" data-id="${esc(o.id)}">Open Job</button><button data-act="svrtk" ${at}>Create Ticket</button>${o.rating&&o.rating.id?`<button data-act="svrclear" ${at} style="color:var(--bad)">Clear Rating</button>`:""}`;document.body.appendChild(m);setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0)};
+ACT.svrtk=el=>{const o=rjOf(el);if(!o)return;if(typeof closeModal==="function")closeModal();const r=o.rating;openPanel(null,{name:`${o.customer_name||"Customer"} - ${r?r.rating+"★ rating":"job "+el.dataset.job}`,ticket_type:"Review",priority:r&&r.rating<=3?"High":"Not Set",customer_name:o.customer_name||"",job_no:o.quote_number,description:r?`The customer rated job ${el.dataset.job} ${r.rating} of 5.${r.comments?"\n\""+r.comments+"\"":""}\n\nCall the customer and try to resolve it.`:""})};
 /* the customer's own rating page (rate.html). Opens a window with the text; nothing goes out until a person presses Send */
 ACT.svrlink=async el=>{const o=rjOf(el);if(!o)return;try{const r=await svc(null,{opp_id:o.id,job_number:el.dataset.job},"crm_rating_link"),url=claimUrl(r.token).replace("claim.html","rate.html");
   modal(`<h2>Rating link</h2><label>Text to ${esc(r.customer_name||"customer")}${r.phone?" · "+esc(r.phone):""}<textarea id="cl_sms" style="min-height:110px">${esc(`Hi ${r.first_name||"there"}, thank you for choosing Elite Furniture Moving! How did we do? Please rate your move here: ${url}`)}</textarea></label>
@@ -838,12 +875,11 @@ ACT.rvsendgo=async el=>{const all=(SV.rvdata||{}).ask||[];const ids=Object.keys(
   for(const id of ids){const a=all.find(x=>x.id===id);if(!a||!a.phone){bad++;continue}el.textContent=`Sending ${ok+bad+1} of ${ids.length}…`;
     try{await api("sms_send",{opp_id:id,body:reviewMsg(a.customer_name)});await svc("",{id,channel:"text"},"crm_review_mark");ok++}catch(e){console.error(e);bad++}}
   closeModal();SV.rvsel={};toast(`${ok} review request${ok===1?"":"s"} sent${bad?`, ${bad} failed`:""}`,bad>0);route()};
-ACT.rvticket=el=>{const r=((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===el.dataset.id);if(!r)return;openPanel(null);
-  setTimeout(()=>{$("#sv_name").value=`${r.reviewer_name||"Customer"} - ${pfName(r.platform)} ${Math.round(r.rating)}★ review`;$("#sv_type").value="Review";$("#sv_prio").value="High";$("#sv_cust").value=r.reviewer_name||"";
-    $("#sv_desc").value=`${pfName(r.platform)} review (${r.location_name||""}) on ${dt(r.created_at)}, ${r.rating} stars:\n"${r.comment||""}"\n\nCall the customer, try to resolve it and ask them to update or remove the review.`;
-    if(r.quote_number){const j=$("#sv_job");j.value=r.quote_number;CHG.svjoblook(j)}},60)};
+ACT.rvticket=el=>{const r=((SV.rvdata||{}).feed||[]).find(x=>String(x.id)===el.dataset.id);if(!r)return;
+  openPanel(null,{name:`${r.reviewer_name||"Customer"} - ${pfName(r.platform)} ${Math.round(r.rating)}★ review`,ticket_type:"Review",priority:"High",customer_name:r.reviewer_name||"",job_no:r.quote_number||"",
+    description:`${pfName(r.platform)} review (${r.location_name||""}) on ${dt(r.created_at)}, ${r.rating} stars:\n"${r.comment||""}"\n\nCall the customer, try to resolve it and ask them to update or remove the review.`})};
 /* ---------- a ticket button on the job page: list this job's tickets ---------- */
-window.svcNewTicketForJob=(job)=>{openPanel(null);setTimeout(()=>{const j=$("#sv_job");if(j){j.value=job;CHG.svjoblook(j)}},60)};
+window.svcNewTicketForJob=job=>openPanel(null,{job_no:job});
 
 /* if the left menu is already drawn, add just this one link (other add-ons own the rest of the menu) */
 function addRailLink(){const rail=$("#rail");if(!rail||rail.querySelector('a[data-r="service"]'))return;
