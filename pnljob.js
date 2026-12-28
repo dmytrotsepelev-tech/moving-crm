@@ -118,6 +118,8 @@ function sorted(rows){
 }
 
 /* ---------- render ---------- */
+/* SmartMoving's rows have a menu with Edit and Delete; a line that is not ours to change shows them switched off, with the reason */
+const roMenu=window.pjRoMenu=t=>`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button disabled title="${esc(t)}">Edit</button><button disabled title="${esc(t)}">Delete</button></div></details>`;
 /* one question at a time for a job; the answer for a job that was left in the meantime is dropped */
 function load(q){
   if(S.lq===q&&S.lp)return S.lp;
@@ -157,7 +159,7 @@ function draw(ob){
         plExp=B.rows.filter(r=>r.src==="pl").reduce((t,r)=>t+r.total,0),exp=smExp+crmExp+plExp,profit=rev-exp,pp=rev?profit/rev*100:0;
   const smProfit=N(T.profit),smPct=N(T.profitPercentage);
   const col=(k,l,cls)=>`<th class="${cls||""}" data-act="pjsort" data-k="${k}">${l}<span class="ar">${S.sort!==k?"⇅":S.dir>0?"▲":"▼"}</span></th>`;
-  const tr=r=>`<tr class="${r.src==="pl"?"pl":""}"><td>${esc(r.cat)}${r.src==="pl"?' <span class="tg">P&amp;L</span>':r.src==="crm"?' <span class="tg crm">CRM</span>':""}</td><td>${esc(r.st||"--")}</td><td>${esc(r.job||"--")}</td><td>${esc(r.claim||"--")}</td><td class="ds">${esc(r.desc||"--")}</td><td class="c">${r.auto?'<span class="ok">✓</span>':""}</td><td class="r">${M(r.total)}</td><td class="c">${r.src==="crm"?`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button data-act="pjadd" data-i="${r.i}">Edit</button><button data-act="pjdel" data-i="${r.i}">Delete</button></div></details>`:""}</td></tr>`;
+  const tr=r=>`<tr class="${r.src==="pl"?"pl":""}"><td>${esc(r.cat)}${r.src==="pl"?' <span class="tg">P&amp;L</span>':r.src==="crm"?' <span class="tg crm">CRM</span>':""}</td><td>${esc(r.st||"--")}</td><td>${esc(r.job||"--")}</td><td>${esc(r.claim||"--")}</td><td class="ds">${esc(r.desc||"--")}</td><td class="c">${r.auto?'<span class="ok">✓</span>':""}</td><td class="r">${M(r.total)}</td><td class="c">${r.src==="crm"?`<details class="pjm"><summary class="kb" aria-label="Expense menu">⋮</summary><div><button data-act="pjadd" data-i="${r.i}">Edit</button><button data-act="pjdel" data-i="${r.i}">Delete</button></div></details>`:r.src==="sm"?roMenu("SmartMoving's own expense, read only here"):""}</td></tr>`;
   const body=B.rows.length?`<div class="tw"><table><thead><tr>${col("cat","Category")}${col("st","Service type")}${col("job","Job #")}${col("claim","Claim #")}${col("desc","Description")}${col("auto",'Auto-generated <span title="The check mark indicates expenses that are automatically created.">ⓘ</span>',"c")}${col("total","Total","r")}<th></th></tr></thead>
      <tbody>${rows.map(tr).join("")}<tr class="tot"><td colspan="6">Total Expenses</td><td class="r">${M(exp)}</td><td></td></tr></tbody></table></div>`
     :`<div class="empty"><b>No expenses, yet.</b>Add expenses to this opportunity to calculate costs.</div>`;
@@ -178,7 +180,7 @@ window.tabProfit=tabPnlJob;
 
 /* ---------- Add Expense panel (CRM only; nothing goes to SmartMoving) ---------- */
 let SAVING=false; /* a double click must not add or delete two */
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelectorAll(".pjm[open]").forEach(d=>d.open=false);closePanel()}});
 function closePanel(){document.querySelectorAll(".pjp,.pjbg").forEach(x=>x.remove())}
 async function saveExp(list,log){
   const b=await restCall("crm_sales",{action:"extra_save",p:{id:P.opp.id,key:"job_expenses",value:list,log}},true);
@@ -193,7 +195,7 @@ Object.assign(ACT,{
    let cats=(window.crmList&&window.crmList("profitability/manual-expense-categories"))||MANUAL;if(ec&&!cats.includes(ec))cats=cats.concat(ec);
    document.body.insertAdjacentHTML("beforeend",`<div class="pjbg" data-act="pjclose"></div><div class="pjp"><div class="ph">${E?"Edit":"Add"} Expense<span class="sp"></span><button data-act="pjclose" title="Close">×</button></div>
     <div class="pb"><label>Category *<select id="pj_c"><option value=""></option>${cats.map(c=>`<option ${c===ec?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
-     <label>Job Name *<select id="pj_j">${jobs.map(j=>`<option value="${esc(j)}" ${E&&E.job===j?"selected":""}>${esc(P.opp.service_type||"Moving")} - ${esc(j)}</option>`).join("")}</select></label>
+     <label>Job Name *<select id="pj_j">${jobs.map(j=>`<option value="${esc(j)}" ${E&&(E.job||q+"-1")===j?"selected":""}>${esc(P.opp.service_type||"Moving")} - ${esc(j)}</option>`).join("")}</select></label>
      <label>Description<textarea id="pj_d" rows="3">${esc(E&&E.note||"")}</textarea></label>
      <label>Total *<div class="dl"><span>$</span><input id="pj_t" type="number" step="0.01" min="0" value="${E?R(E.amount):""}"></div></label></div>
     <div class="pf"><button data-act="pjclose">Cancel</button><button class="go" data-act="pjaddgo" data-i="${E?ei:""}">${E?"Save":"+ Add Expense"}</button></div></div>`)},
