@@ -701,7 +701,12 @@ function reserveUI(box,d,opt,dep){
 /* Dec 29, 2026 (Daniel): the mover signs his own boxes of a signed contract on the customer's page, on the phone the customer just signed on.
    Boxes 1 (pickup) and 5 (delivery) of the contract page; saved by crm_portal_mover_sign in crm_box_signs, the same place as the office's "sign in person". */
 async function moverBoxes(box,docId){
- const slots=$$("[data-mbox]",box);if(!slots.length)return;const tok=window.__estPortal;
+ let slots=$$("[data-mbox]",box);const tok=window.__estPortal;
+ if(!slots.length){ /* the text copy of a contract has no boxes of its own: the mover gets a small card under the document */
+  const host=$("#pdocs",box)||box,card=document.createElement("div");card.style.cssText="margin:16px 0;padding:14px;border:1px solid #d9d4cf;border-radius:10px;background:#fff";
+  const bx=(i,t)=>`<div style="margin-top:10px"><div style="font:600 13px Figtree,Arial,sans-serif;margin-bottom:4px">${t}</div><div data-mbox="${i}" style="display:flex;align-items:center;justify-content:center;position:relative;height:74px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;font:600 13px Figtree,Arial,sans-serif"></div></div>`;
+  card.innerHTML=`<div style="font:700 16px Figtree,Arial,sans-serif">Mover signature</div>${bx(1,"At pickup")}${bx(5,"At delivery")}`;host.after(card);slots=$$("[data-mbox]",card);
+  if(!document.getElementById("mbox-css"))document.head.insertAdjacentHTML("beforeend",'<style id="mbox-css">[data-mbox] img{position:absolute;left:4px;bottom:3px;max-height:64px;max-width:calc(100% - 8px);mix-blend-mode:multiply}[data-mbox] .tm{position:absolute;right:4px;bottom:1px;font:normal 10px Arial,sans-serif;color:#444}[data-mbox] em{font-style:normal}</style>')}
  const fill=r=>{const by={};(r.boxes||[]).forEach(x=>by[x.box]=x);slots.forEach(s=>{const b=+s.dataset.mbox,x=by[b];
    if(x){s.classList.add("on");s.removeAttribute("role");s.onclick=null;s.innerHTML=`<img src="${esc(x.img)}" alt="Mover signature">${window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(x.at,true))}</i>`:""}`}
    else if(r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.innerHTML=`<em data-skip="1" style="color:#1d6b3a">Mover: tap to sign${b===5?" (at delivery)":""}</em>`;s.onclick=()=>pad(b)}})};
