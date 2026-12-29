@@ -657,7 +657,7 @@ function render(box,d,opt,T){
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
-  const ngi=$$(".ginit",box).filter(b=>!b.value.trim());if(ngi.length){openTo(ngi[0]);return err("Please initial the option you chose.")}
+  /* initials beside a picked option are asked for but no longer stop the signature (Dec 29, 2026) */
   const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
@@ -709,7 +709,6 @@ function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.n
 function inPersonContract(box,d,opt){
  if(!document.getElementById("cp-gi-css"))document.head.insertAdjacentHTML("beforeend",'<style id="cp-gi-css">.cp-gi{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 14px 30px;font-size:14px;font-weight:600}.cp-gi input{width:92px;height:38px;font-size:16px;text-align:center;text-transform:uppercase}</style>');
  OLD(box,d,{...opt,doc:{...opt.doc,body:conBody(opt.doc.body)},sign:async p=>{const g=$$(".ginit",box),gnm=[...new Set($$(".choicebox",box).map(b=>b.name))],no=g.find((b,k)=>!b.value.trim()&&$$(".choicebox",box).some(c=>c.name===gnm[k]&&c.checked));
-  if(no){no.scrollIntoView({block:"center"});no.focus();throw new Error("Please initial the option you chose.")}
   if(g.length)p.answers={...(p.answers||{}),ginits:g.map(b=>b.value.trim().toUpperCase()),gtimes:g.map(b=>b.dataset.at||"")};
   return opt.sign(p)}});
  askInitials(box,String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),"btn sm")}
