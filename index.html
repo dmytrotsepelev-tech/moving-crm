@@ -521,7 +521,7 @@ const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLoca
 /* the card fee %: one tariff setting for every screen, link and message (3%, Daniel, Dec 23, 2026) */
 const feePct=()=>{const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{};return T.card_fee_pct==null?3:num(T.card_fee_pct)};
 /* the card fee is already a line in the job's final charges: then no card payment adds it again (the database checks it too, crm_fee_pct_for) */
-const CARDFEE=/card (processing )?fee/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
+const CARDFEE=/card (processing )?fee(?!.*(deposit|on the \$))/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
 const pd=d=>{const [y,m,x]=String(d).slice(0,10).split("-").map(Number);return new Date(y,m-1,x)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
