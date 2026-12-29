@@ -1654,3 +1654,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - A truck that is not written on the job is used only when it stood within 150 m for 20 minutes or more that day. Jobs with no such stop get no proof; the reason is in crm_job_backup (kind proof).
 - Real Motive screenshots: put them in the job's Files > Motive (new section). They become pages of the PDF on the next run.
 - Drawing is supabase/functions/gps-proof/core.js (no network, runs in node). Map tiles are kept in crm-files/maptiles. Cron crm-gps-proof.
+- An address the map lookup cannot place is matched by street name and ZIP code, up to 300 house numbers apart, and the sheet then shows the address Motive recorded.

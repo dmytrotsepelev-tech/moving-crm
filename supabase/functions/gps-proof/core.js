@@ -19,7 +19,7 @@ export function visits(trips, places) {
   const seen = new Set(), T = trips.filter((t) => t.e >= t.s && ok([t.la, t.lo]) && !seen.has(t.s) && seen.add(t.s)).sort((a, b) => a.s - b.s);
   const at = (t) => { // which job address a trip ended at: within 250 m, or Motive names the same street and ZIP code close to that house number
     const p = [t.la, t.lo]; if (dist(p, YARD) < YR) return "yard"; let best = null;
-    places.forEach((x, i) => { if (x.p && dist(x.p, YARD) < YR) return; const a = street(x.q), b = street(t.d), same = a && b && a.st === b.st && a.z === b.z && Math.abs(a.no - b.no) <= 100, d = x.p ? dist(p, x.p) : null;
+    places.forEach((x, i) => { if (x.p && dist(x.p, YARD) < YR) return; const a = street(x.q), b = street(t.d), same = a && b && a.st === b.st && a.z === b.z && Math.abs(a.no - b.no) <= (x.p ? 100 : 300), d = x.p ? dist(p, x.p) : null;
       if ((d != null && d <= R0) || (same && (d == null || d < 1000))) { const v = d == null ? 200 : d; if (!best || v < best.v) best = { i, v }; } });
     return best ? best.i : "other"; };
   const S = []; T.forEach((t, i) => { const n = T[i + 1], w = at(t), l = S[S.length - 1], out = n ? n.s : null;
@@ -97,8 +97,8 @@ export function page1(p, o, img, N) {
   const show = pl.slice(0, 4), cw = (920 - 20 * (Math.min(show.length, 2) - 1)) / Math.min(show.length, 2), rows = Math.ceil(show.length / 2);
   show.forEach((x, i) => { const cx = 40 + (i % 2) * (cw + 20), cy = 154 + Math.floor(i / 2) * 104, hit = x.v.length, d = hit ? away(x) : null, last = x.v[hit - 1];
     b += `<rect x="${cx}" y="${cy}" width="${cw}" height="94" rx="8" fill="${hit ? "#f8fafc" : "#fff"}" stroke="#cbd5e1"/><rect x="${cx}" y="${cy}" width="6" height="94" rx="3" fill="${hit ? x.col : "#94a3b8"}"/>` + T_(cx + 20, cy + 21, 10.5, x.name.toUpperCase(), { w: 700, c: hit ? x.col : "#64748b", ls: .5 }) + T_(cx + 20, cy + 39, 12.5, cut(x.q.replace(", California ", ", CA "), cw > 500 ? 110 : 60), { c: "#334155" });
-    b += hit ? T_(cx + 20, cy + 65, 19, "Truck arrived " + when(p, x.v[0].t0), { w: 700 }) + T_(cx + 20, cy + 83, 12.5, (last.t1 ? `Left ${when(p, last.t1)} · ${dur(onSite(x))} at the address` : "Still at the address when the record ends") + (d != null && d < 1000 ? ` · parked about ${feet(d)} from it` : ""), { c: "#334155" })
-      : T_(cx + 20, cy + 66, 14, `No stop by Truck ${truck.number} is recorded at this address in this record.`, { c: "#475569" }); });
+    b += hit ? T_(cx + 20, cy + 65, 19, "Truck arrived " + when(p, x.v[0].t0), { w: 700 }) + T_(cx + 20, cy + 83, 12.5, (last.t1 ? `Left ${when(p, last.t1)} · ${dur(onSite(x))} at the address` : "Still at the address when the record ends") + (d != null && d < 1000 ? ` · parked about ${feet(d)} from it` : !x.p ? ` · Motive recorded ${cut(last.addr.split(",")[0], 24)}` : ""), { c: "#334155" })
+      : T_(cx + 20, cy + 66, 14, x.p ? `No stop by Truck ${truck.number} is recorded at this address in this record.` : "This address could not be placed on the map.", { c: "#475569" }); });
   let y = 154 + rows * 104 + 6; const F = p.F, xy = p.pts.map(F.P); let inner = line(xy) + arrows(xy);
   win.S.filter((s) => s.w === "other").forEach((s) => { const [a, c] = F.P(s.p); inner += dot(a, c, s.n, COL.other); });
   const yd = win.S.find((s) => s.w === "yard"); if (yd) { const [a, c] = F.P(yd.p); inner += pin(a, c, "Y", COL.yard); }
@@ -133,7 +133,7 @@ export function page2(p, o, img, N) {
   const col = [48, 90, 262, 434, 530], hd = (t) => t.map((s, i) => T_(col[i], y + 16, 10, s, { c: "#fff", w: 700, ls: .4 })).join("");
   b += `<rect x="40" y="${y}" width="920" height="24" fill="#0f2a5f"/>` + hd(["#", "STARTED DRIVING", "PARKED", "MILES", "PARKED AT (RECORDED BY MOTIVE)"]); y += 24;
   // someone else's home is not this customer's business: a stop that is not part of the job shows its city only
-  const city = (a) => { const s = String(a || "").split(",").map((v) => v.trim()); return s.length >= 3 ? s.slice(-2).join(", ") + " (not part of this job)" : a; };
+  const city = (a) => { const s = String(a || "").split(",").map((v) => v.trim()); return s.length >= 3 ? s.slice(-2).join(", ") + " (other stop)" : a; };
   const owner = (t) => win.S.find((s) => t.e >= s.t0 && (s.t1 == null || t.e < s.t1)), room = Math.min(20, Math.floor((1226 - y) / 24)), rows = win.T.slice(0, room);
   rows.forEach((t, i) => { const s = owner(t); if (i % 2) b += `<rect x="40" y="${y}" width="920" height="24" fill="#f1f5f9"/>`; [i + 1, when(p, t.s), when(p, t.e), t.mi.toFixed(1), cut(s && s.w === "other" ? city(t.d) : t.d, 66)].forEach((v, k) => { b += T_(col[k], y + 16.5, 12, v, { w: s && s.pl ? 600 : 400 }); }); y += 24; });
   if (rows.length < win.T.length) { b += T_(40, y + 15, 11, `${win.T.length - rows.length} more drives are in the Motive record.`, { c: "#475569" }); y += 20; }
