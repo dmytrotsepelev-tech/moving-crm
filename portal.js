@@ -814,6 +814,8 @@ function inPersonContract(box,d,opt){
   return opt.sign(p)}});
  askInitials(box,String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),"btn sm")}
 renderPortal=function(box,d,opt){if(opt&&opt.inPerson&&opt.doc&&/contract$/.test(opt.doc.id||"")&&opt.doc.id!=="storage-contract"&&!docSig(d,opt.doc))return inPersonContract(box,d,opt);if((opt&&opt.inPerson)||!window.__estPortal)return OLD(box,d,opt);css();return render(box,d,opt,window.__cpType||{})};
+/* Dec 29, 2026: the Finish step of contracts (finish.js): saved as started until the customer presses Finish, for the total on the screen */
+if(typeof window.cpFinishWrap==="function")renderPortal=window.cpFinishWrap(renderPortal);
 
 function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="logo-black.svg" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
 

@@ -504,6 +504,9 @@ ACT.docview=async(el,...a)=>{
            (crm_signed_doc returns no frozen estimate while open); once completed it is frozen and takes no more signatures */
         if(con&&d.open===true)opts.note="Signed and still open: charges and details can change until the office completes this document.";
         if(con&&d.open===false)opts.sig.locked=true;
+        /* Dec 29, 2026: a contract signed with Finish is always shown as signed; a later change of the amount is said above it */
+        if(con&&d.now&&d.now.total!=null){const M=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),ch=d.total!=null&&Math.abs(Number(d.now.total)-Number(d.total))>=0.01;
+          opts.note=ch?"Updated final total: "+M(d.now.total)+(d.now.at?", changed on "+new Date(d.now.at).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"")+" after signing, for the actual hours worked. The contract below is as the customer finished it, for "+M(d.total)+".":"Finished by the customer for "+M(d.total)+". Shown as signed."}
         if(await openDoc(d.doc_id,d.doc_title,opts))return;
       }
     }
