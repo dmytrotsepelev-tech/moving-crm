@@ -440,6 +440,9 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     ${BOOT.me.role==="admin"?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="fz_wages" ${nowage?"":"checked"}> Calculate crew payroll (each mover's own Movers Portal clock hours, or the labor time, × their rate)</label>`:""}
     <div class="fzbtn"><button class="btn" data-act="closemodal">Cancel</button><span class="fzsplit"><button class="btn pri" data-act="ajfinalsave">Finalize</button><button class="btn pri" data-act="fzmenu">▾</button><span id="fz_menu" hidden><button class="btn" data-act="ajfinalsave" data-nowage="1">Finalize without wages</button></span></span></div>
    </div></div>`,true);
+  /* change orders the customer signed on the movers' phone: lines of their own until the office has one on the bill; the first time the total goes up with them */
+  {const cos=((o.extra||{}).crew_changes||[]).filter(c=>c&&num(c.amount)>0);if(cos.length&&ACCJ.job.stage!=="closed"&&!readLines().some(l=>/change order/i.test(l.name))){const tb=$("#fz_lines");cos.forEach(c=>tb.insertAdjacentHTML("beforeend",lineRow({name:("Change order: "+(c.text||"")).slice(0,90),qty:"",rate:"",amount:num(c.amount)},tb.children.length)));
+    if(F.final_total==null||F.final_total==="")$("#fz_total").value=r2n(num($("#fz_total").value)+cos.reduce((x,c)=>x+num(c.amount),0));const dt=$(".fzch");if(dt)dt.open=true}}
   const vc=(o.extra||{}).valuation_choice;if(vc&&num(vc.price)>0&&!readLines().some(l=>/valuation/i.test(l.name))){const tb=$("#fz_lines");tb.insertAdjacentHTML("beforeend",lineRow({name:"Valuation",qty:"",rate:"",amount:num(vc.price)},tb.children.length))}
   const m=$("#modal");if(!m.__fz){m.__fz=1;m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc)}fzDed();fzCalc();
   crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
