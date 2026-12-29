@@ -255,7 +255,7 @@ async function loadTypes(){if(PTYPES&&Date.now()-PT_AT<300000)return PTYPES;
 function payOpts(hold){
   const L=PTYPES&&PTYPES.length?PTYPES:[{name:"Credit Card",paymentType:"CCGateway"},{name:"Cash",paymentType:"Cash"},{name:"Debit Card",rowKind:"DebitCard"}];
   return L.map(x=>{const n=x.name||"";
-    if(x.paymentType==="CCGateway")return {l:n||"Credit Card",m:"Credit Card",i:"card",h:1,f:typeof feePct==="function"?feePct()+"% Fee":""};
+    if(x.paymentType==="CCGateway")return {l:n||"Credit Card",m:"Credit Card",i:"card",h:1,f:typeof feePct!=="function"?"":typeof feeIn==="function"&&feeIn()?"Fee already in charges":feePct()+"% Fee"};
     if(x.rowKind==="DebitCard")return {l:n||"Debit Card",m:"Debit Card",i:"card",h:1};
     if(x.paymentType==="CreditCard")return {l:n,m:n,i:"card"};
     if(x.paymentType==="Cash")return {l:n||"Cash",m:"Cash",i:"cash"};

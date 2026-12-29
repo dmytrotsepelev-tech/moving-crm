@@ -28,11 +28,11 @@ function drawBox(){if(window.accPayHolds)window.accPayHolds();const bg=$("#pc_ba
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
      :!known()?'<p class="mut sml" style="margin:0">Loading…</p>':PC.holds.length||smCards()?'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'
      :`<div class="pc-none" title="The card is also saved by itself the first time it is charged or held"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 5H20a1.500 1.500 0 0 1 1.500 1.500v11M18.500 19H4a1.500 1.500 0 0 1-1.500-1.500v-11A1.500 1.500 0 0 1 4 5h.5M2.500 10H9.500M14.500 10h7M3 3l18 18"/></svg><b>No cards on file</b><p>Save a card to speed up payments and pre-authorize them.</p><button class="btn pri" data-act="pctype">${ic("plus")}Add a card</button></div>`}
-   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div>`}
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feeWord()})">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
-  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div></div>`)}}
+  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feeWord()})">Pay link</button></div></div>`)}}
 
 /* payment options panel: add "Pre-authorize Payment" on top */
 const origPay=ACT.sxpay;
@@ -138,7 +138,7 @@ ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no c
   modal(`<h2>Pay link</h2>
    <div class="subtabs" role="tablist" style="margin:6px 0 10px"><button role="tab" class="${k==="deposit"?"on":""}" data-act="pclink" data-k="deposit">Deposit · ${m(pcDep())}</button><button role="tab" class="${k==="balance"?"on":""}" data-act="pclink" data-k="balance">Balance / total bill</button></div>
    <p class="sml">${k==="deposit"?`The customer pays the ${m(pcDep())} deposit by card to reserve the move date. No card fee on the deposit. It can be paid any day before the move, records itself here and saves the card on file.${pcDepDue()?"":" <b>This job already has its deposit (or is past the deposit stage), so the customer will not be asked for one.</b>"}`
-     :`The customer sees the balance, the ${feePct()}% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid.`}</p>
+     :`The customer sees the balance, ${feeIn()?"with the card fee already in it,":`the ${feePct()}% card fee`} and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid.`}</p>
    <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
    <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(pcMsgOf(k))}</textarea></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
