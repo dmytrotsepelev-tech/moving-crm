@@ -421,7 +421,7 @@ function tplDoc(x,d,o,S,ctx,st){
    if(con&&i===2)return optb(0,"I will not be at the destination. I pre-authorize and accept the delivery.","Click only if you will not be at the delivery");
    if(i===0||sto&&(i===1||i===3||i===4))return main();
    if(co&&i===1){n.fills++;const k=24;return `<div class="smt-b"><b class="smt-f"><input type="text" class="fillbox" maxlength="80" placeholder="${done?"":"Crew lead name"}" value="${esc(done?arr(ans.fills)[k]||"":"")}" ${live?"":"disabled"}></b></div>`}
-   return con&&(i===1||i===4||i===5)?`<div class="smt-b" data-mbox="${i}"></div>`:`<div class="smt-b"></div>`}
+   return con&&(i===1||i>=3)?`<div class="smt-b" data-mbox="${i}"></div>`:`<div class="smt-b"></div>`}
   n.ini++;
   if(sto||con&&i>=shr){const c=i-shr,g=sto||c<2?0:1,v=sto||c<2?c:c-2,on=done&&arr(ans.groups)[g]===v;
    return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Click to initial</em>`:""}</label>`}
@@ -623,7 +623,7 @@ function render(box,d,opt,T){
  if(isCon&&signed&&!isTpl){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);
  if(isTpl){box.__sig="";tplInit(box,ini)}
- if(isCon&&signed&&jd&&window.__estPortal&&!opt.viewOnly)moverBoxes(box,jd.id,(sg||{}).signed_name||d.customer_name);
+ if(isCon&&jd&&window.__estPortal&&!opt.viewOnly)moverBoxes(box,jd.id,String(d.customer_name||"").replace(/\s*\([^)]*\)/g,"").trim(),!signed);
  if(signed)return;
  if(opt.viewOnly)return;
 
@@ -733,22 +733,25 @@ function reserveUI(box,d,opt,dep){
 }
 
 /* Dec 29, 2026 (Daniel): the mover signs his own boxes of a signed contract on the customer's page, on the phone the customer just signed on.
-   Boxes 1 (pickup) and 5 (delivery) of the contract page; saved by crm_portal_mover_sign in crm_box_signs, the same place as the office's "sign in person". */
+   Boxes 1 (pickup), 3 (pre-authorized delivery) and 5 (delivery) are the mover's, box 4 is the customer's own signature at delivery. They work before the
+   contract is signed too (early): then they wait with the document, can be drawn again, and join the contract when the customer signs it. Saved by crm_portal_mover_sign in crm_box_signs, the same place as the office's "sign in person". */
 const crewMode=()=>{try{return new URLSearchParams(location.search).get("c")==="1"}catch(_){return false}};
 const crewMe=()=>{try{return (JSON.parse(localStorage.getItem("crew_cache")||"{}")||{}).me||""}catch(_){return ""}};
-async function moverBoxes(box,docId,custName){
+async function moverBoxes(box,docId,cust,early){
  let slots=$$("[data-mbox]",box);const tok=window.__estPortal;
  if(!slots.length){ /* the text copy of a contract has no boxes of its own: the mover gets a small card under the document */
   const host=$("#pdocs",box)||box,card=document.createElement("div");card.style.cssText="margin:16px auto;max-width:1140px;box-sizing:border-box;padding:14px;border:1px solid #d9d4cf;border-radius:10px;background:#fff";
   const bx=(i,t)=>`<div style="margin-top:10px"><div style="font:600 13px Figtree,Arial,sans-serif;margin-bottom:4px">${t}</div><div data-mbox="${i}" style="display:flex;align-items:center;justify-content:center;position:relative;height:74px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;font:600 13px Figtree,Arial,sans-serif"></div></div>`;
-  card.innerHTML=`<div style="font:700 16px Figtree,Arial,sans-serif">More signatures</div>${bx(1,"Mover, at pickup")}${bx(4,"Customer, at delivery")}${bx(5,"Mover, at delivery")}`;host.after(card);slots=$$("[data-mbox]",card);
+  card.innerHTML=`<div style="font:700 16px Figtree,Arial,sans-serif">Mover and delivery signatures</div>${bx(1,"At pickup")}${bx(4,"Customer, at delivery")}${bx(5,"At delivery")}`;host.after(card);slots=$$("[data-mbox]",card);
   if(!document.getElementById("mbox-css"))document.head.insertAdjacentHTML("beforeend",'<style id="mbox-css">[data-mbox] img{position:absolute;left:4px;bottom:3px;max-height:64px;max-width:calc(100% - 8px);mix-blend-mode:multiply}[data-mbox] .tm{position:absolute;right:4px;bottom:1px;font:normal 10px Arial,sans-serif;color:#444}[data-mbox] em{font-style:normal}</style>')}
+ const SAY={1:"Mover: tap to sign",3:"Mover: tap to sign, only if the customer will not be at the delivery",4:"Customer: tap to sign at delivery",5:"Mover: tap to sign (at delivery)"};
  const fill=r=>{const by={};(r.boxes||[]).forEach(x=>by[x.box]=x);slots.forEach(s=>{const b=+s.dataset.mbox,x=by[b];
-   if(x){s.classList.add("on");s.removeAttribute("role");s.onclick=null;s.innerHTML=`<img src="${esc(x.img)}" alt="${b===4?"Customer":"Mover"} signature">${window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(x.at,true))}</i>`:""}`}
-   else if(r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.innerHTML=`<span data-skip="1" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14px Figtree,Arial,sans-serif;color:#1d6b3a">${b===4?"Customer: tap to sign (at delivery)":"Mover: tap to sign"+(b===5?" (at delivery)":"")}</span>`;s.onclick=()=>pad(b)}})};
+   if(x){s.classList.add("on");if(early&&r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.title="Tap to sign again";s.onclick=()=>pad(b)}else{s.removeAttribute("role");s.style.cursor="";s.title="";s.onclick=null}s.innerHTML=`<img src="${esc(x.img)}" alt="${b===4?"Customer":"Mover"} signature">${window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(x.at,true))}</i>`:""}`}
+   else if(r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.innerHTML=`<span data-skip="1" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px;line-height:1.2;font:700 ${b===3?12:14}px Figtree,Arial,sans-serif;color:#1d6b3a">${SAY[b]}</span>`;s.onclick=()=>pad(b)}
+   s.onkeydown=e=>{if(s.onclick&&(e.key==="Enter"||e.key===" ")){e.preventDefault();s.onclick()}}})};
  const pad=b=>{const w=document.createElement("div");w.className="noprint";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Figtree,Arial,sans-serif;color:#111";
-  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${b===4?"Customer signature (delivery)":"Mover signature"+(b===5?" (delivery)":"")}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">${b===4?"The customer signs here after everything is unloaded.":"The mover signs here."} Today's date and time are saved with it.</p>
-   <label style="display:block;margin-bottom:8px">${b===4?"Customer":"Mover"}'s full name<input id="mb_n" autocomplete="off" value="${esc(b===4?custName||"":crewMode()?crewMe():"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
+  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${b===4?"Customer signature (delivery)":"Mover signature"+(b===1?"":" (delivery)")}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">${b===4?"The customer signs here when the shipment is delivered.":"The mover signs here."} Today's date and time are saved with it.</p>
+   <label style="display:block;margin-bottom:8px">${b===4?"Customer's":"Mover's"} full name<input id="mb_n" autocomplete="off" value="${esc(b===4?cust||"":crewMode()?crewMe():"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
    <canvas id="mb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="mb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="mb_x" style="padding:11px 16px;border-radius:8px;border:1px solid #999;background:#fff;color:#111;font:600 15px Figtree,Arial,sans-serif;cursor:pointer">Cancel</button><button type="button" id="mb_k" style="padding:11px 16px;border-radius:8px;border:1px solid #999;background:#fff;color:#111;font:600 15px Figtree,Arial,sans-serif;cursor:pointer">Clear</button><button type="button" id="mb_s" style="padding:11px 16px;border-radius:8px;border:1px solid #1d6b3a;background:#1d6b3a;color:#fff;font:700 15px Figtree,Arial,sans-serif;cursor:pointer">Save signature</button></div></div>`;
   document.body.appendChild(w);const c=$("#mb_c",w),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
