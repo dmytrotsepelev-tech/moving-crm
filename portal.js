@@ -200,6 +200,8 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smt .signature-wrapper,.smt .initials-wrapper{position:relative;max-width:300px}
 .smt .signature-label,.smt .initial-label{color:#000!important;font-size:11px!important;line-height:1.5}
 .smt .initial-label{font-size:12px!important}
+.cp-con .cp-lab,.cp-con #g_name,.cp-con #g_name+p,.cp-con .cp-pad,.cp-con .cp-row{display:none!important}
+#cp-finbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border-top:3px solid #1d6b3a;box-shadow:0 -4px 18px rgba(0,0,0,.18);padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-family:Figtree,Arial,sans-serif}#cp-finbar b{display:block;font-size:16px;color:#b54708}#cp-finbar small{display:block;font-size:13px;color:#333;line-height:1.3}#cp-finbar button{flex:none}
 .smt-b{display:block;position:relative;height:70px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;box-sizing:border-box;overflow:hidden}
 .smt-b.req,.smt-b.cp-miss{border-bottom-color:#f16313}
 .smt-b.cp-miss,.smt-f.cp-miss input{background:#fdeee6!important;border-color:#f16313!important}
@@ -545,7 +547,7 @@ function render(box,d,opt,T){
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
  const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p style="margin:8px 0 0"><b>Signed by:</b> ${esc(who.signed_name||"")}</p><p style="margin:2px 0 0"><b>Date and time:</b> ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"short",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"}):""}</p>${jd?"":HL?`<p class="cp-sm" style="margin:2px 0 0">Hourly rate when signed: ${esc(ctx.HourlyRate)}</p>`:TF?`<p class="cp-sm" style="margin:2px 0 0">When signed: ${esc(TF.short)}</p>`:`<p class="cp-sm" style="margin:2px 0 0">Estimate total when signed: ${money(total)}</p>`}</div>`
   :guOver?`<div class="cp-card noprint"><h2>Still moving?</h2><p style="margin:0 0 12px">This price was good until ${esc(guL)}. Call us at ${esc(phone)} and we will confirm your price and open this page for signing again.</p>${tel?`<a class="cp-btn pri full" style="display:block;text-align:center;text-decoration:none" href="tel:${esc(tel)}">Call us</a>`:""}</div>`
-  :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
+  :opt.viewOnly?"":`<div class="cp-card noprint${isCon?" cp-con":""}" id="cp-sign"><h2>${isCon?"Finish":jd?"Sign this document":"Accept and sign"}</h2>${isCon?`<p style="margin:0 0 10px">Sign and initial in the white boxes of the contract above. It is signed only after you press Finish.</p>`:""}
    ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":HL?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory and the terms and conditions above. I understand the final charges depend on the actual time. I agree to sign electronically.`:TF?`I agree to this non-binding estimate: ${esc(TF.text)}, the inventory and the terms and conditions above. I understand the final price depends on the hours it takes to load and unload. I agree to sign electronically.`:`I agree to this ${NB?"non-binding estimate: the estimated":"estimate: the"} price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
    ${PT.require_consent?`<label class="cp-agree"><input type="checkbox" id="g_econsent"><span>I agree to use electronic records and signatures.</span></label>`:""}
@@ -553,7 +555,7 @@ function render(box,d,opt,T){
    <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" name="signer" autocomplete="off" autocapitalize="words" value="${esc(String(d.customer_name||"").replace(/\s*\([^)]*\)/g,"").trim())}">${jd?`<p class="cp-sm" style="margin:4px 0 0">Name of the person who signs. Change it if someone else signs for the customer.</p>`:""}
    <label class="cp-lab">Signature</label><div class="cp-pad" id="cp-pad"><canvas id="sig"></canvas><div class="cp-x"></div><div class="cp-hint">Sign here with your finger</div></div>
    <div class="cp-row"><button class="cp-link" id="g_clear" type="button">Clear</button><span class="cp-sm">${esc(new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}</span></div>
-   <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
+   <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${isCon?"Finish and sign":jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
    <p class="cp-sm" style="margin:10px 0 0">${dep&&!jd?`Next: reserve your date with a ${money(dep)} deposit.`:""} Questions? Call ${esc(phone)}.</p></div>`;
 
  const okC=signed&&!jd?(reserved?`<div class="cp-ok"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Your moving consultant will contact you about booking details and packing.</div>`
@@ -597,7 +599,7 @@ function render(box,d,opt,T){
    <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(isTpl&&parts[0].title||docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
   $$("#pterms .cp-docbody",box).forEach(b=>$(".smt",b)?0:smdDoc(b,null));
   const ec=$("#g_econsent",box),slot=$("#smd-consent",box);if(ec&&slot){const lab=ec.closest("label");slot.appendChild(lab);const sp=$("span",lab);if(sp)sp.textContent="I Agree to Electronic Records and Signatures."}
-  const nx=$("#smd-next",box);if(nx)nx.onclick=()=>{if(box.__signNow)box.__signNow()};
+  const nx=$("#smd-next",box);if(nx){if(isCon)nx.textContent="Finish";nx.onclick=()=>{if(isCon&&box.__cpSubmit)box.__cpSubmit();else if(box.__signNow)box.__signNow()}};
  }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
@@ -650,16 +652,20 @@ function render(box,d,opt,T){
  $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height);if(isTpl)tplMirror(box,"")};
 
  const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k,.smt-f");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
- const fixed=()=>{const e=$("#g_err",box);if(e&&e.firstChild)e.innerHTML=`<div class="cp-err"><b>Not signed yet.</b> Press ${jd?"Sign document":"the green button"} to finish.</div>`};
+ const fixed=()=>{const e=$("#g_err",box);if(e&&e.firstChild)e.innerHTML=`<div class="cp-err"><b>Not signed yet.</b> Press ${isCon?"Finish and sign":jd?"Sign document":"the green button"} to finish.</div>`};
  box.addEventListener("input",fixed);box.addEventListener("change",fixed);cv.addEventListener("pointerup",fixed);
  /* Dec 29, 2026: one window to sign in: draw, press Sign, saved. Before, "Click to sign" went to a pad at the bottom, the drawing showed on the contract
     as if it was signed, and crews left before the last button was pressed. */
- const doSign=async()=>{
+ const warn=m=>{const o=$(".cp-say");if(o)o.remove();const t=document.createElement("div");t.className="cp-say noprint";t.setAttribute("role","alert");t.style.cssText="position:fixed;left:12px;right:12px;bottom:92px;z-index:2147483100;max-width:520px;margin:0 auto;background:#b3261e;color:#fff;border-radius:10px;padding:14px 16px;font:600 16px Figtree,Arial,sans-serif;text-align:center";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),7000)};
+ const sigPng=()=>{const out=document.createElement("canvas");out.width=760;out.height=Math.round(760*cv.height/cv.width);const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0,out.width,out.height);return out.toDataURL("image/png")};
+ const doSign=async()=>{{const o=$(".cp-say");if(o)o.remove()}
   /* Dec 29, 2026: a crew left with a contract that was never sent. Say plainly that it is not signed, and take the message away once the box is fixed. */
-  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err" role="alert"><b style="display:block;font-size:16px">Not signed yet</b>${esc(m)} Then press ${jd?"Sign document":"the green button"} again.</div>`};
+  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err" role="alert"><b style="display:block;font-size:16px">Not signed yet</b>${esc(m)} Then press ${isCon?"Finish and sign":jd?"Sign document":"the green button"} again.</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
   const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
   /* Dec 29, 2026: an option group left without a pick (valuation, home protection) no longer stops the signature; it is saved as "no choice" (-1) */
+  /* contracts ask for the insurance and protection initials once; a second press signs without them */
+  if(isCon&&miss.length&&!box.__askedIns){box.__askedIns=true;openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return warn("Tap the box beside your choice to initial it. To sign without a choice, press Finish again.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
@@ -668,18 +674,30 @@ function render(box,d,opt,T){
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
-  if(!ink){pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
+  if(!ink){if(isCon){openTo($("[data-tplsign]",box)||pad);box.__signNow();return}pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
   /* signature on white, 760 px wide like before */
-  const out=document.createElement("canvas");out.width=760;out.height=Math.round(760*cv.height/cv.width);const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0,out.width,out.height);
+  const png=sigPng();
   /* the text copy kept with the signature: everything on the page, folded sections included */
   const ds=$$("details",box),was=ds.map(x=>x.open);ds.forEach(x=>x.open=true);$$(".cp-clamp",box).forEach(x=>x.classList.add("cp-wasclamp"));$$(".cp-clamp",box).forEach(x=>x.classList.remove("cp-clamp"));
-  if(isTpl)tplMirror(box,cv.toDataURL("image/png"));
+  if(isTpl)tplMirror(box,png);
   let rendered="";document.documentElement.classList.add("cp-txt");try{rendered=(docText($("#pdocs",box))+"\n"+docText($("#pterms",box))).slice(0,290000)}finally{document.documentElement.classList.remove("cp-txt");ds.forEach((x,i)=>x.open=was[i]);$$(".cp-wasclamp",box).forEach(x=>{x.classList.add("cp-clamp");x.classList.remove("cp-wasclamp")})}
    const btn=$("#g_sign",box);btn.disabled=true;btn.textContent="Signing…";
-  try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:out.toDataURL("image/png"),rendered,ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
-  catch(e){if(isTpl)tplMirror(box,"");err(friendly(e));btn.disabled=false;btn.textContent=jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}
+  try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:png,rendered,ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
+  catch(e){if(isTpl&&!isCon)tplMirror(box,"");err(friendly(e));btn.disabled=false;btn.textContent=isCon?"Finish and sign":jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}
  };
  $("#g_sign",box).onclick=doSign;
+ /* contracts (Daniel, Dec 29, 2026): the boxes in the document are the signatures; nothing is sent until Finish. The bar stays on the screen so nobody leaves before it. */
+ const finBar=()=>{if(!isCon||$("#cp-finbar",box))return;const f=document.createElement("div");f.id="cp-finbar";f.className="noprint";f.innerHTML=`<div><b>Not finished yet</b><small>Your signature is in the box. Press Finish to sign the contract.</small></div><button type="button" class="cp-btn pri" id="cp-finbtn">Finish and sign</button>`;(box.querySelector(".cp")||box).appendChild(f);$("#cp-finbtn",f).onclick=()=>box.__cpSubmit()};
+ box.__cpSubmit=doSign;
+ box.__cpState=()=>{const q=k=>$$(k,box),gn=[...new Set(q(".choicebox").map(b=>b.name))],ec=$("#g_econsent",box);return {name:$("#g_name",box).value.trim(),econsent:ec?ec.checked:true,signature:ink?sigPng():"",inits:q(".initbox").map(b=>b.value.trim()),fills:q(".fillbox").map(b=>b.value.trim()),groups:gn.map(n=>{const c=q(".choicebox").find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:q(".optbox").map(b=>b.checked),ginits:q(".ginit").map(b=>b.value.trim().toUpperCase()),gtimes:q(".ginit").map(b=>b.dataset.at||"")}};
+ box.__cpRestore=s=>{if(!s||typeof s!=="object")return Promise.resolve();const q=k=>$$(k,box),A=v=>Array.isArray(v)?v:[],fire=e=>e.dispatchEvent(new Event("change",{bubbles:true}));
+  if(s.name)$("#g_name",box).value=s.name;{const ec=$("#g_econsent",box);if(ec&&s.econsent!=null)ec.checked=!!s.econsent}
+  A(s.inits).forEach((v,i)=>{const e=q(".initbox")[i];if(e&&v)e.value=v});A(s.fills).forEach((v,i)=>{const e=q(".fillbox")[i];if(e)e.value=v});
+  [...new Set(q(".choicebox").map(b=>b.name))].forEach((n,i)=>{const e=q(".choicebox").find(b=>b.name===n&&+b.value===A(s.groups)[i]);if(e){e.checked=true;fire(e)}});
+  A(s.opts).forEach((v,i)=>{const e=q(".optbox")[i];if(e&&e.checked!==!!v){e.checked=!!v;fire(e)}});
+  A(s.ginits).forEach((v,i)=>{const e=q(".ginit")[i];if(e){e.value=v;e.dataset.at=A(s.gtimes)[i]||""}});prog();
+  if(!/^data:image\/png;base64,/.test(s.signature||""))return Promise.resolve();
+  return new Promise(ok=>{const im=new Image();im.onerror=()=>ok();im.onload=()=>{ink=false;size();cx.clearRect(0,0,W,H);const z=Math.min(W/im.width,H/im.height);cx.drawImage(im,(W-im.width*z)/2,(H-im.height*z)/2,im.width*z,im.height*z);ink=true;pad.classList.add("inked");if(isTpl)tplMirror(box,sigPng());finBar();ok()};im.src=s.signature})};
  box.__signNow=()=>{
   /* boxes that must be filled in first (change order): show the first one */
   const say=m=>{const o=$(".cp-say");if(o)o.remove();const t=document.createElement("div");t.className="cp-say noprint";t.setAttribute("role","alert");t.style.cssText="position:fixed;left:12px;right:12px;bottom:16px;z-index:2147483100;max-width:520px;margin:0 auto;background:#b3261e;color:#fff;border-radius:10px;padding:14px 16px;font:600 16px Figtree,Arial,sans-serif;text-align:center";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)};
@@ -693,9 +711,9 @@ function render(box,d,opt,T){
    ${noi.length?`<label style="display:block;margin-bottom:10px">Initials (go on the initials line of this document)<input id="sw_i" maxlength="5" autocapitalize="characters" autocomplete="off" style="${I}"></label>`:""}
    <canvas id="sw_c" aria-label="Sign here" style="width:100%;height:190px;border:2px solid #1d6b3a;border-radius:8px;touch-action:none;background:#fff;display:block"></canvas>
    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:#555;font-size:13px"><span>Sign above with your finger</span><button type="button" id="sw_k" style="border:0;background:none;color:#1d6b3a;font:600 15px Figtree,Arial,sans-serif;padding:8px;cursor:pointer">Clear</button></div>
-   <p style="margin:8px 0 12px;font-size:13px;color:#333;line-height:1.45">By pressing Sign I agree to this ${jd?"document":"estimate, the inventory and the terms"}, and I agree to use electronic records and signatures.</p>
+   <p style="margin:8px 0 12px;font-size:13px;color:#333;line-height:1.45">${isCon?"Your signature goes in the box of the contract. The contract is signed when you press Finish. I agree to use electronic records and signatures.":`By pressing Sign I agree to this ${jd?"document":"estimate, the inventory and the terms"}, and I agree to use electronic records and signatures.`}</p>
    <div id="sw_e" role="alert" style="color:#b3261e;font-weight:600;margin-bottom:8px"></div>
-   <div style="display:flex;gap:10px"><button type="button" id="sw_x" style="${B};border:1px solid #999;background:#fff;color:#111">Cancel</button><button type="button" id="sw_s" style="${B};flex:1;border:0;background:#1d6b3a;color:#fff">Sign</button></div></div>`;
+   <div style="display:flex;gap:10px"><button type="button" id="sw_x" style="${B};border:1px solid #999;background:#fff;color:#111">Cancel</button><button type="button" id="sw_s" style="${B};flex:1;border:0;background:#1d6b3a;color:#fff">${isCon?"Save signature":"Sign"}</button></div></div>`;
   document.body.appendChild(w);$("#sw_n",w).value=$("#g_name",box).value;if(noi.length)$("#sw_i",w).value=ini;
   const c=$("#sw_c",w),k=2;c.width=c.clientWidth*k;c.height=c.clientHeight*k;const x=c.getContext("2d");x.lineWidth=2.6*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
   const pt=e=>{const q=c.getBoundingClientRect();return [(e.clientX-q.left)*k,(e.clientY-q.top)*k]};
@@ -705,6 +723,7 @@ function render(box,d,opt,T){
    if(n.length<3)return er.textContent="Type the full name.";if(noi.length&&!$("#sw_i",w).value.trim())return er.textContent="Type the initials.";if(len<60*k)return er.textContent="Draw the signature in the box.";
    $("#g_name",box).value=n;noi.forEach(i=>{i.value=$("#sw_i",w).value.trim().toUpperCase()});$("#g_agree",box).checked=true;{const ec=$("#g_econsent",box);if(ec)ec.checked=true}
    ink=false;size();cx.clearRect(0,0,W,H);const z=Math.min(W/c.width,H/c.height);cx.drawImage(c,(W-c.width*z)/2,(H-c.height*z)/2,c.width*z,c.height*z);ink=true;pad.classList.add("inked");$("#g_err",box).innerHTML="";
+   if(isCon){if(isTpl)tplMirror(box,sigPng());shut();finBar();box.dispatchEvent(new Event("cp:edit"));return}
    b.disabled=true;b.textContent="Saving…";await doSign();
    const g=box.isConnected&&$("#g_err",box);if(g&&g.textContent.trim()){er.textContent=g.textContent.replace(/Then press .*$/,"").replace(/^Not signed yet/,"Not signed yet. ").trim();b.disabled=false;b.textContent="Sign"}else{shut();window.scrollTo(0,0)}}};
 }
