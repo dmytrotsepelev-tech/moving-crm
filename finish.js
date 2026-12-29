@@ -80,7 +80,7 @@ window.crmContractRow=function(P,k,ask){
  if(ask)return row(`<span style="color:#b54708;font-weight:600">Not signed yet</span><br><small style="font-weight:400">sent ${esc(f2(ask.at))}, not started</small>`);
  return /^(booked|completed)$/.test(o.status||"")?row(`<span style="color:#667">Not started</span>`):""};
 
-const boxName=b=>({1:"Mover signature (pickup)",2:"Customer signature (will not be present at delivery)",3:"Mover signature (pre-authorized delivery)",4:"Customer signature (delivery)",5:"Mover signature (delivery)"}[b.box]||b.label||"Signature box "+b.box);
+const boxName=b=>b.label||"Signature box "+b.box;
 async function dialog(){
  if(typeof P==="undefined"||!P||!P.opp)return;const opp=P.opp.id;let S;
  try{S=await restCall("crm_contract_clear",{p:{opp_id:opp}},true)}catch(e){return toast(String(e&&e.message||e),true)}
