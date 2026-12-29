@@ -135,7 +135,11 @@ async function build(o,F,W){const [PH,,]=F,s=PW/W,room=(PH-TOP-BOTTOM)/s,obj=[],
   return new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:"application/pdf"})}
 const f4=n=>(Math.round(n*100000)/100000).toString();
 
-window.crmDocPdf=async(html,opt)=>{const F=FORMAT[String((opt||{}).tpl||"").slice(0,8)]||STD;let W=Math.round(PW/F[1]),fr;
+window.crmDocPdf=async(html,opt)=>{const F=(FORMAT[String((opt||{}).tpl||"").slice(0,8)]||STD).slice();
+  /* paper and margins picked in the document editor (Layout Settings) win */
+  if(/^legal$/i.test((opt||{}).paper||""))F[0]=LEGAL;else if(/^letter$/i.test((opt||{}).paper||""))F[0]=LETTER;
+  if((opt||{}).margins){const m={thin:15,normal:40}[String(opt.margins).toLowerCase()];if(m)F[2]=m}
+  let W=Math.round(PW/F[1]),fr;
   try{fr=await layout(html,W,F[2]/F[1]);let d=fr.contentDocument;
     /* a table wider than the page makes the whole page a little smaller, the way Smart Moving's PDF maker does */
     const over=d.documentElement.scrollWidth;if(over>W+2){W=Math.min(over,Math.round(W*1.6));fr.style.width=W+"px";await new Promise(r=>setTimeout(r,30))}

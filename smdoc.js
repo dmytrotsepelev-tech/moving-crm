@@ -27,7 +27,7 @@ const curCalc=()=>(CTX&&CTX.calc)||((typeof CALC!=="undefined"&&CALC)||{lines:[]
 async function tpl(id){
   /* a copy edited in Settings → Document Library (smset.js saves crm_settings "smx:doc:<id>") wins over the Smart Moving copy */
   const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
-  if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true};
+  if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true,pageSize:ed.pageSize,margins:ed.margins};
   if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
 
 /* ---------- the hourly estimate in the binding estimate's layout ----------
@@ -396,7 +396,7 @@ function view(o){closeUrl();const my=++SEQ;CUR={title:o.title,html:o.plain||o.ht
   const box=document.createElement("div");box.innerHTML=o.html;const todo=canPdf?[...box.querySelectorAll(".smadd")].map(b=>`<button class="smadd" data-act="smboxsign" data-box="${esc(b.dataset.box)}" data-lab="${esc(b.dataset.lab)}">${esc(b.dataset.lab)}</button>`).join(""):"";
   v.innerHTML=`<div class="bar"><b>${esc(o.title)}</b>${o.bar||""}<button data-act="smdocsave" hidden>Download</button><button data-act="smdocprint">Print</button><button class="x" data-act="smdocclose">Close</button></div>${todo?`<div class="tosign"><b>Still to sign:</b>${todo}</div>`:""}<div class="scr${canPdf?" pdf":""}">${canPdf?`<div class="wait" role="status">Opening the document…</div>`:plain()}</div>`;
   document.body.appendChild(v);if(!canPdf)return;
-  window.crmDocPdf(o.html,{tpl:o.tpl,title:fileName(o.title).replace(/\.pdf$/,"")}).then(b=>{if(my!==SEQ||!v.isConnected)return;CUR.blob=b;CUR.url=URL.createObjectURL(new File([b],fileName(o.title),{type:"application/pdf"}));
+  window.crmDocPdf(o.html,{tpl:o.tpl,paper:o.paper,margins:o.margins,title:fileName(o.title).replace(/\.pdf$/,"")}).then(b=>{if(my!==SEQ||!v.isConnected)return;CUR.blob=b;CUR.url=URL.createObjectURL(new File([b],fileName(o.title),{type:"application/pdf"}));
     v.querySelector(".scr").innerHTML=note+`<iframe title="${esc(o.title)}" src="${CUR.url}#navpanes=0&view=FitH"></iframe>`;v.querySelector('[data-act="smdocsave"]').hidden=false})
   .catch(e=>{console.warn("smdoc pdf",e);if(my!==SEQ||!v.isConnected)return;v.querySelector(".tosign")?.remove();const s=v.querySelector(".scr");s.className="scr";s.innerHTML=plain()})}
 function closeUrl(){if(CUR&&CUR.url){const u=CUR.url;setTimeout(()=>URL.revokeObjectURL(u),60000)}}
@@ -417,7 +417,7 @@ async function openDoc(key,title,opts){
   const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
   const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
-  view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.own&&!MAP[key]?"":t.id||id,
+  view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
     bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();closeUrl();CUR=null};
