@@ -372,7 +372,7 @@ const allWages=()=>ST.accView==="per"&&ACCP?ACCP.lines:(ACCJ&&ACCJ.wages)||[];
 function invPage(D){const el=accEmbed()?ACC_EL:$("#view");
   el.innerHTML=`<div class="smx2 acx ac-iv"><div class="hdx"><div><a class="ac-ib" data-act="ajinvback">‹ Back to Summary</a><h2 class="t">Accounting</h2></div><span class="sp"></span><a class="ac-is" data-act="ajinvsend">Send Invoice <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><iframe title="Invoice" sandbox=""></iframe></div>`;
   $("iframe",el).srcdoc=window.smInvoiceHtml(D).replace('<div class="bar">','<div class="bar" style="display:none">').replace("html{background:#525659}","html{background:#fff}");scrollTo(0,0)}
-window.accJobApi={get:()=>ACCJ,invoice:invPage,refresh:()=>accRefresh(),bind:accBind,charges:chargeRows,totals:chargeTotals,lines:linesNow,side:sidePanel,
+window.accJobApi={get:()=>ACCJ,invoice:invPage,refresh:()=>accRefresh(),bind:accBind,charges:chargeRows,totals:chargeTotals,lines:linesNow,side:(...a)=>sidePanel(...a),
   save:async(action,p)=>{const id=ST.accJob,d=await acct(action,{id,...p});if(ST.accJob!==id)return;ACCJ=d;ACC_COUNTS=null;closeModal();renderAccJob()}};
 async function accRefresh(){if(ST.accView==="per"&&!accEmbed())return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
 /* Starting charge lines for Finalize: saved lines, else the CRM estimate, else Smart Moving's actual charges, else the basics. */
