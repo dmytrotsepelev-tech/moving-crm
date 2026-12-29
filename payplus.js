@@ -49,7 +49,7 @@ window.payMenuExtra=(p,rfd)=>{if(p.adj_of||N(p.amount)<=0)return "";const adj=wi
     +(isTip(p)?"":`<a data-act="pxrcpt" data-id="${id}">Resend Receipt</a>`+(e?`<a data-act="pxcat" data-id="${id}">Change Category</a>`:""))
     +(may("RefundOrDeletePayment")&&R2(N(p.amount)-rfd-adj)>0?`<a data-act="pxadj" data-id="${esc(p.id)}">Payment Adjustment <i class="px-new">New</i></a>`:"")
     +(may("MovePayment")&&!(refOf(p)&&rfd>0)?`<a data-act="pxmove" data-id="${esc(p.id)}">Move Payment</a>`:"")};
-window.payAdjRows=p=>list().filter(x=>x.adj_of===p.id).map(x=>`<div class="px-adj"><span><b>${x.kind==="refund"?"Refund":"Payment Adjustment"}</b><small>${esc(sdate(x.paid_at))}${x.note?" · "+esc(x.kind==="refund"?String(x.note).replace(/^Refund( · )?/,""):x.note):""}</small><small>${x.kind==="refund"?"Given back to the customer.":"No funds processed."}</small></span><span class="a"><b>−${money(Math.abs(N(x.amount)))}</b>${may("RefundOrDeletePayment")?`<br><a data-act="pxundo" data-id="${esc(x.id)}">Delete</a>`:""}</span></div>`).join("");
+window.payAdjRows=p=>list().filter(x=>x.adj_of===p.id).map(x=>`<div class="px-adj"><span><b>${x.kind==="refund"?"Refund":"Payment Adjustment"}</b><small>${esc(sdate(x.paid_at))}${(t=>t?" · "+esc(t):"")(x.kind==="refund"?String(x.note||"").replace(/^Refund( · )?/,""):x.note)}</small><small>${x.kind==="refund"?"Given back to the customer.":"No funds processed."}</small></span><span class="a"><b>−${money(Math.abs(N(x.amount)))}</b>${may("RefundOrDeletePayment")?`<br><a data-act="pxundo" data-id="${esc(x.id)}">Delete</a>`:""}</span></div>`).join("");
 
 /* ---------- show the result on whichever page is open ---------- */
 async function done(b){
