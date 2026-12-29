@@ -1685,3 +1685,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - crm_crew_payout reads the volume from estimate.calc.vol when the job has no volume (it was reading calc.volume, which does not exist).
 - `extra.test = true` on a job: no notifications, no texts (crm_notify, crm_sms_to, crm_sms_send, crm_crew).
 - On the move day the customer's own link can sign the contract (it was view only).
+- 2026-12-29 Finalize agent: finalize.js (new, window.crmFinal) + accounting.js Final Charges: Dispatch Count fills trucks and crew (Estimated, Dispatched, Added from Crew App = movers who clocked in, crm_crew_clocked), another count takes the tariff's hourly rate (Settings, Hourly Moving Rates), billable hours go to the other hourly charges first, hourly charges copied from Smart Moving ("9h 30m @ $139.00/hr") now follow the times too, Add a Deduction window, tare / gross / net weight, no times = the estimate's hours (final.from_est).

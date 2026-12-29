@@ -378,15 +378,18 @@ window.accJobApi={get:()=>ACCJ,invoice:invPage,refresh:()=>accRefresh(),bind:acc
 async function accRefresh(){if(ST.accView==="per"&&!accEmbed())return route();ACCJ=await acct("job",{id:ST.accJob});renderAccJob()}
 /* Starting charge lines for Finalize: saved lines, else the CRM estimate, else Smart Moving's actual charges, else the basics. */
 function startLines(D=ACCJ){const j=D.job,F=(D.acct&&D.acct.final)||{};if(Array.isArray(F.lines)&&F.lines.length)return F.lines.map(l=>({...l}));
-  try{if(D.estimate){const C=calcEstimate(normEstimate(D.estimate,D.opp||{}),D.opp||{});const L=(C.lines||[]).filter(l=>num(l.amount)).map(l=>{const h=String(l.detail||"").match(/@ \$([\d.,]+) \/ hr × ([\d.]+) hrs/);return {name:l.label,qty:h?num(h[2]):"",rate:h?num(h[1].replace(/,/g,"")):"",amount:r2n(l.amount)}});if(num(C.discount))L.push({name:"Discount",qty:"",rate:"",amount:-Math.abs(r2n(C.discount))});if(L.length)return L}}catch(_){}
+  try{if(D.estimate){const C=calcEstimate(normEstimate(D.estimate,D.opp||{}),D.opp||{});const L=(C.lines||[]).filter(l=>num(l.amount)).map(l=>{const h=crmFinal.hourOf(l.detail);return {name:l.label,qty:h?h.h:"",rate:h&&h.r!=null?h.r:"",amount:r2n(l.amount),...(h&&h.c?{trucks:h.t,crew:h.c}:{})}});if(num(C.discount))L.push({name:"Discount",qty:"",rate:"",amount:-Math.abs(r2n(C.discount))});if(L.length)return L}}catch(_){}
   const R=D.sm_jobs||[],sum=k=>R.reduce((x,r)=>x+num(r[k]),0);
   const sm=[["Labor","actual_labor_cost"],["Travel time","travel_time_fees_actual_cost"],["Truck fees","truck_fees_actual_cost"],["Materials","actual_materials_cost"],["Additional services","actual_additional_services_cost"],["Trip fees","actual_trip_fees_cost"],["Fuel surcharge","actual_fuel_surcharges_cost"],["Valuation","actual_valuation_cost"],["Storage","actual_prepaid_storage_cost"],["Other fees","actual_other_fees_cost"],["Discount","actual_discount"],["Tax","actual_tax_amount"]].map(c=>({name:c[0],qty:"",rate:"",amount:r2n(c[0]==="Discount"?-Math.abs(sum(c[1])):sum(c[1]))})).filter(l=>l.amount);
   if(sm.length)return sm;
   if(num(j.bill)>0){const m=Math.min(num(j.materials),num(j.bill));return [{name:"Moving services",qty:"",rate:"",amount:r2n(num(j.bill)-m)}].concat(m?[{name:"Materials",qty:"",rate:"",amount:r2n(m)}]:[])}
   return [{name:"Labor",qty:j.hours??"",rate:"",amount:""},{name:"Travel time",qty:"",rate:"",amount:""},{name:"Materials",qty:"",rate:"",amount:num(j.materials)||""}]}
 const CHARGE_NAMES=["Labor","Travel time","Truck fee","Materials","Packing","Additional services","Stairs / long carry","Heavy item","Trip fee","Fuel surcharge","Valuation","Storage","Other fee","Discount","Tax"];
-const lineRow=(l,i)=>`<tr data-fzl="${i}"><td><input list="fz_names" class="fz_n" value="${esc(l.name||"")}" placeholder="Charge" style="min-width:150px"></td><td><input type="number" step="any" class="fz_q" value="${l.qty??""}" style="width:70px" placeholder="hrs/qty"></td><td><input type="number" step="any" class="fz_r" value="${l.rate??""}" style="width:80px" placeholder="rate"></td><td><input type="number" step="any" class="fz_a" value="${l.amount??""}" style="width:100px"></td><td><button class="btn sm bad" data-act="fzldel">×</button></td></tr>`;
-function readLines(){return $$("tr[data-fzl]").map(tr=>{const g=c=>$("."+c,tr).value.trim();let a=g("fz_a"),q=g("fz_q"),r=g("fz_r");if(a===""&&q!==""&&r!=="")a=String(r2n(num(q)*num(r)));let name=g("fz_n");if(a===""&&q==="")return null;a=num(a);if(/discount/i.test(name))a=-Math.abs(a);return {name:name||"Charge",qty:q===""?null:num(q),rate:r===""?null:num(r),amount:r2n(a)}}).filter(Boolean)}
+/* what a line has besides these boxes (its discount, trucks, crew...) stays on the row and is saved with it again */
+const lineX=l=>{const x={...l};["name","qty","rate","amount"].forEach(k=>delete x[k]);return x},rowX=tr=>{try{return JSON.parse(tr.dataset.x||"{}")}catch(_){return {}}};
+const rowAmt=tr=>{const t=r2n(num($(".fz_q",tr).value)*num($(".fz_r",tr).value));$(".fz_a",tr).value=r2n(t-Math.min(Math.max(0,num(rowX(tr).disc)),Math.max(0,t)))};
+const lineRow=(l,i)=>`<tr data-fzl="${i}" data-x="${esc(JSON.stringify(lineX(l)))}"><td><input list="fz_names" class="fz_n" value="${esc(l.name||"")}" placeholder="Charge" style="min-width:150px"></td><td><input type="number" step="any" class="fz_q" value="${l.qty??""}" style="width:70px" placeholder="hrs/qty"></td><td><input type="number" step="any" class="fz_r" value="${l.rate??""}" style="width:80px" placeholder="rate"></td><td><input type="number" step="any" class="fz_a" value="${l.amount??""}" style="width:100px"></td><td><button class="btn sm bad" data-act="fzldel">×</button></td></tr>`;
+function readLines(){return $$("tr[data-fzl]").map(tr=>{const g=c=>$("."+c,tr).value.trim();let a=g("fz_a"),q=g("fz_q"),r=g("fz_r");if(a===""&&q!==""&&r!=="")a=String(r2n(num(q)*num(r)));let name=g("fz_n");if(a===""&&q==="")return null;a=num(a);if(/discount/i.test(name))a=-Math.abs(a);const x=rowX(tr);if(num(x.disc))x.sub=r2n(a+num(x.disc));return {...x,name:name||"Charge",qty:q===""?null:num(q),rate:r===""?null:num(r),amount:r2n(a)}}).filter(Boolean)}
 function fzSum(){if(typeof fzCalc==='function'&&$("#fz_bill"))fzCalc({target:{}})}
 /* Finalize = Smart Moving's "Final Charges" window: Labor Time (or Start and End Times), Travel Time, Tips, include travel,
    time Deductions, Minimum Job Time → Billable Time, Number of Trucks / Crew / Dispatch Count, Invoiced Volume and Weight (or Gross and Tare).
@@ -399,7 +402,7 @@ let FZ={};
 /* An hourly job, by its labor charge (some hourly jobs are saved with another estimate type). What the window fills in by itself, like Smart Moving:
    the 3 hour minimum, Travel Time (office to origin plus destination to office, not billed unless ticked) and Double Drive Time
    (the drive between the stops once more; Labor Time already has it once), which is billed on California local moves. */
-const isHourCh=c=>c&&c.type==="Hourly"&&/labor/i.test((c.cat||"")+(c.label||c.name||""));
+const isHourCh=c=>c&&(c.type==="Hourly"||c.type==="Fixed"&&!!crmFinal.hourOf((c.q||{}).detail))&&/labor/i.test((c.cat||"")+(c.label||c.name||""));
 function hourlyJob(D=ACCJ){const E=D.estimate||{},ch=(Array.isArray(E.charges)?E.charges:[]).find(isHourCh);if(!ch)return null;
   const q=ch.q||{},T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{},L=(((D.opp||{}).extra||{}).legs||{}).legs,g=Array.isArray(L)&&L.length>2?L.map(l=>num(l.min)):null;
   return {min:num(q.minh)||num(T.min_hours)||3,travel:g?r4n((g[0]+g[g.length-1])/60):null,drive:g?r4n(g.slice(1,-1).reduce((a,x)=>a+x,0)/60):null}}
@@ -407,9 +410,10 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
   const binding=accBind(ACCJ)==="Binding",SL=startLines();
   const CC=((o.extra||{}).crew_complete)||{};
   /* hours change the price only when the job is not binding, or on the hourly part of a truck fee estimate */
-  const HJ=hourlyJob(),day=String(j.service_date||"").slice(0,10),AC=ACCJ.activity||{},blank=!F.start_at&&(F.labor_hours==null||F.labor_hours===""),pre=(k,d)=>{const x=k in F?F[k]:HJ&&blank?d:null;return x!=null&&x!==""&&(k in F||num(x))?hmS(x):""};
+  const HJ=hourlyJob(),day=String(j.service_date||"").slice(0,10),AC=ACCJ.activity||{},fe=num(F.from_est)>0&&!F.start_at&&Math.abs(num(F.gross_labor_hours)-num(F.from_est))<0.001, /* finalized without times, with the hours of the estimate */
+    blank=!F.start_at&&(fe||F.labor_hours==null||F.labor_hours===""),pre=(k,d)=>{const own=k in F&&!(fe&&k==="drive_hours"),x=own?F[k]:HJ&&blank?d:null;return x!=null&&x!==""&&(own||num(x))?hmS(x):""};
   FZ={hourly:!!HJ||!binding||SL.some(l=>/shared truck/i.test(l.name)),hj:!!HJ,mode:F.start_at||blank?"se":"lt",ded:Array.isArray(F.deduction_list)?F.deduction_list.map(x=>({...x})):(num(CC.deduct_min)>0?[{hours:Math.round(num(CC.deduct_min)/60*100)/100,reason:(CC.deduct_reason||"Taken off by the crew")+" (Movers Portal)"}]:[]),gt:W.gross!=null&&W.gross!==""};
-  const lab0=F.gross_labor_hours??F.labor_hours??""; /* before deductions: they are taken off again below */
+  const lab0=fe?"":F.gross_labor_hours??F.labor_hours??""; /* before deductions: they are taken off again below */
   let [sd,st]=dtLocal(F.start_at||(blank&&AC.start&&AC.finish?AC.start:"")),[ed,et]=dtLocal(F.end_at||(blank&&AC.start&&AC.finish?AC.finish:""));
   if(blank){sd=sd||day;ed=ed||day} /* the move date is there already: only the two times are typed */
   modal(`<div class="fzw"><div class="fzl"><div class="fzk">Accounting</div><div class="fzt">Final Charges</div><div class="fzs">${binding?"Binding Estimate":"Non-Binding Estimate"} · job ${esc(j.job_number)}</div>
@@ -425,11 +429,13 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     <div class="fzbox fzded"><span>Deductions: <b id="fz_dedt">0h</b></span><span class="sp"></span><a data-act="fzdedview">View All</a><a data-act="fzdedadd">+ Add Deduction</a></div><div id="fz_dedl"></div>
     <div class="fz2" style="align-items:end"><div><label>Minimum Job Time</label><input id="fz_min" value="${esc(pre("min_hours",HJ&&HJ.min))}" placeholder="0h"></div><div class="fzbill">Billable Time: <b id="fz_bill">0h</b></div></div>
     <p class="mut sml" id="fz_how"></p>
-    <div class="fz3"><div><label>Number of Trucks *</label><input type="number" id="fz_trucks" value="${v("trucks",j.trucks_n??o.trucks??"")}"></div><div><label>Number of Crew *</label><input type="number" id="fz_crew" value="${v("crew",j.crew_n??o.crew??"")}"></div>
-      <div><label>Dispatch Count</label><select id="fz_dc"><option value="est">Estimated</option><option value="disp" ${F.dispatch_count==="disp"?"selected":""}>Dispatched</option></select></div></div>
+    <div class="fz3"><div><label>Number of Trucks *</label><input type="number" id="fz_trucks" min="0" step="1" value="${v("trucks",j.trucks_n??o.trucks??"")}"></div><div><label>Number of Crew *</label><input type="number" id="fz_crew" min="1" step="1" value="${v("crew",j.crew_n??o.crew??"")}"></div>
+      <div><label>Dispatch Count</label><select id="fz_dc"><option value="est">Estimated</option><option value="disp" ${F.dispatch_count==="disp"?"selected":""}>Dispatched</option><option value="crew" ${F.dispatch_count==="crew"?"selected":""}>Added from Crew App</option></select></div></div>
+    <p class="mut sml" id="fz_rate" hidden></p>
     <label>Invoiced Volume</label><div class="fzu"><input type="number" id="fz_vol" value="${v("volume",j.volume??o.volume??"")}"><span>cuft</span></div>
     <div id="fz_w1" ${FZ.gt?"hidden":""}><div class="fzh"><label>Invoiced Weight</label><a data-act="fzwt">Switch to Gross and Tare Weight</a></div><div class="fzu"><input type="number" id="fz_net" value="${v("net",W.net??(j.weight||""))}"><span>lbs</span></div></div>
-    <div id="fz_w2" ${FZ.gt?"":"hidden"}><div class="fzh"><label>Gross and Tare Weight</label><a data-act="fzwt">Switch to Invoiced Weight</a></div><div class="fz2"><div class="fzu"><input type="number" id="fz_gross" placeholder="Gross" value="${v("gross",W.gross??"")}"><span>lbs</span></div><div class="fzu"><input type="number" id="fz_tare" placeholder="Tare" value="${v("tare",W.tare??"")}"><span>lbs</span></div></div></div>
+    <div id="fz_w2" ${FZ.gt?"":"hidden"}><div class="fzh"><label>Tare Weight *</label><a data-act="fzwt">Switch to Invoiced Weight</a></div><div class="fzu"><input type="number" id="fz_tare" min="0" value="${v("tare",W.tare??"")}"><span>lbs</span></div>
+     <div class="fz2"><div><label>Gross Weight *</label><div class="fzu"><input type="number" id="fz_gross" min="0" value="${v("gross",W.gross??"")}"><span>lbs</span></div></div><div class="fznet">Net Weight: <b id="fz_nw">--</b></div></div></div>
     <details class="fzch" ${FZ.hj?"open":""}><summary>Charges · Final total <b id="fz_tshow">${money(v("final_total",j.bill))}</b></summary>
      <datalist id="fz_names">${CHARGE_NAMES.map(n=>`<option value="${n}">`).join("")}</datalist>
      <div class="tw"><table class="tight"><thead><tr><th>Charge</th><th>Hours / qty</th><th>Rate $</th><th>Amount $</th><th></th></tr></thead><tbody id="fz_lines">${SL.map(lineRow).join("")}</tbody>
@@ -441,10 +447,15 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     <div class="fzbtn"><button class="btn" data-act="closemodal">Cancel</button><span class="fzsplit"><button class="btn pri" data-act="ajfinalsave">Finalize</button><button class="btn pri" data-act="fzmenu">▾</button><span id="fz_menu" hidden><button class="btn" data-act="ajfinalsave" data-nowage="1">Finalize without wages</button></span></span></div>
    </div></div>`,true);
   /* change orders the customer signed on the movers' phone: lines of their own until the office has one on the bill; the first time the total goes up with them */
-  {const cos=((o.extra||{}).crew_changes||[]).filter(c=>c&&num(c.amount)>0);if(cos.length&&ACCJ.job.stage!=="closed"&&!readLines().some(l=>/change order/i.test(l.name))){const tb=$("#fz_lines");cos.forEach(c=>tb.insertAdjacentHTML("beforeend",lineRow({name:("Change order: "+(c.text||"")).slice(0,90),qty:"",rate:"",amount:num(c.amount)},tb.children.length)));
+  {const cos=((o.extra||{}).crew_changes||[]).filter(c=>c&&num(c.amount)>0&&!(F.co_seen||[]).includes(c.at));if(cos.length&&ACCJ.job.stage!=="closed"&&!readLines().some(l=>/change order/i.test(l.name))){const tb=$("#fz_lines");cos.forEach(c=>tb.insertAdjacentHTML("beforeend",lineRow({name:("Change order: "+(c.text||"")).slice(0,90),qty:"",rate:"",amount:num(c.amount)},tb.children.length)));
     if(F.final_total==null||F.final_total==="")$("#fz_total").value=r2n(num($("#fz_total").value)+cos.reduce((x,c)=>x+num(c.amount),0));const dt=$(".fzch");if(dt)dt.open=true}}
-  const vc=(o.extra||{}).valuation_choice;if(vc&&num(vc.price)>0&&!readLines().some(l=>/valuation/i.test(l.name))){const tb=$("#fz_lines");tb.insertAdjacentHTML("beforeend",lineRow({name:"Valuation",qty:"",rate:"",amount:num(vc.price)},tb.children.length))}
-  const m=$("#modal");if(!m.__fz){m.__fz=1;m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc)}fzDed();fzCalc();
+  const vc=(o.extra||{}).valuation_choice;if(vc&&num(vc.price)>0&&!F.val_seen&&!readLines().some(l=>/valuation/i.test(l.name))){const tb=$("#fz_lines");tb.insertAdjacentHTML("beforeend",lineRow({name:"Valuation",qty:"",rate:"",amount:num(vc.price)},tb.children.length))}
+  const m=$("#modal");if(!m.__fz){m.__fz=1;m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc)}
+  /* the hourly rates already agreed: the estimate's, and the one this job was finalized with. Another truck or crew count takes the tariff's rate */
+  {const q=crmFinal.estHourly(ACCJ),h=q.find(l=>/labor/i.test(l.name))||q[0],p=fzMain(fzRows());FZ.eh=q;FZ.base=[];if(p&&Array.isArray(F.lines)&&F.lines.length&&$(".fz_r",p).value!=="")FZ.base.push({t:num(F.trucks),c:num(F.crew),r:num($(".fz_r",p).value)});if(h&&h.r&&h.c)FZ.base.push({t:h.t,c:h.c,r:h.r})}
+  if(FZ.hourly)crmFinal.load();
+  FZ.clk=null;const FC=FZ;crmFinal.clocked(ST.accJob).then(n=>{if(FZ!==FC)return;FZ.clk=n;const op=$('#fz_dc option[value="crew"]');if(op&&!n&&F.dispatch_count!=="crew"){op.disabled=true;op.textContent="Added from Crew App (nobody clocked in)"}});
+  fzDed();fzCalc();
   crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
     const ins=C.map(x=>x.clock_in).filter(Boolean).sort(),outs=C.map(x=>x.clock_out).filter(Boolean).sort();
     $("#fz_clk").innerHTML=`<div class="fzk">Movers Portal clock</div>${C.map(x=>`<div>${esc(x.name)}<br><b>${t(x.clock_in)} – ${x.still_on?"still on":t(x.clock_out)}</b> · ${hmS(x.hours)}${x.mover_id?"":" <i>(no payroll profile)</i>"}</div>`).join("")}<p>Each mover is paid their own clock hours.</p>`;
@@ -495,6 +506,13 @@ function timesModal(){const F=(ACCJ.acct&&ACCJ.acct.final)||{},CC=((ACCJ.opp||{}
     ${["finalized","paid"].includes(ACCJ.job.stage)?'<p class="mut sml">The charges stay as they are. Use Re-Finalize to charge the new time, and Recalculate Payroll to pay it.</p>':'<p class="mut sml">Finalize uses these times.</p>'}
     <div class="fzbtn"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajtimessave">Save</button></div></div></div>`);
   const m=$("#modal");if(!m.__fz){m.__fz=1;m.addEventListener("input",fzCalc);m.addEventListener("change",fzCalc)}fzDed();fzCalc()}
+/* the hourly charges of the window, and the moving labor among them */
+function fzRows(){return $$("tr[data-fzl]").filter(tr=>crmFinal.isHourName($(".fz_n",tr).value))}
+const fzMain=H=>H.find(tr=>/labor/i.test($(".fz_n",tr).value))||H[0]||null;
+/* Dispatch Count: which truck and crew count the charges use */
+function fzCount(k){const j=ACCJ.job,o=ACCJ.opp||{},cnt=v=>String(v||"").split(",").filter(x=>x.trim()).length||null,t=cnt(j.truck_names);
+  if(k==="est")return {t:o.trucks,c:o.crew};if(k==="disp")return {t,c:(ACCJ.crew||[]).length||cnt(j.crew_names)};
+  return FZ.clk?{t,c:FZ.clk}:(toast("Nobody clocked in on the Movers Portal for this job",true),null)}
 /* the times typed in either window; null (after a message) when something is wrong */
 function fzTimes(){const se=FZ.mode==="se",iso=(d,t)=>$(d).value&&$(t).value?new Date($(d).value+"T"+$(t).value).toISOString():null,sa=se?iso("#fz_sd","#fz_st"):null,ea=se?iso("#fz_ed","#fz_et"):null,no=m=>(toast(m,true),null);
   const none=se&&!FZ.times&&!$("#fz_st").value&&!$("#fz_et").value; /* no times: finalized with the values from the estimate */
@@ -502,28 +520,37 @@ function fzTimes(){const se=FZ.mode==="se",iso=(d,t)=>$(d).value&&$(t).value?new
   const badT=[["fz_labor","Labor Time"],["fz_travel","Travel Time"],["fz_drive","Double Drive Time"],["fz_min","Minimum Job Time"]].find(x=>!(se&&x[0]==="fz_labor")&&$("#"+x[0])&&$("#"+x[0]).value.trim()&&parseH($("#"+x[0]).value)==null);
   if(badT)return no(badT[1]+": type it like 5h 30m");
   if($$("[data-dh]").some(i=>i.value.trim()&&parseH(i.value)==null))return no("Deductions: type the time like 0h 30m");
+  if(FZ.ded.some(d=>num(d.hours)>0&&!d.reason))return no("Choose the reason of each deduction");
+  if(FZ.lab!=null&&FZ.ded.reduce((x,d)=>x+num(d.hours),0)>FZ.lab+0.001)return no("The deductions are longer than the labor time");
   const lab=FZ.lab,ded=FZ.ded.filter(d=>num(d.hours)>0),off=ded.reduce((x,d)=>x+num(d.hours),0),hr=(id,r)=>{const h=$(id)?parseH($(id).value):null;return h==null?null:r(h)};
   return {include_travel:$("#fz_inctravel").checked,labor_hours:lab==null?null:r4n(Math.max(0,lab-off)),gross_labor_hours:lab==null?null:r4n(lab),start_at:sa,end_at:ea,travel_hours:hr("#fz_travel",r4n),drive_hours:hr("#fz_drive",r4n),
     deduction_list:ded,deduct_hours:r2n(off),min_hours:hr("#fz_min",r2n),billable_hours:FZ.bill==null?null:r2n(FZ.bill)}}
 function fzToggle(){FZ.mode=FZ.mode==="se"?"lt":"se";$("#fz_lt").hidden=FZ.mode==="se";$("#fz_se").hidden=FZ.mode!=="se";fzCalc()}
 function fzLabor(){if(FZ.mode==="se"){const a=$("#fz_sd").value&&$("#fz_st").value?new Date($("#fz_sd").value+"T"+$("#fz_st").value):null,b=$("#fz_ed").value&&$("#fz_et").value?new Date($("#fz_ed").value+"T"+$("#fz_et").value):null;return a&&b&&b>a?(b-a)/36e5:null}return parseH($("#fz_labor").value)}
-function fzDed(){const t=FZ.ded.reduce((x,d)=>x+num(d.hours),0);$("#fz_dedt").textContent=hmS(t);$("#fz_dedl").innerHTML=FZ.showDed||FZ.ded.length&&FZ.addDed?(FZ.ded.map((d,i)=>`<div class="fzdr"><input data-dh="${i}" value="${esc(d.hours!=null?hmS(d.hours):"")}" placeholder="0h 30m"><input data-dn="${i}" value="${esc(d.reason||"")}" placeholder="Reason (e.g. lunch break)" list="fz_drl"><button class="btn sm bad" data-act="fzdeldel" data-i="${i}">×</button></div>`).join("")||'<div class="mut sml">No deductions.</div>')+`<datalist id="fz_drl">${[...new Set((window.crmList&&window.crmList("time-deduction-reasons"))||[])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`:"";return t}
+function fzDed(){const t=FZ.ded.reduce((x,d)=>x+num(d.hours),0);$("#fz_dedt").textContent=hmS(t);$("#fz_dedl").innerHTML=FZ.showDed||FZ.ded.length&&FZ.addDed?(FZ.ded.map((d,i)=>`<div class="fzdr"><input data-dh="${i}" value="${esc(d.hours!=null?hmS(d.hours):"")}" placeholder="0h 30m"><select data-dn="${i}" aria-label="Deduction Reason">${crmFinal.reasonOpts(d.reason||"")}</select><button class="btn sm bad" data-act="fzdeldel" data-i="${i}">×</button></div>`).join("")||'<div class="mut sml">No deductions.</div>'):"";return t}
 function fzCalc(e){if(!$("#fz_bill"))return;if(e&&e.target){const t=e.target;if(t.dataset.dh!=null){FZ.ded[+t.dataset.dh].hours=parseH(t.value);$("#fz_dedt").textContent=hmS(FZ.ded.reduce((x,d)=>x+num(d.hours),0))}if(t.dataset.dn!=null)FZ.ded[+t.dataset.dn].reason=t.value;
-   if(t.id==="fz_dc"){const j=ACCJ.job,o=ACCJ.opp||{};$("#fz_trucks").value=t.value==="disp"?(j.trucks_n??""):(o.trucks??"");$("#fz_crew").value=t.value==="disp"?(j.crew_n??""):(o.crew??"")}}
+   if(t.id==="fz_dc"&&e.type==="change"){const x=fzCount(t.value);if(x){$("#fz_trucks").value=x.t??"";$("#fz_crew").value=x.c??""}}}
   if(e&&e.target&&e.target.id==="fz_sd"&&$("#fz_sd").value&&(!$("#fz_ed").value||$("#fz_ed").value<$("#fz_sd").value||FZ.sd===$("#fz_ed").value))$("#fz_ed").value=$("#fz_sd").value;
   FZ.sd=$("#fz_sd").value;
   const lab=fzLabor(),drv=$("#fz_drive")?num(parseH($("#fz_drive").value)):0,trv=parseH($("#fz_travel").value),ded=FZ.ded.reduce((x,d)=>x+num(d.hours),0),min=parseH($("#fz_min").value);
   let bill=lab==null?null:Math.max(0,lab-ded)+drv+($("#fz_inctravel").checked?num(trv):0);if(bill!=null)bill=Math.ceil(bill*4-0.02)/4; /* like Smart Moving: billed in 15 minute steps, rounded up */
   if(bill!=null&&min!=null)bill=Math.max(bill,min);
   $("#fz_bill").textContent=hmS(bill);FZ.bill=bill;FZ.lab=lab;if(FZ.times)return;
-  const inT=$("#fz_inctravel").checked?num(trv):0;$("#fz_how").textContent=lab==null?"":[hmS(lab)+" labor",ded?"less "+hmS(ded)+" deductions":"",drv?"plus "+hmS(drv)+" double drive":"",inT?"plus "+hmS(inT)+" travel":""].filter(Boolean).join(", ")+(min!=null&&bill<=min&&Math.max(0,lab-ded)+drv+inT<min-0.01?`. The ${hmS(min)} minimum applies.`:".");
+  {const a=$("#fz_gross").value,b=$("#fz_tare").value;$("#fz_nw").textContent=a!==""&&b!==""?r2n(num(a)-num(b)).toLocaleString("en-US")+" lbs":"--"}
+  const inT=$("#fz_inctravel").checked?num(trv):0;$("#fz_how").textContent=lab==null?(h=>h?`No times entered: the ${hmS(h)} of the estimate will be used.`:"")(crmFinal.estHours(ACCJ)):[hmS(lab)+" labor",ded?"less "+hmS(ded)+" deductions":"",drv?"plus "+hmS(drv)+" double drive":"",inT?"plus "+hmS(inT)+" travel":""].filter(Boolean).join(", ")+(min!=null&&bill<=min&&Math.max(0,lab-ded)+drv+inT<min-0.01?`. The ${hmS(min)} minimum applies.`:".");
   const T=e&&e.target,row=T&&T.closest&&T.closest("tr[data-fzl]");let moved=!!(T&&(row||!T.closest)); /* a charge line changed, was added or removed */
-  if(row&&/fz_[qr]/.test(T.className)){const q=$(".fz_q",row).value,r=$(".fz_r",row).value;if(q!==""&&r!=="")$(".fz_a",row).value=r2n(num(q)*num(r))}
-  const hrRow=tr=>/^labor\b|hourly/i.test($(".fz_n",tr).value);
-  if(FZ.last===undefined){const h=$$("tr[data-fzl]").find(hrRow);if(h)FZ.l0=[$(".fz_q",h).value,$(".fz_a",h).value]}
-  if(!row&&bill==null&&FZ.last!=null&&FZ.hourly&&FZ.l0){const h=$$("tr[data-fzl]").find(hrRow);if(h){$(".fz_q",h).value=FZ.l0[0];$(".fz_a",h).value=FZ.l0[1];moved=true}} /* the times were cleared: back to what the window opened with */
-  if(!row&&bill!=null&&FZ.last!==undefined&&bill!==FZ.last){const H=$$("tr[data-fzl]").filter(tr=>/^labor\b|hourly/i.test($(".fz_n",tr).value)),h=H[0];
-    if(h&&(FZ.hourly||$(".fz_r",h).value==="")){const others=H.slice(1).reduce((x,tr)=>x+num($(".fz_q",tr).value),0),q=r2n(Math.max(0,bill-others)),r=$(".fz_r",h).value;$(".fz_q",h).value=q;if(r!==""){$(".fz_a",h).value=r2n(q*num(r));moved=true}}}
+  if(row&&/fz_[qr]/.test(T.className)&&$(".fz_q",row).value!==""&&$(".fz_r",row).value!=="")rowAmt(row);
+  const H=fzRows(),main=fzMain(H),oth=H.filter(x=>x!==main&&($(".fz_q",x).value!==""||x.__q)),set=(tr,q)=>{$(".fz_q",tr).value=q;if($(".fz_r",tr).value!==""){rowAmt(tr);moved=true}};
+  H.forEach(tr=>{if(tr.__q==null||T&&row===tr&&/fz_q/.test(T.className)){const e=(FZ.eh||[]).find(x=>x.name===$(".fz_n",tr).value);tr.__q=tr.__q==null&&tr!==main&&e?Math.max(num(e.h),num($(".fz_q",tr).value)):num($(".fz_q",tr).value)}});
+  if(FZ.last===undefined)FZ.l0=H.map(tr=>[tr,$(".fz_q",tr).value,$(".fz_a",tr).value]);
+  if(row===main&&T&&/fz_r/.test(T.className))FZ.rateTyped=true;
+  /* another number of trucks or crew: the moving labor takes the rate for it */
+  if(main&&FZ.hourly&&T&&/^fz_(trucks|crew|dc)$/.test(T.id||"")&&!FZ.rateTyped&&$("#fz_crew").value!==""&&$("#fz_trucks").value!==""){const t=num($("#fz_trucks").value),c=num($("#fz_crew").value),b=(FZ.base||[]).find(x=>x.t===t&&x.c===c);
+    const put=()=>{const r=b?b.r:crmFinal.rateFor(ACCJ,t,c),m=$("#fz_rate");if(r==null||!main.isConnected||num($("#fz_trucks").value)!==t||num($("#fz_crew").value)!==c)return;m.hidden=false;m.textContent=`Hourly rate for ${t} truck${t===1?"":"s"} and ${c} crew: ${money(r)} (${b?"the agreed rate":"from the tariff"}).`;
+      if(num($(".fz_r",main).value)!==r||$(".fz_r",main).value===""){$(".fz_r",main).value=r;if($(".fz_q",main).value!=="")rowAmt(main);(FZ.l0||[]).forEach(x=>{if(x[0]===main&&x[1]!=="")x[2]=r2n(num(x[1])*r)});return true}};
+    if(b)moved=!!put()||moved;else crmFinal.load().then(()=>{if(put())fzSum()})}
+  if(!row&&bill==null&&FZ.last!=null&&FZ.hourly&&FZ.l0){FZ.l0.forEach(([tr,q,a])=>{$(".fz_q",tr).value=q;$(".fz_a",tr).value=a});moved=true} /* the times were cleared: back to what the window opened with */
+  if(main&&!row&&bill!=null&&FZ.last!==undefined&&bill!==FZ.last&&(FZ.hourly||$(".fz_r",main).value==="")){const S=crmFinal.spread(bill,oth.map(tr=>tr.__q));oth.forEach((tr,i)=>set(tr,S.q[i]));set(main,S.rest)}
   FZ.last=bill;
   const L=readLines(),t=r2n(L.reduce((x,l)=>x+l.amount,0));$("#fz_lsum").textContent=money(t);
   if(moved&&L.length&&t)$("#fz_total").value=t;
@@ -794,13 +821,19 @@ Object.assign(ACT,{
  ajfinalsave:async el=>{const g=id=>{const e=$("#"+id);const v=e?e.value.trim():"";return v===""?null:num(v)};
    const lines=readLines();if(lines.length&&$("#fz_total").value.trim()==="")$("#fz_total").value=r2n(lines.reduce((x,l)=>x+l.amount,0));
    const T=fzTimes();if(!T)return;
-   if(g("fz_trucks")==null||g("fz_crew")==null)return toast("Enter the number of trucks and crew",true);
-   let net=FZ.gt?(g("fz_gross")!=null&&g("fz_tare")!=null?g("fz_gross")-g("fz_tare"):null):g("fz_net");
+   if(g("fz_trucks")==null||g("fz_crew")==null||g("fz_trucks")<0||g("fz_crew")<1)return toast("Enter the number of trucks and crew",true);
+   if(FZ.gt&&(g("fz_gross")==null||g("fz_tare")==null))return toast("Enter the tare and the gross weight, or switch to Invoiced Weight",true);
+   if(FZ.gt&&g("fz_gross")<g("fz_tare"))return toast("The gross weight must be more than the tare weight",true);
+   const net=FZ.gt?r2n(g("fz_gross")-g("fz_tare")):g("fz_net"),hr=lines.filter(l=>crmFinal.isHourName(l.name)&&l.qty!=null),mn=hr.find(l=>/labor/i.test(l.name))||hr[0];
+   if(mn&&FZ.hourly){mn.trucks=g("fz_trucks");mn.crew=g("fz_crew")}
+   if(T.labor_hours==null){const h=crmFinal.estHours(ACCJ);if(h){T.from_est=T.gross_labor_hours=r4n(h);T.labor_hours=r4n(Math.max(0,h-num(T.deduct_hours)));T.drive_hours=null;T.billable_hours=FZ.hourly&&hr.length?r2n(hr.reduce((x,l)=>x+num(l.qty),0)):r2n(h)}}
+   const X=(ACCJ.opp||{}).extra||{};
    const final={...T,lines,final_total:g("fz_total"),tips:g("fz_tips"),materials:g("fz_mat"),deductions:null,crew:g("fz_crew"),trucks:g("fz_trucks"),dispatch_count:$("#fz_dc").value,volume:g("fz_vol"),
-     gross:FZ.gt?g("fz_gross"):null,tare:FZ.gt?g("fz_tare"):null,net};
+     gross:FZ.gt?g("fz_gross"):null,tare:FZ.gt?g("fz_tare"):null,net,co_seen:(X.crew_changes||[]).map(c=>c&&c.at).filter(Boolean),val_seen:!!X.valuation_choice};
    if(final.final_total==null)return toast("Enter the final total under Charges",true);
    const wages=el&&el.dataset&&el.dataset.nowage?false:!!($("#fz_wages")&&$("#fz_wages").checked);
-   try{ACCJ=await acct("job_finalize",{id:ST.accJob,final,wages});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job finalized")}catch(e){fail(e)}},
+   if(FZ.busy)return;FZ.busy=true;
+   try{ACCJ=await acct("job_finalize",{id:ST.accJob,final,wages});closeModal();ACC_COUNTS=null;renderAccJob();toast(wages?"Job finalized":"Job finalized without wages")}catch(e){FZ.busy=false;fail(e)}},
  ajtimes:()=>timesModal(),
  ajdedadd:()=>{timesModal();ACT.fzdedadd()},
  ajest:()=>estModal(),
@@ -820,8 +853,8 @@ Object.assign(ACT,{
  ajtimessave:async el=>{const T=fzTimes();if(!T)return;el.disabled=true;try{ACCJ=await acct("job_times",{id:ST.accJob,times:T});closeModal();renderAccJob();toast("Times saved")}catch(e){el.disabled=false;fail(e)}},
  fzmode:()=>fzToggle(),
  fzuse:()=>{$("#fz_total").value=r2n(readLines().reduce((x,l)=>x+l.amount,0));fzCalc()},
- fzwt:()=>{FZ.gt=!FZ.gt;$("#fz_w1").hidden=FZ.gt;$("#fz_w2").hidden=!FZ.gt},
- fzdedadd:()=>{FZ.ded.push({hours:null,reason:""});FZ.showDed=true;fzDed();const i=$$("[data-dh]").pop();if(i)i.focus()},
+ fzwt:()=>{const a=$("#fz_gross").value,b=$("#fz_tare").value;if(FZ.gt&&a!==""&&b!==""&&num(a)>=num(b))$("#fz_net").value=r2n(num(a)-num(b));FZ.gt=!FZ.gt;$("#fz_w1").hidden=FZ.gt;$("#fz_w2").hidden=!FZ.gt},
+ fzdedadd:()=>crmFinal.dedDialog(parseH,v=>{FZ.ded.push({hours:r4n(v.hours),reason:v.reason});FZ.showDed=true;fzDed();fzCalc()}),
  fzdedview:()=>{FZ.showDed=!FZ.showDed;fzDed()},
  fzdeldel:el=>{FZ.ded.splice(+el.dataset.i,1);FZ.showDed=true;fzDed();fzCalc()},
  fzmenu:()=>{const m=$("#fz_menu");m.hidden=!m.hidden},
