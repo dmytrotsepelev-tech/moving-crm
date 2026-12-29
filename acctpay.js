@@ -27,7 +27,7 @@ function recalc(id,wages,who,done){const L=wages.filter(w=>w.source==="crm"&&!A.
   const names=[...new Set(wages.filter(w=>!who||w.mover_id===who).map(w=>w.name))];
   if(!L.length)return modal(`<h2>Recalculate Payroll</h2><p>${who?`The wages of <b>${esc(names[0]||"this person")}</b> are`:"The wages of the whole crew are"} calculated again from the job's hours, rates, travel time, materials and tips.</p>${foot('<button class="btn pri" data-act="aprecalc">Yes, Proceed</button>')}`);
   modal(`<h2>Recalculate Payroll</h2><p>These wages were typed or changed by hand:</p><div class="ap-l">${L.map(w=>`<div><span><b>${esc(w.name)}</b> · ${esc(w.description||A.wkind(w.kind))}${w.hours!=null?" · "+A.hm(w.hours):""}</span><b>${money(w.amount)}</b></div>`).join("")}</div>
-   <p class="mut sml">Keep: these wages stay and only the calculated ones change. Replace: they are removed and calculated again. Bonuses and deductions stay in both cases.${!D().payx&&L.some(w=>wages.some(x=>x.mover_id===w.mover_id&&x.source==="crm_auto"))?" With Keep, the people above are paid only their typed wages: their other calculated lines are removed. Add those again by hand.":""}</p>
+   <p class="mut sml">Keep: these wages stay and only the calculated ones change. Replace: they are removed and calculated again. Bonuses and deductions stay in both cases.${!D().payx&&L.some(w=>wages.some(x=>x.mover_id===w.mover_id&&x.source==="crm_auto"))?" With Keep, the calculated hourly, travel and commission lines of the people above are removed, only the typed ones stay. Check their pay afterwards.":""}</p>
    ${foot('<button class="btn" data-act="aprecalc" data-rep="1">Replace Them</button><button class="btn pri" data-act="aprecalc">Keep Them</button>')}`)}
 window.accPay={recalc};
 
