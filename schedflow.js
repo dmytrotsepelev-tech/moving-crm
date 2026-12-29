@@ -112,7 +112,7 @@ const rawLead=window.crmRawLead=o=>o.status==="lead"&&!o.sent_at&&(o.extra||{}).
 function stage(o){const x=o.extra||{};if(rawLead(o))return "create";if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
 /* A finished job goes on in Accounting, in Smart Moving's order: Mark Completed, Finalize, Close Out Job. The button on the Estimate tab
    says what is next and opens the Accounting tab. Finishing is for the office (admin, dispatch); salespeople see the status only. */
-const office=()=>typeof SX_OFFICE!=="function"||SX_OFFICE();
+const office=()=>/^(admin|dispatcher|dispatch|office)$/i.test((typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role)||""); /* the same roles as in sales.js */
 const STG={},ACCL={pending:"Finalize",finalized:"Close Out Job",paid:"Close Out Job",closed:"Open Accounting"},stgBusy={};
 function stageCheck(o){if(!office()||o.status!=="completed"||stgBusy[o.id])return;stgBusy[o.id]=1;setTimeout(()=>{delete stgBusy[o.id]},8000);
   restCall("crm_acct",{action:"job",p:{id:o.id}},true).then(d=>{STG[o.id]=d.job.stage;const b=document.querySelector('.sf-m[data-act="sfacc"]');if(b&&P&&P.opp&&P.opp.id===o.id)b.innerHTML=svg.ok+(ACCL[d.job.stage]||"Open Accounting")},()=>{})}
