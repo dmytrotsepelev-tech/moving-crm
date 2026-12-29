@@ -257,7 +257,7 @@ function renderAccJob(){if(window.accPaySync)window.accPaySync(ACCJ);const d=ACC
   const left=`
   <div class="card"><div class="hdx"><h3>Job Overview</h3><span class="sp"></span></div>
    <div class="ov"><div><div class="lbl">Schedule</div><b>${I_C} ${esc(sdate(j.service_date))}</b></div>${ov("Estimated",{t:o.trucks,c:o.crew})}${ov("Dispatched",{t:cnt(j.truck_names),c:(d.crew||[]).length||cnt(j.crew_names)})}${ov("Invoiced",pend?{}:{t:j.trucks_n,c:j.crew_n})}<span class="sp"></span><div class="ac-ovb">${btns}</div></div></div>
-  ${pend?`<div class="card ac-nf"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3M3 13h18M12 12v3"/></svg></span><b>Job needs to be finalized.</b>Please finalize jobs before viewing charges in accounting.</div>`:`
+  ${pend?`<div class="card ac-nf"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3M3 13h18M12 12v3"/></svg></span><b>Job needs to be finalized.</b>Please finalize jobs before viewing charges in accounting.${(c=>c&&c.at?`<span class="sml" style="display:block;margin-top:6px">Completed by the movers in their app: ${esc(c.by||"")}, ${esc(fts(c.at))}${c.carry&&num(c.balance)>0?`. Balance left for the office: ${money(c.balance)}`:""}</span>`:"")((o.extra||{}).crew_complete)}</div>`:`
   <div class="card"><div class="hdx"><h3>Job Time</h3>${[["ajdedadd","Add Deduction"],["ajtimes","Edit Times"]].map(b=>`<button class="ac-ch" ${closed?'disabled title="Reopen the job to change its times"':`data-act="${b[0]}"`}>${b[1]}</button>`).join("")}<span class="sp"></span><b style="font-weight:500">${hm(bill)}</b></div>
    <table class="at"><thead><tr><th>Times</th><th>Description</th><th class="r">Estimated</th><th class="r">Actual</th></tr></thead><tbody>
     <tr><td>Labor Time${tI("Time worked on the job, including any drive time between origin and destination.")}</td><td class="ds">${span(F.start_at||AC.start,F.end_at||AC.finish)}</td><td class="r">${hm(o.est_hours)}</td><td class="r">${hm(F.gross_labor_hours??labor)}</td></tr>
@@ -310,6 +310,7 @@ function renderAccJob(){if(window.accPaySync)window.accPaySync(ACCJ);const d=ACC
   $$(".ac-stack>.card:not(.ac-jstrip)").forEach(c=>{const h=c.querySelector(".hdx"),k=h&&h.querySelector("h3")&&h.querySelector("h3").textContent;if(!k)return;const O=ST.acSec=ST.acSec||{"Job Time":1,"Truck Summary":1,"Truck Preview":1};c.classList.toggle("ac-shut",!!O[k]);
     h.insertAdjacentHTML("beforeend",`<button class="ac-arr" data-act="acsec" data-k="${esc(k)}" aria-label="Open or close ${esc(k)}" aria-expanded="${!O[k]}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 14l5-5 5 5"/></svg></button>`)});
   accPutBack(keep);
+  if(window.sfAccSync)window.sfAccSync(d); /* the button on the Estimate tab follows the new stage */
   accNotes(j.id,o);
 }
 /* Notes, like the notes on Smart Moving's job: Smart Moving's own notes, the CRM's notes, the sales notes and the accounting note, newest first */
@@ -786,6 +787,8 @@ function renderAccPer(){const d=ACCP,p=d.period,tab=PER_TABS.some(t=>t[0]===ST.p
 function payModal(id,amt){const M=ACCP.movers,owed=Object.fromEntries(perPeople(ACCP).map(x=>[x.id,r2n(Math.max(0,x.total-x.paid))]));modal(`<h2>Record a payment to the crew</h2><div class="grid"><label class="w2">Person<select id="mp_mover">${id?"":'<option value="">Choose a person</option>'}${M.map(m=>`<option value="${m.id}" ${m.id===id?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>${fld("Amount $","mp_amount",amt||"","number")}${fld("Paid on","mp_date",BOOT.today,"date")}<label>Method<select id="mp_method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join("")}</select></label>${fld("Check # or note","mp_note","","text","w2")}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="perpaysave">Record payment</button></div>`);
   const s=$("#mp_mover"),a=$("#mp_amount");s.addEventListener("change",()=>{a.value=owed[s.value]||""});if(id&&!a.value)a.value=owed[id]||""}
+/* Smart Moving does not stop at an unsigned contract, so neither do we: the office is told. A job from Smart Moving has its contract there */
+const noContract=()=>{const p=typeof P!=="undefined"&&P,o=p&&p.opp;return !!(o&&ACCJ&&o.id===ACCJ.job.id&&!o.imported&&Array.isArray(p.signatures)&&!p.signatures.some(g=>!g.voided&&/contract$/.test(g.doc_id||"")))};
 Object.assign(ACT,{
  accsec:el=>{const s=accState();s.sec=el.dataset.s;if(el.dataset.t){const t0=s.tab;s.tab=el.dataset.t;s.off=0;if(s.auto&&s.tab!=="closed"){s.from=s.to="";s.auto=0}else if(s.tab==="closed"&&t0!=="closed"&&!s.from&&!s.to&&!s.q)s.auto=1}ACC_SEL.clear();ST.accView="";go("accounting")},
  accpage:el=>{const s=accState();ACC_SEL.clear();s.off=Math.max(0,s.off+ +el.dataset.d);route()},
@@ -834,9 +837,11 @@ Object.assign(ACT,{
  fzdedview:()=>{FZ.showDed=!FZ.showDed;fzDed()},
  fzdeldel:el=>{FZ.ded.splice(+el.dataset.i,1);FZ.showDed=true;fzDed();fzCalc()},
  fzmenu:()=>{const m=$("#fz_menu");m.hidden=!m.hidden},
- ajstage:async el=>{const s=el.dataset.s;if(s==="closed"&&num(ACCJ.job.balance)>0.005&&!confirm("This job still has a balance of "+money(ACCJ.job.balance)+". Close it anyway? It will show under Account Balances."))return;
-   if(s==="pending"&&ACCJ.job.stage==="closed"&&!confirm("Reset this closed job to Pending Finalize?"))return;
-   try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:s});renderAccJob();toast(s==="closed"?"Job closed":s==="pending"?"Job reset to pending":"Job reopened")}catch(e){fail(e)}},
+ /* Reset puts the job back to Pending Finalize. Nothing is removed: the numbers are the starting point of the next Finalize */
+ ajstage:el=>{if(el.dataset.s!=="pending")return;const j=ACCJ.job;
+   modal(`<h2>Reset this job?</h2><p>Job ${esc(j.job_number)} goes back to Pending Finalize and has to be finalized again.</p><p>Nothing is deleted: the last final charges and the crew and sales wages stay until you finalize again. All payments (${money(j.paid)}) and signed documents stay too.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajresetgo">Reset Job</button></div>`)},
+ ajresetgo:async el=>{el.disabled=true;try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:"pending"});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job reset. It is under Pending Finalize again.")}catch(e){el.disabled=false;fail(e)}},
  ajpay:async()=>{let amt=num($("#ap_amount").value);if(!amt)return toast("Enter an amount",true);if($("#ap_kind").value==="refund")amt=-Math.abs(amt);
    try{await api("payment_add",{opp_id:ST.accJob,amount:amt,kind:$("#ap_kind").value,method:$("#ap_method").value,paid_at:$("#ap_date").value,note:$("#ap_note").value});closeModal();await accRefresh();toast("Payment recorded")}catch(e){fail(e)}},
  ajgen:async el=>{try{const r=el.dataset.r||!(typeof SET!=="undefined"&&SET.payrules)?await acct("wage_gen",{id:ST.accJob,replace:!!el.dataset.r}):{added:await calcJob(ST.accJob,"")};await accRefresh();toast(r.added?r.added+" wage lines added":"Nothing to add: everyone on the crew already has wages, or no crew is assigned in Dispatch")}catch(e){fail(e)}},
@@ -878,12 +883,14 @@ Object.assign(ACT,{
  perdept:el=>{const g=el.dataset.g;ST.perWho="";ST.perQ="";ST.perRole=g==="sales"||g==="crew"?"":g;ST.perTab=g==="sales"?"sales":"crew";PSEL.clear();renderAccPer()},
  ajclose:()=>{const j=ACCJ.job,a=ACCJ.acct||{},bal=num(j.balance);
    modal(`<h2>Close Out Job</h2>${bal>0.005?`<p>This job still has a balance of <b>${money(bal)}</b>. Closing it carries the balance to Account Balances, where you can collect it later.</p>`:`<p>Close job ${esc(j.job_number)}? Its charges and crew wages are locked until you reopen it.</p>`}
+    ${noContract()?'<div class="banner warn" style="margin:0 0 10px"><b>Contract not signed.</b> The customer has not signed the contract for this job. You can still close it.</div>':""}
     ${a.closed_at?`<label class="chk"><input type="radio" name="cl_d" value="keep" checked> Keep the original close date (${fdate(String(a.closed_at).slice(0,10))})</label><label class="chk"><input type="radio" name="cl_d" value="new"> Use today's date</label>`:""}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajclosego">Close Out Job</button></div>`)},
- ajclosego:async()=>{const r=document.querySelector('input[name="cl_d"]:checked');
-   try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:"closed",keep_date:!r||r.value==="keep"});closeModal();ACC_COUNTS=null;renderAccJob();toast(num(ACCJ.job.balance)>0.005?"Job closed. The balance is under Account Balances.":"Job closed")}catch(e){fail(e)}},
- ajreopen:async()=>{if(!confirm("Reopen this job? You can change its charges and crew wages again, then close it again."))return;
-   try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:"finalized"});ACC_COUNTS=null;renderAccJob();toast("Job reopened")}catch(e){fail(e)}},
+ ajclosego:async el=>{if(el)el.disabled=true;const r=document.querySelector('input[name="cl_d"]:checked');
+   try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:"closed",keep_date:!r||r.value==="keep"});closeModal();ACC_COUNTS=null;renderAccJob();toast(num(ACCJ.job.balance)>0.005?"Job closed. The balance is under Account Balances.":"Job closed")}catch(e){if(el)el.disabled=false;fail(e)}},
+ ajreopen:()=>modal(`<h2>Reopen this job?</h2><p>Job ${esc(ACCJ.job.job_number)} goes back to Pending Close. Its charges and wages stay as they are and can be changed again. Close it out again when you are done.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajreopengo">Reopen Job</button></div>`),
+ ajreopengo:async el=>{el.disabled=true;try{ACCJ=await acct("job_stage",{id:ST.accJob,stage:"finalized"});closeModal();ACC_COUNTS=null;renderAccJob();toast("Job reopened")}catch(e){el.disabled=false;fail(e)}},
  ajpaym:()=>{const j=ACCJ.job;modal(`<h2>Add Payment</h2><div class="grid">${fld("Amount $","ap_amount",num(j.balance)>0?r2n(j.balance):"","number","",`data-bal="${Math.max(0,r2n(j.balance))}" data-raw="${r2n(j.balance)}"`)}<label>Type<select id="ap_kind"><option value="payment" selected>Payment</option><option value="deposit">Deposit</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label><label>Method<select id="ap_method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>Zelle</option><option>Check</option></select></label>${fld("Date","ap_date",BOOT.today,"date")}${fld("Note","ap_note","","text","w2")}</div><p class="mut sml">This records money you already collected. Cards are not charged from here.</p>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajpay">Add Payment</button></div>`)},
  accbsort:el=>{const s=accState();s.bsort=el.dataset.k;s.boff=0;route()},
@@ -916,14 +923,14 @@ Object.assign(ACT,{
    if(!rows.length)return toast(st==="closed"?"Finalize these jobs first, then close them out":"Nothing to change on these jobs",true);
    const owe=rows.filter(j=>num(j.balance)>0.005),sk=skip?`\n\n${n(skip)} will be skipped${st==="closed"?": not finalized yet, or already closed":""}.`:"";
    const ask=st==="closed"?`Close out ${n(rows.length)}?${owe.length?`\n\n${n(owe.length)} still owe${owe.length===1?"s":""} ${money(owe.reduce((a,j)=>a+num(j.balance),0))}. The balance goes to Account Balances.`:""}`
-     :st==="finalized"?`Finalize ${n(rows.length)} with the estimated charges, without calculating wages? Closed jobs are reopened.`:`Reset ${n(rows.length)} to Pending Finalize?`;
+     :st==="finalized"?`Finalize ${n(rows.length)} with the estimated charges, without calculating wages? Closed jobs are reopened.`:`Reset ${n(rows.length)} to Pending Finalize?\n\nThey have to be finalized again. Nothing is deleted: charges, wages, payments and signed documents stay.`;
    if(!confirm(ask+sk))return;let ok=0,bad=0;
-   for(const r of rows){const id=r.id;try{
+   let why="";for(const r of rows){const id=r.id;try{
      if(st==="finalized"&&r.stage==="pending"){const d=await acct("job",{id}),j=d.job,e=v=>v===""||v==null?null:v,L=startLines(d).filter(l=>l.amount!==""&&l.amount!=null).map(l=>({name:l.name,qty:e(l.qty),rate:e(l.rate),amount:num(l.amount)}));
        await acct("job_finalize",{id,wages:false,final:{lines:L,final_total:r2n(j.bill),trucks:j.trucks_n,crew:j.crew_n}})}
      else await acct("job_stage",{id,stage:st,...(st==="closed"?{keep_date:true}:{})});
-     ok++;ACC_SEL.delete(id)}catch(_){bad++}}
-   ACC_COUNTS=null;toast(n(ok)+" updated"+(bad?", "+bad+" failed":""),!!bad);route()},
+     ok++;ACC_SEL.delete(id)}catch(e){bad++;why=why||String(e&&e.message||e)}}
+   ACC_COUNTS=null;toast(n(ok)+" updated"+(bad?", "+bad+" failed: "+why:""),!!bad);route()},
  acccollect:(el,e)=>{if(e)e.stopPropagation();const j=ACC_BAL.find(x=>x.id===el.dataset.id);if(j)collectModal(j)},
  accstmtprint:()=>{const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print",true);w.document.write(`<html><head><title>Statement</title><style>body{font:14px system-ui;padding:30px;max-width:560px}.line{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0}.ch{display:flex;justify-content:space-between}.sp{flex:1}</style></head><body>${$("#stmt").innerHTML}</body></html>`);w.document.close();w.print()},
  acclink:async el=>{const j=ACC_BAL.find(x=>x.id===el.dataset.id);if(!j)return;if(MODE!=="rest")return toast("Card links work when the CRM is opened from its web address",true);

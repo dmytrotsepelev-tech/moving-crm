@@ -660,12 +660,12 @@ function sxEstimate(){
 const REVIEW_DEFAULT="https://g.page/r/CfHBZLkNrD3OEBM/review";
 function bookMenu(){
   const o=P.opp, hold=(o.extra||{}).hold;
-  const next={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
+  const next={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Open Accounting"]}[o.status];
   return `<span class="sx-bm" style="position:relative;display:inline-flex">
    ${next?`<button class="btn pri" data-act="book" data-s="${next[0]}" style="border-radius:6px 0 0 6px">${next[1]}</button>`:bdg(o.status)}
    <button class="btn pri" data-act="sxbm" aria-label="More actions" style="border-radius:0 6px 6px 0;margin-left:1px;padding:7px 9px">▾</button>
    <div id="sxbm" class="card" style="display:none;position:absolute;right:0;top:110%;z-index:30;min-width:220px;padding:6px">
-    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxmarkclosed","Mark closed"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
+    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
       .map(a=>`<div class="line" style="cursor:pointer;padding:7px 8px" data-act="${a[0]}">${a[1]}</div>`).join("")}</div></span>
    ${hold&&hold.on?`<span class="chip" title="Held by ${esc(hold.by||"")}">Spot held ${sdate(hold.date)}</span>`:""}`;
 }
@@ -675,8 +675,6 @@ ACT.sxhold=async()=>{const o=P.opp,h=(o.extra||{}).hold||{};
   if(h.on){try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:false},log:"Held spot released"}));renderOpp();toast("Spot released")}catch(e){fail(e)}return}
   if(!o.service_date) return toast("Set the move date first",true);
   try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:true,date:o.service_date,by:meRep(),at:new Date().toISOString()},log:"Spot held for "+o.service_date+" (not booked yet)"}));renderOpp();toast("Spot held for "+sdate(o.service_date))}catch(e){fail(e)}};
-ACT.sxmarkclosed=()=>modal(`<h2>Mark closed?</h2><p>This closes quote #${P.opp.quote_number}. Use it when the job is done and paid.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcloseyes">Mark closed</button></div>`);
-ACT.sxcloseyes=()=>{closeModal();patchOpp({status:"closed"},"Marked closed")};
 ACT.sxdup=async()=>{try{if(typeof estFlush==="function")await estFlush();const r=await sapi("duplicate",{id:P.opp.id});toast("Copied to a new quote");openOpp(r.id,"estimate")}catch(e){fail(e)}};
 
 /* =====================================================================
