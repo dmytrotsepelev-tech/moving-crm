@@ -432,7 +432,7 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
     <div class="fz3"><div><label>Number of Trucks *</label><input type="number" id="fz_trucks" min="0" step="1" value="${v("trucks",j.trucks_n??o.trucks??"")}"></div><div><label>Number of Crew *</label><input type="number" id="fz_crew" min="1" step="1" value="${v("crew",j.crew_n??o.crew??"")}"></div>
       <div><label>Dispatch Count</label><select id="fz_dc"><option value="est">Estimated</option><option value="disp" ${F.dispatch_count==="disp"?"selected":""}>Dispatched</option><option value="crew" ${F.dispatch_count==="crew"?"selected":""}>Added from Crew App</option></select></div></div>
     <p class="mut sml" id="fz_rate" hidden></p>
-    <label>Invoiced Volume</label><div class="fzu"><input type="number" id="fz_vol" value="${v("volume",j.volume??o.volume??"")}"><span>cuft</span></div>
+    <label>Invoiced Volume</label><div class="fzu"><input type="number" id="fz_vol" value="${v("volume",j.volume??o.volume??(crmFinal.estVol(ACCJ)||""))}"><span>cuft</span></div>
     <div id="fz_w1" ${FZ.gt?"hidden":""}><div class="fzh"><label>Invoiced Weight</label><a data-act="fzwt">Switch to Gross and Tare Weight</a></div><div class="fzu"><input type="number" id="fz_net" value="${v("net",W.net??(j.weight||""))}"><span>lbs</span></div></div>
     <div id="fz_w2" ${FZ.gt?"":"hidden"}><div class="fzh"><label>Tare Weight *</label><a data-act="fzwt">Switch to Invoiced Weight</a></div><div class="fzu"><input type="number" id="fz_tare" min="0" value="${v("tare",W.tare??"")}"><span>lbs</span></div>
      <div class="fz2"><div><label>Gross Weight *</label><div class="fzu"><input type="number" id="fz_gross" min="0" value="${v("gross",W.gross??"")}"><span>lbs</span></div></div><div class="fznet">Net Weight: <b id="fz_nw">--</b></div></div></div>
@@ -454,7 +454,7 @@ function finalModal(nowage){const j=ACCJ.job,o=ACCJ.opp||{},F=(ACCJ.acct&&ACCJ.a
   /* the hourly rates already agreed: the estimate's, and the one this job was finalized with. Another truck or crew count takes the tariff's rate */
   {const q=crmFinal.estHourly(ACCJ),h=q.find(l=>/labor/i.test(l.name))||q[0],p=fzMain(fzRows());FZ.eh=q;FZ.base=[];if(p&&Array.isArray(F.lines)&&F.lines.length&&$(".fz_r",p).value!=="")FZ.base.push({t:num(F.trucks),c:num(F.crew),r:num($(".fz_r",p).value)});if(h&&h.r&&h.c)FZ.base.push({t:h.t,c:h.c,r:h.r})}
   if(FZ.hourly)crmFinal.load();
-  FZ.clk=null;const FC=FZ;crmFinal.clocked(ST.accJob).then(n=>{if(FZ!==FC)return;FZ.clk=n;const op=$('#fz_dc option[value="crew"]');if(op&&!n&&F.dispatch_count!=="crew"){op.disabled=true;op.textContent="Added from Crew App (nobody clocked in)"}});
+  FZ.clk=null;const FC=FZ;crmFinal.clocked(ST.accJob).then(n=>{if(FZ!==FC)return;FZ.clk=n;const op=$('#fz_dc option[value="crew"]');if(op&&!n&&F.dispatch_count!=="crew"){op.disabled=true;op.textContent="Added from Crew App (nobody clocked in)"}if(n&&FZ.dcw)$("#fz_dc").dispatchEvent(new Event("change",{bubbles:true}))});
   fzDed();fzCalc();
   crewClock(ST.accJob).then(C=>{if(!C.length)return;const t=x=>x?new Date(x).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
     const ins=C.map(x=>x.clock_in).filter(Boolean).sort(),outs=C.map(x=>x.clock_out).filter(Boolean).sort();
@@ -496,6 +496,7 @@ const fzMain=H=>H.find(tr=>/labor/i.test($(".fz_n",tr).value))||H[0]||null;
 /* Dispatch Count: which truck and crew count the charges use */
 function fzCount(k){const j=ACCJ.job,o=ACCJ.opp||{},cnt=v=>String(v||"").split(",").filter(x=>x.trim()).length||null,t=cnt(j.truck_names);
   if(k==="est")return {t:o.trucks,c:o.crew};if(k==="disp")return {t,c:(ACCJ.crew||[]).length||cnt(j.crew_names)};
+  if(FZ.clk==null){FZ.dcw=true;return null} /* still loading: filled as soon as it is here */
   return FZ.clk?{t,c:FZ.clk}:(toast("Nobody clocked in on the Movers Portal for this job",true),null)}
 /* the times typed in either window; null (after a message) when something is wrong */
 function fzTimes(){const se=FZ.mode==="se",iso=(d,t)=>$(d).value&&$(t).value?new Date($(d).value+"T"+$(t).value).toISOString():null,sa=se?iso("#fz_sd","#fz_st"):null,ea=se?iso("#fz_ed","#fz_et"):null,no=m=>(toast(m,true),null);

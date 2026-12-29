@@ -16,6 +16,7 @@ function calc(D){try{return D.estimate?calcEstimate(normEstimate(D.estimate,D.op
 function estHourly(D){return ((calc(D)||{}).lines||[]).map(l=>({name:l.label,x:hourOf(l.detail)})).filter(l=>l.x&&isHourName(l.name)).map(l=>({name:l.name,...l.x}))}
 /* the hours a job is finalized with when no times are typed */
 function estHours(D){const o=D.opp||{},E=D.estimate||{},H=estHourly(D);return num(o.est_hours)||num(E.hours)||r2(H.reduce((a,l)=>a+num(l.h),0))||num((calc(D)||{}).hours)||null}
+const estVol=D=>{const c=calc(D);return c&&!c.volAuto?num(c.vol)||null:null}; /* the volume of the item list */
 /* Settings, Tariffs, Hourly Moving Rates: what was edited in the CRM, else the copy from Smart Moving */
 let COPY=null;const TL=()=>Array.isArray(SET.tariffs)?SET.tariffs:[],key=id=>id+":hourly-moving-rates";
 async function load(){if(COPY||MODE==="mcp")return;try{COPY=await restCall("crm_sm_settings",{keys:TL().map(t=>"tariff:"+key(t.id))},true)||{}}catch(_){}}
@@ -52,5 +53,5 @@ ACT.fzdedok=()=>{const d=document.getElementById("fz_dlg");if(!d)return;const v=
 async function clocked(id){try{return MODE==="mcp"?0:num(await restCall("crm_crew_clocked",{opp:id},true))}catch(_){return 0}}
 document.head.insertAdjacentHTML("beforeend",`<style>#fz_dlg{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
 .fzdd{flex:0 1 400px!important;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.3)}.fzdd p{margin:4px 0 0}.fznet{display:flex;align-items:flex-end;padding-bottom:9px;font-size:13px;gap:6px}</style>`);
-window.crmFinal={hourOf,isHourName,estHourly,estHours,load,rateFor,spread,dedDialog,reasonOpts,clocked};
+window.crmFinal={hourOf,isHourName,estHourly,estHours,estVol,load,rateFor,spread,dedDialog,reasonOpts,clocked};
 })();
