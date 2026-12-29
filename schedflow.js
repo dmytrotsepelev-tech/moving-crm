@@ -170,6 +170,10 @@ const _oppf=CHG.oppf;
 CHG.oppf=async function(el){if(!el||el.dataset.f!=="status")return _oppf.apply(this,arguments);const v=el.value,was=P.opp.status;
   if(v==="closed"||(v==="completed"&&was!=="booked")){el.value=was;return was==="completed"||was==="closed"?ACT.sfacc():toast("Book the job first",true)}
   if(v==="completed"){el.value=was;return ACT.book({dataset:{s:v}})}
+  /* a finalized or closed job keeps its status until it is reset in Accounting, so the two always agree. When the stage is not known yet, ask first */
+  if(was==="closed"||was==="completed"){if(!office()){el.value=was;return toast("This job is finished. Only the office can change its status.",true)}
+    const id=P.opp.id;try{STG[id]=(await restCall("crm_acct",{action:"job",p:{id}},true)).job.stage}catch(err){el.value=was;return fail(err)}
+    if(!still(id))return;if(STG[id]!=="pending"&&STG[id]!=="upcoming"){el.value=was;return toast("This job is already "+(STG[id]==="closed"?"closed":"finalized")+". Press Reset on its Accounting tab first, then change its status.",true)}}
   const r=await _oppf.apply(this,arguments);if(el.isConnected&&P&&P.opp)el.value=P.opp.status;return r};
 ACT.sfcompgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
   if(!still(id))return;await patchOpp({status:"completed"},"");if(!still(id)||P.opp.status!=="completed")return;STG[id]="pending";ACT.sfacc();toast("Job completed. Press Finalize to enter the final charges.")};
