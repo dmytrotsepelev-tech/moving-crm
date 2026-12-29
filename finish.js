@@ -13,8 +13,9 @@ const css=()=>{if(document.getElementById("fin-css"))return;document.head.insert
 /* Daniel, Dec 29: the Finish section is one green button that says Finish, no other words or amounts */
 #cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}
 #cp-sign.cp-con #g_sign{background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-size:20px;min-height:58px}
-.fin-upd{margin:12px auto;max-width:980px;padding:14px 16px;border:2px solid #b54708;border-radius:10px;background:#fff4e5;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
-.fin-upd b{font-size:20px}@media print{.fin-upd{border:1px solid #000;background:#fff}}
+.fin-upd{margin:12px auto;max-width:980px;padding:12px 16px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
+html.fin-is-saved #cp-finbar{display:none!important}
+#fin-saved{margin:12px 0 0;text-align:center;color:#1d6b3a;font:700 17px/1.4 Figtree,Arial,sans-serif}@media print{.fin-upd{border:1px solid #000;background:#fff}}
 </style>`)};
 
 /* ---------- customer page ---------- */
@@ -35,12 +36,15 @@ window.cpFinishWrap=function(inner){
   const opt2={...opt,sign:async p=>{
    let t=null;try{if(cn)t=await call("doc_total",{doc:did})}catch(_){}
    if(t&&t.total!=null&&shown!=null&&Math.abs(num(t.total)-shown)>=0.01){await fresh(num(t.total));throw new Error("The total was updated to "+money(t.total)+". Check the new total.")}
+   /* Dec 29, 2026 (Daniel): only an admin's Finish on the job finishes the contract. The customer's press saves what is filled in. */
+   try{clearTimeout(F.t);await save()}catch(_){}
+   box.__finSaved=true;
    try{return await opt.sign({...p,...(shown!=null?{shown_total:shown}:{})})}
-   catch(e){if(/total was just updated/i.test(String(e&&e.message||e))){try{await fresh(-1)}catch(_){}}throw e}}};
+   catch(e){box.__finSaved=false;if(/total was just updated/i.test(String(e&&e.message||e))){try{await fresh(-1)}catch(_){}}throw e}}};
   const out=inner(box,d2,opt2);
   /* a contract finished earlier, and the amount changed after it: said above the contract, which stays as signed */
   if(sg){if(cn&&sg.total_src&&sg.total!=null&&Math.abs(num(cn.total)-num(sg.total))>=0.01){const n=document.createElement("div");n.className="fin-upd";
-    n.innerHTML=`<b>Updated total: ${money(cn.total)}</b><br>Changed${cn.at?" on "+esc(when(cn.at)):""} after signing, for the actual hours worked. The contract below is shown as it was signed, for ${money(sg.total)}.`;
+    n.innerHTML=`${cn.hours!=null||/hour/i.test(String(E.method||""))?"Final charges for actual hours":"Final charges"}: <b>${money(cn.total)}</b>`;
     const w=box.querySelector(".cp-wrap")||box.querySelector(".cp")||box;w.insertBefore(n,w.firstChild)}
    F.busy=false;return out}
   if(opt.viewOnly){F.busy=false;return out}
@@ -50,14 +54,17 @@ window.cpFinishWrap=function(inner){
   const paint=()=>{const btn=box.querySelector("#g_sign");if(!btn)return;let n=box.querySelector("#fin-total");
    if(n)n.remove();
    btn.textContent="Finish";
+   document.documentElement.classList.toggle("fin-is-saved",!!F.saved);
+   let sv=box.querySelector("#fin-saved");if(F.saved){if(!sv){sv=document.createElement("div");sv.id="fin-saved";sv.setAttribute("role","status");sv.textContent="Saved. Thank you.";btn.insertAdjacentElement("afterend",sv)}}else if(sv)sv.remove();
    const fb=box.querySelector("#cp-finbar");if(fb){const b=fb.querySelector("button");if(b&&/Finish and sign/.test(b.textContent))b.textContent="Finish"}};
   paint();
   /* started, not finished: saved a moment after every change; never a signature */
   const save=async()=>{if(F.busy||!box.__cpState||!cn)return;const s=box.__cpState(),p={doc:did,name:s.name,econsent:s.econsent,...(s.signature?{signature:s.signature}:{}),answers:{inits:s.inits,fills:s.fills,groups:s.groups,opts:s.opts,ginits:s.ginits,gtimes:s.gtimes,...(s.agree?{agree:s.agree}:{})},...(shown!=null?{shown_total:shown}:{}),ua:navigator.userAgent},j=JSON.stringify(p);
-   if(j===F.last)return;F.last=j;try{await call("doc_save",p)}catch(e){F.last="";if(/already signed/i.test(String(e&&e.message||e))){try{await fresh()}catch(_){}}}};
-  const later=()=>{paint();if(F.busy)return;clearTimeout(F.t);F.t=setTimeout(save,900)};
+   if(j===F.last)return;F.last=j;const ed=!!F.edit;F.edit=false;try{await call("doc_save",ed?{...p,edit:true}:p)}catch(e){F.last="";if(/already signed/i.test(String(e&&e.message||e))){try{await fresh()}catch(_){}}}};
+  const later=ev=>{if(F.busy){paint();return}if(ev){F.edit=true;F.saved=false;box.__finSaved=false}paint();clearTimeout(F.t);F.t=setTimeout(save,900)};
   ["input","change","cp:edit"].forEach(ev=>box.addEventListener(ev,later,{signal:F.ac.signal}));
-  const dr=(d.drafts||[]).find(z=>z&&z.doc_id===did),st=keep||(dr?{name:dr.name,econsent:dr.econsent,signature:dr.signature,...(dr.answers||{})}:null);
+  const dr=(d.drafts||[]).find(z=>z&&z.doc_id===did);F.saved=!!(box.__finSaved||(dr&&dr.ready_at));paint();
+  const st=keep||(dr?{name:dr.name,econsent:dr.econsent,signature:dr.signature,...(dr.answers||{})}:null);
   Promise.resolve(st&&box.__cpRestore?box.__cpRestore(st):null).catch(()=>{}).then(()=>{paint();if(box.__cpState&&dr&&!keep){const s=box.__cpState();F.last=""}setTimeout(()=>{F.busy=false;if(keep)later()},300)});
   /* the office changed the amount, or the contract was finished on another phone, while this page is open */
   if(cn)F.poll=setInterval(async()=>{if(document.hidden||F.busy||document.querySelector("#sw_s"))return;
@@ -72,7 +79,8 @@ window.crmContractRow=function(P,k,ask){
  const o=P.opp||{},dr=(P.drafts||[]).filter(z=>isCon(z.doc_id))[0],wait=num(P.box_waiting),cl=(P.contract_clears||[])[0],now=P.contract_now||{};
  const lnk=(t,c)=>`<a href="#" data-act="conclear" style="font-weight:400;font-size:12px;color:${c||"#555"};text-decoration:underline">${t}</a>`,row=h=>`<span>Contract</span><span>${h}</span>`;
  if(k){const diff=now.total!=null&&k.total!=null&&Math.abs(num(now.total)-num(k.total))>=0.01;
-  return row(`<a href="#" data-act="docview" data-sig="${esc(k.id)}" style="color:#1b7a34;font-weight:600">${k.closed_at?"Completed "+esc(f2(k.closed_at)):"Finished and signed "+esc(f2(k.signed_at))}</a><br><small>by ${esc(k.signed_name||"")}${k.total!=null?" for "+money(k.total):""}${k.closed_at?", signed "+esc(f2(k.signed_at)):""}</small>${diff?`<br><small style="color:#b54708;font-weight:600">Updated final total ${money(now.total)}</small>`:""}<br>${lnk("Status and clear")}`)}
+  return row(`<a href="#" data-act="docview" data-sig="${esc(k.id)}" style="color:#1b7a34;font-weight:600">${k.closed_at?"Finished "+esc(f2(k.closed_at)):"Signed "+esc(f2(k.signed_at))}</a><br><small>by ${esc(k.signed_name||"")}${k.total!=null?" for "+money(k.total):""}${k.closed_at?", signed "+esc(f2(k.signed_at)):""}</small>${diff?`<br><small style="font-weight:600">Final charges ${money(now.total)}</small>`:""}<br>${lnk("Status and clear")}`)}
+ if(dr&&dr.ready_at)return row(`<span style="color:#b54708;font-weight:600">Customer pressed Finish</span><br><small>${esc(f2(dr.ready_at))}${dr.ready_total!=null?" at "+money(dr.ready_total):""}${now.total!=null&&dr.ready_total!=null&&Math.abs(num(now.total)-num(dr.ready_total))>=0.01?", charges now "+money(now.total):""}. Not finished yet.</small><br><button type="button" data-act="confinish" style="margin:6px 0;padding:9px 22px;border:0;border-radius:6px;background:#1d6b3a;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Finish</button><br>${lnk("Status and clear")}`);
  if(dr||wait>0)return row(`<span style="color:#b54708;font-weight:600">Started, not finished</span><br><small>${dr?"started "+esc(f2(dr.started_at))+", last change "+esc(f2(dr.updated_at)):wait+" signature box"+(wait===1?"":"es")+" signed"}${now.total!=null?"<br>total now "+money(now.total):""}</small><br>${lnk("Status and clear")}`);
  if(cl)return row(`<span style="color:#b54708;font-weight:600">Cleared, not signed again</span><br><small>cleared ${esc(f2(cl.at))} by ${esc(cl.by||"")}</small><br>${lnk("Status")}`);
  if(ask)return row(`<span style="color:#b54708;font-weight:600">Not signed yet</span><br><small style="font-weight:400">sent ${esc(f2(ask.at))}, not started</small>`);
@@ -85,8 +93,8 @@ async function dialog(){
  const old=document.getElementById("finclr");if(old)old.remove();
  const w=document.createElement("div");w.id="finclr";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.45 Arial,sans-serif;color:#111";
  const g=S.signature,z=S.draft,bx=S.boxes||[],fin=!!g,any=fin||!!z||bx.length>0,now=S.now||{};
- const state=fin?(g.closed_at?`<b style="color:#1b7a34">Completed by the office</b> ${esc(f2(g.closed_at))}${g.closed_by?" by "+esc(g.closed_by):""}. `:"")+`<b style="color:#1b7a34">Finished and signed</b> by ${esc(g.signed_name)} on ${esc(when(g.signed_at))}${g.total!=null?" for <b>"+money(g.total)+"</b>":""}.${g.started_at?" Started "+esc(when(g.started_at))+".":""}${now.total!=null&&g.total!=null&&Math.abs(num(now.total)-num(g.total))>=0.01?`<br><b style="color:#b54708">Updated final total: ${money(now.total)}</b>${now.at?", changed "+esc(when(now.at)):""}, after signing.`:""}`
-  :z||bx.length?`<b style="color:#b54708">Started, not finished.</b> It is not a signed contract until the customer presses Finish.${z?`<br>Started ${esc(when(z.started_at))}, last change ${esc(when(z.updated_at))}.<br>Name: ${esc(z.name||"none")}. Customer signature: ${z.signature?"drawn":"not drawn"}. Initials filled: ${num(z.initials)}.`:""}${now.total!=null?`<br>Total on the page now: <b>${money(now.total)}</b>.`:""}`
+ const state=fin?(g.closed_at?`<b style="color:#1b7a34">Finished by the office</b> ${esc(f2(g.closed_at))}${g.closed_by?" by "+esc(g.closed_by):""}. `:"")+`<b style="color:#1b7a34">Signed</b> by ${esc(g.signed_name)} on ${esc(when(g.signed_at))}${g.total!=null?" for <b>"+money(g.total)+"</b>":""}.${g.started_at?" Started "+esc(when(g.started_at))+".":""}${now.total!=null&&g.total!=null&&Math.abs(num(now.total)-num(g.total))>=0.01?`<br>Final charges: <b>${money(now.total)}</b>.`:""}`
+  :z||bx.length?`<b style="color:#b54708">Started, not finished.</b> It is not a signed contract until an admin presses Finish on the job.${z&&z.ready_at?`<br><b>The customer pressed Finish</b> on ${esc(when(z.ready_at))}${z.ready_total!=null?" at "+money(z.ready_total):""}.`:""}${z?`<br>Started ${esc(when(z.started_at))}, last change ${esc(when(z.updated_at))}.<br>Name: ${esc(z.name||"none")}. Customer signature: ${z.signature?"drawn":"not drawn"}. Initials filled: ${num(z.initials)}.`:""}${now.total!=null?`<br>Total on the page now: <b>${money(now.total)}</b>.`:""}`
   :`<b>Not started.</b> Nothing is filled in or signed on this contract.`;
  const opts=[];
  if(any)opts.push(["all","",`The whole contract${fin?" (finished and signed)":""}: every signature, initial and choice`]);
@@ -114,4 +122,12 @@ async function dialog(){
    if(typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id:opp}));if(typeof renderOpp==="function")renderOpp()}}
   catch(x){er(String(x&&x.message||x));b.disabled=false;b.textContent="Clear"}}}
 if(typeof ACT!=="undefined")ACT.conclear=()=>{dialog()};
+/* the admin's Finish on the job: the only thing that finishes a contract (checked in the database, admin only) */
+if(typeof ACT!=="undefined")ACT.confinish=async el=>{
+ if(typeof P==="undefined"||!P||!P.opp)return;const opp=P.opp.id;
+ if(!confirm("Finish this contract? It is locked as the customer filled it in."))return;
+ if(el){el.disabled=true;el.textContent="Finishing…"}
+ try{await restCall("crm_contract_finish",{p:{opp_id:opp}},true);toast("Finished");
+  if(typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id:opp}));if(typeof renderOpp==="function")renderOpp()}}
+ catch(x){toast(String(x&&x.message||x),true);if(el){el.disabled=false;el.textContent="Finish"}}};
 })();
