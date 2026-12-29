@@ -203,7 +203,8 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smt-b{display:block;position:relative;height:70px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;box-sizing:border-box;overflow:hidden}
 .smt-b.req,.smt-b.cp-miss{border-bottom-color:#f16313}
 .smt-b.cp-miss,.smt-f.cp-miss input{background:#fdeee6!important;border-color:#f16313!important}
-.smt img[src="logo.png"]{max-width:190px;height:auto}
+.smt img[src="logo-black.svg"]{width:190px;height:auto}
+.cp{text-rendering:geometricPrecision}
 .smt-f input[type=checkbox]{width:15px;height:15px;margin:0 3px 0 0;vertical-align:-3px;accent-color:#0A3D0F}
 .smt-b.on,.smt-b.req.on{border-bottom-color:#11b90b}
 label.smt-b,.smt-b.main{cursor:pointer}
@@ -369,7 +370,7 @@ function smdDoc(el,gen){
  const mk=(t,c,h)=>{const n=document.createElement(t);if(c)n.className=c;if(h!=null)n.innerHTML=h;return n};
  const kids=[...el.children],hi=kids.findIndex(k=>k.tagName==="H2");
  const lead=hi>0&&kids.slice(0,hi).every(k=>k.tagName==="P")?kids.slice(0,hi):[];
- const head=mk("div","smd-head",`<img src="${LOGO}" alt=""><div class="smd-co"></div>`),co=head.lastChild;
+ const head=mk("div","smd-head",`<img src="logo-black.svg" alt=""><div class="smd-co"></div>`),co=head.lastChild;
  if(lead.length){el.insertBefore(head,kids[0]);
   const f=lead[0],fp=f.innerHTML.split(/\s*\|\s*/);if(fp.length>1){co.appendChild(mk("p","",fp[0]));f.innerHTML=fp.slice(1).join(" | ")}
   lead.forEach(p=>co.appendChild(p))}
@@ -432,7 +433,7 @@ function tplDoc(x,d,o,S,ctx,st){
   n.fills++;const q=i;return `<b class="smt-f${kind==="area"?" w":""}"><input type="text" class="fillbox"${req&&live?' data-req="1"':""} maxlength="${kind==="area"?200:80}" value="${esc(done?arr(ans.fills)[q]||"":"")}" ${live?"":"disabled"}></b>`};
  const E=d.estimate||{},over={};
  ["CustomField01","CustomField02"].forEach(k=>{if(ctx[k]!=null&&typeof ctx[k]!=="object")over[k]=esc(ctx[k])});
- over.CompanyLogo='<img src="logo.png" alt="">';
+ over.CompanyLogo='<img src="logo-black.svg" alt="">';
  if(!ctx.__hourly&&ctx.ExtraServicesList)over.ExtraServicesList=ctx.ExtraServicesList.html;
  let R=null;try{R=window.smDocSheet({key,body:T.body,text:x.body,saved:T.edited===true,opp:{...o,signed_total:o.last_signed_total},set:S,est:E,calc:E.calc||{lines:[],total:d.total},valuation:d.valuation,paid:T.paid,over,tf:key==="ld-estimate"&&!!ctx.__tf,hourly:key==="local-estimate",nb:/^nonbinding-/.test(key)||(est&&!/^(ld|local)-/.test(key)&&ctx.__nb),box:boxf,field:co||form?field:null})}catch(e){console.warn("template page",e)}
  if(!R||!R.html)return null;
@@ -489,7 +490,7 @@ function render(box,d,opt,T){
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
  const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&((d.estimate||{}).pricing_display||T.pricing_display)==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
- const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
+ const bar=`<div class="cp-bar noprint"><img src="logo-black.svg" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 
  /* access details the price is based on, shown under each address: stairs, elevator, walk to the truck */
  const hcP=k=>{const x=(((d.extra||{}).stops||{})[k])||{},n=v=>Number(v)||0,w=n(x.walk);
@@ -591,7 +592,7 @@ function render(box,d,opt,T){
  document.documentElement.classList.toggle("smd-on",!!jd);document.documentElement.classList.toggle("smd-est",!jd);
  if(jd){const need=!signed&&!opt.viewOnly;
   box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
-   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.png" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(String(ctx.JobDate||"").replace(/^[A-Za-z]{3,9}, (?=[A-Z])/,""))}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
+   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.svg" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(String(ctx.JobDate||"").replace(/^[A-Za-z]{3,9}, (?=[A-Z])/,""))}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
    <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Next</button>`:""}${window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
    <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(isTpl&&parts[0].title||docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
   $$("#pterms .cp-docbody",box).forEach(b=>$(".smt",b)?0:smdDoc(b,null));
@@ -741,7 +742,7 @@ function inPersonContract(box,d,opt){
  askInitials(box,String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),"btn sm")}
 renderPortal=function(box,d,opt){if(opt&&opt.inPerson&&opt.doc&&/contract$/.test(opt.doc.id||"")&&opt.doc.id!=="storage-contract"&&!docSig(d,opt.doc))return inPersonContract(box,d,opt);if((opt&&opt.inPerson)||!window.__estPortal)return OLD(box,d,opt);css();return render(box,d,opt,window.__cpType||{})};
 
-function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="${LOGO}" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
+function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="logo-black.svg" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
 
 async function start(token){
  if(window.__cpStarted)return;window.__cpStarted=true;skeleton();
