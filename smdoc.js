@@ -232,7 +232,7 @@ function tokens(){
     CrewMemberList:esc(o.crew_names||"--"),FullCrewList:esc(o.crew_names||"--"),SalesPersonName:esc(o.sales_rep||""),MinJobHours:"3",WarehouseAddressFull:esc(C.warehouse_address||C.address||""),TruckList:esc(o.truck_names||"--"),CrewNotes:esc(((ex.notes||{}).crew)||""),CustomerNotes:esc(((ex.notes||{}).customer)||""),
     EstimatedChargesTableNarrow:chargesNarrow(),ChargesTableNarrow:chargesNarrow(),ChargesTable:chargesNarrow(),ChargesTableWide:chargesWide(),
     EstimatedJobTotal:money(R2(c.total)),JobTotal:money(R2(c.total)),EstimatedTotal:money(R2(c.total)),Discounts:N(c.discount)?money(R2(c.discount)):CTX&&CTX.key==="full-final-compensation"||KEY==="full-final-compensation"?"____________":"$0.00",
-    InventoryTable:inventoryTable(),PaymentDetailsList:paymentsList(),IsPaid:"",
+    InventoryTable:inventoryTable(),InventoryPage:inventoryTable(),PaymentDetailsList:paymentsList(),IsPaid:"",
     EstimatedTotalTimeFormatted:c.hours?R2(c.hours)+" hours":"",CostForMinHours:"",DoubleDriveTimeFormatted:"",EstimatedTravelTimeFormatted:"",FuelSurchargeFee:"",
     AdditionalServicesTable:addServicesTable(),AdditionalServicesTable05:addServicesTable(),EstimatedMaterialsTableAll:materialsTable(),MaterialsTableAll:materialsTable(),FeesTableWide:"",
     ValuationOptionsTable:valuationTable(),ValuationValue:valuationValue(),ValuationFee:valuationFee(),ValuationName:esc((valChosen()||{}).name||""),ValuationDescription:esc((valChosen()||{}).text||""),
@@ -277,7 +277,10 @@ function fields(h,key,S,A){if(FORMS.test(key))return formFields(h,S,A);if(!/chan
     const i=f++,ta=/^<textarea/.test(m);return CTX&&CTX.field?CTX.field(ta?"area":"text",i):line(F[i],ta?"96%":"46px")});
   return h}
 function fill(body){const T=tokens();
-  let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>k in T?T[k]:"");
+  let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>{if(!(k in T))return "";
+    /* the color and size the template gives a field stay on the value (white names on the black boxes of the change order form) */
+    const st=(m.match(/style="([^"]*)"/)||[])[1]||"",keep=(st.match(/(?:^|;)\s*(?:color|font-size|font-weight)\s*:[^;]+/g)||[]).map(x=>x.replace(/^;?\s*/,"")).join(";"),v=String(T[k]);
+    return keep&&v&&!/<(table|div|ul|img)/.test(v)?`<span style="${keep}">${v}</span>`:v});
   h=h.replace(/@([A-Z][A-Za-z0-9]+)\b/g,(m,k)=>k in T?T[k]:m);
   /* signature and initials boxes drawn the way Smart Moving's PDF does: the signature (or initials) on the left,
      the signing time centred just above a thin grey line, the template's own label under the line.
@@ -296,7 +299,7 @@ function fill(body){const T=tokens();
     if(/^release-of-liability/.test(key))return opts[i]===true;
     if(/pre-?authorized/i.test(lab))return opts[0]===true;return !/\bdelivery\b/i.test(lab)};
   const five=nIni===5+shr&&grp.length===2,picked=i=>isSto?grp[0]===i:five&&i>=shr&&(i-shr===grp[0]||i-shr===2+grp[1]); /* home protection yes / no, then the three valuation options */
-  h=fields(h,key,S,A);
+  h=fields(h,key||KEY,S,A);
   h=h.replace(RX,(m,kind,off,str)=>{
     const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
     if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
@@ -334,7 +337,7 @@ ${S} [data-required]:not(.smsig){display:none}`;
 const css=document.createElement("style");
 css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#525659;display:flex;flex-direction:column}
 #smdocv .bar{display:flex;align-items:center;gap:12px;background:#323639;color:#e8eaed;padding:8px 14px;font:13px Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-#smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
+#smdocv .bar,#smdocv .tosign,#smdocv .scr.pdf .note{flex:none}#smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
 #smdocv .bar button{font:600 13px Arial,sans-serif;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;background:#1a73e8;color:#fff}#smdocv .bar button.x{background:transparent;border:1px solid #777;color:#eee;font-weight:400}
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
 #smdocv .note{width:8.5in;max-width:calc(100vw - 24px);margin:0 auto 10px;background:#fff3cd;color:#5c4400;border-radius:4px;padding:8px 12px;font:13px Arial,sans-serif;box-sizing:border-box}

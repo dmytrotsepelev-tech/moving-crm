@@ -52,10 +52,11 @@ async function logo(){if(LOGO)return LOGO;const t=await (await fetch("/logo-blac
 
 async function layout(html,w,pad){
   const fr=document.createElement("iframe");fr.setAttribute("aria-hidden","true");fr.style.cssText=`position:fixed;left:-9000px;top:0;width:${w}px;height:1400px;border:0;visibility:hidden`;
-  const ready=new Promise((ok,no)=>{fr.onload=ok;setTimeout(()=>no(new Error("The document took too long to open.")),12000)});
+  /* the text is ready at once; a picture that never answers must not hold the document back */
+  const ready=new Promise((ok,no)=>{fr.onload=ok;const t0=Date.now(),t=setInterval(()=>{const d=fr.contentDocument;if(d&&d.readyState!=="loading"&&d.querySelector(".page")){clearInterval(t);ok()}else if(Date.now()-t0>12000){clearInterval(t);no(new Error("The document took too long to open."))}},40)});
   fr.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="page" style="padding:0 ${pad}px">${html.replace(/<script[\s\S]*?<\/script>/gi,"")}</div></body></html>`;
   document.body.appendChild(fr);await ready;
-  await Promise.all([...fr.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,6000)})));return fr}
+  await Promise.all([...fr.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,3500)})));return fr}
 
 function collect(doc){
   const win=doc.defaultView,root=doc.querySelector(".page"),R=root.getBoundingClientRect(),o={rects:[],words:[],imgs:[],dots:[],solid:[],breaks:[],scripts:[]},rg=doc.createRange();
@@ -69,7 +70,7 @@ function collect(doc){
       const cl=c.borderCollapse==="collapse"&&/^(TD|TH|TABLE)$/.test(e.tagName)?w/2:0; /* shared table lines sit half in each cell */
       if(s==="Top")o.rects.push({x:rx-cl,y:ry-cl,w:rw+2*cl,h:w,c:k,b:w});else if(s==="Bottom")o.rects.push({x:rx-cl,y:ry-w+cl,w:rw+2*cl,h:w,c:k,b:w});
       else if(s==="Left")o.rects.push({x:rx-cl,y:ry-cl,w,h:rh+2*cl,c:k,b:w});else o.rects.push({x:rx-w+cl,y:ry-cl,w,h:rh+2*cl,c:k,b:w})}
-    if(e.tagName==="TR"||e.classList.contains("smsig")||/avoid/.test(c.breakInside)||/(signature|initials)-wrapper/.test(e.className))o.solid.push([y,y+r.height,1]);
+    if(e.tagName==="TR"||e.classList.contains("smsig")||/avoid/.test(c.breakInside)||/(signature|initials)-wrapper/.test(e.className))o.solid.push([y-2,y+r.height+1.5,1]);
     if(e.tagName==="LI"&&c.display==="list-item"&&c.listStyleType!=="none"){const fs=N(c.fontSize),t=doc.createTreeWalker(e,win.NodeFilter.SHOW_TEXT);let n;while((n=t.nextNode())&&!n.data.trim());let q=r;if(n){rg.selectNodeContents(n);q=rg.getClientRects()[0]||r}
       const ym=q.top-R.top+q.height/2+fs*0.06;if(/decimal/.test(c.listStyleType)){const i=[...e.parentElement.children].filter(z=>z.tagName==="LI").indexOf(e)+(e.parentElement.start||1);o.words.push({t:i+".",x:x-fs*1.35,y:q.top-R.top,h:q.height,size:fs,c:col(c.color)||"0 0 0",w:0})}
       else o.dots.push({x:x-fs*0.75,y:ym,r:fs*0.18,c:col(c.color)||"0 0 0"})}});
@@ -138,5 +139,9 @@ window.crmDocPdf=async(html,opt)=>{const F=FORMAT[String((opt||{}).tpl||"").slic
   try{fr=await layout(html,W,F[2]/F[1]);let d=fr.contentDocument;
     /* a table wider than the page makes the whole page a little smaller, the way Smart Moving's PDF maker does */
     const over=d.documentElement.scrollWidth;if(over>W+2){W=Math.min(over,Math.round(W*1.6));fr.style.width=W+"px";await new Promise(r=>setTimeout(r,30))}
-    const o=collect(d);if(!o.words.length)throw new Error("The document came out empty.");o.title=(opt||{}).title;return await build(o,F,W)}finally{if(fr)fr.remove()}};
+    let o=collect(d);if(!o.words.length)throw new Error("The document came out empty.");
+    /* a few lines alone on one more page: the page is drawn a little smaller (12% at most) when that saves the page */
+    const count=(x,w)=>pages(x,(F[0]-TOP-BOTTOM)*w/PW).length,n=count(o,W);
+    if(n>1)for(const k of [1.03,1.06,1.09,1.12]){const w=Math.round(W*k);fr.style.width=w+"px";d.querySelector(".page").style.padding=`0 ${F[2]*w/PW}px`;await new Promise(r=>setTimeout(r,20));const x=collect(d);if(count(x,w)<n){o=x;W=w;break}}
+o.title=(opt||{}).title;return await build(o,F,W)}finally{if(fr)fr.remove()}};
 })();
