@@ -707,7 +707,7 @@ function reserveUI(box,d,opt,dep){
 async function moverBoxes(box,docId){
  let slots=$$("[data-mbox]",box);const tok=window.__estPortal;
  if(!slots.length){ /* the text copy of a contract has no boxes of its own: the mover gets a small card under the document */
-  const host=$("#pdocs",box)||box,card=document.createElement("div");card.style.cssText="margin:16px 0;padding:14px;border:1px solid #d9d4cf;border-radius:10px;background:#fff";
+  const host=$("#pdocs",box)||box,card=document.createElement("div");card.style.cssText="margin:16px auto;max-width:1140px;box-sizing:border-box;padding:14px;border:1px solid #d9d4cf;border-radius:10px;background:#fff";
   const bx=(i,t)=>`<div style="margin-top:10px"><div style="font:600 13px Figtree,Arial,sans-serif;margin-bottom:4px">${t}</div><div data-mbox="${i}" style="display:flex;align-items:center;justify-content:center;position:relative;height:74px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;font:600 13px Figtree,Arial,sans-serif"></div></div>`;
   card.innerHTML=`<div style="font:700 16px Figtree,Arial,sans-serif">Mover signature</div>${bx(1,"At pickup")}${bx(5,"At delivery")}`;host.after(card);slots=$$("[data-mbox]",card);
   if(!document.getElementById("mbox-css"))document.head.insertAdjacentHTML("beforeend",'<style id="mbox-css">[data-mbox] img{position:absolute;left:4px;bottom:3px;max-height:64px;max-width:calc(100% - 8px);mix-blend-mode:multiply}[data-mbox] .tm{position:absolute;right:4px;bottom:1px;font:normal 10px Arial,sans-serif;color:#444}[data-mbox] em{font-style:normal}</style>')}

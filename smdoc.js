@@ -520,6 +520,8 @@ window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
     if(o.nb)b=nbText(b);
     CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true};
     return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
+/* the text the document editor opens: the template with the CRM's own words in it, exactly what is printed */
+window.smDocLibBody=async id=>{const key=Object.keys(MAP).find(k=>MAP[k]===id&&crmText(k)),t=await restCall("crm_doc_templates",{p:{id}},true);return t&&t.body?key?crmWords(t.body,crmText(key)):t.body:""};
 window.smDocStamp=stamp;
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();
