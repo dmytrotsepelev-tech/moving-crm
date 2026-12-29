@@ -55,7 +55,7 @@ window.cpFinishWrap=function(inner){
    const fb=box.querySelector("#cp-finbar");if(fb){const s=fb.querySelector("small"),b=fb.querySelector("button");if(s)s.textContent="Total "+money(shown)+". Press Finish to sign the contract.";if(b&&/Finish and sign/.test(b.textContent))b.textContent="Finish"}};
   paint();
   /* started, not finished: saved a moment after every change; never a signature */
-  const save=async()=>{if(F.busy||!box.__cpState||!cn)return;const s=box.__cpState(),p={doc:did,name:s.name,econsent:s.econsent,...(s.signature?{signature:s.signature}:{}),answers:{inits:s.inits,fills:s.fills,groups:s.groups,opts:s.opts,ginits:s.ginits,gtimes:s.gtimes},...(shown!=null?{shown_total:shown}:{}),ua:navigator.userAgent},j=JSON.stringify(p);
+  const save=async()=>{if(F.busy||!box.__cpState||!cn)return;const s=box.__cpState(),p={doc:did,name:s.name,econsent:s.econsent,...(s.signature?{signature:s.signature}:{}),answers:{inits:s.inits,fills:s.fills,groups:s.groups,opts:s.opts,ginits:s.ginits,gtimes:s.gtimes,...(s.agree?{agree:s.agree}:{})},...(shown!=null?{shown_total:shown}:{}),ua:navigator.userAgent},j=JSON.stringify(p);
    if(j===F.last)return;F.last=j;try{await call("doc_save",p)}catch(e){F.last="";if(/already signed/i.test(String(e&&e.message||e))){try{await fresh()}catch(_){}}}};
   const later=()=>{paint();if(F.busy)return;clearTimeout(F.t);F.t=setTimeout(save,900)};
   ["input","change","cp:edit"].forEach(ev=>box.addEventListener(ev,later,{signal:F.ac.signal}));
