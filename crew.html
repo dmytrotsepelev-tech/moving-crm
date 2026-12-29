@@ -580,6 +580,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
   loadPts();loadEvs();setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine){loadPts();loadEvs()}},300000);
   flush();ping();
   setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},60000);
+  /* the customer may sign the contract on his own phone: this page notices it by itself; also after the phone's Back button */
+  const quiet=()=>!S.busy&&!S.inv&&!Object.values(SIGS).some(g=>g.drawn&&g.c.isConnected)&&!(document.activeElement&&document.activeElement.matches("input,textarea,select"));
+  setInterval(()=>{const j=S.job;if(j&&!j.locked&&!j.need_truck&&!(j.contract&&j.contract.signed_at)&&conUrl(j)&&quiet()&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},15000);
+  window.addEventListener("pageshow",e=>{if(e.persisted&&navigator.onLine)load().catch(()=>{})});
   setInterval(()=>{flush()},20000);setInterval(()=>{ping()},90000);
 })();
 </script>
