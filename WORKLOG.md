@@ -1666,3 +1666,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Logo: logo-black.svg / logo-black.png (from Smart Moving's 600 px logo) on every customer page, email and paper; logo-green.svg in the CRM (const LOGO).
 - Editor (Settings, Document Library): laid out like Smart Moving's; opens the text that is really printed (`smDocLibBody`). The old settings copy of Binding Contract and Binding Estimate said 5% card fee; the papers say 3%. Preview PDF is a real PDF.
 - Also fixed: blanks and check boxes on unsigned forms, inventory on the Work Order, colors of the customer's fields on the Change Order Form.
+| 2026-12-29 20:35 | this session | Stops (estimate.js v61): a street saved without a city gets city + ZIP when California has exactly one such address, otherwise the toast says the city is missing. #17366 pickup completed (Chula Vista 91910). | live |
