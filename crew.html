@@ -299,7 +299,7 @@ function wzSteps(j,st,bal){
    {k:"sign",t:"Contract: customer signs",done:st.signed,when:j.contract&&j.contract.signed_at?ftime(j.contract.signed_at):tOf(j,"signoff")},
    {k:"start",t:"Start the job",done:st.has("load_start"),when:tOf(j,"load_start")},
    {k:"move",t:"Load, drive, unload",done:st.has("unload_finish"),when:tOf(j,"unload_finish")},
-   {k:"dsign",t:"Customer signs: everything delivered",done:!st.contract||j.contract.closed||j.contract.delivery||!!W.dsign||st.out,when:""},
+   {k:"dsign",t:"Customer signs: everything delivered",done:st.out||!!W.dsign||!!(j.contract&&(j.contract.closed||j.contract.delivery))||(st.has("unload_finish")&&!st.contract),when:""},
    {k:"pay",t:"Payment",done:!!paid&&st.has("unload_finish"),when:""},
    {k:"yard",t:"Back at the yard: finish",done:st.out,when:tOf(j,"clock_out")}];
 }
@@ -334,6 +334,7 @@ function stepBody(k,j,st,bal){
     ${FORMS(j)}</div>`}
   if(k==="pay"){if(!j.lead)return `<div class="mut sml">The driver or foreman collects the payment.</div><button class="btn go" style="width:100%;margin-top:10px" data-wz="pay">Next</button>`;
     return `<div class="kv"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">To collect</b></span><span class="money"><b style="font-size:20px">${money(bal)}</b></span></div>
+    ${(()=>{const co=(j.log||[]).filter(l=>l.kind==="change_order"),t=co.reduce((x,l)=>x+Number((l.data||{}).amount||0),0);return t>0?`<div class="card" style="border-color:#e0a83a;margin-top:10px"><b>Change orders signed today: ${money(t)}</b><div class="mut sml">Call dispatch before you collect. They add it to the bill and the total above changes. Tap "Check the total again" after the call.</div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${OFFICE_TEL}">Call dispatch</a><button class="btn sm" data-refresh="1">Check the total again</button></div></div>`:""})()}
     ${PAYBOX(j,bal)}
     <button class="btn ${bal>0.009?"":"go"}" style="width:100%;margin-top:12px" data-wz="pay">${bal>0.009?"The office collects the rest — next step":"Paid — next step"}</button>`}
   if(k==="yard")return `<div class="mut sml">Drive back to the yard. Clean the truck, fold the pads, take out all the trash. Then:</div>
