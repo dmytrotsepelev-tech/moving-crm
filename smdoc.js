@@ -169,8 +169,15 @@ function chargesNarrow(){
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
   return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center">Cost</th></tr>${rows}
-    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
+    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>${hourlyNote(c)}`;
 }
+/* Dec 29, 2026 (Daniel): the hourly contract is signed once and the hours can change after it. It says so right under the charges, before
+   the customer signs. A copy signed before this note existed does not get it. */
+const HNOTE="This is an hourly contract.";
+function hourlyNote(c){const k=(CTX&&CTX.key)||KEY;if(k!=="local-contract"||(CTX&&CTX.sig&&CTX.cert&&!String(CTX.cert.rendered||"").includes(HNOTE)))return "";
+  const L=c.lines||[],lab=L.find(l=>/\/\s*hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));if(!lab)return "";
+  const d=String(lab.detail).replace(/,/g,""),rate=N((d.match(/\$([\d.]+)\s*\/\s*hr/i)||[])[1]),h=N((d.match(/×\s*([\d.]+)\s*hrs?/i)||[])[1]);if(!rate)return "";
+  return `<div style="border:1px solid #b5b5b5;border-top:0;padding:${BIG()?"8px":"5px"};font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?12:9.5}px;line-height:1.4;color:#000"><strong>${HNOTE}</strong> The total above is an estimate${h?" for "+h+" hours":""}. The final total is the actual hours, including double drive time, at ${money(rate)} per hour with a 3-hour minimum${fu?", plus the "+money(R2(N(fu.amount)-N(fu.disc)))+" fuel fee":""} and any materials or services used. It can be higher or lower than this estimate. The overtime rates in this contract apply after 8 hours or after 6 PM.</div>`}
 function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?12:10}px;color:#333`;
   return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr></table>`}
 function paymentsList(){const X=P.smx||{},L=[];(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
@@ -241,7 +248,7 @@ function tokens(){
     ExtraServicesList:`<ul style="${FONT};font-size:11.5px;line-height:1.4;margin:0 0 6px;padding-left:18px">${(typeof plist==="function"?plist(SET.services):[]).filter(a=>a&&a[0]).map(a=>`<li>${esc(a[0])}: ${money(a[1])}</li>`).join("")}</ul>`,
     TodaysDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),
     /* hourly estimate fields of Smart Moving's local template (filled from the CRM estimate) */
-    ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
+    ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/\s*hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
       const rate=lab?N(String(lab.detail).replace(/,/g,"").match(/\$([\d.]+)\s*\/\s*hr/i)?.[1]):N(E.rate);const men=N(c.men),trucks=N(c.trucks)||1;
       return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
         CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
