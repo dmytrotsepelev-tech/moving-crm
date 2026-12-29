@@ -1647,3 +1647,10 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Sizes from sm_reference `look3:home_top_bar_px`. Search is a two row strip 80px from the top. Flag list has no heading. Inbox list has round initials and an icon per message, "See all" moved to its heading. Name menu has a blue head, icons, NEW! label and a Dark Mode switch.
 - The paper icon opens a small Sales Script box at the bottom right (Incoming Call / Outgoing Call, then the script). Its open-out icon opens the old large window with search, rebuttals and editing.
 - Files: smlook.js, extras.js, leads.js, home.js, settings.js, notify.js, whatsnew.js.
+
+## 2026-12-29 GPS proof of service for chargebacks (edge function gps-proof)
+- Each finished job where a Motive truck stopped at a job address gets "GPS proof of service <quote>.pdf" in Files > Job record: street map with the route, arrival and departure at pick-up and drop-off, timeline, stops, Motive's trip log, close-up maps, raw positions. Page 1 also replaces the older plain map picture.
+- Times come from Motive's own trips (motive_records driving_periods), so they match the Motive app. A stop counts within 250 m, or on the same street and ZIP code within 100 house numbers. Unrelated customers' stops show the city only.
+- A truck that is not written on the job is used only when it stood within 150 m for 20 minutes or more that day. Jobs with no such stop get no proof; the reason is in crm_job_backup (kind proof).
+- Real Motive screenshots: put them in the job's Files > Motive (new section). They become pages of the PDF on the next run.
+- Drawing is supabase/functions/gps-proof/core.js (no network, runs in node). Map tiles are kept in crm-files/maptiles. Cron crm-gps-proof.
