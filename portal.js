@@ -550,7 +550,7 @@ function render(box,d,opt,T){
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":HL?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory and the terms and conditions above. I understand the final charges depend on the actual time. I agree to sign electronically.`:TF?`I agree to this non-binding estimate: ${esc(TF.text)}, the inventory and the terms and conditions above. I understand the final price depends on the hours it takes to load and unload. I agree to sign electronically.`:`I agree to this ${NB?"non-binding estimate: the estimated":"estimate: the"} price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
    ${PT.require_consent?`<label class="cp-agree"><input type="checkbox" id="g_econsent"><span>I agree to use electronic records and signatures.</span></label>`:""}
    ${consent}
-   <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}">
+   <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" name="signer" autocomplete="off" autocapitalize="words" value="${esc(String(d.customer_name||"").replace(/\s*\([^)]*\)/g,"").trim())}">${jd?`<p class="cp-sm" style="margin:4px 0 0">Name of the person who signs. Change it if someone else signs for the customer.</p>`:""}
    <label class="cp-lab">Signature</label><div class="cp-pad" id="cp-pad"><canvas id="sig"></canvas><div class="cp-x"></div><div class="cp-hint">Sign here with your finger</div></div>
    <div class="cp-row"><button class="cp-link" id="g_clear" type="button">Clear</button><span class="cp-sm">${esc(new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}</span></div>
    <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
@@ -651,8 +651,11 @@ function render(box,d,opt,T){
  $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height);if(isTpl)tplMirror(box,"")};
 
  const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k,.smt-f");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
+ const fixed=()=>{const e=$("#g_err",box);if(e&&e.firstChild)e.innerHTML=`<div class="cp-err"><b>Not signed yet.</b> Press ${jd?"Sign document":"the green button"} to finish.</div>`};
+ box.addEventListener("input",fixed);box.addEventListener("change",fixed);cv.addEventListener("pointerup",fixed);
  $("#g_sign",box).onclick=async()=>{
-  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+  /* Dec 29, 2026: a crew left with a contract that was never sent. Say plainly that it is not signed, and take the message away once the box is fixed. */
+  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err" role="alert"><b style="display:block;font-size:16px">Not signed yet</b>${esc(m)} Then press ${jd?"Sign document":"the green button"} again.</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
   const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
   /* Dec 29, 2026: an option group left without a pick (valuation, home protection) no longer stops the signature; it is saved as "no choice" (-1) */

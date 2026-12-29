@@ -321,6 +321,11 @@ function footer(){const L=items(),
 /* ---------- right column ---------- */
 function pop(key,label,list,cur,saver){const open=S.menu==="pop:"+key;
   return `<span class="st-dd"><button class="st-lnk" data-act="stmenu" data-id="pop:${key}">${esc2(cur||label)} ${sv("caret")}</button>${open?`<div class="st-pop" data-pop="${key}"><input placeholder="${label==="--"?"Search people":"Search "+esc2(label.toLowerCase())}" data-inp="stpopq" autocomplete="off"><div class="st-opts">${list.map(v=>`<button class="${v===cur?"on":""}" data-act="stpick" data-s="${saver}" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")||'<div class="mut sml" style="padding:8px 12px">Nothing to choose</div>'}</div></div>`:""}</span>`}
+/* Dec 29, 2026: a signed contract is seen on the job without opening Documents: who signed, when, one click to the signed copy */
+function conRow(){const k=typeof window.contractSigned==="function"?window.contractSigned():null,o=P.opp,ask=Object.entries((o.extra||{}).sig_req||{}).filter(([d])=>/contract$/.test(d)).map(x=>x[1]).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const f=t=>new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+  return k?`<span>Contract</span><span><a href="#" data-act="docview" data-sig="${esc2(k.id)}" style="color:#1b7a34;font-weight:600">Signed ${esc2(f(k.signed_at))}</a><br><small>by ${esc2(k.signed_name||"")}</small></span>`
+   :ask?`<span>Contract</span><span style="color:#b54708;font-weight:600">Not signed yet<br><small style="font-weight:400">sent ${esc2(f(ask.at))}</small></span>`:""}
 function infoCard2(){
   const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
   const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
@@ -337,7 +342,7 @@ function infoCard2(){
    <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
    <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"",'x:coordinator')}</span>
    <span>Lead Status</span><span>${pop("ls","Lead Status",lines(SET.lead_statuses),o.lead_status||I.leadStatus,"lead_status")}</span>
-   <span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
+   ${conRow()}<span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
 }
 function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
   const det=(p,k)=>{const e=x[k]||{};return [o[p+"_type"]||"",(num(e.flights)||0)+" flights of stairs",e.elevator?"Elevator":""].filter(Boolean).join(" • ")};
