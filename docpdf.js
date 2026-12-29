@@ -70,6 +70,9 @@ function collect(doc){
       const cl=c.borderCollapse==="collapse"&&/^(TD|TH|TABLE)$/.test(e.tagName)?w/2:0; /* shared table lines sit half in each cell */
       if(s==="Top")o.rects.push({x:rx-cl,y:ry-cl,w:rw+2*cl,h:w,c:k,b:w});else if(s==="Bottom")o.rects.push({x:rx-cl,y:ry-w+cl,w:rw+2*cl,h:w,c:k,b:w});
       else if(s==="Left")o.rects.push({x:rx-cl,y:ry-cl,w,h:rh+2*cl,c:k,b:w});else o.rects.push({x:rx-w+cl,y:ry-cl,w,h:rh+2*cl,c:k,b:w})}
+    /* a frame around a block (the yellow one around the delivery signatures) */
+    const ow=N(c.outlineWidth),ok=ow&&c.outlineStyle!=="none"?col(c.outlineColor):null;
+    if(ok)for(const [ax,ay,aw,ah] of [[x-ow,y-ow,r.width+2*ow,ow],[x-ow,y+r.height,r.width+2*ow,ow],[x-ow,y,ow,r.height],[x+r.width,y,ow,r.height]])o.rects.push({x:ax,y:ay,w:aw,h:ah,c:ok,b:ow+9});
     if(e.tagName==="TR"||e.classList.contains("smsig")||/avoid/.test(c.breakInside)||/(signature|initials)-wrapper/.test(e.className))o.solid.push([y-2,y+r.height+1.5,1]);
     if(e.tagName==="LI"&&c.display==="list-item"&&c.listStyleType!=="none"){const fs=N(c.fontSize),t=doc.createTreeWalker(e,win.NodeFilter.SHOW_TEXT);let n;while((n=t.nextNode())&&!n.data.trim());let q=r;if(n){rg.selectNodeContents(n);q=rg.getClientRects()[0]||r}
       const ym=q.top-R.top+q.height/2+fs*0.06;if(/decimal/.test(c.listStyleType)){const i=[...e.parentElement.children].filter(z=>z.tagName==="LI").indexOf(e)+(e.parentElement.start||1);o.words.push({t:i+".",x:x-fs*1.35,y:q.top-R.top,h:q.height,size:fs,c:col(c.color)||"0 0 0",w:0})}
