@@ -1676,6 +1676,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - 2026-12-29: contract page (portal.js v51, migration contract_boxes): the customer delivery box and all mover boxes work at any time, also before the contract is signed. They wait in crm_box_signs (doc_id, no sig_id) and join the contract when the customer signs.
 - 2026-12-29: contract page (portal.js): signatures are drawn in the boxes of the contract, no pad at the bottom; one Finish and sign button in a fixed bar; insurance choices by initials.
 - 2026-12-29: contract page (portal.js v53, migration contract_box2): four delivery boxes with clear labels, "will not be present" is signed by finger (box 2), early boxes can be removed, "Tap here to initial" on protection choices.
+- 2026-12-29: contracts keep only the two delivery boxes for a customer who is there, customer boxes are light blue (portal.js v55, smdoc.js v32, migration contract_two_delivery_boxes). Signed estimate PDF fills the hourly tables and shows the type as signed.
 
 ## 2026-12-29 Contract signing and working a job, tested on nine test jobs (900011 to 900019)
 - One test job per kind: local guaranteed, local non-binding, local hourly (old and new way), shared truck, dedicated truck, interstate, packing only, labor only. Each was signed, worked on the movers' phone page to clock out, and 900011 was finalized and closed in Accounting.
