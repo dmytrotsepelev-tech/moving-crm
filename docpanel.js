@@ -179,6 +179,7 @@ function menuItems(r){
   const a=n=>r.acts.find(x=>x.act===n);const it=[];if(r.wo)return it;
   const signed=r.st==="signed"||!!(r.sm&&(r.sm.status==="Completed"||r.sm.status==="Accepted"));
   if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docreopen"))it.push(["Reopen Document","dpreopen",a("docreopen").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
+  if(r.st==="changed"&&a("signedview")&&a("sxdoc"))it.push(["Open Current Estimate","sxdoc",{...a("sxdoc").data,now:"1"}]);
   if(r.st==="changed"&&a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);
   const d=docDef(r);
   if(d&&DOCJS()){const on=sigOnFor(d.id);it.push([on?"Disable Signatures":"Enable Signatures","dpsig",{id:d.id}]);it.push([on?(reqOf(r)?"Resend Signature Request":"Send Signature Request"):"Send Document","dpsend",{id:d.id}])}
@@ -189,6 +190,8 @@ function menuItems(r){
 function primary(r){/* what a click on the row opens, like SM opening the document */
   const a=n=>r.acts.find(x=>x.act===n);
   if(r.st==="signed"){if(a("docview"))return ["docview",a("docview").data];if(a("signedview"))return ["signedview",r.k?{k:r.k}:{}]}
+  /* signed, and the charges changed later: still the copy with the customer's signature; the current one is in the menu */
+  if(r.st==="changed"&&a("signedview"))return ["signedview",r.k?{k:r.k}:{}];
   if(r.sm&&r.sm.path&&(!a("sxdoc")||r.sm.status==="Completed"||r.sm.status==="Accepted"))return ["sxfileopen",{b:"sm-takeout",p:r.sm.path}];
   if(a("sxdoc"))return ["sxdoc",a("sxdoc").data];
   if(r.sm&&r.sm.path)return ["sxfileopen",{b:"sm-takeout",p:r.sm.path}];
