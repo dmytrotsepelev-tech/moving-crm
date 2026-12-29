@@ -1,6 +1,7 @@
 /* GPS proof of service: works out a truck's visit to one job from Motive's own trip log and draws the pages.
    No network and no database here, so it can be tested on its own. Every time shown is Motive's own trip start or end. */
-export const YARD = [32.6655, -117.1119], TZ = "America/Los_Angeles", W = 1000, H = 1294;
+export const YARD = [32.6655, -117.1119], TZ = "America/Los_Angeles", W = 1000, H = 1294, PX = 1400; // page units, and the width a page is drawn at
+const K = PX / W;
 const R0 = 250, YR = 350, LONG = 45 * 60; // metres that count as "at the address", metres that count as our yard, seconds of an unrelated stop that ends the window
 const X = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const fT = (t) => new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
@@ -72,12 +73,12 @@ export function plan(job, truck, win, pts) {
   let n = 0; win.S.forEach((s) => { if (s.w === "other") s.n = ++n; });
   const yds = win.S.filter((s) => s.w === "yard").map((s) => s.p);
   const shown = Math.min(pl.length, 4), mh = Math.max(380, Math.min(690, 1232 - (160 + Math.ceil(shown / 2) * 104) - 17 - 38 - 70 - 24 - Math.min(win.S.length, 12) * 25 - 12));
-  const F = frame([...pts, ...win.S.map((s) => s.p), ...yds].map((p) => [p[0], p[1]]), 920, mh, 1.7);
+  const F = frame([...pts, ...win.S.map((s) => s.p), ...yds].map((p) => [p[0], p[1]]), 920, mh, K);
   const near = pl.filter((x) => x.v.length).map((x) => { const c = x.v.reduce((a, b) => (b.best > a.best ? b : a)).p; const g = x.p && dist(x.p, c) < 1000 ? [c, x.p] : [c]; return { x, c, f: null }; });
-  const cw = near.length === 1 ? 920 : 450; near.forEach((q) => { const g = q.x.p && dist(q.x.p, q.c) < 1000 ? [q.c, q.x.p] : [q.c]; q.f = frame(g, cw, 300, 1.7, 17, 70); });
+  const cw = near.length === 1 ? 920 : 450; near.forEach((q) => { const g = q.x.p && dist(q.x.p, q.c) < 1000 ? [q.c, q.x.p] : [q.c]; q.f = frame(g, cw, 300, K, 17, 70); });
   return { job, truck, win, pts, pl, F, near: near.slice(0, 4), same };
 }
-export const tilesOf = (p) => [...new Set([...p.F.tiles, ...p.near.flatMap((q) => q.f.tiles)].map((t) => `${t.z}/${t.x}/${t.y}`))];
+export const tilesOf = (p, n = 0) => [...new Set([...(n === 2 ? [] : p.F.tiles), ...(n === 1 ? [] : p.near.flatMap((q) => q.f.tiles))].map((t) => `${t.z}/${t.x}/${t.y}`))];
 
 const head = (p, o, title) => `<rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="8" fill="#0b3b9e"/>${o.logo ? `<image x="40" y="26" width="118" height="58" xlink:href="${o.logo}"/>` : ""}
   ${T_(176, 53, 25, title, { w: 700 })}${T_(176, 76, 13.5, "Elite Furniture Moving · truck location recorded by the Motive GPS device in the truck", { c: "#475569" })}
@@ -153,12 +154,14 @@ export function shotPage(p, o, s, n, N) {
 export function noteOf(p) { return `Truck ${p.truck.number}: ` + p.pl.map((x) => x.v.length ? `${x.name.toLowerCase()} ${when(p, x.v[0].t0)}${x.v[x.v.length - 1].t1 ? " to " + when(p, x.v[x.v.length - 1].t1) : ""}` : `${x.name.toLowerCase()} not visited`).join("; "); }
 
 /* ---------- a plain PDF: one full-page picture per page ---------- */
-export async function pdf(pages) { // pages: [{w,h,rgba}]
+/* rows are stored PNG style ("up"), which packs far smaller than plain ones */
+export async function pack({ w, h, rgba }) { const raw = new Uint8Array(h * (w * 3 + 1));
+  for (let y = 0, k = 0; y < h; y++) { raw[k++] = y ? 2 : 0; for (let x = 0, q = y * w * 4; x < w; x++, q += 4) { if (y) { const u = q - w * 4; raw[k++] = rgba[q] - rgba[u]; raw[k++] = rgba[q + 1] - rgba[u + 1]; raw[k++] = rgba[q + 2] - rgba[u + 2]; } else { raw[k++] = rgba[q]; raw[k++] = rgba[q + 1]; raw[k++] = rgba[q + 2]; } } }
+  return { w, h, z: new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()) }; }
+export function pdf(pages) { // pages from pack()
   const enc = new TextEncoder(), parts = []; let len = 0; const off = [], put = (x) => { const u = typeof x === "string" ? enc.encode(x) : x; parts.push(u); len += u.length; }, obj = (n, x) => { off[n] = len; put(`${n} 0 obj\n`); put(x); };
   put("%PDF-1.5\n%\xE2\xE3\n"); const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" "); obj(1, "<</Type/Catalog/Pages 2 0 R>>\nendobj\n"); obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${kids}]>>\nendobj\n`);
-  for (let i = 0; i < pages.length; i++) { const { w, h, rgba } = pages[i], raw = new Uint8Array(h * (w * 3 + 1)); // PNG "up" rows pack far smaller than plain ones
-    for (let y = 0, k = 0; y < h; y++) { raw[k++] = y ? 2 : 0; for (let x = 0, q = y * w * 4; x < w; x++, q += 4) { if (y) { const u = q - w * 4; raw[k++] = rgba[q] - rgba[u]; raw[k++] = rgba[q + 1] - rgba[u + 1]; raw[k++] = rgba[q + 2] - rgba[u + 2]; } else { raw[k++] = rgba[q]; raw[k++] = rgba[q + 1]; raw[k++] = rgba[q + 2]; } } }
-    const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()), n = 3 + i * 3, c = "q 612 0 0 792 0 0 cm /I Do Q";
+  for (let i = 0; i < pages.length; i++) { const { w, h, z } = pages[i], n = 3 + i * 3, c = "q 612 0 0 792 0 0 cm /I Do Q";
     obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>\nendobj\n`); obj(n + 1, `<</Length ${c.length}>>stream\n${c}\nendstream\nendobj\n`);
     obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/DecodeParms<</Predictor 15/Colors 3/Columns ${w}>>/Length ${z.length}>>stream\n`); put(z); put("\nendstream\nendobj\n"); }
   const x = len, n = off.length; put(`xref\n0 ${n}\n0000000000 65535 f \n` + off.slice(1).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
