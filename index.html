@@ -1545,7 +1545,7 @@ function payCard(){const o=P.opp,paid=num(o.payments_total),adm=BOOT.me.role==="
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn pri sm" data-act="addpay">Add payment</button><button class="btn sm" data-act="reservelink">Reserve your spot (Stripe)</button></div></div>`}
 function tabEstimate(){
   const o=P.opp,c=CALC,T=SET.tariff,ex=o.extra||{},nt=EST.notes||{},ntab=COMP.ntab||"internal";
-  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
+  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Open Accounting"]}[o.status];
   const m=EST.method;
   $("#obody").innerHTML=`<div class="two"><div class="stack">
    <div class="ph" style="margin:0"><h2>Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span><button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button>${book?`<button class="btn pri" data-act="book" data-s="${book[0]}">${book[1]}</button>`:bdg(o.status)}</div>
@@ -2073,7 +2073,7 @@ function estView(){
 <script src="custfaq.js?v=1"></script>
 <script src="finish.js?v=1"></script>
 <script src="portal.js?v=56" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=84"></script>
+<script src="sales.js?v=85"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=53"></script>
@@ -2104,7 +2104,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="finalize.js?v=1"></script>
-<script src="accounting.js?v=40"></script>
+<script src="accounting.js?v=41"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
@@ -2157,7 +2157,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=12"></script>
+<script src="schedflow.js?v=13"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=13"></script>
 <script src="accpay.js?v=3"></script>
