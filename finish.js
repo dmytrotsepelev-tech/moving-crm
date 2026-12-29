@@ -11,7 +11,7 @@ const isCon=id=>/contract$/.test(id||"")&&id!=="storage-contract";
 const when=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
 const css=()=>{if(document.getElementById("fin-css"))return;document.head.insertAdjacentHTML("beforeend",`<style id="fin-css">
 /* Daniel, Dec 29: the Finish section is one green button that says Finish, no other words or amounts */
-#cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}
+#cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}#cp-sign.cp-con{border:0!important;box-shadow:none!important;background:none!important}
 #cp-sign.cp-con #g_sign{background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-size:20px;min-height:58px}
 .fin-upd{margin:12px auto;max-width:980px;padding:12px 16px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
 html.fin-is-saved #cp-finbar{display:none!important}
