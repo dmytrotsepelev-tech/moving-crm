@@ -24,11 +24,11 @@ const BIG=()=>PDFM||!!(CTX&&CTX.web);
 let CTX=null,KEY=""; /* KEY: the document being opened in the office */
 const curEst=()=>(CTX&&CTX.est)||((typeof EST!=="undefined"&&EST)||{});
 const curCalc=()=>(CTX&&CTX.calc)||((typeof CALC!=="undefined"&&CALC)||{lines:[],total:0});
-async function tpl(id){
+async function tpl(id,old){
   /* a copy edited in Settings → Document Library (smset.js saves crm_settings "smx:doc:<id>") wins over the Smart Moving copy */
   const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
   if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true,pageSize:ed.pageSize,margins:ed.margins};
-  if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
+  const ck=id+(old?":old":"");if(CACHE[ck])return CACHE[ck];const t=await restCall("crm_doc_templates",{p:old?{id,old:true}:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[ck]=t;return t}
 
 /* ---------- the hourly estimate in the binding estimate's layout ----------
    Same header, addresses, columns, colors, terms and signature box; the words come from the "local-estimate" document
@@ -99,12 +99,14 @@ const crmText=key=>{const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))
 /* which template a document is drawn from */
 async function docTpl(key,id,opts){
   if(opts&&opts.tplBody){const b=ownBody(key,crmWords(opts.tplBody,opts.tplText),opts.tplText);return {id,title:"",body:/^nonbinding-/.test(key)?nbText(b):b}} /* signed on this very page: the page saved with the signature */
+  /* a contract signed before Dec 29, 2026 without its page stored keeps the page with the "will not be present" boxes */
+  const old=!!(opts&&opts.sig)&&/-contract$/.test(key);
   const isNb=/^nonbinding-/.test(key)||(key==="binding-estimate"&&typeof isNonBinding==="function"&&!opts&&isNonBinding(P.opp,curEst()));
-  if(isNb){const t=await tpl(id);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
+  if(isNb){const t=await tpl(id,old);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
   if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
     const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
     if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
-  const t=await tpl(id);if(/^(shared-contract|delivery-acceptance)$/.test(key)){const own=ownBody(key,crmWords(t.body,crmText(key)),crmText(key));if(!own)throw new Error("No template");return {...t,title:key==="shared-contract"?"Shared Truck Contract":"Delivery Acceptance",body:own,own:true}}
+  const t=await tpl(id,old);if(/^(shared-contract|delivery-acceptance)$/.test(key)){const own=ownBody(key,crmWords(t.body,crmText(key)),crmText(key));if(!own)throw new Error("No template");return {...t,title:key==="shared-contract"?"Shared Truck Contract":"Delivery Acceptance",body:own,own:true}}
   return t.edited?t:{...t,body:crmWords(t.body,crmText(key))}}
 
 /* ---------- formatting ---------- */
@@ -253,13 +255,16 @@ function tokens(){
       return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
         CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
   };
-  if(hourly&&!isLDMove(o)){const f=hourlyFacts(),d=docContext({...o,estimate:{...E,calc:c}},SET,"");
+  /* a local job saved as "guaranteed" with an hourly labor line gets the hourly estimate too: fill its tables like the page the customer signed */
+  if((hourly||((CTX&&CTX.key)||KEY)==="local-estimate")&&!isLDMove(o)){const f=hourlyFacts(),d=docContext({...o,estimate:{...E,calc:c}},SET,"");
     ["HourlyJobTable","HourlyChargesTable","ExtraServicesList","CardFeePercent","CostForMinHours","HourlyRate","FuelSurchargeFee"].forEach(k=>{const v=d[k];if(v!=null&&v!=="")T[k]=typeof v==="object"?v.html:esc(v)});
     ["HourlyJobTable","HourlyChargesTable"].forEach(k=>{if(T[k])T[k]=T[k].replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([dh])(?: class="mut")?( class="r")?( colspan="\d+")?>/g,(m,t,r,cs)=>`<t${t}${cs||""} style="border:1px solid #b5b5b5;padding:4px 6px;${FONT};font-size:10.5px${r?";text-align:right":";text-align:left"}">`)});
     Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable});
     /* hourly is never sold as a total: the hourly contract shows the rate, the 3 hour minimum and the fuel, like the hourly estimate */
     if(((CTX&&CTX.key)||KEY)==="local-contract"&&T.HourlyChargesTable)T.ChargesTableNarrow=T.EstimatedChargesTableNarrow=T.HourlyChargesTable}
   if((typeof isNonBinding==="function"&&isNonBinding(o,E))||tfOn(o,E.calc)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
+  /* a signed copy says the type the customer saw when signing, not the type the job has now */
+  {const m=CTX&&CTX.cert&&String(CTX.cert.rendered||"").match(/\bType: (Non-Binding|Binding|Hourly|Flat price)\b/);if(m){T.PricingType=m[1];if(/Binding/.test(m[1]))T.Binding=m[1]}}
   if(CTX&&CTX.over)Object.assign(T,CTX.over);
   return T;
 }
@@ -299,7 +304,7 @@ function fill(body){const T=tokens();
   let ini=0,sgi=0;const S=CTX&&CTX.sig,A=(S&&S.answers)||{},key=(CTX&&CTX.key)||"",opts=asArr(A.opts),grp=asArr(A.groups);
   const RX=/<div class="(signature|initials) fr-deletable"[^>]*>\s*(?:<div class="layout-helper">[\s\S]*?<\/div>\s*)?<\/div>/g;
   const kinds=[...h.matchAll(RX)].map(m=>m[1]),nSig=kinds.filter(k=>k==="signature").length,nIni=kinds.length-nSig;
-  const isCon=/^(binding|nonbinding|ld|local|shared)-contract$/.test(key)&&nSig===6,isSto=key==="storage-contract"&&nSig===6,shr=key==="shared-contract"?1:0; /* the shared contract has one more initials line, before the choices */ /* order: pickup customer, mover; pre-authorized customer, mover; delivery customer, mover */
+  const isCon=/^(binding|nonbinding|ld|local|shared)-contract$/.test(key)&&(nSig===6||nSig===4),c4=isCon&&nSig===4,isSto=key==="storage-contract"&&nSig===6,shr=key==="shared-contract"?1:0; /* the shared contract has one more initials line, before the choices */ /* order: pickup customer, mover; pre-authorized customer, mover; delivery customer, mover */
   const signedBox=(i,lab)=>{if(isSto)return i===0||i===1||i===3||i===4; /* never the warehouseman's box or the delivery receipt */
     if(/^(inventory-sheet|delivery-acceptance|full-final-compensation)$/.test(key))return true;if(/mover|crew|foreman|driver|carrier/i.test(lab))return false;
     if(isCon)return i===0||(i===2&&opts[0]===true);
@@ -311,7 +316,7 @@ function fill(body){const T=tokens();
     const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
     if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
     let mark="",on=false,at=S&&S.at;
-    if(isSig){const i=sgi++,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+    if(isSig){const i0=sgi++,i=c4&&i0>1?i0+2:i0,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
       if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
       else if(S&&S.sigId&&S.img&&!S.locked)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
