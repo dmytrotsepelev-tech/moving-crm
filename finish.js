@@ -10,7 +10,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const isCon=id=>/contract$/.test(id||"")&&id!=="storage-contract";
 const when=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
 const css=()=>{if(document.getElementById("fin-css"))return;document.head.insertAdjacentHTML("beforeend",`<style id="fin-css">
-#fin-total{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#8a3b00;font:700 16px/1.35 Figtree,Arial,sans-serif;text-align:center}
+/* Daniel, Dec 29: the Finish section is one green button that says Finish, no other words or amounts */
+#cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}
 #cp-sign.cp-con #g_sign{background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-size:20px;min-height:58px}
 .fin-upd{margin:12px auto;max-width:980px;padding:14px 16px;border:2px solid #b54708;border-radius:10px;background:#fff4e5;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
 .fin-upd b{font-size:20px}@media print{.fin-upd{border:1px solid #000;background:#fff}}
@@ -45,9 +46,9 @@ window.cpFinishWrap=function(inner){
   if(opt.viewOnly){F.busy=false;return out}
   /* the total by the green Finish button, after the terms */
   /* Dec 29, 2026 (Daniel): "Just button finish. Don't put that I agree." No total box by the button: the contract's own charges show the total.
-     Only when the office changed the amount while the page was open, one plain line says the new total before Finish. */
+     When the office changes the amount while the page is open, the contract above is drawn again with the new charges; nothing is written by the button. */
   const paint=()=>{const btn=box.querySelector("#g_sign");if(!btn)return;let n=box.querySelector("#fin-total");
-   if(msg&&shown!=null){if(!n){n=document.createElement("div");n.id="fin-total";btn.parentNode.insertBefore(n,btn)}n.setAttribute("role","alert");n.textContent="The total is now "+money(shown)+"."}else if(n)n.remove();
+   if(n)n.remove();
    btn.textContent="Finish";
    const fb=box.querySelector("#cp-finbar");if(fb){const b=fb.querySelector("button");if(b&&/Finish and sign/.test(b.textContent))b.textContent="Finish"}};
   paint();
