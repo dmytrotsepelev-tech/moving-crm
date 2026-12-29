@@ -10,11 +10,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const isCon=id=>/contract$/.test(id||"")&&id!=="storage-contract";
 const when=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
 const css=()=>{if(document.getElementById("fin-css"))return;document.head.insertAdjacentHTML("beforeend",`<style id="fin-css">
-#fin-total{margin:14px 0 4px;padding:14px;border:2px solid #1d6b3a;border-radius:10px;background:#f2faf4;text-align:center;font-family:Figtree,Arial,sans-serif;color:#111}
-#fin-total small{display:block;font-size:14px;font-weight:600;color:#333;text-transform:uppercase;letter-spacing:.04em}
-#fin-total b{display:block;font-size:40px;line-height:1.15;margin:2px 0 6px;color:#111}
-#fin-total span{display:block;font-size:16px;line-height:1.35}#fin-total em{display:block;font-style:normal;font-size:13px;color:#555;margin-top:6px}
-#fin-total .new{display:block;margin:0 0 8px;padding:8px;border-radius:8px;background:#fff4e5;color:#8a3b00;font-weight:700;font-size:15px}
+#fin-total{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#8a3b00;font:700 16px/1.35 Figtree,Arial,sans-serif;text-align:center}
 #cp-sign.cp-con #g_sign{background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-size:20px;min-height:58px}
 .fin-upd{margin:12px auto;max-width:980px;padding:14px 16px;border:2px solid #b54708;border-radius:10px;background:#fff4e5;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
 .fin-upd b{font-size:20px}@media print{.fin-upd{border:1px solid #000;background:#fff}}
@@ -43,16 +39,17 @@ window.cpFinishWrap=function(inner){
   const out=inner(box,d2,opt2);
   /* a contract finished earlier, and the amount changed after it: said above the contract, which stays as signed */
   if(sg){if(cn&&sg.total_src&&sg.total!=null&&Math.abs(num(cn.total)-num(sg.total))>=0.01){const n=document.createElement("div");n.className="fin-upd";
-    n.innerHTML=`<b>Updated final total: ${money(cn.total)}</b><br>Changed${cn.at?" on "+esc(when(cn.at)):""} after signing, for the actual hours worked. The contract below is shown as it was signed, for ${money(sg.total)}.`;
+    n.innerHTML=`<b>Updated total: ${money(cn.total)}</b><br>Changed${cn.at?" on "+esc(when(cn.at)):""} after signing, for the actual hours worked. The contract below is shown as it was signed, for ${money(sg.total)}.`;
     const w=box.querySelector(".cp-wrap")||box.querySelector(".cp")||box;w.insertBefore(n,w.firstChild)}
    F.busy=false;return out}
   if(opt.viewOnly){F.busy=false;return out}
   /* the total by the green Finish button, after the terms */
-  const paint=()=>{const btn=box.querySelector("#g_sign");if(!btn||shown==null)return;let n=box.querySelector("#fin-total");if(!n){n=document.createElement("div");n.id="fin-total";btn.parentNode.insertBefore(n,btn)}
-   const fin=cn&&cn.src==="final",paid=cn?num(cn.paid):0;
-   n.innerHTML=`${msg?`<i class="new" role="alert">The total was updated. Please check it before you press Finish.</i>`:""}<small>${fin?"Final total":"Total"}</small><b>${money(shown)}</b><span>I agree to the ${fin?"final ":""}total of ${money(shown)}.</span>${paid>0?`<em>Paid ${money(paid)}. Balance due ${money(Math.max(0,shown-paid))}.</em>`:""}${fin?"":`<em>If the hours or charges change, this page shows the new total before you finish.</em>`}`;
+  /* Dec 29, 2026 (Daniel): "Just button finish. Don't put that I agree." No total box by the button: the contract's own charges show the total.
+     Only when the office changed the amount while the page was open, one plain line says the new total before Finish. */
+  const paint=()=>{const btn=box.querySelector("#g_sign");if(!btn)return;let n=box.querySelector("#fin-total");
+   if(msg&&shown!=null){if(!n){n=document.createElement("div");n.id="fin-total";btn.parentNode.insertBefore(n,btn)}n.setAttribute("role","alert");n.textContent="The total is now "+money(shown)+"."}else if(n)n.remove();
    btn.textContent="Finish";
-   const fb=box.querySelector("#cp-finbar");if(fb){const s=fb.querySelector("small"),b=fb.querySelector("button");if(s)s.textContent="Total "+money(shown)+". Press Finish to sign the contract.";if(b&&/Finish and sign/.test(b.textContent))b.textContent="Finish"}};
+   const fb=box.querySelector("#cp-finbar");if(fb){const b=fb.querySelector("button");if(b&&/Finish and sign/.test(b.textContent))b.textContent="Finish"}};
   paint();
   /* started, not finished: saved a moment after every change; never a signature */
   const save=async()=>{if(F.busy||!box.__cpState||!cn)return;const s=box.__cpState(),p={doc:did,name:s.name,econsent:s.econsent,...(s.signature?{signature:s.signature}:{}),answers:{inits:s.inits,fills:s.fills,groups:s.groups,opts:s.opts,ginits:s.ginits,gtimes:s.gtimes,...(s.agree?{agree:s.agree}:{})},...(shown!=null?{shown_total:shown}:{}),ua:navigator.userAgent},j=JSON.stringify(p);
