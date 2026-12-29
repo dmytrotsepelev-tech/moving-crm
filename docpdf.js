@@ -64,7 +64,7 @@ function collect(doc){
   root.querySelectorAll("*").forEach(e=>{if(!shown(e))return;const c=win.getComputedStyle(e),r=e.getBoundingClientRect(),x=r.left-R.left,y=r.top-R.top;if(c.visibility==="hidden")return;
     if(e.classList.contains("smpb")){o.breaks.push(y);return}
     if(e.tagName==="IMG"){if(e.naturalWidth&&r.width&&r.height){o.imgs.push({e,x,y,w:r.width,h:r.height});o.solid.push([y,y+r.height])}return}
-    const bg=col(c.backgroundColor);if(bg&&r.width&&r.height&&bg!=="1 1 1")o.rects.push({x,y,w:r.width,h:r.height,c:bg});
+    const bg=col(c.backgroundColor);if(bg&&r.width&&r.height&&(bg!=="1 1 1"||o.rects.some(q=>!q.b&&q.c!=="1 1 1"&&q.x<x+r.width&&q.x+q.w>x&&q.y<y+r.height&&q.y+q.h>y)))o.rects.push({x,y,w:r.width,h:r.height,c:bg});
     for(const [s,rx,ry,rw,rh] of [["Top",x,y,r.width,0],["Bottom",x,y+r.height,r.width,0],["Left",x,y,0,r.height],["Right",x+r.width,y,0,r.height]]){
       const w=N(c["border"+s+"Width"]),st=c["border"+s+"Style"],k=w&&st!=="none"&&st!=="hidden"?col(c["border"+s+"Color"]):null;if(!k)continue;
       const cl=c.borderCollapse==="collapse"&&/^(TD|TH|TABLE)$/.test(e.tagName)?w/2:0; /* shared table lines sit half in each cell */
@@ -140,8 +140,8 @@ window.crmDocPdf=async(html,opt)=>{const F=FORMAT[String((opt||{}).tpl||"").slic
     /* a table wider than the page makes the whole page a little smaller, the way Smart Moving's PDF maker does */
     const over=d.documentElement.scrollWidth;if(over>W+2){W=Math.min(over,Math.round(W*1.6));fr.style.width=W+"px";await new Promise(r=>setTimeout(r,30))}
     let o=collect(d);if(!o.words.length)throw new Error("The document came out empty.");
-    /* a few lines alone on one more page: the page is drawn a little smaller (12% at most) when that saves the page */
+    /* a few lines alone on one more page: the page is drawn a little smaller (16% at most) when that saves the page */
     const count=(x,w)=>pages(x,(F[0]-TOP-BOTTOM)*w/PW).length,n=count(o,W);
-    if(n>1)for(const k of [1.03,1.06,1.09,1.12]){const w=Math.round(W*k);fr.style.width=w+"px";d.querySelector(".page").style.padding=`0 ${F[2]*w/PW}px`;await new Promise(r=>setTimeout(r,20));const x=collect(d);if(count(x,w)<n){o=x;W=w;break}}
+    if(n>1)for(const k of [1.03,1.06,1.09,1.12,1.16]){const w=Math.round(W*k);fr.style.width=w+"px";d.querySelector(".page").style.padding=`0 ${F[2]*w/PW}px`;await new Promise(r=>setTimeout(r,20));const x=collect(d);if(count(x,w)<n){o=x;W=w;break}}
 o.title=(opt||{}).title;return await build(o,F,W)}finally{if(fr)fr.remove()}};
 })();
