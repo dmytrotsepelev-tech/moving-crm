@@ -1966,10 +1966,9 @@ function renderPortal(box,d,opt){
     const err=m=>$("#g_err",box).innerHTML=`<div class="banner bad" style="margin-top:10px">${esc(m)}</div>`;
     const un=$$(".needbox",box).filter(b=>!b.checked); if(un.length){un[0].scrollIntoView({block:"center"});return err("Please tick the highlighted box"+(un.length>1?"es":"")+" inside the document first.")}
     const gn=[...new Set($$(".choicebox",box).map(b=>b.name))], miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
-    if(miss.length){$$(".choicebox",box).find(b=>b.name===miss[0]).scrollIntoView({block:"center"});return err("Please choose one option in each highlighted group inside the document.")}
     if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
     const noi=$$(".initbox",box).filter(b=>!b.value.trim()); if(noi.length){noi[0].scrollIntoView({block:"center"});return err("Please type your initials in the highlighted box inside the document.")}
-    const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...(TF?{tf:"1"}:{})};
+    const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...(TF?{tf:"1"}:{})};
     if($("#g_consent",box)&&!$("#g_consent",box).checked)return err("Please agree to electronic records and signatures.");
     if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
     if($("#g_name",box).value.trim().length<3)return err("Please type your full name.");
@@ -2072,7 +2071,7 @@ function estView(){
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="portal.js?v=41" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=42" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=83"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->

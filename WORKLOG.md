@@ -1655,3 +1655,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Real Motive screenshots: put them in the job's Files > Motive (new section). They become pages of the PDF on the next run.
 - Drawing is supabase/functions/gps-proof/core.js (no network, runs in node). Map tiles are kept in crm-files/maptiles. Cron crm-gps-proof.
 - An address the map lookup cannot place is matched by street name and ZIP code, up to 300 house numbers apart, and the sheet then shows the address Motive recorded.
+| 2026-12-29 19:20 | this session | Signing (portal.js v42, index.html): an option group left without a pick (valuation, home protection) no longer blocks the signature; saved as groups -1, initials asked only for picked options. Daniel asked: "signed when it is signed, not when the insurance is chosen" | live |

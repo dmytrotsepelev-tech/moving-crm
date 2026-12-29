@@ -653,12 +653,12 @@ function render(box,d,opt,T){
   const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
   const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
-  if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
+  /* Dec 29, 2026: an option group left without a pick (valuation, home protection) no longer stops the signature; it is saved as "no choice" (-1) */
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
   const ngi=$$(".ginit",box).filter(b=>!b.value.trim());if(ngi.length){openTo(ngi[0]);return err("Please initial the option you chose.")}
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
@@ -708,7 +708,7 @@ function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.n
 /* a contract signed in person on the office device asks for the same initials as the customer's own page */
 function inPersonContract(box,d,opt){
  if(!document.getElementById("cp-gi-css"))document.head.insertAdjacentHTML("beforeend",'<style id="cp-gi-css">.cp-gi{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 14px 30px;font-size:14px;font-weight:600}.cp-gi input{width:92px;height:38px;font-size:16px;text-align:center;text-transform:uppercase}</style>');
- OLD(box,d,{...opt,doc:{...opt.doc,body:conBody(opt.doc.body)},sign:async p=>{const g=$$(".ginit",box),no=g.find(b=>!b.value.trim());
+ OLD(box,d,{...opt,doc:{...opt.doc,body:conBody(opt.doc.body)},sign:async p=>{const g=$$(".ginit",box),gnm=[...new Set($$(".choicebox",box).map(b=>b.name))],no=g.find((b,k)=>!b.value.trim()&&$$(".choicebox",box).some(c=>c.name===gnm[k]&&c.checked));
   if(no){no.scrollIntoView({block:"center"});no.focus();throw new Error("Please initial the option you chose.")}
   if(g.length)p.answers={...(p.answers||{}),ginits:g.map(b=>b.value.trim().toUpperCase()),gtimes:g.map(b=>b.dataset.at||"")};
   return opt.sign(p)}});
