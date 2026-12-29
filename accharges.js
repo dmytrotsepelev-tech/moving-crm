@@ -17,8 +17,8 @@ let EC={id:null};
 /* the job's estimate, priced once for each opened panel */
 function est(){const d=D(),o=d.opp||{};let e={},c={};try{e=normEstimate(J(d.estimate||{}),o);c=calcEstimate(e,o)||{}}catch(x){console.warn("accharges.js",x)}return EC={id:d.job.id,o,e,c}}
 function rated(){try{return K.ctx(EC.e,EC.o,EC.c)}catch(_){return {vol:num(EC.o.volume),cwt:0,men:num(EC.o.crew)||2,trucks:num(EC.o.trucks)||1,hours:0,rate:0}}}
-/* the rate of an hourly charge: the one on this job for the same trucks and crew (bill, then estimate), else the tariff's (finalize.js) */
-function hourRate(){const F=fin(),known=(F.lines||[]).filter(l=>l&&num(l.rate)&&/labor/i.test(l.name||"")&&set(l.qty)).map(l=>({r:num(l.rate),t:num(l.trucks)||num(F.trucks),c:num(l.crew)||num(F.crew)})).concat((window.crmFinal?crmFinal.estHourly(D()):[]).filter(l=>num(l.r)&&/labor/i.test(l.name||"")).map(l=>({r:num(l.r),t:num(l.t),c:num(l.c)})));
+/* the rate of an hourly charge: the estimate's for the same trucks and crew, else the tariff's (finalize.js) */
+function hourRate(){const known=(window.crmFinal?crmFinal.estHourly(D()):[]).filter(l=>num(l.r)&&/labor/i.test(l.name||"")).map(l=>({r:num(l.r),t:num(l.t),c:num(l.c)}));
   return (c,t)=>{const k=known.find(x=>x.c===c&&(!t||!x.t||x.t===t));return k?k.r:(window.crmFinal&&num(crmFinal.rateFor(D(),t,c)))||0}}
 function context(){const j=D().job,F=fin(),c=rated(),vol=num(F.volume)||num(c.vol),w=num(F.net)||num(((D().acct||{}).weights||{}).net)||(vol===num(c.vol)?num(c.weight):Math.round(vol*num((SET.tariff||{}).lb_per_cuft||7)));
   const hrs=set(F.billable_hours)?num(F.billable_hours):set(F.labor_hours)?num(F.labor_hours):num(j.hours)||num(c.hours);
