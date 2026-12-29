@@ -55,8 +55,8 @@ addEventListener("hashchange",shut);addEventListener("resize",shut);
 document.addEventListener("scroll",ev=>{if(M&&!(ev.target.closest&&ev.target.closest("#sl_menu")))shut()},true);
 /* say that it exists, in the box itself */
 const hint=()=>{const b=document.getElementById("st_body"),e=document.getElementById("st_ed");
-  if(b&&!/template/.test(b.placeholder))b.placeholder+=(/…$/.test(b.placeholder)?" ":", ")+"or type / for a template";
-  if(e&&!/template/.test(e.dataset.ph||""))e.dataset.ph=(e.dataset.ph||"Type something")+", or type / for a template"};
+  /* the words in the box stay SmartMoving's own ("Note", "Message"); the hint shows when the mouse rests on it */
+  for(const x of [b,e])if(x&&!x.title)x.title="Type / for a template"};
 let raf=0;new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;hint();if(M&&!box.isConnected)shut()})}).observe(document.body,{childList:true,subtree:true});
 const st=document.createElement("style");st.textContent=`#sl_menu{position:fixed;z-index:400;max-height:min(340px,calc(100vh - 16px));overflow:auto;background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--line,#ddd);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:4px}
 #sl_menu button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:8px 10px;border-radius:4px;cursor:pointer;font:inherit}#sl_menu b{display:block;font-size:14px;font-weight:600}

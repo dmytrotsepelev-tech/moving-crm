@@ -19,13 +19,15 @@ const MAP={"binding-estimate":"9fc9e428-764f-4b53-a673-b51300475795","binding-co
 const CACHE={};
 /* CTX = what is being drawn: null = the job as it is now; a signed copy passes its own estimate snapshot
    {est, calc, sig:{img,name,at,inits[]}, valuation} so the PDF shows exactly what the customer signed. */
+let PDFM=false; /* drawing for the PDF (docpdf.js): Smart Moving's own text sizes, the page is scaled to the paper */
+const BIG=()=>PDFM||!!(CTX&&CTX.web);
 let CTX=null,KEY=""; /* KEY: the document being opened in the office */
 const curEst=()=>(CTX&&CTX.est)||((typeof EST!=="undefined"&&EST)||{});
 const curCalc=()=>(CTX&&CTX.calc)||((typeof CALC!=="undefined"&&CALC)||{lines:[],total:0});
 async function tpl(id){
   /* a copy edited in Settings → Document Library (smset.js saves crm_settings "smx:doc:<id>") wins over the Smart Moving copy */
   const ed=(typeof SET!=="undefined"&&SET&&SET["smx:doc:"+id])||null;
-  if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true};
+  if(ed&&Array.isArray(ed.sections)&&ed.sections.some(x=>x&&x.body))return {id,title:ed.title||"",body:ed.sections.map(x=>(x&&x.body)||"").join("\n"),edited:true,pageSize:ed.pageSize,margins:ed.margins};
   if(CACHE[id])return CACHE[id];const t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)throw new Error("Template not found");CACHE[id]=t;return t}
 
 /* ---------- the hourly estimate in the binding estimate's layout ----------
@@ -130,7 +132,7 @@ function inventoryTable(){
   const hr=curEst().method==="hourly"&&!isLDMove(P.opp),rooms=hr?invRows().filter(r=>r.items.length):invRows();if(!rooms.length)return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#555">${hr?esc(noItems(P.opp,hourlyFacts().vol,hourlyFacts().weight)):"No inventory entered."}</p>`;
   const th=`font-family:Arial,Helvetica,sans-serif;font-size:8px;font-weight:bold;color:#000;padding:2px 4px;border:1px solid #c8c8c8;text-align:center;vertical-align:bottom`;
   const td=`font-family:Arial,Helvetica,sans-serif;font-size:8.5px;color:#000;padding:3px 4px;border:1px solid #c8c8c8`;
-  if(CTX&&CTX.web)return webInventory(rooms);
+  if(BIG())return webInventory(rooms);
   const cell=it=>it?`<td style="${td};text-align:left">${esc(it.n)}</td><td style="${td};text-align:center">${it.q||"--"}</td><td style="${td};text-align:center">${it.ng||"--"}</td><td style="${td};text-align:right">${f2(it.vol)}</td><td style="${td};text-align:right">${f2(it.wt)}</td>`:`<td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td>`;
   const hcol=`<th style="${th};text-align:left;width:26%">Item Description</th><th style="${th};width:5%">Going</th><th style="${th};width:5%">Not<br>Going</th><th style="${th};width:7%">Vol</th><th style="${th};width:7%">Wt</th>`;
   return rooms.map(r=>{const tq=r.items.reduce((t,i)=>t+i.q,0),tv=r.items.reduce((t,i)=>t+i.vol,0),tw=r.items.reduce((t,i)=>t+i.wt,0);const rows=[];
@@ -157,19 +159,26 @@ function paidTotal(){if(CTX&&CTX.paid!=null)return R2(CTX.paid);const X=P.smx||{
   const crm=(P.payments||[]).reduce((t,p)=>t+(/refund/i.test(p.kind||"")?-Math.abs(N(p.amount)):N(p.amount)),0);return R2(sm+crm)}
 function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
-  const b=`border:1px solid #b5b5b5;padding:${CTX&&CTX.web?"8px":"4px 5px"};font-family:Arial,Helvetica,sans-serif;font-size:${CTX&&CTX.web?"11px":"9px"};color:#000;vertical-align:top`;
+  const b=`border:1px solid #b5b5b5;padding:${BIG()?"8px":"4px 5px"};font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?"11px":"9px"};color:#000;vertical-align:top`;
   const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
   /* Dec 26, 2026: a truck fee job's estimate shows the truck fee and the hourly rate, no totals. A signed copy keeps what was signed; contracts keep their totals */
   const tf=tfOn(P.opp,c);
-  if(tf){const th=`${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center`,r=(x,y,v)=>`<tr><td style="${b}">${esc(x)}</td><td style="${b}">${esc(y||"")}</td><td style="${b};text-align:right">${v}</td></tr>`,net=l=>money(R2(N(l.amount)-N(l.disc)));
+  if(tf){const th=`${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center`,r=(x,y,v)=>`<tr><td style="${b}">${esc(x)}</td><td style="${b}">${esc(y||"")}</td><td style="${b};text-align:right">${v}</td></tr>`,net=l=>money(R2(N(l.amount)-N(l.disc)));
     return `<table style="width:100%;border-collapse:collapse"><tr><th style="${th};width:34%">Item</th><th style="${th};width:33%">Rate</th><th style="${th}">Cost</th></tr>${tf.trucks.map(l=>r(l.label,l.detail,net(l))).join("")}${r("Loading and unloading",[tf.men?tf.men+" movers":"",tf.incT].filter(Boolean).join(". "),tf.rate?money(tf.rate)+"/hr":"hourly")}${tf.rest.map(l=>r(l.label,l.detail,net(l))).join("")}${tf.disc?r("Discount","","-"+money(R2(tf.disc))):""}${paid?r("Payments","","("+money(paid)+")"):""}<tr><td colspan="3" style="${b};font-weight:bold">${tf.note}</td></tr></table>`}
   const rows=(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(nb?nbText(l.label):l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("");
   const sum=(l,v)=>`<tr><td style="${b};font-weight:bold">${l}</td><td style="${b}"></td><td style="${b};text-align:right;font-weight:bold">${v}</td></tr>`;
   const sub=N(c.subtotal)||(c.lines||[]).reduce((t,l)=>t+N(l.amount)-N(l.disc),0);
-  return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};${CTX&&CTX.web?"font-size:12px;":""}font-weight:bold;text-align:center">Cost</th></tr>${rows}
-    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>`;
+  return `<table style="width:100%;border-collapse:collapse"><tr><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center;width:34%">Item</th><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center;width:33%">Rate</th><th style="${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center">Cost</th></tr>${rows}
+    ${sum("Subtotal",money(R2(sub)))}${N(c.discount)?sum("Discount","-"+money(R2(c.discount))):""}${sum("Grand Total",money(R2(c.total)))}${`<tr><td style="${b}">Payments</td><td style="${b}"></td><td style="${b};text-align:right">${paid?"("+money(paid)+")":"--"}</td></tr>`}${sum("Balance Due",money(Math.max(0,R2(N(c.total)-paid))))}</table>${hourlyNote(c)}`;
 }
-function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#333`;
+/* Dec 29, 2026 (Daniel): the hourly contract is signed once and the hours can change after it. It says so right under the charges, before
+   the customer signs. A copy signed before this note existed does not get it. */
+const HNOTE="This is an hourly contract.";
+function hourlyNote(c){const k=(CTX&&CTX.key)||KEY;if(k!=="local-contract"||(CTX&&CTX.sig&&CTX.cert&&!String(CTX.cert.rendered||"").includes(HNOTE)))return "";
+  const L=c.lines||[],lab=L.find(l=>/\/\s*hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));if(!lab)return "";
+  const d=String(lab.detail).replace(/,/g,""),rate=N((d.match(/\$([\d.]+)\s*\/\s*hr/i)||[])[1]),h=N((d.match(/×\s*([\d.]+)\s*hrs?/i)||[])[1]);if(!rate)return "";
+  return `<div style="border:1px solid #b5b5b5;border-top:0;padding:${BIG()?"8px":"5px"};font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?12:9.5}px;line-height:1.4;color:#000"><strong>${HNOTE}</strong> The total above is an estimate${h?" for "+h+" hours":""}. The final total is the actual hours, including double drive time, at ${money(rate)} per hour with a 3-hour minimum${fu?", plus the "+money(R2(N(fu.amount)-N(fu.disc)))+" fuel fee":""} and any materials or services used. It can be higher or lower than this estimate. The overtime rates in this contract apply after 8 hours or after 6 PM.</div>`}
+function chargesWide(){const c=curCalc();const b=`padding:4px 5px;font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?12:10}px;color:#333`;
   return `<table style="width:100%;border-collapse:collapse"><tr style="background:#1b6ec2;color:#fff"><th style="${b};color:#fff;text-align:left">Name</th><th style="${b};color:#fff;text-align:left">Rate</th><th style="${b};color:#fff;text-align:right">Total Cost</th></tr>${(c.lines||[]).map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}<tr><td colspan="2" style="${b};text-align:right;font-weight:bold">Total</td><td style="${b};text-align:right;font-weight:bold">${money(R2(c.total))}</td></tr></table>`}
 function paymentsList(){const X=P.smx||{},L=[];(window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.at)}${p.last4?` by ${esc(p.brand||"card")} card ending in ${esc(p.last4)}`:p.method?" by "+esc(p.method):""}.</div>`));
   (P.payments||[]).forEach(p=>L.push(`<div><b>${money(N(p.amount))}</b> was paid on ${dt(p.paid_at)}${p.method?" by "+esc(p.method):""}.</div>`));return L.join("")}
@@ -191,13 +200,13 @@ const valuationFee=()=>{const v=valChosen();return money(v?R2(v.fee):0)};
 /* Smart Moving's materials table: one row per material with quantity and rate, and on an hourly estimate the rest of the price list */
 function materialsTable(){const c=curCalc(),E=curEst(),hr=E.method==="hourly"&&!isLDMove(P.opp);
   const M=estMaterials(E,c,hr&&(!CTX||!!c.mats)),L=M.used.concat(M.rest);
-  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:8.5px;color:#000`,h=b+";font-weight:bold;text-align:center",no=`<td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td>`;
+  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:${BIG()?11:8.5}px;color:#000`,h=b+";font-weight:bold;text-align:center",no=`<td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td>`;
   const rows=L.map(m=>`<tr><td style="${b}">${esc(m.n)}</td><td style="${b};text-align:center">${m.q||"--"}</td><td style="${b};text-align:right">${m.p==null?"--":money(m.p)}</td>${no}${no}<td style="${b};text-align:right">${m.t?money(R2(m.t)):"--"}</td></tr>`).join("")+(hr&&M.used.length?`<tr><td style="${b};font-weight:bold" colspan="7">Materials on this estimate</td><td style="${b};text-align:right;font-weight:bold">${money(R2(M.used.reduce((t,m)=>t+m.t,0)))}</td></tr>`:"");
   return `<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${h}" rowspan="2">Description</th><th style="${h}" colspan="2">Materials</th><th style="${h}" colspan="2">Packing</th><th style="${h}" colspan="2">Unpacking</th><th style="${h}" rowspan="2">Total</th></tr><tr><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th></tr>${rows||`<tr><td style="${b};color:#555" colspan="8">No materials on this estimate</td></tr>`}</table>`}
 /* an hourly estimate without an item list still has a volume, weight and double drive time, from its move size and addresses */
 function hourlyFacts(){const c=curCalc(),o=P.opp,v=N(c.vol)||typicalVol(o.move_size,SET);return {vol:v,weight:N(c.weight)||Math.round(v*(N((SET.tariff||{}).lb_per_cuft)||7)),drive:doubleDrive(o,curEst())}}
 function addServicesTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/additional|service/i.test(l.cat||""));
-  const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:9px;color:#000`,h=b+";font-weight:bold;text-align:center";
+  const b=`border:1px solid #b5b5b5;padding:${BIG()?"6px 8px":"3px 4px"};${FONT};font-size:${BIG()?11:9}px;color:#000`,h=b+";font-weight:bold;text-align:center";
   return `<table style="width:100%;border-collapse:collapse;margin:4px 0 8px"><tr><th style="${h};width:40%">Name</th><th style="${h}">Rate</th><th style="${h}">Subtotal</th></tr>${L.map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}</table>`}
 
 /* ---------- all tokens ---------- */
@@ -213,7 +222,7 @@ function tokens(){
   if(!CTX||CTX.web){[ex.items_to_assemble,ex.glass_items].forEach((v,i)=>{if(v!=null&&v!=="")custom[i]=v})}
   else{const said=String((CTX.cert||{}).rendered||"");[/take apart[^|\n]*[|\s]+(\d+)/i,/glass[^|\n]*to wrap[^|\n]*[|\s]+(\d+)/i].forEach((q,i)=>{const m=said.match(q);if(m)custom[i]=m[1]})}const hourly=E.method==="hourly";
   const T={
-    CompanyLogo:`<img src="${location.origin}/logo-black.png" alt="" style="max-width:120px;max-height:62px">`,CompanyName:esc(C.name||"Elite Furniture Moving"),CompanyPhone:esc(C.phone||"(619) 731-0745"),
+    CompanyLogo:`<img src="${location.origin}/logo-black.svg" alt="" style="width:154px;height:auto">`,CompanyName:esc(C.name||"Elite Furniture Moving"),CompanyPhone:esc(C.phone||"(619) 731-0745"),
     CompanyStateLicenseNumber:esc(C.license||"CAL T-0192378"),CompanyAddress:esc(caddr),CompanyEmail:esc(C.email||""),CompanyWebsite:"elitefurnituremoving.com",
     CustomerName:esc(cust),CustomerAndContactNames:esc([...new Set([cust].concat(((P.smx&&P.smx.contacts)||[]).filter(x=>x!==P.smx.cust)))].filter(Boolean).join(", ")),CustomerPhoneNumber:esc(phone(o.phone)),CustomerPhoneWithType:esc(phone(o.phone)),CustomerEmail:esc(o.email||""),
     ConsigneePhoneNumber:esc(phone(o.phone)),BilledAddressFormatted:fmt(ol),
@@ -230,7 +239,7 @@ function tokens(){
     CrewMemberList:esc(o.crew_names||"--"),FullCrewList:esc(o.crew_names||"--"),SalesPersonName:esc(o.sales_rep||""),MinJobHours:"3",WarehouseAddressFull:esc(C.warehouse_address||C.address||""),TruckList:esc(o.truck_names||"--"),CrewNotes:esc(((ex.notes||{}).crew)||""),CustomerNotes:esc(((ex.notes||{}).customer)||""),
     EstimatedChargesTableNarrow:chargesNarrow(),ChargesTableNarrow:chargesNarrow(),ChargesTable:chargesNarrow(),ChargesTableWide:chargesWide(),
     EstimatedJobTotal:money(R2(c.total)),JobTotal:money(R2(c.total)),EstimatedTotal:money(R2(c.total)),Discounts:N(c.discount)?money(R2(c.discount)):CTX&&CTX.key==="full-final-compensation"||KEY==="full-final-compensation"?"____________":"$0.00",
-    InventoryTable:inventoryTable(),PaymentDetailsList:paymentsList(),IsPaid:"",
+    InventoryTable:inventoryTable(),InventoryPage:inventoryTable(),PaymentDetailsList:paymentsList(),IsPaid:"",
     EstimatedTotalTimeFormatted:c.hours?R2(c.hours)+" hours":"",CostForMinHours:"",DoubleDriveTimeFormatted:"",EstimatedTravelTimeFormatted:"",FuelSurchargeFee:"",
     AdditionalServicesTable:addServicesTable(),AdditionalServicesTable05:addServicesTable(),EstimatedMaterialsTableAll:materialsTable(),MaterialsTableAll:materialsTable(),FeesTableWide:"",
     ValuationOptionsTable:valuationTable(),ValuationValue:valuationValue(),ValuationFee:valuationFee(),ValuationName:esc((valChosen()||{}).name||""),ValuationDescription:esc((valChosen()||{}).text||""),
@@ -239,7 +248,7 @@ function tokens(){
     ExtraServicesList:`<ul style="${FONT};font-size:11.5px;line-height:1.4;margin:0 0 6px;padding-left:18px">${(typeof plist==="function"?plist(SET.services):[]).filter(a=>a&&a[0]).map(a=>`<li>${esc(a[0])}: ${money(a[1])}</li>`).join("")}</ul>`,
     TodaysDate:new Date().toLocaleDateString("en-US",{timeZone:TZ}),
     /* hourly estimate fields of Smart Moving's local template (filled from the CRM estimate) */
-    ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
+    ...(()=>{const L=Array.isArray(c.lines)?c.lines:[],lab=L.find(l=>/labor/i.test((l.cat||"")+" "+(l.label||""))&&/\/\s*hr/.test(l.detail||"")),fu=L.find(l=>/fuel/i.test((l.cat||"")+" "+(l.label||"")));
       const rate=lab?N(String(lab.detail).replace(/,/g,"").match(/\$([\d.]+)\s*\/\s*hr/i)?.[1]):N(E.rate);const men=N(c.men),trucks=N(c.trucks)||1;
       return {HourlyRate:rate?money(rate)+" per hour ("+(men||"")+(men?" movers, ":"")+trucks+" truck"+(trucks>1?"s":"")+")":"",MoveSizeName:esc(o.move_size||""),TruckCount:String(trucks),
         CostForMinHours:rate?money(R2(rate*3)):"",FuelSurchargeFee:fu?money(R2(fu.amount)):"",PricingType:hourly?"Hourly":E.method==="flat"?"Flat price":"Binding"}})(),
@@ -275,7 +284,10 @@ function fields(h,key,S,A){if(FORMS.test(key))return formFields(h,S,A);if(!/chan
     const i=f++,ta=/^<textarea/.test(m);return CTX&&CTX.field?CTX.field(ta?"area":"text",i):line(F[i],ta?"96%":"46px")});
   return h}
 function fill(body){const T=tokens();
-  let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>k in T?T[k]:"");
+  let h=String(body||"").replace(/<span[^>]*class="[^"]*special-token[^"]*"[^>]*>\s*@([A-Za-z0-9]+)\s*<\/span>/g,(m,k)=>{if(!(k in T))return "";
+    /* the color and size the template gives a field stay on the value (white names on the black boxes of the change order form) */
+    const st=(m.match(/style="([^"]*)"/)||[])[1]||"",keep=(st.match(/(?:^|;)\s*(?:color|font-size|font-weight)\s*:[^;]+/g)||[]).map(x=>x.replace(/^;?\s*/,"")).join(";"),v=String(T[k]);
+    return keep&&v&&!/<(table|div|ul|img)/.test(v)?`<span style="${keep}">${v}</span>`:v});
   h=h.replace(/@([A-Z][A-Za-z0-9]+)\b/g,(m,k)=>k in T?T[k]:m);
   /* signature and initials boxes drawn the way Smart Moving's PDF does: the signature (or initials) on the left,
      the signing time centred just above a thin grey line, the template's own label under the line.
@@ -294,7 +306,7 @@ function fill(body){const T=tokens();
     if(/^release-of-liability/.test(key))return opts[i]===true;
     if(/pre-?authorized/i.test(lab))return opts[0]===true;return !/\bdelivery\b/i.test(lab)};
   const five=nIni===5+shr&&grp.length===2,picked=i=>isSto?grp[0]===i:five&&i>=shr&&(i-shr===grp[0]||i-shr===2+grp[1]); /* home protection yes / no, then the three valuation options */
-  h=fields(h,key,S,A);
+  h=fields(h,key||KEY,S,A);
   h=h.replace(RX,(m,kind,off,str)=>{
     const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
     if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
@@ -331,12 +343,16 @@ ${S} header table td{vertical-align:middle}${S} .signature-wrapper,${S} .initial
 ${S} [data-required]:not(.smsig){display:none}`;
 const css=document.createElement("style");
 css.textContent=`#smdocv{position:fixed;inset:0;z-index:2147483000;background:#525659;display:flex;flex-direction:column}
-#smdocv .bar{display:flex;align-items:center;gap:12px;background:#323639;color:#e8eaed;padding:8px 14px;font:13px Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-#smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
+#smdocv .bar{height:auto;min-height:46px;box-sizing:border-box;margin:0;overflow:visible;border-radius:0;display:flex;align-items:center;gap:12px;background:#323639;color:#e8eaed;padding:8px 14px;font:13px Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#smdocv .bar,#smdocv .tosign,#smdocv .scr.pdf .note{flex:none}#smdocv .bar b{font-weight:600;font-size:14px}#smdocv .bar .sp{flex:1}#smdocv .bar .muted{color:#9aa0a6;font-size:12px}
 #smdocv .bar button{font:600 13px Arial,sans-serif;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;background:#1a73e8;color:#fff}#smdocv .bar button.x{background:transparent;border:1px solid #777;color:#eee;font-weight:400}
 #smdocv .scr{flex:1;overflow:auto;padding:22px 0 40px}
 #smdocv .note{width:8.5in;max-width:calc(100vw - 24px);margin:0 auto 10px;background:#fff3cd;color:#5c4400;border-radius:4px;padding:8px 12px;font:13px Arial,sans-serif;box-sizing:border-box}
 #smdocv .page{background:#fff;width:8.5in;max-width:calc(100vw - 24px);min-height:11in;margin:0 auto;padding:.3in .3in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#smdocv .scr.pdf{padding:0;display:flex;flex-direction:column;overflow:hidden}#smdocv .scr.pdf iframe{flex:1;width:100%;border:0;background:#525659}#smdocv .scr.pdf .note{margin:8px auto}
+#smdocv .wait{color:#e8eaed;font:15px Arial,sans-serif;text-align:center;padding:60px 20px}
+#smdocv .tosign{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;color:#222;padding:8px 14px;font:13px Arial,sans-serif;border-bottom:1px solid #d5d9dd}#smdocv .tosign .smadd{position:static}
+@media(max-width:700px){#smdocv .bar{flex-wrap:wrap}}
 #smdocv .smadd{position:absolute;left:4px;bottom:8px;border:1px dashed #1a73e8;background:#eef4ff;color:#1a56b8;border-radius:4px;padding:6px 12px;font:600 12px Arial,sans-serif;cursor:pointer}
 #smdocv .page .smpb{display:block;height:22px!important;margin:24px -.3in;background:#525659;box-shadow:inset 0 6px 6px -6px rgba(0,0,0,.6),inset 0 -6px 6px -6px rgba(0,0,0,.6)}
 ${PAGE_RULES("#smdocv .page")}`;
@@ -366,7 +382,7 @@ ACT.smproof=async el=>{if(typeof P==="undefined"||!P||!P.opp)return;const b=el&&
     const td=(t,r)=>`<td style="padding:5px 8px;border:1px solid #ccc;font-size:11px;vertical-align:top;${r?"text-align:right;":""}">${t}</td>`,th=t=>`<th style="padding:5px 8px;border:1px solid #ccc;font-size:10px;text-align:left;background:#f2f5f2">${t}</th>`,tb=(h,r)=>`<table style="width:100%;margin:4px 0 12px"><tr>${h.map(th).join("")}</tr>${r.join("")}</table>`,h3=t=>`<h3 style="color:#1b4d1b;margin-top:12px">${t}</h3>`;
     const rows=[...(X.estimate?[{title:"Estimate",...X.estimate}]:[]),...(X.docs||[])];
     const pays=(P.payments||[]).filter(x=>!x.voided&&!x.adj_of).sort((a,b)=>String(a.paid_at).localeCompare(String(b.paid_at)));
-    const first=`<div><table style="width:100%"><tr><td><img src="${location.origin}/logo-black.png" alt="" style="max-width:120px;max-height:62px"></td><td style="text-align:right;font-size:11px"><b>${esc(SET.company.name||"")}</b><br>${esc(SET.company.phone||"")} | ${esc(SET.company.license||"")}<br>${esc(SET.company.address||"")}</td></tr></table>
+    const first=`<div><table style="width:100%"><tr><td><img src="${location.origin}/logo-black.svg" alt="" style="width:154px;height:auto"></td><td style="text-align:right;font-size:11px"><b>${esc(SET.company.name||"")}</b><br>${esc(SET.company.phone||"")} | ${esc(SET.company.license||"")}<br>${esc(SET.company.address||"")}</td></tr></table>
       <h2 style="color:#1b4d1b;margin:10px 0">Signed Documents and Authorization Record</h2>
       ${tb(["Job number","Customer","Move date","From","To"],[`<tr>${td(esc(o.quote_number+"-1"))}${td(esc(o.customer_name||"")+"<br>"+esc(phone(o.phone))+"<br>"+esc(o.email||""))}${td(dt(o.service_date))}${td(esc([o.origin_address,o.origin_city,o.origin_zip].filter(Boolean).join(", ")))}${td(esc([o.dest_address,o.dest_city,o.dest_zip].filter(Boolean).join(", ")))}</tr>`])}
       ${h3("What the customer signed")}${rows.length?tb(["Document","Signed by","Date and time","Total","IP address","Saved text"],rows.map(d=>`<tr>${td("<b>"+esc(d.title)+"</b>")}${td(esc(d.name))}${td(esc(when2(d.at)))}${td(d.total!=null?money(d.total):"")}${td(esc(d.ip||"not recorded"))}${td(d.match?"Unchanged since signing":"Could not be confirmed")}</tr>`)):"<p>Nothing is signed yet.</p>"}
@@ -377,8 +393,21 @@ ACT.smproof=async el=>{if(typeof P==="undefined"||!P||!P.opp)return;const b=el&&
     const pb='<div class="smpb" style="page-break-after:always;break-after:page;height:0"></div>';ACT.smxdocclose&&ACT.smxdocclose();
     show("Signed Documents Packet",[first,...parts].join(pb),`<span class="muted">#${esc(o.quote_number)} · ${rows.length} signed</span>`,"Every signed paper of this job with its record. Print / Save PDF to send it to the card company.")
   }catch(e){fail(e)}finally{if(b&&b.isConnected){b.disabled=false;b.textContent=lab}}};
-function show(title,html,info,note){CUR={title,html,opts:null};let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(title)}</b>${info||""}<span class="sp"></span><button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${note?`<div class="note">${esc(note)}</div>`:""}<div class="page">${html}</div></div>`;document.body.appendChild(v)}
+/* The document as a PDF in the browser's own PDF page, the way Smart Moving opens it. Phones and browsers that cannot show a PDF inside a page
+   (and any error) get the same document as a web page. o: {title, html, plain, bar, note, tpl, opts} */
+const fileName=t=>`${P&&P.opp?P.opp.quote_number+" ":""}${t}`.replace(/[^\w .()-]+/g," ").replace(/\s+/g," ").trim()+".pdf";
+let SEQ=0;
+function view(o){closeUrl();const my=++SEQ;CUR={title:o.title,html:o.plain||o.html,opts:o.opts||null};let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
+  const canPdf=typeof window.crmDocPdf==="function"&&typeof CompressionStream==="function"&&navigator.pdfViewerEnabled!==false&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+  const note=o.note?`<div class="note">${esc(o.note)}</div>`:"",plain=()=>`${note}<div class="page">${o.plain||o.html}</div>`;
+  const box=document.createElement("div");box.innerHTML=o.html;const todo=canPdf?[...box.querySelectorAll(".smadd")].map(b=>`<button class="smadd" data-act="smboxsign" data-box="${esc(b.dataset.box)}" data-lab="${esc(b.dataset.lab)}">${esc(b.dataset.lab)}</button>`).join(""):"";
+  v.innerHTML=`<div class="bar"><b>${esc(o.title)}</b>${o.bar||""}<button data-act="smdocsave" hidden>Download</button><button data-act="smdocprint">Print</button><button class="x" data-act="smdocclose">Close</button></div>${todo?`<div class="tosign"><b>Still to sign:</b>${todo}</div>`:""}<div class="scr${canPdf?" pdf":""}">${canPdf?`<div class="wait" role="status">Opening the document…</div>`:plain()}</div>`;
+  document.body.appendChild(v);if(!canPdf)return;
+  window.crmDocPdf(o.html,{tpl:o.tpl,paper:o.paper,margins:o.margins,title:fileName(o.title).replace(/\.pdf$/,"")}).then(b=>{if(my!==SEQ||!v.isConnected)return;CUR.blob=b;CUR.url=URL.createObjectURL(new File([b],fileName(o.title),{type:"application/pdf"}));
+    v.querySelector(".scr").innerHTML=note+`<iframe title="${esc(o.title)}" src="${CUR.url}#navpanes=0&view=FitH"></iframe>`;v.querySelector('[data-act="smdocsave"]').hidden=false})
+  .catch(e=>{console.warn("smdoc pdf",e);if(my!==SEQ||!v.isConnected)return;v.querySelector(".tosign")?.remove();const s=v.querySelector(".scr");s.className="scr";s.innerHTML=plain()})}
+function closeUrl(){if(CUR&&CUR.url){const u=CUR.url;setTimeout(()=>URL.revokeObjectURL(u),60000)}}
+const show=(title,html,info,note)=>view({title,html,bar:(info||"")+'<span class="sp"></span>',note});
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
@@ -389,20 +418,21 @@ function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;cons
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
-  CTX=opts?{...opts,key}:null;KEY=key;let html;try{html=fill(t.body)+certificate(opts&&opts.cert)}finally{CTX=null;KEY=""}
-  if(GRAB){GRAB.push(html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
-  CUR={title:title||t.title,html,opts:opts||null};
+  CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
+  try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
+  if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
   const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
   const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
-  let v=document.getElementById("smdocv");if(v)v.remove();v=document.createElement("div");v.id="smdocv";
-  v.innerHTML=`<div class="bar"><b>${esc(CUR.title)}</b>${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span><span class="muted">${t.edited?"Edited in Settings → Document Library":t.own?"Same layout as the binding estimate":"Smart Moving template"}</span>${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}<button data-act="smdocprint">Print / Save PDF</button><button class="x" data-act="smdocclose">Close</button></div><div class="scr">${opts&&opts.note?`<div class="note">${esc(opts.note)}</div>`:""}<div class="page">${html}</div></div>`;
-  document.body.appendChild(v);return true;
+  /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
+  view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
+    bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
 }
-ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();CUR=null};
+ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();closeUrl();CUR=null};
+ACT.smdocsave=()=>{if(!CUR||!CUR.url)return;const a=document.createElement("a");a.href=CUR.url;a.download=fileName(CUR.title);document.body.appendChild(a);a.click();a.remove()};
 /* the CRM's own e-signature record (IP, device, fingerprint, the text as signed) stays one click away */
 ACT.smdocrec=()=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r)return;ACT.smdocclose();
   if(r==="signedview")return PREV_SIGNED&&PREV_SIGNED();const b=document.createElement("button");b.dataset.sig=r.sig;return PREV_DOCVIEW&&PREV_DOCVIEW(b)};
-ACT.smdocprint=()=>{if(!CUR)return;const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
+ACT.smdocprint=()=>{if(!CUR)return;if(CUR.url){const fr=document.querySelector("#smdocv iframe");try{fr.contentWindow.focus();fr.contentWindow.print();return}catch(e){window.open(CUR.url,"_blank");return}}const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this page to print",true);
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(CUR.title)} #${esc(P.opp.quote_number)}</title><style>@page{size:letter;margin:.3in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.smpb{page-break-after:always;break-after:page;height:0}/* the same table spacing and lines the viewer gets from the CRM page, so the print is the same as the screen */table{width:100%}td,th{padding:8px 9px;border-bottom:1px solid #e3e6ea}th{text-align:left;font-size:11px;font-weight:600;white-space:nowrap;background:#f7f8fa}tr:last-child td{border-bottom:0}tr{break-inside:avoid}${PAGE_RULES(".page")}</style></head><body><div class="page">${CUR.html.replace(/<button class="smadd"[\s\S]*?<\/button>/g,"")}</div><script>Promise.race([Promise.all([...document.images].map(i=>i.complete?(i.naturalWidth||i.remove(),0):new Promise(r=>{i.onload=r;i.onerror=()=>{i.remove();r()}}))),new Promise(r=>setTimeout(r,4000))]).then(()=>setTimeout(()=>print(),250))<\/script></body></html>`);w.document.close()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("smdocv"))ACT.smdocclose()});
 
@@ -497,6 +527,8 @@ window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
     if(o.nb)b=nbText(b);
     CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true};
     return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
+/* the text the document editor opens: the template with the CRM's own words in it, exactly what is printed */
+window.smDocLibBody=async id=>{const key=Object.keys(MAP).find(k=>MAP[k]===id&&crmText(k)),t=await restCall("crm_doc_templates",{p:{id}},true);return t&&t.body?key?crmWords(t.body,crmText(key)):t.body:""};
 window.smDocStamp=stamp;
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();

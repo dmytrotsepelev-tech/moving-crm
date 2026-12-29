@@ -152,7 +152,7 @@ async function load(force){
   if(J.loading!==key)return;J.d=d;J.key=key;J.loading=false;if((location.hash||"").slice(1)==="opp"&&P&&P.opp.id===key&&["files","storage","claims"].includes(ST.otab))draw();
 }
 const prevRender=window.renderOpp;
-window.renderOpp=function(){const r=prevRender.apply(this,arguments);try{if(["files","storage","claims"].includes(ST.otab)){if(J.key!==P.opp.id){J.d=null;J.claims=null}draw();load()}}catch(e){console.error(e)}return r};
+window.renderOpp=function(){const r=prevRender.apply(this,arguments);try{if(ST.otab!=="files"&&FS.man){FS.man=null;FS.sel.clear()}if(["files","storage","claims"].includes(ST.otab)){if(J.key!==P.opp.id){J.d=null;J.claims=null}draw();load()}}catch(e){console.error(e)}return r};
 function draw(){const b=$("#obody");if(!b)return;if(ST.otab==="files")drawFiles(b);else if(ST.otab==="storage")drawStorage(b);else if(ST.otab==="claims")drawClaims(b)}
 const ready=()=>J.key===P.opp.id&&J.d;
 
@@ -160,7 +160,7 @@ const ready=()=>J.key===P.opp.id&&J.d;
    FILES & PHOTOS
    ===================================================================== */
 const SECS=[{k:"Documents",t:"Documents",acc:".doc, .docx, .xls, .xlsx, .pdf, .txt, .csv",doc:1},{k:"Customer",t:"Customer"},{k:"Survey",t:"Survey"},{k:"PreMove",t:"Pre-move"},
-  {k:"DescriptiveInventory",t:"Descriptive Inventory"},{k:"PostMove",t:"Post-move"},{k:"Claims",t:"Claims"},{k:"JobRecord",t:"Job record",acc:".png, .jpg, .jpeg, .mp3, .pdf"}];
+  {k:"DescriptiveInventory",t:"Descriptive Inventory"},{k:"PostMove",t:"Post-move"},{k:"Claims",t:"Claims"},{k:"Motive",t:"Motive"},{k:"JobRecord",t:"Job record",acc:".png, .jpg, .jpeg, .mp3, .pdf"}];
 const IMGACC=".png, .jpeg, .jpg";
 function secKey(c){c=String(c||"").replace(/[\s-]+/g,"").toLowerCase();const s=SECS.find(x=>x.k.toLowerCase()===c||x.t.replace(/[\s-]+/g,"").toLowerCase()===c);return s?s.k:null}
 function fileList(){
@@ -186,10 +186,10 @@ function drawFiles(b){
 function secCard(s,list){
   const man=FS.man===s.k,coll=FS.coll[s.k],word=s.doc?"Documents":"Photos",nsel=list.filter(f=>FS.sel.has(f.id)).length;
   const head=man?`<div class="jt-man-bar"><button class="x" data-jt="fman" data-s="" aria-label="Stop managing">${sv("x",16)}</button><span>${nsel} Selected</span>
-      <button class="jt-lnk" data-jt="fdelsel" ${nsel?"":"disabled"} title="Delete selected" style="color:${nsel?"var(--bad,#c0392b)":""}">${sv("trash",15)}</button>
+      <button class="jt-lnk" data-jt="fdelsel" ${nsel?"":"disabled"} title="Delete selected" aria-label="Delete selected" style="color:var(--bad,#c0392b)">${sv("trash",15)}</button>
       <button class="jt-lnk" data-jt="fselall" data-s="${s.k}">${nsel===list.length&&list.length?"Deselect All":"Select All"}</button>
-      <button class="jt-lnk" data-jt="fmove" data-s="${s.k}" data-jtmenu ${nsel?"":"disabled"}>Move ${word}</button>
-      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download ${word}</button></div><span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`
+      <button class="jt-lnk" data-jt="fdl" ${nsel?"":"disabled"}>Download Files</button>
+      <button class="jt-lnk" data-jt="fmove" data-s="${s.k}" data-jtmenu ${nsel?"":"disabled"}>Move Files</button></div><span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`
     :`${list.length?`<button class="jt-lnk" data-jt="fman" data-s="${s.k}">Manage</button>`:""}<span class="cnt">${list.length} ${list.length===1?word.slice(0,-1):word}</span>`;
   const add=`<label class="jt-add" title="Add ${word.toLowerCase()}">${sv(s.doc?"copy":"addimg",20)}<input type="file" multiple accept="${s.doc?".doc,.docx,.xls,.xlsx,.pdf,.txt,.csv":".png,.jpeg,.jpg,.heic,.gif,.webp"}" data-jtc="fup" data-s="${s.k}" style="display:none"></label>`;
   return `<div class="jt-card ${man?"jt-man":""}"><div class="jt-ch"><h3>${sv(s.doc?"doc":"img",17)} ${e_(s.t)} <span class="acc">${e_(s.acc||IMGACC)}</span></h3><span class="sp"></span>${head}
@@ -295,8 +295,8 @@ H.lbclose=closeLb;H.lbprev=()=>lbStep(-1);H.lbnext=()=>lbStep(1);
 /* =====================================================================
    STORAGE ESTIMATE
    ===================================================================== */
-const RM={ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
-const REC_M=["ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["ByCWT","ByFlatRate","ByCubicFoot"];
+const RM={None:"None",ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
+const REC_M=["None","ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["None","ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["None","ByCWT","ByFlatRate","ByCubicFoot"];
 const setOf=k=>(J.d&&J.d.settings&&J.d.settings[k])||[];
 function whDefaults(){const w=setOf("warehouses");return (Array.isArray(w)&&(w.find(x=>x.isDefault)||w[0]))||{}}
 function volWeight(){const c=typeof CALC!=="undefined"&&CALC||{},o=P.opp,lbpc=(SET&&SET.tariff&&SET.tariff.lb_per_cuft)||7;
@@ -309,9 +309,9 @@ function storeState(){
   if(sm&&sm.unsaved&&n_(sm.volume)>0){vw.vol=Math.round(n_(sm.volume));vw.wt=Math.round(n_(sm.weight)||vw.vol*7)}
   return {warehouseId:s.warehouseId||(wl[0]&&wl[0].id)||"",moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
     storageType:s.storageType||"SIT",volume:s.volume??vw.vol,weight:s.weight??vw.wt,
-    storageRecurringMethod:s.storageRecurringMethod||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??0,recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??0,
+    storageRecurringMethod:s.storageRecurringMethod||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??"",recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??"",
     recurringPerContainer:s.recurringPerContainer??"",numContainers:s.numContainers??"",recurringFlatRate:s.recurringFlatRate??"",recurringPerCubicFoot:s.recurringPerCubicFoot??"",
-    warehouseHandlingMethod:s.warehouseHandlingMethod||"ByCWT",warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??0,warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
+    warehouseHandlingMethod:s.warehouseHandlingMethod||"ByCWT",warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??"",warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
     warehouseHandlingHourlyRate:s.warehouseHandlingHourlyRate??"",warehouseHandlingNumberOfCrew:s.warehouseHandlingNumberOfCrew??"",warehouseHandlingMinutes:s.warehouseHandlingMinutes??"",warehouseHandlingCubicFootRate:s.warehouseHandlingCubicFootRate??"",
     storageValuationMethod:s.storageValuationMethod||"ByFlatRate",valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
     oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved}}

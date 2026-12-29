@@ -1615,7 +1615,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Job Time shows start and end, deductions, the crew's clock steps (Crew Activity) and an Add Deduction button. A job not finalized yet shows "Job needs to be finalized." in place of times and charges; the estimate is behind View Estimated (Estimated beside Actual).
 - Click a charge to change it at the right (quantity, rate, subtotal, discount); menus Edit Charge, Remove Charge, Edit Tips; Add Charge and Add Discount. New crm_acct action `job_charges`: the bill moves by the difference only, and it is refused when the bill changed elsewhere, or the job is pending or closed.
 - Payroll cards: Add Wage per person, wage lines as Type, Amount, Rate, Total, menus. Job Notes in tabs (Accounting, Internal, Customer, Crew Notes, Crew Feedback, Dispatcher Notes, All Notes).
-- Migration 20261228300000_crm_acct_charges_activity.sql (applied).
+- Migration 20261228300100_crm_acct_charges_activity.sql (applied).
 ## 2026-12-28: settings that saved but changed nothing (SmartMoving thread)
 - Accounting, Payment Agreements: a saved edit is now also written to setting `pay_terms`, which crm_pay_terms() gives to the customer page and card authorizations. Restore default writes an empty value. Terms already accepted keep their version.
 - Estimates, Price Ranges: a saved table is also written to `sm_est.price_ranges`, which estimates, Quick Price, reports and crm_inv_rerate read. Both were identical before this change, so no range moved.
@@ -1624,6 +1624,15 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - smset.js store(): when the copy after a save fails, the page says so instead of "Saved".
 - Still without effect and needs a database change: repeating storage discounts, default claim assignee, warehouse reminder days and tax, portal signature/deposit switches and minimum notice. Tariff pages are left to the tariff thread.
 
+## 2026-12-28 — Settings and Reports, second round (smset.js, insights.js)
+- Compared with the windows read in SmartMoving that day (sm_reference look3:settings:*, look3:report:*). Every Add and Edit window is the 525 side panel (`sidePanel`, `y5modal` now opens it too); its blue button is faded (`.sw-dim`) until something changed and all "Label *" fields have text. Delete is in the row menu, not in the window. Browser Back closes an open window.
+- Users: Add User is a page with two tabs; an email that already exists is refused (it used to overwrite that person). MFA is shown as "Not available yet".
+- Reports: all 7 Payments filters, date menu 480x432, Filters, Export, Recent Exports and Scheduled Reports as side panels.
+- Discarded changes no longer come back on the page; percents of storage discounts and handicaps keep their decimals.
+## 2026-12-28 Accounting: jobs filters, invoice page, payment menu
+- Jobs: the first filter lists the pay periods by name (Closed opens on the newest one; a search looks in all of them), and the branch filter San Diego / San Jose really filters, also on Account Balances (crm_private.job_branch, migration 20261228310100). The job page shows the job's own branch.
+- Send Invoice in Accounting opens the invoice as a page first, with Back to Summary and Send Invoice.
+- Payment menu: Delete, Refund, Resend Receipt, Change Category, Payment Adjustment, Move Payment. Refund on a payment that was not made online only records money given back (crm_payx `adjust` with reason Refund, kind refund, linked by adj_of). Resend Receipt emails the customer only after a press on Send, with the day of the payment (crm_payx `receipt`). Migration 20261228310000. All three migrations are applied.
 ## 2026-12-28: Dispatch and calendars against SmartMoving's windows (dispatch thread)
 - Extra jobs of an estimate (estimate.jobs, 17315-2 and so on) are now on the Job Calendar, the Job List and the dispatch board. Function crm_extra_jobs (migration 20261228400000, applied). `window.crmCalJobs(from,to)` in dispatch.js gives calendar rows plus extra jobs (`xn`, `xj`); the board saves them with `xopp`/`xj`, never `opp`, so the first job's crew is not overwritten. The crew app keeps its records per opportunity and still shows the first job only.
 - Dispatch: new job window, filter windows, "Publish N changes", confirmation menu, Monitoring sizes. "1-5 PM" is read as 1 PM.
@@ -1631,3 +1640,38 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Job Calendar views Summary, Booked, Opportunity, End Date; day page with Job List and Availability View. Office Calendar "Create New Event" side panel and type filter.
 
 - Sales pages part 7: job tabs (Sales, Files, Storage, Profitability, Claims), lead lists, Follow-ups, Sales Goals and the windows of Sales compared again. Fixed: late answers of another job or tab no longer draw over the page or save into it, photos stay with the job they were dropped on, Profitability no longer freezes the browser when jobs are switched while it loads, one click saves once, errors keep tabs and filters, New Lead cannot make a second lead when only its note failed. Follow-ups open in the side panel (`stfuopen`), Create New Follow-up. Styles in `saleslook.js` (blocks sl_css, sl_job_css, sl_lists, windows).
+- Sales pages part 8, last pass with the exact measurements (look3:sales:*): Follow-ups list with Edit, Assign, Delete, bulk bar and 50 rows a page; column widths of the three lists; Goals Dashboard title. Job Sales tab: 1452 layout, the follow-up line behind the tick (saves together with the note, call, email or text), Log a Call with direction, outcome, day and time (an inbound or earlier call keeps "(Inbound call, date at time)" at the end of its text, read back by callParts). Files Manage line, None in the storage rate lists, menus on expenses.
+- 2026-12-28 Home, Tasks, Customers, My Account (second round, from look3:home_*): Home number windows 90% wide and 95% high; Tasks filter words and order, "Customer" association, Card View, list with ticks and "Mark Completed" for several; customer page: people icon opens Additional Contacts (clclist, Add New), Edit customer and Add Contact are right side panels, open icon on quote numbers, Saved Payment Methods card (only once crm_client answers `cards`, database file still waiting); My Account = "Profile": boxed ticks, Update Password on the page (ACT.mypw), signature card; search placeholder.
+
+## 2026-12-28 Top bar windows like Smart Moving (look part 33)
+- Sizes from sm_reference `look3:home_top_bar_px`. Search is a two row strip 80px from the top. Flag list has no heading. Inbox list has round initials and an icon per message, "See all" moved to its heading. Name menu has a blue head, icons, NEW! label and a Dark Mode switch.
+- The paper icon opens a small Sales Script box at the bottom right (Incoming Call / Outgoing Call, then the script). Its open-out icon opens the old large window with search, rebuttals and editing.
+- Files: smlook.js, extras.js, leads.js, home.js, settings.js, notify.js, whatsnew.js.
+
+## 2026-12-29 GPS proof of service for chargebacks (edge function gps-proof)
+- Each finished job where a Motive truck stopped at a job address gets "GPS proof of service <quote>.pdf" in Files > Job record: street map with the route, arrival and departure at pick-up and drop-off, timeline, stops, Motive's trip log, close-up maps, raw positions. Page 1 also replaces the older plain map picture.
+- Times come from Motive's own trips (motive_records driving_periods), so they match the Motive app. A stop counts within 250 m, or on the same street and ZIP code within 100 house numbers. Unrelated customers' stops show the city only.
+- A truck that is not written on the job is used only when it stood within 150 m for 20 minutes or more that day. Jobs with no such stop get no proof; the reason is in crm_job_backup (kind proof).
+- Real Motive screenshots: put them in the job's Files > Motive (new section). They become pages of the PDF on the next run.
+- Drawing is supabase/functions/gps-proof/core.js (no network, runs in node). Map tiles are kept in crm-files/maptiles. Cron crm-gps-proof.
+- An address the map lookup cannot place is matched by street name and ZIP code, up to 300 house numbers apart, and the sheet then shows the address Motive recorded.
+| 2026-12-29 19:20 | this session | Signing (portal.js v42, index.html): an option group left without a pick (valuation, home protection) no longer blocks the signature; saved as groups -1, initials asked only for picked options. Daniel asked: "signed when it is signed, not when the insurance is chosen" | live |
+| 2026-12-29 20:05 | this session | Customer contract page (portal.js v44): mover signs his own box (pickup, delivery) after the customer; new RPC crm_portal_mover_sign writes crm_box_signs. Initials beside options no longer block signing (v43). | live |
+| 2026-12-29 20:10 | this session | Contract signing: customer name is filled in on contracts (a phone put the mover's name there), a failed press says "Not signed yet" and what to do (portal.js). Sales tab Information card has a Contract row: Signed + when + who, opens the signed copy, or "Not signed yet" after it was sent (salestab.js). "Signed · Open" badge is green (docpanel.js). crm_job_pulse counts mover signature boxes, so an open job page refreshes. | live |
+
+## 2026-12-29 Documents are real PDFs like Smart Moving's (docpdf.js new, smdoc.js v29, smset.js v53, portal.js v49)
+- Daniel: the papers looked pixelated. Cause: they were a web page with 8 to 11 px letters and a logo with hard edges; Smart Moving opens a PDF.
+- `crmDocPdf(html,{tpl,paper,margins,title})` (docpdf.js) writes the document to a PDF: text stays text, the logo is a drawing, signatures keep their pixels. Paper size and text size per template (FORMAT) were measured on Smart Moving's own PDFs in sm-takeout/smdocs. Up to 16% smaller when that saves a page that would hold only a few lines.
+- The office viewer (#smdocv) shows that PDF; Download and Print are on the bar; boxes still to be signed are buttons under the bar. Phones, or any error, get the web page as before. The certificate is no longer the last page of a single document (Smart Moving has none): it is behind "Signature record" and still in the Signed Documents Packet.
+- Logo: logo-black.svg / logo-black.png (from Smart Moving's 600 px logo) on every customer page, email and paper; logo-green.svg in the CRM (const LOGO).
+- Editor (Settings, Document Library): laid out like Smart Moving's; opens the text that is really printed (`smDocLibBody`). The old settings copy of Binding Contract and Binding Estimate said 5% card fee; the papers say 3%. Preview PDF is a real PDF.
+- Also fixed: blanks and check boxes on unsigned forms, inventory on the Work Order, colors of the customer's fields on the Change Order Form.
+
+## 2026-12-29 Accounting: Final Charges on hourly jobs (accounting.js v33)
+- An hourly job is recognized by its hourly labor charge (`hourlyJob`), also when the estimate is saved as "guaranteed". The window opens on Start and End with the move date filled in, 3 hour minimum, Travel Time (not billed) and Double Drive Time from the drive between the stops; the hourly charge and the total follow the times. Times left empty: the estimate's charges stay.
+- Billable = labor less deductions + double drive (+ travel when ticked), rounded up to 15 minutes, at least the minimum. Checked against Smart Moving's own finished hourly jobs: travel is paid to the driver but not billed. Saved as `final.drive_hours`; Edit Times keeps it too (migration 20261229220000).
+- Smart Moving's own Final Charges window was never opened, so its exact boxes are not confirmed.
+| 2026-12-29 20:35 | this session | Stops (estimate.js v61): a street saved without a city gets city + ZIP when California has exactly one such address, otherwise the toast says the city is missing. #17366 pickup completed (Chula Vista 91910). | live |
+- 2026-12-29: smdoc.js v31: the hourly contract says under the charges that the total is an estimate and the final total follows the actual hours (rate, 3-hour minimum, fuel, double drive time); the Rate box in Job Details is filled (it was blank).
+- 2026-12-29: contract page (portal.js v51, migration contract_boxes): the customer delivery box and all mover boxes work at any time, also before the contract is signed. They wait in crm_box_signs (doc_id, no sig_id) and join the contract when the customer signs.
+- 2026-12-29: contract page (portal.js): signatures are drawn in the boxes of the contract, no pad at the bottom; one Finish and sign button in a fixed bar; insurance choices by initials.

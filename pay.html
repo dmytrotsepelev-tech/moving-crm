@@ -31,7 +31,7 @@ details.inv .fit{overflow:hidden;margin:0 -14px;border-top:1px solid var(--line)
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
+<header><img src="logo-black.svg" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
 <main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
 <script src="net.js?v=2"></script>
 <script src="errlog.js?v=1"></script>
@@ -79,7 +79,7 @@ function invoiceBox(v){
 function showInvoice(el){const f=el.querySelector("iframe"),v=INV;if(!el.open||!v)return;
   const fit=()=>{const w=el.querySelector(".fit"),k=w.clientWidth/816,h=f.contentDocument.documentElement.scrollHeight;f.style.height=h+"px";f.style.transform=`scale(${k})`;w.style.height=Math.ceil(h*k)+"px"};
   f.onload=()=>{f.style.height="0px";fit()};window.addEventListener("resize",fit);
-  f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.png",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
+  f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.svg",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
 /* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
 function payForm(d,hi){
   const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??3);let amt=max,pct=null,tip=0;

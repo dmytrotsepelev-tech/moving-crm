@@ -200,10 +200,13 @@ html.cp-on.smd-on,html.cp-on.smd-on body{background:#fff!important}
 .smt .signature-wrapper,.smt .initials-wrapper{position:relative;max-width:300px}
 .smt .signature-label,.smt .initial-label{color:#000!important;font-size:11px!important;line-height:1.5}
 .smt .initial-label{font-size:12px!important}
+.cp-con .cp-lab,.cp-con #g_name,.cp-con #g_name+p,.cp-con .cp-pad,.cp-con .cp-row{display:none!important}
+#cp-finbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border-top:3px solid #1d6b3a;box-shadow:0 -4px 18px rgba(0,0,0,.18);padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-family:Figtree,Arial,sans-serif}#cp-finbar b{display:block;font-size:16px;color:#b54708}#cp-finbar small{display:block;font-size:13px;color:#333;line-height:1.3}#cp-finbar button{flex:none}
 .smt-b{display:block;position:relative;height:70px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;box-sizing:border-box;overflow:hidden}
 .smt-b.req,.smt-b.cp-miss{border-bottom-color:#f16313}
 .smt-b.cp-miss,.smt-f.cp-miss input{background:#fdeee6!important;border-color:#f16313!important}
-.smt img[src="logo.png"]{max-width:190px;height:auto}
+.smt img[src="logo-black.svg"]{width:190px;height:auto}
+.cp{text-rendering:geometricPrecision}
 .smt-f input[type=checkbox]{width:15px;height:15px;margin:0 3px 0 0;vertical-align:-3px;accent-color:#0A3D0F}
 .smt-b.on,.smt-b.req.on{border-bottom-color:#11b90b}
 label.smt-b,.smt-b.main{cursor:pointer}
@@ -369,7 +372,7 @@ function smdDoc(el,gen){
  const mk=(t,c,h)=>{const n=document.createElement(t);if(c)n.className=c;if(h!=null)n.innerHTML=h;return n};
  const kids=[...el.children],hi=kids.findIndex(k=>k.tagName==="H2");
  const lead=hi>0&&kids.slice(0,hi).every(k=>k.tagName==="P")?kids.slice(0,hi):[];
- const head=mk("div","smd-head",`<img src="${LOGO}" alt=""><div class="smd-co"></div>`),co=head.lastChild;
+ const head=mk("div","smd-head",`<img src="logo-black.svg" alt=""><div class="smd-co"></div>`),co=head.lastChild;
  if(lead.length){el.insertBefore(head,kids[0]);
   const f=lead[0],fp=f.innerHTML.split(/\s*\|\s*/);if(fp.length>1){co.appendChild(mk("p","",fp[0]));f.innerHTML=fp.slice(1).join(" | ")}
   lead.forEach(p=>co.appendChild(p))}
@@ -420,7 +423,7 @@ function tplDoc(x,d,o,S,ctx,st){
    if(con&&i===2)return optb(0,"I will not be at the destination. I pre-authorize and accept the delivery.","Click only if you will not be at the delivery");
    if(i===0||sto&&(i===1||i===3||i===4))return main();
    if(co&&i===1){n.fills++;const k=24;return `<div class="smt-b"><b class="smt-f"><input type="text" class="fillbox" maxlength="80" placeholder="${done?"":"Crew lead name"}" value="${esc(done?arr(ans.fills)[k]||"":"")}" ${live?"":"disabled"}></b></div>`}
-   return `<div class="smt-b"></div>`}
+   return con&&(i===1||i>=3)?`<div class="smt-b" data-mbox="${i}"></div>`:`<div class="smt-b"></div>`}
   n.ini++;
   if(sto||con&&i>=shr){const c=i-shr,g=sto||c<2?0:1,v=sto||c<2?c:c-2,on=done&&arr(ans.groups)[g]===v;
    return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Click to initial</em>`:""}</label>`}
@@ -432,7 +435,7 @@ function tplDoc(x,d,o,S,ctx,st){
   n.fills++;const q=i;return `<b class="smt-f${kind==="area"?" w":""}"><input type="text" class="fillbox"${req&&live?' data-req="1"':""} maxlength="${kind==="area"?200:80}" value="${esc(done?arr(ans.fills)[q]||"":"")}" ${live?"":"disabled"}></b>`};
  const E=d.estimate||{},over={};
  ["CustomField01","CustomField02"].forEach(k=>{if(ctx[k]!=null&&typeof ctx[k]!=="object")over[k]=esc(ctx[k])});
- over.CompanyLogo='<img src="logo.png" alt="">';
+ over.CompanyLogo='<img src="logo-black.svg" alt="">';
  if(!ctx.__hourly&&ctx.ExtraServicesList)over.ExtraServicesList=ctx.ExtraServicesList.html;
  let R=null;try{R=window.smDocSheet({key,body:T.body,text:x.body,saved:T.edited===true,opp:{...o,signed_total:o.last_signed_total},set:S,est:E,calc:E.calc||{lines:[],total:d.total},valuation:d.valuation,paid:T.paid,over,tf:key==="ld-estimate"&&!!ctx.__tf,hourly:key==="local-estimate",nb:/^nonbinding-/.test(key)||(est&&!/^(ld|local)-/.test(key)&&ctx.__nb),box:boxf,field:co||form?field:null})}catch(e){console.warn("template page",e)}
  if(!R||!R.html)return null;
@@ -491,7 +494,7 @@ function render(box,d,opt,T){
  const status=jd?(signed?'<span class="cp-pill ok">Signed</span>':""):reserved?'<span class="cp-pill ok">Reserved</span>':signed?'<span class="cp-pill ok">Signed</span>':'<span class="cp-pill">Ready to sign</span>';
  const isLDp=/inter|intra|long/i.test(d.move_type||"");const showRange=!jd&&!signed&&((d.estimate||{}).pricing_display||T.pricing_display)==="PriceRange"&&Array.isArray(c.range)&&num(c.range[1])>0;const HL=!!ctx.__hourly,NB=!!ctx.__nb;const priceLabel=HL?"Hourly rate":TF?"Truck fee":NB?"Estimated price (non-binding)":hourly?"Estimated total (non-binding)":isLDp?"Your long-distance moving price":"Your guaranteed price";
 
- const bar=`<div class="cp-bar noprint"><img src="${LOGO}" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
+ const bar=`<div class="cp-bar noprint"><img src="logo-black.svg" alt="${esc(C.name)}"><div class="cp-co">${esc(C.name)}<small>${jd?esc(jd.title):"Estimate #"+esc(d.quote_number)}</small></div>${tel?`<a class="cp-call" href="tel:${esc(tel)}">Call us</a>`:""}</div>`;
 
  /* access details the price is based on, shown under each address: stairs, elevator, walk to the truck */
  const hcP=k=>{const x=(((d.extra||{}).stops||{})[k])||{},n=v=>Number(v)||0,w=n(x.walk);
@@ -546,15 +549,15 @@ function render(box,d,opt,T){
  const consent=PT.require_consent&&PT.consent_text?`<details style="margin:4px 0 0"><summary class="cp-link" style="list-style:none">Read the electronic records and signatures disclosure</summary><div style="white-space:pre-wrap;font-size:13px;margin-top:8px;color:#33413a">${esc(PT.consent_text)}</div></details>`:"";
  const signC=signed?`<div class="cp-card" id="cp-sign"><h2>${String(who.signature||"").length<300?"Accepted":"Signature"}</h2>${String(who.signature||"").length<300?`<p style="margin:0 0 6px">Accepted online by ticking the acceptance box before the card form opened.</p>`:`<img alt="Signature" src="${esc(who.signature||"")}" style="background:#fff;border:1px solid var(--ln);border-radius:10px;max-width:340px;width:100%">`}<p style="margin:8px 0 0"><b>Signed by:</b> ${esc(who.signed_name||"")}</p><p style="margin:2px 0 0"><b>Date and time:</b> ${who.signed_at?new Date(who.signed_at).toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"short",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"}):""}</p>${jd?"":HL?`<p class="cp-sm" style="margin:2px 0 0">Hourly rate when signed: ${esc(ctx.HourlyRate)}</p>`:TF?`<p class="cp-sm" style="margin:2px 0 0">When signed: ${esc(TF.short)}</p>`:`<p class="cp-sm" style="margin:2px 0 0">Estimate total when signed: ${money(total)}</p>`}</div>`
   :guOver?`<div class="cp-card noprint"><h2>Still moving?</h2><p style="margin:0 0 12px">This price was good until ${esc(guL)}. Call us at ${esc(phone)} and we will confirm your price and open this page for signing again.</p>${tel?`<a class="cp-btn pri full" style="display:block;text-align:center;text-decoration:none" href="tel:${esc(tel)}">Call us</a>`:""}</div>`
-  :opt.viewOnly?"":`<div class="cp-card noprint" id="cp-sign"><h2>${jd?"Sign this document":"Accept and sign"}</h2>
+  :opt.viewOnly?"":`<div class="cp-card noprint${isCon?" cp-con":""}" id="cp-sign"><h2>${isCon?"Finish":jd?"Sign this document":"Accept and sign"}</h2>${isCon?`<p style="margin:0 0 10px">Sign and initial in the white boxes of the contract above. It is signed only after you press Finish.</p>`:""}
    ${needCount?`<div class="cp-prog" id="cp-prog"></div>`:""}
    <label class="cp-agree"><input type="checkbox" id="g_agree" checked><span>${jd?"I have read this document and I agree to it.":HL?`I agree to this hourly estimate: ${esc(ctx.HourlyRate)} with a 3-hour minimum plus the fuel fee, the inventory and the terms and conditions above. I understand the final charges depend on the actual time. I agree to sign electronically.`:TF?`I agree to this non-binding estimate: ${esc(TF.text)}, the inventory and the terms and conditions above. I understand the final price depends on the hours it takes to load and unload. I agree to sign electronically.`:`I agree to this ${NB?"non-binding estimate: the estimated":"estimate: the"} price of ${money(total)}, the inventory and the terms and conditions above. I agree to sign electronically.`}</span></label>
    ${PT.require_consent?`<label class="cp-agree"><input type="checkbox" id="g_econsent"><span>I agree to use electronic records and signatures.</span></label>`:""}
    ${consent}
-   <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" autocomplete="name" value="${esc(jd?"":(d.customer_name||""))}">
+   <label class="cp-lab" for="g_name">Full name</label><input class="cp-inp" id="g_name" name="signer" autocomplete="off" autocapitalize="words" value="${esc(String(d.customer_name||"").replace(/\s*\([^)]*\)/g,"").trim())}">${jd?`<p class="cp-sm" style="margin:4px 0 0">Name of the person who signs. Change it if someone else signs for the customer.</p>`:""}
    <label class="cp-lab">Signature</label><div class="cp-pad" id="cp-pad"><canvas id="sig"></canvas><div class="cp-x"></div><div class="cp-hint">Sign here with your finger</div></div>
    <div class="cp-row"><button class="cp-link" id="g_clear" type="button">Clear</button><span class="cp-sm">${esc(new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}))}</span></div>
-   <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
+   <button class="cp-btn pri full" id="g_sign" type="button" style="margin-top:12px">${isCon?"Finish and sign":jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}</button><div id="g_err"></div>
    <p class="cp-sm" style="margin:10px 0 0">${dep&&!jd&&!depPaid?`Next: reserve your date with a ${money(dep)} deposit.`:""} Questions? Call ${esc(phone)}.</p></div>`;
 
  const okC=signed&&!jd?(reserved?`<div class="cp-ok"><b>Thank you! Your spot is reserved.</b><br>We received your deposit. Your moving consultant will contact you about booking details and packing.</div>`
@@ -580,7 +583,7 @@ function render(box,d,opt,T){
    if(canReserve)hubRows.push(row("$","Deposit","Place "+money(dep)+" to lock in your date","#cp-res","Due","due"));
    else if(reserved)hubRows.push(row("$","Deposit","Received, it goes toward your "+(TF?"final bill":"total"),"", "Paid","ok"));
    hubRows.push(row("✓","Your signed estimate",(HL?ctx.HourlyRate:TF?TF.short:money(total))+(d.signed_at?" · signed "+new Date(d.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):""),"#cp-est","Signed","ok"));
-   (d.job_docs||[]).forEach(x=>{const g=sigOf(x.id);hubRows.push(row("✎",g?(g.doc_title||x.title):x.title,g?"Signed "+new Date(g.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):(x.multi||x.id==="change-order")?"Only needed if something is different from what you listed":"Your foreman goes over this with you on move day",tokE?base+"&d="+encodeURIComponent(x.id)+"&v=1":"",g?"Signed":"Move day",g?"ok":""))});
+   (d.job_docs||[]).forEach(x=>{const g=sigOf(x.id);hubRows.push(row("✎",g?(g.doc_title||x.title):x.title,g?"Signed "+new Date(g.signed_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):(x.multi||x.id==="change-order")?"Only needed if something is different from what you listed":"Your foreman goes over this with you on move day",tokE?base+"&d="+encodeURIComponent(x.id)+(daysTo!=null&&daysTo<=0?"":"&v=1"):"",g?"Signed":"Move day",g?"ok":""))});
    if(T.show_inventory!==false&&tokE)hubRows.push(row("▦","Your inventory",(inv.n?inv.n+" items · ":"")+"add or change items before move day","?i="+encodeURIComponent(tokE),"",""));
  }
  const hub=hubRows.length?`<div class="cp-card cp-hub noprint"><h2>${booked?"Your move is booked":reserved?"Your date is reserved":"Your estimate is signed"}</h2>
@@ -593,13 +596,12 @@ function render(box,d,opt,T){
  document.documentElement.classList.toggle("smd-on",!!jd);document.documentElement.classList.toggle("smd-est",!jd);
  if(jd){const need=!signed&&!opt.viewOnly;
   box.innerHTML=`<div class="cp cp-smd"><div class="smd-top noprint">${tel?`<a class="smd-call" href="tel:${esc(tel)}"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span><small>Call us anytime</small><b>${esc(phone)}</b></span></a>`:"<span></span>"}${window.__estPortal?`<a class="smd-view" href="${esc(homeUrl)}">View estimate</a>`:""}</div>
-   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.png" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(String(ctx.JobDate||"").replace(/^[A-Za-z]{3,9}, (?=[A-Z])/,""))}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
-   <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Next</button>`:""}${window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
+   <div id="pdocs"><div class="smd-hero"><div class="smd-in"><img src="logo-black.svg" alt="${esc(C.name)}"><div class="smd-est">Estimate #${esc(d.quote_number)}${booked?' <span class="smd-pill">Booked</span>':""}</div><h1>${signed?"Your Signed Document":opt.viewOnly?"Your Document":"Please Review and Sign Your Document"}</h1>${hideDates?"":`<p>Starting on: ${esc(String(ctx.JobDate||"").replace(/^[A-Za-z]{3,9}, (?=[A-Z])/,""))}</p><p>Arrival window: ${esc(ctx.ArrivalWindow)}</p>`}${isTpl?"":`<p class="smd-rt">Pickup: ${esc(shortAddr(d,"origin"))}${hcP("origin")}</p><p class="smd-rt">Delivery: ${esc(shortAddr(d,"dest"))}${hcP("dest")}</p>`}</div></div></div>
+   <div class="smd-bar noprint"><div class="smd-in"><span id="smd-consent"></span><span class="smd-sp"></span><span class="smd-done" id="smd-done">${signed?"Signed":""}</span>${need?`<button type="button" class="smd-btn" id="smd-next">Sign</button>`:""}${crewMode()?`<a class="smd-btn o" href="crew.html">Back to the job</a>`:window.__estPortal?`<a class="smd-btn o" href="${esc(homeUrl)}">Back Home</a>`:""}</div></div>
    <div class="smd-wrap">${okC}<div class="smd-paper"><h1 class="smd-title">${esc(isTpl&&parts[0].title||docs[0].title)}</h1><div id="pterms">${docsH}</div>${signC}</div>${foot}</div></div>`;
   $$("#pterms .cp-docbody",box).forEach(b=>$(".smt",b)?0:smdDoc(b,null));
   const ec=$("#g_econsent",box),slot=$("#smd-consent",box);if(ec&&slot){const lab=ec.closest("label");slot.appendChild(lab);const sp=$("span",lab);if(sp)sp.textContent="I Agree to Electronic Records and Signatures."}
-  const nx=$("#smd-next",box);if(nx)nx.onclick=()=>{const todo=[...$$(".needbox",box).filter(b=>!b.checked),...[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).map(n=>$$(".choicebox",box).find(b=>b.name===n)),...$$(".initbox",box).filter(b=>!b.value.trim()),...$$(".ginit",box).filter(b=>!b.value.trim())].sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1);
-   const t=todo[0]||(ec&&!ec.checked?null:$("#cp-sign",box));if(t){(t.closest(".chk,.cp-gi,.smt-b,.smt-k")||t).scrollIntoView({behavior:"smooth",block:"center"})}else if(ec){ec.focus();ec.closest("label").scrollIntoView({behavior:"smooth",block:"center"})}};
+  const nx=$("#smd-next",box);if(nx){if(isCon)nx.textContent="Finish";nx.onclick=()=>{if(isCon&&box.__cpSubmit)box.__cpSubmit();else if(box.__signNow)box.__signNow()}};
  }else{
  box.innerHTML=`<div class="cp">${bar}<div class="cp-wrap">
    ${okC}
@@ -625,6 +627,7 @@ function render(box,d,opt,T){
  if(isCon&&signed&&!isTpl){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);
  if(isTpl){box.__sig="";tplInit(box,ini)}
+ if(isCon&&jd&&window.__estPortal&&!opt.viewOnly)moverBoxes(box,jd.id,String(d.customer_name||"").replace(/\s*\([^)]*\)/g,"").trim(),!signed);
  if(signed)return;
  if(opt.viewOnly)return;
 
@@ -632,10 +635,10 @@ function render(box,d,opt,T){
  $$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value&&!i.closest(".smt"))i.value=ini});
  /* one initials box per group of choices, right under the option picked: one tap, or type them */
  if(isCon&&!isTpl)askInitials(box,ini,"cp-btn ghost");
- $$("[data-tplsign]",box).forEach(b=>{b.onclick=()=>{const p=$("#cp-pad",box);if(p)p.scrollIntoView({behavior:"smooth",block:"center"})};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick()}}});
- const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,nf=$$(".fillbox[data-req]",box),left=un+gn+ni+nf.filter(b=>!b.value.trim()).length+$$(".ginit",box).filter(b=>!b.value.trim()).length;
-   {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+new Set($$(".choicebox",box).map(b=>b.name)).size+$$(".initbox",box).length+nf.length+$$(".ginit",box).length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
-   if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:`<span class="cp-need ok">All boxes done</span>`;
+ $$("[data-tplsign]",box).forEach(b=>{b.onclick=()=>{if(box.__signNow)box.__signNow()};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick()}}});
+ const prog=()=>{const p=$("#cp-prog",box);const un=$$(".needbox",box).filter(b=>!b.checked).length,gn=[...new Set($$(".choicebox",box).map(b=>b.name))].filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked)).length,ni=$$(".initbox",box).filter(b=>!b.value.trim()).length,nf=$$(".fillbox[data-req]",box),left=un+ni+nf.filter(b=>!b.value.trim()).length;
+   {const dn=$("#smd-done",box),tot=$$(".needbox",box).length+$$(".initbox",box).length+nf.length;if(dn)dn.textContent=tot?(tot-left)+" of "+tot+" completed":""}
+   if(p)p.innerHTML=left?`<span class="cp-need">${left} item${left>1?"s":""} left</span> to tick or initial in the terms above`:"";
    $$("details[data-doc]",box).forEach(dt=>{const t=$("[data-need]",dt);if(!t)return;const l=$$(".needbox",dt).filter(b=>!b.checked).length+$$(".initbox",dt).filter(b=>!b.value.trim()).length+[...new Set($$(".choicebox",dt).map(b=>b.name))].filter(n=>!$$(".choicebox",dt).some(b=>b.name===n&&b.checked)).length+$$(".ginit",dt).filter(b=>!b.value.trim()).length;t.className="cp-need"+(l?"":" ok");t.textContent=l?"Needs you":"Done"})};
  box.addEventListener("change",prog);box.addEventListener("input",prog);prog();
 
@@ -647,33 +650,87 @@ function render(box,d,opt,T){
  let last=null;
  cv.addEventListener("pointerdown",e=>{e.preventDefault();on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=pos(e);cx.beginPath();cx.arc(last[0],last[1],1.2,0,7);cx.fillStyle="#111";cx.fill()});
  cv.addEventListener("pointermove",e=>{if(!on)return;e.preventDefault();const p=pos(e);cx.beginPath();cx.moveTo(last[0],last[1]);const mx=(last[0]+p[0])/2,my=(last[1]+p[1])/2;cx.quadraticCurveTo(last[0],last[1],mx,my);cx.lineTo(p[0],p[1]);cx.stroke();last=p;if(!ink){ink=true;pad.classList.add("inked")}});
- const up=()=>{if(on&&isTpl&&ink)tplMirror(box,cv.toDataURL("image/png"));on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
+ const up=()=>{on=false};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
  $("#g_clear",box).onclick=()=>{ink=false;pad.classList.remove("inked");size();cx.clearRect(0,0,cv.width,cv.height);if(isTpl)tplMirror(box,"")};
 
  const openTo=el=>{const dt=el.closest("details");if(dt)dt.open=true;const l=el.closest(".chk,.smt-b,.smt-k,.smt-f");$$(".cp-miss",box).forEach(x=>x.classList.remove("cp-miss"));if(l)l.classList.add("cp-miss");el.scrollIntoView({block:"center",behavior:"smooth"})};
- $("#g_sign",box).onclick=async()=>{
-  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err">${esc(m)}</div>`};
+ const fixed=()=>{const e=$("#g_err",box);if(e&&e.firstChild)e.innerHTML=`<div class="cp-err"><b>Not signed yet.</b> Press ${isCon?"Finish and sign":jd?"Sign document":"the green button"} to finish.</div>`};
+ box.addEventListener("input",fixed);box.addEventListener("change",fixed);cv.addEventListener("pointerup",fixed);
+ /* Dec 29, 2026: one window to sign in: draw, press Sign, saved. Before, "Click to sign" went to a pad at the bottom, the drawing showed on the contract
+    as if it was signed, and crews left before the last button was pressed. */
+ const warn=m=>{const o=$(".cp-say");if(o)o.remove();const t=document.createElement("div");t.className="cp-say noprint";t.setAttribute("role","alert");t.style.cssText="position:fixed;left:12px;right:12px;bottom:92px;z-index:2147483100;max-width:520px;margin:0 auto;background:#b3261e;color:#fff;border-radius:10px;padding:14px 16px;font:600 16px Figtree,Arial,sans-serif;text-align:center";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),7000)};
+ const sigPng=()=>{const out=document.createElement("canvas");out.width=760;out.height=Math.round(760*cv.height/cv.width);const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0,out.width,out.height);return out.toDataURL("image/png")};
+ const doSign=async()=>{{const o=$(".cp-say");if(o)o.remove()}
+  /* Dec 29, 2026: a crew left with a contract that was never sent. Say plainly that it is not signed, and take the message away once the box is fixed. */
+  const err=m=>{$("#g_err",box).innerHTML=`<div class="cp-err" role="alert"><b style="display:block;font-size:16px">Not signed yet</b>${esc(m)} Then press ${isCon?"Finish and sign":jd?"Sign document":"the green button"} again.</div>`};
   const un=$$(".needbox",box).filter(b=>!b.checked);if(un.length){openTo(un[0]);return err("Please tick the highlighted box"+(un.length>1?"es":"")+" in the terms first.")}
   const gn=[...new Set($$(".choicebox",box).map(b=>b.name))],miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
-  if(miss.length){openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return err("Please choose one option in each highlighted group.")}
+  /* Dec 29, 2026: an option group left without a pick (valuation, home protection) no longer stops the signature; it is saved as "no choice" (-1) */
+  /* contracts ask for the insurance and protection initials once; a second press signs without them */
+  if(isCon&&miss.length&&!box.__askedIns){box.__askedIns=true;openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return warn("Tap the box beside your choice to initial it. To sign without a choice, press Finish again.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
-  const ngi=$$(".ginit",box).filter(b=>!b.value.trim());if(ngi.length){openTo(ngi[0]);return err("Please initial the option you chose.")}
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
+  /* initials beside a picked option are asked for but no longer stop the signature (Dec 29, 2026) */
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked)return err("Please tick the box to agree to electronic records and signatures.")}
   if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
-  if(!ink){pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
+  if(!ink){if(isCon){openTo($("[data-tplsign]",box)||pad);box.__signNow();return}pad.scrollIntoView({block:"center",behavior:"smooth"});return err("Please draw your signature in the box.")}
   /* signature on white, 760 px wide like before */
-  const out=document.createElement("canvas");out.width=760;out.height=Math.round(760*cv.height/cv.width);const ox=out.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0,out.width,out.height);
+  const png=sigPng();
   /* the text copy kept with the signature: everything on the page, folded sections included */
   const ds=$$("details",box),was=ds.map(x=>x.open);ds.forEach(x=>x.open=true);$$(".cp-clamp",box).forEach(x=>x.classList.add("cp-wasclamp"));$$(".cp-clamp",box).forEach(x=>x.classList.remove("cp-clamp"));
+  if(isTpl)tplMirror(box,png);
   let rendered="";document.documentElement.classList.add("cp-txt");try{rendered=(docText($("#pdocs",box))+"\n"+docText($("#pterms",box))).slice(0,290000)}finally{document.documentElement.classList.remove("cp-txt");ds.forEach((x,i)=>x.open=was[i]);$$(".cp-wasclamp",box).forEach(x=>{x.classList.add("cp-clamp");x.classList.remove("cp-wasclamp")})}
-  const btn=$("#g_sign",box);btn.disabled=true;btn.textContent="Signing…";
-  try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:out.toDataURL("image/png"),rendered,ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
-  catch(e){err(friendly(e));btn.disabled=false;btn.textContent=jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}
+   const btn=$("#g_sign",box);btn.disabled=true;btn.textContent="Signing…";
+  try{await opt.sign({name:$("#g_name",box).value.trim(),agree:true,consent:true,signature:png,rendered,ua:navigator.userAgent,answers,...(jd?{doc:jd.id}:{})})}
+  catch(e){if(isTpl&&!isCon)tplMirror(box,"");err(friendly(e));btn.disabled=false;btn.textContent=isCon?"Finish and sign":jd?"Sign document":HL||TF?"Sign and accept":`Sign and accept ${money(total)}`}
  };
+ $("#g_sign",box).onclick=doSign;
+ /* contracts (Daniel, Dec 29, 2026): the boxes in the document are the signatures; nothing is sent until Finish. The bar stays on the screen so nobody leaves before it. */
+ const finBar=()=>{if(!isCon||$("#cp-finbar",box))return;const f=document.createElement("div");f.id="cp-finbar";f.className="noprint";f.innerHTML=`<div><b>Not finished yet</b><small>Your signature is in the box. Press Finish to sign the contract.</small></div><button type="button" class="cp-btn pri" id="cp-finbtn">Finish and sign</button>`;(box.querySelector(".cp")||box).appendChild(f);$("#cp-finbtn",f).onclick=()=>box.__cpSubmit()};
+ box.__cpSubmit=doSign;
+ box.__cpState=()=>{const q=k=>$$(k,box),gn=[...new Set(q(".choicebox").map(b=>b.name))],ec=$("#g_econsent",box);return {name:$("#g_name",box).value.trim(),econsent:ec?ec.checked:true,signature:ink?sigPng():"",inits:q(".initbox").map(b=>b.value.trim()),fills:q(".fillbox").map(b=>b.value.trim()),groups:gn.map(n=>{const c=q(".choicebox").find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:q(".optbox").map(b=>b.checked),ginits:q(".ginit").map(b=>b.value.trim().toUpperCase()),gtimes:q(".ginit").map(b=>b.dataset.at||"")}};
+ box.__cpRestore=s=>{if(!s||typeof s!=="object")return Promise.resolve();const q=k=>$$(k,box),A=v=>Array.isArray(v)?v:[],fire=e=>e.dispatchEvent(new Event("change",{bubbles:true}));
+  if(s.name)$("#g_name",box).value=s.name;{const ec=$("#g_econsent",box);if(ec&&s.econsent!=null)ec.checked=!!s.econsent}
+  A(s.inits).forEach((v,i)=>{const e=q(".initbox")[i];if(e&&v)e.value=v});A(s.fills).forEach((v,i)=>{const e=q(".fillbox")[i];if(e)e.value=v});
+  [...new Set(q(".choicebox").map(b=>b.name))].forEach((n,i)=>{const e=q(".choicebox").find(b=>b.name===n&&+b.value===A(s.groups)[i]);if(e){e.checked=true;fire(e)}});
+  A(s.opts).forEach((v,i)=>{const e=q(".optbox")[i];if(e&&e.checked!==!!v){e.checked=!!v;fire(e)}});
+  A(s.ginits).forEach((v,i)=>{const e=q(".ginit")[i];if(e){e.value=v;e.dataset.at=A(s.gtimes)[i]||""}});prog();
+  if(!/^data:image\/png;base64,/.test(s.signature||""))return Promise.resolve();
+  return new Promise(ok=>{const im=new Image();im.onerror=()=>ok();im.onload=()=>{ink=false;size();cx.clearRect(0,0,W,H);const z=Math.min(W/im.width,H/im.height);cx.drawImage(im,(W-im.width*z)/2,(H-im.height*z)/2,im.width*z,im.height*z);ink=true;pad.classList.add("inked");if(isTpl)tplMirror(box,sigPng());finBar();ok()};im.src=s.signature})};
+ box.__signNow=()=>{
+  /* boxes that must be filled in first (change order): show the first one */
+  const say=m=>{const o=$(".cp-say");if(o)o.remove();const t=document.createElement("div");t.className="cp-say noprint";t.setAttribute("role","alert");t.style.cssText="position:fixed;left:12px;right:12px;bottom:16px;z-index:2147483100;max-width:520px;margin:0 auto;background:#b3261e;color:#fff;border-radius:10px;padding:14px 16px;font:600 16px Figtree,Arial,sans-serif;text-align:center";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)};
+  /* required boxes are ticked right in this window, with their own words */
+  const un=$$(".needbox",box).filter(b=>!b.checked),unT=b=>((b.closest("label")||b.closest("p,li,td,div")||b).textContent||"").replace(/\s+/g," ").trim().slice(0,260)||"I agree";
+  if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked)){openTo($(".optbox",box));return say("Not signed yet. Tick at least one section that applies.")}
+  const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return say("Not signed yet. Fill in the highlighted box first.")}
+  const noi=$$(".initbox",box).filter(b=>!b.value.trim()),B="padding:13px 18px;border-radius:8px;font:700 16px Figtree,Arial,sans-serif;cursor:pointer",I="width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin-top:4px;border:1px solid #999;border-radius:6px;background:#fff;color:#111";
+  const w=document.createElement("div");w.className="noprint cp-sw";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Figtree,Arial,sans-serif;color:#111;overflow:auto";
+  w.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:12px;padding:18px;width:520px;max-width:100%;margin:auto"><h2 style="margin:0 0 10px;font-size:20px">${jd?"Customer signature":HL||TF?"Accept and sign":"Accept and sign "+esc(money(total))}</h2>
+   <label style="display:block;margin-bottom:10px">Customer's full name<input id="sw_n" autocomplete="off" autocapitalize="words" style="${I}"></label>
+   ${noi.length?`<label style="display:block;margin-bottom:10px">Initials (go on the initials line of this document)<input id="sw_i" maxlength="5" autocapitalize="characters" autocomplete="off" style="${I}"></label>`:""}
+   ${un.map((b,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:15px;line-height:1.4"><input type="checkbox" data-nb="${i}" style="width:22px;height:22px;flex:none;margin:0"><span>${esc(unT(b))}</span></label>`).join("")}
+   <canvas id="sw_c" aria-label="Sign here" style="width:100%;height:190px;border:2px solid #1d6b3a;border-radius:8px;touch-action:none;background:#fff;display:block"></canvas>
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:#555;font-size:13px"><span>Sign above with your finger</span><button type="button" id="sw_k" style="border:0;background:none;color:#1d6b3a;font:600 15px Figtree,Arial,sans-serif;padding:8px;cursor:pointer">Clear</button></div>
+   <p style="margin:8px 0 12px;font-size:13px;color:#333;line-height:1.45">${isCon?"Your signature goes in the box of the contract. The contract is signed when you press Finish. I agree to use electronic records and signatures.":`By pressing Sign I agree to this ${jd?"document":"estimate, the inventory and the terms"}, and I agree to use electronic records and signatures.`}</p>
+   <div id="sw_e" role="alert" style="color:#b3261e;font-weight:600;margin-bottom:8px"></div>
+   <div style="display:flex;gap:10px"><button type="button" id="sw_x" style="${B};border:1px solid #999;background:#fff;color:#111">Cancel</button><button type="button" id="sw_s" style="${B};flex:1;border:0;background:#1d6b3a;color:#fff">${isCon?"Save signature":"Sign"}</button></div></div>`;
+  document.body.appendChild(w);$("#sw_n",w).value=$("#g_name",box).value;if(noi.length)$("#sw_i",w).value=ini;
+  const c=$("#sw_c",w),k=2;c.width=c.clientWidth*k;c.height=c.clientHeight*k;const x=c.getContext("2d");x.lineWidth=2.6*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
+  const pt=e=>{const q=c.getBoundingClientRect();return [(e.clientX-q.left)*k,(e.clientY-q.top)*k]};
+  c.onpointerdown=e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(_){}dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const q=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...q);x.stroke();len+=Math.hypot(q[0]-l[0],q[1]-l[1]);l=q};c.onpointerup=c.onpointercancel=()=>{dn=false};
+  const shut=()=>w.remove();$("#sw_x",w).onclick=shut;$("#sw_k",w).onclick=()=>{x.clearRect(0,0,c.width,c.height);len=0};
+  $("#sw_s",w).onclick=async()=>{const er=$("#sw_e",w),b=$("#sw_s",w),n=$("#sw_n",w).value.trim();er.textContent="";
+   if(n.length<3)return er.textContent="Type the full name.";if(noi.length&&!$("#sw_i",w).value.trim())return er.textContent="Type the initials.";if($$("[data-nb]",w).some(b=>!b.checked))return er.textContent="Tick the box above first.";if(len<60*k)return er.textContent="Draw the signature in the box.";
+   un.forEach(b=>{b.checked=true;b.dispatchEvent(new Event("change",{bubbles:true}))});
+   $("#g_name",box).value=n;noi.forEach(i=>{i.value=$("#sw_i",w).value.trim().toUpperCase()});$("#g_agree",box).checked=true;{const ec=$("#g_econsent",box);if(ec)ec.checked=true}
+   ink=false;size();cx.clearRect(0,0,W,H);const z=Math.min(W/c.width,H/c.height);cx.drawImage(c,(W-c.width*z)/2,(H-c.height*z)/2,c.width*z,c.height*z);ink=true;pad.classList.add("inked");$("#g_err",box).innerHTML="";
+   if(isCon){if(isTpl)tplMirror(box,sigPng());shut();finBar();box.dispatchEvent(new Event("cp:edit"));return}
+   b.disabled=true;b.textContent="Saving…";await doSign();
+   const g=box.isConnected&&$("#g_err",box);if(g&&g.textContent.trim()){er.textContent=g.textContent.replace(/Then press .*$/,"").replace(/^Not signed yet/,"Not signed yet. ").trim();b.disabled=false;b.textContent="Sign"}else{shut();window.scrollTo(0,0)}}};
 }
 
 function reserveUI(box,d,opt,dep){
@@ -699,6 +756,39 @@ function reserveUI(box,d,opt,dep){
   co.mount("#g_checkout")}catch(e){slot.innerHTML="";rerr(friendly(e))}})();
 }
 
+/* Dec 29, 2026 (Daniel): the mover signs his own boxes of a signed contract on the customer's page, on the phone the customer just signed on.
+   Boxes 1 (pickup), 3 (pre-authorized delivery) and 5 (delivery) are the mover's, box 4 is the customer's own signature at delivery. They work before the
+   contract is signed too (early): then they wait with the document, can be drawn again, and join the contract when the customer signs it. Saved by crm_portal_mover_sign in crm_box_signs, the same place as the office's "sign in person". */
+const crewMode=()=>{try{return new URLSearchParams(location.search).get("c")==="1"}catch(_){return false}};
+const crewMe=()=>{try{return (JSON.parse(localStorage.getItem("crew_cache")||"{}")||{}).me||""}catch(_){return ""}};
+async function moverBoxes(box,docId,cust,early){
+ let slots=$$("[data-mbox]",box);const tok=window.__estPortal;
+ if(!slots.length){ /* the text copy of a contract has no boxes of its own: the mover gets a small card under the document */
+  const host=$("#pdocs",box)||box,card=document.createElement("div");card.style.cssText="margin:16px auto;max-width:1140px;box-sizing:border-box;padding:14px;border:1px solid #d9d4cf;border-radius:10px;background:#fff";
+  const bx=(i,t)=>`<div style="margin-top:10px"><div style="font:600 13px Figtree,Arial,sans-serif;margin-bottom:4px">${t}</div><div data-mbox="${i}" style="display:flex;align-items:center;justify-content:center;position:relative;height:74px;background:#f9f6f6;border-bottom:1px solid #b5b5b5;font:600 13px Figtree,Arial,sans-serif"></div></div>`;
+  card.innerHTML=`<div style="font:700 16px Figtree,Arial,sans-serif">Mover and delivery signatures</div>${bx(1,"At pickup")}${bx(4,"Customer, at delivery")}${bx(5,"At delivery")}`;host.after(card);slots=$$("[data-mbox]",card);
+  if(!document.getElementById("mbox-css"))document.head.insertAdjacentHTML("beforeend",'<style id="mbox-css">[data-mbox] img{position:absolute;left:4px;bottom:3px;max-height:64px;max-width:calc(100% - 8px);mix-blend-mode:multiply}[data-mbox] .tm{position:absolute;right:4px;bottom:1px;font:normal 10px Arial,sans-serif;color:#444}[data-mbox] em{font-style:normal}</style>')}
+ const SAY={1:"Mover: tap to sign",3:"Mover: tap to sign, only if the customer will not be at the delivery",4:"Customer: tap to sign at delivery",5:"Mover: tap to sign (at delivery)"};
+ const fill=r=>{const by={};(r.boxes||[]).forEach(x=>by[x.box]=x);slots.forEach(s=>{const b=+s.dataset.mbox,x=by[b];
+   if(x){s.classList.add("on");if(early&&r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.title="Tap to sign again";s.onclick=()=>pad(b)}else{s.removeAttribute("role");s.style.cursor="";s.title="";s.onclick=null}s.innerHTML=`<img src="${esc(x.img)}" alt="${b===4?"Customer":"Mover"} signature">${window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(x.at,true))}</i>`:""}`}
+   else if(r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.innerHTML=`<span data-skip="1" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px;line-height:1.2;font:700 ${b===3?12:14}px Figtree,Arial,sans-serif;color:#1d6b3a">${SAY[b]}</span>`;s.onclick=()=>pad(b)}
+   s.onkeydown=e=>{if(s.onclick&&(e.key==="Enter"||e.key===" ")){e.preventDefault();s.onclick()}}})};
+ const pad=b=>{const w=document.createElement("div");w.className="noprint";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Figtree,Arial,sans-serif;color:#111";
+  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${b===4?"Customer signature (delivery)":"Mover signature"+(b===1?"":" (delivery)")}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">${b===4?"The customer signs here when the shipment is delivered.":"The mover signs here."} Today's date and time are saved with it.</p>
+   <label style="display:block;margin-bottom:8px">${b===4?"Customer's":"Mover's"} full name<input id="mb_n" autocomplete="off" value="${esc(b===4?cust||"":crewMode()?crewMe():"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
+   <canvas id="mb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="mb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="mb_x" style="padding:11px 16px;border-radius:8px;border:1px solid #999;background:#fff;color:#111;font:600 15px Figtree,Arial,sans-serif;cursor:pointer">Cancel</button><button type="button" id="mb_k" style="padding:11px 16px;border-radius:8px;border:1px solid #999;background:#fff;color:#111;font:600 15px Figtree,Arial,sans-serif;cursor:pointer">Clear</button><button type="button" id="mb_s" style="padding:11px 16px;border-radius:8px;border:1px solid #1d6b3a;background:#1d6b3a;color:#fff;font:700 15px Figtree,Arial,sans-serif;cursor:pointer">Save signature</button></div></div>`;
+  document.body.appendChild(w);const c=$("#mb_c",w),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
+  const pt=e=>{const q=c.getBoundingClientRect();return [(e.clientX-q.left)*k,(e.clientY-q.top)*k]};
+  c.onpointerdown=e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(_){}dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const q=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...q);x.stroke();len+=Math.hypot(q[0]-l[0],q[1]-l[1]);l=q};c.onpointerup=c.onpointercancel=()=>{dn=false};
+  $("#mb_x",w).onclick=()=>w.remove();$("#mb_k",w).onclick=()=>{x.clearRect(0,0,c.width,c.height);len=0};
+  $("#mb_s",w).onclick=async e=>{const er=$("#mb_e",w),n=$("#mb_n",w).value.trim();if(n.length<3)return er.textContent="Type the full name.";if(len<60*k)return er.textContent="Please draw the signature.";
+   const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.drawImage(c,0,0);
+   const bt=e.currentTarget;bt.disabled=true;bt.textContent="Saving…";try{const rr=await restCall("crm_portal_mover_sign",{token:tok,p:{action:"sign",doc:docId,box:b,name:n,signature:o.toDataURL("image/png"),ua:navigator.userAgent}},false);fill(rr);w.remove();if(crewMode()&&b===4&&!(rr.boxes||[]).some(x=>x.box===5))pad(5)}catch(ex){bt.disabled=false;bt.textContent="Save signature";er.textContent=friendly(ex)}}};
+ try{const r0=await restCall("crm_portal_mover_sign",{token:tok,p:{doc:docId}},false);fill(r0);
+  /* opened from the movers' phone app: the next signature is asked for right away */
+  if(crewMode()&&r0&&r0.open){const has=n=>(r0.boxes||[]).some(x=>x.box===n),dl=new URLSearchParams(location.search).get("dl")==="1",nx=dl?(has(4)?(has(5)?0:5):4):has(1)?0:1;if(nx)pad(nx)}}catch(_){}
+}
 /* office pop-ups keep the old renderer; the customer page gets the phone layout */
 const conBody=b=>String(b||"").replace(/Initials: @CustomerInitials \| Date: @ValuationDate \| /g,"").replace(/(^|\n)Initial[ \t]*\n\s*Customer Initial[ \t]*\n\s*/g,"$1( ) ").replace(/(\n\( \) [^\n]+)\n+(?=\( \) )/g,"$1\n");
 function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const L=$$(".choicebox",box).filter(b=>b.name===n),w=document.createElement("div");w.className="cp-gi";
@@ -710,14 +800,13 @@ function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.n
 /* a contract signed in person on the office device asks for the same initials as the customer's own page */
 function inPersonContract(box,d,opt){
  if(!document.getElementById("cp-gi-css"))document.head.insertAdjacentHTML("beforeend",'<style id="cp-gi-css">.cp-gi{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 14px 30px;font-size:14px;font-weight:600}.cp-gi input{width:92px;height:38px;font-size:16px;text-align:center;text-transform:uppercase}</style>');
- OLD(box,d,{...opt,doc:{...opt.doc,body:conBody(opt.doc.body)},sign:async p=>{const g=$$(".ginit",box),no=g.find(b=>!b.value.trim());
-  if(no){no.scrollIntoView({block:"center"});no.focus();throw new Error("Please initial the option you chose.")}
+ OLD(box,d,{...opt,doc:{...opt.doc,body:conBody(opt.doc.body)},sign:async p=>{const g=$$(".ginit",box),gnm=[...new Set($$(".choicebox",box).map(b=>b.name))],no=g.find((b,k)=>!b.value.trim()&&$$(".choicebox",box).some(c=>c.name===gnm[k]&&c.checked));
   if(g.length)p.answers={...(p.answers||{}),ginits:g.map(b=>b.value.trim().toUpperCase()),gtimes:g.map(b=>b.dataset.at||"")};
   return opt.sign(p)}});
  askInitials(box,String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),"btn sm")}
 renderPortal=function(box,d,opt){if(opt&&opt.inPerson&&opt.doc&&/contract$/.test(opt.doc.id||"")&&opt.doc.id!=="storage-contract"&&!docSig(d,opt.doc))return inPersonContract(box,d,opt);if((opt&&opt.inPerson)||!window.__estPortal)return OLD(box,d,opt);css();return render(box,d,opt,window.__cpType||{})};
 
-function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="${LOGO}" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
+function skeleton(){css();$("#root").innerHTML=`<div class="cp"><div class="cp-bar"><img src="logo-black.svg" alt=""><div class="cp-co">${esc((SET.company||{}).name||"")}<small>Loading your estimate…</small></div></div><div class="cp-wrap"><div class="cp-card cp-hero" style="min-height:220px"><div class="cp-skel" style="width:40%;opacity:.5"></div><div class="cp-skel" style="height:40px;width:55%;opacity:.5"></div><div class="cp-skel" style="width:70%;opacity:.5"></div></div><div class="cp-card"><div class="cp-skel"></div><div class="cp-skel" style="width:80%"></div><div class="cp-skel" style="width:60%"></div></div></div></div>`}
 
 async function start(token){
  if(window.__cpStarted)return;window.__cpStarted=true;skeleton();

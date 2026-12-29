@@ -551,7 +551,8 @@ function stopsBox(){
    ${S.length?disp("Start")+S.map(row).join("")+disp("End"):`<div class="stempty">Add stops to this opportunity to calculate costs.</div>`}</div>`}
 window.mapsUrl=function(){const C=(SET.company||{}).address||"",S=stopList(P.opp);return "https://www.google.com/maps/dir/"+[C,...S.map(fullAddr),C].filter(Boolean).map(encodeURIComponent).join("/")};
 function stAsk(title,html,ok,fn){ST_PEND=fn;modal(`<div class="stm"><h2>${esc(title)}</h2><p style="margin:0">${html}</p><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staskgo">${esc(ok)}</button></div></div>`)}
-async function saveStops(S,msg,extra){const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
+async function saveStops(S,msg,extra){{const id=P.opp.id;for(const s of S){if(!s.address||s.city||s.zip||!/^\d/.test(s.address)||/,/.test(s.address))continue;const c=await cityFor(s.address,s.state);if(c&&c.city){s.city=c.city;s.zip=c.zip;s.state=s.state||"California";msg=msg.replace(" No ZIP code yet: add it when you have it.","")+" City added: "+c.city+" "+c.zip+". Please check it."}else msg+=noCity}if(P.opp.id!==id)return toast("Another job was opened, so the stop was not saved. Please save it again.",true)}
+  const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
   let first=null,last=null,mid=[];
   if(S.length===1){if(S[0].k==="dest"||(S[0].k!=="origin"&&S[0].type==="DropOff"))last=S[0];else first=S[0]}
   else if(S.length>1){first=S[0];last=S[S.length-1];mid=S.slice(1,-1)}
@@ -575,6 +576,14 @@ function hcEnsure(){if(!Array.isArray(EST.charges)||(EST.method==="hourly"&&!isL
    [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
   .forEach(([n,unit,re,std,pick])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
     const g=((G.fees)||[]).find(f=>f.cat===cat&&(pick||re).test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
+/* Dec 29, 2026 (Daniel, #17366 "270 Madrona St"): a street saved without a city gets its city and ZIP by itself when California has only one such address;
+   when there are several, nothing is guessed and the person saving is told. Returns {city,zip}, "many" or null. */
+const stNorm=t=>String(t||"").toLowerCase().replace(/[.,]/g," ").replace(/\bstreet\b/g,"st").replace(/\bavenue\b/g,"ave").replace(/\broad\b/g,"rd").replace(/\bdrive\b/g,"dr").replace(/\bboulevard\b/g,"blvd").replace(/\blane\b/g,"ln").replace(/\bcourt\b/g,"ct").replace(/\bplace\b/g,"pl").replace(/\bnorth\b/g,"n").replace(/\bsouth\b/g,"s").replace(/\beast\b/g,"e").replace(/\bwest\b/g,"w").replace(/\s+/g," ").trim();
+async function cityFor(street,state){const q=String(street||"").trim();if(!/^\d+[A-Za-z]?\s+\S/.test(q)||/,/.test(q)||(state&&!/^(ca|california)$/i.test(state)))return null;
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4000);const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions=15&location=-117.16,32.72&category=Address&text="+encodeURIComponent(q+", CA"),{signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;
+    const hit=new Map();((await r.json()).suggestions||[]).forEach(x=>{const m=String(x.text||"").match(/^(.*), ([^,]+), CA, (\d{5})(?:-\d{4})?, USA$/);if(m&&stNorm(m[1])===stNorm(q))hit.set(m[2]+m[3],{city:m[2],zip:m[3]})});
+    return hit.size===1?[...hit.values()][0]:hit.size?"many":null}catch(_){return null}}
+const noCity=" No city on the street yet: add the city.";
 async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
   const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
   const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
@@ -690,10 +699,12 @@ Object.assign(ACT,{
        if(t.length>1&&/\d/.test(t[0])){patch[p+"_address"]=t[0];patch[p+"_city"]=t[1];if(zm)patch[p+"_zip"]=zm;else if((g("st_"+p+"_zip")||"")===(o[p+"_zip"]||""))patch[p+"_zip"]=null}}
      else if(full!==was&&full&&/\d/.test(full)&&(g("st_"+p+"_city")||"")===(o[p+"_city"]||"")&&inStr(was,o[p+"_city"]||"\u0000")&&!/\d/.test(was)){/* the old line was only a city and a street replaced it: the city box still holds it, keep it */}
      ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
+   let cm="";for(const [p,k] of [["origin","origin"],["dest","dest"]]){const ad=patch[p+"_address"];if(!ad||patch[p+"_city"]||patch[p+"_zip"]||!/^\d/.test(ad)||/,/.test(ad))continue;const c=await cityFor(ad,(ex.stops[k]||{}).state);if(c&&c.city){patch[p+"_city"]=c.city;patch[p+"_zip"]=c.zip;ex.stops[k].state="California";cm+=" City added: "+c.city+" "+c.zip+". Please check it."}else cm+=noCity}
+   if(!$("#st_rt")||P.opp.id!==o.id)return toast("The window was closed, so the stops were not saved.",true);
    const rtBox=num(g("st_rt")),odBox=num(g("st_od"));EST.rt_miles=rtBox||"";EST.od_miles=odBox||"";patch.extra=ex;closeModal();
    /* the addresses changed and the miles boxes were left alone: the old miles no longer fit, work them out again */
    const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!rtBox||String(rtBox)===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
-   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved");
+   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved."+cm);
      if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{try{renderOpp()}catch(_){}}).catch(()=>{})}catch(e){fail(e)}}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&STMENU!=null){STMENU=null;if($("#obody .smx"))refreshEst()}});

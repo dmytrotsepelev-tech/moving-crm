@@ -19,25 +19,44 @@ ${L} #view .sd :is(.smh,.smo-l,.smact td:first-child){color:#5c5c5c}
 @media(min-width:801px){#view .st-cb:has(>#st_body:first-child){padding:19px 20px 0}#view .st-cb:has(>#st_body:first-child)>textarea{display:block;padding:0;height:60px;resize:none}#view .st-cb:has(>#st_body:first-child)>.st-row:last-of-type{min-height:53px;margin:19px 0 0;padding:6px 0;box-sizing:border-box}}
 #view .st-filt .af-b{margin:0;flex-wrap:nowrap}#view .st-filt .af-b input{width:200px;min-width:120px;height:34px;min-height:0;padding:4px 10px;font-size:14px;margin:0;box-sizing:border-box}#view .st-filt>b{margin-right:16px!important}#view .st-filt>.st-chip:first-of-type{margin-left:auto}
 @media(max-width:700px){#view .st-filt .af-b{flex:none}#view .st-filt .af-b input{width:150px}}
+/* Sales tab (look3:sales:job_sales, log_call): content 1452 = 1083 + 24 + 345; the follow-up line, Log a Call, the follow-up card */
+@media(min-width:1101px){#view #st-root>.st-wrap{grid-template-columns:minmax(0,1fr) 345px;gap:24px}}
+#view .st-fl,#view .st-lgt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}#view .st-lgt{gap:12px}#view .st-lgt>.st-i{margin-right:-8px;color:var(--link)}#view .st-fl .chk{margin-right:0}
+#view .st-cb .st-sel{width:auto;max-width:190px;field-sizing:content;height:29px;min-height:0;padding:0 20px 0 4px;border:0;box-shadow:none;border-radius:3px;appearance:none;-webkit-appearance:none;color:var(--link);font-size:14px;line-height:20px;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%235096eb'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") right center/20px no-repeat}#view .st-sel option{color:var(--text);background:var(--panel)}
+#view .st-cb .st-in{width:auto;height:29px;min-height:0;padding:2px 6px;font-size:14px;box-sizing:border-box}
+#view .st-cb .st-pale:disabled{background:var(--accent-soft);border-color:transparent;color:var(--link);opacity:.7;cursor:default}#view .st-cb .st-pale[data-k=call]:not(:disabled){background:var(--accent-soft);border-color:transparent;color:var(--link)}
+#view .st-cb #st_seg{font-size:14px}#view .st-cb>.st-xt{min-height:0!important;margin-top:8px!important}
+#view .st-to .st-pill:has(button){background:var(--accent-soft);border-color:transparent;color:var(--link)}#view .st-to .st-pill button{color:var(--link)}#view .st-to input{min-width:120px}
+#view .st-tool .st-menu{right:auto;left:0;min-width:0;width:196px;padding:6px}#view .st-tool .st-menu button{display:inline-block;width:44px;text-align:center;font-size:18px;padding:6px 0}
+#view .st-comp.st-full{position:fixed;inset:0;z-index:85;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}#view .st-full .st-cb{flex:1;display:flex;flex-direction:column}#view .st-full .st-ed{flex:1}
+#view .st-fu .st-r .st-sub{text-align:right}#view .st-fu .st-r .st-act{order:0}#view .st-bd .st-fut{font-weight:600}#view .st-fu .st-circ{padding:4px 0 0;font-size:14px;color:var(--text)}#view .st-fu .st-pinb svg{width:14px;height:14px}
 #view .jt .jt-in em:last-child{padding:4px 8px}
 #view .pj .kp .card{padding:20px 24px 8px;min-height:107px;height:107px;box-sizing:border-box}#view .pj .ks{margin-top:-3px;line-height:16px;font-size:11.500px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view .pj .kp .kv{margin-top:4px}
 #view .pj .tw table{border:0;box-shadow:none;outline:0}#view .pj .tw{border:0;box-shadow:none}#view .pj .tw thead th,#view .pj .tw tbody td{padding:7px 8px!important}#view .pj .tw tbody tr:first-child td{height:45px;vertical-align:middle}
+#view .pj .kp .kv{height:36px}.pjm>div button[disabled]{opacity:.45;cursor:default}
+@media(max-width:800px){#view .jt-ch:has(.jt-man-bar){flex-wrap:wrap;row-gap:12px}#view .jt-man-bar{order:9;width:100%;flex-wrap:wrap;gap:10px 16px}#view .jt-man-bar .jt-lnk{margin:0}}
+${D} .pjm>div{border:1px solid #505050}
+#view .pf .pjm .kb{cursor:pointer;font-size:18px;line-height:1;color:var(--muted);padding:0 6px}#view .pf-x .tw:has(.pjm[open]){overflow:visible}#view .pf-fold{border:0;background:none;color:var(--muted);font-size:16px;padding:2px 6px;cursor:pointer}
+#view .jt-tile.sel .ck{background:#306eba url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 13l5 5 9-11'/%3E%3C/svg%3E") center/10px no-repeat}#view .jt-tile .ck{width:16px;height:16px;box-sizing:border-box;padding:0}
 #view .pj .chipb{height:29px;padding:5px 8px;box-sizing:border-box}
 #view .pj .chipb[disabled],#view .pj .rb[disabled]{opacity:.6;cursor:default}
-@media(min-width:1101px){#view .pj .tw table{table-layout:fixed}#view .pj .tw :is(th,td){overflow-wrap:anywhere}#view .pj .tw th:nth-child(1),#view .pj .tw th:nth-child(2){width:14.3%}#view .pj .tw th:nth-child(3),#view .pj .tw th:nth-child(4),#view .pj .tw th:nth-child(7){width:9.5%}#view .pj .tw th:nth-child(6){width:11.8%}#view .pj .tw th:nth-child(8){width:33px}}
+@media(min-width:1101px){#view :is(.pj,.pf-x) .tw table{table-layout:fixed}#view :is(.pj,.pf-x) .tw :is(th,td){overflow-wrap:anywhere}#view :is(.pj,.pf-x) .tw th:nth-child(1),#view :is(.pj,.pf-x) .tw th:nth-child(2){width:14.3%}#view :is(.pj,.pf-x) .tw th:nth-child(3),#view :is(.pj,.pf-x) .tw th:nth-child(4),#view :is(.pj,.pf-x) .tw th:nth-child(7){width:9.5%}#view :is(.pj,.pf-x) .tw th:nth-child(6){width:11.8%}#view :is(.pj,.pf-x) .tw th:nth-child(8){width:33px}}
 .st-dr .st-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.st-dr .st-2 #fd_tw>button{margin-top:36px}@media(max-width:480px){.st-dr .st-2{grid-template-columns:minmax(0,1fr)}.st-dr .st-2 #fd_tw>button{margin-top:0}}
 .pjp{width:min(525px,100vw)!important}.pjbg{background:rgba(0,0,0,.4)}.pjp .ph{min-height:62px;box-sizing:border-box;padding:16px 25px;font-size:20px;line-height:30px}.pjp .ph button{font-size:30px;font-weight:300;line-height:30px}.pjp .pb{padding:20px 25px}.pjp .pb label{font-size:14px;font-weight:600;line-height:20px;letter-spacing:.32px}.pjp .pb :is(select,input,textarea){font-size:16px;font-weight:400;min-height:47px;padding:8px 16px;border-radius:3px;box-sizing:border-box}.pjp .pb .dl{border-radius:3px}.pjp .pf{min-height:79px;box-sizing:border-box;padding:16px;align-items:center;background:var(--panel2)}.pjp .pf button{font-size:16px;font-weight:500;line-height:24px;min-height:45px;padding:9px 16px;border-radius:3px}.pjp .pf button:not(.go){background:none;border-color:transparent;color:var(--link)}
 ${D} #view .jt .jt-tile.doc{background:#2a2a2a;border-color:#505050}${D} #view .jt .jt-tile.doc :is(.nm,svg){color:rgba(255,255,255,.8)}
 `;document.head.appendChild(s)})();
 /* Lists: New Leads, My Leads, Follow-ups, Sales Goals. Column widths and places from SmartMoving's own lists (sm_reference leads, followups, diff2:*), light colors from look3:home_customers and look3:shared:status_labels. */
 (()=>{const s=document.createElement("style");s.id="sl_lists";const L=':root:not([data-ui="dark"])',
- W=(t,a)=>a.map((w,i)=>w?`#view .ll-wrap table.${t} thead tr:not(.ll-bulk)>th:nth-child(${i+1}){min-width:${w}px;box-sizing:border-box}`:"").join("");
-s.textContent=W("ll-my",[58,89,148,162,163,74,165,115,115,102,310,85,111,121,170,93,149,128])+W("ll-new",[58])+W("ll-fu",[58,89,118,158,258,362,127,126,115,121,157])+`
+ /* a = narrowest widths, b = SmartMoving's widths on a wide screen (look3:sales:*), used as shares of the table. Also on the first row, which holds the columns while the bar of ticked rows covers the headings */
+ W=(t,a,b)=>{const T=b.reduce((x,y)=>x+y,0),l=b.length;return b.map((w,i)=>{const n=t==="ll-fu"&&i===l-1?"last-child":`nth-child(${i+1})`;return `#view .ll-wrap table.${t} :is(thead tr:not(.ll-bulk)>th,tbody tr:first-child:has(>td:nth-child(2))>td):${n}{width:${(w/T*100).toFixed(3)}%;${a[i]?`min-width:${a[i]}px;`:""}box-sizing:border-box}`}).join("")};
+s.textContent=W("ll-my",[58,89,148,162,163,74,165,115,115,102,310,85,111,121,170,93,149,128],[63,97,160,176,177,80,179,125,124,110,337,92,120,131,184,101,162,139])+W("ll-new",[58],[154,256,177,316,190,232,410,213,233,228,166])+W("ll-fu",[58,89,118,158,258,362,127,126,115,121,157,58],[85,130,173,232,378,530,186,185,168,177,229,85])+`
 #view .ll-wrap .ll-t th.ck{min-width:58px;box-sizing:border-box}#view .ll-wrap .ll-t .ck input{display:block}
 #view .ll-wrap .ll-t.ll-fu td.fu-m,#view .ll-wrap .ll-t.ll-fu thead tr:not(.ll-bulk)>th:last-child{min-width:58px;box-sizing:border-box}
 #view .fu-k{border:0;background:none;color:var(--link);font-size:18px;line-height:24px;width:30px;height:32px;padding:0;cursor:pointer}
 #view .ll-wrap .ll-bar .ll-sb{order:3;margin-left:auto}#view .ll-wrap .ll-bar .lc-b{order:2;margin-left:0}
-#view .ll-wrap .ll-bulk th{height:48px!important}
+#view .ll-wrap .ll-bulk th{height:48px!important}#view .ll-wrap .ll-bulk .bb{position:sticky;left:72px;width:max-content}
+${L} #view .ll-wrap .ll-t thead th:is(.on,.up,.dn){background:#e8f0fa}#view .ll-wrap .ll-bulk .fu-dl svg{color:#e94b35}
+#view .ph:has(+.subtabs) [data-act=sxgoaledit]{min-height:42px;align-self:center}
 #view .ll-tw.ll-old tbody{opacity:.5}#view .ll-wrap .ll-un svg{vertical-align:middle}
 .ll-menu button{padding:8px 12px}.ll-menu button:focus{background:var(--panel2);outline:none}
 ${L} #view .ll-wrap .ll-side button.on{border-left-color:#306eba}${L} #view .ll-wrap .ll-pg button.on{background:#306eba;border-color:#306eba;color:#fff}
