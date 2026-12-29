@@ -21,6 +21,12 @@ window.payLook=p=>{const c=/Crew app: collected by ([^·]+?)\s*(?=·|$)/.exec(p.
     tag:N(p.amount)<0||/^refund$/i.test(k)?"Refund":/^(payment|final|balance)$/i.test(k)?"Balance Due":k.replace(/^./,x=>x.toUpperCase()),
     by:c?c[1].trim():(window.payTakenBy&&window.payTakenBy(p))||"",note}};
 
+/* refund and adjustment badges; money given back by hand sits under its payment, so it counts as refunded, not as an adjustment */
+window.payBadges=(p,rfd,L)=>{const S=(L||[]).filter(x=>x.adj_of===p.id),sum=q=>R2(-S.filter(q).reduce((t,x)=>t+N(x.amount),0)),ref=R2(N(rfd)+sum(x=>x.kind==="refund")),adj=sum(x=>x.kind!=="refund");
+  return [ref>0?(ref>=N(p.amount)-0.004?"Refunded":"Partly refunded"):"",adj>0?"Adjusted":""].filter(Boolean)};
+/* the job's tips: the final charges' tip or the tips the customer already paid, whichever is more (the wage calculation in the database uses the same rule) */
+window.accTips=d=>{const L=(d&&d.payments)||[],T=new Set(L.filter(p=>p.kind==="tip").map(p=>p.id));return Math.max(N(((d||{}).job||{}).tips),R2(L.filter(p=>T.has(p.id)||T.has(p.adj_of)).reduce((t,p)=>t+N(p.amount),0)))};
+
 /* the open job (used by + Payment, the menus and the other tabs) follows what Accounting just loaded: the final bill, the status and the payments */
 window.accPaySync=d=>{if(!d||!d.job||!d.opp||!openJob(d.job.id))return;const was=P.opp.status;["actual_total","payments_total","status"].forEach(k=>{if(k in d.opp)P.opp[k]=d.opp[k]});
   if(Array.isArray(d.payments))P.payments=d.payments.slice().sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at))||String(b.created_at).localeCompare(String(a.created_at)));

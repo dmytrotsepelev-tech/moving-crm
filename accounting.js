@@ -249,7 +249,7 @@ function renderAccJob(){if(window.accPaySync)window.accPaySync(ACCJ);const d=ACC
   const ov=(k,x)=>`<div><div class="lbl">${k}</div><b><span title="Trucks">${I_T} ${x.t??"--"}</span><span title="Crew">${I_P} ${x.c??"--"}</span></b></div>`;
   const smH=sm.some(r=>r.actual_time_hours!=null)?sm.reduce((x,r)=>x+num(r.actual_time_hours),0):null;
   const labor=F.labor_hours!=null&&F.labor_hours!==""?num(F.labor_hours):smH!=null?smH:j.hours,travel=num(F.travel_hours),drive=num(F.drive_hours),bill=F.billable_hours!=null&&F.billable_hours!==""?num(F.billable_hours):labor!=null?num(labor)+drive+(F.include_travel?travel:0):null;
-  const CR=chargeRows(d),tips=num(j.tips),pend=j.stage==="pending"||j.stage==="upcoming",TT=chargeTotals(CR,j.bill),sub=TT.sub,disc=TT.disc;
+  const CR=chargeRows(d),tips=window.accTips?window.accTips(d):num(j.tips),pend=j.stage==="pending"||j.stage==="upcoming",TT=chargeTotals(CR,j.bill),sub=TT.sub,disc=TT.disc;
   const T=a.truck||{},tn=String(j.truck_names||"").split(",").map(x=>x.trim()).filter(Boolean);if(!tn.length)tn.push("Truck");
   const AC=d.activity||{},tI=t=>`<i class="ac-i" title="${t}">i</i>`,mnu=(l,B)=>`<details class="ac-mn"><summary aria-label="${l}">⋮</summary><div>${B}</div></details>`;
   const pT=t=>new Date(t).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}).replace(" ",""),pD=t=>new Date(t).toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}),dtA=t=>pD(t)+" @ "+pT(t),span=(x,y)=>x?dtA(x)+(y?" - "+(pD(y)===pD(x)?"":pD(y)+" @ ")+pT(y):""):"";
@@ -472,7 +472,7 @@ function estModal(){const j=ACCJ.job,pend=j.stage==="pending"||j.stage==="upcomi
   const m=modal(`<div class="ac-eh"><h2>Opportunity Total</h2><a href="#" class="btn link" data-act="closemodal" aria-label="Close">✕</a></div><div class="tw"><table><thead><tr><th></th><th>ESTIMATED</th><th>ACTUAL</th></tr></thead><tbody>${row("Subtotal",money(es),A(sub))}${row("Subtotal (Less Discounts)",money(r2n(es-(E.length?dn:0))),A(sub-T.disc))}${row("Not-to-Exceed",nte?money(nte):"--",ntA&&!pend?money(ntA):"--")}${row("Grand Total",money(tot),A(j.bill),"g")}${row("Payments","--",money(j.paid))}${row("Balance Due",money(tot),money(num(pend?j.balance:num(j.bill)-num(j.paid))),"g")}</tbody></table></div><p style="margin:14px 0 0"><a href="#" data-act="open" data-id="${j.id}" data-tab="estimate" style="color:var(--link)">Open the estimate</a></p>`);
   $(".mbox",m).classList.add("ac-est")}
 function tipsModal(){const j=ACCJ.job,p=(ACCJ.payments||[]).filter(x=>x.kind==="tip").reduce((a,x)=>a+num(x.amount),0);
-  sidePanel("Edit Tips",`<div class="acf"><label class="w2">Tips $<input id="ch_tips" type="number" step="0.01" min="0" value="${num(j.tips)||""}"></label></div>${p>0?`<p class="mut sml">${money(p)} in tips was already paid by the customer. The tips on this job cannot go below that.</p>`:""}`,
+  sidePanel("Edit Tips",`<div class="acf"><label class="w2">Tips $<input id="ch_tips" type="number" step="0.01" min="0" value="${Math.max(num(j.tips),r2n(p))||""}"></label></div>${p>0?`<p class="mut sml">${money(p)} in tips was already paid by the customer. The tips on this job cannot go below that.</p>`:""}`,
    `<button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="ajtipssave" data-min="${r2n(p)}">Save Changes</button>`)}
 /* Edit Times: the job's labor, travel and minimum time on their own, without going through Final Charges.
    Same boxes (and ids) as the Finalize window, so the billable time is worked out the same way. Charges are not changed here. */
@@ -579,7 +579,7 @@ function rulesModal(){const r=PR();
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="prsave">Save pay rules</button></div>`,true)}
 /* Build the wage lines for one job from the job's accounting data (acct "job"), following the pay rules. */
 function calcLines(d,periodId){const r=PR(),j=d.job,F=(d.acct&&d.acct.final)||{},crew=d.crew||[],have=new Set((d.wages||[]).map(w=>w.mover_id));
-  const jn=String(j.job_number).split(",")[0],hours=Math.max(num(F.labor_hours??j.hours),num(r.min_hours)),travel=num(F.travel_hours),tips=num(F.tips??j.tips),mat=num(F.materials??j.materials);
+  const jn=String(j.job_number).split(",")[0],hours=Math.max(num(F.labor_hours??j.hours),num(r.min_hours)),travel=num(F.travel_hours),tips=window.accTips?window.accTips(d):num(F.tips??j.tips),mat=num(F.materials??j.materials);
   const rateOf=c=>{const g=roleOf(c.role,"crew"),rr=num(r[g]);return r.own&&num(c.hourly_rate)?num(c.hourly_rate):rr||num(c.hourly_rate)};
   const lead=[...crew].sort((a,b)=>["driver","foreman","helper"].indexOf(roleOf(a.role,"crew"))-["driver","foreman","helper"].indexOf(roleOf(b.role,"crew")))[0];
   const L=[];const base={job_number:jn,work_date:j.service_date,period_id:periodId||""};
