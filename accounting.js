@@ -543,6 +543,9 @@ function fzCalc(e){if(!$("#fz_bill"))return;if(e&&e.target){const t=e.target;if(
   if(!row&&bill==null&&FZ.last!=null&&FZ.hourly&&FZ.l0){FZ.l0.forEach(([tr,q,a])=>{$(".fz_q",tr).value=q;$(".fz_a",tr).value=a});moved=true} /* the times were cleared: back to what the window opened with */
   if(main&&!row&&bill!=null&&FZ.last!==undefined&&bill!==FZ.last&&(FZ.hourly||$(".fz_r",main).value==="")){const S=crmFinal.spread(bill,oth.map(tr=>tr.__q));oth.forEach((tr,i)=>set(tr,S.q[i]));set(main,S.rest)}
   FZ.last=bill;
+  /* a card fee line follows the other charges: it grows or shrinks by 3% of the change, until someone types over it */
+  {const R=$$("tr[data-fzl]"),nm=x=>$(".fz_n",x).value,fr=R.find(x=>CARDFEE.test(nm(x))),so=r2n(R.reduce((x,r)=>{const v=r===fr?0:num($(".fz_a",r).value);return x+(/discount/i.test(nm(r))?-Math.abs(v):v)},0));
+   if(!fr)FZ.cf=null;else if(!FZ.cf||row===fr)FZ.cf={o:so,f:num($(".fz_a",fr).value)};else $(".fz_a",fr).value=Math.max(0,r2n(FZ.cf.f+(so-FZ.cf.o)*feePct()/100)).toFixed(2)}
   const L=readLines(),t=r2n(L.reduce((x,l)=>x+l.amount,0));$("#fz_lsum").textContent=money(t);
   if(moved&&L.length&&t)$("#fz_total").value=t;
   const gap=r2n(num($("#fz_total").value)-t),gp=$("#fz_gap");gp.hidden=!(L.length&&t&&Math.abs(gap)>0.005);if(!gp.hidden)gp.innerHTML=`The charges add up to ${money(t)}, not the final total. <a data-act="fzuse">Use ${money(t)}</a>`;
@@ -611,7 +614,7 @@ function collectModal(j){
    <div class="doc card" id="stmt"><div class="ch"><div><div class="kick">${esc(SET.company.name||"")}</div><h3 style="margin:2px 0">Statement</h3><span class="sml">${esc(j.customer_name||"")}${j.phone?" · "+esc(j.phone):""}${j.email?" · "+esc(j.email):""}</span></div><span class="sp"></span><div class="sml" style="text-align:right">${fdate(BOOT.today)}<br>Job ${esc(j.job_number)}</div></div>
     ${[["Move date",fdate(j.service_date)],["Final total",money(j.bill)],["Paid",money(j.paid)]].map(r=>`<div class="line"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")}<div class="line"><span><b>Balance due</b></span><span><b>${money(j.balance)}</b></span></div></div>
    <label style="margin-top:10px">Message to the customer<textarea id="cl_msg" style="min-height:110px">${esc(stmtText(j,""))}</textarea></label>
-   <label class="chk" style="margin-top:12px"><input type="checkbox" id="cl_fee" checked> Add the ${feePct()}% card fee to the card link</label>
+   <label class="chk" style="margin-top:12px"><input type="checkbox" id="cl_fee" checked> Add the ${feePct()}% card fee to the card link (left out when it is already in the job's charges)</label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Close</button><button class="btn" data-act="accstmtprint">Print statement</button><button class="btn" data-act="acclink" data-id="${j.id}">Add card payment link</button><button class="btn pri" data-act="acctext" data-id="${j.id}" ${j.phone?"":"disabled title='No phone number'"}>Text it to ${esc(j.phone||"customer")}</button></div>`,true)}
 /* a new period starts the day after the newest one of its kind, whatever the list is filtered to; sales periods are calendar months */
 function perDates(type,L){const last=(L||[]).filter(x=>x.period_type===type).sort((a,b)=>String(b.end_date).localeCompare(String(a.end_date)))[0];
