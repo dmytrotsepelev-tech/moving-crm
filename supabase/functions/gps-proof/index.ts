@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
       const day0 = job.day0, plans = [] as any[];
       for (const v of vs || []) { const named = job.trucks.includes(v.number), win = C.pick((tr as any[]).filter((t) => t.v === v.id), places, day0, named); if (!win) continue;
         const { data: pts, error: e2 } = await sb.rpc("crm_gps_proof_points", { p_vehicle: v.id, p_from: win.from, p_to: win.to }); if (e2) throw new Error(e2.message); if (!pts || pts.length < 5) continue;
-        plans.push(C.plan(job, { number: v.number, name: [v.year, CLEAN[v.make] || v.make, CLEAN[v.model] || v.model].filter(Boolean).join(" ") }, win, pts)); }
+        plans.push(C.plan({ ...job, places }, { number: v.number, name: [v.year, CLEAN[v.make] || v.make, CLEAN[v.model] || v.model].filter(Boolean).join(" ") }, win, pts)); }
       if (!plans.length) { await save(null, "", `${job.hash} none: ${lost ? "address lookup failed" : !(tr as any[]).length ? "no Motive trips that day" : "no Motive truck stopped at a job address"}`); log.push(`#${job.quote}: none`); continue; }
       const shots = [] as any[]; for (const f of job.shots || []) { const { data: d } = await B.download(f.path); if (!d) continue; const b = new Uint8Array(await d.arrayBuffer()), z = size(b); if (z) shots.push({ w: z[0], h: z[1], url: `data:${z[2]};base64,${encodeBase64(b)}`, at: f.at ? Date.parse(f.at) / 1000 : null }); }
       const img: Record<string, string> = {}, need = [...new Set(plans.flatMap(C.tilesOf))]; let miss = 0;
