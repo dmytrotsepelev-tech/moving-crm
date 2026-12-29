@@ -167,7 +167,7 @@ begin
   if n = d then raise exception '%', miss||'bundle'; end if; execute n;
 
   d := pg_get_functiondef('public.crm_job_pulse(uuid)'::regprocedure);
-  n := replace(d, $a$b.opp_id=o.id and not b.voided))$a$, $a$b.opp_id=o.id and not b.voided), (select max(z.updated_at) from crm_sign_drafts z where z.opp_id=o.id))$a$);
+  n := replace(d, $a$b.opp_id=o.id and not b.voided))$a$, $a$b.opp_id=o.id and not b.voided), (select max(z.updated_at) from crm_sign_drafts z where z.opp_id=o.id), (select max(c.at) from crm_sign_clears c where c.opp_id=o.id))$a$);
   if n = d then raise exception '%', miss||'pulse'; end if;
   execute n;
 end $mig$;
@@ -190,7 +190,8 @@ begin
   if did is null then
     select x into did from (select doc_id x, signed_at t from crm_signatures where opp_id = r.id and not voided and doc_id like '%-contract' and doc_id <> 'storage-contract'
       union all select doc_id, updated_at from crm_sign_drafts where opp_id = r.id
-      union all select doc_id, signed_at from crm_box_signs where opp_id = r.id and not voided and doc_id is not null) q order by t desc limit 1;
+      union all select doc_id, signed_at from crm_box_signs where opp_id = r.id and not voided and doc_id is not null
+      union all select doc_id, at - interval '100 years' from crm_sign_clears where opp_id = r.id) q order by t desc limit 1;
   end if;
   if did is not null and (did not like '%-contract' or did = 'storage-contract') then raise exception 'Unknown document'; end if;
   select * into g from crm_signatures where opp_id = r.id and doc_id = did and not coalesce(voided,false) order by signed_at desc limit 1;
