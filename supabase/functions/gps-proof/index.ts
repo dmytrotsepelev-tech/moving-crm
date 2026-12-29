@@ -55,5 +55,5 @@ Deno.serve(async (req) => {
       if (only) log.push((await B.createSignedUrl(path, 3600)).data?.signedUrl || "");
     }
     return out({ ok: true, ms: Date.now() - t0, log });
-  } catch (e) { return out({ error: String((e as Error).message || e), log }, 500); }
+  } catch (e) { return out({ error: String((e as Error).message || e), at: String((e as Error).stack || "").split("\n").slice(1, 6), log }, 500); }
 });
