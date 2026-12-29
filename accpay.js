@@ -22,8 +22,10 @@ window.payLook=p=>{const c=/Crew app: collected by ([^·]+?)\s*(?=·|$)/.exec(p.
     by:c?c[1].trim():(window.payTakenBy&&window.payTakenBy(p))||"",note}};
 
 /* the open job (used by + Payment, the menus and the other tabs) follows what Accounting just loaded: the final bill, the status and the payments */
-window.accPaySync=d=>{if(!d||!d.job||!d.opp||!openJob(d.job.id))return;["actual_total","payments_total","status"].forEach(k=>{if(k in d.opp)P.opp[k]=d.opp[k]});
-  if(Array.isArray(d.payments))P.payments=d.payments.slice().sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at))||String(b.created_at).localeCompare(String(a.created_at)))};
+window.accPaySync=d=>{if(!d||!d.job||!d.opp||!openJob(d.job.id))return;const was=P.opp.status;["actual_total","payments_total","status"].forEach(k=>{if(k in d.opp)P.opp[k]=d.opp[k]});
+  if(Array.isArray(d.payments))P.payments=d.payments.slice().sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at))||String(b.created_at).localeCompare(String(a.created_at)));
+  /* the status next to the customer's name (Booked, Completed, Closed) is drawn with the job page */
+  if(was!==P.opp.status&&(location.hash||"").slice(1)==="opp")setTimeout(()=>{if(openJob(d.job.id)&&ST.otab==="accounting"&&!document.querySelector("#modal.open"))renderOpp()},0)};
 
 const smRow=p=>`<div class="ac-pr ${p.voided?"vd":""}"><b>${esc(p.last4?`${p.brand||"Card"} •••• ${p.last4}`:p.type||p.method||"Payment")}</b>${p.cat?`<i class="ac-bg">${esc(String(p.cat).replace(/([a-z])([A-Z])/g,"$1 $2"))}</i>`:""}${p.voided?'<i class="ac-bg gr">Voided</i>':""}<span class="sp"></span><b>${money(p.amount)}</b><small>${p.at?sdate(String(p.at).slice(0,10)):""}${N(p.refunded)?` · −${money(p.refunded)} refunded`:""}</small>${p.by?`<small>Taken by ${esc(p.by)}</small>`:""}<small>Recorded in Smart Moving</small></div>`;
 const voidRow=p=>{const L=window.payLook(p),no=/NOT received/.test(p.note||"");return `<div class="ac-pr vd"><b>${esc(L.method)}</b><i class="ac-bg gr">${no?"Not received":"Voided"}</i><span class="sp"></span><b>${money(p.amount)}</b><small>${sdate(p.paid_at)} · Not counted in the balance</small>${L.note||no?`<small class="nt" title="${esc(L.note)}">${no&&L.by?`Reported by ${esc(L.by)} · `:""}${esc(L.note)}</small>`:""}</div>`};
