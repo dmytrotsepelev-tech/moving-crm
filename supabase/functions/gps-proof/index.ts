@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
       for (const [k, p] of plans.entries()) { await page({ ...p, page: 1, no: k * 2 }); await page({ ...p, page: 2, no: k * 2 }); }
       for (const [i, f] of shots.entries()) await page({ ...plans[0], page: "shot", shot: f, no: plans.length * 2 + i + 1 });
       const path = `jobs/${job.quote}/record/gps-proof-${job.quote}${kase ? "-case-" + kase : ""}.pdf`, up = await B.upload(path, C.pdf(pages), { contentType: "application/pdf", upsert: true }); if (up.error) throw new Error("upload: " + up.error.message);
-      const note = plans.map((p) => C.noteOf(C.plan(p.job, p.truck, p.win, p.pts))).join(" | "); 
+      const note = plans.map((p) => { const c = structuredClone(p); return C.noteOf(C.plan(c.job, c.truck, c.win, c.pts)); }).join(" | "); 
       // the older plain map picture becomes page 1 of this
       if (!kase) for (const [k, p] of plans.entries()) { const old = `jobs/${job.quote}/record/gps-truck${p.truck.number}-${job.date}.png`; if (job.old.includes(old)) { try { await ask({ ...p, page: "png", no: k * 2, path: old }); } catch (e) { log.push(String(e)); } } }
       await save(path, `GPS proof of service ${job.quote}${kase ? " case " + kase : ""}.pdf`, `${job.hash} ${note}`); log.push(`#${job.quote}: ${note}`);
