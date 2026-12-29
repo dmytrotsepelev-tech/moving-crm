@@ -110,18 +110,28 @@ const svg={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 /* a lead that nobody made an estimate for yet: the button is "Create Estimate" */
 const rawLead=window.crmRawLead=o=>o.status==="lead"&&!o.sent_at&&(o.extra||{}).created_as!=="opportunity"&&!(num(o.est_total)>0)&&!!window.crmLeadEst;
 function stage(o){const x=o.extra||{};if(rawLead(o))return "create";if(o.status==="lead"||o.status==="opportunity")return o.sent_at?"book":"send";if(o.status==="booked")return x.confirmed==="yes"?"confirmed":"confirm";return o.status}
+/* A finished job goes on in Accounting, in Smart Moving's order: Mark Completed, Finalize, Close Out Job. The button on the Estimate tab
+   says what is next and opens the Accounting tab. Finishing is for the office (admin, dispatch); salespeople see the status only. */
+const office=()=>typeof SX_OFFICE!=="function"||SX_OFFICE();
+const STG={},ACCL={pending:"Finalize",finalized:"Close Out Job",paid:"Close Out Job",closed:"Open Accounting"},stgBusy={};
+function stageCheck(o){if(!office()||o.status!=="completed"||stgBusy[o.id])return;stgBusy[o.id]=1;setTimeout(()=>{delete stgBusy[o.id]},8000);
+  restCall("crm_acct",{action:"job",p:{id:o.id}},true).then(d=>{STG[o.id]=d.job.stage;const b=document.querySelector('.sf-m[data-act="sfacc"]');if(b&&P&&P.opp&&P.opp.id===o.id)b.innerHTML=svg.ok+(ACCL[d.job.stage]||"Open Accounting")},()=>{})}
+/* called by the Accounting tab each time it is drawn (the header follows in accpay.js) */
+window.sfAccSync=d=>{if(d&&d.job)STG[d.job.id]=d.job.stage};
+ACT.sfacc=()=>{if(!office())return toast("Only the office (admin or dispatch) can finish a job.",true);ST.otab="accounting";renderOpp();window.scrollTo(0,0)};
+ACT.sxmarkclosed=ACT.sxcloseyes=()=>{try{closeModal()}catch(_){}ACT.sfacc()};
 function smartAction(){
-  const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);
+  const o=P.opp,x=o.extra||{},hold=x.hold,st=stage(o);stageCheck(o);
   const holdItem=["sxhold",hold&&hold.on?"Release Dispatch Slot":"Hold Dispatch Slot"];
   const RE=["sfreopen",svg.ok,"Reopen"];
-  const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:["book",svg.ok,"Mark Completed","completed"],completed:["book",svg.ok,"Close Job","closed"],cancelled:RE,lost:RE,bad_lead:RE}[st];
+  const main={create:["sxleadest",svg.send,"Create Estimate"],send:["sendest",svg.send,"Send Estimate"],book:["book",svg.book,"Book"],confirm:["sfconfirm",svg.ok,"Confirm"],confirmed:office()?["book",svg.ok,"Mark Completed","completed"]:null,closed:office()?["sfacc",svg.ok,"Open Accounting"]:null,completed:office()?["sfacc",svg.ok,ACCL[STG[o.id]]||"Open Accounting"]:null,cancelled:RE,lost:RE,bad_lead:RE}[st];
   const items={
     create:[["sfmarklost","Mark Lost"],["sxdup","Duplicate Opportunity"]],
     send:[["book","Book"],holdItem,["preview","Preview Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     book:[holdItem,["preview","Preview Estimate"],["sendest","Send Estimate"],["sfmarklost","Mark Lost"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]],
     confirm:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
     confirmed:[["sfunbook","Unbook"],["preview","Preview Estimate"],["sendest","Send Estimate"],["","Send Invoice"],["sfcustconf","Send Customer Confirmation"],["sxdup","Duplicate Opportunity"],["cjopen","Cancel Job"]],
-    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"],["sxmarkclosed","Mark Closed"]]
+    completed:[["preview","Preview Estimate"],["sendest","Send Estimate"],["sxinvoice","Send Invoice"],["sxdup","Duplicate Opportunity"]]
   }[st]||[["preview","Preview Estimate"],["sxdup","Duplicate Opportunity"]];
   const mb=main?`<button class="sf-m" data-act="${main[0]}" data-s="${main[3]||"booked"}">${main[1]}${main[2]}</button>`:`<span class="sf-m" style="cursor:default">${e((typeof STAT!=="undefined"&&STAT[o.status])||o.status)}</span>`;
   return `<span class="sx-bm sf-sa">${mb}<button class="sf-a" data-act="sxbm" aria-label="More actions">${svg.dn}</button>
@@ -139,7 +149,12 @@ document.addEventListener("click",ev=>{const it=ev.target.closest&&ev.target.clo
 /* ---------- Book ---------- */
 const _book=ACT.book;
 ACT.book=async el=>{
-  const s=(el&&el.dataset&&el.dataset.s)||"booked";if(s!=="booked")return _book(el);
+  const s=(el&&el.dataset&&el.dataset.s)||"booked";if(s==="closed")return ACT.sfacc();
+  if(s==="completed"){if(!office())return toast("Only the office (admin or dispatch) can mark a job completed.",true);
+    if(P.opp.service_date&&P.opp.service_date>BOOT.today)return toast("The move date is "+mdy(P.opp.service_date)+". A job can be completed on its move date or later.",true);
+    return dlg(`<h2>Mark this job completed?</h2><p class="sf-p">The job goes to Accounting, Pending Finalize. There you enter the actual hours, finalize the charges and close it out.</p>
+     <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfcompgo">Yes, Proceed</button></div>`)}
+  if(s!=="booked")return _book(el);
   const o=P.opp,signed=!!(o.signed_at||(o.extra||{}).accepted_at);
   if(!signed){
     return dlg(`<h2>Unable to Book</h2><p class="sf-p" style="color:rgba(0,0,0,.87);font-size:15px">The estimate cannot be booked until the customer has signed and/or agreed to the estimate.</p>
@@ -150,6 +165,14 @@ ACT.book=async el=>{
 /* saving the estimate takes a moment. When another job was opened meanwhile, the answer must not book, confirm or unbook that one */
 const still=id=>P&&P.opp&&P.opp.id===id||(toast("Nothing was changed: another job was opened too soon. Open the first one and press again.",true),false);
 ACT.sfsendest=()=>{closeModal();ACT.sendest()};
+/* the status list on the Estimate tab goes the same way, and shows the real status again when a change is not allowed */
+const _oppf=CHG.oppf;
+CHG.oppf=async function(el){if(!el||el.dataset.f!=="status")return _oppf.apply(this,arguments);const v=el.value,was=P.opp.status;
+  if(v==="closed"||(v==="completed"&&was!=="booked")){el.value=was;return was==="completed"||was==="closed"?ACT.sfacc():toast("Book the job first",true)}
+  if(v==="completed"){el.value=was;return ACT.book({dataset:{s:v}})}
+  const r=await _oppf.apply(this,arguments);if(el.isConnected&&P&&P.opp)el.value=P.opp.status;return r};
+ACT.sfcompgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
+  if(!still(id))return;await patchOpp({status:"completed"},"");if(!still(id)||P.opp.status!=="completed")return;STG[id]="pending";ACT.sfacc();toast("Job completed. Press Finalize to enter the final charges.")};
 ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
   if(!still(id))return;await patchOpp({status:"booked"},"Booked")};
 
