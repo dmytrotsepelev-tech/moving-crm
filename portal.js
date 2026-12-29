@@ -420,7 +420,7 @@ function tplDoc(x,d,o,S,ctx,st){
    if(con&&i===2)return optb(0,"I will not be at the destination. I pre-authorize and accept the delivery.","Click only if you will not be at the delivery");
    if(i===0||sto&&(i===1||i===3||i===4))return main();
    if(co&&i===1){n.fills++;const k=24;return `<div class="smt-b"><b class="smt-f"><input type="text" class="fillbox" maxlength="80" placeholder="${done?"":"Crew lead name"}" value="${esc(done?arr(ans.fills)[k]||"":"")}" ${live?"":"disabled"}></b></div>`}
-   return `<div class="smt-b"></div>`}
+   return con&&(i===1||i===5)?`<div class="smt-b" data-mbox="${i}"></div>`:`<div class="smt-b"></div>`}
   n.ini++;
   if(sto||con&&i>=shr){const c=i-shr,g=sto||c<2?0:1,v=sto||c<2?c:c-2,on=done&&arr(ans.groups)[g]===v;
    return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Click to initial</em>`:""}</label>`}
@@ -623,6 +623,7 @@ function render(box,d,opt,T){
  if(isCon&&signed&&!isTpl){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);
  if(isTpl){box.__sig="";tplInit(box,ini)}
+ if(isCon&&signed&&jd&&window.__estPortal&&!opt.viewOnly)moverBoxes(box,jd.id);
  if(signed)return;
  if(opt.viewOnly)return;
 
@@ -697,6 +698,27 @@ function reserveUI(box,d,opt,dep){
   co.mount("#g_checkout")}catch(e){slot.innerHTML="";rerr(friendly(e))}})();
 }
 
+/* Dec 29, 2026 (Daniel): the mover signs his own boxes of a signed contract on the customer's page, on the phone the customer just signed on.
+   Boxes 1 (pickup) and 5 (delivery) of the contract page; saved by crm_portal_mover_sign in crm_box_signs, the same place as the office's "sign in person". */
+async function moverBoxes(box,docId){
+ const slots=$$("[data-mbox]",box);if(!slots.length)return;const tok=window.__estPortal;
+ const fill=r=>{const by={};(r.boxes||[]).forEach(x=>by[x.box]=x);slots.forEach(s=>{const b=+s.dataset.mbox,x=by[b];
+   if(x){s.classList.add("on");s.removeAttribute("role");s.onclick=null;s.innerHTML=`<img src="${esc(x.img)}" alt="Mover signature">${window.smDocStamp?`<i class="tm" data-skip="1">${esc(window.smDocStamp(x.at,true))}</i>`:""}`}
+   else if(r.open){s.setAttribute("role","button");s.tabIndex=0;s.style.cursor="pointer";s.innerHTML=`<em data-skip="1" style="color:#1d6b3a">Mover: tap to sign${b===5?" (at delivery)":""}</em>`;s.onclick=()=>pad(b)}})};
+ const pad=b=>{const w=document.createElement("div");w.className="noprint";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Figtree,Arial,sans-serif;color:#111";
+  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">Mover signature${b===5?" (delivery)":""}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">The mover signs here. Today's date and time are saved with it.</p>
+   <label style="display:block;margin-bottom:8px">Mover's full name<input id="mb_n" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
+   <canvas id="mb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="mb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="cp-btn" id="mb_x">Cancel</button><button type="button" class="cp-btn" id="mb_k">Clear</button><button type="button" class="cp-btn pri" id="mb_s">Save signature</button></div></div>`;
+  document.body.appendChild(w);const c=$("#mb_c",w),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
+  const pt=e=>{const q=c.getBoundingClientRect();return [(e.clientX-q.left)*k,(e.clientY-q.top)*k]};
+  c.onpointerdown=e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(_){}dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const q=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...q);x.stroke();len+=Math.hypot(q[0]-l[0],q[1]-l[1]);l=q};c.onpointerup=c.onpointercancel=()=>{dn=false};
+  $("#mb_x",w).onclick=()=>w.remove();$("#mb_k",w).onclick=()=>{x.clearRect(0,0,c.width,c.height);len=0};
+  $("#mb_s",w).onclick=async e=>{const er=$("#mb_e",w),n=$("#mb_n",w).value.trim();if(n.length<3)return er.textContent="Type the mover's full name.";if(len<60*k)return er.textContent="Please draw the signature.";
+   const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.drawImage(c,0,0);
+   const bt=e.currentTarget;bt.disabled=true;bt.textContent="Saving…";try{fill(await restCall("crm_portal_mover_sign",{token:tok,p:{action:"sign",doc:docId,box:b,name:n,signature:o.toDataURL("image/png"),ua:navigator.userAgent}},false));w.remove()}catch(ex){bt.disabled=false;bt.textContent="Save signature";er.textContent=friendly(ex)}}};
+ try{fill(await restCall("crm_portal_mover_sign",{token:tok,p:{doc:docId}},false))}catch(_){}
+}
 /* office pop-ups keep the old renderer; the customer page gets the phone layout */
 const conBody=b=>String(b||"").replace(/Initials: @CustomerInitials \| Date: @ValuationDate \| /g,"").replace(/(^|\n)Initial[ \t]*\n\s*Customer Initial[ \t]*\n\s*/g,"$1( ) ").replace(/(\n\( \) [^\n]+)\n+(?=\( \) )/g,"$1\n");
 function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const L=$$(".choicebox",box).filter(b=>b.name===n),w=document.createElement("div");w.className="cp-gi";
