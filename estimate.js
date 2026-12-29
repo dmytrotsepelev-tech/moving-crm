@@ -971,10 +971,16 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
   toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
+/* Dec 29, 2026: a local job priced only by hourly labor is an hourly job. When the tariff or the labor line was picked but the Binding Type was left
+   on Binding, the customer got the "guaranteed price" page for an hourly move (17366, 17368).
+   A job marked Binding on purpose and an estimate that is already signed stay as they are. */
+const onlyHourly=e=>{const L=Array.isArray(e.charges)?e.charges:[];return L.some(c=>c&&c.type==="Hourly"&&c.cat==="MovingLabor")&&!L.some(c=>c&&(/^(Guaranteed|DistanceRate)$/.test(c.type||"")||/guaranteed price|truck fee|flat price|moving service/i.test(c.name||"")))};
+function hourlyFix(){const o=P.opp;if(o.signed_at||isLD(o)||(EST.method||"guaranteed")!=="guaranteed"||(o.extra||{}).sm_is_binding===true||!onlyHourly(EST))return;
+  EST.method="hourly";const L=TARIFFS().find(t=>/legacy/i.test(t.name||""));if(L&&!EST.tariff_id)EST.tariff_id=L.id;P.opp.extra={...(o.extra||{}),sm_is_binding:false};toast("This job is priced by the hour, so its Binding Type is now Hourly")}
 /* ---------- estimate actions ---------- */
 const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
 function ensureCharges(){EST.charges=chargesNow()}
-const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
+const save=()=>{hourlyFix();CALC=calcEstimate(EST,P.opp);queueSave()};
 window.esProfit={smProfit,pfNeed,pfTarget,pfColor,mayEdit,save}; /* for esttotal.js */
 Object.assign(ACT,{
  smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
@@ -1059,7 +1065,9 @@ Object.assign(CHG,{
  smxroom:()=>{if(!mayEdit())return;const was=CALC.total,none=!(num(CALC.vol)>0)||CALC.volAuto;EST.add_rooms=[...document.querySelectorAll("#es_pop input:checked")].map(i=>i.value);if(!EST.add_rooms.length)delete EST.add_rooms;
    if(sizeVol()>0&&(EST.vol_mode==="size"&&num(EST.manual_vol)>0||none)){EST.manual_vol=sizeVol();EST.vol_mode="size"}save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
  smxtruckjobs:el=>{EST.truck_jobs=+el.value||1;save()},
- smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
+ /* the Legacy tariff is the hourly one: on a local job it also makes the job hourly */
+ smxtariff:el=>{const t=TARIFFS().find(x=>x.id===el.value);if(t&&/legacy/i.test(t.name||"")&&!isLD(P.opp)&&EST.method!=="hourly")return setBindType("hourly");
+   EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
  smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
