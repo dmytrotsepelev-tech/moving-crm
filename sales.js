@@ -629,7 +629,7 @@ function tasksCard(){
    ${done.map(a=>`<div class="line mut"><span><s>${esc(a.body||a.task_type||"Task")}</s></span><span class="sml">done</span></div>`).join("")}</div>`;
 }
 function payOptionsHtml(){
-  const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total-paid);
+  const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total+depFee()-paid);
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payment options</h3></div>
    <div class="line"><span>Deposit to reserve the date<small>card · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
    <div class="line"><span>Balance on move day by card<small>includes the ${feePct()}% card fee</small></span><b>${money(bal*(1+feePct()/100))}</b></div>
@@ -713,7 +713,7 @@ async function smDocPdf(doc){
   catch(e){try{w.close()}catch(_){}fail(e)}
 }
 ACT.sxdoc=el=>{
-  const k=el.dataset.k, o=P.opp, paid=num(o.payments_total), bal=Math.max(0,CALC.total-paid);
+  const k=el.dataset.k, o=P.opp, paid=num(o.payments_total), bal=Math.max(0,CALC.total+depFee()-paid);
   const sm=smDocs().find(d=>d.id===k);
   if(sm) return smDocPdf(sm);
   if(k==="estimate") return openDocWindow("Moving Estimate",`<h2>Charges</h2>${chargesTable()}<p>Deposit to reserve the date: <b>${money(CALC.deposit)}</b></p><h2>Inventory</h2>${invTable()}<div class="sig"><div>Customer signature</div><div>Date</div></div>`);
@@ -838,7 +838,7 @@ ACT.sxboxform=()=>{const b=((P.opp.extra||{}).box_delivery)||{};modal(`<h2>Sched
 const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);if(await _bx())closeModal()};
 
 /* ---- Payments: list + "Payment" button that opens a Customer Payments panel, like Smart Moving ---- */
-const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total)));
+const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)+depFee()-num(P.opp.payments_total)));
 window.payCard=function(){const adm=BOOT.me.role==="admin";
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><button class="btn link sml" data-act="sxpay">${ic("plus")}Payment</button></div>
    <div class="sml mut" style="margin-bottom:6px">Transactions</div>
@@ -852,9 +852,9 @@ ACT.sxpay=()=>{if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}loadStripe().catc
 ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),fin=P.opp.actual_total!=null||["completed","closed"].includes(P.opp.status),cat=paid||fin?"payment":"deposit"; /* a deposit is taken before the move; after it the money is Balance Due */
   panel(`<div style="padding:16px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start"><div><b>${esc(m)}</b></div>
    <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>${fin?"Balance Due":"Est. Balance Due"}</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
-   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}" data-raw="${r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total))}"></label>
+   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}" data-raw="${r2(num(P.opp.actual_total??CALC.total)+depFee()-num(P.opp.payments_total))}"></label>
    <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
-   ${card?`${feeIn()?'<div class="banner" style="margin:0">The card fee is already in this job\'s charges, so nothing is added to the payment.</div>':`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee (not for deposits)</label>`}<div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
+   ${card?`${feeIn()?'<div class="banner" style="margin:0">The card fee is already in this job\'s charges, so nothing is added to the payment.</div>':`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee to this payment (a deposit's fee goes on the bill by itself)</label>`}<div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaysave" data-m="${esc(m)}">Record only</button><button class="btn pri" data-act="sxpaycard">Charge card</button>`:`<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button>`}</div>`)};
 CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:"";const f=$("#pp_fee");if(f)f.checked=el.value==="payment"};
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
@@ -884,8 +884,8 @@ ACT.sxaddcard=ACT.sxtakepay=ACT.sxaddpay=ACT.sxpay;
 payOptionsHtml=function(){return ""};
 
 /* ---- Accounting tab, Smart Moving layout ---- */
-function oppTotalCard(){const o=P.opp,c=CALC,gt=num(o.actual_total??c.total),paid=num(o.payments_total);
-  return `<div class="card"><div class="ch"><h3>Opportunity Total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div><div class="line"><span>Discounts</span><span>${c.discount?"-"+money(c.discount):"—"}</span></div>
+function oppTotalCard(){const o=P.opp,c=CALC,gt=num(o.actual_total??c.total)+depFee(),paid=num(o.payments_total);
+  return `<div class="card"><div class="ch"><h3>Opportunity Total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div><div class="line"><span>Discounts</span><span>${c.discount?"-"+money(c.discount):"—"}</span></div>${depFeeRow()}
    <div class="line"><span><b>Grand Total</b>${o.actual_total!=null?"<small>final bill</small>":"<small>estimate</small>"}</span><b>${money(gt)}</b></div><div class="line" style="background:var(--accent-soft);padding:8px;border-radius:4px"><span>Payments</span><span>${money(paid)}</span></div>
    <div class="line"><span><b>Outstanding Balance</b></span><b style="color:${gt-paid>0.005?"var(--bad)":"inherit"}">${money(Math.max(0,gt-paid))}</b></div></div>`}
 window.tabAccounting=function(){

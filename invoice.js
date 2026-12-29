@@ -50,6 +50,8 @@ function fromOpp(){
     if(N(c.discount))discs=[{name:"Discount",amount:R(c.discount)}];
     grand=c.total;
   }
+  /* the 3% of a deposit paid by card, before the final charges are posted */
+  if(!accJobs.length&&depFee()&&jobs[0]&&grand!=null){const l=(((P.contract_now||{}).calc||{}).lines||[]).slice(-1)[0]||{};jobs[0].lines.push(line(l.label||"Credit card fee on the deposit","",depFee(),0));grand=R(N(grand)+depFee())}
   /* payments: Smart Moving (not voided, refunds listed) + CRM */
   const pays=[];
   (window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>{
@@ -108,7 +110,7 @@ window.smInvoiceFinalData=function(d){
   let L=Array.isArray(F.lines)&&F.lines.length?F.lines:null;
   /* not finalized yet: the estimate's own charges, when they add up to the bill */
   if(!L&&d.estimate)try{const c=calcEstimate(normEstimate(d.estimate,o),o),x=(c.lines||[]).filter(l=>N(l.amount)).map(l=>({name:l.label,detail:l.detail,amount:N(l.amount)}));
-    if(N(c.discount))x.push({name:"Discount",amount:-Math.abs(N(c.discount))});if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
+    if(N(c.discount))x.push({name:"Discount",amount:-Math.abs(N(c.discount))});if(d.dep_fee)x.push({name:d.dep_fee.label,amount:N(d.dep_fee.amount)});if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
   /* a job finalized in Smart Moving: its real charges, when they come to the same bill */
   const p=typeof P!=="undefined"&&P;
   if(!L&&p&&p.opp&&p.opp.id===j.id&&p.smx&&p.smx.acc&&(p.smx.acc.jobs||[]).some(x=>(x.charges||[]).length)){const S=fromOpp();if(Math.abs(S.grand-N(j.bill))<0.015)return S}

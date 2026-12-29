@@ -904,7 +904,7 @@ function totalSide(){const c=CALC,[lo,hi]=crmRangeOf(EST,c.total),nte=num(EST.nt
    <div class="rng"><span>Price Range</span><span class="ep-v">${money(lo)} - ${money(hi)} ${dots("eprngm","Price range options")}</span></div>${Array.isArray(EST.price_range)&&hi<c.total?`<div class="sml" style="padding-top:8px;color:#e37f46">The typed price range is below the total.</div>`:""}
    ${nte?`<div class="l"><span>Not-to-Exceed<br><a href="#" class="lnk" data-act="smxnte">Change</a></span><span>${money(nte)}</span></div>`:`<div class="l" style="border:0"><a href="#" class="lnk" data-act="smxnte">${ic("plus")}Add Not-to-Exceed</a></div>`}
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
-   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
+   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div>${depFee()?`<div class="l" style="border:0;padding-top:0"><span>${feePct()}% card fee on the deposit, added to the bill</span><span>${money(depFee())}</span></div>`:""}</div>`}
 
 const invLock=()=>`<a href="#" class="lnk" data-act="invlock" title="Locked: the customer can look at the list but not change it">${ic("lock")}${(P.opp.extra||{}).inv_locked==="yes"?"Locked":"Unlocked"}</a>`;
 function invSide(){const c=CALC,i=c.inv||{};
