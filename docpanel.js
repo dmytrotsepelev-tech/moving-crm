@@ -147,7 +147,7 @@ const reqOf=r=>!r.wo&&r.st&&r.st!=="signed"&&!(r.sm&&(r.sm.status==="Completed"|
 const conCovers=r=>{if(kind(r.title)!=="est"||/waiver/i.test(r.title)||r.st==="signed"||r.st==="changed"||(P.opp||{}).signed_at||typeof window.contractSigned!=="function")return null;const c=window.contractSigned();return c&&c.same?c:null};
 function badges(r){
   const s=r.sm;if(r.wo)return "";
-  if(r.st==="signed"&&r.open)return `<span class="dp-b">Signed · Open</span>`;
+  if(r.st==="signed"&&r.open)return `<span class="dp-b ok">Signed · Open</span>`;
   if(r.st==="signed")return `<span class="dp-b ok">Completed</span>`;
   if(s&&AUTO.test(s.type||""))return `<span class="dp-b ok">Accepted</span><span class="dp-b">Auto-generated</span>`;
   const smDone=s&&(s.status==="Completed"||s.status==="Accepted");
