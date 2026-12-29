@@ -81,7 +81,7 @@ export const tilesOf = (p) => [...new Set([...p.F.tiles, ...p.near.flatMap((q) =
 
 const head = (p, o, title) => `<rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="8" fill="#0b3b9e"/>${o.logo ? `<image x="40" y="26" width="118" height="58" xlink:href="${o.logo}"/>` : ""}
   ${T_(176, 53, 25, title, { w: 700 })}${T_(176, 76, 13.5, "Elite Furniture Moving · truck location recorded by the Motive GPS device in the truck", { c: "#475569" })}
-  ${T_(960, 49, 19, "Job #" + p.job.quote, { a: "end", w: 700 })}${T_(960, 72, 13.5, fD(Date.parse(p.job.date + "T20:00:00Z") / 1000), { a: "end", c: "#475569" })}<rect x="40" y="96" width="920" height="1" fill="#cbd5e1"/>`;
+  ${o.kase ? T_(960, 30, 13, "Case " + o.kase, { a: "end", w: 700 }) : ""}${T_(960, 53, 19, "Job #" + p.job.quote, { a: "end", w: 700 })}${T_(960, 76, 13.5, fD(Date.parse(p.job.date + "T20:00:00Z") / 1000), { a: "end", c: "#475569" })}<rect x="40" y="96" width="920" height="1" fill="#cbd5e1"/>`;
 const foot = (p, o, n, N) => `<rect x="40" y="1246" width="920" height="1" fill="#cbd5e1"/>${T_(40, 1265, 10.5, "Source: Motive (gomotive.com) GPS fleet tracking, device installed in the truck. All times are Pacific Time.", { c: "#475569" })}${T_(40, 1280, 10.5, `Prepared ${fD(o.made)} from the stored GPS record. Times, positions and parked addresses are the ones the device recorded.`, { c: "#475569" })}${T_(960, 1265, 10.5, `Page ${n} of ${N}`, { a: "end", c: "#475569" })}`;
 const svg = (b) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">${b}</svg>`;
 const days = (p) => fd(p.win.from) !== fd(p.win.to);
@@ -128,7 +128,7 @@ export function page2(p, o, img, N) {
   p.near.forEach((q, i) => { const cx = 40 + (i % 2) * 470, cy = y + Math.floor(i / 2) * 342, f = q.f; let inner = ""; if (q.x.p && dist(q.x.p, q.c) < 1000) { const [a, c] = f.P(q.x.p); inner += `<circle cx="${a}" cy="${c}" r="8" fill="#0f172a" stroke="#fff" stroke-width="2.5"/>`; }
     const [a, c] = f.P(q.c); inner += pin(a, c, q.x.t, q.x.col); b += drawMap(f, img, cx, cy, inner) + T_(cx, cy + f.h + 17, 12, `${q.x.name}: truck at ${q.c[0].toFixed(5)}, ${q.c[1].toFixed(5)}`, { w: 600 }); });
   y += Math.ceil(p.near.length / 2) * 342 + 12;
-  b += T_(40, y, 14.5, "Motive trip log", { w: 700 }) + T_(168, y, 11.5, `Every drive Truck ${truck.number} made for this job, with the address Motive recorded where it parked.`, { c: "#475569" }); y += 12;
+  b += T_(40, y, 14.5, "Motive trip log", { w: 700 }) + T_(168, y, 11.5, `Every drive Truck ${truck.number} made for this job. Motive names the street address nearest to the parked truck, so the house number can differ.`, { c: "#475569" }); y += 12;
   const col = [48, 90, 262, 434, 530], hd = (t) => t.map((s, i) => T_(col[i], y + 16, 10, s, { c: "#fff", w: 700, ls: .4 })).join("");
   b += `<rect x="40" y="${y}" width="920" height="24" fill="#0f2a5f"/>` + hd(["#", "STARTED DRIVING", "PARKED", "MILES", "PARKED AT (RECORDED BY MOTIVE)"]); y += 24;
   // someone else's home is not this customer's business: a stop that is not part of the job shows its city only
