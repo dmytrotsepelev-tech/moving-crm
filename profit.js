@@ -43,7 +43,9 @@ function jobNumbers(){
   /* revenue */
   let rev,revSrc;
   const smG=T.actGrand??T.estGrand;
-  if(smG!=null&&N(smG)>0){rev=N(smG);revSrc=T.actGrand!=null?"Smart Moving final bill":"Smart Moving total (job not finalized yet)"}
+  const cf=(P.acctFinal||P.acct_final||{}).final_total;
+  if(cf!=null&&cf!==""){rev=N(cf);revSrc="CRM final bill"}
+  else if(smG!=null&&N(smG)>0){rev=N(smG);revSrc=T.actGrand!=null?"Smart Moving final bill":"Smart Moving total (job not finalized yet)"}
   else if(o.actual_total!=null&&o.actual_total!==""){rev=N(o.actual_total);revSrc="CRM final bill"}
   else{rev=N(c.total);revSrc="Estimate"}
   const lines=[];
