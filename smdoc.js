@@ -37,7 +37,39 @@ async function tpl(id,old){
 /* Truck fee jobs (truckFee in index.html): only the long-distance estimate, and a signed copy only when it was signed in the truck fee layout */
 const tfOn=(o,c)=>((CTX&&CTX.key)||KEY)==="ld-estimate"&&typeof truckFee==="function"&&(CTX&&CTX.web?CTX.tf===true:!(CTX&&CTX.sig)||String((CTX.sig.answers||{}).tf||"")==="1")?truckFee(o,c):null;
 const isHourlyLayout=t=>/^# Hourly Rate/m.test(t||"")||/Hourly Rate \(Non-Binding Estimate\)/i.test(t||"");
-function hourlyBody(b,text){
+/* Dec 29, 2026 (Daniel): the hourly estimate is drawn on Smart Moving's own local estimate page ("Estimate for Moving Services Local").
+   Header, addresses with icons, the time / volume / crew / rate grid, "Is there something else I need to know?", Materials next to Job Charges,
+   valuation, notes and inventory are where Smart Moving has them; the words are the CRM's "local-estimate" text. What Smart Moving's page does not
+   have (form of payment, extra services, terms and conditions) follows in the same style, before the signature. Never an estimated total. */
+const SM_ASK="Is there something else I need to know?",isSmLocal=b=>b.includes("Is there something else I need to know?")&&b.includes("Estimated Double Drive Time");
+function hourlySm(b,text){
+  const cut=b.indexOf("<h4>"+SM_ASK);if(cut<0||!isHourlyLayout(text))return "";
+  const BL="rgb(44, 130, 201)",F="color:#000",S=String(text).split(/\n(?=# )/).map(x=>{const L=x.split("\n");return {t:L[0].replace(/^# /,"").trim(),l:L.slice(1).map(y=>y.trim()).filter(Boolean),used:false}});
+  const take=re=>{const x=S.find(y=>!y.used&&re.test(y.t));if(x)x.used=true;return x||null};
+  const lead=(y,u)=>esc(y).replace(/^([A-Z][A-Za-z ]{3,28}:) /,u?"<u>$1</u> ":"<strong>$1</strong> ");
+  const head=t=>`<div style="${F};color:${BL};font-size:14px;margin:8px 0 3px">${esc(t)}</div>`;
+  const body=L=>{let h="",on=false;const end=()=>{if(on){h+="</ul>";on=false}};
+    L.forEach(x=>{if(/^- /.test(x)){if(!on){h+=`<ul style="${F};font-size:12px;margin:0 0 5px;padding-left:18px">`;on=true}h+=`<li>${esc(x.slice(2))}</li>`}
+      else{end();h+=/^@[A-Za-z]+$/.test(x)?`<div style="${F};font-size:12px">${x}</div>`:`<p style="${F};font-size:12px;margin:0 0 5px">${lead(x)}</p>`}});end();return h};
+  const sec=(re,t)=>{const x=take(re);return x?head(t||x.t)+body(x.l):""},cen=t=>`<div style="text-align:center;margin:4px 0"><strong><span style="font-size:12px">${t}</span></strong></div>`;
+  const cols=(l,r)=>`<div><table class="table" style="width:100%"><tbody><tr><td style="width:50%;padding-right:15px;vertical-align:top">${l}</td><td style="width:50%;border-left:1px solid #B5B5B5;padding-left:15px;vertical-align:top">${r}</td></tr></tbody></table></div>`;
+  S[0].used=true;const imp=take(/^important terms/i),tc=take(/^terms and conditions/i),acc=take(/acceptance/i),val=take(/^valuation/i);if(!imp||!tc||!acc)return "";take(/^materials/i);take(/charges$/i);take(/^inventory/i);
+  const ask=imp.l.map(x=>/^\[x\] /i.test(x)?`<p style="${F};font-size:12px;margin:6px 0 2px;padding:6px 8px;border:1px solid ${BL}"><span style="font-size:15px;color:${BL}">☑</span> ${esc(x.slice(4)).replace(/^([^.]+\.)/,"<strong>$1</strong>")}</p>`
+    :`<div style="${F};font-size:12px;margin:0 0 3px"><strong>${lead(x.replace(/^Overtime is /,"Overtime charge: Overtime is "),true)}</strong></div>`).join("");
+  const td=(w,x,a)=>`<td style="width:${w}%;border:1px solid #b5b5b5;padding:4px 6px;${F};font-size:12px${a||""}">${x}</td>`,row=(a,b,c)=>`<tr>${td(36,a)}${td(40,b)}${td(24,c,";text-align:right")}</tr>`;
+  const charges=`<table style="width:100%;border-collapse:collapse"><tbody>${row("<strong>Item</strong>","<strong>Rate</strong>","<strong>Cost</strong>")}${row("<strong>Minimum Labor Cost<br>(Not a Total Cost)</strong>","@HourlyRate<br>@CrewCount mover(s), @TruckCount truck(s)<br>@MinJobHours hour minimum","@CostForMinHours")}${row("Estimated fuel surcharge","one-time fee","@FuelSurchargeFee")}</tbody></table>`;
+  const delays=sec(/^unexpected delays/i,"Unexpected Delays?"),pay=sec(/^form of payment/i),rate=sec(/^hourly rate/i),inc=sec(/^included/i),ext=sec(/^extra services/i),det=sec(/^payment details/i);
+  const rest=S.filter(x=>!x.used).map(x=>head(x.t)+body(x.l)).join("");
+  const top=b.slice(0,cut).replace(/>Estimate for Moving Services</,' style="font-size: 18px;">Estimate for Moving Services<').replace(/(<span) style="color: rgb\(44, 130, 201\);" style="font-size: 18px;"/,'$1 style="color: rgb(44, 130, 201); font-size: 18px;"');
+  return top+`<div style="${F};font-size:14px;font-weight:bold;margin:4px 0 8px">${SM_ASK}</div>${ask}<div style="width:170px"><div class="initials-wrapper"><div class="initials fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Initial (req.)</div></div><div class="initial-label">Shipper Initials*</div></div></div><hr>`+
+    cols(cen("Materials")+`<div style="font-size:12px">@EstimatedMaterialsTableAll</div>`+delays,
+      cen("Job Charges")+charges+cen("Additional services")+"@AdditionalServicesTable"+cen("Valuation")+`<p style="${F};font-size:12px;margin:0 0 4px">${(val?val.l:["@ValuationName","@ValuationDescription"]).join("<br>")}</p><table style="width:100%"><tbody><tr><td style="font-size:12px">Declared value: @ValuationValue</td><td style="font-size:12px;text-align:right">Total Valuation Charges: @ValuationFee</td></tr></tbody></table>`)+"<hr>"+
+    cols(pay+inc+ext,rate+det+rest)+`<div class="layout-helper page-break-after fr-deletable" contenteditable="false">Page Break</div><div style="${F};color:${BL};font-size:18px;font-weight:bold;margin:0 0 6px">Terms and Conditions</div><hr>`+
+    tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.35;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+"<hr>"+
+    `<div><table class="table" style="width:100%"><tbody><tr><td style="width:100%">${head(acc.t)}${body(acc.l)}</td></tr><tr><td><div class="signature-wrapper"><div class="signature fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Signature (required)</div></div><div class="signature-label">Shipper Signature</div></div></td></tr></tbody></table></div>`+
+    head("Notes")+`<div style="${F};font-size:12px">@CustomerNotes</div>`+head("Inventory")+`<div class="fr-deletable" contenteditable="false">@InventoryPage</div>`}
+/* the older layout (Dec 23 to 29, 2026), only for copies signed in it: the stored page is the binding estimate */
+function hourlyBody(b,text){if(isSmLocal(b))return hourlySm(b,text);
   const cut=b.indexOf(">Form of Payment<"),t0=b.lastIndexOf("<table",cut),sig=b.indexOf('<div class="signature-wrapper"'),pb=b.search(/<div class="layout-helper page-break-after/);
   if(cut<0||t0<0||sig<0||pb<0||!isHourlyLayout(text))return "";
   const sigHtml=b.slice(sig,b.indexOf("</td>",sig)),pbHtml=b.slice(pb,b.indexOf("</div>",pb)+6);
@@ -105,7 +137,7 @@ async function docTpl(key,id,opts){
   if(isNb){const t=await tpl(id,old);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
   if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
     const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
-    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
+    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(said==null||said.includes(SM_ASK)?id:MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
   const t=await tpl(id,old);if(/^(shared-contract|delivery-acceptance)$/.test(key)){const own=ownBody(key,crmWords(t.body,crmText(key)),crmText(key));if(!own)throw new Error("No template");return {...t,title:key==="shared-contract"?"Shared Truck Contract":"Delivery Acceptance",body:own,own:true}}
   return t.edited?t:{...t,body:crmWords(t.body,crmText(key))}}
 
@@ -207,7 +239,7 @@ function materialsTable(){const c=curCalc(),E=curEst(),hr=E.method==="hourly"&&!
   return `<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${h}" rowspan="2">Description</th><th style="${h}" colspan="2">Materials</th><th style="${h}" colspan="2">Packing</th><th style="${h}" colspan="2">Unpacking</th><th style="${h}" rowspan="2">Total</th></tr><tr><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th></tr>${rows||`<tr><td style="${b};color:#555" colspan="8">No materials on this estimate</td></tr>`}</table>`}
 /* an hourly estimate without an item list still has a volume, weight and double drive time, from its move size and addresses */
 function hourlyFacts(){const c=curCalc(),o=P.opp,v=N(c.vol)||typicalVol(o.move_size,SET);return {vol:v,weight:N(c.weight)||Math.round(v*(N((SET.tariff||{}).lb_per_cuft)||7)),drive:doubleDrive(o,curEst())}}
-function addServicesTable(){const c=curCalc(),L=(c.lines||[]).filter(l=>/additional|service/i.test(l.cat||""));
+function addServicesTable(own){const c=curCalc(),L=own||(c.lines||[]).filter(l=>/additional|service/i.test(l.cat||""));
   const b=`border:1px solid #b5b5b5;padding:${BIG()?"6px 8px":"3px 4px"};${FONT};font-size:${BIG()?11:9}px;color:#000`,h=b+";font-weight:bold;text-align:center";
   return `<table style="width:100%;border-collapse:collapse;margin:4px 0 8px"><tr><th style="${h};width:40%">Name</th><th style="${h}">Rate</th><th style="${h}">Subtotal</th></tr>${L.map(l=>`<tr><td style="${b}">${esc(l.label)}</td><td style="${b}">${esc(l.detail||"")}</td><td style="${b};text-align:right">${money(R2(N(l.amount)-N(l.disc)))}</td></tr>`).join("")}</table>`}
 
@@ -260,6 +292,9 @@ function tokens(){
     ["HourlyJobTable","HourlyChargesTable","ExtraServicesList","CardFeePercent","CostForMinHours","HourlyRate","FuelSurchargeFee"].forEach(k=>{const v=d[k];if(v!=null&&v!=="")T[k]=typeof v==="object"?v.html:esc(v)});
     ["HourlyJobTable","HourlyChargesTable"].forEach(k=>{if(T[k])T[k]=T[k].replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([dh])(?: class="mut")?( class="r")?( colspan="\d+")?>/g,(m,t,r,cs)=>`<t${t}${cs||""} style="border:1px solid #b5b5b5;padding:4px 6px;${FONT};font-size:10.5px${r?";text-align:right":";text-align:left"}">`)});
     Object.assign(T,{Volume:f2(f.vol),Weight:f.weight.toLocaleString("en-US"),DoubleDriveTimeFormatted:minText(f.drive)||"To be confirmed",MaterialsTable:T.MaterialsTableAll,InventoryPage:T.InventoryTable});
+    if(((CTX&&CTX.key)||KEY)==="local-estimate"){["CrewCount","TruckCount"].forEach(k=>{if(d[k])T[k]=esc(d[k])});T.ArrivalWindow=T.ArrivalWindow||"to be confirmed";T.JobDate=T.JobDate||"to be decided";T.MoveSizeName=T.MoveSizeName||"to be confirmed";T.CustomerNotes=T.CustomerNotes||"None";
+      /* every charge that is not labor, fuel or a material (those have their own tables) */
+      const own=(d.__more||[]).filter(l=>!isMatLine(l));T.AdditionalServicesTable=own.length?addServicesTable(own):`<div style="${FONT};font-size:11px;text-align:center;color:#555">None on this estimate</div>`}
     /* hourly is never sold as a total: the hourly contract shows the rate, the 3 hour minimum and the fuel, like the hourly estimate */
     if(((CTX&&CTX.key)||KEY)==="local-contract"&&T.HourlyChargesTable)T.ChargesTableNarrow=T.EstimatedChargesTableNarrow=T.HourlyChargesTable}
   if((typeof isNonBinding==="function"&&isNonBinding(o,E))||tfOn(o,E.calc)){T.PricingType="Non-Binding";T.Binding="Non-Binding"}
@@ -320,7 +355,7 @@ function fill(body){const T=tokens();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
       if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
       else if(S&&S.sigId&&S.img&&!S.locked)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
-    else{const i=ini++,v=S?(isSto||five&&i>=shr?(picked(i)?asArr(A.ginits)[isSto||i-shr<2?0:1]||"":""):(S.inits||[])[i]||""):"";
+    else{const i=ini++,v=S?(isSto||five&&i>=shr?(picked(i)?asArr(A.ginits)[isSto||i-shr<2?0:1]||"":""):(key==="local-estimate"?(S.inits||[]).slice(-1)[0]:(S.inits||[])[i])||""):"";
       if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:13px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
       else if(S&&picked(i)){on=true;mark=`<span style="position:absolute;left:6px;top:4px;${FONT};font-size:12px;font-weight:bold;color:#111">&#10003; Chosen</span>`}}
     const t=on&&at?stamp(at,isSig):"";
@@ -530,13 +565,13 @@ ACT.smboxsign=el=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r||!r.sig)return;c
    o: {key, body, text (the CRM's document text), opp, set, est, calc, valuation, paid, over, box(kind,i,label), field(kind,i,k)}. Returns {title, html}. */
 window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
   try{SET=o.set;P={opp:o.opp,payments:[],smx:{},signatures:[]};
-    if(o.hourly){b=hourlyBody(b,o.text);if(!b)return null}else if(!o.saved||/^(shared-contract|delivery-acceptance)$/.test(o.key))b=ownBody(o.key,crmWords(b,o.text),o.text);
+    if(o.hourly){if(!(o.saved&&isSmLocal(b)))b=hourlyBody(b,o.text);if(!b)return null}else if(!o.saved||/^(shared-contract|delivery-acceptance)$/.test(o.key))b=ownBody(o.key,crmWords(b,o.text),o.text);
     if(!b)return null;
     if(o.nb)b=nbText(b);
     CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true};
     return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
 /* the text the document editor opens: the template with the CRM's own words in it, exactly what is printed */
-window.smDocLibBody=async id=>{const key=Object.keys(MAP).find(k=>MAP[k]===id&&crmText(k)),t=await restCall("crm_doc_templates",{p:{id}},true);return t&&t.body?key?crmWords(t.body,crmText(key)):t.body:""};
+window.smDocLibBody=async id=>{const key=Object.keys(MAP).find(k=>MAP[k]===id&&crmText(k)),t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)return "";if(key==="local-estimate"){const h=hourlySm(t.body,isHourlyLayout(crmText(key))?crmText(key):DOC_HOURLY);if(h)return h}return key?crmWords(t.body,crmText(key)):t.body};
 window.smDocStamp=stamp;
 window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();
