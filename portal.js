@@ -619,7 +619,7 @@ function render(box,d,opt,T){
  if(!signed&&!opt.viewOnly){const h=$(".cp-hero",box);if(h)h.insertAdjacentHTML("afterend",heroAct)}
  window.scrollTo(0,0);clampify(box);
  const go=()=>{const s=$("#cp-sign",box);if(s)s.scrollIntoView({behavior:"smooth",block:"start"})};
- $$('[data-cp="go"]',box).forEach(b=>b.onclick=go);
+ $$('[data-cp="go"]',box).forEach(b=>b.onclick=b.closest(".cp-sticky")?()=>box.__signNow?box.__signNow():go():go); /* "Sign now" opens the sign window, "Review and sign" goes to the end of the page */
  const pr=$('[data-cp="print"]',box);if(pr)pr.onclick=()=>window.print();
  /* sticky sign bar hides while the sign card is on screen */
  const st=$("#cp-sticky",box),sc=$("#cp-sign",box);if(st&&sc&&"IntersectionObserver" in window){new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle("hide",e.isIntersecting))).observe(sc)}

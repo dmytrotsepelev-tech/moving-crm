@@ -20,7 +20,8 @@ window.crmCardBanner=()=>`<div id="es_cardb" title="A card is saved the first ti
 const known=()=>typeof P!=="undefined"&&P&&P.opp&&PC.known===P.opp.id,smCards=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.cards)||[]).length;
 window.crmCardBadge=()=>{const n=known()?PC.cards.length||smCards():0;return n?`<b class="pc-n">${n}</b>`:""};
 window.crmPayDot=()=>known()&&!PC.cards.length&&!smCards()&&!PC.holds.length?'<i class="pc-dot" role="img" title="No card is saved on file" aria-label="No card is saved on file">i</i>':"";
-function drawBox(){const bg=$("#pc_badge"),dt=$("#pc_dot");if(bg)bg.innerHTML=window.crmCardBadge();if(dt)dt.innerHTML=window.crmPayDot();const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
+window.crmPayCards=()=>({known:known(),cards:PC.cards,holds:PC.holds});window.crmCardsLoad=()=>loadCards(false); /* the Accounting page shows the same cards and holds */
+function drawBox(){if(window.accPayHolds)window.accPayHolds();const bg=$("#pc_badge"),dt=$("#pc_dot");if(bg)bg.innerHTML=window.crmCardBadge();if(dt)dt.innerHTML=window.crmPayDot();const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
   box.innerHTML=`${PC.holds.length?`<div class="sml mut" style="margin:10px 0 6px">Pre-authorized (held, not charged yet)</div>${PC.holds.map(h=>`<div class="line"><span>${esc(h.card||"Card")} <span class="chip gray">${esc(h.kind)}</span><small>held ${sdate(String(h.created_at).slice(0,10))} · expires ${sdate(String(h.expires_at).slice(0,10))}</small></span>
       <span><b>${money(Number(h.amount)+Number(h.fee||0))}</b> <a href="#" class="sml" data-act="pchcap" data-id="${esc(h.id)}">charge</a> · <a href="#" class="sml" data-act="pchrel" data-id="${esc(h.id)}">release</a></span></div>`).join("")}`:""}
    ${PC.cards.length||PC.holds.length||smCards()||!known()?`<div style="display:flex;align-items:center;margin:10px 0 6px"><span class="sml mut">Cards on file</span><span style="flex:1"></span><a href="#" class="pc-add" data-act="pctype">${ic("plus")}Add Card</a></div>`:""}
@@ -148,9 +149,9 @@ ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_
 new MutationObserver(()=>{const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- crew-recorded cash / Zelle / check wait for the office to confirm the money ---------- */
-const CREWP={opp:null,rows:[],busy:false};
-async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id))return drawCrew();
-  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
+const CREWP={opp:null,rows:[],busy:false,at:0};
+async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id&&Date.now()-CREWP.at<20000))return drawCrew();
+  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.at=Date.now();CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
 /* on the Estimate tab and, since Dec 29, on the Accounting tab too: crew cash was invisible there */
 function drawCrew(){const card=document.querySelector(".pc2,.ac-pay");if(!card)return;let b=card.querySelector("#pc_crew");
   if(!CREWP.rows.length){if(b)b.remove();return}
