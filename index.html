@@ -520,6 +520,8 @@ const r2=n=>Math.round(n*100)/100, r1=n=>Math.round(n*10)/10;
 const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* the card fee %: one tariff setting for every screen, link and message (3%, Daniel, Dec 23, 2026) */
 const feePct=()=>{const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{};return T.card_fee_pct==null?3:num(T.card_fee_pct)};
+/* the 3% of a deposit paid by card, already in the job's bill as its own line (database crm_dep_fee); 0 once the final charges are posted, the line is in them then */
+const depFee=()=>{try{return P.opp.actual_total==null?num((P.contract_now||{}).dep_fee):0}catch(_){return 0}},depFeeRow=()=>depFee()?`<div class="line"><span>${feePct()}% card fee on the deposit</span><span>${money(depFee())}</span></div>`:"";
 /* the card fee is already a line in the job's final charges: then no card payment adds it again (the database checks it too, crm_fee_pct_for) */
 const CARDFEE=/card (processing )?fee(?!.*(deposit|on the \$))/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
@@ -1342,7 +1344,7 @@ function renderOpp(){
   ({sales:tabSales,estimate:tabEstimate,accounting:tabAccounting})[ST.otab]();
 }
 function infoCard(){
-  const o=P.opp, due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp, due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   return `<div class="card"><div class="ch"><h3>Information</h3></div><div class="kv">
    <span>Quote number</span><span>${o.quote_number}</span>
@@ -1504,8 +1506,8 @@ function estCards(){const c=CALC,o=P.opp,T=SET.tariff;return `
   <div class="card stat"><span class="l">Volume &amp; weight</span><b>${c.vol} cuft | ${c.weight.toLocaleString()} lbs</b><span class="s"><a href="#" data-act="inventory">${ic("box")} Inventory</a> · ${num(EST.manual_vol)>0?"typed in":"calculated from inventory"}</span></div>
   <div class="card stat"><span class="l">Estimated total</span><b>${money(c.total)}</b><span class="s">Deposit to book ${money0(c.deposit)}</span></div>
   <div class="card stat"><span class="l">Est. profit</span><b style="color:${c.profitPct<30?"var(--bad)":"var(--accent)"}">${c.profitPct.toFixed(0)}% (${money0(c.profit)})</b><span class="s">Crew labor is ${c.laborPct.toFixed(0)}% of the moving charge (target ${T.labor_target_pct}%)</span></div>`}
-function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>
-  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total-paid))}</span></div>`}
+function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>${depFeeRow()}
+  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total+depFee()-paid))}</span></div>`}
 function crewLine(){const c=CALC;return `${ic("users")} <b>${c.men}</b> movers · ${ic("truck")} <b>${c.trucks}</b> truck${c.trucks>1?"s":""} · ${ic("clock")} about <b>${c.hours}</b> h · crew labor ${money(c.labor)}`}
 function invCard(){const c=CALC;return `<div class="ch"><h3>${ic("box")} Inventory</h3><span class="sp"></span><button class="btn link sml" data-act="inventory">Edit</button></div><div class="invh"><div class="n"><b>${c.vol} cuft</b><span>Volume</span></div><div class="n"><b>${c.weight.toLocaleString()} lbs</b><span>Weight</span></div><div class="n"><b>${c.inv.rooms}</b><span>Rooms</span></div><div class="n"><b>${c.inv.items}</b><span>Items</span></div></div>`}
 function refreshEst(){const set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h};set("es_cards",estCards());set("es_charges",chargesHtml());set("es_tot",totCard());set("es_crew",crewLine());set("es_inv",invCard());set("inv_stats",invStats());set("es_cust",custCard()+docsCard())}
@@ -1662,7 +1664,7 @@ Object.assign(CHG,{
 });
 /* ---------- accounting tab ---------- */
 function tabAccounting(){
-  const o=P.opp,bill=num(o.actual_total??o.est_total),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
+  const o=P.opp,bill=num(o.actual_total??o.est_total)+depFee(),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
   $("#obody").innerHTML=`<div class="cards"><div class="card stat"><span class="l">${o.actual_total!=null?"Final bill":"Estimate"}</span><b>${money(bill)}</b></div><div class="card stat"><span class="l">Paid</span><b>${money(o.payments_total)}</b></div><div class="card stat"><span class="l">Balance due</span><b style="color:${due>0.005?"var(--warn)":"inherit"}">${money(due)}</b></div><div class="card stat"><span class="l">Deposit to book</span><b>${money(CALC.deposit)}</b></div></div>
   <div class="two"><div class="stack"><div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Method</th><th>Note</th><th class="r">Amount</th><th></th></tr></thead><tbody>${P.payments.map(p=>`<tr><td>${sdate(p.paid_at)}</td><td>${esc(p.kind)}</td><td>${esc(p.method||"")}</td><td>${esc(p.note||"")}</td><td class="r">${money(p.amount)}</td><td>${adm?`<button class="btn sm bad" data-act="delpay" data-id="${p.id}">Remove</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">No payments recorded here.${num(o.payments_total)?" "+money(o.payments_total)+" was paid in Smart Moving.":""}</td></tr>`}</tbody></table></div></div>
   <div class="stack"><div class="card"><h3>Record a payment</h3><div class="grid">${fld("Amount $","p_amount","","number")}<label>Type<select id="p_kind"><option value="deposit">Deposit</option><option value="payment" selected>Payment</option><option value="tip">Tip</option><option value="refund">Refund (negative amount)</option></select></label><label>Method<select id="p_method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>Zelle</option><option>Check</option></select></label>${fld("Date","p_date",BOOT.today,"date")}${fld("Note","p_note","","text","w2")}</div>
@@ -1943,7 +1945,7 @@ function renderPortal(box,d,opt){
     det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
     while(wrap.firstChild)det.appendChild(wrap.firstChild);
     const card=document.createElement("div");card.className="doc";const fn=String(d.customer_name||"").trim().split(/\s+/)[0];
-    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Card payments have a ${feePct()}% credit card fee. Your deposit is charged at exactly ${money(d.deposit)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
+    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Today you pay exactly ${money(d.deposit)}. A ${feePct()}% card fee applies to card payments and is added to your bill. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
     card.style.cssText="border:2px solid #15803d;border-radius:10px;padding:18px;margin-bottom:14px";
     card.firstElementChild.insertAdjacentHTML("beforebegin",'<div style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#15803d;text-transform:uppercase">Reserve your spot</div>');
     const old=det.querySelector("#g_reserve");if(old)old.remove();const oe=det.querySelector("#g_rerr");if(oe)oe.remove();
@@ -2074,17 +2076,17 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="finish.js?v=6"></script>
-<script src="portal.js?v=60" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=87"></script>
+<script src="portal.js?v=61" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=88"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=53"></script>
+<script src="smset.js?v=54"></script>
 <script src="tpltags.js?v=2"></script>
 <script src="calendars.js?v=27"></script>
 <script src="tasks.js?v=6"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=4"></script>
-<script src="payments.js?v=16"></script>
+<script src="payments.js?v=17"></script>
 <script src="notify.js?v=11"></script>
 <script src="storage.js?v=19"></script>
 <script src="insights.js?v=28"></script>
@@ -2106,16 +2108,16 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="finalize.js?v=2"></script>
-<script src="accounting.js?v=45"></script>
+<script src="accounting.js?v=46"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=63"></script>
+<script src="estimate.js?v=64"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=18"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
-<script src="invoice.js?v=12"></script>
+<script src="invoice.js?v=13"></script>
 <script src="profit.js?v=8"></script>
 <script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
@@ -2130,7 +2132,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=51"></script>
+<script src="salestab.js?v=52"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->

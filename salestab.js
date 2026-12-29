@@ -328,7 +328,7 @@ function conRow(){const k=typeof window.contractSigned==="function"?window.contr
   return k?`<span>Contract</span><span><a href="#" data-act="docview" data-sig="${esc2(k.id)}" style="color:#1b7a34;font-weight:600">Signed ${esc2(f(k.signed_at))}</a><br><small>by ${esc2(k.signed_name||"")}</small></span>`
    :ask?`<span>Contract</span><span style="color:#b54708;font-weight:600">Not signed yet<br><small style="font-weight:400">sent ${esc2(f(ask.at))}</small></span>`:""}
 function infoCard2(){
-  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
   return `<div class="st-card"><h3>${sv("info")}Information</h3><div class="st-kv">
    <span>Quote Number</span><span>${o.quote_number}</span>
