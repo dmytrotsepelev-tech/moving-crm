@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=27"></script>
+<script src="net.js?v=28"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -520,6 +520,8 @@ const r2=n=>Math.round(n*100)/100, r1=n=>Math.round(n*10)/10;
 const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* the card fee %: one tariff setting for every screen, link and message (3%, Daniel, Dec 23, 2026) */
 const feePct=()=>{const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{};return T.card_fee_pct==null?3:num(T.card_fee_pct)};
+/* the card fee is already a line in the job's final charges: then no card payment adds it again (the database checks it too, crm_fee_pct_for) */
+const CARDFEE=/card (processing )?fee/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
 const pd=d=>{const [y,m,x]=String(d).slice(0,10).split("-").map(Number);return new Date(y,m-1,x)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1545,7 +1547,7 @@ function payCard(){const o=P.opp,paid=num(o.payments_total),adm=BOOT.me.role==="
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn pri sm" data-act="addpay">Add payment</button><button class="btn sm" data-act="reservelink">Reserve your spot (Stripe)</button></div></div>`}
 function tabEstimate(){
   const o=P.opp,c=CALC,T=SET.tariff,ex=o.extra||{},nt=EST.notes||{},ntab=COMP.ntab||"internal";
-  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
+  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Open Accounting"]}[o.status];
   const m=EST.method;
   $("#obody").innerHTML=`<div class="two"><div class="stack">
    <div class="ph" style="margin:0"><h2>Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span><button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button>${book?`<button class="btn pri" data-act="book" data-s="${book[0]}">${book[1]}</button>`:bdg(o.status)}</div>
@@ -2071,8 +2073,9 @@ function estView(){
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="portal.js?v=52" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=83"></script>
+<script src="finish.js?v=5"></script>
+<script src="portal.js?v=58" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=86"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=53"></script>
@@ -2081,7 +2084,7 @@ function estView(){
 <script src="tasks.js?v=6"></script>
 <script src="service.js?v=23"></script>
 <script src="documents.js?v=3"></script>
-<script src="payments.js?v=13"></script>
+<script src="payments.js?v=16"></script>
 <script src="notify.js?v=11"></script>
 <script src="storage.js?v=19"></script>
 <script src="insights.js?v=28"></script>
@@ -2102,20 +2105,21 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 </script>
 <script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=34"></script>
+<script src="finalize.js?v=2"></script>
+<script src="accounting.js?v=45"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=61"></script>
+<script src="estimate.js?v=63"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=16"></script>
+<script src="smx.js?v=18"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
-<script src="invoice.js?v=10"></script>
-<script src="profit.js?v=7"></script>
-<script src="pnljob.js?v=7"></script>
+<script src="invoice.js?v=12"></script>
+<script src="profit.js?v=8"></script>
+<script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
-<script src="smdoc.js?v=31"></script>
+<script src="smdoc.js?v=35"></script>
 <script src="inventory.js?v=12"></script>
 <script src="typelist.js?v=3"></script>
 <script src="askitems.js?v=2"></script>
@@ -2126,7 +2130,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=50"></script>
+<script src="salestab.js?v=51"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2145,7 +2149,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=10"></script>
 <script src="vmdrop.js?v=5"></script>
-<script src="docpanel.js?v=10"></script>
+<script src="docpanel.js?v=11"></script>
 <script src="motive.js?v=30"></script>
 <script src="fleet2.js?v=6"></script>
 <script src="fleet3.js?v=4"></script>
@@ -2155,9 +2159,11 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=12"></script>
+<script src="schedflow.js?v=15"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=10"></script>
+<script src="payplus.js?v=13"></script>
+<script src="accpay.js?v=3"></script>
+<script src="acctpay.js?v=2"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=8"></script>
 <script src="accounts.js?v=3"></script>
@@ -2169,6 +2175,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
 <script src="setlists.js?v=9"></script>
+<script src="accharges.js?v=2"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
 <script src="jobnotice.js?v=1"></script>

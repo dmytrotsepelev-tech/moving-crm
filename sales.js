@@ -660,12 +660,12 @@ function sxEstimate(){
 const REVIEW_DEFAULT="https://g.page/r/CfHBZLkNrD3OEBM/review";
 function bookMenu(){
   const o=P.opp, hold=(o.extra||{}).hold;
-  const next={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
+  const next={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Open Accounting"]}[o.status];
   return `<span class="sx-bm" style="position:relative;display:inline-flex">
    ${next?`<button class="btn pri" data-act="book" data-s="${next[0]}" style="border-radius:6px 0 0 6px">${next[1]}</button>`:bdg(o.status)}
    <button class="btn pri" data-act="sxbm" aria-label="More actions" style="border-radius:0 6px 6px 0;margin-left:1px;padding:7px 9px">▾</button>
    <div id="sxbm" class="card" style="display:none;position:absolute;right:0;top:110%;z-index:30;min-width:220px;padding:6px">
-    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxmarkclosed","Mark closed"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
+    ${[["sxhold",hold&&hold.on?"Release the held spot":"Hold this spot"],["preview","Preview estimate"],["sendest","Send estimate"],["sxinvoice","Send invoice"],["sxdup","Duplicate opportunity"]]
       .map(a=>`<div class="line" style="cursor:pointer;padding:7px 8px" data-act="${a[0]}">${a[1]}</div>`).join("")}</div></span>
    ${hold&&hold.on?`<span class="chip" title="Held by ${esc(hold.by||"")}">Spot held ${sdate(hold.date)}</span>`:""}`;
 }
@@ -675,8 +675,6 @@ ACT.sxhold=async()=>{const o=P.opp,h=(o.extra||{}).hold||{};
   if(h.on){try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:false},log:"Held spot released"}));renderOpp();toast("Spot released")}catch(e){fail(e)}return}
   if(!o.service_date) return toast("Set the move date first",true);
   try{setBundle(await sapi("extra_save",{id:o.id,key:"hold",value:{on:true,date:o.service_date,by:meRep(),at:new Date().toISOString()},log:"Spot held for "+o.service_date+" (not booked yet)"}));renderOpp();toast("Spot held for "+sdate(o.service_date))}catch(e){fail(e)}};
-ACT.sxmarkclosed=()=>modal(`<h2>Mark closed?</h2><p>This closes quote #${P.opp.quote_number}. Use it when the job is done and paid.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="sxcloseyes">Mark closed</button></div>`);
-ACT.sxcloseyes=()=>{closeModal();patchOpp({status:"closed"},"Marked closed")};
 ACT.sxdup=async()=>{try{if(typeof estFlush==="function")await estFlush();const r=await sapi("duplicate",{id:P.opp.id});toast("Copied to a new quote");openOpp(r.id,"estimate")}catch(e){fail(e)}};
 
 /* =====================================================================
@@ -851,12 +849,12 @@ function panel(html){let d=$("#sxpanel");if(!d){d=document.createElement("div");
 ACT.sxpanelclose=(el,e)=>{if(e&&e.target.closest("[data-act]")!==el)return;if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}const d=$("#sxpanel");if(d)d.remove();if(P&&(location.hash||"").slice(1)==="opp")api("opp",{id:P.opp.id}).then(b=>{setBundle(b);renderOpp()}).catch(()=>{})};
 ACT.sxpay=()=>{if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}loadStripe().catch(()=>{});panel(`<div style="padding:14px 16px;overflow:auto"><div class="sml mut" style="letter-spacing:.06em;font-weight:700;margin-bottom:8px">PAYMENT OPTIONS</div>
   ${PAYOPT.map(o=>`<div class="line" data-act="sxpayform" data-m="${o[0]}" style="cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:8px"><span>${ic(o[1])} &nbsp;${o[0]}</span><span>→</span></div>`).join("")}</div>`)};
-ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),cat=paid?"payment":"deposit";
+ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),fin=P.opp.actual_total!=null||["completed","closed"].includes(P.opp.status),cat=paid||fin?"payment":"deposit"; /* a deposit is taken before the move; after it the money is Balance Due */
   panel(`<div style="padding:16px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start"><div><b>${esc(m)}</b></div>
-   <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>Est. Balance Due</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
-   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}"></label>
+   <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>${fin?"Balance Due":"Est. Balance Due"}</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
+   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}" data-raw="${r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total))}"></label>
    <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
-   ${card?`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee (not for deposits)</label><div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
+   ${card?`${feeIn()?'<div class="banner" style="margin:0">The card fee is already in this job\'s charges, so nothing is added to the payment.</div>':`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee (not for deposits)</label>`}<div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaysave" data-m="${esc(m)}">Record only</button><button class="btn pri" data-act="sxpaycard">Charge card</button>`:`<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button>`}</div>`)};
 CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:"";const f=$("#pp_fee");if(f)f.checked=el.value==="payment"};
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}

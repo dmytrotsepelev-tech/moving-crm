@@ -20,18 +20,19 @@ window.crmCardBanner=()=>`<div id="es_cardb" title="A card is saved the first ti
 const known=()=>typeof P!=="undefined"&&P&&P.opp&&PC.known===P.opp.id,smCards=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.cards)||[]).length;
 window.crmCardBadge=()=>{const n=known()?PC.cards.length||smCards():0;return n?`<b class="pc-n">${n}</b>`:""};
 window.crmPayDot=()=>known()&&!PC.cards.length&&!smCards()&&!PC.holds.length?'<i class="pc-dot" role="img" title="No card is saved on file" aria-label="No card is saved on file">i</i>':"";
-function drawBox(){const bg=$("#pc_badge"),dt=$("#pc_dot");if(bg)bg.innerHTML=window.crmCardBadge();if(dt)dt.innerHTML=window.crmPayDot();const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
+window.crmPayCards=()=>({known:known(),cards:PC.cards,holds:PC.holds});window.crmCardsLoad=()=>loadCards(false); /* the Accounting page shows the same cards and holds */
+function drawBox(){if(window.accPayHolds)window.accPayHolds();const bg=$("#pc_badge"),dt=$("#pc_dot");if(bg)bg.innerHTML=window.crmCardBadge();if(dt)dt.innerHTML=window.crmPayDot();const cb=$("#es_cardb");if(cb&&typeof P!=="undefined"&&P&&P.opp)cb.innerHTML=cardBanner();const box=$("#pc_box");if(!box)return;const adm=BOOT.me&&BOOT.me.role==="admin";
   box.innerHTML=`${PC.holds.length?`<div class="sml mut" style="margin:10px 0 6px">Pre-authorized (held, not charged yet)</div>${PC.holds.map(h=>`<div class="line"><span>${esc(h.card||"Card")} <span class="chip gray">${esc(h.kind)}</span><small>held ${sdate(String(h.created_at).slice(0,10))} · expires ${sdate(String(h.expires_at).slice(0,10))}</small></span>
       <span><b>${money(Number(h.amount)+Number(h.fee||0))}</b> <a href="#" class="sml" data-act="pchcap" data-id="${esc(h.id)}">charge</a> · <a href="#" class="sml" data-act="pchrel" data-id="${esc(h.id)}">release</a></span></div>`).join("")}`:""}
    ${PC.cards.length||PC.holds.length||smCards()||!known()?`<div style="display:flex;align-items:center;margin:10px 0 6px"><span class="sml mut">Cards on file</span><span style="flex:1"></span><a href="#" class="pc-add" data-act="pctype">${ic("plus")}Add Card</a></div>`:""}
    ${PC.cards.length?PC.cards.map(c=>`<div class="line"><span>${esc(cardTxt(c))}<small>expires ${esc(c.exp)}</small></span><span>${adm?`<a href="#" class="sml" data-act="pcrm" data-id="${esc(c.id)}">remove</a>`:""}</span></div>`).join("")
      :!known()?'<p class="mut sml" style="margin:0">Loading…</p>':PC.holds.length||smCards()?'<p class="mut sml" style="margin:0">No card saved yet. The card is saved automatically the first time it is charged or held.</p>'
      :`<div class="pc-none" title="The card is also saved by itself the first time it is charged or held"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 5H20a1.500 1.500 0 0 1 1.500 1.500v11M18.500 19H4a1.500 1.500 0 0 1-1.500-1.500v-11A1.500 1.500 0 0 1 4 5h.5M2.500 10H9.500M14.500 10h7M3 3l18 18"/></svg><b>No cards on file</b><p>Save a card to speed up payments and pre-authorize them.</p><button class="btn pri" data-act="pctype">${ic("plus")}Add a card</button></div>`}
-   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div>`}
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feeWord()})">Pay link</button></div>`}
 
 /* the job's Payments card gets the holds and saved cards */
 if(typeof window.payCard==="function"){const orig=window.payCard;window.payCard=function(){const h=orig();PC.opp=null;setTimeout(()=>loadCards(),0);
-  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feePct()}% card fee)">Pay link</button></div></div>`)}}
+  return h.replace(/<\/div>\s*$/,`<div id="pc_box"></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pchold">Pre-authorize Payment</button><button class="btn sm" data-act="pclink" title="Link where the customer pays the balance by card (${feeWord()})">Pay link</button></div></div>`)}}
 
 /* payment options panel: add "Pre-authorize Payment" on top */
 const origPay=ACT.sxpay;
@@ -137,7 +138,7 @@ ACT.pclink=el=>{const o=P.opp;if(!o.portal_token)return toast("This job has no c
   modal(`<h2>Pay link</h2>
    <div class="subtabs" role="tablist" style="margin:6px 0 10px"><button role="tab" class="${k==="deposit"?"on":""}" data-act="pclink" data-k="deposit">Deposit · ${m(pcDep())}</button><button role="tab" class="${k==="balance"?"on":""}" data-act="pclink" data-k="balance">Balance / total bill</button></div>
    <p class="sml">${k==="deposit"?`The customer pays the ${m(pcDep())} deposit by card to reserve the move date. No card fee on the deposit. It can be paid any day before the move, records itself here and saves the card on file.${pcDepDue()?"":" <b>This job already has its deposit (or is past the deposit stage), so the customer will not be asked for one.</b>"}`
-     :`The customer sees the balance, the ${feePct()}% card fee and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid.`}</p>
+     :`The customer sees the balance, ${feeIn()?"with the card fee already in it,":`the ${feePct()}% card fee`} and pays by card. It records itself here, saves the card on file and emails a receipt. It opens for payment on the move day; before that it offers the deposit if none is paid.`}</p>
    <label>Link<input id="pc_pl" readonly value="${esc(url)}"></label>
    <label style="margin-top:8px;display:block">Text to ${esc(o.customer_name||"customer")}${o.phone?" · "+esc(o.phone):""}<textarea id="pc_pm" style="min-height:90px;width:100%">${esc(pcMsgOf(k))}</textarea></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="copyfrom" data-src="pc_pl">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open</a>
@@ -148,18 +149,19 @@ ACT.pclinksms=async el=>{el.disabled=true;try{const b=await api("sms_send",{opp_
 new MutationObserver(()=>{const b=document.getElementById("pc_box");if(b&&!b.dataset.pc&&typeof P!=="undefined"&&P&&P.opp){b.dataset.pc="1";if(PC.opp===P.opp.id&&!PC.loading)drawBox();else loadCards(true)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- crew-recorded cash / Zelle / check wait for the office to confirm the money ---------- */
-const CREWP={opp:null,rows:[],busy:false};
-async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id))return drawCrew();
-  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
-function drawCrew(){const card=document.querySelector(".pc2");if(!card)return;let b=card.querySelector("#pc_crew");
+const CREWP={opp:null,rows:[],busy:false,at:0};
+async function crewPend(force){if(typeof P==="undefined"||!P||!P.opp||MODE!=="rest")return;if(CREWP.busy||(!force&&CREWP.opp===P.opp.id&&Date.now()-CREWP.at<20000))return drawCrew();
+  CREWP.busy=true;try{const d=await pay("crew_pending",{opp_id:P.opp.id});CREWP.opp=P.opp.id;CREWP.at=Date.now();CREWP.rows=d.rows||[]}catch(e){console.warn(e)}finally{CREWP.busy=false}drawCrew()}
+/* on the Estimate tab and, since Dec 29, on the Accounting tab too: crew cash was invisible there */
+function drawCrew(){const card=document.querySelector(".pc2,.ac-pay");if(!card)return;let b=card.querySelector("#pc_crew");
   if(!CREWP.rows.length){if(b)b.remove();return}
-  if(!b){b=document.createElement("div");b.id="pc_crew";const hd=card.querySelector(".ch");(hd?hd.nextSibling?card.insertBefore(b,hd.nextSibling):card.appendChild(b):card.prepend(b))}
+  if(!b){b=document.createElement("div");b.id="pc_crew";const hd=card.querySelector(".ch,.hdx");(hd?hd.nextSibling?card.insertBefore(b,hd.nextSibling):card.appendChild(b):card.prepend(b))}
   b.innerHTML=`<div class="banner warn" style="margin:8px 0;padding:8px 10px"><b>Crew says they collected money. Confirm it came in:</b>
    ${CREWP.rows.map(r=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span>${money(r.amount)} ${esc(r.method)} · ${esc(String(r.note||"").replace(/ · waiting for the office to confirm/,""))}</span><span style="flex:1"></span>
    <button class="btn sm pri" data-act="pccrewok" data-id="${r.id}">Confirm</button><button class="btn sm" data-act="pccrewno" data-id="${r.id}">Not received</button></div>`).join("")}
    <div class="mut sml" style="margin-top:6px">It is not counted in the balance until you confirm.</div></div>`}
-async function crewAct(el,action){el.disabled=true;try{const r=await pay(action,{id:el.dataset.id});if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);toast(action==="confirm_crew"?"Payment confirmed":"Marked as not received");CREWP.opp=null;if(typeof renderOpp==="function")renderOpp()}catch(e){el.disabled=false;fail(e)}}
+async function crewAct(el,action){el.disabled=true;try{const r=await pay(action,{id:el.dataset.id});if(r.bundle&&typeof setBundle==="function")setBundle(r.bundle);toast(action==="confirm_crew"?"Payment confirmed":"Marked as not received");CREWP.opp=null;if(document.querySelector(".ac-pay")&&typeof route==="function")route();else if(typeof renderOpp==="function")renderOpp()}catch(e){el.disabled=false;fail(e)}}
 ACT.pccrewok=el=>crewAct(el,"confirm_crew");
 ACT.pccrewno=el=>crewAct(el,"reject_crew");
-new MutationObserver(()=>{const c=document.querySelector(".pc2");if(c&&!c.dataset.cw){c.dataset.cw="1";crewPend(false)}}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{const c=document.querySelector(".pc2,.ac-pay");if(c&&!c.dataset.cw){c.dataset.cw="1";crewPend(false)}}).observe(document.body,{childList:true,subtree:true});
 })();

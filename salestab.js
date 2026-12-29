@@ -324,6 +324,7 @@ function pop(key,label,list,cur,saver){const open=S.menu==="pop:"+key;
 /* Dec 29, 2026: a signed contract is seen on the job without opening Documents: who signed, when, one click to the signed copy */
 function conRow(){const k=typeof window.contractSigned==="function"?window.contractSigned():null,o=P.opp,ask=Object.entries((o.extra||{}).sig_req||{}).filter(([d])=>/contract$/.test(d)).map(x=>x[1]).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
   const f=t=>new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+  if(typeof window.crmContractRow==="function")return window.crmContractRow(P,k,ask); /* finish.js: started, finished, completed, cleared */
   return k?`<span>Contract</span><span><a href="#" data-act="docview" data-sig="${esc2(k.id)}" style="color:#1b7a34;font-weight:600">Signed ${esc2(f(k.signed_at))}</a><br><small>by ${esc2(k.signed_name||"")}</small></span>`
    :ask?`<span>Contract</span><span style="color:#b54708;font-weight:600">Not signed yet<br><small style="font-weight:400">sent ${esc2(f(ask.at))}</small></span>`:""}
 function infoCard2(){

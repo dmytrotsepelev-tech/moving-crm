@@ -155,7 +155,8 @@ function salesMargin(ob){
 }
 function draw(ob){
   const o=P.opp,d=S.d,j=d.job,T=j.totals||{},B=buildRows(d),rows=sorted(B.rows);
-  const rev=N(T.revenue),smExp=N(T.expenses),crmExp=B.rows.filter(r=>r.src==="crm").reduce((t,r)=>t+r.total,0),
+  const cf=(P.acctFinal||P.acct_final||{}).final_total,rev=cf!=null&&cf!==""?N(cf):N(T.revenue), /* a job finalized in the CRM: its final bill */
+        smExp=N(T.expenses),crmExp=B.rows.filter(r=>r.src==="crm").reduce((t,r)=>t+r.total,0),
         plExp=B.rows.filter(r=>r.src==="pl").reduce((t,r)=>t+r.total,0),exp=smExp+crmExp+plExp,profit=rev-exp,pp=rev?profit/rev*100:0;
   const smProfit=N(T.profit),smPct=N(T.profitPercentage);
   const col=(k,l,cls)=>`<th class="${cls||""}" data-act="pjsort" data-k="${k}">${l}<span class="ar">${S.sort!==k?"⇅":S.dir>0?"▲":"▼"}</span></th>`;

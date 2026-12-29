@@ -105,7 +105,7 @@ function payForm(d,hi){
   const draw=()=>{
     document.querySelectorAll("[data-tip]").forEach(b=>{const n=+b.dataset.tip;if(n>0)b.querySelector("small").textContent=m(Math.round(amt*n/100));b.setAttribute("aria-pressed",String(b.dataset.tip===String(pct===null?0:pct)))});
     if(typeof pct==="number"&&pct>0)tip=Math.round(amt*pct/100);
-    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}<tr><td>Card fee (${fp}%)</td><td>${m(all()-amt-tip)}</td></tr><tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
+    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}${fp?`<tr><td>Card fee (${fp}%)</td><td>${m(all()-amt-tip)}</td></tr>`:`<tr><td>Card fee</td><td>already included</td></tr>`}<tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
     const w=why();$("#err").textContent=w;go.disabled=!!w;go.textContent=`Pay ${m(all())} by card`};
   $("#amt").oninput=e=>{amt=cents(e.target.value);draw()};
   $("#amt").onblur=e=>{e.target.value=(amt/100).toFixed(2)};
