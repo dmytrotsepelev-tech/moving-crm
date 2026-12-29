@@ -1666,3 +1666,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Logo: logo-black.svg / logo-black.png (from Smart Moving's 600 px logo) on every customer page, email and paper; logo-green.svg in the CRM (const LOGO).
 - Editor (Settings, Document Library): laid out like Smart Moving's; opens the text that is really printed (`smDocLibBody`). The old settings copy of Binding Contract and Binding Estimate said 5% card fee; the papers say 3%. Preview PDF is a real PDF.
 - Also fixed: blanks and check boxes on unsigned forms, inventory on the Work Order, colors of the customer's fields on the Change Order Form.
+
+## 2026-12-29 Accounting: Final Charges on hourly jobs (accounting.js v33)
+- An hourly job is recognized by its hourly labor charge (`hourlyJob`), also when the estimate is saved as "guaranteed". The window opens on Start and End with the move date filled in, 3 hour minimum, Travel Time (not billed) and Double Drive Time from the drive between the stops; the hourly charge and the total follow the times. Times left empty: the estimate's charges stay.
+- Billable = labor less deductions + double drive (+ travel when ticked), rounded up to 15 minutes, at least the minimum. Checked against Smart Moving's own finished hourly jobs: travel is paid to the driver but not billed. Saved as `final.drive_hours`; Edit Times keeps it too (migration 20261229220000).
+- Smart Moving's own Final Charges window was never opened, so its exact boxes are not confirmed.
