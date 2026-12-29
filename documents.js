@@ -62,7 +62,7 @@ function row(d){const on=d.kind!=="pdf"&&sigOn(d.id),q=reqd(d);if(q)d={...d,st:[
 function menuHtml(d,on){const b=(a,l)=>`<button data-act="${a}" data-id="${esc(d.id)}">${l}</button>`;
   if(d.kind==="pdf")return b("dcopen","Open PDF")+b("dcsend","Send Document");
   return (on?b("dcsign","Disable Signatures"):b("dcsign","Enable Signatures"))
-    +(d.st&&d.st[0]==="g"?b("dcsigned","View signed copy"):"")
+    +(d.st&&(d.st[0]==="g"||d.sig==="estimate")?b("dcsigned","View signed copy"):"")
     +(on?b("dcsend",reqd(d)?"Resend Signature Request":"Send Signature Request")+b("dchere","Sign on this device"):b("dcsend","Send Document"))+b("dcpdf","Open PDF")}
 function draw(){const p=$("#dcpanel");if(!p)return;
   if(SEND)return drawSend();
@@ -78,10 +78,10 @@ ACT.dcpanel=()=>{if(typeof P==="undefined"||!P||!P.opp)return toast("Open a job 
 ACT.dcclose=(el,e)=>{if(e&&el&&el.classList.contains("sh")&&e.target!==el)return;const p=$("#dcpanel");if(p)p.classList.remove("open");MENU=null;SEND=null};
 ACT.dcmenu=el=>{MENU=MENU===el.dataset.id?null:el.dataset.id;draw()};
 ACT.dcopen=(el,e)=>{if(e)e.preventDefault();MENU=null;const d=find(el.dataset.id);if(!d)return;
-  if(d.st&&d.st[0]==="g")return ACT.dcsigned(el);ACT.dcpdf(el)};
+  if(d.st&&(d.st[0]==="g"||d.sig==="estimate"))return ACT.dcsigned(el);ACT.dcpdf(el)};
 ACT.dcpdf=el=>{MENU=null;draw();const d=find(el.dataset.id);if(!d)return;
   if(typeof ACT.sxdoc!=="function")return toast("Documents are still loading. Try again.",true);
-  const fake=document.createElement("button");fake.dataset.k=d.kind==="pdf"?d.pdf:(d.kind==="estimate"&&!DOCSET().some(x=>x.id===d.id)?"estimate":d.id);ACT.sxdoc(fake)};
+  const fake=document.createElement("button");fake.dataset.k=d.kind==="pdf"?d.pdf:(d.kind==="estimate"&&!DOCSET().some(x=>x.id===d.id)?"estimate":d.id);fake.dataset.now="1";ACT.sxdoc(fake)};
 ACT.dcsigned=el=>{const d=find(el.dataset.id);MENU=null;draw();if(!d)return;
   if(d.sig==="estimate")return ACT.signedview&&ACT.signedview();const b=document.createElement("button");b.dataset.sig=d.sig;ACT.docview&&ACT.docview(b)};
 ACT.dchere=el=>{const d=find(el.dataset.id);ACT.dcclose();if(!d)return;
