@@ -613,11 +613,11 @@ ACT.docview=async(el,...a)=>{
 };
 /* sign one empty box of a signed contract in person (mover, delivery), the way Smart Moving does: own signature, own time */
 ACT.smboxsign=el=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r||!r.sig)return;const lab=el.dataset.lab||"Signature",mover=/mover|crew/i.test(lab);
-  const w=document.createElement("div");w.id="smboxm";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Arial,sans-serif;color:#111";
-  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${esc(lab)}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">The ${mover?"mover":"customer"} signs here in person. Today's date and time are saved with it.</p>
-   <label style="display:block;margin-bottom:8px">Full name of the person signing<input id="sb_n" autocomplete="off" value="${mover?"":esc(P.opp.customer_name||"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
-   <canvas id="sb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="sb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
-   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="sb_x">Cancel</button><button class="btn" id="sb_k">Clear</button><button class="btn pri" id="sb_s">Save signature</button></div></div>`;
+  const w=document.createElement("div");w.id="smboxm";w.className="sw-dlg";
+  w.innerHTML=`<div class="sw-box" role="dialog" aria-modal="true" aria-label="Sign in person"><h2>${esc(lab)}</h2><p class="mut">The ${mover?"mover":"customer"} signs here in person. Today's date and time are saved with it.</p>
+   <label class="sw-f">Full name of the person signing<input id="sb_n" autocomplete="off" value="${mover?"":esc(P.opp.customer_name||"")}"></label>
+   <canvas id="sb_c" style="width:100%;height:170px;border:1px solid var(--field,#999);border-radius:3px;touch-action:none;background:#fff;display:block"></canvas><div id="sb_e" class="sw-err" role="alert"></div>
+   <div class="sw-foot"><button class="btn sw-x" id="sb_x">Cancel</button><button class="btn" id="sb_k">Clear</button><button class="btn pri" id="sb_s">Save signature</button></div></div>`;
   document.body.appendChild(w);const c=w.querySelector("#sb_c"),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
   const pt=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
   c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const p=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...p);x.stroke();len+=Math.hypot(p[0]-l[0],p[1]-l[1]);l=p};c.onpointerup=c.onpointercancel=()=>{dn=false};
