@@ -308,13 +308,18 @@ function wzSteps(j,st,bal){
   return [
    {k:"go",t:"Go to the customer",done:st.has("arrive")||st.has("load_start"),when:tOf(j,"arrive")},
    {k:"pics",t:"Pictures before you touch anything",done:!!W.pics||st.signed||st.has("load_start"),when:before?before+" sent":""},
-   {k:"sign",t:"Contract: customer signs",done:st.signed,when:j.contract&&j.contract.signed_at?ftime(j.contract.signed_at):tOf(j,"signoff")},
+   {k:"sign",t:j.contract&&j.contract.ready_at&&!st.signed?"Contract: waiting for the office":"Contract: customer signs",done:st.signed,when:j.contract&&j.contract.signed_at?ftime(j.contract.signed_at):tOf(j,"signoff")},
    {k:"start",t:"Start the job",done:st.has("load_start"),when:tOf(j,"load_start")},
    {k:"move",t:"Load, drive, unload",done:st.has("unload_finish"),when:tOf(j,"unload_finish")},
-   {k:"dsign",t:"Customer signs: everything delivered",done:st.out||!!W.dsign||!!(j.contract&&(j.contract.closed||j.contract.delivery))||(st.has("unload_finish")&&!st.contract),when:""},
    {k:"pay",t:"Payment",done:!!paid&&st.has("unload_finish"),when:""},
    {k:"yard",t:"Back at the yard: finish",done:st.out,when:tOf(j,"clock_out")}];
 }
+/* Dec 29, 2026 (Daniel): extra items, stairs, long walk can be added from "Start the job" through "Payment", not only while loading */
+function CHANGEBOX(j,st){return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>Something to add?</b><div class="mut sml">Extra items, more stairs, a long walk, a heavy or risky item: add it here. The customer signs on your phone and the office adds it to the bill.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ${S.form==="co"?"go":""}" data-form="co">Add a charge (change order)</button><button class="btn ${S.form==="release"?"go":""}" data-form="release">Release of liability</button></div>
+    ${camBtn("extra","Picture of extra items",st.cats.extra||0)}
+    ${j.inventory?`<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Change the inventory</a>`:""}
+    ${FORMS(j)}</div>`}
 function stepBody(k,j,st,bal){
   const ph=digits(j.phone);
   if(k==="go")return `<div style="font-size:18px;font-weight:700">${esc(j.origin.address||"")}</div><div class="mut sml">${esc([j.origin.type,access(j.origin.access)].filter(Boolean).join(" · "))}</div>${stopInfo(j.origin.access)}
@@ -328,6 +333,13 @@ function stepBody(k,j,st,bal){
     ${galBtn("before","Upload pictures and videos from the gallery (up to 20 at a time)",0)}
     <div id="vprog" class="mut sml" style="margin-top:6px"></div>${thumbs(st.photos.filter(l=>(l.data||{}).cat==="before"))}
     <button class="btn go" style="width:100%;margin-top:14px" data-wz="pics" ${n?"":"disabled"}>${n?"Done with pictures":"Take the pictures first"}</button>`}
+  if(k==="sign"&&j.contract&&j.contract.ready_at&&!st.signed)return `<div class="ok" style="margin:0 0 10px">The customer signed${j.contract.ready_total!=null?" for "+money(j.contract.ready_total):""} at ${ftime(j.contract.ready_at)}.</div>
+    <div style="font-size:17px;font-weight:700">Now the office has to approve the contract.</div>
+    <div class="mut sml" style="margin-top:4px">Call the office and say: "The customer signed job #${esc(j.quote)}, please approve it." When they approve, "Start the job" shows here by itself. Do not start loading before that.</div>
+    <a class="btn go" style="display:block;margin-top:10px;font-size:18px" href="tel:${OFFICE_TEL}">Call the office to approve</a>
+    <button class="btn" style="width:100%;margin-top:8px" data-refresh="1">Check again</button>
+    <div class="mut sml" style="margin-top:6px">This page checks by itself every 15 seconds.</div>
+    <details style="margin-top:12px"><summary class="mut sml">Something on the contract has to change? Open it again</summary><button class="btn" style="width:100%;margin-top:8px" data-contract="1">Open the contract</button></details>`;
   if(k==="sign")return `<div class="mut sml">Call dispatch so they update the contract with what you see (items, stairs, long walk). Then give the phone to the customer to sign.</div>
     <a class="btn" style="display:block;margin-top:8px" href="tel:${OFFICE_TEL}">Call dispatch: update the contract</a>
     ${conUrl(j)&&navigator.onLine?`<button class="btn go" style="display:block;width:100%;margin-top:10px;font-size:18px" data-contract="1">Open the contract to sign</button><div class="mut sml" style="margin-top:6px">The customer signs, then you sign. Then press "Back to the job".</div>
@@ -335,20 +347,16 @@ function stepBody(k,j,st,bal){
   if(k==="dsign")return `<div class="mut sml">Walk through with the customer. When everything is unloaded, the customer signs the delivery box on the contract, then you sign.</div>
     <button class="btn go" style="width:100%;margin-top:10px;font-size:18px" data-contract="dl">Open the contract: delivery signature</button>
     <button class="btn" style="width:100%;margin-top:8px" data-wz="dsign">The customer is not here to sign</button>`;
-  if(k==="start")return `<div class="mut sml">The customer signed. Start the job: the time is saved.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="load_start">Start the job</button>`;
+  if(k==="start")return `<div class="mut sml">The customer signed. Start the job: the time is saved.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="load_start">Start the job</button>${CHANGEBOX(j,st)}`;
   if(k==="move"){const nx=MOVE4.find(m=>!st.has(m[0]));
     return `${(st.has("load_finish")&&!st.has("unload_start"))||((j.mids||[]).length&&!st.has("unload_finish"))?`<div class="row" style="margin-bottom:8px">${(j.mids||[]).map((m,i)=>`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(m.address)}">Directions: extra stop${j.mids.length>1?" "+(i+1):""}</a>`).join("")}<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions: drop-off</a></div>`:""}${MOVE4.map(m=>st.has(m[0])?`<div class="sml" style="margin:3px 0">✓ ${esc(m[1])} <span class="mut">${tOf(j,m[0])}</span></div>`:"").join("")}
     ${nx?`<button class="btn go" style="width:100%;margin-top:8px;font-size:18px" data-log="${nx[0]}">${esc(nx[1])}</button>`:""}
-    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>Something changed?</b><div class="mut sml">Extra items, a risky item, more stairs: use these. The customer signs on your phone.</div>
-    <div class="row" style="margin-top:8px"><button class="btn ${S.form==="co"?"go":""}" data-form="co">Change order</button><button class="btn ${S.form==="release"?"go":""}" data-form="release">Release of liability</button></div>
-    ${camBtn("extra","Picture of extra items",st.cats.extra||0)}
-    ${j.inventory?`<a class="btn" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(j.inventory)}&by=${encodeURIComponent(S.me||"Crew")}">Change the inventory</a>`:""}
-    ${FORMS(j)}</div>`}
+    ${CHANGEBOX(j,st)}`}
   if(k==="pay"){if(!j.lead)return `<div class="mut sml">The driver or foreman collects the payment.</div><button class="btn go" style="width:100%;margin-top:10px" data-wz="pay">Next</button>`;
     return `<div class="kv"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">To collect</b></span><span class="money"><b style="font-size:20px">${money(bal)}</b></span></div>
     ${(()=>{const co=(j.log||[]).filter(l=>l.kind==="change_order"),t=co.reduce((x,l)=>x+Number((l.data||{}).amount||0),0);return t>0?`<div class="card" style="border-color:#e0a83a;margin-top:10px"><b>Change orders signed today: ${money(t)}</b><div class="mut sml">Call dispatch before you collect. They add it to the bill and the total above changes. Tap "Check the total again" after the call.</div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${OFFICE_TEL}">Call dispatch</a><button class="btn sm" data-refresh="1">Check the total again</button></div></div>`:""})()}
     ${PAYBOX(j,bal)}
-    <button class="btn ${bal>0.009?"":"go"}" style="width:100%;margin-top:12px" data-wz="pay">${bal>0.009?"The office collects the rest — next step":"Paid — next step"}</button>`}
+    <button class="btn ${bal>0.009?"":"go"}" style="width:100%;margin-top:12px" data-wz="pay">${bal>0.009?"The office collects the rest — next step":"Paid — next step"}</button>${j.lead?CHANGEBOX(j,st):""}`}
   if(k==="yard")return `<div class="mut sml">Drive back to the yard. Clean the truck, fold the pads, take out all the trash. Then:</div>
     ${camBtn("truck_box","Picture: back of the truck, clean and empty",st.cats.truck_box)}
     ${camBtn("damage","New damage on the truck (only if there is any)",st.cats.damage,"warn")}

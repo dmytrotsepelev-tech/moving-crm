@@ -1916,3 +1916,10 @@ Daniel asked for 50 after a cross-check of Smart Moving and the CRM. Sent from S
 17025 16400 15879 17005 17183 15705(email only) 17155 16506 16739 17117 16617 16019 16103 16999 17233 17285 17274 15267 17271 17240 17239 17230 17222 17221 17185 17169 17157 17143 17132 17082 17045 17264.
 Each one read back in SM: 1 text + 1 email, none doubled. Do not follow these up again for several days.
 Left out: anyone who said no/stop, anyone contacted since Dec 20, Hilda Rodriguez (SM 17341, Eugene is on it), Warren Berkholtz (SM 17227, needs a personal answer, not a mass text).
+
+## 2026-12-29 ~8:35 PM PT (Customer Service chat): Movers Portal after the customer's Finish
+- Daniel tested job #900070 as a foreman: after the customer pressed Finish he was stuck on "Open the contract to sign" with no hint (the contract is signed only after the admin Finish).
+- crm_private.job_contract (migration 20261230120000_crew_contract_waiting_office, applied): while not signed it also returns ready_at / ready_total from crm_sign_drafts.
+- crew.html: step 3 then reads "Contract: waiting for the office" with "Call the office to approve" and "Check again" (the page already re-checks every 15 s); "Start the job" shows once the admin finished it.
+- Daniel: no delivery signature step. Removed from the steps (7 steps now). The delivery box on the contract itself is untouched.
+- Daniel: movers add extra items / stairs / long walk from "Start the job" through "Payment": the change order, release, extra-items picture and inventory link (CHANGEBOX) are now on steps Start, Load/drive/unload and Payment. Money rule unchanged: the office adds it to the bill.
