@@ -1719,6 +1719,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - 2026-12-29: Documents on past jobs (docpanel.js v14, smdoc.js v38): a Smart Moving job whose papers were never copied says "Not Copied" instead of "Not Started"; signed binding estimates show the initials the customer typed; clean names under "Still to sign".
 - 2026-12-29: arrival window connected to the Dispatch board (Daniel). Every open job gets the standard window by itself (trigger crm_zz_window: local = first window in Settings, shared / dedicated / long distance = the 8am - 8pm one; extra.arrival_auto = picked by the CRM, a hand pick stays). The board follows it (dispatch.js v30 winSt, trigger on crm_dispatch_days): 8-10 and 1-5 jobs always stand at the start of their window, a drag changes only the team; inside the all-day window a job can be moved later. Changing the window moves the job. The CRM's window now wins over the Smart Moving copy. Migration 20261230020000.
 
+## 2026-12-30: Marketing part 7, template edits count (database applied)
+- Settings, Email / SMS Templates: the templates the CRM sends itself (Send Quote, New Estimate Request Response, Estimate Signed, Opportunity Booked, Send Document, Send Invoice, Payment Receipt) open with the CRM's own words (`TPL_MT` in smset.js, stored in `mail_tpl`, the same place as CRM Customer Emails) and a save changes what customers get. Smart Moving's words are on their own tab. Templates nothing in the CRM uses say so.
+- The saved text of Move Review Survey, Request Inventory and Crew En Route is used by the review request, the inventory link window (now with Send text / Send by email, by hand) and the crew page. `window.crmTplSms(id,job,more)` returns "" when nobody changed the text or a tag has no value, and the caller keeps its standard text.
+- Send Test Email: `crm_tpl_mail_test`, admin only, always to the signed-in person's own address, 20 an hour. Migration 20261230030000.
+- Crew Scoreboard averages always have two decimals.
 ## 2026-12-30 Phone size, look part 34
 - Checked all pages and job tabs with sample data (light, dark, 390 wide). Page numbers under lists wrap, and the Storage schedule cards stay inside a phone screen.
 
