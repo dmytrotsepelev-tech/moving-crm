@@ -461,6 +461,7 @@ function applyDay(day,{g,sm,crm,holds,trips}){
   Object.keys(B.leave).forEach(id=>{if(B.row.off[id]===undefined)B.row.off[id]="leave";
     if(!B.saved&&B.row.off[id])B.row.slots.forEach(s=>["tr","dr","fm","mb"].forEach(k=>s[k]=(s[k]||[]).filter(x=>x!==id)))});
   Object.values(jobs).forEach(J=>{const r=B.row.jobs[J.key];if(!r)B.row.jobs[J.key]={slot:null,st:jWin(J)[0],...oppRef(J)};else if(J.opp&&!r.opp)Object.assign(r,oppRef(J))});
+  winAll();
 }
 /* only the first job writes its team, trucks and crew on the opportunity itself, another job of the same estimate keeps them on the board */
 function oppRef(J){return !J.opp?{opp:null}:J.opp.xn?{xopp:J.opp.id,xj:J.opp.xj}:{opp:J.opp.id}}
@@ -486,9 +487,12 @@ function tplFor(day){
   return name?T.find(t=>t.name===name):null;
 }
 /* job facts, from the Smart Moving copy first, then the CRM job */
-function jWin(J){const s=J.sm;if(s&&s.w&&s.w[1]!=null)return [n0(s.w[1]),n0(s.w[2])];const m=String((J.opp&&J.opp.window)||"").match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?)?/i);
+function jWin(J){const s=J.sm;if(!(J.opp&&J.opp.window)&&s&&s.w&&s.w[1]!=null)return [n0(s.w[1]),n0(s.w[2])];const m=String((J.opp&&J.opp.window)||"").match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?)?/i);
   if(m){const h1=+m[1]%12,h2=+m[4]%12,pm=x=>/pm/i.test(x||"");let a=m[3]?pm(m[3]):m[6]?pm(m[6])&&h1<=h2:h1>0&&h1<7||+m[1]===12;const s0=h1+(a?12:0)+(+m[2]||0)/60; /* "1-5 PM" starts at 1 PM */
     let e0=m[4]?h2+((m[6]?pm(m[6]):a||h2<=h1)?12:0)+(+m[5]||0)/60:0;return [s0,e0>s0?e0:s0+2]}return [8,10]}
+/* a job stands at the start of its arrival window; inside an all-day window (over 4 hours, shared and dedicated trucks) it can stand later in the day. The database keeps the same rule (migration 20261230020000). */
+const winSt=(J,st)=>{const w=jWin(J);return w[1]-w[0]>4&&n0(st)>w[0]&&n0(st)<=w[1]?n0(st):w[0]};
+const winAll=()=>{if(B.day>=BOOT.today)Object.values(B.jobs).forEach(J=>{const r=B.row.jobs[J.key];if(r&&(!J.opp||J.opp.status==="booked"))r.st=winSt(J,r.st)})};
 function jf(J){
   const s=J.sm||{},o=J.opp||{},st=s.stops||[];
   const org=st.find(x=>x[3]===1)||st[0],dst=st.filter(x=>x[3]===2).pop()||(st.length>1?st[st.length-1]:null);
@@ -499,7 +503,7 @@ function jf(J){
     oaddr:CS&&CS.length?CS[0].a:org?addr(org):(o.origin_address||o.origin_city||""),daddr:CS&&CS.length>1?CS[CS.length-1].a:dst?addr(dst):(o.dest_address||o.dest_city||""),
     otype:org?org[4]:"",dtype:dst?dst[4]:"",
     v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:estH(J)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
-    win:s.w&&s.w[0]?s.w[0]:(o.window||""),dn:o.dispatch_notes||s.dn||"",src:s.src||(J.full||{}).source||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
+    win:o.window||(s.w&&s.w[0])||"",dn:o.dispatch_notes||s.dn||"",src:s.src||(J.full||{}).source||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
 }
 const MEET=7.75,MEET_PM=12.75; /* crew meeting time at the office: 7:45 AM, or 12:45 PM for a job that starts at noon or later */
 const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);const st=n0(r.st??jWin(J)[0]);return st>=12?MEET_PM:Math.min(MEET,st-0.25)};
@@ -523,6 +527,7 @@ const rowJobs=()=>{const o={};Object.keys(B.jobs).forEach(k=>{if(B.row.jobs[k])o
 let SAVEQ=Promise.resolve();
 function bsave(msg){
   if(!canEdit()){toast("Your role cannot change the Dispatch board",true);bdraw();return Promise.resolve()}
+  winAll();
   const body={p:JSON.parse(JSON.stringify({day:B.day,slots:B.row.slots,jobs:rowJobs(),off:B.row.off,notes:B.row.notes,seeded_from:B.row.seeded_from||null}))};
   B.saved=true;B.pub.upd=new Date().toISOString();B.ver=(B.ver||0)+1;delete LIVE[B.day];bdraw();
   {const dd=B.day,pb=body.p;cget("day:"+dd).then(c=>{if(!c||!c.g)return;c.g.days=c.g.days||{};c.g.days[dd]=Object.assign({},c.g.days[dd]||{},{slots:pb.slots,jobs:pb.jobs,off:pb.off,notes:pb.notes,seeded_from:pb.seeded_from,updated_at:new Date().toISOString()});cput("day:"+dd,c)})}
@@ -685,8 +690,8 @@ function bdrop(d,z,ev){
   if(d.dxdrag==="job"){
     const r=B.row.jobs[d.key];if(!r)return;
     if(t==="unsched"){r.slot=null;return bsave(d.key+" moved back to Unscheduled")}
-    if(t==="lane"){const rc=z.getBoundingClientRect(),c=B.ctx,h=c.H0+(ev.clientX-rc.left)/rc.width*c.HN;r.st=Math.max(5,Math.min(20,Math.round(h*4)/4));r.slot=sid;delete r.arr;
-      return bsave(d.key+" on "+(B.row.slots.find(s=>s.id===sid)||{}).n+" at "+tm(r.st))}
+    if(t==="lane"){const rc=z.getBoundingClientRect(),c=B.ctx,h=c.H0+(ev.clientX-rc.left)/rc.width*c.HN;const J=B.jobs[d.key],was=r.slot,at=Math.max(5,Math.min(20,Math.round(h*4)/4));r.st=J&&B.day>=BOOT.today?(was?winSt(J,at):jWin(J)[0]):at;r.slot=sid;if(was!==sid)delete r.arr;
+      return bsave(d.key+" on "+(B.row.slots.find(s=>s.id===sid)||{}).n+" at "+tm(r.st)+(J&&r.st!==at?", its arrival window":""))}
     return;
   }
   /* like Smart Moving: drop a truck or a person anywhere on the slot and it lands on its own line; a person dropped on Driver / Crew Foreman / Crew Member takes that role */
@@ -873,7 +878,7 @@ function smartDispatch(){
     for(const s of slots){const ppl=crewOf(s);
       if(!opt.nolimit&&ppl.some(id=>resHours(id)+h>40)){over++;continue}
       const b=busy(s);let st=w[0];for(let k=0;k<40;k++){const c=b.find(x=>st<x[1]-.01&&st+h>x[0]+.01);if(!c)break;st=c[1]}
-      if(st>w[1]+.01&&b.length){full++;continue}
+      if(b.length&&winSt(J,st)!==st){full++;continue}
       const load=b.reduce((a,x)=>a+x[1]-x[0],0),near=slotJobs(s.id).reduce((m,K)=>Math.min(m,zp(K)&&zp(J)?Math.abs(zp(K)-zp(J)):50),1e6);
       const F=[cap(1-(st-w[0])/4)*(sn==="Fill the morning"?cap(1-(st-8)/8):1),b.length?cap(1-near/100):.5,(cap(ppl.length/Math.max(1,f.nc))+cap((s.tr||[]).length/Math.max(1,f.nt)))/2,(s.fm.length?.5:0)+cap(ppl.length/4)/2,cap(1-load/dayHrs())];
       const score=F.reduce((a,x,i)=>a+x*W[i],0);if(!best||score>best.score+.001)best={s,st,score}}
