@@ -1713,3 +1713,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## 2026-12-29 — Report numbers like SmartMoving (database, applied)
 - Migration 20261230010000_reports_numbers_like_smartmoving.sql changes only crm_insights: commission and job revenue count closed jobs, profit uses all expenses, newer SmartMoving payments and refunds, All Jobs with all 91 columns, Payments and Refunds filters. It checks the function's fingerprint first and does nothing if it was already applied.
+- 2026-12-29: Documents on past jobs (docpanel.js v14, smdoc.js v38): a Smart Moving job whose papers were never copied says "Not Copied" instead of "Not Started"; signed binding estimates show the initials the customer typed; clean names under "Still to sign".
