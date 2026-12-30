@@ -52,7 +52,7 @@ const SR12_COMM="Labor|Moving Labor|Packing Labor|Transportation|Materials|Servi
 /* a card taken in the CRM reads like the others: Type "Credit Card", last four digits under Check / CC # */
 function sr12Pay(x){
   const t=String(x.Type||""),m=t.match(/(\d{4})\s*$/);
-  if(/^credit card\s*\(/i.test(t)){x.Type="Credit Card";if(m&&!x["Check / CC #"])x["Check / CC #"]=m[1]}
+  if(/^credit card\s*\((?!record only)/i.test(t)){x.Type="Credit Card";if(m&&!x["Check / CC #"])x["Check / CC #"]=m[1]}
   if(/^final$/i.test(x["Payment Category"]||""))x["Payment Category"]="Balance due";
 }
 /* Accounting Storage Revenue by invoice date: every line is always listed, with $0.00 when nothing was invoiced */
@@ -216,7 +216,7 @@ const R=[
  {k:"payroll_sum",n:"Payroll Summary",dash:1,a:"Accounting",d:"Payroll information grouped by employee, branch, and role.",per:"lastWeek",
   cols:[C("Name"),C("Employee #"),C("Employment Type"),C("Branch"),C("Role"),C("Hourly Rate","money"),C("Hours","num"),C("Hourly Amount","money"),C("Tip Amount","money"),C("Commission Amount","money"),C("Crew Bonus Amount","money"),C("Other Amount","money"),C("Deduction Amount","money"),C("Total Amount","money")],
   cards:[["Total Hours","sum","Hours","num"],["Total Tips","sum","Tip Amount","money"],["Total Hourly Wages","sum","Hourly Amount","money"],["Total Crew Bonuses","sum","Crew Bonus Amount","money"],["Total Commissions","sum","Commission Amount","money"],["Total Other Wages","sum","Other Amount","money"],["Total Deductions","sum","Deduction Amount","money"],["Total Amount","sum","Total Amount","money"]],sm:"Payroll Summary"},
- {k:"payments",n:"Payments",dash:1,prep:sr12Pay,a:"Accounting",d:"Detailed information about all payments received.",per:"today",
+ {k:"payments",n:"Payments",dash:1,nohelp:true,prep:sr12Pay,a:"Accounting",d:"Detailed information about all payments received.",per:"today",
   cols:[C("Quote/Account #","txt",{link:1}),C("Customer Name"),C("Type"),C("Amount","money"),C("CC Fee","money"),C("Check / CC #"),C("CC Conf Code"),C("Terminal ID"),C("Merchant Ref"),C("Date","date"),C("Branch"),C("Custom Payment Description"),C("Payment Category")],
   cards:[["Payment Amount","sum","Amount","money"],["Refund Amount","sum","_refund","money"],["Net Payments","net","Amount","money","_refund"],["Credit Card Fees","sum","CC Fee","money"]],sm:"Payments",smd:"Date"},
  {k:"outstanding",n:"Outstanding Balances",a:"Accounting",d:"Shows which completed and closed opportunities still have an outstanding balance.",per:"thisMonth",
@@ -413,6 +413,39 @@ const css=`
 .ins-ld .i-pk{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer;font:inherit;color:var(--link)}
 .ins-ld .i-pk span{display:block;color:var(--muted);font-size:12px}
 .ins-tbl th.i-ns{cursor:default}
+#view .ins-head:has(.ins-back) .btn:not(.i-on,.primary):not(:disabled){border-color:#5c5c5c}
+#view .ins-head:has(.ins-back) .btn.i-on{background:#5c5c5c;border-color:#5c5c5c;color:#fff}
+.ins-menu button svg{vertical-align:-3px;margin-right:6px;color:var(--link)}
+.ins-date{width:480px;min-height:432px;box-sizing:border-box;border-radius:4px}
+.ins-date .i-qp{width:152px;box-sizing:border-box}
+.ins-date .i-q{padding:9px 10px;border-radius:4px}
+.ins-date .i-cal{display:flex;flex-direction:column;min-width:0;padding:12px}
+.ins-date .i-wk span{font-size:12px;font-weight:600;padding:8px 0}
+.ins-date .i-d{height:40px;margin:2px 0}
+.ins-date .i-d.i-end{width:40px;justify-self:center}
+.ins-date .i-d.i-tdy:not(.i-in){width:auto;justify-self:stretch}
+.ins-date .i-d.i-tdy:not(.i-end){position:relative;box-shadow:none;border-radius:0}
+.ins-date .i-d.i-tdy:not(.i-end):after{content:"";position:absolute;top:0;bottom:0;left:50%;width:40px;margin-left:-20px;box-sizing:border-box;border:1.5px solid var(--accent);border-radius:50%}
+.ins-date .i-ft{margin-top:auto;padding-top:8px}
+#view .ins-date .i-ft .btn{font-size:14px;min-height:37px;padding:7px 16px}
+#view .ins-drawer{width:min(525px,100vw);box-shadow:-1px 0 5px rgba(0,0,0,.4)}
+.ins-back-drop{background:rgba(0,0,0,.4)}
+#view .ins-drawer .i-dh{background:#306eba;color:#fff;min-height:62px;box-sizing:border-box;padding:16px 25px;font-size:20px;line-height:30px}
+#view .ins-drawer .i-dh b{font-weight:400}
+#view .ins-drawer .i-ib{font-size:22px;line-height:30px}
+#view .ins-drawer .i-db{padding:20px 25px}
+#view .ins-drawer .i-df{min-height:79px;box-sizing:border-box;padding:16px;background:#f6f8fa;border-top:1px solid #ccd7e3}
+#view .ins-drawer .i-df .btn{font-size:16px;font-weight:500;line-height:24px;min-height:45px;padding:9px 16px;border-radius:3px}
+#view .ins-drawer .i-df .btn:not(.primary){background:none;border-color:transparent;color:var(--link)}
+#view .ins-drawer :is(.i-fl :is(input,select),#ins_fq,.i-vw select,.i-vf>input:not([type=checkbox])){min-height:47px;font-size:16px;padding:8px 16px;border-radius:3px;box-sizing:border-box}
+#view .ins-drawer .i-vw .btn{min-height:47px;min-width:47px}
+#view .ins-drawer .i-fl{font-size:14px;font-weight:600;line-height:20px;color:var(--text)}
+#view .ins-drawer button.i-cat{font-size:14px;font-weight:600;line-height:21px;padding:16px 4px}
+.ins-ld .i-more{display:block;width:100%;background:none;border:0;padding:16px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;text-transform:uppercase;color:var(--link)}
+.ins-ld .i-it b{font-size:14px}
+html[data-ui=dark] #view .ins-drawer .i-dh{background:#5096eb}
+html[data-ui=dark] #view .ins-drawer .i-df{background:#2a2f3a;border-top-color:#3a4a5a}
+@media(max-width:720px){#view .ins-date{width:94vw;max-width:94vw;min-height:0;max-height:calc(100vh - 130px);overflow:auto}#view .ins-date .i-qp{width:auto}#view .ins-drawer .i-db{padding:16px}#view .ins-drawer .i-dh{padding:16px}}
 
 `;
 if(!document.getElementById("ins-css")){const st=document.createElement("style");st.id="ins-css";st.textContent=css;document.head.appendChild(st)}
@@ -451,7 +484,7 @@ function listView(){
   `<div class="tw ins-list"><table><thead><tr><th style="width:34px"></th>${th("n","Insight Name")}${th("a","Business Area")}${th("d","Description")}${th("v","Last Viewed")}<th style="width:40px"></th></tr></thead><tbody>`+
   (rows.length?rows.map(r=>{const on=f.includes(r.k);return `<tr><td><button class="ins-star ${on?"on":""}" data-act="insfav" data-k="${r.k}" title="${on?"Unfavorite":"Favorite"}" aria-label="${on?"Unfavorite":"Favorite"}">${on?IC.starOn:IC.starOff}</button></td>
      <td><a class="nm" data-act="insopen" data-k="${r.k}">${esc(r.n)}</a></td><td><span class="ins-area a-${r.a}">${r.a}</span></td><td>${esc(r.d)}</td><td class="sml">${ago(rc[r.k])}</td>
-     <td class="r"><span class="ins-rowm"><button class="ins-kb" data-act="insrowm" data-k="${r.k}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop===r.k?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insfav" data-k="${r.k}">${on?"☆ Unfavorite":"★ Favorite"}</button></div>`:""}</span></td></tr>`}).join("")
+     <td class="r"><span class="ins-rowm"><button class="ins-kb" data-act="insrowm" data-k="${r.k}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop===r.k?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insfav" data-k="${r.k}">${on?IC.starOn:IC.starOff} ${on?"Unfavorite":"Favorite"}</button></div>`:""}</span></td></tr>`}).join("")
    :`<tr><td colspan="6" class="mut">${q?"No insights match your search.":IS.tab==="fav"?"No favorites yet. Click the star next to a report in All Reports.":"Nothing here yet."}</td></tr>`)+
   `</tbody></table></div>`+drawer;
   keep();
@@ -471,6 +504,14 @@ function logExport(r,kind){const s=stFor(r),l=exportsLog(),rg=r.nodate?["",""]:r
 function exportItems(){const auto=(IS.sched||[]).filter(x=>x.last&&BYK[x.k]).map(x=>({k:x.k,at:Date.parse(String(x.last).slice(0,10)+"T"+(/^\d\d:\d\d/.test(x.time||"")?x.time.slice(0,5):"07:00")),kind:"AUTOMATED",nm:x.name,bad:x.result&&x.result!=="Sent"?x.result:"",cols:x.cols,st:{...(x.st||{}),f:x.f||{}}}));
   return exportsLog().filter(x=>BYK[x.k]).concat(auto).filter(x=>x.at).sort((a,b)=>b.at-a.at)}
 function loadSched(){return iapi("sched_get").then(x=>{IS.sched=(x&&x.list)||[]}).catch(e=>{IS.sched=[];fail(e)}).then(()=>{if(!here())return;if(IS.cur)redraw();else if(IS.ldrawer)listView()})}
+/* when a scheduled email goes out next (same rule as ins_sched_tick in the database) */
+function nextRun(x){
+  const tm=(x.time||"07:00").slice(0,5),t=new Date("2000-01-01T"+tm).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),now=BOOT&&BOOT.today?BOOT.today:iso(new Date());if(!x.start)return t;
+  const st=pd(x.start),d=pd(x.start>now?x.start:now);
+  for(let i=0;i<70;i++,d.setDate(d.getDate()+1)){const v=iso(d),end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();if(v===String(x.last||"").slice(0,10))continue;
+    if(x.freq==="Weekdays"?d.getDay()%6:x.freq==="Weekly"?d.getDay()===st.getDay():x.freq==="Monthly"?d.getDate()===Math.min(st.getDate(),end):true)break}
+  return d.toLocaleDateString("en-US",{weekday:"long",month:"numeric",day:"numeric",year:"2-digit"})+" "+t;
+}
 function listDrawer(){
   const head=t=>`<div class="i-dh"><b>${esc(t)}</b><button class="i-ib" data-act="insldclose" aria-label="Close">✕</button></div>`;
   const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"long",month:"numeric",day:"numeric",year:"2-digit"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
@@ -478,13 +519,13 @@ function listDrawer(){
     const items=exportItems(),n=IS.lmore?items.length:10;
     return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Recent Exports">${head("Recent Exports")}<div class="i-db">`+
       (items.length?items.slice(0,n).map((x,i)=>`<div class="i-it"><div class="i-tx"><div class="i-k">${esc(x.kind)}</div><b>${esc(x.nm||BYK[x.k].n)}</b>${when(x.at)}${x.bad?`<br><span class="mut">Email not sent: ${esc(x.bad)}</span>`:""}<br><a data-act="insredl" data-i="${i}">Download Ready</a></div><button class="ins-kb" data-act="insredl" data-i="${i}" aria-label="Download">${IC.dl}</button></div>`).join("")+
-        (items.length>n?`<p><a class="nm" data-act="inslmore" style="cursor:pointer;color:var(--link)">View more</a></p>`:"")
+        (items.length>n?`<button class="i-more" data-act="inslmore">View more</button>`:"")
        :`<p class="mut">No exports yet. Exports you download or email from a report, and scheduled report emails, show here.</p>`)+`</div></div>`;
   }
   if(IS.ldrawer==="sched"){
     const l=(IS.sched||[]).filter(x=>BYK[x.k]);
     return `<div class="ins-drawer ins-ld" role="dialog" aria-label="Scheduled Reports">${head("Scheduled Reports")}<div class="i-db">`+
-      (!IS.sched?`<p class="mut">Loading…</p>`:l.length?l.map(x=>{const r=BYK[x.k];return `<div class="i-it"><span class="i-av a-${r.a}">${AREA_AB[r.a]||""}</span><div class="i-tx"><b>${esc(x.name||r.n)}</b>${x.start?esc(new Date(x.start+"T12:00").toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"}))+", ":""}${esc(x.time||"07:00")} - ${esc(x.freq||"")}<br><span class="mut">${esc(x.to||"")}</span></div>
+      (!IS.sched?`<p class="mut">Loading…</p>`:l.length?l.map(x=>{const r=BYK[x.k];return `<div class="i-it"><span class="i-av a-${r.a}">${AREA_AB[r.a]||""}</span><div class="i-tx"><b>${esc(x.name||r.n)}</b>${esc(nextRun(x))} - ${esc(x.freq||"Daily")}<br><span class="mut">${esc(x.to||"")}</span></div>
         <span class="ins-rowm"><button class="ins-kb" data-act="insschm" data-id="${esc(x.id)}" aria-label="More options" aria-haspopup="true">${IC.kebab}</button>${IS.lpop==="s:"+x.id?`<div class="ins-pop ins-menu" role="menu"><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="preview">Preview</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="edit">Edit</button><button role="menuitem" data-act="insschgo" data-id="${esc(x.id)}" data-m="delete">Delete</button></div>`:""}</span></div>`}).join("")
        :`<p class="mut">No scheduled reports. Open a report, click the export button and pick Scheduled.</p>`)+`</div></div>`;
   }
@@ -521,7 +562,7 @@ function saveSt(r){if(IS.mine||IS.tmp)return;/* a saved view, old export or sche
 async function sr12Load(r){
   const s=stFor(r);let [from,to]=range(s.per,s);if(r.nodate){from="";to=""}
   if(r.none)return {rows:[],cols:r.cols};
-  const p={report:r.k,from,to,df:s.df,by:s.by==="all"?"":s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:s.f||{},lt:s.lt||"All"};
+  const p={report:r.k,from,to,df:s.df,by:s.by==="all"?"":s.by,rep:s.rep,source:s.source,person:s.person,rate:s.rate,f:PAYF[r.k]?{}:s.f||{},lt:s.lt||"All"};
   if(r.exp||s.sm){
     const name=r.exp||r.sm, dkey=r.expd||r.smd||"";
     const d=await iapi("export",{slug:name,dkey,from:dkey?from:"",to:dkey?to:""});
@@ -536,6 +577,7 @@ async function sr12Load(r){
   if(r.k==="mkt_roi"&&window.crmSpendReady)await window.crmSpendReady();
   if(r.k==="mkt_roi")addSpend(rows,from,to);
   if(r.prep)rows.forEach(r.prep);
+  if(PAYF[r.k])await payMatch(rows,s.f||{});
   /* Smart Moving's own first order: oldest date first; no date first (Lead Status) or last */
   if(r.ord)rows.sort((a,b)=>{for(const k of r.ord){const x=a[k]||(r.nf?"":"9"),y=b[k]||(r.nf?"":"9");if(x!==y)return x<y?-1:1}return 0});
   return {rows,cols:r.cols};
@@ -675,6 +717,15 @@ const SMF={
   outstanding:["Branch","OpportunityTags","SalesPerson","Estimator","ReferralSource","Affiliate"],job_rev:["ReferralSource","SalesPerson","Branch","Estimator","ServiceType"],
   all_jobs:["Branch","SalesPerson","ServiceType"],missing_dep:["Branch","SalesPerson","ReferralSource"],storage_jobs:["Warehouse"],storage_rev:["Warehouse"],payroll:["Branch","Role"]
 };
+/* Payments and Refunds: always the same filter groups, also on a day without payments. Payment type and category are on the payment itself.
+   Sales person, estimator, referral source and service type belong to the job: until the database sends them with the payment, ask which jobs match */
+const PAYF={payments:1,refunds:1},PAYO=["SalesPerson","Estimator","ReferralSource","ServiceType"],
+  PAYL={PaymentType:["Bill To Account","Cash","Credit Card","Credit Card (Record Only)","Debit Card","E-Check"],PaymentCategory:["Balance due","Deposit","Other"]};
+async function payMatch(rows,f){
+  const on=PAYO.filter(t=>f[t]&&f[t].v&&f[t].v.length);if(!on.length||!rows.length||rows.some(x=>x["Sales Person"]!==undefined))return;
+  const hit=await Promise.all(on.map(t=>iapi("run",{report:"lead_status",from:"",to:"",df:"received",f:{[t]:{m:"any",v:f[t].v}}}).then(d=>new Set(((d&&d.rows)||[]).map(x=>x._id)))));
+  rows.forEach(x=>{x._m={};on.forEach((t,i)=>x._m[t]=!!x._id&&hit[i].has(x._id))});
+}
 /* the date-type button in the header, worded the way Smart Moving words it */
 const SMDF={
   sp_perf:[["service","Move Date"],["received","Lead Received Date"]],lost_det:[["service","By Move Date"],["lost","By Lost Date"]],lost_sum:[["service","By Move Date"],["lost","By Lost Date"]],
@@ -693,8 +744,6 @@ const PGROUPS=[["Past",[["yesterday","Yesterday"],["lastWeek","Last Week"],["las
 const PLABEL=Object.fromEntries(PGROUPS.flatMap(g=>g[1]).concat(PERIODS));
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const sd=v=>{const[y,m,d]=String(v).split("-").map(Number);return MON[m-1]+" "+d+", "+y};
-/* the button shows the month itself, as Smart Moving does ("December") */
-function perBtn(s){if(s.per!=="thisMonth"&&s.per!=="lastMonth")return perLabel(s);const a=range(s.per,s)[0];return a?pd(a).toLocaleDateString("en-US",{month:"long"}):perLabel(s)}
 function perLabel(s){if(s.per==="custom"){const[a,b]=range("custom",s);return a===b?sd(a):sd(a)+" - "+sd(b)}return PLABEL[s.per]||"This Month"}
 
 /* filters: which ones show for a report, their choices, and filtering rows on the page */
@@ -703,6 +752,7 @@ function fcol(t,rows,cols){const names=FT[t][2],labels=(cols||[]).map(c=>c.l);co
 function fTypes(r){
   const d=IS.data,list=SMF[r.k]||[];
   if(SERVER_F.has(r.k)&&!(d&&d.export))return list.filter(t=>FT[t]&&FT[t][1]);
+  if(PAYF[r.k]&&!(d&&d.export))return list;
   if(!d)return[];
   return list.filter(t=>FT[t]&&fcol(t,d.rows,d.cols));
 }
@@ -711,14 +761,16 @@ function fOpts(r,t){const o=fOpts0(r,t),v=((stFor(r).f||{})[t]||{}).v||[];return
 function fOpts0(r,t){
   const d=IS.data,m=IS.meta||{};
   if(SERVER_F.has(r.k)&&!(d&&d.export)){return[...new Set((m[FT[t][1]]||[]).filter(x=>x!=null&&x!==""))]}
+  if(PAYF[r.k]&&!(d&&d.export)&&PAYO.includes(t))return m[FT[t][1]]||[];
+  if(PAYF[r.k]&&!(d&&d.export)){const c=fcol(t,d&&d.rows,d&&d.cols);return[...new Set((PAYL[t]||m[FT[t][1]]||[]).concat(c?d.rows.map(x=>x[c]).filter(x=>x!=null&&x!==""):[]).map(String))].sort((a,b)=>a.localeCompare(b))}
   if(!d)return[];const c=fcol(t,d.rows,d.cols);return c?[...new Set(d.rows.filter(x=>!x._b).map(x=>x[c]).filter(x=>x!=null&&x!==""))].map(String).sort((a,b)=>a.localeCompare(b)):[];
 }
 function fCount(s){return Object.values(s.f||{}).filter(x=>x&&x.v&&x.v.length).length}
 function viewRows(r){
   const d=IS.data;if(!d)return[];const s=stFor(r);let rows=d.rows;
   if(SERVER_F.has(r.k)&&!d.export)return rows;
-  Object.entries(s.f||{}).forEach(([t,f])=>{if(!f||!f.v||!f.v.length||!FT[t])return;const c=fcol(t,d.rows,d.cols);if(!c)return;const set=new Set(f.v.map(String));
-    rows=rows.filter(x=>x._b||(f.m==="not"?!set.has(String(x[c]??"")):set.has(String(x[c]??""))))});
+  Object.entries(s.f||{}).forEach(([t,f])=>{if(!f||!f.v||!f.v.length||!FT[t])return;const c=fcol(t,d.rows,d.cols),jm=d.rows.some(x=>x._m&&t in x._m);if(!c&&!jm)return;const set=new Set(f.v.map(String));
+    rows=rows.filter(x=>x._b||(f.m==="not")!==(jm?x._m[t]:set.has(String(x[c]??""))))});
   return rows;
 }
 
@@ -758,7 +810,7 @@ function drawerHtml(r,s){
       <div class="i-df"><button class="btn" data-act="insfback">Back</button><button class="btn primary" data-act="insfapply">Apply</button></div></div>`;
   }
   const types=fTypes(r),saved=(IS.saved||[]).filter(x=>x.k===r.k);
-  if(!IS.meta&&SERVER_F.has(r.k))return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="i-db"><p class="mut">Loading filters…</p></div></div>`;
+  if(!IS.meta&&(SERVER_F.has(r.k)||PAYF[r.k]))return `<div class="ins-drawer" role="dialog" aria-label="Filters">${head("Filters")}<div class="i-db"><p class="mut">Loading filters…</p></div></div>`;
   const summ=t=>{const f=(s.f||{})[t];if(!f||!f.v||!f.v.length)return"";return `<span class="i-fs">${f.m==="not"?"Not ":""}${f.v.length===1?esc(f.v[0]):f.v.length+" selected"}</span>`};
   const smName=r.exp||r.sm,meta=IS.meta||{},smSlug=smName?smName.toLowerCase().replace(/[^a-z0-9]/g,""):"",hasSm=smSlug&&meta.exports&&meta.exports[smSlug];
   let vb="";
@@ -778,8 +830,8 @@ function drawerHtml(r,s){
 function exportDrawer(r,s){
   const sch=(IS.sched||[]).filter(x=>x.k===r.k),canSch=!(r.exp||s.sm),e=IS.exd||(IS.exd=exNew()),ed=IS.sedit;
   return `<div class="ins-drawer" role="dialog" aria-label="${ed?"Edit Schedule":"Export"}">${`<div class="i-dh"><b>${ed?"Edit Schedule":"Export"}</b><button class="i-ib" data-act="insdclose" aria-label="Close">✕</button></div>`}<div class="i-db">
-    <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Email addresses, separated by commas" value="${esc(e.to)}"></label>
-    <p class="mut sml" style="margin:2px 0 12px">${ed?"":"Leave it empty to download the spreadsheet now. "}Reports only go to people on the CRM user list.</p>
+    <label class="i-fl">Recipients<input id="ins_exto" type="text" placeholder="Enter Email Address" value="${esc(e.to)}"></label>
+    <p class="mut sml" style="margin:2px 0 12px">${ed?"":"Leave it empty to download the spreadsheet now. "}Use commas between addresses. Reports only go to people on the CRM user list.</p>
     <div class="i-rad" ${ed?'style="display:none"':""}><label><input type="radio" name="insexm" value="once" data-chg="insexm" ${IS.exm!=="sched"?"checked":""}> One Time</label>
       <label class="${canSch?"":"mut"}"><input type="radio" name="insexm" value="sched" data-chg="insexm" ${IS.exm==="sched"?"checked":""} ${canSch?"":"disabled"}> Scheduled</label></div>
     ${canSch?"":`<p class="mut sml">Scheduled emails work on reports built from CRM data. This one shows the Smart Moving copy.</p>`}
@@ -787,10 +839,12 @@ function exportDrawer(r,s){
       <label class="i-fl">Send on Schedule<select id="ins_exf">${["Daily","Weekdays","Weekly","Monthly"].map(x=>`<option ${x===e.freq?"selected":""}>${x}</option>`).join("")}</select></label>
       <label class="i-fl">Starting On<input id="ins_exs" type="date" value="${esc(e.start)}"></label>
       <label class="i-fl">Time<input id="ins_ext" type="time" value="${esc(e.time)}"></label>
-      <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the filters and columns you have now.</p></div>
+      <p class="mut sml">Each email covers "${esc(perLabel(s))}" counted from the day it goes out, with the ${fSched(r)?"filters and ":""}columns you have now.${fSched(r)?"":" The filters picked here are not used in the scheduled email."}</p></div>
     ${sch.length&&!ed?`<div class="i-sch"><div class="mut sml" style="font-weight:700;margin:12px 0 4px">Scheduled for this report</div>${sch.map(x=>`<div class="i-row"><span>${esc(x.freq)} at ${esc(x.time||"07:00")} to ${esc(x.to)}<br><span class="mut sml">${esc(PLABEL[(x.st||{}).per]||"")}${x.last?" · last "+fd(x.last)+(x.result?" ("+esc(x.result)+")":""):""}</span></span><button class="btn sm" data-act="insschrm" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}
     </div><div class="i-df">${ed?"":`<button class="btn i-link" data-act="insprint">Print</button>`}<span class="i-sp"></span><button class="btn" data-act="insdclose">Cancel</button><button class="btn primary" data-act="insexport">${ed?"Save":"Export"}</button></div></div>`;
 }
+/* a scheduled email is made by the database, which knows only these filters */
+const fSched=r=>!fCount(stFor(r))||SERVER_F.has(r.k)||!!(PAYF[r.k]&&IS.data&&IS.data.rows.some(x=>x["Sales Person"]!==undefined));
 /* the export window's own fields: empty each time it opens (an address left from last time would send an email nobody asked for), kept while it is redrawn */
 const exNow=()=>new Date().toLocaleTimeString("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit",hour12:false});
 function exNew(){const t=pd(BOOT&&BOOT.today?BOOT.today:iso(new Date()));if(exNow()>="07:00")t.setDate(t.getDate()+1);return{to:"",freq:"Daily",start:iso(t),time:"07:00"}}
@@ -822,9 +876,9 @@ function reportView(r){
     r.df&&r.df.length?ddBtn("df",(r.df.find(o=>o[0]===s.df)||r.df[0])[1],r.df,s.df,"insset",'data-f="df"'):"",
     hc?ddBtn("hc",(hc[1].find(o=>o[0]===(s[hc[0]]||hc[1][0][0]))||hc[1][0])[1],hc[1],s[hc[0]]||hc[1][0][0],"insset",`data-f="${hc[0]}"`):"",
     r.person?ddBtn("person",s.person||"All Sales People",[["","All Sales People"]].concat(((IS.meta&&IS.meta.reps)||[]).map(x=>[x,x])),s.person||"","insset",'data-f="person"'):"",
-    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perBtn(s))} ${chev}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
-    `<button class="btn ins-btni ${nf?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
-    `<button class="btn ins-ico" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
+    r.nodate?"":`<span class="ins-dd"><button class="btn ins-ddb ${IS.pop==="date"?"i-on":""}" data-act="inspop" data-p="date" aria-haspopup="dialog">${IC.cal} ${esc(perLabel(s))}</button>${IS.pop==="date"?datePop(r,s):""}</span>`,
+    `<button class="btn ins-btni ${IS.drawer==="filters"?"i-on":""}" data-act="insdrawer" data-d="filters" ${hasFilters(r)?"":"disabled"}>${IC.filter} Filters${nf?` <span class="ins-n">${nf}</span>`:""}</button>`,
+    `<button class="btn ins-ico ${IS.drawer==="export"?"i-on":""}" data-act="insdrawer" data-d="export" title="Export" aria-label="Export">${IC.dl}</button>`
   ].join("");
   $("#view").innerHTML=`<div class="ins-head"><button class="ins-back" data-act="insback" aria-label="Back to reports">‹</button><div><div class="kick">Reporting</div><h1>${esc(IS.mine&&IS.mine.k===r.k?IS.mine.name:r.t||r.n)}${r.d&&!r.nohelp?`<span class="ins-help" tabindex="0" title="${esc(r.d)}" aria-label="${esc(r.d)}">${IC.help}</span>`:""}</h1></div>
     <span class="i-sp"></span>${hdr}</div>`+body+

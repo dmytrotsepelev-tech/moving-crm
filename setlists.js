@@ -22,6 +22,8 @@ window.crmSources=()=>{const v=(SET["smx:referral-source"]||{})["/settings/refer
 window.crmLeadDefault=()=>{const v=SET["smx:lead-statuses"],d=Array.isArray(v)&&v.find(x=>x&&x.isDefault&&x.name);return d?d.name:"Haven't spoken day 1"};
 /* an emptied list counts as not set, so a pick box is never left without choices */
 window.crmList=r=>{const L=saved(r);return L&&L.length?L:(COPY[r]||[]).slice()};
+/* the entry marked Default in a list, or "" */
+window.crmListDefault=r=>{const v=SET["smx:"+r],d=Array.isArray(v)&&v.find(x=>x&&x.isDefault&&!x.deletedAtUtc&&!x.crmDeleted&&x.isActive!==false);return d?String(d.name||"").trim():""};
 /* Settings, Accounting, Gross Profit Targets and Estimated Profitability. Until a page is saved in the CRM, Smart Moving's numbers as copied: 51% on every kind of job.
    crewRate is null until the page is saved, the estimate then keeps its own rate. */
 window.crmProfit={target:t=>{const v=SET["smx:profitability/gross-profit-targets"]||{},k=/inter/i.test(t||"")?"interstate":/intra|long/i.test(t||"")?"intrastate":"local",n=parseFloat(v[k+"ProfitTarget"]);return n>=0&&n<100?n:51},

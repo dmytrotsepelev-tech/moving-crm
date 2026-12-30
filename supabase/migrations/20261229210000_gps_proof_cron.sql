@@ -1,0 +1,2 @@
+-- GPS proof of service: up to 3 jobs every 2 minutes until every job has one, then only new and changed jobs.
+select cron.schedule('crm-gps-proof', '*/2 * * * *', $c$select net.http_post(url:='https://bkymlwbzrfsqdgpiyeed.supabase.co/functions/v1/gps-proof', headers:=jsonb_build_object('Content-Type','application/json','x-sync-token',(select value from public.sm_private_settings where name='JOB_BACKUP_TOKEN')), body:='{}'::jsonb, timeout_milliseconds:=140000)$c$);

@@ -85,7 +85,7 @@ window.crmInvPage=async function(token){
   const bar=()=>{const b=document.getElementById("il_bar");if(!b)return;const t=sum(rooms);b.innerHTML=`<div><div class="tx"><b>${plural(t.n,"item")} · ${cu(t.v)}</b><small class="${cls}" role="status">${esc(msg||"Your changes are kept as you go.")}</small></div><button class="bt p" data-il="save" ${busy?"disabled":""}>Save</button></div>`};
 
   /* ---- pieces ---- */
-  const head=()=>`<div class="il-top"><img src="logo-black.png" alt="${esc(C.name)}" onerror="this.outerHTML='<b>${esc(C.name)}</b>'"><span class="sp"></span><a href="tel:${esc(String(C.phone).replace(/[^\d+]/g,""))}">${esc(C.phone)}</a></div>`;
+  const head=()=>`<div class="il-top"><img src="logo-black.svg" alt="${esc(C.name)}" onerror="this.outerHTML='<b>${esc(C.name)}</b>'"><span class="sp"></span><a href="tel:${esc(String(C.phone).replace(/[^\d+]/g,""))}">${esc(C.phone)}</a></div>`;
   const card=(it)=>{const s=split(it.n),k=esc(it.n);return `<div class="il-card ${it.q?"has":""}" data-n="${k}" data-c="${it.c}"><button class="il-tap" data-il="inc" aria-label="Add one ${k}"><span class="im">${pic(it.n,76)}</span><b>${esc(s.n)}</b>${s.d?`<small>${esc(s.d)}</small>`:""}</button>
     <div class="il-ft"><span>${cu(R1(it.c))}</span><button class="m" data-il="dec" aria-label="One less ${k}">−</button><input type="number" inputmode="numeric" min="0" max="999" value="${it.q}" data-il="qty" aria-label="How many: ${k}"><button data-il="inc" aria-label="One more ${k}">+</button></div></div>`};
   const sec=(id,name,its,extra)=>its.length?`<div class="il-cat" id="c_${id}"><h2>${esc(name)}</h2><span>${extra||its.length}</span></div><div class="il-grid">${its.map(card).join("")}</div>`:"";

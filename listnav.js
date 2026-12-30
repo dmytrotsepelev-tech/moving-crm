@@ -9,7 +9,7 @@ let S=null;try{S=JSON.parse(sessionStorage.getItem(KEY)||"null")}catch(_){}
 const keep=()=>{try{S?sessionStorage.setItem(KEY,JSON.stringify(S)):sessionStorage.removeItem(KEY)}catch(_){}};
 const hash=()=>(location.hash||"").slice(1);
 /* the name people know the list by: the open sub tab or the heading of the page */
-function title(v){const h=[...v.querySelectorAll("h1,h2")].find(x=>x.offsetParent&&x.textContent.trim()),t=h?(h.firstChild&&h.firstChild.nodeType===3&&h.firstChild.textContent.trim()||h.textContent.trim()):"";return t.replace(/\s+/g," ").slice(0,40)||"the list"}
+function title(v){const l=v.querySelector("h1 .ll-ttl");if(l&&l.textContent.trim())return l.textContent.trim();const h=[...v.querySelectorAll("h1,h2")].find(x=>x.offsetParent&&x.textContent.trim()),t=h?(h.firstChild&&h.firstChild.nodeType===3&&h.firstChild.textContent.trim()||h.textContent.trim()):"";return t.replace(/\s+/g," ").slice(0,40)||"the list"}
 document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest(OPEN.map(x=>`#view [data-act="${x}"][data-id]`).join(","));if(!a||hash()==="opp")return;
   const v=$("#view"),act=a.dataset.act,box=a.closest("table,ul,.stack,.sb-bd")||v,ids=el=>[...new Set([...el.querySelectorAll(`[data-act="${act}"][data-id]`)].filter(x=>x.offsetParent).map(x=>x.dataset.id).filter(x=>ID.test(x)))];
   let L=ids(box);if(L.length<2)L=ids(v);S=L.length>1&&L.includes(a.dataset.id)?{ids:L.slice(0,500),t:title(v),h:hash(),at:Date.now()}:null;keep()},true);

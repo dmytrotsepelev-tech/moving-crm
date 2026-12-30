@@ -79,7 +79,7 @@ ACT.epsales=()=>{closeModal();const b=document.createElement("a");b.dataset.t="s
 /* ---------- Previous Estimate Versions: what the old window listed, plus an estimate signed in the CRM ---------- */
 ACT.smxversions=()=>{if(!here())return;const o=P.opp,se=(o.extra||{}).sm_est||{},I=(P.smx&&P.smx.info)||{},vn=parseInt(String(I.version||"").replace(/\D/g,""))||1;
   const row=(n,total,d,note,x)=>`<div class="ep-x"><div><span>${E(n)}</span><span>${total==null?"":money(total)}</span></div>${[d,note].filter(Boolean).map(E).join("<br>")}${x||""}</div>`,prev=[],cur=[];
-  if(o.signed_at){const s=typeof window.estSignInfo==="function"?window.estSignInfo():null;prev.push(row("Signed version",null,when(o.signed_at),s&&s[0]==="y"?"The estimate changed after this signature":"Signed",'<br><a href="#" data-act="signedview">Open the signed copy</a>'))}
+  if(o.signed_at){prev.push(row("Signed version",null,when(o.signed_at),(typeof window.estAdjust==="function"&&window.estAdjust())||"Signed",'<br><a href="#" data-act="signedview">Open the signed copy</a>'))}
   if(I.signedAt)prev.push(row("Signed version",I.accepted,when(I.signedAt),I.mode||"Signed"));
   cur.push(row(`Current (version ${vn})`,EST.src==="sm"?CALC.total:(I.total??CALC.total),se.synced_at?"Smart Moving copy "+fts(se.synced_at):"CRM",EST.src==="sm"?"Same as Smart Moving":"CRM estimate"));
   if(EST.src!=="sm"&&se.total!=null&&Math.abs(num(se.total)-CALC.total)>0.01)cur.push(row("CRM estimate",CALC.total,"edited in the CRM","differs from Smart Moving"));
