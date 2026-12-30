@@ -1487,7 +1487,7 @@ Object.assign(ACT,{
 });
 CHG.oppf=async el=>{const v=el.value===""?null:el.value,f=el.dataset.f,id=P.opp.id,was=CALC&&EST_ID===id?CALC.total:null;await patchOpp({[f]:v},f==="status"?"Status: "+STAT[v]:"Saved");
   /* an hourly job without inventory is priced from its move size: save the new total too, lists and reports read it */
-  if(f==="move_size"&&P&&P.opp.id===id&&EST_ID===id&&was!=null&&["lead","opportunity"].includes(P.opp.status)&&CALC&&Math.abs(num(CALC.total)-num(was))>0.004)saveEstimate(true)};
+  if(f!=="status"&&P&&P.opp.id===id&&EST_ID===id&&was!=null&&["lead","opportunity","booked"].includes(P.opp.status)&&CALC&&Math.abs(num(CALC.total)-num(was))>0.004)saveEstimate(true)};
 CHG.cfollow=el=>{COMP.follow=el.checked;const b=$("#c_body").value;tabSales();$("#c_body").value=b};
 CHG.ctpl=el=>{const t=(SET.templates||[]).find(x=>x.name===el.value);if(!t)return;const ctx=docContext(oppFull(),SET,portalLink()||"(estimate link)");$("#c_body").value=fillTags(msgFor(t.body,ctx),ctx,false);if($("#c_subj")&&t.subject)$("#c_subj").value=fillTags(t.subject,ctx,false)};
 
@@ -1608,7 +1608,7 @@ function tabEstimate(){
 }
 Object.assign(CHG,{
  acc:async el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.stops=ex.stops||{};const k=el.dataset.k;ex.stops[k]={...(ex.stops[k]||{})};ex.stops[k][el.dataset.f]=el.type==="checkbox"?el.checked:num(el.value);
-   try{setBundle(await api("save_opp",{id:P.opp.id,patch:{extra:ex}}));await saveEstimate(true);renderOpp();toast("Price updated")}catch(e){fail(e)}},
+   try{setBundle(await api("save_opp",{id:P.opp.id,patch:{extra:ex}}));if(window.crmHcEnsure)crmHcEnsure();await saveEstimate(true);renderOpp();toast("Price updated")}catch(e){fail(e)}},
  estf:el=>{const f=el.dataset.f;let v=el.value;if(el.type==="number")v=v===""?"":num(v);EST[f]=v;if(f==="method")tabEstimate();queueSave()},
  estx:el=>{const ex={...(P.opp.extra||{})};ex[el.dataset.f]=el.type==="checkbox"?(el.checked?"yes":""):el.value;patchOpp({extra:ex},"Saved")},
  estnote:el=>{EST.notes=EST.notes||{};EST.notes[el.dataset.f]=el.value;queueSave()}
@@ -1653,7 +1653,7 @@ Object.assign(ACT,{
  invcustom:()=>{const n=$("#inv_cn").value.trim(),c=num($("#inv_cc").value);if(!n||!c)return toast("Enter the item name and its cubic feet",true);const r=invRoom(INV.room,true);r.items.push({n,c,q:1});queueSave();route()},
  invusetotal:()=>{EST.manual_vol="";queueSave();route()},
  invsearchgo:el=>{INV.q=el.value.trim();route()},
- sizevol:()=>{const a=plist(SET.sizes).find(a=>a[0]===P.opp.move_size);if(!a||!num(a[1]))return toast("Pick a move size that has a typical volume",true);EST.manual_vol=num(a[1]);queueSave();toast("Volume set to "+a[1]+" cuft")},
+ sizevol:()=>{const a=plist(SET.sizes).find(a=>a[0]===P.opp.move_size);if(!a||!num(a[1]))return toast("Pick a move size that has a typical volume",true);{const v0=num(CALC.vol),u0=num((CALC.inv||{}).up);EST.manual_vol=num(a[1]);if(window.crmInvRerate)crmInvRerate(v0,u0)}queueSave();toast("Volume set to "+a[1]+" cuft")},
  ntab:el=>{COMP.ntab=el.dataset.t;tabEstimate()},
  book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>${P.opp.signed_at?"The charges changed after the signature":"Book without a signature?"}</h2><p>${P.opp.signed_at?esc(window.estAdjust()||"The customer signed an earlier version of this estimate")+".":"The customer has not signed the estimate."}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
    await saveEstimate(true);patchOpp({status:s},"Status: "+STAT[s])},
@@ -2153,7 +2153,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="sethist.js?v=1"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=71"></script>
+<script src="estimate.js?v=72"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
