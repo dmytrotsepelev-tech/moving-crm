@@ -57,7 +57,7 @@ const SAFE={
   crm_pay:set("cards crew_pending"),
   crm_payx:set("invoice_info move_find"),
   crm_portal:set("get"),
-  crm_portal_inventory:set("get"),
+  crm_portal_inventory:set("get price"),
   crm_sales:(a,p)=>a==="extra_save"?!p.log:SALES(a),
   crm_sales_tab:a=>a!=="fu_create",
   crm_service:set("claims job list rankings ticket"),

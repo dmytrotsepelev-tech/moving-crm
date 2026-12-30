@@ -486,7 +486,7 @@ async function openDoc(key,title,opts){
   const ss=signed?["g"]:dr?["y",dr.ready?"FINISH PRESSED ON THE LINK, OFFICE FINISH STILL NEEDED":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
   view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
-    bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
+    bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}${dr&&dr.ready&&typeof BOOT!=="undefined"&&/^admin$/i.test((BOOT.me||{}).role||"")&&ACT.confinish?`<button data-act="confinish" style="background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-weight:700">Finish</button>`:""}`});return true;
 }
 ACT.smdocclose=()=>{const v=document.getElementById("smdocv");if(v)v.remove();closeUrl();CUR=null};
 ACT.smdocsave=()=>{if(!CUR||!CUR.url)return;const a=document.createElement("a");a.href=CUR.url;a.download=fileName(CUR.title);document.body.appendChild(a);a.click();a.remove()};
@@ -507,7 +507,7 @@ async function draftOpts(k){
   if(!z&&!bx.length)return {...now,rev:d.rev};
   const A=(z&&z.answers)||{},have=new Set(bx.map(b=>b.box));if(z&&z.signature)have.add(0);
   const names=on=>[0,1,4,5].filter(b=>have.has(b)===on).map(b=>BOXN[b]).join(", ");
-  const note=(z&&z.ready_at?"Finish was pressed on the customer's link "+stamp(z.ready_at,true)+". It is finished only when an admin presses the green Finish on the job's Sales tab, Contract line. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
+  const note=(z&&z.ready_at?"Finish was pressed on the customer's link "+stamp(z.ready_at,true)+". It is finished only when an admin presses the green Finish at the top of this page (also on the Sales tab, Contract line). ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
   return {...now,rev:d.rev,note,sig:{draft:true,ready:!!(z&&z.ready_at),img:(z&&z.signature)||"",name:(z&&z.name)||"",at:null,inits:asArr(A.inits),answers:A,boxes:bx}}}
 /* a record page (crm_doc_records): plain facts with their times, never a signature */
 ACT.docrecord=el=>{const r=((typeof P!=="undefined"&&P&&P.doc_records)||[]).find(x=>x.id===el.dataset.id);if(!r)return;const b=r.body||{},cell="padding:7px 8px;border:1px solid #c9c9c9;vertical-align:top;font:12px/1.45 Arial,sans-serif;text-align:left";
