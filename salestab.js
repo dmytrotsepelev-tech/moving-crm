@@ -53,7 +53,7 @@ const css=document.createElement("style");css.textContent=`
 .sh-nfl{font-size:12px;color:var(--muted)}.sh-nfw{color:#306eba;text-decoration:none;font-size:14px}.sh-nfw b{font-weight:700}.sh-nfp{font-size:13.5px;margin-top:2px}
 .sh-tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);overflow-x:auto}
 .sh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 9px 7px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
-.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
+.sh-tabs .sh-docs{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#306eba!important}.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
 @media(max-width:700px){.sh-name>a{font-size:24px}.sh-top{padding:10px 12px 6px}.sh-nf{min-width:0}}
 .btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -457,7 +457,7 @@ window.oppHead=function(){
      ${o.phone?`<b>${esc2(ex.phone_type||"Mobile")}</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${more.map(p=>` <b>${esc2(p.type||"Other")}</b> <a class="sh-lnk" href="tel:${esc2(String(p.n).replace(/[^\d+]/g,""))}">${esc2(ph(p.n))}</a>`).join("")}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
    </div>${nfHtml()}</div>
-   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}<button class="sh-docs" data-act="smxdocopen" title="Documents of this job, signed and not signed">${ic("doc")}Documents</button></div></div>`;
 };
 ACT.sttext=()=>{S.menu=null;ST.otab="sales";S.comp="text";renderOpp()};
 ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};

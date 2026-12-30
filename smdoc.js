@@ -451,7 +451,7 @@ const show=(title,html,info,note)=>view({title,html,bar:(info||"")+'<span class=
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
-  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
+  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["y","CURRENT ESTIMATE, NOT THE SIGNED COPY"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
   if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
   return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
@@ -513,11 +513,10 @@ ACT.signedview=async(el,...a)=>{
       if(d&&d.signed_at){
         const key=estimateKey(el,d.doc_ids),est=d.estimate&&typeof d.estimate==="object"?d.estimate:null;
         const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
-        const changed=typeof signState==="function"&&signState()!=="ok";
         const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
           sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
           docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
-          cert:null,record:"signedview",note:changed?"This is the estimate as the customer signed it. The charges have changed since then. To see them, open the menu next to the estimate in Documents and pick Open Current Estimate.":""};
+          cert:null,record:"signedview",note:typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":""};
         let v={};try{v=await api("signed_view",{id:P.opp.id})}catch(_){}
         opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
         if(await openDoc(key,def&&def.title,opts))return;
