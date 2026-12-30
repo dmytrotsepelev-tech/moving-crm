@@ -140,7 +140,9 @@ if(typeof ACT!=="undefined")ACT.conclear=()=>{dialog()};
 /* the admin's Finish on the job: the only thing that finishes a contract (checked in the database, admin only) */
 if(typeof ACT!=="undefined")ACT.confinish=async el=>{
  if(typeof P==="undefined"||!P||!P.opp)return;const opp=P.opp.id;
- if(!confirm("Finish this contract? It is locked as the customer filled it in."))return;
+ const dr=(P.drafts||[]).filter(z=>isCon(z.doc_id))[0]||{},now=(P.contract_now||{}).total,was=dr.ready_total,diff=now!=null&&was!=null&&Math.abs(num(now)-num(was))>=0.01;
+ /* charges changed after the customer's Finish (one more wardrobe box): one tap of the customer puts the new total on the contract */
+ if(!confirm(diff?`The customer pressed Finish at ${money(was)}. The charges are ${money(now)} now.\n\nTo have ${money(now)} on the contract: press Cancel and have the customer tap the green Finish on the same link once more. The signatures stay.\n\nOK finishes it now for ${money(was)}, and ${money(now)} is on the final bill.`:"Finish this contract? It is locked as the customer filled it in."))return;
  if(el){el.disabled=true;el.textContent="Finishing…"}
  try{await restCall("crm_contract_finish",{p:{opp_id:opp}},true);toast("Finished");
   if(typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id:opp}));if(typeof renderOpp==="function")renderOpp()}}
