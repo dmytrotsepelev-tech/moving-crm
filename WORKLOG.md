@@ -1724,6 +1724,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - The saved text of Move Review Survey, Request Inventory and Crew En Route is used by the review request, the inventory link window (now with Send text / Send by email, by hand) and the crew page. `window.crmTplSms(id,job,more)` returns "" when nobody changed the text or a tag has no value, and the caller keeps its standard text.
 - Send Test Email: `crm_tpl_mail_test`, admin only, always to the signed-in person's own address, 20 an hour. Migration 20261230030000.
 - Crew Scoreboard averages always have two decimals.
+## 2026-12-30 Phone size, look part 34
+- Checked all pages and job tabs with sample data (light, dark, 390 wide). Page numbers under lists wrap, and the Storage schedule cards stay inside a phone screen.
+
 ## 2026-12-30: automation events, estimate attachments and team emails (migration 20261230010506, applied)
 - Automation rules now run on 10 more events (Lead Reassigned, Estimate Signed, Opportunity Cancelled, Paid in Full, Deposit Completed, Claim Created, Customer Confirmed Move, Dispatch Hold Placed, Survey Scheduled, View Customer Portal). Conditions save the chosen name, so the database can check them. A rule that fails never stops the payment or signature (crm_auto_fire_safe).
 - Attachments in Settings, Online Estimates reach the customer page (crm_portal_type.attachments).
