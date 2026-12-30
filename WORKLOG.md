@@ -1723,3 +1723,5 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Attachments in Settings, Online Estimates reach the customer page (crm_portal_type.attachments).
 - Eight emails to our own team that only SmartMoving sends (new lead, payment, inventory submitted twice, low review, customer reply, booked, cancelled): switches work in Settings, Email and SMS Templates, all OFF. Queue crm_office_mail_queue, function crm_office_mail, every minute.
 - crm_auto_fire holds two "tasks" branches: the one from home_tasks_customers_inbox runs, crm_auto_tasks is a spare.
+
+- 2026-12-29: Home, Tasks, Customers and inbox database part applied (20261230002000, 20261230003000, both live): tasks without a job and stages, Home counts CRM jobs, Customers from live jobs, inbox counts texts, voicemails and emails one by one, saved cards on the customer page, My Account. A new customer lookup by phone must use right(crm_digits(phone),10)=... alone, not inside an OR: the OR skips the index (2.6 s).
