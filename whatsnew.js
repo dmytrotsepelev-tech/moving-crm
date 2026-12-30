@@ -101,7 +101,11 @@ const NEW=[
  ["visitmsg","Message for a survey or box delivery","After you plan, change or remove one, the CRM writes the email or text for the customer. You read it and press Send.","A job, Estimate","",""],
  ["phonecal","Jobs in your phone calendar","Turn it on once and your booked jobs, surveys and box deliveries show up in Google Calendar or on your iPhone.","My Account","myaccount",""],
  ["mailbrand","Your colors, logo and footer in customer emails","What you save on the Branding page is now used in the emails the CRM sends. Until you save something the emails look the same.","Settings, Branding","","a"],
- ["booknotice","Minimum notice for online booking","Customers cannot accept online too close to the move day and are asked to call. It is off until you type the hours.","Settings, Customer Portal, Common","","a"]]]];
+ ["booknotice","Minimum notice for online booking","Customers cannot accept online too close to the move day and are asked to call. It is off until you type the hours.","Settings, Customer Portal, Common","","a"],
+ ["twostep","Two-step sign-in","After your password the CRM asks for a code from your phone, so a stolen password alone opens nothing. Each person turns it on.","My Account","","o"],
+ ["roompre","Room presets","Add a typical bedroom, kitchen or living room to an item list with one press and change the numbers. Admins can keep their own.","A job, Inventory","","o"],
+ ["cfsearch","Search by custom fields","The search at the top also finds jobs by the custom fields you named in Settings.","Search, the list next to the box","","o"],
+ ["mcunsub","Unsubscribe from marketing emails","Take a customer off your Mailchimp emails from the job.","A job, Sales, Mailchimp","","o"]]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};

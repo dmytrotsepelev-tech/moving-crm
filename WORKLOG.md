@@ -1839,3 +1839,12 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - 2026-12-29 PT: a contract whose Finish was pressed on the link says so in the CRM ("Finish pressed on the link, office Finish still needed") and names the place of the admin's Finish.
 - 2026-12-29 PT: the orange "Estimate has changed since signed" line on the Estimate tab is gone (Daniel: a signed estimate needs no new signature); a green "Signed for $X. ..." line instead.
+
+## 2026-12-30: Two-step sign-in, unsubscribe on a job, search by custom fields, room presets, a fuller duplicate, fewer details on the customer's link
+- Migration 20261230062000_two_step_search_duplicate_portal is APPLIED. Two-step sign-in is Supabase's own second step (code app). `crm_gate()` runs before EVERY REST call (role setting pgrst.db_pre_request on authenticator) and refuses a signed-in person who has a verified factor but a sign-in without the code (aal1): "Two-step code needed". crm_is_user() (files) checks the same. Nobody had it on when this went live. If REST ever breaks because of it: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
+- index.html: `showCode()` asks for the code (at sign-in and in an open tab), `authCall`, `codeOk`. My Account has the card: set up, turn off, and for admins the people who have it on with "Take off" (crm_two_step). Known limit: edge functions check only that a person is signed in, not the second step.
+- Sales tab, Mailchimp card: Unsubscribe (mc-sync `do=unsub`, any active office user, only for a person Mailchimp lists as subscribed). Not tried on a real person.
+- Search at the top: the custom fields named in Settings are choices next to the box (crm_search_fields, window.crmCustomLabels).
+- roompresets.js (new): Inventory page, "Room presets": 9 typical rooms from our own item list, numbers editable, admins keep a room as their own preset (setting `room_presets`).
+- Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
+- crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.

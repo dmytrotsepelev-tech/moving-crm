@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=33"></script>
+<script src="net.js?v=34"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -795,6 +795,25 @@ async function authFetch(grant,body){
   const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");
   SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email}; saveSess();
 }
+/* Two-step sign-in (My Account). A person who turned it on types a code from the phone after the password. The database refuses every call
+   of that person until then ("Two-step code needed", crm_gate), so this screen is the only way on. */
+async function authCall(method,path,body){
+  const r=await fetch(CFG.url+"/auth/v1/"+path,{method,headers:{apikey:CFG.key,"Content-Type":"application/json",Authorization:"Bearer "+SESS.access_token},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"The sign-in service did not answer");return j}
+async function codeOk(factor,code){const c=await authCall("POST","factors/"+factor+"/challenge",{});const j=await authCall("POST","factors/"+factor+"/verify",{challenge_id:c.id,code:String(code).replace(/\D/g,"")});
+  SESS={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||SESS.email};saveSess()}
+const isTwoStep=e=>/two-step code needed/i.test(String(e&&e.message||e));
+function showCode(){
+  if($("#cform"))return;
+  $("#root").innerHTML=`<div class="center"><img src="${LOGO}" alt="Elite Furniture Moving" style="height:110px;background:#fff;border-radius:8px;padding:8px 14px;margin-bottom:10px"><h1>Two-step sign-in</h1><p class="mut">Open the code app on your phone and type the 6 numbers for the CRM.</p>
+   <form id="cform" class="card" style="display:grid;gap:10px">${fld("Code","c_code","","text","",'inputmode="numeric" autocomplete="one-time-code" maxlength="7"')}<div id="c_err" role="alert"></div><button class="btn pri" type="submit" style="justify-content:center">Continue</button><button class="btn" type="button" id="c_out" style="justify-content:center">Sign out</button></form>
+   <p class="mut sml">No phone at hand? Ask another admin to take two-step sign-in off for you (My Account).</p></div>`;
+  $("#c_code").focus();$("#c_out").addEventListener("click",()=>signOut());
+  $("#cform").addEventListener("submit",async e=>{e.preventDefault();const b=$("#cform button[type=submit]");b.disabled=true;$("#c_err").innerHTML="";
+    try{if(SESS.expires_at-Date.now()<60000)await refreshSess();const u=await authCall("GET","user"),L=(u.factors||[]).filter(f=>f.status==="verified"&&f.factor_type==="totp");if(!L.length)throw new Error("Two-step sign-in was taken off. Please sign in again.");
+      let bad=null;for(const f of L){try{await codeOk(f.id,$("#c_code").value);bad=null;break}catch(x){bad=x}}if(bad)throw bad;location.reload()}
+    catch(x){if($("#c_err")){$("#c_err").innerHTML=`<div class="banner bad">${esc(/invalid|code/i.test(x.message)?"That code is not right. Wait for the next one and try again.":x.message)}</div>`;b.disabled=false}}});
+}
 /* Several CRM tabs share one sign-in (localStorage crm_sess). A refresh token may be used only once: Supabase revokes the
    whole sign-in when an old one is used again, and that signed everyone out. So each tab takes the newest sign-in another
    tab saved, and refreshes inside a lock shared by all tabs. */
@@ -818,6 +837,7 @@ async function restCall(fn,body,auth,again){
     if(r.status===401&&auth){if(!again&&adoptStored())return restCall(fn,body,auth,true);signOut();throw new Error("Please sign in again.")}
     if(r.ok){extraKeep(j);return j}
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
+    if(auth&&isTwoStep(msg)){showCode();throw new Error(msg)}
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
     /* an email or text may already have gone out before the database gave up, so those are never tried again */
     const act=String(body&&body.action||""),once1=MONEY1(fn,act);
@@ -2037,6 +2057,7 @@ async function seedSettings(){
 }
 async function enter(){
   try{try{await reboot(true)}catch(e1){if(!(e1&&e1.net)&&!/timeout|fetch|network|busy|too long/i.test(String(e1&&e1.message||e1)))throw e1;await new Promise(r=>setTimeout(r,1500));await reboot(true)}}catch(e){ /* a slow database answer is retried once before signing out */
+    if(MODE==="rest"&&isTwoStep(e))return showCode();
     const busy=(e&&e.net)||/timeout|fetch|network|statement|50[0-9]|busy|too long/i.test(String(e&&e.message||e)); /* a busy database never signs anyone out */
     if(MODE==="rest"&&!busy){SESS=null;SETC=null;try{["crm_sess","crm_setv","crm_set"].forEach(k=>localStorage.removeItem(k))}catch(_){ }return showLogin(friendly(e))}
     $("#root").innerHTML=`<div class="center"><h1>Moving CRM</h1><div class="banner bad" style="margin-top:12px">${esc(friendly(e))}</div><p class="mut sml">Details: ${esc((e&&e.code)||"")} ${esc(String(e&&e.message||e).slice(0,300))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;return}
@@ -2142,7 +2163,8 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
 <script src="smdoc.js?v=43"></script>
-<script src="inventory.js?v=13"></script>
+<script src="inventory.js?v=14"></script>
+<script src="roompresets.js?v=1"></script>
 <script src="typelist.js?v=4"></script>
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=4"></script>
@@ -2152,14 +2174,14 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=55"></script>
+<script src="salestab.js?v=56"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=13"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=24"></script>
+<script src="leads.js?v=25"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=6"></script>
@@ -2193,10 +2215,10 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
 <script src="client.js?v=9"></script>
 <script src="accounts.js?v=3"></script>
-<script src="customfields.js?v=2"></script>
+<script src="customfields.js?v=3"></script>
 <script src="tasknew.js?v=7"></script>
 <script src="tasktpl.js?v=6"></script>
-<script src="myaccount.js?v=5"></script>
+<script src="myaccount.js?v=6"></script>
 <script src="jobdates.js?v=2"></script>
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
@@ -2232,7 +2254,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=32"></script>
+<script src="whatsnew.js?v=33"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=3"></script>
 <script src="callresult.js?v=3"></script>
