@@ -1856,6 +1856,12 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
 - crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.
 
+## Dec 30, 2026: restore an earlier contract version, and one more box after the customer's Finish
+- Documents panel: "Restore" on every earlier contract version. RPC crm_contract_restore (migration 20261230090000). A signed version brings back the same crm_signatures row (voided off), its amount and boxes; the job's charges are not touched. An unfinished version puts back what was filled in AND the charges of that moment (estimate with items and stairs, final charges); refused when the total or a line would not be the same, so a signature never stands under another amount. Admin only when a signed contract is involved. The restore is a new version in the log.
+- Data for it: crm_private.doc_version_raw, from this migration on. Older unfinished versions open but have no Restore.
+- Charges changed after the customer pressed Finish: the customer's page shows the green Finish again with the new total, no note and no date (crm_portal get: ready_at only when the saved total is the current one). One tap and the contract is for the new total. If the office finishes without that tap, the contract keeps the amount the customer tapped for and the confirm window says so.
+- crm_contract_now: a final charge line shows its own count, category and crew on the contract (before: "Materials, $9" without "2 Tape").
+
 ## 2026-12-30: Movers' texts out of the Inbox, 14 test jobs deleted
 
 - Daniel (Dec 29): a mover's "C" to confirm a job is not a message for salespeople. `crm_private.inbox_ev()` now leaves out texts and voicemails from numbers in `pay_movers` and `sm_crew_members`, unless the number is also a customer's phone on a job. This covers the Inbox, the unread count and Tasks "Not answered". Six movers' conversations (11 texts) left the list. Dispatch confirmations are not touched. Migration `20261230063000_inbox_without_movers` (applied).
