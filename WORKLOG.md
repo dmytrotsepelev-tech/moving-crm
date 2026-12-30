@@ -1899,3 +1899,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Sent to: 17311, 17161, 17336, 17338, 17307, 17333, 16220, 16345, 17224, 17290, 17327, 17334, 15597, 16046, 16190, 17304, 16127, 17306. Truck between Southern and Northern California around Jan 2; no price, no firm date.
 - LESSON: customers' texts to Smart Moving's number (619-777-5680) are NOT in comm_events, and cust_sm_activity stopped on Dec 19. Before any follow-up, read Smart Moving's GET api/opportunities/{id}/activity. Said no there and must not be messaged: 17249, 17245, 17246, 17255, 17256, 17139, 17279, 17294, 17299, 17326, 16265.
 - Smart Moving sends with POST api/opportunities/{id}/texts {name, recipient, message} and /emails {subject, body, recipients[], attachmentFileIds[]}.
+
+## 2026-12-30: No flat icons left on the inventory page (inventory.js, invlink.js, inv-catalog.json, inv-own.webp)
+
+- Daniel (Dec 29): the little icons are garbage. 11 items Smart Moving has no fitting picture for (aquarium, bar, car engine, dolly, packed furniture, generator, umbrella, wheels, table saw, workout bench, workout machine) have our own drawings in the same style: inv-own.webp, 4x3 tiles, catalog p=[col,row,1].
+- Rooms on the customer's page show a picture too (crmInv.roomPic).
+- The picture sheet is tried three times before the page falls back to the flat icons.

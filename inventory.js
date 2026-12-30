@@ -13,8 +13,9 @@ const N=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const R1=v=>Math.round(N(v)*10)/10;
 const LBPC=()=>N((typeof SET!=="undefined"&&SET.tariff&&SET.tariff.lb_per_cuft)||7)||7;
 let CAT=null;
-async function cat(){if(CAT)return CAT;for(let t=0;t<3&&!CAT;t++){try{const r=await fetch("inv-catalog.json?v=2");if(r.ok)CAT=await r.json()}catch(e){}if(!CAT)await new Promise(z=>setTimeout(z,600))}if(!CAT)return {items:[],rooms:[],boxes:[],packs:[],byId:new Map(),byName:new Map(),byCode:new Map()};
-  await new Promise(z=>{const im=new Image();im.onload=()=>z();im.onerror=()=>{sprOk=false;z()};im.src=SPR;setTimeout(z,2500)});
+async function cat(){if(CAT)return CAT;for(let t=0;t<3&&!CAT;t++){try{const r=await fetch("inv-catalog.json?v=3");if(r.ok)CAT=await r.json()}catch(e){}if(!CAT)await new Promise(z=>setTimeout(z,600))}if(!CAT)return {items:[],rooms:[],boxes:[],packs:[],byId:new Map(),byName:new Map(),byCode:new Map()};
+  /* the picture sheet gets three tries before the page falls back to the drawn icons */
+  await new Promise(z=>{const go=t=>{const im=new Image(),u=SPR0+(t?"?r="+t:"");im.onload=()=>{SPR=u;z()};im.onerror=()=>{if(t<2)setTimeout(()=>go(t+1),600);else{sprOk=false;z()}};im.src=u};go(0);setTimeout(z,4000)});
   CAT.boxes=(CAT.boxes||[]).map(id=>CAT.items.find(i=>i.id===id)).filter(Boolean);
   addMaster();
   CAT.byId=new Map(CAT.items.map(i=>[i.id,i]));CAT.byName=new Map(CAT.items.map(i=>[full(i),i]));CAT.byCode=new Map(CAT.items.filter(i=>i.sc!=null).map(i=>[String(i.sc),i]));
@@ -28,14 +29,19 @@ const full=i=>i.d?`${i.n} (${i.d})`:i.n;
 const split=n=>{const m=String(n||"").match(/^(.*?\((?:CP|PBO)\))(?:\s*\((.*)\))?$/)||String(n||"").match(/^(.*?)\s*\((.*)\)$/);return m?{n:m[1],d:m[2]||""}:{n:String(n||""),d:""}};
 /* Smart Moving's own item pictures: one 2200x2200 sheet (20x20 tiles of 110px); each catalog item has p=[col,row].
    It is in the public bucket (crm-public/inventory/items.webp) so the customer link, which has no sign-in, shows the same pictures.
-   Smart Moving has no picture for 22 items and for custom items. */
-const SPR=(typeof CFG!=="undefined"?CFG.url:"")+"/storage/v1/object/public/crm-public/inventory/items.webp";
-let sprOk=true;
+   Smart Moving has no picture for 22 items: 11 of them have our own drawing in inv-own.webp (4x3 tiles, p=[col,row,1]). */
+const SPR0=(typeof CFG!=="undefined"?CFG.url:"")+"/storage/v1/object/public/crm-public/inventory/items.webp";
+let SPR=SPR0,sprOk=true;
 const kind=n=>{const c=CAT.byName.get(n);if(c&&c.g)return c.g;CAT.rx=CAT.rx||(CAT.rules||[]).map(([p,i])=>[new RegExp(p,"i"),i]);return (CAT.rx.find(([re])=>re.test(n))||[])[1]||"package-variant-closed"};
 /* z = size on screen; 55 is half a tile, so a phone screen shows it pixel for pixel. An item with no picture of its own borrows
    the picture of the same kind of item ("Gaming Desk" shows a desk), then the drawn icon. */
-const pic=(n,z)=>{const c=CAT.byName.get(n),k=kind(n),p=(c&&c.p)||(CAT.ip||{})[k];if(sprOk&&Array.isArray(p)){const g=CAT.grid||20;return `<span class="ivspr" style="width:${z}px;height:${z}px;background-image:url('${SPR}');background-size:${g*z}px ${g*z}px;background-position:-${p[0]*z}px -${p[1]*z}px" aria-hidden="true"></span>`}
+const tile=(p,z)=>{const o=p[2],g=o?4:CAT.grid||20;return `<span class="ivspr" style="width:${z}px;height:${z}px;background-image:url('${o?"inv-own.webp?v=1":SPR}');background-size:${g*z}px ${(o?3:g)*z}px;background-position:-${p[0]*z}px -${p[1]*z}px" aria-hidden="true"></span>`};
+const pic=(n,z)=>{const c=CAT.byName.get(n),k=kind(n),p=(c&&c.p)||(CAT.ip||{})[k];if(Array.isArray(p)&&(p[2]||sprOk))return tile(p,z);
   const d=(CAT.icons||{})[k];return d?`<svg class="ivgl" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`:""};
+/* a room is shown by a thing that stands in it */
+const RPIC=[[/garage|carport/i,"Tool Chest (Large)"],[/bath/i,"Bathroom Cabinet"],[/storage|warehouse|pod\b/i,"Picture Crate"],[/laundry/i,"Washing Machine"],[/closet/i,"Wardrobe Closet"],[/nursery|baby/i,"Crib"],[/hall|entry|foyer/i,"Coat Rack"],[/gym|fitness/i,"Exercise Bike"],[/bar\b/i,"Bar"]];
+const RKIND={"Bedroom":"Wood Bed Frame","Dining Room":"Dining Table (Seats 6)","Kids Room":"Bunk Bed","Kitchen":"Oven","Living Room":"Sofa (3 Seater)","Office":"Desk (with hutch)","Other":"Large Box","Outdoor":"Outdoor Chair"};
+const roomPic=(n,z)=>pic((RPIC.find(([re])=>re.test(n))||[])[1]||RKIND[roomKind(n)]||"Large Box",z);
 const wt=it=>N(it.lb)>0?N(it.lb):N(it.c)*LBPC();
 const css=document.createElement("style");
 css.textContent=`
@@ -282,6 +288,6 @@ const _back=ACT.backest;ACT.backest=function(){if(IV.dirty){IV.dirty=false;saveE
 /* the customer page (?i=<token>) is in invlink.js; it shares the item list with this file */
 /* several items at once, each into its room (typelist.js) */
 function addMany(L){L.forEach(x=>{const r=rm(x.room,true);r.items=r.items||[];const it=r.items.find(i=>i.n===x.n);if(it){it.q=N(it.q)+x.q;return}const c=CAT.byName.get(x.n);r.items.push({n:x.n,c:N(x.c),q:x.q,...(c&&N(c.w)?{lb:N(c.w)}:{}),...(c&&c.sc!=null?{code:c.sc}:{}),...(x.custom?{custom:true}:{})})});changed();route()}
-window.crmInv={N,R1,full,split,cat,roomKind,pic,add:addMany,room:()=>IV.room};
+window.crmInv={N,R1,full,split,cat,roomKind,pic,roomPic,add:addMany,room:()=>IV.room};
 window.crmInventoryCatalog=cat;
 })();
