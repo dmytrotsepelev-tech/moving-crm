@@ -1887,3 +1887,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Tested: database trial on test job 900014 rolled back (two quotes, right dates, arrival window set by itself); headless at 1300 and 390 px, 18 checks pass.
 
 - Same day: crm_mail_estimate (estimate and booking emails) shows the current total too. Migration 20261230103000. Nothing is sent by the change.
+
+## 2026-12-29 ~5:55 PM PT (Sales chat): 18 follow-ups sent from Smart Moving
+- Daniel asked for 50 leads from this month's calls not followed up yet. Only 18 qualified: open in Smart Moving, no text or email since Dec 23, never said no. Each got one text and one email (16127 text only), checked in Smart Moving's activity: one each.
+- Sent to: 17311, 17161, 17336, 17338, 17307, 17333, 16220, 16345, 17224, 17290, 17327, 17334, 15597, 16046, 16190, 17304, 16127, 17306. Truck between Southern and Northern California around Jan 2; no price, no firm date.
+- LESSON: customers' texts to Smart Moving's number (619-777-5680) are NOT in comm_events, and cust_sm_activity stopped on Dec 19. Before any follow-up, read Smart Moving's GET api/opportunities/{id}/activity. Said no there and must not be messaged: 17249, 17245, 17246, 17255, 17256, 17139, 17279, 17294, 17299, 17326, 16265.
+- Smart Moving sends with POST api/opportunities/{id}/texts {name, recipient, message} and /emails {subject, body, recipients[], attachmentFileIds[]}.
