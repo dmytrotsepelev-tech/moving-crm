@@ -1875,3 +1875,10 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## 2026-12-30: Payroll splits sales pay between Eugene and Emmanuel
 
 - Daniel (Dec 29): "$4 per hour and $4 per job and 4% commission. And if they split two of them, you gotta split between two of them." A pay period, Sales tab, now shows each person's part of the jobs under a shared name such as "Eugene & Emmanuel": commission from the saved percentages, $4 a job, and the Time Tracker hours at $4. A job counts half for each until an admin picks who sold it (setting `sales_who`, job id to pay record id). Add Commission on a shared name now adds the lines for each person; before, the whole amount went to Eugene. Nothing is added without a click.
+
+## 2026-12-30: Repeat a job on more dates
+
+- Daniel (Dec 29): "let's go on 10 more things". A new look at SmartMoving's own feature list against the CRM found almost everything already here (partner links, statements, payroll export, trucks out of service, call direction, review requests). The one clear gap was repeating jobs.
+- `repeatjob.js`: button "Repeat Job" in the head of a job's Sales tab, next to Quick Steps (it wraps `window.crmQuickBtn`). First date, how often (week, 2 weeks, 4 weeks, month), how many times (up to 24), any date can be unticked. Buttons: rjopen, rjgo, rjsee, rjset, rjtick.
+- Database `crm_repeat_job(p{id,dates})` (migration `20261230065000_repeat_job`, applied): each date gets an open quote through `crm_sales_duplicate` with the move date filled in, `lead_status` "Repeat" and `extra.repeat_of`. One note on the first job lists them. Nothing is booked, signed or sent. Not in net.js SAFE on purpose, so a lost connection never makes the quotes twice.
+- Tested: database trial on test job 900014 rolled back (two quotes, right dates, arrival window set by itself); headless at 1300 and 390 px, 18 checks pass.

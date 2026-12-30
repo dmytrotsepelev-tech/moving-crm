@@ -106,7 +106,8 @@ const NEW=[
  ["twostep","Two-step sign-in","After your password the CRM asks for a code from your phone, so a stolen password alone opens nothing. Each person turns it on.","My Account","","o"],
  ["roompre","Room presets","Add a typical bedroom, kitchen or living room to an item list with one press and change the numbers. Admins can keep their own.","A job, Inventory","","o"],
  ["cfsearch","Search by custom fields","The search at the top also finds jobs by the custom fields you named in Settings.","Search, the list next to the box","","o"],
- ["mcunsub","Unsubscribe from marketing emails","Take a customer off your Mailchimp emails from the job.","A job, Sales, Mailchimp","","o"]]]];
+ ["mcunsub","Unsubscribe from marketing emails","Take a customer off your Mailchimp emails from the job.","A job, Sales, Mailchimp","","o"]],
+ ["repeatjob","Repeat a job on more dates","For a customer who books again and again: pick the dates and each one gets its own quote with the same addresses, crew and price. Nothing is booked or sent.","A job, Sales, Repeat Job","","o"]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};
