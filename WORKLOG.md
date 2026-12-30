@@ -1817,3 +1817,5 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
 - The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.
 - Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
+
+- 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
