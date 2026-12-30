@@ -456,12 +456,13 @@ function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;cons
   if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["y","CURRENT ESTIMATE, NOT THE SIGNED COPY"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
   if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
   return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
+/* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
+const withInits=(key,t,opts)=>opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body)?{...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)}:t;
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
-  /* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
-  if(opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body))t={...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)};
+  t=withInits(key,t,opts);
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
   if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish.</div>`;html=w+html;plain=w+plain}
@@ -542,18 +543,49 @@ ACT.signedview=async(el,...a)=>{
       if(d&&d.signed_at){
         const key=estimateKey(el,d.doc_ids),est=d.estimate&&typeof d.estimate==="object"?d.estimate:null;
         const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
-        const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
-          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
-          docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
-          cert:null,record:"signedview",note:typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":""};
-        let v={};try{v=await api("signed_view",{id:P.opp.id})}catch(_){}
-        opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
+        const opts=await signedOpts(P.opp.id,d,key,def,est||curEst(),(est&&est.calc)||curCalc());
+        opts.note=typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":"";
         if(await openDoc(key,def&&def.title,opts))return;
       }
     }
   }catch(e){console.warn("smdoc signed",e)}
   return PREV_SIGNED?PREV_SIGNED(el,...a):undefined;
 };
+async function signedOpts(id,d,key,def,est,calc){
+        const opts={est,calc,valuation:d.valuation,
+          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
+          docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
+          cert:null,record:"signedview",note:""};
+        let v={};try{v=await api("signed_view",{id})}catch(_){}
+        opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
+        return opts;
+}
+/* Dec 29, 2026 (Daniel): the signed estimate is also kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens.
+   Runs by itself in the office's browser: RPC crm_signed_files lists signed estimates with no saved PDF yet, this makes them and stores them.
+   Another job than the open one can be made: P is switched only inside the one synchronous fill, never across a wait. Nothing signed is changed. */
+async function signedPdf(b){
+  const d=await restCall("crm_signed_estimate",{p:{id:b.opp.id}},true),est=d&&d.estimate&&typeof d.estimate==="object"?d.estimate:null;
+  if(!d||!d.signed_at||!d.signature||!est||!est.calc)return null;
+  const key=(d.doc_ids||[]).find(x=>MAP[x]&&/estimate/.test(x));if(!key)return null;
+  const def=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),opts=await signedOpts(b.opp.id,d,key,def,est,est.calc),id=MAP[key];
+  const t=withInits(key,await docTpl(key,id,opts),opts),keep=P;let html;
+  try{P=b;CTX={...opts,key};KEY=key;PDFM=true;html=fill(t.body)}finally{P=keep;CTX=null;KEY="";PDFM=false}
+  if(!html.includes(d.signature.slice(0,200)))throw new Error("no signature on the page");
+  const title=((def&&def.title)||t.title||"Estimate")+" signed";
+  return {html,blob:await window.crmDocPdf(html,{tpl:t.id||id,paper:t.pageSize,margins:t.margins,title:b.opp.quote_number+" "+title}),name:title+" "+b.opp.quote_number+".pdf",at:d.signed_at}}
+window.signedPdf=signedPdf;
+let SAVING=false;
+window.saveSignedFiles=async()=>{
+  if(SAVING||document.hidden||typeof window.crmDocPdf!=="function"||typeof CompressionStream!=="function"||typeof SESS==="undefined"||!SESS||!SESS.access_token||typeof BOOT==="undefined"||!BOOT||!BOOT.me)return 0;
+  SAVING=true;let n=0;
+  try{const L=await restCall("crm_signed_files",{p:{action:"list"}},true);
+    for(const x of (L||[]))try{const f=await signedPdf(await api("opp",{id:x.id}));if(!f)continue;
+      const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+x.path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/pdf"},body:f.blob});
+      if(!r.ok&&!/duplicate|exists/i.test(await r.text()))throw new Error("upload "+r.status);
+      await restCall("crm_signed_files",{p:{action:"done",id:x.id,path:x.path,name:f.name}},true);n++}catch(e){console.warn("signed file",x.q,e)}
+  }catch(e){console.warn("signed files",e)}finally{SAVING=false}
+  return n};
+setTimeout(()=>window.saveSignedFiles(),15000);setInterval(()=>window.saveSignedFiles(),300000);
 ACT.docview=async(el,...a)=>{
   try{
     const id=el&&el.dataset&&el.dataset.sig;
