@@ -1855,3 +1855,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - roompresets.js (new): Inventory page, "Room presets": 9 typical rooms from our own item list, numbers editable, admins keep a room as their own preset (setting `room_presets`).
 - Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
 - crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.
+
+## 2026-12-30: Movers' texts out of the Inbox, 14 test jobs deleted
+
+- Daniel (Dec 29): a mover's "C" to confirm a job is not a message for salespeople. `crm_private.inbox_ev()` now leaves out texts and voicemails from numbers in `pay_movers` and `sm_crew_members`, unless the number is also a customer's phone on a job. This covers the Inbox, the unread count and Tasks "Not answered". Six movers' conversations (11 texts) left the list. Dispatch confirmations are not touched. Migration `20261230063000_inbox_without_movers` (applied).
+- Daniel (Dec 29, "Yeah, delete 16 jobs"): test jobs 900004, 900011-900013, 900015-900019, 900041, 900043-900046 are deleted with their test signatures, payments and side rows. 900014 and 900042 stay while the contract work tests on them. Copies of everything deleted are in schema `backup_20261230`. The payment delete lock was off only inside that one transaction and is on again (the migration checks it). Audit lines, saved document versions and the files in storage of those jobs were left. Migration `20261230064000_delete_test_jobs` (applied).
