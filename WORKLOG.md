@@ -1885,3 +1885,5 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - `repeatjob.js`: button "Repeat Job" in the head of a job's Sales tab, next to Quick Steps (it wraps `window.crmQuickBtn`). First date, how often (week, 2 weeks, 4 weeks, month), how many times (up to 24), any date can be unticked. Buttons: rjopen, rjgo, rjsee, rjset, rjtick.
 - Database `crm_repeat_job(p{id,dates})` (migration `20261230065000_repeat_job`, applied): each date gets an open quote through `crm_sales_duplicate` with the move date filled in, `lead_status` "Repeat" and `extra.repeat_of`. One note on the first job lists them. Nothing is booked, signed or sent. Not in net.js SAFE on purpose, so a lost connection never makes the quotes twice.
 - Tested: database trial on test job 900014 rolled back (two quotes, right dates, arrival window set by itself); headless at 1300 and 390 px, 18 checks pass.
+
+- Same day: crm_mail_estimate (estimate and booking emails) shows the current total too. Migration 20261230103000. Nothing is sent by the change.
