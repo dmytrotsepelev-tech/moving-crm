@@ -1437,7 +1437,7 @@ Object.assign(CHG,{
 const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 
 /* re-draw an open estimate / inventory with the new look */
-if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
+if(document.readyState!=="loading"&&typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
 })();
 
