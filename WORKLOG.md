@@ -1806,6 +1806,12 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## Dec 29, 2026: finish the follow-up after a call
 - 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
+
+## Dec 29, 2026: test jobs out of the real numbers
+- crm_private.v_real_jobs = crm_opportunities without test jobs (extra.test, or "test"/"testing" as a word in the name). Read by the Morning Briefing, needs attention, forecast, busy days, own reports, sales goals, rankings, territory, email lists and similar moves. December bookings had shown 20 for $18,583, real are 13 for $12,781.
+- Accounting, Dispatch and everything that opens one job still see test jobs. New reports should read the view. A column added to crm_opportunities is not in the view until it is created again.
+- Migration 20261230060000, applied.
+
 ## 2026-12-28: Customer Service and Storage, second look (service.js, storage.js, smset.js, jobtabs.js)
 - Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
