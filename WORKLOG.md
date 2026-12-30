@@ -1832,3 +1832,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
 - 2026-12-29 PT: a contract whose Finish was pressed on the link says so in the CRM ("Finish pressed on the link, office Finish still needed") and names the place of the admin's Finish.
+- 2026-12-29 PT: the orange "Estimate has changed since signed" line on the Estimate tab is gone (Daniel: a signed estimate needs no new signature); a green "Signed for $X. ..." line instead.
