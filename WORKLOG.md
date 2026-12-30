@@ -1734,3 +1734,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - crm_auto_fire holds two "tasks" branches: the one from home_tasks_customers_inbox runs, crm_auto_tasks is a spare.
 
 - 2026-12-29: Home, Tasks, Customers and inbox database part applied (20261230002000, 20261230003000, both live): tasks without a job and stages, Home counts CRM jobs, Customers from live jobs, inbox counts texts, voicemails and emails one by one, saved cards on the customer page, My Account. A new customer lookup by phone must use right(crm_digits(phone),10)=... alone, not inside an OR: the OR skips the index (2.6 s).
+
+## 2026-12-29: Notify after Book and Confirm, sales commission from saved percentages
+- "Choose which contact(s) to notify" in Book and Confirm now does something: when ticked, jobnotice.js offers the customer message (window.crmTell(kind, opp)). A person reads it and presses Send, nothing goes out by itself. Template names that replace the wording: "Move booked", "Move confirmed". The existing "Booking confirmation" template is not used on purpose, it says "Guaranteed price".
+- Pay period, Sales: an empty % uses the percentages of that person in Settings, User Management, Commission (local, intrastate, interstate, job by job). It warns before a second commission for the same person in one period.
