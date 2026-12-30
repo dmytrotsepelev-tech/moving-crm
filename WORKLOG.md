@@ -1831,6 +1831,13 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
 
 - 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
+
+## Dec 30, 2026: every version of a contract is saved
+- Database triggers (crm_private.doc_version_trg, end of the transaction) keep a version of a signable document after every change: signature, initials, choice, agree box, customer's Finish, admin's Finish, clear, charges, name, date, address. Tables crm_private.doc_versions and doc_blobs refuse update, delete and truncate. Migration 20261230050000, applied. No page has to do anything for it.
+- Documents panel: docversions.js lists the versions under the document and opens one as it was then (its own page text, prices, answers, signatures), drawn by smDocSheet. RPC crm_doc_versions, reads only. Card terms (payment-authorization) are left out on purpose, they can hold card details.
+- A version that cannot be saved never blocks a signature: it is noted in crm_private.doc_version_errors and said on the panel.
+
+
 ## 2026-12-30: Settings that were saved but did nothing, and report totals (setlists.js, portal.js, smset.js, dispatch.js, estimate.js, calendars.js, sales.js, invoice.js, smdoc.js, crew.html)
 - Rule for all of them: nothing looks different until an admin saves that Settings page in the CRM.
 - Customer Portal, Online Estimates: hourly rate or rate details, price for minimum hours, amounts per line, contracts, payments and choosing another valuation can be hidden on the customer's page. A type gets the mark crmShow with its first save; before that the page shows everything, and Settings says so. A signed estimate keeps the prices as signed. Common, "Enable customer deposits" off: no deposit is asked for on the page.
