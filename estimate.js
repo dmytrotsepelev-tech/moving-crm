@@ -928,7 +928,7 @@ function smxEstimate(){
   const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
   ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}${notesCard()}</div></div>
-   <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
+   <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.crmOptionsCard==="function"?window.crmOptionsCard(P.opp):""}${typeof window.crmSimilarCard==="function"?window.crmSimilarCard(P.opp):""}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
   ensureDrawer();menuFit();
 }
 /* the 3-dot menu of a charge or a stop opens upwards when there is no room under it */
@@ -1437,7 +1437,7 @@ Object.assign(CHG,{
 const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 
 /* re-draw an open estimate / inventory with the new look */
-if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
+if(document.readyState!=="loading"&&typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
 })();
 

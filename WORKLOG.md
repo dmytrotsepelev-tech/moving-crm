@@ -1184,6 +1184,11 @@ Reports: Marketing ROI cards and columns in SmartMoving's order, "Quoted Range" 
 - "Start calling" on Who to call next opens up to 50 leads with a phone, one after another, in the order and filters on screen. A bar under the job has Call, No answer / Left a voicemail / Talked, a note, the next call day (suggested, can be changed) and Save and next.
 - One save makes one call entry and one follow-up (activity_add), can mark this job's own follow-ups due today as done, and sets the lead aside until that day (crm_next skip). A reload keeps the place (sessionStorage). No database change, nothing goes to the customer.
 
+## 2026-12-26 · Similar moves, customer picks a time, middle price (similar.js, meet.js, migration 20261226950000_crm_similar_moves.sql)
+- Estimate tab, card "Similar Moves" (crm_similar): final totals of the 30 closest booked moves of the last 24 months (same type, close in cu ft, for long moves the same part of the country). It never changes a price.
+- Sales, "Customer picks a time" (#meet, admins, crm_meet): days, hours, switch, preview. OFF until an admin fills in the hours. The customer's page is ?m=<portal token> (crm_meet_pub). A picked time is a timed task on the job made by "Customer", plus a bell notice. Nothing is texted or emailed.
+- Own reports: "Middle booked job" and "Middle price given", because one wrong price moves an average a lot.
+
 ## 2026-12-26 No next step (nextstep.js)
 Tasks, "No next step" (#nextstep) lists leads and open quotes with the move still ahead and no open task (110 of 120 on this day). Selected jobs each get one follow-up task for their own salesperson, a chosen number a day, soonest move first (crm_task_new, one call after the other, stops at the first error). Office only, contacts nobody. No database change.
 ## 2026-12-26 — Pages repair themselves
@@ -1212,6 +1217,11 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 - 40 versions for each setting; saves by one person within 10 minutes count as one. Keys starting with __ or mkt: and values the server writes by itself are left out. No more hand-made __backup_ keys needed.
 ## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
 - "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
+- Price options (estoptions.js, table crm_est_options, crm_portal_options, crm_portal_option_pick; same migration): up to four versions of one job's estimate on the Estimate tab. The one "On the estimate now" follows every change. With the switch on, the customer sees them side by side on ?e= and can pick one before signing. An option made before the date, address or customer's item list changed is hidden from the customer until the office opens it again. Not on hourly estimates.
+- Estimate visits (estviews.js, table crm_est_visits, crm_portal_seen, crm_est_visits; same migration): each time a customer opens the estimate link the page counts the seconds on the screen and the furthest part reached. Card "Estimate Visits" on the Sales tab, tag in Who to call next. A browser signed in to the CRM is not counted, and no notification is made.
+- History of changes (fieldlog.js, table crm_field_log, trigger crm_field_log, crm_field_history; same migration): old and new price, date, addresses, volume, crew, salesperson and so on, with who and when, in a card on the Sales tab. Changes copied from Smart Moving are left out. One person's changes to a field within 15 minutes are one line.
+- Send later (sendlater.js, table crm_send_later, procedure crm_send_later_tick run by cron crm-send-later; same migration): a written text goes out at a picked time. OFF until an admin turns it on from the "Send Later" button beside Send Text. 8 AM to 9 PM Pacific only, tried once, skipped when the customer answers first or the job is lost.
+
 
 ## 2026-12-26 SmartMoving look, part 20 (recheck of every saved measurement)
 Sales Dashboard has SmartMoving's "Salesperson:" filter (`crm_sales_dash_rep`, migration 20261226430000, read only; calls and texts count by the customer's phone). Create New Lead, Task and Follow-up panels have the measured spacing; form fields no longer take the bold of their label. Test logins are left out of the salesperson lists (`repNames`).
@@ -1246,6 +1256,10 @@ Also `msgFor` (index.html): the text "Estimate reminder" to long distance and ho
 
 ## 2026-12-26 — A double click counts once
 - index.html `once()` and the list `ONCE`: buttons that add a record, take money or send something ignore a second click until the first is finished (record payment, storage charge, new lead, note, follow-up, email, payroll payment, duplicate). A new button of this kind goes into ONCE, or switches itself off.
+## 2026-12-26 Quote form (quoteform.js, qrlib.js; section 8 of migration 20261226470000)
+Customer page `?quote=1` (`&src=` one of our sources, `&ref=` partner) makes a lead through `crm_intake_lead`, so new lead messages and rules work as for any lead. OFF until an admin turns it on (setting `quote_form`). A customer who already has an open lead from the last 3 days gets a note on it and never sees that job's link. Limits: 40 forms an hour, a hidden field for robots. A new lead's page offers "Add my items" (`?i=`). Office page Marketing, Quote form: switch, link, QR code (qrlib.js, MIT, loaded only there), website code, what each link brought. A booked or finished job has the card "Link for Friends" (`&by=<code>` from `crm_ref_code`): the new lead gets the source "Customer referral" and the friend's name, and the friend's job gets a note. No reward is promised anywhere.
+## 2026-12-26 Text results (textresults.js; section 9 of the same migration)
+Marketing, Text results: texts with the same words counted together, answers within 48 hours, usual wait, asked to stop. Reads `comm_events` only. Phones that get the "You have a missed call from" notices are the office's own and are left out.
 
 - 2026-12-26: lead statuses, lead sources, sales scripts and trucks in Settings now say so when their second copy is not saved (smset.js), and an emailed invoice says when its note is missing (sales.js).
 
@@ -1261,6 +1275,9 @@ Send Estimate first looks at the job. If the price is $0 or above $30,000 (highe
 + menu (and Ctrl+K), Quick Price: size, from, to, stairs, elevator and date give the guaranteed and the hourly price range side by side while the customer is on the phone. Uses calcEstimate, the tariff, crmPriceRange and special rates for the day, so the estimate made from it gives the same price. Long distance gets no quick price. Nothing is saved; "Make it an opportunity" opens New Opportunity filled in. sales.js now offers `crmGeo` (map lookup) and `crmNewOpp(values)`.
 ## 2026-12-26 Get ready for the move (moveready.js)
 The customer's page of a booked job (move date today or later) has "Get ready for your move": Add to Google Calendar, Add to Apple or Outlook (an .ics file, whole day, reminder the day before) and a 10 point checklist. Ticks stay on the customer's phone; nothing is sent. portal.js calls `window.crmReady`, so moveready.js loads before portal.js.
+
+On branch similar-moves, Quick Price also shows what similar booked customers paid (crm_similar without an id: size, cu ft, type and the ZIP or city going to), for long distance too, where there is no quick price.
+
 ## 2026-12-26 Not answered (noanswer.js)
 Tasks, "Not answered" (#noanswer): rows of crm_inbox 'list' with answered=false (no text and no call from us after the last inbound text or voicemail, 30 days), also when somebody already read them. STOP messages are left out, "ok/thanks" kept in a closed group. Hide is kept in this browser only. Write back opens the Sales tab with the text box. Sends nothing.
 ## 2026-12-26 Fill the truck (filltruck.js)
@@ -1275,6 +1292,10 @@ Missing details: an open quote with a price whose estimate was never emailed or 
 Inventory: "Type or paste a list" turns what a customer says or writes ("queen bed, 2 nightstands, couch, 15 boxes") into items of our catalog. Plain rules in the browser, no AI, nothing sent. Shows the list first: size, quantity, room, cubic feet; a size nobody mentioned uses the one picked most often in our jobs and is marked "size not said"; unknown words can be matched or added with their own cubic feet. New word: add a line to SYN. inventory.js exports crmInv.add(list) and crmInv.room().
 ## 2026-12-26 What the customer mentioned (typelist.js, inventory.js)
 Inventory: a line "The customer mentioned 5 things not on this list" from the customer's texts and emails (scan() in typelist.js). "Look and add" shows each item with the words around it; nothing is added without a tick unless the list is still empty. "Hide" keeps it hidden on that computer. Calls are read too once the database function crm_job_calls exists: then set CALLS to true. The Inventory page also fits a phone now (bar and room list no longer run off the screen).
+## 2026-12-26 Calls in "The customer mentioned" (typelist.js, crm_job_calls)
+crm_job_calls(p_opp) returns the words of the calls with this customer since the lead came in; typelist.js reads them the same way as texts.
+## 2026-12-26 Said on the Calls (callwords.js, crm_job_calls)
+Sales tab card for a lead, open quote or booked job: sentences from the call texts about calling back, doubts, other movers, prices, stairs, packing and storage, and "Read the call" with search. Word rules in KIND, no AI. window.crmJobCalls(id) is shared with typelist.js. Checked and not built: a list of promised call backs that were not made (1 in 21 days).
 ## 2026-12-26 Next in the list (listnav.js)
 Opening a job from a list (data-act open, llopen, insopp or rpopp) remembers the order; the job shows "‹ 3 of 16 › Missing details" in its header. Kept in this browser tab for 8 hours. Arrows open the Sales tab, never Estimate, because Estimate works out the price again when it opens. Hidden while the call queue runs.
 
@@ -1284,12 +1305,19 @@ Before Send Estimate, "The customer mentioned Bed, Treadmill, not on the item li
 On a computer, pointing at a job in any list shows a "Preview" button; the panel on the right has phone, move, price, next follow-up and the last contacts, with next/previous row, a note with a follow-up day, lead status and salesperson. It reads the job with crm_api opp and does not open the Estimate. Lists need data-act open, llopen, insopp or rpopp with a job id.
 ## 2026-12-26 Columns and Export on the lead lists (listcols.js, leads.js)
 New Leads and My Leads: "Columns" hides columns for this person in this browser (by CSS, so leads.js row building is unchanged; # and Name always show). "Export" (admins only) saves the whole filtered list as a CSV file, up to 3,000 leads, 50 per request.
+## 2026-12-26 Phone numbers (phonelines.js, crm_line_reach, waits for the database update)
+Marketing, Phone numbers: of the people called for the first time, how many talked for a minute or more, per number we call from, last 8 weeks against the half year before, with who called. Warns when one number falls by at least 7 points and more than chance explains. First look: the main number went from 42% to 31% since the week of October 19, for both callers.
 ## 2026-12-26 What's New (whatsnew.js, #whatsnew)
 Name menu, What's New: every new feature in one or two sentences, where it is and an Open button, with search. An orange dot on the name button until the person has looked (kept in the browser). When a feature goes live, add a line at the end of its group in NEW with a new id. Office-only and admin-only lines are hidden from salespeople.
+## 2026-12-26 Search conversations (talksearch.js, crm_talk_search, waits for the database update)
+#talksearch, office only (Customers, left list; Ctrl+K "Find what was said"): words or "phrases" in the text of calls, texts, emails on jobs and notes, with the job. Newest 80, all words must match. About half a second on the live data, no index needed.
 ## 2026-12-26 Keyboard shortcuts and Copy (keys.js)
 On a job: N, T, E, C open the note, text, email and call box, F a follow-up, J and K go through the list (listnav.js). "/" opens the Ctrl+K search, "?" shows the keys. Ignored while typing, with Ctrl/Alt/Cmd, or with a window open; a key never saves or sends. On a computer, pointing at a phone number or email link shows "Copy".
 ## 2026-12-26 The story so far (jobbrief.js, salestab.js, peek.js)
 Sales tab, under Stops, for a lead, an open quote or a booked job: when it came in, calls and talks (a talk is 60 seconds or more), whether the customer waits for an answer, price, sent, email opened, signed, move date, next follow-up, last note. Orange lines need somebody. Plain rules, no AI, reads only what crm_api opp returns, only calls and texts after the lead was created. The Preview shows the call, text and price lines.
+## 2026-12-26 Missed calls nobody called back (noanswer.js, crm_missed_open, waiting migration)
+Tasks, Not answered has a second list: people whose last call in 14 days was missed (or a voicemail that only got a text), with no call from us and nothing answered since. Numbers named "spam" by the phone company and bad leads are left out. Without the database function the list is not shown.
+
 ## 2026-12-26 Leads stopped coming in (leadalert.js, home.js, briefing.js)
 Home (above the tiles) and Morning Briefing: a source with at least 0.7 leads a day in the 28 days before its last lead, where 5 or more should have come since, and all leads of the last 7 days under 40% of the four weeks before. Hidden by itself after 45 days. Reads crm_insights new_leads at most every 3 hours, keeps only counts in the browser (crm_leadcount). Not for salespeople. Found on the live data: Quote Runner nothing since Dec 20 (it stopped for 3 to 7 days about once a month in 2026).
 ## 2026-12-26 Estimate email never opened, and a fix to "never sent" (missing.js, jobbrief.js)
@@ -1298,11 +1326,20 @@ Missing details: "Customer never opened the estimate email" for an open quote wh
 ## 2026-12-26 Check the price in a text or email (pricecheck.js)
 Templates fill the price from CALC (the estimate screen). A lead with no saved estimate, or one priced in Smart Moving, has only the minimum there, so "$372.50 guaranteed" went out to 16 leads. Send Text, Send Email and Open in Texting App on the Sales tab stop when the message has that amount and the job has no saved price, another saved price ("Change to ..."), or no items and no cubic feet. "Send anyway" stays. Signed totals are fine. Nothing is stored. An unsaved estimate cannot be signed online (crm_sign_estimate refuses it).
 
+## 2026-12-26 Ask us on the estimate page (askus.js, crm_portal_ask)
+A card under the signature on `?e=` (and a link in the top card): question, date changed, items changed, price, "not moving with you" (not for booked moves). Up to 6 a day per job. Makes one open task for the salesperson due today (later messages are added to it), a "Customer wrote on the estimate page" activity and a bell line `cust_ask`. No text, no email, no status change.
+
 ## 2026-12-26 Local price on a long-distance move (missing.js, sendcheck.js, pricecheck.js)
 An Intrastate or Interstate job with a price under $1,000 shows in Missing details ("Price too low"), stops at "Check before sending", and stops a text or email with that price. In 18 months one of 166 booked long-distance moves was under $1,000; 95% were $1,750 or more. Found on #17294 ($372.50, Hercules to Murrieta). The CRM's own calculator prices by the local tariff.
 
 ## 2026-12-26 Past customers in The Story So Far (jobbrief.js)
 A lead whose phone, email or Smart Moving customer has finished moves shows "Moved with us before, on <date> from A to B, $X (#quote)" with a green dot, also in Preview; a second booked move is named too. In 12 months 42 of 59 leads from past customers booked, 14% of the others.
+
+## 2026-12-26 Email results (emailresults.js, crm_email_results)
+Marketing, Email results: emails sent from Smart Moving grouped by subject (first name, weekdays, months and numbers left out; replies and forwards skipped), opened, answered within 3 days, came back. Emails from this CRM have no open record and are not counted. About 1.6 s for 12 months on the live data.
+
+## 2026-12-26 Photos from the customer (custphotos.js, crm_portal_photos, crm_cust_upload_ok)
+A card on `?e=` until the move day. Pictures are shrunk to 1600 px JPEG on the phone and stored in the private bucket at `customer/<portal token>/<time>-<random>.jpg` (storage policy "crm customer photo add": only that path, open jobs, 60 per job, add only). crm_portal_photos puts them in extra.files under Customer, with an activity line and one bell line per half hour.
 
 ## 2026-12-27 Long moves marked Local (farroute.js)
 Leads arrive as Local and the job type only changes when someone opens the job and the miles are worked out, so a San Diego to Sacramento lead could get "$372.50 guaranteed". `crmFar(o)` compares the ZIP codes (rough miles, 300 or more, or another state). Missing details shows it ("Job type looks wrong") with a button that sets Intrastate or Interstate, and the price check stops the message. Nothing changes by itself.
@@ -1557,6 +1594,9 @@ salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons d
 ## 2026-12-27 Log a call with one click
 `callresult.js`: row under the Note and Call tabs (salestab.js composer calls `crmCallRow`) with No Answer, Left Voicemail, Busy (one press, Undo for a minute) and Connected (opens the call log). Same activity_add entry as Log Call. Counted 12-27: about 250 such logs in 30 days, four clicks each.
 After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
+
+## 2026-12-27 Movers see a job only after Publish
+Migration `20261228100000_crm_crew_only_published.sql` (Daniel's choice). Publish keeps who is on each job (`crm_dispatch_days.published_crew`, trigger on `published_at`); `crm_crew` shows a mover only those jobs (`crm_crew_can_see`). A change after Publish needs Publish again. Jobs already started or completed always stay visible. No screen change.
 - The database file sales_match is applied (Dec 27, migration 20261227700000).
 - Add Charge, Valuation: the price comes from Settings, valuation (the words in the customer's documents): $2,450 flat, home insurance $0 (Daniel, Dec 27). Charges already saved do not change.
 
@@ -1713,6 +1753,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - 2026-12-29: contract page (portal.js v60): an insurance choice counts as completed in the bar only when its initials are filled in; Next stops at a choice with empty initials.
 - 2026-12-29: finish.js v6: no frame around the green Finish button on the contract page (SmartMoving has none).
 - 2026-12-29: one Documents panel everywhere (docpanel.js): Documents link in the job header (all tabs), Docs on Estimate and on Accounting (was opening Files). A signed document stays "Signed" when charges change, with one line "Signed for $X. Final charges for actual hours: $Y" (window.signedAdjust / estAdjust in index.html); contracts show Started / Waiting for Finish / Cleared (finish.js crmContractState). The panel reads the job again on opening and every 30 s.
+- 2026-12-30: branch similar-moves live (similar.js, estoptions.js, estviews.js, fieldlog.js, sendlater.js, meet.js, quoteform.js, askus.js, custphotos.js, callwords.js, talksearch.js, textresults.js, emailresults.js, phonelines.js; migration 20261226950000). Call time picking, quote form and Send Later are off until an admin turns them on. Windows are centered by an automatic margin (smlook.js): a window whose content changes height when a field is left must keep its top fixed, or the press on a button is lost (quickprice.js does).
+
 
 ## 2026-12-29 — Report numbers like SmartMoving (database, applied)
 - Migration 20261230010000_reports_numbers_like_smartmoving.sql changes only crm_insights: commission and job revenue count closed jobs, profit uses all expenses, newer SmartMoving payments and refunds, All Jobs with all 91 columns, Payments and Refunds filters. It checks the function's fingerprint first and does nothing if it was already applied.
@@ -1734,8 +1776,18 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - crm_auto_fire holds two "tasks" branches: the one from home_tasks_customers_inbox runs, crm_auto_tasks is a spare.
 
 - 2026-12-29: Home, Tasks, Customers and inbox database part applied (20261230002000, 20261230003000, both live): tasks without a job and stages, Home counts CRM jobs, Customers from live jobs, inbox counts texts, voicemails and emails one by one, saved cards on the customer page, My Account. A new customer lookup by phone must use right(crm_digits(phone),10)=... alone, not inside an OR: the OR skips the index (2.6 s).
+| 2026-12-30 | tech-late ("Make the CRM faster and more reliable" thread) | crew-sw.js also keeps the office files on the computer (any `file.js?v=N` of index.html): opened from there once a second download 20+ minutes later was the same, looked at again every 30 minutes. ALWAYS raise `?v=` when a file changes; one missed bump is right at the next opening. To switch it off: take the `office(e)` line out of crew-sw.js. Slow connections: allParts() draws an open job again when all files are here, sales.js and estimate.js no longer draw half a page | live |
 
 ## 2026-12-29: Notify after Book and Confirm, sales commission from saved percentages
 - "Choose which contact(s) to notify" in Book and Confirm now does something: when ticked, jobnotice.js offers the customer message (window.crmTell(kind, opp)). A person reads it and presses Send, nothing goes out by itself. Template names that replace the wording: "Move booked", "Move confirmed". The existing "Booking confirmation" template is not used on purpose, it says "Guaranteed price".
 - Pay period, Sales: an empty % uses the percentages of that person in Settings, User Management, Commission (local, intrastate, interstate, job by job). It warns before a second commission for the same person in one period.
 - Dec 29, 2026: a contract is the same on every phone and in the CRM. An open page that nobody touched can no longer save over a drawn signature (crm_sign_draft_save), replaced signatures are kept in crm_sign_draft_hist, open pages redraw when something saved changes (rev in doc_total). smdoc.js opens a contract in progress with its saved boxes (crm_contract_draft), marked "Started, not signed yet". crm_doc_records = plain record pages in Documents, never a signature.
+
+## 2026-12-29: Role permissions that block, payroll taxes and workers' comp in the profit
+- admin.js: MovePayment, ResetDocument, CanRegenerateDocuments and ManageSalesGoals join GATED; giving leads needs ReassignLeads (GrabLeads alone: only to yourself); the New Leads list needs ViewNewLeads; CanBookBeforeEstimateIsSigned and CanBookOnBlockedOffDay open "book anyway" for more roles than admin. A permission nothing checks says "not used yet" on the roles page: add its name to USED() when you start checking it. These are screen checks, the database still decides by role.
+- profit.js: jobs without a Smart Moving copy get Payroll Taxes, Workers' Comp and Truck Expenses from Settings, Automatic Expense Rules (edited pages win over the copy). A rule switched off removes its line. What is counted on the job is taken off the yearly overhead share, so nothing counts twice. The Estimated Profitability window on the estimate is unchanged, Smart Moving leaves these out there too.
+- 2026-12-29: migration 20261229238000_deposit_card_fee is applied and on. Self-test on the test job (rolled back): $300 card deposit adds $9, $100 refunded leaves $6, full refund takes the line off, also in posted final charges; a cash payment adds nothing. Deposits from before that moment keep no fee.
+
+## Dec 30, 2026: a message for the customer when a survey or box delivery is planned
+- After a survey or box delivery is planned, changed or taken off (Estimate tab or survey calendar) the small bar offers to write the email or text. A person reads it and presses Send; nothing goes out by itself.
+- jobnotice.js kinds survey_video, survey_home, survey_photos, survey_off, box_on, box_off. @VisitDate and @VisitTime are filled in there, also in a template of the same name from Settings.
