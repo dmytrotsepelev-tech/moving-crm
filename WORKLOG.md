@@ -1816,6 +1816,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
 - The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.
+
+## Dec 29, 2026: scheduled crew breaks
+- Job page in Accounting, Job Notes, Accounting: "Scheduled breaks" (15 minutes paid every 3 hours from the crew start, a 30 minute meal break before the end of the 5th hour, a second one before the end of the 10th). The same times are in the crew app. Worked out from the crew start and the estimated hours (`brkPlan`, the same rule in accounting.js and crew.html).
+- It is a plan and says so. Nothing is written as taken, payroll takes nothing off, jobs before Dec 30, 2026 show nothing.
+
 - Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
 
 - 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
