@@ -5,6 +5,7 @@
    Items, sizes and categories come from inv-catalog.json (Elite's own Smart Moving list, 412 items). The pictures are
    Smart Moving's own (see inventory.js); rooms, and items it has no picture for, use the catalog's icons
    (Material Design Icons, Apache 2.0, plus our own drawings).
+   The bar at the bottom shows the price of the list as it is on the screen (action "price").
    Saving: every change is kept as a draft (action "save"); the Save button puts the list on the job (action "submit").
    The crew app opens the same page with &by=<name>. Needs inventory.js (window.crmInv). ============ */
 (function(){
@@ -36,12 +37,13 @@ css.textContent=`
 .il-ft input[type=number]{width:36px;border:0;background:none;padding:4px 0;text-align:center;font-weight:600;color:var(--b);-moz-appearance:textfield;border-radius:4px}.il-ft input::-webkit-inner-spin-button,.il-ft input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .il-empty{background:#fff;border:1px dashed #b9c6d6;border-radius:10px;padding:22px 16px;text-align:center;color:var(--mut)}.il-empty .bt{margin-top:12px}
 .il-more{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.il .bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--b);background:#fff;color:var(--b);border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}.il .bt.p{background:var(--b);color:#fff}.il .bt.d{border-color:#c62828;color:#c62828}.il .bt[disabled]{opacity:.55}
-.il-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -3px 12px rgba(25,45,70,.08);z-index:6;padding:9px 14px calc(9px + env(safe-area-inset-bottom))}.il-bar>div{max-width:1152px;margin:0 auto;display:flex;align-items:center;gap:12px}.il-bar .tx{flex:1;min-width:0}.il-bar .tx b{display:block;font-weight:600;font-variant-numeric:tabular-nums}.il-bar .tx small{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}.il-bar .tx small.bad{color:#b3261e}.il-bar .tx small.ok{color:#1e7a34}.il-bar .bt{min-width:104px}
+.il-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -3px 12px rgba(25,45,70,.08);z-index:6;padding:9px 14px calc(9px + env(safe-area-inset-bottom))}.il-bar>div{max-width:1152px;margin:0 auto;display:flex;align-items:center;gap:12px}.il-bar .tx{flex:1;min-width:0}.il-bar .tx b{display:block;font-weight:600;font-variant-numeric:tabular-nums}.il-bar .tx small{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}.il-bar .tx small.bad{color:#b3261e}.il-bar .tx small.ok{color:#1e7a34}.il-bar .bt{min-width:104px}.il-pr{flex:none;text-align:right;transition:opacity .15s}.il-pr span{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}.il-pr b{display:block;font-size:20px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}.il-pr b.t{font-size:14px;font-weight:600;white-space:normal;max-width:190px}.il-pr.wait{opacity:.45}
 .il-ov{position:fixed;inset:0;background:rgba(20,32,48,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}.il-sh{background:#fff;width:100%;max-width:480px;max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.il-sh h2{font-size:18px;font-weight:600;margin:0 0 10px}.il-sh p{margin:0 0 12px;color:var(--mut)}
 .il-li{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #edf0f4;background:none;text-align:left;padding:11px 4px;min-height:48px}.il-li .g{font-size:24px!important;color:var(--b)}.il-li b{flex:1;font-weight:500}.il-li.on b{font-weight:700}.il-li small{color:var(--mut);font-variant-numeric:tabular-nums}
 .il-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.il-types button{border:1px solid var(--ln);border-radius:10px;background:#fff;padding:10px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px}.il-types .g{font-size:28px!important;color:var(--b)}.il-types button.on{border-color:var(--b);background:var(--b2)}
 .il-f{margin-bottom:12px}.il-f>span{display:block;font-weight:600;font-size:14px;margin-bottom:5px}.il-dim{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.il-act{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.il-sz{display:grid;grid-template-columns:1fr 1fr;gap:8px}.il-sz button{border:1px solid var(--ln);border-radius:9px;background:#fff;padding:9px 10px;text-align:left}.il-sz b{display:block;font-weight:600;font-size:14px}.il-sz small{color:var(--mut);font-size:12.5px}.il-sz button.on{border-color:var(--b);background:var(--b2)}
 .il-tag{font-size:12.5px;color:var(--mut)}
+@media(max-width:599px){.il{padding-bottom:160px}.il-bar.pr>div{flex-wrap:wrap;gap:4px 12px}.il-bar.pr .il-pr{order:-2;flex:1;text-align:left;min-width:0}.il-bar.pr .bt{order:-1}.il-bar.pr .tx{flex:1 0 100%}.il-bar.pr .tx b{display:inline;font-size:13px}.il-bar.pr .tx small{display:inline;margin-left:6px}}
 @media(max-width:480px){.il-st div{padding:10px 8px}.il-st b{font-size:15px}.il-room .tx b{font-size:15.5px}}
 @media(max-width:759px){.il-nav{position:sticky;top:107px;z-index:3;background:#f7f8fa;padding-top:10px!important;border-bottom:1px solid var(--ln)}.il-rh{border-bottom:0}}
 @media(max-width:359px){.il-st b{font-size:13.5px}.il-st div{padding:9px 6px}.il-ft>span{font-size:11px}}
@@ -75,14 +77,27 @@ window.crmInvPage=async function(token){
 
   /* ---- saving ---- */
   const body=()=>({rooms,note,...(by?{by}:{})});
+  /* the price of the list on the screen: the database works it out with the same steps as Save, so both always agree.
+     Not on the movers' own page (&by=). */
+  const money=v=>"$"+N(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  let price=null,pst="",pn=0,pt=null;
+  const reprice=()=>{clearTimeout(pt);if(by||!d.open)return;const k=++pn;if(!sum(rooms).n){price=null;pst="";return}
+    pst="wait";pt=setTimeout(async()=>{let x=null,s="ok";try{x=(await call("price",{rooms})).price||null}catch(e){s="err"}if(k!==pn)return;price=x;pst=s;bar()},350)};
+  const priceTx=()=>{const p=price;if(!p)return null;
+    if(p.kind==="hourly")return ["Hourly rate, "+p.men+" movers",money(p.rate)+" / hr"];
+    if(p.kind==="truck")return ["Truck fee"+(p.rate?" + "+money(p.rate)+" / hr":" + hourly rate"),money(p.fee)];
+    if(p.kind==="range")return ["Estimated price",money(p.lo)+" – "+money(p.hi)];
+    if(p.kind==="total")return [p.nb?"Estimated price":"Price for this list",money(p.total)];return null};
+  const priceHtml=()=>{if(by)return "";const x=priceTx(),t=x?null:pst==="wait"?"Working it out…":pst==="err"?"The price did not load":!sum(rooms).n?"Add items to see it":"Call us to confirm it";
+    return `<div class="il-pr ${pst==="wait"?"wait":""}" aria-live="polite" aria-busy="${pst==="wait"}"><span>${esc(x?x[0]:"Price")}</span><b class="${x?"":"t"}">${esc(x?x[1]:t)}</b></div>`};
   const say=(m,c)=>{msg=m;cls=c||"";bar()};
   const draft=()=>{clearTimeout(timer);timer=null;pending=false;chain=chain.then(async()=>{try{await call("save",body());if(!pending&&!busy)say("Draft saved. Press Save when you are done.")}catch(e){say(e.message,"bad")}})};
-  const changed=()=>{pending=true;say("Press Save when you are done.");clearTimeout(timer);timer=setTimeout(draft,1200)};
+  const changed=noteOnly=>{pending=true;if(!noteOnly)reprice();say("Press Save when you are done.");clearTimeout(timer);timer=setTimeout(draft,1200)};
   const submit=()=>{if(busy)return;if(!sum(rooms).n)return say("Add at least one item first.","bad");
     clearTimeout(timer);timer=null;pending=false;busy=true;say("Saving…");
-    chain=chain.then(async()=>{try{await call("submit",body());busy=false;say(pending?"Press Save when you are done.":"Saved. We have your list.",pending?"":"ok");thanks()}catch(e){busy=false;say(e.message,"bad")}})};
+    chain=chain.then(async()=>{try{const k=pn,x=await call("submit",body());busy=false;if(k===pn&&!by&&"price" in x){clearTimeout(pt);pn++;price=x.price||null;pst="ok"}say(pending?"Press Save when you are done.":"Saved. We have your list.",pending?"":"ok");thanks()}catch(e){busy=false;say(e.message,"bad")}})};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&timer)draft()});
-  const bar=()=>{const b=document.getElementById("il_bar");if(!b)return;const t=sum(rooms);b.innerHTML=`<div><div class="tx"><b>${plural(t.n,"item")} · ${cu(t.v)}</b><small class="${cls}" role="status">${esc(msg||"Your changes are kept as you go.")}</small></div><button class="bt p" data-il="save" ${busy?"disabled":""}>Save</button></div>`};
+  const bar=()=>{const b=document.getElementById("il_bar");if(!b)return;const t=sum(rooms);b.classList.toggle("pr",!by);b.innerHTML=`<div><div class="tx"><b>${plural(t.n,"item")} · ${cu(t.v)}</b><small class="${cls}" role="status">${esc(msg||"Your changes are kept as you go.")}</small></div>${priceHtml()}<button class="bt p" data-il="save" ${busy?"disabled":""}>Save</button></div>`};
 
   /* ---- pieces ---- */
   const head=()=>`<div class="il-top"><img src="logo-black.svg" alt="${esc(C.name)}" onerror="this.outerHTML='<b>${esc(C.name)}</b>'"><span class="sp"></span><a href="tel:${esc(String(C.phone).replace(/[^\d+]/g,""))}">${esc(C.phone)}</a></div>`;
@@ -145,7 +160,7 @@ window.crmInvPage=async function(token){
   const dims=()=>{const a=[0,1,2].map(i=>N(document.getElementById("il_d"+i).value));return a.every(x=>x>0)?Math.min(500,Math.max(.5,Math.round(a[0]*a[1]*a[2]/1728*10)/10)):0};
   const customGo=()=>{const n=document.getElementById("il_cn").value.trim(),t=document.getElementById("il_cv"),c=dims()||cz;if(!n||!c){t.textContent=!n?"Type the item name first.":"Pick a size, or type all three inches.";t.style.color="#b3261e";return}
     const add=Math.max(1,Math.min(999,Math.round(N(document.getElementById("il_cq").value))||1)),it=cur.items.find(i=>i.n===n);if(it)it.q=Math.min(999,it.q+add);else cur.items.push({n,c,q:add,custom:true});shut();q="";view="sel";changed();roomPage()};
-  const thanks=()=>{const t=sum(rooms);sheet(`<h2>Thank you! We have your list.</h2><p>${plural(t.n,"item")}, ${cu(t.v)}. If something changes, open this same link and update it.</p><div class="il-act"><button class="bt" data-il="shut">Keep editing</button><button class="bt p" data-il="home">See the summary</button></div>`)};
+  const thanks=()=>{const t=sum(rooms),x=pending?null:priceTx();sheet(`<h2>Thank you! We have your list.</h2><p>${plural(t.n,"item")}, ${cu(t.v)}.${x?` ${esc(x[0])}: <b>${esc(x[1])}</b>.`:""} If something changes, open this same link and update it.</p><div class="il-act"><button class="bt" data-il="shut">Keep editing</button><button class="bt p" data-il="home">See the summary</button></div>`)};
   const go=r=>{cur=r;q="";view="all";roomPage()};
 
   root.addEventListener("click",e=>{const b=e.target.closest("[data-il]");if(!b)return;const k=b.dataset.il,cd=b.closest(".il-card"),v=b.dataset.v;
@@ -163,9 +178,9 @@ window.crmInvPage=async function(token){
   root.addEventListener("focusin",e=>{if(e.target.dataset.il==="qty")e.target.select()});
   root.addEventListener("input",e=>{const el=e.target,k=el.dataset.il;
     if(k==="search"){clearTimeout(el._t);el._t=setTimeout(()=>{q=el.value.trim();paint();scrollTo(0,0)},180)}
-    else if(k==="note"){note=el.value;changed()}
+    else if(k==="note"){note=el.value;changed(true)}
     else if(k==="dim"){const v=dims(),t=document.getElementById("il_cv");t.style.color="";t.textContent=v?`That is ${v} cu ft.`:"";if(v){cz=0;root.querySelectorAll(".il-sz .on").forEach(x=>x.classList.remove("on"))}}});
-  document.title="Inventory #"+d.quote_number;home();
+  document.title="Inventory #"+d.quote_number;reprice();home();
   /* &room=Bedroom opens that room right away */
   const want=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),wr=want&&rooms.find(r=>r.name.toLowerCase()===want);if(wr)go(wr);
 };
