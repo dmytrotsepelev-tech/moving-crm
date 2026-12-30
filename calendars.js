@@ -51,7 +51,13 @@ css.textContent=`
 .cx-legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:12.5px}
 .cx-legend span{display:inline-flex;align-items:center;gap:6px}
 .cx-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
-.cx-list td{vertical-align:middle}
+.cx-list td{vertical-align:middle}#modal .nl-foot .cx-lnk{background:none;border:0;color:#306eba}:root[data-ui="dark"] #modal .nl-foot .cx-lnk{color:#6ba8ef}#modal #oe_go:disabled{opacity:.5}
+:root:not([data-ui="dark"]) #view .cal .day.today .cj-d .dn{background:#306eba;color:#fff}:root:not([data-ui="dark"]) #view .cal .cj-b .bar i,:root:not([data-ui="dark"]) #view .cx-rates .cx-bk u{background:#306eba}@media(min-width:1500px){#view .cx-rates .cx-bk i{width:304px}}
+#view .cal .cj-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view .cal .cj-n b{color:#306eba}
+.cl-bk{width:39px;height:38px;border:0;border-radius:3px;background:var(--panel2,#f6f8fa);color:var(--text);font-size:24px!important;line-height:1;cursor:pointer;vertical-align:middle;margin-right:22px}
+#view .cl-t td{height:72px;box-sizing:border-box}#view .cl-t th{height:45px}.cl-s{display:inline-block;border-radius:4px;padding:5px 8px;font-size:14px;line-height:14px;background:#8a94a3;color:#fff}.cl-s.g{background:#65c87a}
+.av{overflow-x:auto;background:var(--panel);border:1px solid var(--line);margin-top:16px}.av-w{min-width:1500px}.av-r{display:grid;grid-template-columns:220px 1fr;border-bottom:1px solid var(--line)}.av-r:last-child{border-bottom:0}.av-n{padding:12px;font-size:14px;border-right:1px solid var(--line);position:sticky;left:0;background:var(--panel);z-index:2}.av-n small{display:block;color:var(--muted);font-size:11px}.av-l{position:relative;background:repeating-linear-gradient(to right,transparent 0 calc(100%/48 - 1px),var(--line) calc(100%/48 - 1px) calc(100%/48))}.av-h .av-l{height:45px;background:none}.av-h span{position:absolute;top:13px;font-size:13px;color:var(--muted);padding-left:3px}.av-r.off .av-n{color:var(--muted)}
+.av-j{position:absolute;height:44px;box-sizing:border-box;border-left:3px solid;overflow:hidden;white-space:nowrap;padding:4px 7px;font-size:12px;line-height:18px;cursor:pointer}.av-j b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px){.av-r{grid-template-columns:120px 1fr}.av-w{min-width:1300px}}
 .cl-sw{display:inline-flex;gap:4px;margin-right:8px}.cj-fl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}.cj-fl label{min-width:220px;flex:0 1 320px}
 `;
 document.head.appendChild(css);
@@ -91,8 +97,8 @@ if(document.getElementById("rail"))folderRail();
 const calTabs=(cur,right)=>subtabs("cxtab",cur,[["calendars","Job Calendar"],["officecal","Office Calendar"],["rates","Rate Overrides"]]).replace(/<\/div>$/,`<span class="tb-r">${right||""}</span></div>`);
 const lsel=(act,k,opts,cur)=>`<select class="cj-f" data-chg="${act}" data-k="${k}" aria-label="${esc(opts[0][1])}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===cur?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
 CHG.cjf=el=>{ST[el.dataset.k]=el.value;route()};
-const viewSel=()=>`<select class="cj-f" data-chg="cjview" aria-label="View">${[["month","Summary"],["list","Job List"],["today","Go to Today"]].map(o=>`<option value="${o[0]}" ${(ST.calv||"month")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
-CHG.cjview=el=>{if(el.value==="today")ST.cal=BOOT.today;else{ST.calv=el.value;ST.calday=null}route()};
+const viewSel=()=>`<select class="cj-f" data-chg="cjview" aria-label="View">${[["month","Summary"],["booked","Booked"],["opportunity","Opportunity"],["end","End Date"],["list","Job List"],["today","Go to Today"]].map(o=>`<option value="${o[0]}" ${(ST.calv||"month")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+CHG.cjview=el=>{if(el.value==="today"){ST.cal=BOOT.today;if(ST.calday)ST.calday=BOOT.today}else{ST.calv=el.value;ST.calday=null}route()};
 ACT.cxtab=el=>go(el.dataset.t);
 const taskTabs=cur=>subtabs("cxtab",cur,[["tasks","Open tasks"],["noanswer","Not answered"],["nextstep","No next step"],["missing","Missing details"],["pastdate","Past move date"],["doubles","Double leads"],["drafts","Unsent messages"],["tasksdone","Completed"]]);window.crmTaskTabs=taskTabs;
 
@@ -121,36 +127,54 @@ ACT.calview=el=>{ST.calv=el.dataset.v;route()};
 /* Job List, like Smart Moving's: the jobs of the month or of one day, with the trucks and crew assigned to them */
 let CL=[];
 const jSel=(k,first,L)=>lsel("cjf",k,[["",first],...L.map(x=>[x,x])],ST[k]||"");
-const jFilters=()=>jSel("cjb","All Branches",["San Diego"])+jSel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(ST.cjt||[]))])+jSel("cjd","All Distances",["Local","Intrastate","Interstate"])+viewSel();
+const jFilters=()=>jSel("cjb","All Branches",["San Diego"])+jSel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(ST.cjt||[]))])+jSel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+viewSel();
+const getJobs=(a,b)=>window.crmCalJobs?window.crmCalJobs(a,b):api("calendar",{from:a,to:b});
+/* the page of one day, as in Smart Moving: back button, day arrows, tabs Job List and Availability View */
+const dayTitle=day=>`<button class="cl-bk" data-act="calback" aria-label="Back to the calendar">‹</button><span class="cj-nav"><button data-act="caldaynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="caldaynav" data-d="1" aria-label="Next day">›</button></span>${pd(day).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).replace(",","")}`;
+const dayTabs=cur=>subtabs("calst2",cur,[["list","Job List"],["avail","Availability View"]]);
+const printB=`<button class="btn pri" data-act="calprint"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M7 3h10v4H7zM5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 7v3h6v-3z"/></svg>Print</button>`;
 async function calList(){
   await reboot(); const day=ST.calday,cur=pd(day||ST.cal||BOOT.today);let a=day,b=day;
   if(!day){cur.setDate(1);ST.cal=iso(cur);const last=new Date(cur);last.setMonth(last.getMonth()+1);last.setDate(0);a=iso(cur);b=iso(last)}
-  CL=await api("calendar",{from:a,to:b}); if((location.hash||"").slice(1)!=="calendars"||ST.calv!=="list")return;
-  $("#view").innerHTML=ph("Job Calendar",day?`<span class="cj-nav"><button data-act="caldaynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="caldaynav" data-d="1" aria-label="Next day">›</button></span>${esc(fdate(day))}`:titleNav("calnav",cur),jFilters())+calTabs("calendars",(day?`<a href="#" data-act="calday" data-d="">Whole month</a>`:"")+`<button class="btn" data-act="calprint">Print</button>`)
-   +`<div class="cj-fl cl-print"><label>Show<select data-chg="calf" data-k="st"><option value="job">Booked and done</option><option value="need">Upcoming without a truck or crew</option><option value="all">Everything, also not booked</option></select></label><label>Find<input type="search" data-calq placeholder="Customer, job number, crew or truck" value="${esc(ST.calq||"")}"></label></div><div id="cl_b"></div>`;
-  const s=$('[data-chg="calf"]');s.value=ST.calst||"job";$("[data-calq]").addEventListener("input",e=>{ST.calq=e.target.value;calRows()});calRows()}
+  CL=await getJobs(a,b); if((location.hash||"").slice(1)!=="calendars"||ST.calv!=="list"||ST.calday!==day)return;
+  $("#view").innerHTML=(day?ph("Job List",dayTitle(day),lsel("calf","st",[["job","Summary"],["all","Opportunity"]],ST.calst==="all"?"all":"job")+printB)+dayTabs("list")
+   :ph("Job Calendar",titleNav("calnav",cur),jFilters())+calTabs("calendars",printB)
+   +`<div class="cj-fl cl-print"><label>Show<select data-chg="calf" data-k="st"><option value="job">Booked and done</option><option value="need">Upcoming without a truck or crew</option><option value="all">Everything, also not booked</option></select></label><label>Find<input type="search" data-calq placeholder="Customer, job number, crew or truck" value="${esc(ST.calq||"")}"></label></div>`)+`<div id="cl_b" class="cl-print"></div>`;
+  if(!day){$('.cj-fl [data-chg="calf"]').value=ST.calst||"job";$("[data-calq]").addEventListener("input",e=>{ST.calq=e.target.value;calRows()})}calRows()}
+/* Availability View: every truck of the day with its jobs from midnight to 11 PM, and the jobs without a truck below */
+async function calAvail(){
+  await reboot();const day=ST.calday||BOOT.today;ST.calday=day;const h12=h=>(h%12||12)+(h<12?"am":"pm");
+  const top=ph("Availability View",dayTitle(day),jSel("cjb","All Branches",["San Diego"]))+dayTabs("avail");$("#view").innerHTML=top+'<p class="mut" style="margin:16px 0">Loading…</p>';
+  const m=await window.crmDayBoard(day);if((location.hash||"").slice(1)!=="calendars"||ST.calv!=="avail"||ST.calday!==day)return;
+  const blk=j=>{const c=window.crmJobColor(j.kind),st=Math.max(0,j.st);return `<div class="av-j" ${j.id?`data-act="open" data-id="${esc(j.id)}" tabindex="0"`:""} style="left:${st/24*100}%;width:${Math.max(.6,Math.min(24-st,j.h))/24*100}%;border-left-color:${c};background:color-mix(in srgb,${c} 8.2%,var(--panel))" title="${esc(j.key+" · "+j.name)}"><b>${esc(j.key)} - ${esc(j.name)}</b><span>${j.nt} truck${j.nt===1?"":"s"}, ${j.nc} crew</span></div>`};
+  const row=(n,L,x)=>`<div class="av-r ${x||""}"><div class="av-n">${n}</div><div class="av-l" style="min-height:${Math.max(1,L.length)*48+8}px">${L.map((j,i)=>blk(j).replace('style="',`style="top:${4+i*48}px;`)).join("")}</div></div>`;
+  $("#view").innerHTML=top+`<div class="av"><div class="av-w"><div class="av-r av-h"><div class="av-n"></div><div class="av-l">${[...Array(24)].map((_,h)=>`<span style="left:${h/24*100}%">${h12(h)}</span>`).join("")}</div></div>${m.trucks.map(t=>row(esc(t.name)+(t.off?'<small>Out of service</small>':""),m.jobs.filter(j=>j.tr.includes(t.id)),t.off?"off":"")).join("")}${row("Unscheduled / Unassigned",m.jobs.filter(j=>!j.tr.length),"un")}</div></div>`;const av=$("#view .av"),l=av.querySelector(".av-l");if(av.scrollWidth>av.clientWidth)av.scrollLeft=l.offsetWidth*7/24}
+ACT.calst2=el=>{ST.calv=el.dataset.t;route()};
+ACT.calback=()=>{ST.cal=ST.calday||ST.cal;ST.calday=null;ST.calv="month";route()};
+ACT.calav=el=>{ST.calday=el.dataset.d;ST.calv="avail";route()};
 CHG.calf=el=>{ST.calst=el.value;calRows()};
 ACT.calday=el=>{ST.calday=el.dataset.d||null;ST.calv="list";route()};
 ACT.caldaynav=el=>{ST.calday=addDays(ST.calday||BOOT.today,+el.dataset.d);ST.cal=ST.calday;route()};
 ACT.calprint=()=>window.print();
 const names=s=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean),need=j=>j.status==="booked"&&j.service_date>=BOOT.today&&(!names(j.truck_names).length||!names(j.crew_names).length);
-function calRows(){const b=$("#cl_b");if(!b)return;const f=ST.calst||"job",q=String(ST.calq||"").trim().toLowerCase();
-  const L=CL.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||(j.move_type||"Local")===ST.cjd)&&(f==="all"||(f==="need"?need(j):j.status!=="opportunity"))&&(!q||[j.customer_name,j.quote_number,j.crew_names,j.truck_names].join(" ").toLowerCase().includes(q)));
-  const res=j=>{const t=names(j.truck_names),c=names(j.crew_names),miss=[!t.length&&"truck",!c.length&&"crew"].filter(Boolean);return [t.map(esc).join(", "),c.map(esc).join(", ")].filter(Boolean).join("<br>")+(miss.length?(need(j)?`<div style="color:var(--bad)">No ${miss.join(" or ")}</div>`:t.length||c.length?"":'<span class="mut">--</span>'):"")},ST_={opportunity:"Not booked",booked:"Booked",completed:"Completed",closed:"Closed"};
-  b.innerHTML=`<p class="mut sml" style="margin:10px 0">${L.length} ${L.length===1?"job":"jobs"}</p><div class="tw cx-list"><table><thead><tr><th>Date</th><th>Job</th><th>Customer</th><th>Arrival</th><th>From and to</th><th>Size</th><th>Trucks / Crew</th><th>Status</th></tr></thead><tbody>${L.map(j=>`<tr><td class="nw"><a href="#" data-act="day" data-d="${esc(j.service_date)}">${pd(j.service_date).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"})}</a></td><td><a href="#" data-act="open" data-id="${esc(j.id)}">${esc(j.quote_number)}</a></td><td>${esc(j.customer_name||"")}</td><td class="nw">${esc(j.window||"")}</td><td>${esc([j.origin_city,j.dest_city].filter(Boolean).join(" → "))}</td><td>${esc(j.move_size||"")}${num(j.volume)?`<div class="mut sml">${Math.round(num(j.volume)).toLocaleString()} cu ft</div>`:""}</td><td>${res(j)}</td><td>${ST_[j.status]||esc(j.status)}</td></tr>`).join("")||'<tr><td colspan="8" class="mut" style="padding:18px">No jobs here.</td></tr>'}</tbody></table></div>`}
+function calRows(){const b=$("#cl_b");if(!b)return;const f=ST.calst||"job",q=ST.calday?"":String(ST.calq||"").trim().toLowerCase();
+  const L=CL.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||(ST.cjd==="All Long Distance"?(j.move_type||"Local")!=="Local":(j.move_type||"Local")===ST.cjd))&&(f==="all"||(f==="need"?need(j):j.status!=="opportunity"))&&(!q||[j.customer_name,j.quote_number,j.crew_names,j.truck_names].join(" ").toLowerCase().includes(q)));
+  const res=j=>{const t=names(j.truck_names),c=names(j.crew_names),miss=[!t.length&&"truck",!c.length&&"crew"].filter(Boolean);return [t.map(esc).join(", "),c.map(esc).join(", ")].filter(Boolean).join("<br>")+(miss.length?(need(j)?`<div style="color:var(--bad)">No ${miss.join(" or ")}</div>`:t.length||c.length?"":'<span class="mut">--</span>'):"")},ST_={opportunity:["Opportunity",""],booked:["Scheduled","g"],completed:["Completed","g"],closed:["Closed",""]},D=!ST.calday;
+  const ad=(a,c,z)=>{a=String(a||"").trim();return [a,c&&!a.toLowerCase().includes(String(c).toLowerCase())?c:"",z&&!a.includes(z)?z:""].filter(Boolean).join(", ")||"--"};
+  b.innerHTML=`${D?`<p class="mut sml" style="margin:10px 0">${L.length} ${L.length===1?"job":"jobs"}</p>`:""}<div class="tw cx-list cl-t"><table><thead><tr>${D?"<th>Date</th>":""}<th>Job #</th><th>Status</th><th>Job Type</th><th>Move Size</th><th>Customer</th><th>Branch</th><th>Arrival</th><th>Trucks / Crew</th><th>Vol / Weight</th><th>Distance</th><th>Addresses</th></tr></thead><tbody>${L.map(j=>`<tr>${D?`<td class="nw"><a href="#" data-act="day" data-d="${esc(j.service_date)}">${pd(j.service_date).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"})}</a></td>`:""}<td class="nw"><a href="#" data-act="open" data-id="${esc(j.id)}">${esc(j.quote_number)}-${j.xn||1}</a></td><td><span class="cl-s ${(ST_[j.status]||["",""])[1]}">${esc((ST_[j.status]||[j.status])[0])}</span></td><td>${esc(j.service_type||"Moving")}</td><td>${esc(j.move_size||"--")}</td><td>${esc(j.customer_name||"")}</td><td>San Diego</td><td>${esc(j.window||"--")}</td><td>${num(j.trucks)} / ${num(j.crew)}<div class="sml">${res(j)}</div></td><td class="nw">${Math.round(num(j.volume))} cuft<br>${Math.round(num(j.weight))||Math.round(num(j.volume)*7)} lbs</td><td>${esc(j.move_type||"Local")}</td><td><b>O:</b> ${esc(ad(j.origin_address,j.origin_city,j.origin_zip))}<br><b>D:</b> ${esc(ad(j.dest_address,j.dest_city))}</td></tr>`).join("")||`<tr><td colspan="${D?12:11}" class="mut" style="padding:18px">No results.</td></tr>`}</tbody></table></div>`}
 let PCT={},PCTv=0;
 /* fills the percent of each day once the board is read; the page does not wait for it */
 async function fillPct(from,to,put){const v=++PCTv;if(!window.crmDayPct)return;try{const o=await window.crmDayPct(from,to);if(v!==PCTv)return;PCT=o;Object.entries(o).forEach(([k,m])=>put(k,m))}catch(_){}}
 const warnIco=L=>`<span class="cj-w" title="${esc("Blocked for booking: "+L.map(r=>(r.tariff===ALL?"all tariffs":r.tariff)+(r.note?", "+r.note:"")).join("; "))}" aria-label="Blocked for booking"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#e37f46"/><path d="M12 6v7.5M12 16.6v1.4" stroke="#fff" stroke-width="2.6"/></svg></span>`;
 VIEWS.calendars=async()=>{
-  if(ST.calv==="list")return calList();
+  if(ST.calv==="avail")return calAvail();if(ST.calv==="list")return calList();
   await _jobCal(); const v=$("#view"); if(!v||!v.querySelector(".cal-j"))return;
   const ph1=v.querySelector(".ph"); if(ph1){const tot=v.querySelector(".cj-tot");ph1.insertAdjacentHTML("afterend",calTabs("calendars",tot?`<span class="cj-tot">${tot.innerHTML}</span>`:""));if(tot)tot.remove();ph1.insertAdjacentHTML("beforeend",viewSel())}
   const cells=[...v.querySelectorAll(".cal-j .day[data-d]")];
   cells.forEach(c=>{const k=c.dataset.d,cl=forDay(k,"all").filter(r=>r.type==="closed"),top=c.firstElementChild;c.dataset.act="cjday";c.dataset.enter="cjday";
     if(cl.length){const dw=top.querySelector(".dw");dw.insertAdjacentHTML("beforebegin",warnIco(cl))}
     const t=tagsFor(k,"all",1);if(t)top.insertAdjacentHTML("afterend",t);
-    c.insertAdjacentHTML("beforeend",`<div class="cj-hv"><button data-act="calday" data-d="${k}">List</button><button data-act="cjday" data-d="${k}">Availability</button></div>`)});
+    c.insertAdjacentHTML("beforeend",`<div class="cj-hv"><button data-act="calday" data-d="${k}">List</button><button data-act="calav" data-d="${k}">Availability</button></div>`)});
   if(cells.length)fillPct(cells[0].dataset.d,cells[cells.length-1].dataset.d,(k,m)=>{const b=v.querySelector(`.cal-j .day[data-d="${k}"] .cj-b`);if(!b)return;const i=b.querySelector("i");i.style.width=Math.min(100,m.pct)+"%";b.querySelector(".mut").textContent=m.pct+"%";b.title=`${+m.hrs.toFixed(2)} of ${m.cap} hours booked`});
 };
 /* one day: how full it is, who is free, block it for booking, or open it on the board */
@@ -223,16 +247,17 @@ const evMin=e=>{let m=String(e.start||"").match(/^(\d\d):(\d\d)$/);if(m)return +
 const evT=m=>{const h=Math.floor(m/60)%24;return (h%12||12)+(m%60?":"+String(m%60).padStart(2,"0"):"")+(h>=12?"pm":"am")};
 const evTime=e=>{const a=evMin(e);return a<0?(e.time||""):evT(a)+(num(e.dur)?" - "+evT(a+num(e.dur)):"")};
 const byTime=(a,b)=>evMin(a)-evMin(b);
+const TYPES=["On-Site Estimate","Virtual Survey","Phone Survey","Other Event","Box Delivery"],typeOf=t=>{const b=t.body||"";return /^Box delivery/i.test(b)?"Box Delivery":/virtual|video/i.test(b)?"Virtual Survey":/phone/i.test(b)?"Phone Survey":"On-Site Estimate"};
 const DATED=t=>/^(Survey: |Box delivery)/.test(t.body||"");
 VIEWS.officecal=async()=>{
   await reboot(true); let tasks=[]; try{tasks=await api("tasks",{all:true})}catch(_){}
-  const users=[...new Set(tasks.map(t=>t.sales_rep).concat(OE().map(e=>e.who)).filter(Boolean))].sort(),okU=u=>!ST.ocu||u===ST.ocu; (BOOT.users||[]).forEach(u=>{const n=typeof u==="string"?u:u.name;if(n&&!users.includes(n))users.push(n)});users.sort(); tasks=tasks.filter(t=>okU(t.sales_rep)&&ST.oct!=="ev");
+  const users=[...new Set(tasks.map(t=>t.sales_rep).concat(OE().map(e=>e.who)).filter(Boolean))].sort(),okU=u=>!ST.ocu||u===ST.ocu; (BOOT.users||[]).forEach(u=>{const n=typeof u==="string"?u:u.name;if(n&&!users.includes(n))users.push(n)});users.sort(); tasks=tasks.filter(t=>okU(t.sales_rep)&&(!ST.oct||(ST.oct==="task"?!DATED(t):DATED(t)&&typeOf(t)===ST.oct)));
   const tby={}; tasks.forEach(t=>{if(t.due_at)(tby[t.due_at]=tby[t.due_at]||[]).push(t)});
-  const g=monthGrid("ocal",k=>{const ev=OE().filter(e=>e.date===k&&okU(e.who)&&ST.oct!=="task").sort(byTime),ts=tby[k]||[],open=ts.filter(t=>!t.done);
+  const g=monthGrid("ocal",k=>{const ev=OE().filter(e=>e.date===k&&okU(e.who)&&(!ST.oct||ST.oct==="Other Event")).sort(byTime),ts=tby[k]||[],open=ts.filter(t=>!t.done);
     return {cls:closedFor(k,ALL)?"cx-shut":"",html:ev.map(e=>`<span class="cx-tag cx-ev cx-evb" data-act="oedit" data-id="${esc(e.id)}" title="${esc([evTime(e),e.title,e.who,e.note].filter(Boolean).join(" · "))}">${esc(evTime(e))} ${esc(e.title)}</span>`).join("")
       +open.filter(DATED).map(t=>`<span class="cx-tag cx-ev" title="${esc(t.body)}">${esc(t.customer_name||"")} · ${esc(t.body)}</span>`).join("") /* surveys and box deliveries (jobdates.js) by name */
       +(open.filter(t=>!DATED(t)).length?`<span class="cx-tag cx-task">${open.filter(t=>!DATED(t)).length} open task${open.filter(t=>!DATED(t)).length===1?"":"s"}</span>`:"")+(ts.length-open.length?`<span class="mut">${ts.length-open.length} done</span>`:"")+offTag(k)+tagsFor(k,"all")}},"oday");
-  $("#view").innerHTML=ph("Office Calendar",titleNav("onav",g.cur),"")+calTabs("officecal",lsel("cjf","ocu",[["","Any User"],...users.map(u=>[u,u])],ST.ocu||"")+lsel("cjf","oct",[["","Any Type"],["ev","Office Events"],["task","Tasks"]],ST.oct||"")+lsel("cjf","ocb",[["","Any Branch"],["San Diego","San Diego"]],ST.ocb||"")+(isAdmin()?`<button class="btn cx-add" data-act="oedit" data-d="${esc(BOOT.today)}">+ Add Event</button>`:""))
+  $("#view").innerHTML=ph("Office Calendar",titleNav("onav",g.cur),"")+calTabs("officecal",lsel("cjf","oct",[["","Any Type"],...TYPES.map(t=>[t,t]),["task","Tasks"]],ST.oct||"")+lsel("cjf","ocu",[["","Any User"],...users.map(u=>[u,u])],ST.ocu||"")+lsel("cjf","ocb",[["","Any Branch"],["San Diego","San Diego"]],ST.ocb||"")+(isAdmin()?`<button class="btn cx-add" data-act="oedit" data-d="${esc(BOOT.today)}">+ Add Event</button>`:""))
    +`<div class="cal">${g.cells}</div>`
    +`<div class="cx-legend"><span><i class="cx-ev"></i>Office event, survey or box delivery</span><span><i class="cx-task"></i>Follow-up tasks due</span><span><i class="cx-closed"></i>Closed for booking</span><span class="mut">Click a day to see it${isAdmin()?" or add an event":""}.</span></div>`;
   VIEWS.officecal._tby=tby;
@@ -242,22 +267,25 @@ ACT.osurvey=async el=>{closeModal();const id=el.dataset.id;await openOpp(id,"sal
   if(typeof P!=="undefined"&&P&&P.opp&&String(P.opp.id)===id)ACT.sxsurveyform()};
 ACT.onav=el=>monthNav("ocal",el);
 ACT.oday=el=>{
-  const k=el.dataset.d, okU=u=>!ST.ocu||u===ST.ocu, ev=ST.oct==="task"?[]:OE().filter(e=>e.date===k&&okU(e.who)).sort(byTime), ts=(VIEWS.officecal._tby||{})[k]||[], adm=isAdmin();
+  const k=el.dataset.d, okU=u=>!ST.ocu||u===ST.ocu, ev=ST.oct&&ST.oct!=="Other Event"?[]:OE().filter(e=>e.date===k&&okU(e.who)).sort(byTime), ts=(VIEWS.officecal._tby||{})[k]||[], adm=isAdmin();
   modal(`<h2>${fdate(k)}</h2>
    <h3 style="margin:10px 0 6px">Office events</h3>${ev.length?ev.map(e=>`<div class="line" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span class="cx-tag cx-ev" style="display:inline-block">${esc(evTime(e)||"All day")}</span><b>${esc(e.title)}</b><span class="mut sml" style="flex:1">${esc(e.note||"")}${e.who?" · "+esc(e.who):""}</span>${adm?`<button class="btn sm" data-act="oedit" data-id="${esc(e.id)}">Edit</button>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
    <h3 style="margin:12px 0 6px">Tasks due</h3>${ts.length?ts.map(t=>`<div class="line" style="padding:4px 0;${t.done?"opacity:.6":""}"><a href="#" data-act="open" data-id="${t.opp_id}">${who(t)}</a> · ${esc(t.body||"")}${t.sales_rep?` <span class="mut sml">(${esc(t.sales_rep)})</span>`:""}${t.done?" ✓":""}${/^survey/i.test(t.body||"")&&!t.done&&ACT.sxsurveyform?` <a href="#" data-act="osurvey" data-id="${esc(t.opp_id)}">Open survey</a>`:""}</div>`).join(""):'<p class="mut sml">None.</p>'}
    ${forDay(k,"all").length?`<h3 style="margin:12px 0 6px">Rate overrides</h3><div class="chips">${tagsFor(k,"all")}</div>`:""}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Close</button>${adm?`<button class="btn pri" data-act="oedit" data-d="${k}">Add Event</button>`:""}</div>`,true);
 };
-const DURS=[30,60,90,120,150,180,240,300,360,420,480,540,600,660,720],durT=m=>m<60?m+" minutes":+(m/60).toFixed(1)+" hour"+(m===60?"":"s");
-ACT.oedit=el=>{const e=OE().find(x=>x.id===el.dataset.id)||{date:el.dataset.d||BOOT.today,start:"09:00",dur:60,who:BOOT.me.name||""},adm=isAdmin(),m=evMin(e),st=m<0?"":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"),dur=num(e.dur);
+const DURS=[30,60,90,120,150,180,240,300,360,420,480,540,600,660,720],durT=m=>(m>=60?Math.floor(m/60)+"h":"")+(m%60?(m>=60?" ":"")+m%60+"m":"");
+ACT.oedit=el=>{const e=OE().find(x=>x.id===el.dataset.id)||{date:el.dataset.d||BOOT.today,start:"07:00",dur:30,who:BOOT.me.name||""},adm=isAdmin(),m=evMin(e),st=m<0?"":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"),dur=num(e.dur);
   if(!adm)return ACT.oday({dataset:{d:e.date}});
   const who=[...new Set([...(BOOT.users||[]).map(u=>typeof u==="string"?u:u.name),e.who].filter(Boolean))].sort();
-  modal(`<h2>${e.id?"Edit Event":"Add Event"}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><label style="grid-column:1/-1">Title *<input id="oe_title" value="${esc(e.title||"")}"></label>
-    <label>Target User<select id="oe_who"><option value="">Everyone</option>${who.map(u=>`<option ${u===e.who?"selected":""}>${esc(u)}</option>`).join("")}</select></label><label>Date *<input id="oe_date" type="date" value="${esc(e.date)}"></label>
-    <label>Start Time<input id="oe_time" type="time" value="${st}"></label><label>Duration<select id="oe_dur">${dur?"":'<option value="">Not set</option>'}${DURS.map(d=>`<option value="${d}" ${d===dur?"selected":""}>${durT(d)}</option>`).join("")}</select></label>
+  const tl=[...Array(48)].map((_,i)=>String(Math.floor(i/2)).padStart(2,"0")+":"+(i%2?"30":"00"));if(st&&!tl.includes(st))tl.push(st);tl.sort();const t12=v=>{const h=+v.slice(0,2);return String(h%12||12).padStart(2,"0")+v.slice(2)+(h<12?" AM":" PM")};
+  const mm=modal(`<div class="nl-h"><b>${e.id?"Edit Event":"Create New Event"}</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="grid" style="grid-template-columns:1fr 1fr"><label style="grid-column:1/-1">Title *<input id="oe_title" placeholder="Event Title" value="${esc(e.title||"")}"></label>
+    <label style="grid-column:1/-1">Target User *<select id="oe_who"><option value="">Everyone</option>${who.map(u=>`<option ${u===e.who?"selected":""}>${esc(u)}</option>`).join("")}</select></label><label style="grid-column:1/-1">Branch<select id="oe_br"><option>San Diego</option></select></label>
+    <label>Date *<input id="oe_date" type="date" value="${esc(e.date)}"></label><label>&nbsp;<select id="oe_time" aria-label="Start time"><option value="">All day</option>${tl.map(v=>`<option value="${v}" ${v===st?"selected":""}>${t12(v)}</option>`).join("")}</select></label>
+    <label style="grid-column:1/-1">Duration *<select id="oe_dur">${dur?"":'<option value="">Not set</option>'}${[...new Set(DURS.concat(dur||[]))].sort((a,b)=>a-b).map(d=>`<option value="${d}" ${d===dur?"selected":""}>${durT(d)}</option>`).join("")}</select></label>
     <label style="grid-column:1/-1">Notes<textarea id="oe_note" rows="3">${esc(e.note||"")}</textarea></label></div>
-    <div style="display:flex;gap:8px;margin-top:14px">${e.id?`<button class="btn bad" data-act="odelask" data-id="${esc(e.id)}">Delete</button>`:""}<span style="flex:1"></span><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="oadd" data-id="${esc(e.id||"")}">${e.id?"Save":"Create"}</button></div>`)};
+    <div class="nl-foot">${e.id?`<button class="btn cx-lnk" data-act="odelask" data-id="${esc(e.id)}">Delete</button>`:""}<button class="btn cx-lnk" data-act="closemodal">Cancel</button><button class="btn pri" id="oe_go" data-act="oadd" data-id="${esc(e.id||"")}" ${e.title?"":"disabled"}>${e.id?"Save":"Create"}</button></div>`);
+  const bx=mm.querySelector(".mbox");if(bx&&innerWidth>900)bx.classList.add("nl-side");$("#oe_title").addEventListener("input",x=>{$("#oe_go").disabled=!x.target.value.trim()});$("#oe_title").focus()};
 ACT.oadd=async el=>{const g=id=>$("#"+id).value.trim(),title=g("oe_title"),date=g("oe_date");if(!title)return toast("Title is required",true);if(!date)return toast("Date is required",true);
   const old=OE().find(x=>x.id===el.dataset.id),e={...(old||{id:uid(),by:BOOT.me.name||""}),date,title,start:g("oe_time"),time:"",dur:num(g("oe_dur"))||null,who:g("oe_who"),note:g("oe_note")};
   if(e.start)e.time=evT(evMin(e));el.disabled=true;

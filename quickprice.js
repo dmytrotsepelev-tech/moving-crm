@@ -57,6 +57,7 @@ const add=()=>{const m=document.getElementById("x_newmenu");if(!m||m.querySelect
 new MutationObserver(add).observe(document.body,{childList:true,subtree:true});add();
 const st=document.createElement("style");
 st.textContent=`#x_newmenu .qp-b.btn{grid-column:1/-1;height:44px;border-top:1px solid var(--line)}.qp-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;align-items:end}.qp-f .w2{grid-column:span 2}.qp-f .chk{padding-bottom:9px}.qp-m{grid-column:span 3;padding-bottom:9px}#qp_o{margin-top:16px;min-height:120px}
+#modal:has(.qp-f){align-items:flex-start}/* stays at the top: when the window grew or shrank around its middle, the button moved away under the pointer and the press was lost */
 .qp-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.qp-p{border:1px solid var(--line);border-radius:4px;padding:14px 16px}.qp-n{font-size:24px;line-height:32px;margin:2px 0 4px}.qp-p table{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px}.qp-p td{padding:4px 0;border-top:1px solid var(--line)}.qp-s{margin-top:12px}.qp-w{margin:10px 0 0;padding-left:10px;border-left:3px solid var(--warn)}
 @media(max-width:700px){.qp-f{grid-template-columns:1fr 1fr}.qp-m{grid-column:span 1}.qp-2{grid-template-columns:1fr}}`;
 document.head.appendChild(st);

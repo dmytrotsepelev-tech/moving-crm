@@ -22,6 +22,8 @@ window.crmSources=()=>{const v=(SET["smx:referral-source"]||{})["/settings/refer
 window.crmLeadDefault=()=>{const v=SET["smx:lead-statuses"],d=Array.isArray(v)&&v.find(x=>x&&x.isDefault&&x.name);return d?d.name:"Haven't spoken day 1"};
 /* an emptied list counts as not set, so a pick box is never left without choices */
 window.crmList=r=>{const L=saved(r);return L&&L.length?L:(COPY[r]||[]).slice()};
+/* the entry marked Default in a list, or "" */
+window.crmListDefault=r=>{const v=SET["smx:"+r],d=Array.isArray(v)&&v.find(x=>x&&x.isDefault&&!x.deletedAtUtc&&!x.crmDeleted&&x.isActive!==false);return d?String(d.name||"").trim():""};
 /* Settings, Accounting, Gross Profit Targets and Estimated Profitability. Until a page is saved in the CRM, Smart Moving's numbers as copied: 51% on every kind of job.
    crewRate is null until the page is saved, the estimate then keeps its own rate. */
 window.crmProfit={target:t=>{const v=SET["smx:profitability/gross-profit-targets"]||{},k=/inter/i.test(t||"")?"interstate":/intra|long/i.test(t||"")?"intrastate":"local",n=parseFloat(v[k+"ProfitTarget"]);return n>=0&&n<100?n:51},
@@ -67,20 +69,8 @@ ACT.cjgo=async el=>{const s=$("#cj_r").value,n=$("#cj_n").value.trim(),why=s==="
 const _f=CHG.oppf;
 if(_f)CHG.oppf=function(el){if(el.dataset.f==="status"&&el.value==="cancelled"&&P&&P.opp&&P.opp.status==="booked"){el.value=P.opp.status;return ask()}return _f.apply(this,arguments)};
 
-/* ---------- Discounts from Settings as buttons in the Discount window ---------- */
+/* ---------- Discounts from Settings, for the Discount panel ---------- */
 const DISC=[{name:"Local Coupon",amount:50,discountType:"Amount"},{name:"Long Distance coupon",amount:100,discountType:"Amount"}];
 const discs=()=>{const v=SET["smx:discounts"],L=v&&Array.isArray(v.list)?v.list:DISC,t=BOOT.today;return L.filter(x=>x&&num(x.amount)>0&&!(x.expiresAtUtc&&String(x.expiresAtUtc).slice(0,10)<t))};
-const _d=ACT.smxdisc;
-if(_d)ACT.smxdisc=function(){const r=_d.apply(this,arguments),i=$("#smx_disc"),L=discs();
-  if(i&&L.length)i.closest("label").insertAdjacentHTML("afterend",`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${L.map(x=>{const pc=x.discountType==="Percentage",v=pc?Math.round(num(CALC&&CALC.subtotal)*num(x.amount)*100)/100:num(x.amount);
-    return `<button type="button" class="btn sm" data-act="dcpick" data-v="${v}">${E(String(x.name||"Discount").trim())}: ${pc?Math.round(num(x.amount)*1000)/10+"% ("+money(v)+")":money(v)}</button>`}).join("")}</div>`);
-  return r};
-/* Settings, Job Discounts: a percent of the subtotal, and no free amounts when that is switched off */
-const _d2=ACT.smxdisc;
-if(_d2)ACT.smxdisc=function(){const r=_d2.apply(this,arguments),i=$("#smx_disc"),g=(SET["smx:discounts"]||{}).global||{};if(!i)return r;
-  if(g.allowPercentageDiscount)i.closest("label").insertAdjacentHTML("afterend",`<label style="display:block;margin-top:8px">or percent of the subtotal<input id="dc_pct" type="number" min="0" max="100" step="any" data-chg="dcpct" placeholder="0"></label>`);
-  if(g.allowAmountDiscount===false){i.readOnly=true;i.closest("label").insertAdjacentHTML("beforeend",'<span class="mut sml">Your own amounts are switched off in Settings, Job Discounts.</span>')}
-  return r};
-CHG.dcpct=el=>{const p=Math.min(100,Math.max(0,num(el.value))),i=$("#smx_disc");if(i)i.value=p?Math.round(num(CALC&&CALC.subtotal)*p)/100:""};
-ACT.dcpick=el=>{const i=$("#smx_disc");if(i){i.value=el.dataset.v;i.focus()}};
+window.crmDiscounts=discs; /* the Discount panel is in esttotal.js */
 })();

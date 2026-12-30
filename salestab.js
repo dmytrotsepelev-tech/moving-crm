@@ -5,7 +5,7 @@
    Nothing on this tab writes to Smart Moving. Loaded after sales.js; replaces tabSales. */
 (function(){
 const TZ="America/Los_Angeles";
-const S={id:null,sm:null,tab:null,load:false,f:"all",comp:"note",cc:false,toEmail:null,dial:false,logcall:false,follow:false,menu:null};
+const S={id:null,sm:null,tab:null,load:false,f:"all",comp:"note",cc:false,toEmail:null,dial:false,logcall:false,follow:false,fl:{},lg:{},full:false,menu:null};
 const st=(fn,p)=>restCall(fn,{p},true);
 const sapi2=(action,p)=>restCall("crm_sales",{action,p},true);
 const esc2=s=>esc(s==null?"":String(s));
@@ -20,11 +20,11 @@ function rcRecFor(it){try{const t=new Date((it.a&&(it.a.at||it.a.date))||it.at||
 const mmss=s=>{s=Math.round(+s||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 const isAdmin=()=>BOOT&&BOOT.me&&BOOT.me.role==="admin";
 const FUT=["CMET","Call","Email","Text","Other"];
-const SVG={more:"M12 5.5a1.5 1.5 0 1 0 0 .01M12 12a1.5 1.5 0 1 0 0 .01M12 18.5a1.5 1.5 0 1 0 0 .01",reply:"M10 9V5l-7 7 7 7v-4c5 0 8.5 1.6 11 5-1-5-4-10-11-11z",play:"M8 5v14l11-7z",
+const SVG={info:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.01",more:"M12 5.5a1.5 1.5 0 1 0 0 .01M12 12a1.5 1.5 0 1 0 0 .01M12 18.5a1.5 1.5 0 1 0 0 .01",reply:"M10 9V5l-7 7 7 7v-4c5 0 8.5 1.6 11 5-1-5-4-10-11-11z",play:"M8 5v14l11-7z",
   cube:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",caret:"M6 9l6 6 6-6",x:"M6 6l12 12M18 6L6 18",pin:"M14 3l7 7-3 1-4 4 1 5-2 1-4-5-5 5-1-1 5-5-5-4 1-2 5 1 4-4z",
   bold:"M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z",ital:"M10 5h8M6 19h8M14 5l-4 14",und:"M7 4v7a5 5 0 0 0 10 0V4M5 20h14",ul:"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   ol:"M10 6h10M10 12h10M10 18h10M4 5h1v4M4 14h2l-2 3h2",link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",clock:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
-  circle:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",check:"M5 12l5 5L20 7",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"};
+  smile:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1 1.500 2.400 2.300 4 2.300s3-.8 4-2.300M9 9.500v.01M15 9.500v.01",clip:"M20 11.500l-8.300 8.300a5 5 0 0 1-7-7L13 4.500a3.300 3.300 0 0 1 4.700 4.700l-8.300 8.200a1.600 1.600 0 0 1-2.300-2.300l7.600-7.600",full:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",circle:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",check:"M5 12l5 5L20 7",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"};
 const sv=(n,c)=>`<svg class="st-i${c?" "+c:""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[n]||""}"/></svg>`;
 
 const css=document.createElement("style");css.textContent=`
@@ -53,7 +53,7 @@ const css=document.createElement("style");css.textContent=`
 .sh-nfl{font-size:12px;color:var(--muted)}.sh-nfw{color:#306eba;text-decoration:none;font-size:14px}.sh-nfw b{font-weight:700}.sh-nfp{font-size:13.5px;margin-top:2px}
 .sh-tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);overflow-x:auto}
 .sh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 9px 7px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
-.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
+.sh-tabs .sh-docs{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#306eba!important}.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
 @media(max-width:700px){.sh-name>a{font-size:24px}.sh-top{padding:10px 12px 6px}.sh-nf{min-width:0}}
 .btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -143,7 +143,7 @@ function items(){
     const k=a.k==="created"||a.k==="edited"||a.k==="deleted"?"audit":a.k;
     out.push({src:"sm",id:a.id,k,at:a.at,a});
   });
-  (P.activities||[]).forEach(a=>{if(a.kind==="task")return;const sys=a.kind==="status"||a.kind==="payment";if(!sys&&!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:sys?"sys":a.kind,at:a.created_at,c:a})});
+  (P.activities||[]).forEach(a=>{if(a.kind==="task")return;const sys=a.kind==="status"||a.kind==="payment";if(!sys&&!["note","call","text","email"].includes(a.kind))return;out.push({src:"crm",id:a.id,k:sys?"sys":a.kind,at:a.kind==="call"&&callParts(a.body).at||a.created_at,c:a})});
   const smCalls=sm.filter(a=>a.k==="call"||a.k==="text").map(a=>+new Date(a.at));
   const legs=(P.comms||[]).filter(c=>c.channel!=="sms").map(c=>({c,t:+new Date(c.at)}));
   (P.comms||[]).forEach(c=>{const t=+new Date(c.at);const old=synced&&t<=+new Date(synced),end=t+(Number(c.dur??c.duration_sec)||0)*1000;
@@ -182,9 +182,15 @@ function followups(){
 }
 
 /* ---------- rendering one activity like Smart Moving ---------- */
-const OUTC=["Connected","No Answer","Left Voicemail","Left Live Message","Busy","Wrong Number","Number Disconnected"];
+const OUTC=["No Answer","Busy","Wrong Number","Left Live Message","Left Voicemail","Connected","Number Disconnected"];
 /* a call logged by hand is saved as "Outcome: notes" ("Not In Service" is the older name of Number Disconnected) */
-function callParts(b){const s=String(b||""),o=[...OUTC,"Not In Service"].find(x=>s===x||s.startsWith(x+": "));return o?{out:o,note:s.slice(o.length+2)}:{out:"",note:s}}
+function callParts(b){const s=String(b||""),o=[...OUTC,"Not In Service"].find(x=>s===x||s.startsWith(x+": "));const w=CALLT.exec(s),n=o?s.slice(o.length+2):s;return {out:o||"",note:w?n.replace(CALLT,"").trim():n,inb:!!w&&w[1]==="Inbound",at:w?ptAt(`${w[4]}-${w[2]}-${w[3]}`,h24(w[5])):null}}
+/* a call that came in, or one from earlier, carries that in its own words at the end: "(Inbound call, 12/27/2026 at 2:00 PM)" */
+const CALLT=/\s*\((Inbound|Outbound) call, (\d\d)\/(\d\d)\/(\d{4}) at (\d{1,2}:\d\d [AP]M)\)$/;
+const h24=t=>{const m=/^(\d+):(\d\d) ([AP])M$/.exec(t);return String(+m[1]%12+(m[3]==="P"?12:0)).padStart(2,"0")+":"+m[2]},h12=(t,z)=>{const [h,m]=t.split(":");return (z?String(+h%12||12).padStart(2,"0"):+h%12||12)+":"+m+(+h<12?" AM":" PM")};
+const nowT=()=>new Date().toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}),nowD=()=>new Date().toLocaleDateString("en-CA",{timeZone:TZ});
+/* a day and a time of day in San Diego, as a moment */
+const ptAt=(d,t)=>{const u=Date.parse(d+"T"+t+":00Z");for(const h of [7,8]){const x=new Date(u+h*36e5);if(x.toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})===t)return x.toISOString()}return new Date(u+288e5).toISOString()};
 function kebab(it,opts){if(!opts.length)return "";const open=S.menu===it.id;
   return `<div class="st-act">${opts.some(o=>o[0]==="reply")?`<button data-act="streply" data-k="${it.k}" data-id="${esc2(it.id)}" title="Reply">${sv("reply")}</button>`:""}<button data-act="stmenu" data-id="${esc2(it.id)}" aria-label="More">${sv("more","f")}</button>
    ${open?`<div class="st-menu">${opts.map(o=>`<button data-act="stdo" data-do="${o[0]}" data-id="${esc2(it.id)}" data-k="${it.k}" class="${o[2]||""}">${o[1]}</button>`).join("")}</div>`:""}</div>`}
@@ -202,7 +208,7 @@ function evHtml(it){
       sub=a.ct==="Inbound"?`${esc2(by)} received a call from ${esc2(a.cust||cust)} ${esc2(ph(a.fno))}`:`${esc2(by)} made a phone call to ${esc2(a.cust||cust)} ${esc2(ph(a.tno))} via RingCentral`;
       const cn=mark(it.id,"callnote");body=cn?cn.value:a.body;
       extra=(a.out?`<div class="st-sub">Call Outcome: ${esc2(words(a.out))}</div>`:"")+(rcRecFor(it)?recPlayer(rcRecFor(it).rec,rcRecFor(it).dur||a.rdur||a.dur):"")+(a.rec&&!rcRecFor(it)?`<a class="st-rec" href="https://app.smartmoving.com/opportunities/${esc2(o.sm_opportunity_id)}/sales" target="_blank" rel="noopener" title="Plays in Smart Moving">${sv("play","f")} ${mmss(a.rdur||a.dur)}</a>`:"");
-      menu=[pinOpt,["callnote","Edit"]];
+      menu=[pinOpt,["callnote","Edit"],["recsync","Sync missing recording"]];
     }else if(it.k==="text"){av="text";const out=!/^in/i.test(a.dir||"");title=out?"Outgoing SMS":"Incoming SMS";
       sub=out?`${esc2(a.fn||a.by||"You")} sent SMS to ${esc2(a.tn||cust)} (${esc2(phd(a.to))})`:`${esc2(a.fn||cust)} sent SMS to ${esc2(a.tn||"you")} (${esc2(phd(a.to))})`;body=a.body;
       if(a.files)extra=`<div class="st-sub">${a.files.length} attachment${a.files.length>1?"s":""}</div>`;menu=[pinOpt,["reply","Reply"]];
@@ -217,15 +223,15 @@ function evHtml(it){
   }else if(it.k==="sys"){title=esc2(it.c.created_by||"System User");body=it.c.body;
   }else if(it.src==="crm"){const c=it.c;av={note:"note",call:"call",text:"text",email:"email"}[it.k];
     title={note:"Note",call:"Call",text:"Outgoing SMS",email:"Email"}[it.k];
-    sub={note:`${esc2(c.created_by||"You")} added a note.`,call:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
+    sub={note:`${esc2(c.created_by||"You")} added a note.`,call:callParts(c.body).inb?`${esc2(c.created_by||"You")} received a call from ${esc2(cust)}`:`${esc2(c.created_by||"You")} logged a call with ${esc2(cust)}`,text:`${esc2(c.created_by||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`,email:`${esc2(c.created_by||"You")} sent an email to ${esc2(o.email||cust)}`}[it.k];
     if((it.k==="email"||it.k==="text")&&typeof window.crmEstVersion==="function")extra=window.crmEstVersion(c.id);
     body=c.body;if(it.k==="call"){const p=callParts(c.body),cn=mark(it.id,"callnote");if(p.out)extra=`<div class="st-sub">Call Outcome: ${esc2(p.out)}</div>`;body=cn?cn.value:p.note}
     menu=[pinOpt,...(it.k==="text"||it.k==="email"?[["reply","Reply"]]:it.k==="call"?[["callnote","Edit"]]:[]),["del","Delete","bad"]];
   }else{const r=it.r,inb=/^in/i.test(r.direction||"");av=it.k;
     if(it.k==="call"){title="Call";sub=inb?`${esc2(r.rep||"You")} received a call from ${esc2(cust)} ${esc2(ph(o.phone))}`:`${esc2(r.rep||"You")} made a phone call to ${esc2(cust)} ${esc2(ph(o.phone))} via RingCentral`;extra=(r.result?`<div class="st-sub">Call Outcome: ${esc2(words(r.result))}</div>`:"")+recPlayer(r.rec,r.dur);}
     else{title=inb?"Incoming SMS":"Outgoing SMS";sub=inb?`${esc2(cust)} sent SMS to ${esc2(r.line||"you")}`:`${esc2(r.rep||"You")} sent SMS to ${esc2(cust)} (${esc2(phd(o.phone))})`}
-    body=r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[])];}
-  if((it.k==="text"||it.k==="email"||it.k==="call")&&S.ib&&S.ib.id===o.id&&S.ib.all.has(it.id)){const un=S.ib.un.has(it.id);if(un)cls="unr";menu=[[un?"read":"unread",un?"Mark Read":"Mark UnRead"],...menu]}
+    const cn=it.k==="call"&&mark(it.id,"callnote");body=cn?cn.value:r.text;menu=[pinOpt,...(it.k==="text"?[["reply","Reply"]]:[["callnote","Edit"],["recsync","Sync missing recording"]])];}
+  if((it.k==="text"||it.k==="email"||it.k==="call")&&S.ib&&S.ib.id===o.id&&S.ib.all.has(it.id)){const un=S.ib.un.has(it.id);if(un)cls="unr";menu=[...menu,[un?"read":"unread",un?"Mark Read":"Mark UnRead"]]}
   const long=String(body||"").length>420||String(body||"").split("\n").length>6;
   const icon={call:"phone",text:"sms",email:"mail",note:"note",audit:"user",cube:"cube"}[av];
   const ico=av==="cube"?sv("cube"):av==="audit"?sv("user"):ic(icon);
@@ -237,14 +243,13 @@ function fuHtml(f){
   const over=!f.done&&f.due&&new Date(f.hasTime?f.due:String(f.due).slice(0,10)+"T23:59:59")<new Date();
   const when=f.hasTime?D(f.due):sdate(String(f.due).slice(0,10));
   const id="fu:"+f.id,open=S.menu===id;
-  return `<div class="st-ev st-fu"><div class="st-av a-fu">${sv("clock")}</div><div class="st-bd"><b>Follow-up (${esc2(f.rule||f.type)})</b>
-    <div class="st-sub">${over?'<span class="st-over">OVERDUE</span> ':""}${esc2(when)}</div>
-    <div style="margin-top:6px"><button class="st-circ${f.done?" done":""}" data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?sv("check"):sv("circle")} Follow-up ${f.done?"complete":"incomplete"}.</button></div>
-    <div class="st-sub">Assigned to ${esc2(f.who||"")}</div>${f.title?`<p>${esc2(f.title)}</p>`:""}${f.notes?`<p class="st-sub">${esc2(f.notes)}</p>`:""}</div>
-    <div class="st-r"><div class="st-when" style="color:${over?"var(--bad)":"inherit"}">${f.type?esc2(f.type):""}</div>
+  return `<div class="st-ev st-fu${over?" pin":""}">${over?`<span class="st-pinb" title="Overdue">${sv("clock")}</span>`:""}<div class="st-av a-fu" title="${esc2(f.type)}">${sv("clock")}</div><div class="st-bd"><b>Follow-up (${esc2(f.rule||f.type)})</b>
+    <div><button class="st-circ${f.done?" done":""}" data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?sv("check"):sv("circle")} Follow-up ${f.done?"complete":"incomplete"}.</button></div>
+    ${f.title?`<p class="st-fut">${esc2(f.title)}</p>`:""}${f.notes?`<p class="st-sub">${esc2(f.notes)}</p>`:""}</div>
+    <div class="st-r"><div class="st-when">${over?'<span class="st-over">OVERDUE</span> ':""}${esc2(when)}</div>
      <div class="st-act"><button data-act="stmenu" data-id="${esc2(id)}" aria-label="More">${sv("more","f")}</button>${open?`<div class="st-menu">
       ${f.src==="sm"&&f.done?"":`<button data-act="stfuedit" data-src="${f.src}" data-id="${esc2(f.id)}">Edit</button>`}<button data-act="stfudel" data-src="${f.src}" data-id="${esc2(f.id)}" class="bad">Delete</button>
-      <button data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?"Mark Incomplete":"Mark Complete"}</button></div>`:""}</div></div></div>`;
+      <button data-act="stfudone" data-src="${f.src}" data-id="${esc2(f.id)}" data-on="${f.done?1:0}">${f.done?"Mark Incomplete":"Mark Complete"}</button></div>`:""}</div><div class="st-sub">Assigned to ${esc2(f.who||"")}</div></div></div>`;
 }
 
 /* ---------- composer ---------- */
@@ -258,7 +263,25 @@ function addSig(force){const s=mySig();if(!force&&s.auto===false)return;
   if(S.comp==="email"){const ed=$("#st_ed"),t=sigText("email");if(!ed||!t)return;if(!force&&ed.innerText.trim())return;if(force&&ed.innerText.includes(t.split("\n")[0]))return toast("The signature is already in this email");ed.innerText=(ed.innerText.trim()?ed.innerText.replace(/\s+$/,"")+"\n\n":"\n\n")+t}
   else if(S.comp==="text"){const b=$("#st_body"),t=sigText("text");if(!b||!t)return;if(!force&&b.value.trim())return;if(force&&b.value.includes(t))return toast("The signature is already in this text");b.value=(b.value.trim()?b.value.replace(/\s+$/,"")+"\n":"\n")+t;seg()}}
 function sigChip(){return `<button class="st-lnk" data-act="stsig" title="Add your signature (set it under Signature)">Signature</button><button class="st-lnk" data-act="stsigedit" title="Edit your email and text signatures">Edit</button>`}
-function followChk(){return `<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`}
+/* the line behind the tick, like SmartMoving's: Create a follow-up [Call] assigned to [person] for [Today] + add time */
+const sel=(id,L,v,c,lab)=>`<select id="${id}" class="st-sel" data-chg="${c}" aria-label="${lab}">${L.map(x=>`<option value="${esc2(x[0])}" ${x[0]===v?"selected":""}>${esc2(x[1])}</option>`).join("")}</select>`;
+const wday=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{timeZone:"UTC",weekday:"long"}),HRS=[8,9,10,11,12,13,14,15,16,17].map(h=>String(h).padStart(2,"0")+":00");
+const flSet=()=>{const f=S.fl,t=nowD();return {type:f.type||"Call",who:f.who||BOOT.me.name,day:f.day||t,date:f.day==="custom"?f.date||"":f.day||t,time:f.time||"",clock:f.time==="custom"?f.clock||"":f.time||""}};
+function followChk(){const h=`<label class="chk"><input type="checkbox" id="st_follow" data-chg="stfollow" ${S.follow?"checked":""}> Create a follow-up</label>`;if(!S.follow)return h;
+  const f=flSet(),t=nowD(),W=repNames(),D=[[t,"Today"],[addDays(t,1),"Tomorrow"],...[2,3,4,5,6].map(n=>addDays(t,n)).map(d=>[d,wday(d)]),["custom","Custom"]];
+  return `<span class="st-fl">${h}${sel("fl_type",["Call","Email","Text"].map(x=>[x,x]),f.type,"stfl","Follow-up type")}<span>assigned to</span>${sel("fl_who",(W.includes(f.who)?W:[f.who,...W]).map(x=>[x,x]),f.who,"stfl","Assigned to")}<span>for</span>${sel("fl_day",D,f.day,"stfl","Day")}${f.day==="custom"?`<input type="date" id="fl_date" class="st-in" data-chg="stfl" min="${t}" value="${esc2(f.date)}" aria-label="Date">`:""}
+   ${f.time?`<span>at</span>${sel("fl_time",[...HRS.map(x=>[x,h12(x)]),["custom","Custom"],["","No time"]],f.time,"stfl","Time")}${f.time==="custom"?`<input type="time" id="fl_clock" class="st-in" data-chg="stfl" value="${esc2(f.clock)}" aria-label="Time of day">`:""}`:'<button class="st-lnk" data-act="stfltime">+ add time</button>'}</span>`}
+/* null: no tick. false: something is still missing, and the person was told */
+function fuPlan(){if(!S.follow)return null;const f=flSet();if(!f.date){toast("Pick the day of the follow-up",true);return false}if(f.time==="custom"&&!f.clock){toast("Pick the time of the follow-up",true);return false}
+  return {type:f.type,who:f.who,due:f.date,time:f.clock,title:f.type+" "+(P.opp.customer_name||"customer"),notes:""}}
+async function fuMake(id,f){const here=()=>P&&P.opp&&P.opp.id===id;if(here()){S.follow=false;S.fl={}}
+  try{const r=await st("crm_sales_tab",{action:"fu_create",opp_id:id,...f});BOOT_AT=0;if(here()&&S.id===id){S.tab=r;headRefresh();if($("#st-root"))draw()}toast("Follow-up created");return true}
+  catch(e){fail(e);if(here()&&$("#st-root")){draw();drawer({...f,hasTime:!!f.time,due:f.time?ptAt(f.due,f.time):f.due})}return false}}
+/* Log a Call: direction, outcome, day and time */
+const lgSet=()=>{const l=S.lg,t=nowD();return {dir:l.dir||"Outbound",out:l.out||"",day:l.day||t,date:l.day==="custom"?l.date||"":l.day||t,time:l.time||"",clock:l.time==="custom"?l.clock||"":l.time||nowT()}};
+function logTop(){const l=lgSet(),t=nowD(),D=[-3,-2,-1,0].map(n=>addDays(t,n)).map((d,i)=>[d,i===3?"Today":i===2?"Yesterday":wday(d)]);
+  return `<div class="st-row st-lgt" style="margin-top:0">${sel("st_dir",[["Inbound","Inbound"],["Outbound","Outbound"]],l.dir,"stlg","Direction")}${sel("st_out",[["","Select an outcome"],...OUTC.map(x=>[x,x])],l.out,"stlg","Call outcome")}<span class="st-sp"></span>${sel("lg_day",[...D,["custom","Custom"]],l.day,"stlg","Day of the call")}${l.day==="custom"?`<input type="date" id="lg_date" class="st-in" data-chg="stlg" max="${t}" value="${esc2(l.date)}" aria-label="Date of the call">`:""}
+   ${sv("clock")}${sel("lg_time",[["",h12(nowT(),1)],...HRS.map(x=>[x,h12(x,1)]),["custom","Custom"]],l.time,"stlg","Time of the call")}${l.time==="custom"?`<input type="time" id="lg_clock" class="st-in" data-chg="stlg" value="${esc2(l.clock)}" aria-label="Time of day of the call">`:""}<button class="st-lnk" data-act="stlogcall" aria-label="Close">${sv("x")}</button></div>`}
 /* what was sent or saved is no longer a draft */
 function sent(k,id){if(window.crmMail)window.crmMail.clear(k,id)}
 /* the message went out while the person had already gone to another page or job: nothing on that screen may change, only the kept draft goes */
@@ -267,23 +290,24 @@ document.addEventListener("input",ev=>{if(window.crmMail&&ev.target.closest&&ev.
 function composer(){
   const o=P.opp,t=S.comp;
   let c="";
-  if(t==="note") c=`<div class="st-to" style="border:0;padding-top:0"><span class="st-sp"></span>${tplMenu("note")}</div><textarea id="st_body" placeholder="Note"></textarea><div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
+  if(t==="note") c=`<textarea id="st_body" placeholder="Note"></textarea>${S.follow?`<div class="st-row st-xt"><span class="st-sp"></span>${window.crmCallRow?window.crmCallRow():""}${tplMenu("note")}</div>`:""}<div class="st-row">${followChk()}<span class="st-sp"></span>${S.follow?"":(window.crmCallRow?window.crmCallRow():"")+tplMenu("note")}<button class="btn pri" data-act="stsave" data-k="note">Add Note</button></div>`;
   if(t==="email"){const to=S.toEmail==null?(o.email||""):S.toEmail;
-    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:`<input id="st_to" placeholder="Type an email" data-chg="stto">`}<span class="st-sp"></span>${tplMenu("email")}${sigChip()}${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
-     ${S.cc?`<div class="st-to"><span>Cc:</span><input id="st_cc" placeholder="Type an email"></div>`:""}
-     <div class="st-to"><input id="st_subj" placeholder="Subject" style="padding-left:0"></div>
-     <div class="st-tool">${[["bold","bold"],["italic","ital"],["underline","und"],["insertUnorderedList","ul"],["insertOrderedList","ol"],["createLink","link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${words(b[0])}">${sv(b[1])}</button>`).join("")}</div>
+    c=`<div class="st-to"><span>To:</span>${to?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(to)}&gt;<button data-act="sttoclear" aria-label="Remove">${sv("x")}</button></span>`:""}<input id="st_to" placeholder="Type an email" data-chg="stto" aria-label="${to?"Another address (goes in Cc)":"To"}">${tplMenu("email")}${sigChip()}</div>
+     <div class="st-to"><span>Subject:</span><input id="st_subj" placeholder="Type a subject" aria-label="Subject">${S.cc?"":'<button class="st-lnk" data-act="stcc">Add Cc</button>'}</div>
+     ${S.cc?`<div class="st-to"><span>Cc:</span><input id="st_cc" placeholder="Type an email" aria-label="Cc"></div>`:""}
+     <div class="st-tool">${[["bold","bold","Bold"],["italic","ital","Italic"],["underline","und","Underline"],["insertOrderedList","ol","Ordered List"],["insertUnorderedList","ul","Unordered List"],["createLink","link","Insert Link"]].map(b=>`<button data-act="stfmt" data-c="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${sv(b[1])}</button>`).join("")}<span class="st-dd"><button data-act="stemo" title="Emoticons" aria-label="Emoticons">${sv("smile")}</button></span>${window.crmMail?`<button data-act="mfpick" title="Attach" aria-label="Attach">${sv("clip")}</button>`:""}<button data-act="stfull" title="Fullscreen" aria-label="Fullscreen">${sv("full")}</button></div>
      <div id="st_ed" class="st-ed" contenteditable="true" data-ph="Type something"></div>${window.crmMail?window.crmMail.html():""}
      <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn" data-act="stlog" data-k="email" title="Saves this email to the activity list">Log as Sent</button><button class="btn pri" data-act="stsendmail" title="Sends this email to the customer from info@elitefurnituremoving.com and saves it to the activity list">Send Email</button></div>`}
-  if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button><span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">${S.logcall?"Hide call log":"Log a Call"}</button></div>
+  if(t==="call"&&S.logcall)c=logTop()+`<textarea id="st_body" placeholder="Describe the call" style="margin-top:10px"></textarea>
+     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri st-pale" data-act="stsave" data-k="call" ${S.lg.out?"":"disabled"}>Log Call</button></div>`;
+  else if(t==="call"){c=`<div class="st-row" style="margin-top:0">${o.phone?`<button class="st-chip" data-act="sxcall">${ic("phone")} Call ${esc2(o.customer_name||"customer")}</button>`:""}<button class="st-chip${S.dial?" on":""}" data-act="stdial">${ic("phone")} Dial Number</button>${window.crmCallRow?window.crmCallRow():""}<span class="st-sp"></span><button class="st-lnk" data-act="stlogcall">Log a Call</button></div>
      ${S.dial?`<div class="st-row"><input id="st_dial" type="tel" placeholder="Phone number" style="max-width:220px"><button class="btn sm" data-act="stdialgo">Call</button></div>`:""}
-     ${S.logcall?`<div class="st-row"><select id="st_out" style="max-width:220px" aria-label="Call outcome">${OUTC.map(x=>`<option>${x}</option>`).join("")}</select></div>`:""}
-     <textarea id="st_body" placeholder="Call Notes…" style="margin-top:10px"></textarea>
-     <div class="st-row">${followChk()}<span class="st-sp"></span>${S.logcall?'<button class="btn pri" data-act="stsave" data-k="call">Log Call</button>':'<button class="btn pri" data-act="stfuopen">Create Follow-up</button>'}</div>`}
+     <textarea id="st_body" placeholder="Call Notes..." style="margin-top:10px"></textarea>
+     <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri st-pale" data-act="stfucall" ${S.follow?"":"disabled"}>Create Follow-up</button></div>`}
   if(t==="text"){const stop=textStop();c=`${stop?`<div class="banner bad" style="margin:0 0 10px">This customer texted STOP on ${sdate(stop.slice(0,10))}. Texts are blocked until they text START. Call or email instead.</div>`:""}<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
-     <div class="st-row"><span class="mut sml" id="st_seg">Number of SMS segments: 0</span><span class="st-sp"></span>${followChk()}<button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button>${typeof window.crmLaterBtn==="function"&&!stop?window.crmLaterBtn(o):""}<button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>${typeof window.crmLaterStrip==="function"?window.crmLaterStrip(o):""}`}
-  return `<div class="st-comp"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
+     <div class="st-row">${followChk()}<span class="st-sp"></span><span class="mut" id="st_seg">Number of SMS segments: 0</span><button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button>${typeof window.crmLaterBtn==="function"&&!stop?window.crmLaterBtn(o):""}<button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>${typeof window.crmLaterStrip==="function"?window.crmLaterStrip(o):""}`}
+  return `<div class="st-comp${S.full&&t==="email"?" st-full":""}"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
 /* same rule as crm_text_stopped() in the database, which refuses the send: the message is only the stop word, and START lifts it */
 function textStop(){const L=(P.comms||[]).filter(e=>e.channel==="sms"&&e.direction==="Inbound"&&/^[^a-z]*(stop|stop ?all|unsubscribe|opt ?out|stop texting( me)?|start|unstop)[^a-z]*$/i.test(e.text||"")).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
@@ -297,10 +321,16 @@ function footer(){const L=items(),
 /* ---------- right column ---------- */
 function pop(key,label,list,cur,saver){const open=S.menu==="pop:"+key;
   return `<span class="st-dd"><button class="st-lnk" data-act="stmenu" data-id="pop:${key}">${esc2(cur||label)} ${sv("caret")}</button>${open?`<div class="st-pop" data-pop="${key}"><input placeholder="${label==="--"?"Search people":"Search "+esc2(label.toLowerCase())}" data-inp="stpopq" autocomplete="off"><div class="st-opts">${list.map(v=>`<button class="${v===cur?"on":""}" data-act="stpick" data-s="${saver}" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")||'<div class="mut sml" style="padding:8px 12px">Nothing to choose</div>'}</div></div>`:""}</span>`}
+/* Dec 29, 2026: a signed contract is seen on the job without opening Documents: who signed, when, one click to the signed copy */
+function conRow(){const k=typeof window.contractSigned==="function"?window.contractSigned():null,o=P.opp,ask=Object.entries((o.extra||{}).sig_req||{}).filter(([d])=>/contract$/.test(d)).map(x=>x[1]).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const f=t=>new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+  if(typeof window.crmContractRow==="function")return window.crmContractRow(P,k,ask); /* finish.js: started, finished, completed, cleared */
+  return k?`<span>Contract</span><span><a href="#" data-act="docview" data-sig="${esc2(k.id)}" style="color:#1b7a34;font-weight:600">Signed ${esc2(f(k.signed_at))}</a><br><small>by ${esc2(k.signed_name||"")}</small></span>`
+   :ask?`<span>Contract</span><span style="color:#b54708;font-weight:600">Not signed yet<br><small style="font-weight:400">sent ${esc2(f(ask.at))}</small></span>`:""}
 function infoCard2(){
-  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
-  return `<div class="st-card"><h3>Information</h3><div class="st-kv">
+  return `<div class="st-card"><h3>${sv("info")}Information</h3><div class="st-kv">
    <span>Quote Number</span><span>${o.quote_number}</span>
    <span>Service Type</span><span>${esc2(o.service_type||"Moving")}</span>
    <span>Service Date</span><span>${o.service_date?sdate(o.service_date):"--"}</span>
@@ -313,17 +343,19 @@ function infoCard2(){
    <span>Estimator</span><span>${pop("est","--",repNames(),ex.estimator||I.estimator||"",'x:estimator')}</span>
    <span>Move Coordinator</span><span>${pop("coord","--",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"",'x:coordinator')}</span>
    <span>Lead Status</span><span>${pop("ls","Lead Status",lines(SET.lead_statuses),o.lead_status||I.leadStatus,"lead_status")}</span>
-   <span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
+   ${conRow()}<span>Outstanding Balance</span><span>${due>0.005&&["booked","completed","closed"].includes(o.status)?money(due):"--"}</span></div></div>`;
 }
 function stopsCard2(){const o=P.opp,x=(o.extra||{}).stops||{};
   const det=(p,k)=>{const e=x[k]||{};return [o[p+"_type"]||"",(num(e.flights)||0)+" flights of stairs",e.elevator?"Elevator":""].filter(Boolean).join(" • ")};
-  const a=p=>esc2(String(o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,q,ch)=>q+ch.toUpperCase()));
-  return `<div class="st-card"><h3>Stops<span class="st-sp"></span><button class="st-lnk" data-act="editstops">${ic("edit")}</button></h3>
-   <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div>${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
-   <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div>${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
+  /* the whole address (street, city, state, ZIP), the same line the Estimate tab shows */
+  const full=p=>{try{const L=window.crmStopList?window.crmStopList(o):[],s=L.find(z=>z.k===p);if(s&&window.crmStopAddress)return window.crmStopAddress(s)}catch(_){}return ""};
+  const a=p=>esc2(String(full(p)||o[p+"_address"]||[o[p+"_city"],o[p+"_zip"]].filter(Boolean).join(", ")||"Not entered").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,q,ch)=>q+ch.toUpperCase()));
+  return `<div class="st-card"><h3>${ic("pin")}Stops<span class="st-sp"></span><button class="st-lnk" data-act="editstops">${ic("edit")}</button></h3>
+   <div class="st-stop"><span class="st-dot"></span><div><div class="mut sml">Origin Address</div><div data-act="editstops" title="Click to change this address" style="cursor:pointer">${a("origin")}</div><div class="mut sml">${esc2(det("origin","origin"))}</div></div></div>
+   <div class="st-stop"><span class="st-dot d"></span><div><div class="mut sml">Destination Address</div><div data-act="editstops" title="Click to change this address" style="cursor:pointer">${a("dest")}</div><div class="mut sml">${esc2(det("dest","dest"))}</div></div></div></div>`}
 function detailsCard(){const c=CALC||{},o=P.opp;
-  return `<div class="st-card"><h3>Opportunity Details</h3><div class="st-det"><div><small>Volume</small><b>${Math.round(num(c.vol||o.volume)).toLocaleString()}</b> cuft</div><div><small>Weight</small><b>${Math.round(num(c.weight)||num(c.vol||o.volume)*7).toLocaleString()}</b> lbs</div>
-   <div><small>Crew</small>Trucks <b>${num(c.trucks||o.trucks)||0}</b></div><div><small>&nbsp;</small>Movers <b>${num(c.men||o.crew)||0}</b></div></div></div>`}
+  return `<div class="st-card"><h3>${ic("truck")}Opportunity Details</h3><div class="st-kv"><span>Volume (cuft)</span><span>${Math.round(num(c.vol||o.volume)).toLocaleString()}</span><span>Weight (lbs)</span><span>${Math.round(num(c.weight)||num(c.vol||o.volume)*7).toLocaleString()}</span>
+   <span>Crew</span><span class="st-crew"><span title="Trucks">${ic("truck")} ${num(c.trucks||o.trucks)||0}</span><span title="Movers">${sv("user")} ${num(c.men||o.crew)||0}</span></span></div></div>`}
 function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div>
@@ -347,7 +379,7 @@ ACT.mcmail=async el=>{const i=+el.dataset.i,x=(MCL.rows||[])[i];if(!x||!x.campai
   try{MCL.mail[x.campaign_id]=await mcGet("opp="+encodeURIComponent(P.opp.id)+"&mail="+encodeURIComponent(x.campaign_id))}catch(e){MCL.mail[x.campaign_id]={error:e.message}}if($("#modal.open"))mcDraw()};
 function relCard(){const R=P.related||[];return R.length?`<div class="st-card"><h3>Other quotes for this customer</h3>${R.map(r=>`<div class="line" data-act="open" data-id="${r.id}" style="cursor:pointer"><span>#${r.quote_number} ${bdg(r.status)}<small> ${r.service_date?sdate(r.service_date):""}</small></span><span>${money0(r.actual_total??r.est_total)}</span></div>`).join("")}</div>`:""}
 function rawCard(){const r=S.sm&&S.sm.raw;if(!r)return "";
-  return `<div class="st-card"><h3>Inbound Lead Raw Body</h3><button class="btn pri" data-act="straw">View Inbound Lead Raw Body</button></div>`}
+  return `<div class="st-card"><h3>${ic("doc")}Inbound Lead Raw Body</h3><button class="btn pri" data-act="straw">View Inbound Lead Raw Body</button></div>`}
 
 /* ---------- the tab ---------- */
 function draw(){
@@ -359,24 +391,23 @@ function draw(){
   if(f!=="followups"){
     let last="";shown.forEach(x=>{const m=monthOf(x.at);if(m!==last){tl+=`<div class="st-month">${m}</div>`;last=m}tl+=evHtml(x)})}
   const bm=S.menu==="send";
-  const keep={b:S.drawn===S.comp&&$("#st_body")?$("#st_body").value:"",o:$("#st_out")&&$("#st_out").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
+  const keep={b:S.drawn===S.comp&&$("#st_body")?$("#st_body").value:"",d:$("#st_dial")&&$("#st_dial").value,s:$("#st_subj")&&$("#st_subj").value,e:$("#st_ed")&&$("#st_ed").innerHTML,c:$("#st_cc")&&$("#st_cc").value};
   const af=document.activeElement&&document.activeElement.id==="af_q"?document.activeElement.selectionStart:null;
   const es=$("#es_box");if(es)es.remove();
   root.innerHTML=`<div class="st-wrap"><div>
-   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>${typeof window.crmQuickBtn==="function"?window.crmQuickBtn():""}${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}
-    <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button><span class="st-sp"></span>
+   <div class="st-head"><h2>Sales - #${o.quote_number}</h2><button class="st-chip" data-act="stfuopen">${sv("clock")} Create Follow-up</button>
+    <button class="st-chip${(o.extra||{}).omit_review?" on":""}" data-act="stomit" title="When on, no review request goes out after this move">${(o.extra||{}).omit_review?"Review Request Omitted":"Omit Review Request"}</button>${typeof window.crmQuickBtn==="function"?window.crmQuickBtn():""}${ACT.ttopen?`<button class="st-chip" data-act="tkopen">Apply Task Template</button>`:""}<span class="st-sp"></span>
     <span class="st-split">${window.crmRawLead&&crmRawLead(o)?'<button class="btn pri" data-act="sxleadest">Create Estimate</button>':'<button class="btn pri" data-act="otab" data-t="estimate">Send Estimate</button>'}<button class="btn pri" data-act="stmenu" data-id="send" aria-label="More">${sv("caret")}</button>${bm?`<div class="st-menu"><button data-act="stdelq" class="bad">Delete</button>${["lead","opportunity"].includes(o.status)?`<button data-act="stlost">Mark Lost</button>`:""}</div>`:""}</span></div>
    ${composer()}
    <div id="es_slot"></div>
    ${window.crmTaskShift&&S.tab?window.crmTaskShift(o,S.tab.tasks):""}
-   <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["inventory","Inventory"],["followups","Follow-ups"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
-   ${typeof window.crmActBox==="function"?window.crmActBox(all.length+fus.length):""}
+   <div class="st-filt"><b style="font-size:17px;font-weight:500;margin-right:auto">Activity</b>${typeof window.crmActBox==="function"?window.crmActBox(all.length+fus.length):""}${[["all","All"],["notes","Notes"],["emails","Emails"],["calls","Calls"],["texts","Texts"],["followups","Follow-ups"],["inventory","Inventory"]].map(x=>`<button class="st-chip${f===x[0]?" on":""}" data-act="stf" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
    <div class="af-l">${tl||`<p class="mut">${S.sm?"No activity yet.":"Loading activity…"}</p>`}</div>
    ${S.sm&&S.sm.act_synced?`<p class="mut sml">Smart Moving activity copied ${D(S.sm.act_synced)}${S.sm.fu_synced?" · follow-ups copied "+D(S.sm.fu_synced):""}</p>`:""}
-  </div><div>${infoCard2()}${stopsCard2()}${typeof window.crmStoryCard==="function"?window.crmStoryCard(o):""}${detailsCard()}${mailCard()}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${rawCard()}${relCard()}</div></div>`;
+  </div><div>${infoCard2()}${stopsCard2()}${detailsCard()}${mailCard()}${rawCard()}${typeof window.crmStoryCard==="function"?window.crmStoryCard(o):""}${typeof window.crmContactsCard==="function"?window.crmContactsCard(o):""}${typeof window.crmMissingCard==="function"?window.crmMissingCard(o):""}${typeof window.crmCustomFields==="function"?window.crmCustomFields(o):""}${typeof window.crmChecklistCard==="function"?window.crmChecklistCard(o):""}${relCard()}</div></div>`;
   if(es&&$("#es_slot"))$("#es_slot").appendChild(es);
   if(keep.b&&$("#st_body"))$("#st_body").value=keep.b; if(keep.s&&$("#st_subj"))$("#st_subj").value=keep.s; if(keep.e&&$("#st_ed"))$("#st_ed").innerHTML=keep.e; if(keep.c&&$("#st_cc"))$("#st_cc").value=keep.c;
-  if(keep.o&&$("#st_out"))$("#st_out").value=keep.o;S.drawn=S.comp;
+  if(keep.d&&$("#st_dial"))$("#st_dial").value=keep.d;S.drawn=S.comp;
   if(window.crmMail)window.crmMail.restore(S.comp);
   seg();if(af!=null&&$("#af_q")){const q=$("#af_q");q.focus();try{q.setSelectionRange(af,af)}catch(_){}}
   if(typeof window.crmActFind==="function")window.crmActFind();
@@ -385,7 +416,7 @@ function draw(){
 function seg(){const b=$("#st_body"),s=$("#st_seg");if(!b||!s)return;const t=b.value,uni=/[^\x00-\x7F]/.test(t),n=t.length?Math.ceil(t.length/(uni?(t.length>70?67:70):(t.length>160?153:160))):0;s.textContent="Number of SMS segments: "+n}
 function tab(){
   const o=P.opp;$("#obody").innerHTML=`<div id="st-root"></div>`;
-  if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.f="all"}
+  if(S.id!==o.id){S.sm=null;S.tab=null;S.xd=null;S.menu=null;S.toEmail=null;S.cc=false;S.follow=false;S.fl={};S.logcall=false;S.lg={};S.full=false;S.f="all"}
   if(S.invFor!==o.id)S.inv=[];
   draw();if(S.id!==o.id||!S.sm)load();else if(!S.at||Date.now()-S.at>6e4)fresh();loadInv();
 }
@@ -426,29 +457,32 @@ window.oppHead=function(){
      ${o.phone?`<b>${esc2(ex.phone_type||"Mobile")}</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${more.map(p=>` <b>${esc2(p.type||"Other")}</b> <a class="sh-lnk" href="tel:${esc2(String(p.n).replace(/[^\d+]/g,""))}">${esc2(ph(p.n))}</a>`).join("")}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
    </div>${nfHtml()}</div>
-   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}<button class="sh-docs" data-act="smxdocopen" title="Documents of this job, signed and not signed">${ic("doc")}Documents</button></div></div>`;
 };
 ACT.sttext=()=>{S.menu=null;ST.otab="sales";S.comp="text";renderOpp()};
 ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};
 function headRefresh(){if(!P||!P.opp)return;const n=$("#st-nf");if(n)n.outerHTML=nfHtml();const c=$("#sh-ct"),o=P.opp;if(c){const m=c.querySelector(".st-dd");if(m&&o.phone)m.outerHTML=phoneMenu(o)}}
 
 /* ---------- follow-up drawer ---------- */
-function drawer(f){
-  const me=BOOT.me.name,d=f||{},due=d.due?String(d.due):"",dd=d.hasTime?new Date(due).toLocaleDateString("en-CA",{timeZone:TZ}):due.slice(0,10),
+/* o = the job when the panel is opened from the Follow-ups list (sales.js) and no job is open */
+function drawer(f,o){
+  const ed=f&&f.src,me=BOOT.me.name,d=f||{},due=d.due?String(d.due):"",dd=d.hasTime?new Date(due).toLocaleDateString("en-CA",{timeZone:TZ}):due.slice(0,10),
     tm=d.hasTime?new Date(due).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}):"";
-  let w=$("#st-dr");if(w)w.remove();w=document.createElement("div");w.id="st-dr";w.className="st-dr";
-  w.innerHTML=`<div class="st-drb" role="dialog" aria-modal="true" aria-label="${f?"Edit":"Add"} Follow-up"><div class="st-drh"><h2>${f?"Edit":"Add"} Follow-up</h2><button class="btn link" data-act="stdrclose" aria-label="Close">${sv("x")}</button></div>
-   <div class="st-drc">
-    <label><span>Type <i>*</i></span><select id="fd_type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select></label>
-    <label><span>Title <i>*</i></span><input id="fd_title" value="${esc2(d.title||"")}"></label>
-    <label><span>Assigned To <i>*</i></span><select id="fd_who">${opts(repNames(),d.who||me)}</select></label>
-    <label><span>Due Date <i>*</i></span><span class="st-date"><input type="date" id="fd_due" value="${esc2(dd||BOOT.today)}"><button data-act="stclrdate" title="Clear">${sv("x")}</button></span></label>
-    <div id="fd_tw">${tm?`<label>Due Time<input type="time" id="fd_time" value="${tm}"></label>`:'<button class="st-lnk" data-act="staddtime">+ Add Time</button>'}</div>
-    <label>Notes<textarea id="fd_notes" rows="4">${esc2(d.notes||"")}</textarea></label>
-   </div><div class="st-drf"><button class="btn" data-act="stdrclose">Cancel</button><button class="btn pri" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}">${f?"Save Follow-up":"Create Follow-up"}</button></div></div>`;
-  document.body.appendChild(w);w.addEventListener("click",e=>{if(e.target===w)w.remove()});$("#fd_title").focus();
+  const f1=(l,h,w)=>`<div class="tn-f${w?" w":""}"><span class="tn-l">${l}</span>${h}</div>`;
+  /* the same panel as Create New Follow-up of the plus menu (tasknew.js); another job on the screen closes it like every window */
+  const m=modal(`<div class="nl-h"><b>${ed?"Edit":"Create New"} Follow-up</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div><div class="tn-g">
+    ${f1("Type *",`<select id="fd_type" aria-label="Type">${FUT.map(t=>`<option ${String(d.type||"Call").toLowerCase()===t.toLowerCase()?"selected":""}>${t}</option>`).join("")}</select>`,1)}
+    ${f1("Title *",`<input id="fd_title" data-enter="stfusave" autocomplete="off" placeholder="Title" aria-label="Title" value="${esc2(d.title||"")}">`,1)}
+    ${f1("Assigned To *",`<select id="fd_who" aria-label="Assigned To">${opts(repNames(),d.who||me)}</select>`,1)}
+    ${f1("Due Date *",`<input type="date" id="fd_due" aria-label="Due Date" value="${esc2(dd||BOOT.today)}">`)}
+    ${f1("Due Time",`<div id="fd_tw">${tm?`<input type="time" id="fd_time" aria-label="Due Time" value="${tm}">`:'<a href="#" class="tn-add" data-act="staddtime">+ Add Time</a>'}</div>`)}
+    ${f1("Notes",`<textarea id="fd_notes" placeholder="Notes" aria-label="Notes">${esc2(d.notes||"")}</textarea>`,1)}
+   </div><div class="nl-foot"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="fd_go" data-act="stfusave" data-id="${f&&f.src==="crm"?esc2(f.id):""}" data-hide="${f&&f.src==="sm"?esc2(f.id):""}" data-opp="${esc2(o||"")}">${ed?"Save":"Create Follow-up"}</button></div>`),
+   x=$(".mbox",m),ok=()=>{$("#fd_go").disabled=!($("#fd_title").value.trim()&&$("#fd_due").value)};
+  x.classList.add("nl-side");["input","change"].forEach(n=>x.addEventListener(n,ok));ok();$("#fd_title").focus();
 }
-async function tabCall(p){const r=await st("crm_sales_tab",{opp_id:P.opp.id,...p});S.tab=r;return r}
+window.crmFuPanel=drawer;
+async function tabCall(p){const id=P.opp.id,r=await st("crm_sales_tab",{opp_id:id,...p});/* the answer belongs to the job it was asked for */if(S.id===id&&P&&P.opp&&P.opp.id===id)S.tab=r;return r}
 /* used by tasktpl.js: show the tab again with the answer of crm_sales_tab */
 window.crmSalesTabReload=()=>{S.load=false;return load(true)};
 window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.tab=r;if($("#st-root"))draw()};
@@ -457,7 +491,7 @@ window.crmSalesTabSet=(id,r)=>{if(!P||!P.opp||P.opp.id!==id||S.id!==id)return;S.
 document.addEventListener("click",e=>{if(!S.menu)return;if(e.target.closest(".st-menu,.st-pop,[data-act=stmenu]"))return;S.menu=null;if($("#st-root"))draw()},true);
 document.addEventListener("input",e=>{const el=e.target;if(el.dataset.inp==="stseg")seg();
   if(el.dataset.inp==="stpopq"){const q=el.value.toLowerCase();el.parentNode.querySelectorAll(".st-opts button").forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?"":"none")}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#st-dr")){$("#st-dr").remove();return}if(S.menu){S.menu=null;draw()}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const o=$("#st_emo");if(o)o.remove();else if(S.menu){S.menu=null;draw()}else if(S.full&&$(".st-comp.st-full")&&!$("#modal.open"))ACT.stfull()}});
 const need=()=>P&&P.opp;
 /* the email goes out as plain text: a link keeps its address and a list keeps its marks */
 /* the same email with its bold, lists and links, for the database that can send them (crm_mail_html there lets only these tags through) */
@@ -477,13 +511,18 @@ function edText(){const ed=$("#st_ed");if(!ed)return "";if(!ed.querySelector("a[
   const t=c.innerText;c.remove();return t}
 Object.assign(ACT,{
  stmenu:el=>{const id=el.dataset.id;S.menu=S.menu===id?null:id;draw()},
- stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.dial=false;draw();addSig(false)},
+ stcomp:el=>{S.comp=el.dataset.t;S.menu=null;S.logcall=false;S.lg={};S.dial=false;S.full=false;draw();addSig(false)},
  stf:el=>{S.f=el.dataset.t;draw()},
  stexp:el=>{const p=el.previousElementSibling;if(!p)return;const c=p.classList.toggle("st-clamp");el.textContent=c?"Expand":"Collapse"},
  stcc:()=>{S.cc=true;draw()},
  sttoclear:()=>{S.toEmail="";draw()},
  stdial:()=>{S.dial=!S.dial;draw()},
- stlogcall:()=>{S.logcall=!S.logcall;draw()},
+ stlogcall:()=>{S.logcall=!S.logcall;S.lg={};draw()},
+ stfltime:()=>{S.fl.time="08:00";draw();const e=$("#fl_time");if(e)e.focus()},
+ stfucall:async el=>{const f=fuPlan(),id=P.opp.id;if(!f)return;el.disabled=true;f.notes=$("#st_body").value.trim();if(f.notes)$("#st_body").value="";if(await fuMake(id,f))sent("call",id)},
+ stfull:()=>{S.full=!S.full;const c=$(".st-comp");if(c)c.classList.toggle("st-full",S.full);$("#st_ed").focus()},
+ stemo:el=>{const o=$("#st_emo");if(o)return o.remove();el.insertAdjacentHTML("afterend",`<div class="st-menu" id="st_emo">${["🙂","😀","😊","😉","👍","🙏","👋","🎉","❤️","⭐","✅","📦","🚚","🏠","📅","📞"].map(x=>`<button data-act="stemop" data-e="${x}">${x}</button>`).join("")}</div>`)},
+ stemop:el=>{const x=el.dataset.e,o=$("#st_emo");if(o)o.remove();$("#st_ed").focus();document.execCommand("insertText",false,x)},
  stdialgo:()=>{const n=String(($("#st_dial")||{}).value||"").replace(/[^0-9+]/g,"");if(n.length<10)return toast("Type the full phone number",true);location.href="tel:"+n},
  stfmt:el=>{const c=el.dataset.c;$("#st_ed").focus();if(c==="createLink"){const u=prompt("Link address (https://…)");if(u&&/^https?:\/\//.test(u))document.execCommand(c,false,u);return}document.execCommand(c,false,null)},
  sttpl:el=>{const t=(SET.templates||[]).find(x=>x.name===el.dataset.n&&x.kind===(S.comp==="email"?"email":S.comp==="note"?"note":"text"));S.menu=null;if(!t)return draw();
@@ -500,12 +539,15 @@ Object.assign(ACT,{
  stsigsave:async el=>{el.disabled=true;try{const r=await restCall("crm_my_signature",{p:{email_sig:$("#sg_e").value,text_sig:$("#sg_t").value,auto:$("#sg_a").checked}},true);
    const k=String((BOOT.me||{}).email||"admin").toLowerCase();SET.signatures=Object.assign({},SET.signatures||{},{[k]:r});closeModal();toast("Signature saved");addSig(false)}catch(e){el.disabled=false;fail(e)}},
  stsave:async el=>{const k=el.dataset.k,b=$("#st_body").value.trim();if(!b&&k==="note")return toast("Type the note first",true);
-   const body=k==="call"?$("#st_out").value+(b?": "+b:""):b;el.disabled=true;
+   const l=k==="call"?lgSet():null;let when="";
+   if(l){if(!l.out)return toast("Select an outcome",true);if(!l.date||!l.clock)return toast("Pick the day and time of the call",true);if(l.date+l.clock>nowD()+nowT())return toast("The call can't be in the future",true);
+     if(l.dir==="Inbound"||S.lg.time||l.date!==nowD())when=`(${l.dir} call, ${sdate(l.date)} at ${h12(l.clock)})`}
+   const fu=fuPlan();if(fu===false)return;const body=l?l.out+(b||when?": "+[b,when].filter(Boolean).join(" "):""):b;el.disabled=true;
    const id=P.opp.id;
-   try{const nb=await api("activity_add",{opp_id:id,kind:k,body});BOOT_AT=0;if(goneFrom(nb,id,"#st_body",k,k==="note"?"Note added":"Call logged"))return;setBundle(nb);sent(k);$("#st_body").value="";const fo=S.follow;S.follow=false;S.logcall=false;draw();toast(k==="note"?"Note added":"Call logged");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
- stlog:async el=>{const s=$("#st_subj").value.trim(),b=edText().trim();if(!s&&!b)return toast("Type the email first",true);el.disabled=true;
+   try{const nb=await api("activity_add",{opp_id:id,kind:k,body});BOOT_AT=0;if(goneFrom(nb,id,"#st_body",k,k==="note"?"Note added":"Call logged")){if(fu)fuMake(id,fu);return}setBundle(nb);sent(k);$("#st_body").value="";S.follow=false;S.logcall=false;S.lg={};draw();toast(k==="note"?"Note added":"Call logged");if(fu)fuMake(id,fu)}catch(e){el.disabled=false;fail(e)}},
+ stlog:async el=>{const s=$("#st_subj").value.trim(),b=edText().trim();if(!s&&!b)return toast("Type the email first",true);const fu=fuPlan();if(fu===false)return;el.disabled=true;
    const id=P.opp.id;
-   try{const nb=await api("activity_add",{opp_id:id,kind:"email",body:(s?s+"\n":"")+b});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email saved to activity"))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();toast("Email saved to activity");if(fo)drawer()}catch(e){el.disabled=false;fail(e)}},
+   try{const nb=await api("activity_add",{opp_id:id,kind:"email",body:(s?s+"\n":"")+b});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email saved to activity")){if(fu)fuMake(id,fu);return}setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";S.follow=false;draw();toast("Email saved to activity");if(fu)fuMake(id,fu)}catch(e){el.disabled=false;fail(e)}},
  strec:async el=>{const box=el.closest(".st-recp"),id=el.dataset.rec;if(!box||!id)return;el.disabled=true;el.innerHTML="&hellip;";
    try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();
     const r=await fetch(CFG.url+"/functions/v1/rc-rec?mode=url&id="+encodeURIComponent(id),{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});
@@ -520,15 +562,15 @@ Object.assign(ACT,{
    catch(e){el.disabled=false;el.innerHTML="&#9654;";fail(e)}},
  stsendmail:async el=>{const to=S.toEmail==null?P.opp.email:(S.toEmail||($("#st_to")||{}).value||"");if(!to)return toast("Add who the email goes to",true);
    const subj=$("#st_subj").value.trim(),body=edText().trim(),cc=(($("#st_cc")||{}).value||"").trim();if(!body)return toast("Type the email first",true);
-   if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[];
+   if(window.crmMail&&window.crmMail.busy())return toast("Wait for the files to finish uploading",true);const files=window.crmMail?window.crmMail.files():[],fu=fuPlan();if(fu===false)return;
    el.disabled=true;const was=el.textContent;el.textContent="Sending…";
    const id=P.opp.id;
-   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,html:edHtml()||undefined,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to))return;setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fo)drawer()}
+   try{const nb=await api("mail_send",{opp_id:id,mail_to:to,cc,subject:subj,body,html:edHtml()||undefined,...(files.length?{files}:{})});BOOT_AT=0;if(goneFrom(nb,id,"#st_ed","email","Email sent to "+to)){if(fu)fuMake(id,fu);return}setBundle(nb);sent("email");$("#st_subj").value="";$("#st_ed").innerHTML="";S.follow=false;S.full=false;draw();addSig(false);toast("Email sent from info@elitefurnituremoving.com");if(fu)fuMake(id,fu)}
    catch(e){el.disabled=false;el.textContent=was;fail(e)}},
  stmail:el=>ACT.stsendmail(el),
  stopensms:()=>{const o=P.opp;if(!o.phone)return toast("This job has no phone number",true);const a=document.createElement("a");a.href="sms:"+String(o.phone).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent($("#st_body").value);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()},
- stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);
-   el.disabled=true;el.textContent="Sending…";try{const nb=await api("sms_send",{opp_id:o.id,body});if(goneFrom(nb,o.id,"#st_body","text","Text sent to "+(o.customer_name||o.phone)))return;setBundle(nb);sent("text");$("#st_body").value="";const fo=S.follow;S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fo)drawer()}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
+ stsms:async el=>{const o=P.opp,body=$("#st_body").value.trim();if(!o.phone)return toast("This job has no phone number",true);if(!body)return toast("Type the text first",true);const fu=fuPlan();if(fu===false)return;
+   el.disabled=true;el.textContent="Sending…";try{const nb=await api("sms_send",{opp_id:o.id,body});if(goneFrom(nb,o.id,"#st_body","text","Text sent to "+(o.customer_name||o.phone))){if(fu)fuMake(o.id,fu);return}setBundle(nb);sent("text");$("#st_body").value="";S.follow=false;draw();addSig(false);toast("Text sent from (619) 731-0745");if(fu)fuMake(o.id,fu)}catch(e){el.disabled=false;el.textContent="Send Text";fail(e)}},
  streply:el=>{const k=el.dataset.k;S.comp=k==="email"?"email":"text";S.menu=null;let subj="";if(k==="email"){const it=items().find(x=>x.id===el.dataset.id),a=it&&it.a;subj=a&&a.sub||"";
    /* answer the address that wrote (or that we wrote to), which is not always the one on the job */
    const m=a&&!a.sys&&/[^\s<>"',;()]+@[^\s<>"',;()]+\.[a-z]{2,}/i.exec(String((/^in/i.test(a.dir||"")?a.f:a.to)||""));if(m&&!/@elitefurnituremoving\.com$/i.test(m[0]))S.toEmail=m[0]}draw();
@@ -540,19 +582,20 @@ Object.assign(ACT,{
    if(d==="callnote"){const it=items().find(x=>x.id===id),cm=mark(id,"callnote"),cur=cm?cm.value||"":(it&&it.a&&it.a.body)||(it&&it.c&&callParts(it.c.body).note)||"";
      modal(`<h2>Edit Call</h2><label style="display:block;margin-top:8px">Call Notes<textarea id="cn_v" rows="5">${esc2(cur)}</textarea></label><p class="mut sml">Saved in the CRM. Smart Moving keeps its own copy.</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stcnsave" data-id="${esc2(id)}">Save</button></div>`);return}
+   if(d==="recsync"){const o=P.opp,rec=()=>{const x=items().find(y=>y.id===id);return !!x&&(x.src==="rc"?x.r.rec:(rcRecFor(x)||{}).rec||x.a&&x.a.rec)};draw();if(rec())return toast("This call already has its recording");
+     try{const b=await api("opp",{id:o.id});if(!P||!P.opp||P.opp.id!==o.id)return;setBundle(b);if($("#st-root"))draw();toast(rec()?"Recording found":"No recording has come in from RingCentral for this call yet")}catch(e){fail(e)}return}
    const kind=d==="pin"||d==="unpin"?"pin":d==="reviewed"?"reviewed":null;if(!kind)return draw();
    try{await tabCall({action:d==="unpin"?"unmark":"mark",act:id,kind});draw();toast(d==="pin"?"Pinned":d==="unpin"?"Unpinned":"Marked reviewed")}catch(e){fail(e)}},
  stcnsave:async el=>{try{await tabCall({action:"mark",act:el.dataset.id,kind:"callnote",value:$("#cn_v").value});closeModal();draw();toast("Call notes saved")}catch(e){fail(e)}},
  stfuopen:()=>drawer(),
- stdrclose:()=>{const w=$("#st-dr");if(w)w.remove()},
- staddtime:()=>{$("#fd_tw").innerHTML=`<label>Due Time<input type="time" id="fd_time" value="09:00"></label>`;$("#fd_time").focus()},
- stclrdate:()=>{$("#fd_due").value=""},
- stfusave:async el=>{const p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
+ staddtime:()=>{$("#fd_tw").innerHTML=`<input type="time" id="fd_time" aria-label="Due Time" value="09:00">`;$("#fd_time").focus()},
+ stfusave:async()=>{const el=$("#fd_go"),box=el&&el.closest(".mbox");if(!el||el.disabled)return;const far=el.dataset.opp,id=far||P.opp.id,call=far?p=>st("crm_sales_tab",{opp_id:id,...p}):tabCall,p={action:el.dataset.id?"fu_edit":"fu_create",id:el.dataset.id||undefined,type:$("#fd_type").value,title:$("#fd_title").value.trim(),who:$("#fd_who").value,due:$("#fd_due").value,time:($("#fd_time")||{}).value||"",notes:$("#fd_notes").value.trim()};
    if(!p.title)return toast("Title is required",true);if(!p.due)return toast("Due date is required",true);el.disabled=true;
-   try{await tabCall(p);if(el.dataset.hide)await tabCall({action:"mark",act:el.dataset.hide,kind:"fuhide"});$("#st-dr").remove();BOOT_AT=0;draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
+   /* a follow-up copied from Smart Moving: ours is made first, then the copy is hidden. If only the second step fails, Save must not make ours again */
+   try{if(!el.dataset.made)await call(p);el.dataset.made=1;if(el.dataset.hide)await call({opp_id:id,action:"mark",act:el.dataset.hide,kind:"fuhide"});if(box.isConnected)closeModal();BOOT_AT=0;if(far)route();else if($("#st-root"))draw();toast(p.action==="fu_edit"||el.dataset.hide?"Follow-up saved":"Follow-up created")}catch(e){el.disabled=false;fail(e)}},
  stfuedit:el=>{S.menu=null;const f=followups().find(x=>x.id===el.dataset.id);draw();if(f&&f.raw&&f.raw.is_task&&window.crmTaskEdit){const t=f.raw,o=P.opp;return crmTaskEdit({id:t.id,opp_id:o.id,quote_number:o.quote_number,customer_name:o.customer_name,claim_id:t.claim_id,claim_no:t.claim_no,is_task:true,title:t.title,task_type:t.type,due_at:t.due,due_ts:t.ts,notes:t.notes,priority:t.priority,sales_rep:t.who,stage:t.done?"done":t.started?"go":"new"})}if(f)drawer(f)},
  stfudel:el=>{S.menu=null;draw();modal(`<h2>Delete follow-up?</h2><p>This removes the follow-up from this job in the CRM.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stfudelyes" data-src="${el.dataset.src}" data-id="${esc2(el.dataset.id)}">Delete</button></div>`)},
- stfudelyes:async el=>{try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){fail(e)}},
+ stfudelyes:async el=>{if(el.disabled)return;el.disabled=true;try{if(el.dataset.src==="crm")await tabCall({action:"fu_delete",id:el.dataset.id});else await tabCall({action:"mark",act:el.dataset.id,kind:"fuhide"});closeModal();BOOT_AT=0;draw();toast("Follow-up deleted")}catch(e){el.disabled=false;fail(e)}},
  stfudone:async el=>{S.menu=null;const on=el.dataset.on==="1";try{if(el.dataset.src==="crm")await tabCall({action:on?"fu_undone":"fu_done",id:el.dataset.id});else await tabCall({action:on?"unmark":"mark",act:el.dataset.id,kind:"fudone"});BOOT_AT=0;draw();toast(on?"Marked incomplete":"Follow-up complete")}catch(e){fail(e)}},
  stomit:async()=>{const v=!(P.opp.extra||{}).omit_review;try{setBundle(await sapi2("extra_save",{id:P.opp.id,key:"omit_review",value:v}));draw();toast(v?"Review request omitted":"Review request back on")}catch(e){fail(e)}},
  stlost:()=>{S.menu=null;draw();modal(`<h2>Mark Lost</h2><p>Mark quote #${P.opp.quote_number} as lost?</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn st-danger" data-act="stlostyes">Mark Lost</button></div>`)},
@@ -574,7 +617,14 @@ Object.assign(ACT,{
    modal(`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0">Inbound Lead Raw Body</h2><button class="btn link" data-act="closemodal" aria-label="Close">${sv("x")}</button></div><pre class="st-pre" style="margin-top:12px">${esc2(t)}</pre>`,true)}
 });
 ACT.followmodal=()=>drawer();
-CHG.stfollow=el=>{S.follow=el.checked};
-CHG.stto=el=>{S.toEmail=el.value.trim();if(S.toEmail)draw()};
+const again=id=>{draw();const e=$("#"+id);if(e)e.focus()};
+CHG.stfollow=el=>{S.follow=el.checked;S.fl={};again("st_follow")};
+CHG.stfl=el=>{const k=el.id.slice(3);S.fl[k]=el.value;again(el.value==="custom"?k==="day"?"fl_date":"fl_clock":el.id)};
+CHG.stlg=el=>{const k={st_dir:"dir",st_out:"out"}[el.id]||el.id.slice(3);S.lg[k]=el.value;again(el.value==="custom"?k==="day"?"lg_date":"lg_clock":el.id)};
+document.addEventListener("click",e=>{const o=$("#st_emo");if(o&&!e.target.closest(".st-dd"))o.remove()});
+/* the button keeps the place of the cursor in the email */
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest("[data-act=stemo],[data-act=stemop]"))e.preventDefault()});
+/* one address in To; a second one goes in Cc, where it is seen */
+CHG.stto=el=>{const v=el.value.trim();if(!v)return;const has=S.toEmail==null?P.opp.email:S.toEmail;if(!has){S.toEmail=v;return draw()}const c=$("#st_cc");if(c&&c.value.trim())return toast("An email can have one To and one Cc address",true);S.cc=true;draw();$("#st_cc").value=v;if(window.crmMail)window.crmMail.save("email")};
 if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp"&&typeof ST!=="undefined"&&ST.otab==="sales"&&$("#obody")){try{tab()}catch(_){}}
 })();

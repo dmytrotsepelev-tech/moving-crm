@@ -10,6 +10,8 @@ const NEW=[
 ["Find and call the right customer",[
  ["callnext","Who to call next","Open leads in order of their chance to book, learned from your own past jobs, with the reason next to each one.","Sales, Who to call next","callnext",""],
  ["callqueue","Start calling","Go through that list one lead after another. Write down the result and the next call day, and the next lead opens by itself.","Who to call next, Start calling","callnext",""],
+ ["callresult","Log a call with one click","No Answer, Left Voicemail and Busy are one press on a job, with Undo. Connected opens the call log.","A job, Sales tab","","o"],
+ ["surveycal","Survey and box delivery calendar","One day at a glance: who does a survey or brings boxes, and at what time. Click a free slot to add one.","A job, Estimate tab, Survey, Schedule","","o"],
  ["quicksteps","Quick Steps","One click on a job writes the note, plans the next follow-up, changes the lead status and puts a template in the box. An admin can change the list.","On a job, Sales tab, Quick Steps","",""],
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
  ["noanswer","Not answered","Customers who wrote, called or left a voicemail and have had no answer yet.","Tasks, Not answered","noanswer",""],
@@ -38,6 +40,8 @@ const NEW=[
  ["appinstall","Install the App","Give the CRM its own icon on a phone or computer.","Name menu, Install the App","",""]]],
 ["New leads and prices",[
  ["quickprice","Quick Price","Pick the size and the two places while the customer is on the phone, and see the price at once.","Plus button, Quick Price","",""],
+ ["similar","What similar customers paid","Next to the estimate and in Quick Price: what booked customers with the same kind of move paid. It never changes a price.","A job, Estimate tab","",""],
+ ["options","Price options","Keep up to four versions of one estimate, such as Standard and With packing. When you switch them on, the customer sees them side by side and can pick one before signing.","A job, Estimate tab","",""],
  ["pastelead","Paste a lead","Paste an email or a text, and the name, phone, date and places go into the form. Check them, then save.","Create New Lead and New Opportunity","",""],
  ["typelist","Type or paste an item list","Write or paste \"2 sofas, king bed, 10 boxes\", and the items go into the inventory after you check them.","Inventory, Type or paste a list","",""],
  ["askitems","Did you ask about","The Inventory page names the things most homes of that size have but this list does not, such as boxes or a TV.","On a job, Inventory","",""],
@@ -53,6 +57,7 @@ const NEW=[
 ["The customer and the job",[
  ["client","One page for each customer","All jobs, contacts, claims, storage and reviews of one person together. Double profiles can be joined.","Click the customer's name on a job","customers",""],
  ["shown","The estimate the customer got","See the estimate exactly as it was sent.","Sales tab of a job","",""],
+ ["estviews","Who is reading the estimate","When the customer had the estimate open, for how long, and how far they got.","Sales tab of a job","",""],
  ["custphotos","Photos from the customer","On the estimate page the customer can send pictures of the rooms and big items. They land in Files & Photos, under Customer.","The customer's estimate link","",""],
  ["askus","Questions from the estimate page","The customer can write a question, a new date, a change in the items, or that they chose another mover, right on the estimate page. It becomes a task for the salesperson and shows in the bell.","The customer's estimate link","",""],
  ["moveready","Get ready for the move","A booked customer can add the move to a calendar and gets a list of things to do.","The customer's own page","",""],
@@ -61,6 +66,7 @@ const NEW=[
  ["zip","All files in one ZIP","Select several photos or files of a job and download them together.","Files & Photos of a job","",""],
  ["talksearch","Search conversations","Find words in the calls, texts, emails and notes of all customers at once.","Customers, Search conversations","talksearch","o"],
  ["callwords","Said on the calls","Prices, doubts, call backs and other movers the customer talked about, and the whole text of each call.","Sales tab of a job","",""],
+ ["fieldlog","History of changes","Who changed the price, the date, an address and more on a job, with the old and the new value. It starts today.","Sales tab of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
  ["jobnotice","Tell the customer","After you cancel a booked job or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Cancel Job or a new move date","",""]]],
 ["Running the company",[
@@ -75,6 +81,9 @@ const NEW=[
  ["phonelines","Phone numbers","How many new people each of your numbers reaches, with a warning when one starts to reach fewer.","Marketing, Phone numbers","phonelines","o"],
  ["textresults","Text results","Which of your texts get answers.","Marketing, Text results","textresults","o"],
  ["emailresults","Email results","Which email subjects customers open and answer.","Marketing, Email results","emailresults","o"],
+ ["meet","The customer picks a time for a call","A link where the customer picks a time to talk. It becomes a task for the salesperson. It is off until you fill in your hours.","Search, Customer picks a time","meet","a"],
+ ["quoteform","Quote form and QR codes","Your own quote form with a link or QR code for each partner, and a link for friends. It is off until you turn it on.","Marketing, Quote form","quoteform","a"],
+ ["sendlater","Send a text later","Write a text now and pick when it goes out. It is off until an admin turns it on.","A job, Sales tab, Text","","a"],
  ["demand","Busy and slow days","Which move days fill up and which stay empty.","Sales, Busy and slow days","demand",""],
  ["territory","Territory map","Where the leads and the booked jobs come from.","Sales, Territory map","territory","o"],
  ["tv","Office screen","Large numbers for a TV on the wall. They stay up to date by themselves.","Who to call next, Office screen","tv","o"],
@@ -100,7 +109,7 @@ ACT.wnopen=el=>{const r=el.dataset.r;if(sales.has(r)){ST.sales.tab=r;return go("
 ACT.wngo=()=>{const m=document.getElementById("x_acctmenu");if(m)m.hidden=true;if((location.hash||"").slice(1)==="whatsnew")route();else location.hash="whatsnew"};
 function dot(){const a=document.getElementById("x_av"),m=document.getElementById("x_acctmenu");if(!a||!m||!BOOT)return;const n=fresh().length;
   let b=m.querySelector("[data-act=wngo]");if(!b){b=document.createElement("button");b.className="btn link";b.style.cssText="display:block;width:100%;text-align:left";b.dataset.act="wngo";m.insertBefore(b,m.querySelector('[data-act="signout"]'))}
-  const t=n?`What's New (${n})`:"What's New";if(b.textContent!==t)b.textContent=t;
+  if(b.textContent!=="What's New")b.textContent="What's New";b.classList.toggle("nw",n>0);b.title=n?n+" new":"";
   let d=a.querySelector(".wn-d");if(n&&!d){d=document.createElement("i");d.className="wn-d";d.setAttribute("aria-hidden","true");a.appendChild(d)}else if(!n&&d)d.remove()}
 setInterval(dot,1700);
 const st=document.createElement("style");st.textContent="#view .card.wn-g{margin-bottom:14px}.wn-g h3{margin:0 0 6px;font-size:16px}.wn-r{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.wn-r p{margin:3px 0 0;max-width:80ch}.wn-r .btn{flex:none}.wn-n{background:#b45309;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;font-weight:600}.wn-d{position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#e8590c;border:2px solid var(--panel,#fff);box-sizing:content-box;pointer-events:none}#wn_q{max-width:260px}";

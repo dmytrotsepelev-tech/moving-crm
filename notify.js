@@ -77,7 +77,7 @@ function badge(){const b=document.querySelector("#hm_flagw button.xib");if(!b)re
 function draw(){
   const p=document.getElementById("nt_p");if(!p)return;const od=overdue(),gs=groups();
   let h="";
-  if(od)h+=`<a class="nt-g" href="#tasks" data-act="ntgo" style="color:#d9534f">${svg(ICO.alert)}${od} Overdue Follow-up${od===1?"":"s"}</a>`;
+  if(od)h+=`<a class="nt-g" href="#tasks" data-act="ntgo" style="color:#d9534f" data-od>${svg(ICO.alert)}${od} Overdue Follow-up${od===1?"":"s"}</a>`;
   for(const g of gs){const n=g.items.length;
     h+=`<button class="nt-g" data-act="ntgrp" data-k="${g.k}" style="color:${g.c}">${svg(ICO.alert)}${n} ${esc(n===1?g.one:g.many)}</button>`;
     if(exp===g.k)h+=g.items.slice(0,10).map(r=>`<button class="nt-r" data-act="ntopen" data-ids="${r.ids.join(",")}"><span class="nt-a">${ago(r.at)}</span><div class="nt-t">${esc(r.title||"")}</div>${r.body?`<div class="nt-b">${esc(r.body)}</div>`:""}</button>`).join("")}
