@@ -359,7 +359,11 @@ function detailsCard(){const c=CALC||{},o=P.opp;
 function mailCard(){const xd=window.salesXD?window.salesXD():S.xd,o=P.opp,m=xd&&xd.mailchimp;
   return `<div class="st-card"><div class="st-mc"><span class="lg">✉</span>Mailchimp<span class="st-sp"></span>${m?`<span class="chip${m.status==="subscribed"?"":" gray"}">${esc2(words(m.status))}</span>`:""}</div>
    <div class="mut sml" style="margin-top:8px">${!o.email?"No email on this job.":!xd?"Loading…":!m?"Not on the Mailchimp list.":xd.mailchimp_synced?"Last Synced "+D(xd.mailchimp_synced):""}</div>
-   ${o.email?`<button class="btn sm" data-act="mclog" style="margin-top:10px">View email log</button>`:""}</div>`}
+   ${o.email?`<button class="btn sm" data-act="mclog" style="margin-top:10px">View email log</button>`:""}${o.email&&m&&m.status==="subscribed"?` <button class="btn sm" data-act="mcunsub" style="margin-top:10px;color:#e8811d;border-color:#e8811d">Unsubscribe</button>`:""}</div>`}
+/* only takes a person off the marketing list, never puts one back: that is for the customer to do */
+ACT.mcunsub=async el=>{const o=P.opp;if(!confirm(`Unsubscribe ${o.email} from your Mailchimp emails? They get no more campaigns or automatic series. Emails you send from this job still go out.`))return;el.disabled=true;
+  try{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();const r=await fetch(CFG.url+"/functions/v1/mc-sync?do=unsub",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/json"},body:JSON.stringify({opp:o.id})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Mailchimp did not answer");
+    const xd=window.salesXD?window.salesXD():S.xd;if(xd&&xd.mailchimp&&P&&P.opp&&P.opp.id===o.id){xd.mailchimp.status="unsubscribed";const c=el.closest(".st-card");if(c)c.outerHTML=mailCard()}toast(o.email+" is unsubscribed")}catch(e){el.disabled=false;fail(e)}};
 /* Mailchimp log: every email Mailchimp sent this customer, with opens and clicks; click a row to read that email */
 const MCL={opp:null,rows:null,note:"",open:{},mail:{}};
 const mcGet=async q=>{if(SESS&&SESS.expires_at-Date.now()<60000)await refreshSess();const r=await fetch(CFG.url+"/functions/v1/mc-activity?"+q,{headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Mailchimp did not answer");return j};
