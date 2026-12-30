@@ -1515,11 +1515,18 @@ const jobDocs=()=>(SET.docs||[]).filter(x=>x&&x.active!==false&&x.stage==="job"&
 /* a signed change order for the current total counts as the customer accepting the new price */
 const changeSig=()=>(P.signatures||[]).find(g=>Math.abs(num(g.total)-CALC.total)<0.005&&jobDocs().some(x=>x.multi&&x.id===g.doc_id));
 function signState(){const o=P.opp;if(!o.signed_at)return null;return Math.abs(num(o.signed_total)-CALC.total)<0.005||changeSig()?"ok":"changed"}
+/* Dec 29, 2026 (Daniel): a signed document stays signed when the charges change; nobody is asked for a new signature. The amount the
+   customer signed stays as it is, and one plain line next to it says what the charges are now. t = the amount that was signed.
+   The final charges from Accounting count when there are any, else the estimate as it is now. */
+window.signedAdjust=t=>{if(t==null||t==="")return "";const n=(P&&P.contract_now)||{},f=n.src==="final"&&n.total!=null,now=f?num(n.total):CALC.total;if(Math.abs(num(t)-now)<0.01)return "";
+  const hr=/hour/i.test(String(EST.method||""))||((n.calc||{}).lines||[]).some(l=>/hour|\/ ?hr/i.test(l.label+" "+(l.detail||"")));
+  return `Signed for ${money(t)}. ${f?(hr?"Final charges for actual hours":"Final charges"):"The estimate is now"}: ${money(now)}`};
+window.estAdjust=()=>P&&P.opp&&P.opp.signed_at&&((P.contract_now||{}).src==="final"||!changeSig())?window.signedAdjust(P.opp.signed_total):"";
 function docsCard(){
   const jd=jobDocs();if(!jd.length)return "";const sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
   const done=jd.filter(x=>{const s=sigs.filter(g=>g.doc_id===x.id);return s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)}).length;
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Contracts &amp; documents</h3><span class="sp"></span><span class="pill ${done===jd.length?"g":"y"}">${done} of ${jd.length} signed</span></div>
-   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["y","Needs new signature"]:["n","Not signed"];
+   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["g","Signed"]:["n","Not signed"];
     return `<tr><td><b>${esc(x.title)}</b>${s.length>1?`<div class="mut sml">${s.length} signed versions</div>`:""}</td><td><span class="pill ${st[0]}">${st[1]}</span></td><td>${s[0]?esc(s[0].signed_name):"—"}</td><td>${s[0]?fts(s[0].signed_at)+(x.multi?`<div class="mut sml">${money(s[0].total)}</div>`:""):"—"}</td>
      <td class="r"><div class="dbtn" style="justify-content:flex-end">${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign on this device</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy customer link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}</div></td></tr>`}).join("")}</tbody></table></div>
    <p class="mut sml" style="margin:8px 0 0">The customer link opens the document on their phone to read and sign. Signed copies stay here on the job.</p></div>`;
@@ -1529,8 +1536,8 @@ function custCard(){
   const cs=ss==="ok"&&Math.abs(num(o.signed_total)-CALC.total)>=0.005?changeSig():null;
   const ct=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;
   const line=ct?`<div class="banner ${ct.same?"ok":"warn"}" style="margin:0 0 10px"><b>Contract signed</b> by <b>${esc(ct.signed_name)}</b> on ${fts(ct.signed_at)} for ${money(ct.total)}${ct.same?", the same total as this estimate":`. The estimate is now ${money(CALC.total)}`}. <a href="#" data-act="docview" data-sig="${esc(ct.id)}">Open signed contract</a><div class="sml" style="margin-top:4px">The estimate itself was not signed separately.</div></div>`
-   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
-   :ss==="changed"?`<div class="banner warn" style="margin:0 0 10px">Signed by ${esc(o.signed_name)} for ${money(o.signed_total)}, but the estimate changed since. The customer needs to sign the new version.</div>`
+   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${!cs&&window.estAdjust()?" "+esc(window.estAdjust().replace(/^.*?\d\. /,""))+".":""}${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
+   :ss==="changed"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)}. ${esc(window.estAdjust())}</div>`
    :o.sent_at?`<div class="banner" style="margin:0 0 10px">Sent ${fts(o.sent_at)} · ${o.viewed_at?"opened "+fts(o.viewed_at):"not opened yet"} · not signed.</div>`:`<p class="mut sml" style="margin:0 0 10px">Not sent to the customer yet.</p>`;
   return `<div class="card"><div class="ch"><h3>${ic("doc")} Customer estimate</h3></div>${line}<div style="display:flex;gap:6px;flex-wrap:wrap">
    <button class="btn ${o.sent_at?"":"pri"} sm" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button><button class="btn sm" data-act="preview">Preview / sign in person</button>
@@ -1624,7 +1631,7 @@ Object.assign(ACT,{
  invsearchgo:el=>{INV.q=el.value.trim();route()},
  sizevol:()=>{const a=plist(SET.sizes).find(a=>a[0]===P.opp.move_size);if(!a||!num(a[1]))return toast("Pick a move size that has a typical volume",true);EST.manual_vol=num(a[1]);queueSave();toast("Volume set to "+a[1]+" cuft")},
  ntab:el=>{COMP.ntab=el.dataset.t;tabEstimate()},
- book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>Book without a signature?</h2><p>The customer has not signed the current estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
+ book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>${P.opp.signed_at?"The charges changed after the signature":"Book without a signature?"}</h2><p>${P.opp.signed_at?esc(window.estAdjust()||"The customer signed an earlier version of this estimate")+".":"The customer has not signed the estimate."}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
    await saveEstimate(true);patchOpp({status:s},"Status: "+STAT[s])},
  bookyes:async()=>{closeModal();await saveEstimate(true);patchOpp({status:"booked"},"Booked")},
  addcharge:()=>{const sv=plist(SET.services),x=EST.extras||[];
@@ -2075,9 +2082,9 @@ function estView(){
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="finish.js?v=6"></script>
+<script src="finish.js?v=7"></script>
 <script src="portal.js?v=61" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=88"></script>
+<script src="sales.js?v=89"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=54"></script>
@@ -2085,7 +2092,7 @@ function estView(){
 <script src="calendars.js?v=27"></script>
 <script src="tasks.js?v=6"></script>
 <script src="service.js?v=23"></script>
-<script src="documents.js?v=4"></script>
+<script src="documents.js?v=5"></script>
 <script src="payments.js?v=17"></script>
 <script src="notify.js?v=11"></script>
 <script src="storage.js?v=19"></script>
@@ -2108,20 +2115,20 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="finalize.js?v=2"></script>
-<script src="accounting.js?v=46"></script>
+<script src="accounting.js?v=47"></script>
 <script src="crewpay.js?v=3"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=64"></script>
+<script src="estimate.js?v=65"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=18"></script>
+<script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
 <script src="invoice.js?v=13"></script>
 <script src="profit.js?v=8"></script>
 <script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
-<script src="smdoc.js?v=36"></script>
+<script src="smdoc.js?v=37"></script>
 <script src="inventory.js?v=12"></script>
 <script src="typelist.js?v=3"></script>
 <script src="askitems.js?v=2"></script>
@@ -2132,7 +2139,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=52"></script>
+<script src="salestab.js?v=53"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
@@ -2151,7 +2158,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=10"></script>
 <script src="vmdrop.js?v=5"></script>
-<script src="docpanel.js?v=12"></script>
+<script src="docpanel.js?v=13"></script>
 <script src="motive.js?v=30"></script>
 <script src="fleet2.js?v=6"></script>
 <script src="fleet3.js?v=4"></script>
@@ -2226,7 +2233,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="stopmap.js?v=1"></script>
 <script src="esttotal.js?v=2"></script>
 <script src="surveycal.js?v=2"></script>
-<script src="estpanels.js?v=2"></script>
+<script src="estpanels.js?v=3"></script>
 <script src="estlook.js?v=1"></script>
 <script src="saleslook.js?v=3"></script>
 <script src="smlook.js?v=38"></script>

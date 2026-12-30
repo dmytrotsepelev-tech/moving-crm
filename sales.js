@@ -1017,7 +1017,10 @@ let DOCFIT={key:"",ids:null,busy:""};
 window.docFitReset=()=>{DOCFIT={key:"",ids:null,busy:""}};
 function docFitKey(){const o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};return [o.id,o.move_type||"",E.method||"",E.tariff_id||"",String((o.extra||{}).sm_is_binding)].join("|")}
 function docFitLoad(){const k=docFitKey(),o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};if(!o.id||DOCFIT.key===k||DOCFIT.busy===k)return;DOCFIT.busy=k;
-  sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}}).catch(()=>{DOCFIT.busy=""})}
+  sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}docsRedraw()}).catch(()=>{DOCFIT.busy="";if(DOCFIT.fail!==k){DOCFIT.fail=k;docsRedraw()}})}
+/* the Documents panel (docpanel.js) waits for the list of papers of this job, so it never shows papers of another kind of job first */
+const docsRedraw=()=>{try{if(window.crmDocsRedraw)window.crmDocsRedraw()}catch(_){}};
+window.crmDocsReady=()=>{docFitLoad();const k=docFitKey();return !!(DOCFIT.ids&&DOCFIT.key===k)||DOCFIT.fail===k||DOCFIT.busy!==k};
 const docFits=(d,typ)=>{docFitLoad();if(DOCFIT.ids&&DOCFIT.key===docFitKey())return DOCFIT.ids.has(d.id);const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};
 function apLoad(){return DOCAP_P||(DOCAP_P=sapi("doc_applies").then(r=>{DOCAP=r||{}}).catch(()=>{DOCAP={};DOCAP_P=null}))}
 /* Settings, Document library: an "Applies To" row on every document, saved on its own */
@@ -1133,9 +1136,9 @@ window.docsCard=function(){
     const cur=job?(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
     /* contracts stay open after signing until the office (admin / dispatcher) completes them */
     const isOpen=job&&cur&&/-contract$/.test(x.id)&&s[0]&&("closed_at" in s[0])&&!s[0].closed_at, office=/^(admin|dispatcher|dispatch|office)$/i.test(BOOT.me.role||"");
-    const st=cur?["g",isOpen?"Signed · open":"Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
+    const st=cur?["g",isOpen?"Signed · open":"Signed"]:(job?s[0]:o.signed_at)?["g","Signed",1]:["n","Not signed"];
     const by=job?(s[0]?esc(s[0].signed_name)+" · "+fts(s[0].signed_at):""):(o.signed_at?esc(o.signed_name||"")+" · "+fts(o.signed_at):"");
-    return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}">${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
+    return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}"${st[2]?' data-chg="1"':""}>${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
      <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}"${job?"":' data-now="1"'}>Create document</button>
       ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${job&&cur&&adm&&/-contract$/.test(x.id)&&s[0]&&s[0].closed_at?`<button class="btn sm" data-act="docreopen" data-sig="${s[0].id}" data-title="${esc(x.title)}">Reopen</button>`:""}${isOpen&&office?`<button class="btn sm pri" data-act="docclose" data-sig="${s[0].id}" data-title="${esc(x.title)}">Complete</button>`:""}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
           :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};

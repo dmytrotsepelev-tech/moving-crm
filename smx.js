@@ -185,7 +185,7 @@ let DKM=null;
 function crmDocsHtml(){
   if(typeof window.crmDocsData!=="function")return typeof docsCard==="function"?`<div class="sec">CRM documents</div>${docsCard()}`:"";
   const D=window.crmDocsData(),q=P.opp.quote_number;
-  const word=r=>r.state==="g"?(r.job?"Completed":"Accepted"):r.state==="y"?"Needs new signature":(r.job?"Not Started":"Pending Acceptance");
+  const word=r=>r.state==="g"?(r.job?"Completed":"Accepted"):r.state==="y"?"Signed":(r.job?"Not Started":"Pending Acceptance");
   const menu=(k,items)=>`<div class="dk"><button class="kb" data-act="smxdkm" data-k="${esc(k)}" aria-label="Document options">⋮</button>${DKM===k?`<div class="dkm">${items.filter(Boolean).join("")}</div>`:""}</div>`;
   const row=r=>`<div class="dr">${docIco}<div style="flex:1;min-width:0"><a class="t" data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">${esc(r.title)}</a>${r.by?`<small>Signed by ${esc(r.by)}</small>`:""}<span class="st ${r.state==="g"?"ok":r.state==="y"?"req":""}">${esc(word(r))}</span></div>
     ${menu(r.id,[`<div data-act="smxdkgo" data-a="sxdoc" data-k="${esc(r.id)}">View document</div>`,
@@ -212,9 +212,10 @@ window.smxDocsCard=function(){const D=SMX().docs,all=((D&&D.all)||[]).map(d=>Obj
     .map(d=>{if(d.status==="Completed"||d.status==="Accepted")return Object.assign({},d,{status:"Completed"});const n=d.title.toLowerCase(),o=P.opp,G=P.signatures||[];
       /* a signature request sent from the CRM */
       const rq=Object.keys((o.extra||{}).sig_req||{}).find(k=>/contract|lading/.test(n)?/contract$/.test(k):/change order/.test(n)?/^change-order/.test(k):/release/.test(n)?/^release/.test(k):false);if(rq)d=Object.assign({},d,{status:"Signature Requested"});
-      if(/estimate/.test(n)&&!/waiver/.test(n)&&typeof window.estSignInfo==="function"){const x=window.estSignInfo();if(x[0]==="g")return Object.assign({},d,{status:"Completed",act:o.signed_at?["signedview",""]:null});if(x[0]==="y")return Object.assign({},d,{status:"Needs new signature",act:["signedview",""]});const k=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;if(k&&k.same)return Object.assign({},d,{status:"Contract Signed",act:["docview",k.id]});return d}
+      if(/estimate/.test(n)&&!/waiver/.test(n)&&typeof window.estSignInfo==="function"){const x=window.estSignInfo();if(x[0]==="g")return Object.assign({},d,{status:"Completed",act:o.signed_at?["signedview",""]:null});const k=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;if(k&&k.same)return Object.assign({},d,{status:"Contract Signed",act:["docview",k.id]});return d}
       const g=G.find(z=>/contract|lading/.test(n)?/contract$/.test(z.doc_id):/change order/.test(n)?/^change-order/.test(z.doc_id):/release/.test(n)?/^release/.test(z.doc_id):false);
-      return g?Object.assign({},d,{status:"Completed",act:["docview",g.id]}):d});
+      if(g)return Object.assign({},d,{status:"Completed",act:["docview",g.id]});
+      const cs=/contract|lading/.test(n)&&typeof window.crmContractState==="function"?window.crmContractState(P):null;return cs?Object.assign({},d,{status:cs.word}):d});
   /* one list and one summary that counts the same rows; the CRM's own documents are in the Open drawer */
   const MAX=8,shown=all.slice(0,MAX),sg=all.filter(d=>d.status==="Completed").length,req=all.filter(d=>d.status==="Signature Requested").length;
   const crmh=typeof docsCard==="function"?docsCard():"",ct=(crmh.match(/class="pill /g)||[]).length,cs=(crmh.match(/class="pill g"/g)||[]).length;

@@ -828,7 +828,7 @@ const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocale
    counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
 /* signed or not, in one word: the CRM's own signature or the one copied from Smart Moving, whichever is newer */
 window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
-  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return typeof signState==="function"&&signState()==="changed"?["y","Signed"+d(o.signed_at)+", changed since"]:["g","Signed"+d(o.signed_at)];
+  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return ["g","Signed"+d(o.signed_at)]; /* stays signed when the charges change (Daniel, Dec 29, 2026); window.estAdjust says what they are now */
   if(sm)return ["g","Signed"+d(I.signedAt)];return ["n",o.sent_at?"Not signed (sent"+d(o.sent_at)+")":"Not signed"]};
 /* the newest signed contract / bill of lading of this job; same = signed for the total the estimate has now */
 window.contractSigned=()=>{const g=(P.signatures||[]).filter(z=>!z.voided&&/contract$/.test(z.doc_id||"")).sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)))[0];
@@ -969,7 +969,7 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}
   CALC=calcEstimate(EST,P.opp);refreshEst();saveEstimate(true,{extra:P.opp.extra}).then(()=>{if(window.docFitReset)window.docFitReset();refreshEst()});
   const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
-  toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
+  toast(o.signed_at?`Estimate is now ${n}. The customer's signature stays on the version they signed.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
 /* Dec 29, 2026: a local job priced only by hourly labor is an hourly job. When the tariff or the labor line was picked but the Binding Type was left
    on Binding, the customer got the "guaranteed price" page for an hourly move (17366, 17368).
