@@ -86,47 +86,47 @@ const f2=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles"
 window.crmContractState=function(P,doc){
  if((P.signatures||[]).some(g=>!g.voided&&isCon(g.doc_id)&&(!doc||g.doc_id===doc)))return null;
  const dr=(P.drafts||[]).find(z=>isCon(z.doc_id)&&(!doc||z.doc_id===doc)),wait=dr||!(P.drafts||[]).some(z=>isCon(z.doc_id))?num(P.box_waiting):0,cl=(P.contract_clears||[]).find(z=>!doc||!z.doc_id||z.doc_id===doc);
- if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Finish",text:"Customer pressed Finish "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
+ if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Office Finish",text:"Finish pressed on the link "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
  if(dr||wait>0)return {s:"started",word:"Started, Not Signed",text:dr?"Started "+f2(dr.started_at)+", last change "+f2(dr.updated_at):wait+" signature box"+(wait===1?"":"es")+" signed"};
  return cl?{s:"cleared",word:"Cleared, Not Signed",text:"Cleared "+f2(cl.at)+(cl.by?" by "+cl.by:"")}:null};
 /* the Contract line on the job's Sales tab (salestab.js conRow). k = the signed contract, ask = the last signature request */
 window.crmContractRow=function(P,k,ask){
  const o=P.opp||{},dr=(P.drafts||[]).filter(z=>isCon(z.doc_id))[0],wait=num(P.box_waiting),cl=(P.contract_clears||[])[0],now=P.contract_now||{};
- const lnk=(t,c)=>`<a href="#" data-act="conclear" style="font-weight:400;font-size:12px;color:${c||"#555"};text-decoration:underline">${t}</a>`,row=h=>`<span>Contract</span><span>${h}</span>`;
+ const lnk=(t,c)=>`<a href="#" data-act="conclear" style="font-weight:400;font-size:12px;color:${c||"var(--muted,#555)"};text-decoration:underline">${t}</a>`,row=h=>`<span>Contract</span><span>${h}</span>`;
  if(k){const diff=now.total!=null&&k.total!=null&&Math.abs(num(now.total)-num(k.total))>=0.01;
-  return row(`<a href="#" data-act="docview" data-sig="${esc(k.id)}" style="color:#1b7a34;font-weight:600">${k.closed_at?"Finished "+esc(f2(k.closed_at)):"Signed "+esc(f2(k.signed_at))}</a><br><small>by ${esc(k.signed_name||"")}${k.total!=null?" for "+money(k.total):""}${k.closed_at?", signed "+esc(f2(k.signed_at)):""}</small>${diff?`<br><small style="font-weight:600">Final charges ${money(now.total)}</small>`:""}<br>${lnk("Status and clear")}`)}
- if(dr&&dr.ready_at)return row(`<span style="color:#b54708;font-weight:600">Customer pressed Finish</span><br><small>${esc(f2(dr.ready_at))}${dr.ready_total!=null?" at "+money(dr.ready_total):""}${now.total!=null&&dr.ready_total!=null&&Math.abs(num(now.total)-num(dr.ready_total))>=0.01?", charges now "+money(now.total):""}. Not finished yet.</small><br><button type="button" data-act="confinish" style="margin:6px 0;padding:9px 22px;border:0;border-radius:6px;background:#1d6b3a;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Finish</button><br>${lnk("Status and clear")}`);
- if(dr||wait>0)return row(`<span style="color:#b54708;font-weight:600">Started, not finished</span><br><small>${dr?"started "+esc(f2(dr.started_at))+", last change "+esc(f2(dr.updated_at)):wait+" signature box"+(wait===1?"":"es")+" signed"}${now.total!=null?"<br>total now "+money(now.total):""}</small><br>${lnk("Status and clear")}`);
- if(cl)return row(`<span style="color:#b54708;font-weight:600">Cleared, not signed again</span><br><small>cleared ${esc(f2(cl.at))} by ${esc(cl.by||"")}</small><br>${lnk("Status")}`);
- if(ask)return row(`<span style="color:#b54708;font-weight:600">Not signed yet</span><br><small style="font-weight:400">sent ${esc(f2(ask.at))}, not started</small>`);
- return /^(booked|completed)$/.test(o.status||"")?row(`<span style="color:#667">Not started</span>`):""};
+  return row(`<a href="#" data-act="docview" data-sig="${esc(k.id)}" class="sw-ok" style="font-weight:600">${k.closed_at?"Finished "+esc(f2(k.closed_at)):"Signed "+esc(f2(k.signed_at))}</a><br><small>by ${esc(k.signed_name||"")}${k.total!=null?" for "+money(k.total):""}${k.closed_at?", signed "+esc(f2(k.signed_at)):""}</small>${diff?`<br><small style="font-weight:600">Final charges ${money(now.total)}</small>`:""}<br>${lnk("Status and clear")}`)}
+ if(dr&&dr.ready_at)return row(`<span class="sw-wa" style="font-weight:600">Customer pressed Finish</span><br><small>${esc(f2(dr.ready_at))}${dr.ready_total!=null?" at "+money(dr.ready_total):""}${now.total!=null&&dr.ready_total!=null&&Math.abs(num(now.total)-num(dr.ready_total))>=0.01?", charges now "+money(now.total):""}. Not finished yet.</small><br><button type="button" data-act="confinish" style="margin:6px 0;padding:9px 22px;border:0;border-radius:6px;background:#1d6b3a;color:#fff;font-weight:700;font-size:15px;cursor:pointer">Finish</button><br>${lnk("Status and clear")}`);
+ if(dr||wait>0)return row(`<span class="sw-wa" style="font-weight:600">Started, not finished</span><br><small>${dr?"started "+esc(f2(dr.started_at))+", last change "+esc(f2(dr.updated_at)):wait+" signature box"+(wait===1?"":"es")+" signed"}${now.total!=null?"<br>total now "+money(now.total):""}</small><br>${lnk("Status and clear")}`);
+ if(cl)return row(`<span class="sw-wa" style="font-weight:600">Cleared, not signed again</span><br><small>cleared ${esc(f2(cl.at))} by ${esc(cl.by||"")}</small><br>${lnk("Status")}`);
+ if(ask)return row(`<span class="sw-wa" style="font-weight:600">Not signed yet</span><br><small style="font-weight:400">sent ${esc(f2(ask.at))}, not started</small>`);
+ return /^(booked|completed)$/.test(o.status||"")?row(`<span class="mut">Not started</span>`):""};
 
 const boxName=b=>b.label||"Signature box "+b.box;
 async function dialog(){
  if(typeof P==="undefined"||!P||!P.opp)return;const opp=P.opp.id;let S;
  try{S=await restCall("crm_contract_clear",{p:{opp_id:opp}},true)}catch(e){return toast(String(e&&e.message||e),true)}
  const old=document.getElementById("finclr");if(old)old.remove();
- const w=document.createElement("div");w.id="finclr";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.45 Arial,sans-serif;color:#111";
+ const w=document.createElement("div");w.id="finclr";w.className="sw-dlg";
  const g=S.signature,z=S.draft,bx=S.boxes||[],fin=!!g,any=fin||!!z||bx.length>0,now=S.now||{};
- const state=fin?(g.closed_at?`<b style="color:#1b7a34">Finished by the office</b> ${esc(f2(g.closed_at))}${g.closed_by?" by "+esc(g.closed_by):""}. `:"")+`<b style="color:#1b7a34">Signed</b> by ${esc(g.signed_name)} on ${esc(when(g.signed_at))}${g.total!=null?" for <b>"+money(g.total)+"</b>":""}.${g.started_at?" Started "+esc(when(g.started_at))+".":""}${now.total!=null&&g.total!=null&&Math.abs(num(now.total)-num(g.total))>=0.01?`<br>Final charges: <b>${money(now.total)}</b>.`:""}`
-  :z||bx.length?`<b style="color:#b54708">Started, not finished.</b> It is not a signed contract until an admin presses Finish on the job.${z&&z.ready_at?`<br><b>The customer pressed Finish</b> on ${esc(when(z.ready_at))}${z.ready_total!=null?" at "+money(z.ready_total):""}.`:""}${z?`<br>Started ${esc(when(z.started_at))}, last change ${esc(when(z.updated_at))}.<br>Name: ${esc(z.name||"none")}. Customer signature: ${z.signature?"drawn":"not drawn"}. Initials filled: ${num(z.initials)}.`:""}${now.total!=null?`<br>Total on the page now: <b>${money(now.total)}</b>.`:""}`
+ const state=fin?(g.closed_at?`<b class="sw-ok">Finished by the office</b> ${esc(f2(g.closed_at))}${g.closed_by?" by "+esc(g.closed_by):""}. `:"")+`<b class="sw-ok">Signed</b> by ${esc(g.signed_name)} on ${esc(when(g.signed_at))}${g.total!=null?" for <b>"+money(g.total)+"</b>":""}.${g.started_at?" Started "+esc(when(g.started_at))+".":""}${now.total!=null&&g.total!=null&&Math.abs(num(now.total)-num(g.total))>=0.01?`<br>Final charges: <b>${money(now.total)}</b>.`:""}`
+  :z||bx.length?`<b class="sw-wa">Started, not finished.</b> It is not a signed contract until an admin presses Finish on the job.${z&&z.ready_at?`<br><b>The customer pressed Finish</b> on ${esc(when(z.ready_at))}${z.ready_total!=null?" at "+money(z.ready_total):""}.`:""}${z?`<br>Started ${esc(when(z.started_at))}, last change ${esc(when(z.updated_at))}.<br>Name: ${esc(z.name||"none")}. Customer signature: ${z.signature?"drawn":"not drawn"}. Initials filled: ${num(z.initials)}.`:""}${now.total!=null?`<br>Total on the page now: <b>${money(now.total)}</b>.`:""}`
   :`<b>Not started.</b> Nothing is filled in or signed on this contract.`;
  const opts=[];
  if(any)opts.push(["all","",`The whole contract${fin?" (finished and signed)":""}: every signature, initial and choice`]);
  if(!fin&&z&&z.signature)opts.push(["signature","","Customer signature only (the first box)"]);
  bx.forEach(b=>opts.push(["box",b.box,`${esc(boxName(b))}: ${esc(b.name||"")}, ${esc(f2(b.at))}`]));
  const link=S.token&&S.doc_id?location.origin+location.pathname+"?e="+S.token+"&d="+S.doc_id:"";
- w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:520px;max-width:100%;max-height:92vh;overflow:auto">
-  <h2 style="margin:0 0 8px;font-size:18px">${esc(S.title||"Contract")} #${esc(S.quote_number||"")}</h2>
+ w.innerHTML=`<div class="sw-box" role="dialog" aria-modal="true" aria-label="Contract">
+  <h2>${esc(S.title||"Contract")} #${esc(S.quote_number||"")}</h2>
   <div style="margin:0 0 12px">${state}</div>
   ${fin?`<p style="margin:0 0 10px"><a href="#" id="fc_view">Open the signed contract</a></p>`:link?`<p style="margin:0 0 10px"><a href="${esc(link)}&v=1" target="_blank" rel="noopener">Open the customer's page (view only)</a></p>`:""}
-  ${opts.length&&S.can_clear?`<div style="border-top:1px solid #ddd;padding-top:10px"><b>Clear something signed by accident</b><p style="margin:4px 0 8px;color:#555;font-size:13px">It can then be signed again on the same link. Nothing is deleted: the cleared record stays in the job with your name, the time and the reason.</p>
-   ${opts.map((x,i)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="radio" name="fc_w" value="${x[0]}" data-box="${x[1]}" ${opts.length===1?"checked":""} style="margin-top:3px"><span>${x[2]}</span></label>`).join("")}
-   <label style="display:block;margin:10px 0 6px">Reason<input id="fc_r" autocomplete="off" placeholder="For example: signed by the office by mistake" style="width:100%;box-sizing:border-box;padding:9px;font-size:15px;margin-top:4px"></label>
-   ${fin?`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:8px;background:#fff4e5;border-radius:6px"><input type="checkbox" id="fc_c" style="margin-top:3px"><span>I understand this contract is finished and signed for ${money(g.total)}. Clearing it means the customer has to sign again.</span></label>`:""}
-   <div id="fc_e" style="color:#b42318;font-weight:600;min-height:18px"></div></div>`:""}
-  ${(S.clears||[]).length?`<div style="border-top:1px solid #ddd;margin-top:10px;padding-top:8px;font-size:13px;color:#444"><b>Cleared before</b>${S.clears.map(c=>`<div style="margin-top:4px">${esc(f2(c.at))} by ${esc(c.by)}: ${esc(c.was||c.what)}. Reason: ${esc(c.reason)}</div>`).join("")}</div>`:""}
-  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button type="button" id="fc_x" style="padding:9px 16px;border:1px solid #999;background:#fff;border-radius:6px;cursor:pointer">Close</button>${opts.length&&S.can_clear?`<button type="button" id="fc_go" style="padding:9px 16px;border:0;background:#b42318;color:#fff;border-radius:6px;font-weight:700;cursor:pointer">Clear</button>`:""}</div></div>`;
+  ${opts.length&&S.can_clear?`<div class="sw-sec"><b>Clear something signed by accident</b><p class="mut">It can then be signed again on the same link. Nothing is deleted: the cleared record stays in the job with your name, the time and the reason.</p>
+   ${opts.map((x,i)=>`<label class="sw-r"><input type="radio" name="fc_w" value="${x[0]}" data-box="${x[1]}" ${opts.length===1?"checked":""}><span>${x[2]}</span></label>`).join("")}
+   <label class="sw-f">Reason<input id="fc_r" autocomplete="off" placeholder="For example: signed by the office by mistake"></label>
+   ${fin?`<label class="sw-r sw-note"><input type="checkbox" id="fc_c"><span>I understand this contract is finished and signed for ${money(g.total)}. Clearing it means the customer has to sign again.</span></label>`:""}
+   <div id="fc_e" class="sw-err" role="alert"></div></div>`:""}
+  ${(S.clears||[]).length?`<div class="sw-sec"><b>Cleared before</b>${S.clears.map(c=>`<div style="margin-top:4px">${esc(f2(c.at))} by ${esc(c.by)}: ${esc(c.was||c.what)}. Reason: ${esc(c.reason)}</div>`).join("")}</div>`:""}
+  <div class="sw-foot"><button type="button" class="btn sw-x" id="fc_x">Close</button>${opts.length&&S.can_clear?`<button type="button" class="btn pri" id="fc_go">Clear</button>`:""}</div></div>`;
  document.body.appendChild(w);const q=s=>w.querySelector(s);
  q("#fc_x").onclick=()=>w.remove();w.addEventListener("click",e=>{if(e.target===w)w.remove()});
  if(q("#fc_view"))q("#fc_view").onclick=e=>{e.preventDefault();w.remove();if(ACT.docview)ACT.docview({dataset:{sig:g.id}})};
