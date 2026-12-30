@@ -127,7 +127,7 @@ ACT.calview=el=>{ST.calv=el.dataset.v;route()};
 /* Job List, like Smart Moving's: the jobs of the month or of one day, with the trucks and crew assigned to them */
 let CL=[];
 const jSel=(k,first,L)=>lsel("cjf",k,[["",first],...L.map(x=>[x,x])],ST[k]||"");
-const jFilters=()=>jSel("cjb","All Branches",["San Diego"])+jSel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(ST.cjt||[]))])+jSel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+viewSel();
+const jFilters=()=>jSel("cjb","All Branches",["San Diego"])+jSel("cjt","All Job Types",[...new Set(((window.crmServices&&crmServices())||lines(SET.service_types||"")).concat(ST.cjt||[]))])+jSel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+viewSel();
 const getJobs=(a,b)=>window.crmCalJobs?window.crmCalJobs(a,b):api("calendar",{from:a,to:b});
 /* the page of one day, as in Smart Moving: back button, day arrows, tabs Job List and Availability View */
 const dayTitle=day=>`<button class="cl-bk" data-act="calback" aria-label="Back to the calendar">‹</button><span class="cj-nav"><button data-act="caldaynav" data-d="-1" aria-label="Previous day">‹</button><button data-act="caldaynav" data-d="1" aria-label="Next day">›</button></span>${pd(day).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).replace(",","")}`;

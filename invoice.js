@@ -26,7 +26,10 @@ const how=p=>String(p.method||"").replace(/^./,x=>x.toUpperCase());
 const cardTip=p=>p.kind==="tip"; /* tips are the crew's money, never part of what the customer owes */
 
 /* ---------- numbers for the invoice ---------- */
-function fromOpp(){
+/* the date on the invoice: Settings, Accounting, Common. "" = today (invdoc.js) */
+const invDate=o=>window.crmInvDate?crmInvDate(o):"";
+function fromOpp(){const D=fromOpp0();if(D)D.date=D.date||invDate(P.opp);return D}
+function fromOpp0(){
   const o=P.opp,X=P.smx||{},A=X.acc,T=(A&&A.totals)||{},ex=o.extra||{};
   let jobs=[],sub=null,discs=[],tax=0,fees=0,grand=null,src;
   const accJobs=(A&&Array.isArray(A.jobs)?A.jobs:[]).filter(j=>(j.charges||[]).length);
@@ -129,6 +132,7 @@ window.smInvoiceFinalData=function(d){
     sub:null,discs,tax,fees,grand:j.bill,
     pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:how(p),refund:N(p.amount)<0,adj:!!p.adj_of&&p.kind!=="refund",ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
     src:"CRM final bill"});
+  D.date=D.date||invDate({...o,service_date:j.service_date||o.service_date,estimate:o.estimate||d.estimate});
   return D;
 };
 window.smInvoiceFinal=d=>openInvoice(window.smInvoiceFinalData(d));
