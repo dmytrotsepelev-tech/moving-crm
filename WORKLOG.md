@@ -1557,6 +1557,9 @@ salestab.js `stsave` and `stlog` use `goneFrom`, as the text and email buttons d
 ## 2026-12-27 Log a call with one click
 `callresult.js`: row under the Note and Call tabs (salestab.js composer calls `crmCallRow`) with No Answer, Left Voicemail, Busy (one press, Undo for a minute) and Connected (opens the call log). Same activity_add entry as Log Call. Counted 12-27: about 250 such logs in 30 days, four clicks each.
 After a logged call without an answer the row also offers "Text them" (8 AM to 9 PM) and "Email them": opens the box with the office template whose name says "missed you" or "tried to give you a call". A person presses Send.
+
+## 2026-12-27 Movers see a job only after Publish
+Migration `20261228100000_crm_crew_only_published.sql` (Daniel's choice). Publish keeps who is on each job (`crm_dispatch_days.published_crew`, trigger on `published_at`); `crm_crew` shows a mover only those jobs (`crm_crew_can_see`). A change after Publish needs Publish again. Jobs already started or completed always stay visible. No screen change.
 - The database file sales_match is applied (Dec 27, migration 20261227700000).
 - Add Charge, Valuation: the price comes from Settings, valuation (the words in the customer's documents): $2,450 flat, home insurance $0 (Daniel, Dec 27). Charges already saved do not change.
 
