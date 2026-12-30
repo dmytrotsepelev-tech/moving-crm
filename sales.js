@@ -1343,7 +1343,8 @@ window.tabProfitBasic=tabProfit;
 /* used by the files loaded after this one (schedflow.js Mark Lost and "N% booked", smdoc.js estimate choice) */
 Object.assign(window,{sapi,meRep,docFits,oppType});
 /* make sure an open lead re-renders with the new tabs once this file loads */
-if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
+if(document.readyState==="loading"){/* files after this one are still on their way: allParts() draws the page again when all are here */}
+else if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
 console.info("Sales module loaded");
 })();
