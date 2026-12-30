@@ -453,7 +453,7 @@ const show=(title,html,info,note)=>view({title,html,bar:(info||"")+'<span class=
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
-  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["y","CURRENT ESTIMATE, NOT THE SIGNED COPY"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
+  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["g","ESTIMATE IS SIGNED. THIS PAGE SHOWS THE CHARGES NOW"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
   if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
   return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
 /* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
