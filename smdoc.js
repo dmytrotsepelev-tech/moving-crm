@@ -22,6 +22,8 @@ const CACHE={};
 let PDFM=false; /* drawing for the PDF (docpdf.js): Smart Moving's own text sizes, the page is scaled to the paper */
 const BIG=()=>PDFM||!!(CTX&&CTX.web);
 let CTX=null,KEY=""; /* KEY: the document being opened in the office */
+/* the job as it is now: nothing passed in, or a contract that is filled in but not finished */
+const asNow=()=>!CTX||!!(CTX.sig&&CTX.sig.draft);
 const curEst=()=>(CTX&&CTX.est)||((typeof EST!=="undefined"&&EST)||{});
 const curCalc=()=>(CTX&&CTX.calc)||((typeof CALC!=="undefined"&&CALC)||{lines:[],total:0});
 async function tpl(id,old){
@@ -194,7 +196,7 @@ function paidTotal(){if(CTX&&CTX.paid!=null)return R2(CTX.paid);const X=P.smx||{
 function chargesNarrow(){
   const c=curCalc(),paid=paidTotal();
   const b=`border:1px solid #b5b5b5;padding:${BIG()?"8px":"4px 5px"};font-family:Arial,Helvetica,sans-serif;font-size:${BIG()?"11px":"9px"};color:#000;vertical-align:top`;
-  const nb=!CTX&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
+  const nb=asNow()&&isNonBinding(P.opp,curEst())||!!CTX&&/^nonbinding-/.test(CTX.key||"");
   /* Dec 26, 2026: a truck fee job's estimate shows the truck fee and the hourly rate, no totals. A signed copy keeps what was signed; contracts keep their totals */
   const tf=tfOn(P.opp,c);
   if(tf){const th=`${b};${BIG()?"font-size:12px;":""}font-weight:bold;text-align:center`,r=(x,y,v)=>`<tr><td style="${b}">${esc(x)}</td><td style="${b}">${esc(y||"")}</td><td style="${b};text-align:right">${v}</td></tr>`,net=l=>money(R2(N(l.amount)-N(l.disc)));
@@ -233,7 +235,7 @@ function valuationValue(){const o=P.opp,ex=o.extra||{},c=curCalc(),v=valChosen()
 const valuationFee=()=>{const v=valChosen();return money(v?R2(v.fee):0)};
 /* Smart Moving's materials table: one row per material with quantity and rate, and on an hourly estimate the rest of the price list */
 function materialsTable(){const c=curCalc(),E=curEst(),hr=E.method==="hourly"&&!isLDMove(P.opp);
-  const M=estMaterials(E,c,hr&&(!CTX||!!c.mats)),L=M.used.concat(M.rest);
+  const M=estMaterials(E,c,hr&&(asNow()||!!c.mats)),L=M.used.concat(M.rest);
   const b=`border:1px solid #b5b5b5;padding:3px 4px;${FONT};font-size:${BIG()?11:8.5}px;color:#000`,h=b+";font-weight:bold;text-align:center",no=`<td style="${b};text-align:center">--</td><td style="${b};text-align:right">--</td>`;
   const rows=L.map(m=>`<tr><td style="${b}">${esc(m.n)}</td><td style="${b};text-align:center">${m.q||"--"}</td><td style="${b};text-align:right">${m.p==null?"--":money(m.p)}</td>${no}${no}<td style="${b};text-align:right">${m.t?money(R2(m.t)):"--"}</td></tr>`).join("")+(hr&&M.used.length?`<tr><td style="${b};font-weight:bold" colspan="7">Materials on this estimate</td><td style="${b};text-align:right;font-weight:bold">${money(R2(M.used.reduce((t,m)=>t+m.t,0)))}</td></tr>`:"");
   return `<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${h}" rowspan="2">Description</th><th style="${h}" colspan="2">Materials</th><th style="${h}" colspan="2">Packing</th><th style="${h}" colspan="2">Unpacking</th><th style="${h}" rowspan="2">Total</th></tr><tr><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th><th style="${h}">Qty</th><th style="${h}">Rate</th></tr>${rows||`<tr><td style="${b};color:#555" colspan="8">No materials on this estimate</td></tr>`}</table>`}
@@ -253,7 +255,7 @@ function tokens(){
   const fmt=a=>a.map(esc).join("<br>");const hcLine=s=>`<br><span style="font-size:.92em">Stairs: ${FLIGHTS[Math.min(6,N((s||{}).flights))]||"No Stairs"} · Elevator: ${(s||{}).elevator?"Yes":"No"} · Walk distance: ${walkTxt((s||{}).walk)}</span>`;const ol=addrLines(o,"origin"),dl=addrLines(o,"dest");
   const custom=(I.custom||[]).map(x=>x.value);
   /* the numbers typed on the Sales tab; a signed copy uses the ones in the text the customer had on the screen, never today's */
-  if(!CTX||CTX.web){[ex.items_to_assemble,ex.glass_items].forEach((v,i)=>{if(v!=null&&v!=="")custom[i]=v})}
+  if(asNow()||CTX.web){[ex.items_to_assemble,ex.glass_items].forEach((v,i)=>{if(v!=null&&v!=="")custom[i]=v})}
   else{const said=String((CTX.cert||{}).rendered||"");[/take apart[^|\n]*[|\s]+(\d+)/i,/glass[^|\n]*to wrap[^|\n]*[|\s]+(\d+)/i].forEach((q,i)=>{const m=said.match(q);if(m)custom[i]=m[1]})}const hourly=E.method==="hourly";
   const T={
     CompanyLogo:`<img src="${location.origin}/logo-black.svg" alt="" style="width:154px;height:auto">`,CompanyName:esc(C.name||"Elite Furniture Moving"),CompanyPhone:esc(C.phone||"(619) 731-0745"),
@@ -462,9 +464,10 @@ async function openDoc(key,title,opts){
   if(opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body))t={...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)};
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
+  if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish.</div>`;html=w+html;plain=w+plain}
   if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
-  const signed=opts&&opts.sig,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
-  const ss=signed?["g"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
+  const dr=opts&&opts.sig&&opts.sig.draft?opts.sig:null,signed=opts&&opts.sig&&!dr,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
+  const ss=signed?["g"]:dr?["y",dr.ready?"WAITING FOR FINISH, NOT SIGNED YET":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
   view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
     bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
@@ -480,6 +483,28 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElement
 
 /* open documents through Smart Moving's templates; anything without a template keeps the old way */
 const prevDoc=ACT.sxdoc;
+const liveCon=k=>/contract$/.test(k||"")&&k!=="storage-contract";
+const BOXN={0:"Customer (pickup)",1:"Mover (pickup)",4:"Customer (delivery)",5:"Mover (delivery)"};
+async function draftOpts(k){
+  const d=await restCall("crm_contract_draft",{p:{opp_id:P.opp.id,doc:k}},true);if(!d||d.signed)return null;
+  const z=d.draft,bx=d.boxes||[],now=d.now&&d.now.calc?{calc:d.now.calc}:{};
+  if(!z&&!bx.length)return {...now,rev:d.rev};
+  const A=(z&&z.answers)||{},have=new Set(bx.map(b=>b.box));if(z&&z.signature)have.add(0);
+  const names=on=>[0,1,4,5].filter(b=>have.has(b)===on).map(b=>BOXN[b]).join(", ");
+  const note=(z&&z.ready_at?"The customer pressed Finish "+stamp(z.ready_at,true)+". An admin still has to press Finish on the Sales tab. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
+  return {...now,rev:d.rev,note,sig:{draft:true,ready:!!(z&&z.ready_at),img:(z&&z.signature)||"",name:(z&&z.name)||"",at:null,inits:asArr(A.inits),answers:A,boxes:bx}}}
+/* a record page (crm_doc_records): plain facts with their times, never a signature */
+ACT.docrecord=el=>{const r=((typeof P!=="undefined"&&P&&P.doc_records)||[]).find(x=>x.id===el.dataset.id);if(!r)return;const b=r.body||{},cell="padding:7px 8px;border:1px solid #c9c9c9;vertical-align:top;font:12px/1.45 Arial,sans-serif;text-align:left";
+  const tbl=(b.rows||[]).map(x=>`<tr><td style="${cell};width:24%;font-weight:bold">${esc(x[0])}</td><td style="${cell}">${esc(x[1])}</td></tr>`).join("");
+  const html=`<div style="font:12px/1.5 Arial,sans-serif;color:#111"><h1 style="font:bold 19px Arial,sans-serif;margin:0 0 4px">${esc(r.title)}</h1><p style="margin:0 0 10px;color:#444">Job #${esc(P.opp.quote_number)}, ${esc(P.opp.customer_name||"")}</p>${(b.intro||[]).map(t=>`<p style="margin:0 0 9px">${esc(t)}</p>`).join("")}<table style="width:100%;border-collapse:collapse;margin:6px 0 12px">${tbl}</table>${(b.notes||[]).map(t=>`<p style="margin:0 0 9px">${esc(t)}</p>`).join("")}<p style="margin:12px 0 0;color:#555;font-size:11px">Record written ${esc(stamp(r.at,true))} by ${esc(r.by||"the system")}.</p></div>`;
+  view({title:r.title,html,paper:"Letter",bar:`<span class="muted">Record, not a signed document</span><span class="sp"></span>`})};
+/* while the contract is open here, a change on the link (or a Finish) draws it again by itself */
+let WT=0;
+function watchCon(k,rev){clearInterval(WT);const v=document.getElementById("smdocv"),id=P.opp.id;
+  WT=setInterval(async()=>{if(!v||!v.isConnected||typeof P==="undefined"||!P||!P.opp||P.opp.id!==id)return clearInterval(WT);if(document.hidden)return;
+    try{const d=await restCall("crm_contract_draft",{p:{opp_id:id,doc:k}},true);if(!v.isConnected||!d||!d.signed&&d.rev===rev)return;clearInterval(WT);
+      if(d.signed&&typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id}));if(!v.isConnected)return}
+      ACT.sxdoc({dataset:{k}})}catch(e){}},15000)}
 ACT.sxdoc=async(el,...a)=>{
   const k=el&&el.dataset&&el.dataset.k;
   if(k&&MAP[k]&&typeof P!=="undefined"&&P&&P.opp){const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x.id===k);
@@ -488,7 +513,9 @@ ACT.sxdoc=async(el,...a)=>{
     try{const g=(P.signatures||[]).find(x=>x.doc_id===k);
       if(/-estimate$/.test(k)&&P.opp.signed_at&&typeof signState==="function"&&(signState()==="ok"||!el.dataset.now))return ACT.signedview(el);
       if(g&&!(d&&d.multi))return ACT.docview({dataset:{sig:g.id}})}catch(e){console.warn("smdoc signed copy",e)}
-    try{if(await openDoc(k,d&&d.title))return}catch(e){console.warn("smdoc",e)}}
+    /* Dec 29, 2026 (Daniel): a contract opens here with everything saved on the customer's link so far: boxes, initials, choices. The same paper as the link shows */
+    let more=null;if(liveCon(k))try{more=await draftOpts(k)}catch(e){console.warn("smdoc draft",e);toast("Could not read what is signed on this contract so far. Close it and open it again.",true)}
+    try{if(await openDoc(k,d&&d.title,more)){if(liveCon(k))watchCon(k,more?more.rev:null);return}}catch(e){console.warn("smdoc",e)}}
   return prevDoc?prevDoc(el,...a):undefined;
 };
 

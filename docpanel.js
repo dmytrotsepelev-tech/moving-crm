@@ -120,7 +120,7 @@ function signedHere(title,seen){const k=kind(title),o=(P&&P.opp)||{};
 const noCopy=r=>{const o=(P&&P.opp)||{};return r.st==="none"&&!r.sm&&!!o.sm_opportunity_id&&/^(closed|completed)$/.test(o.status||"")&&!((SMX().docs||{}).all||[]).length&&!o.signed_at&&!sigs().length&&!(P.drafts||[]).length&&!num0(P.box_waiting)&&!((o.extra||{}).sig_req)};
 const num0=v=>Number(v)||0;
 /* a contract that is not signed: filled in, waiting for the office or cleared (finish.js). Never counted as signed */
-const conOf=r=>r.wo||kind(r.title)!=="con"||r.st==="signed"||r.st==="changed"||typeof window.crmContractState!=="function"?null:window.crmContractState(P,r.k);
+const conOf=r=>r.wo||r.rec||kind(r.title)!=="con"||r.st==="signed"||r.st==="changed"||typeof window.crmContractState!=="function"?null:window.crmContractState(P,r.k);
 /* the charges changed after the signature: one plain line under the signer; the document stays signed */
 const adjOf=r=>{if(r.st!=="signed"&&r.st!=="changed")return "";if(kind(r.title)==="est"||r.acts.some(a=>a.act==="signedview"))return typeof window.estAdjust==="function"?window.estAdjust():"";
   const v=r.acts.find(a=>a.act==="docview"),g=v&&sigs().find(z=>z.id===v.data.sig);return g&&typeof window.signedAdjust==="function"&&/contract$|^change-order|change-order$/.test(g.doc_id||"")?window.signedAdjust(g.total):""};
@@ -142,13 +142,15 @@ function model(){
   sm.filter(s=>!used.has(s)).forEach(s=>rows.push({src:"sm",title:s.title,sm:s,sec:s._sec,acts:[],...signedHere(s.title,seen)}));
   /* anything else signed here (card terms, a contract of another job type) */
   sigs().filter(g=>!seen.has(g.id)&&!rows.some(r=>r.k===g.doc_id&&r.st)).forEach(g=>rows.push({src:"crm",title:g.doc_title||"Signed document",sec:/authori/.test(g.doc_id)?"Opportunity":"Job "+jobName,...sigRow(g)}));
+  /* a page that states what the system's records show about a document (crm_doc_records). Not a signature */
+  ((P&&P.doc_records)||[]).forEach(d=>rows.push({src:"rec",rec:d,title:d.title,sec:"Job "+jobName,acts:[{act:"docrecord",data:{id:d.id}}]}));
   /* SM lists the job's Work Order last, with no status and no menu */
   rows.push({src:"wo",title:"Work Order",sec:"Job "+jobName,acts:[{act:"sxdoc",data:{k:"workorder"}}],wo:true});
   return rows;
 }
 const AUTO=/^(CardAuthorizationAgreement|PaymentAuthorizationTerms)$/;
 const TRANK={Estimate:1,Contract:2,Addendum:3,Invoice:4,CardAuthorizationAgreement:5,PaymentAuthorizationTerms:6};
-const rank=(r,i)=>r.wo?99e14:r.sm?((TRANK[r.sm.type]||3.5)*1e14+(Date.parse(r.sm.created)||0)/1e4):(r.stage==="extra"?9e14:8e14)+i;
+const rank=(r,i)=>r.wo?99e14:r.rec?98e14+i:r.sm?((TRANK[r.sm.type]||3.5)*1e14+(Date.parse(r.sm.created)||0)/1e4):(r.stage==="extra"?9e14:8e14)+i;
 /* a signed document shows a request only when the office asked again after the signature */
 const later=(r,q)=>{if(!q||r.st!=="changed")return q;const v=r.acts.find(a=>a.act==="docview"),g=v&&sigs().find(z=>z.id===v.data.sig),t=g?g.signed_at:(P.opp||{}).signed_at;return t&&new Date(q.at)>new Date(t)?q:null};
 /* a signature request that is out (payplus.js); not for signed documents or when signatures are off */
@@ -156,7 +158,7 @@ const reqOf=r=>!r.wo&&r.st&&r.st!=="signed"&&!(r.sm&&(r.sm.status==="Completed"|
 /* the estimate was never signed on its own, but the contract was, for the same total */
 const conCovers=r=>{if(kind(r.title)!=="est"||/waiver/i.test(r.title)||r.st==="signed"||r.st==="changed"||(P.opp||{}).signed_at||typeof window.contractSigned!=="function")return null;const c=window.contractSigned();return c&&c.same?c:null};
 function badges(r){
-  const s=r.sm;if(r.wo)return "";
+  const s=r.sm;if(r.wo)return "";if(r.rec)return `<span class="dp-b">Record</span>`;
   if(r.st==="signed"&&r.open)return `<span class="dp-b ok">Signed · Open</span>`;
   if(r.st==="signed")return `<span class="dp-b ok">Signed</span>`;
   if(r.st==="changed")return `<span class="dp-b ok">Signed</span>${reqOf(r)?`<span class="dp-b warn">Signature Requested</span>`:""}`;
@@ -173,6 +175,7 @@ function badges(r){
   return "";
 }
 function sub(r){
+  if(r.rec)return r.rec.sub||"";
   if((r.st==="signed"||r.st==="changed")&&r.by)return r.by;
   const cs=conOf(r);if(cs)return cs.text;
   const s=r.sm,q=reqOf(r);
@@ -189,7 +192,7 @@ const DOCJS=()=>typeof ACT.dcsign==="function"&&typeof ACT.dcsend==="function"&&
 const docDef=r=>{const L=(typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[];return r.k?L.find(d=>d&&d.id===r.k&&d.active!==false&&d.body):null};
 const sigOnFor=id=>{const m=(((typeof P!=="undefined"&&P&&P.opp&&P.opp.extra)||{}).doc_signing)||{};return m[id]!==undefined?!!m[id]:true};
 function menuItems(r){
-  const a=n=>r.acts.find(x=>x.act===n);const it=[];if(r.wo)return it;
+  const a=n=>r.acts.find(x=>x.act===n);const it=[];if(r.wo||r.rec)return it;
   const signed=r.st==="signed"||!!(r.sm&&(r.sm.status==="Completed"||r.sm.status==="Accepted"));
   if(signed&&r.st!=="changed"){if(r.open&&a("docclose"))it.push(["Complete Document","dpclose",a("docclose").data]);if(a("docreopen"))it.push(["Reopen Document","dpreopen",a("docreopen").data]);if(a("docunsign"))it.push(["Reset Document","dpreset",a("docunsign").data]);return it}
   if(r.st==="changed"&&a("signedview")&&a("sxdoc"))it.push(["Open Current Estimate","sxdoc",{...a("sxdoc").data,now:"1"}]);
@@ -202,7 +205,7 @@ function menuItems(r){
   return it;
 }
 function primary(r){/* what a click on the row opens, like SM opening the document */
-  const a=n=>r.acts.find(x=>x.act===n);
+  const a=n=>r.acts.find(x=>x.act===n);if(r.rec)return ["docrecord",a("docrecord").data];
   if(r.st==="signed"){if(a("docview"))return ["docview",a("docview").data];if(a("signedview"))return ["signedview",r.k?{k:r.k}:{}]}
   /* signed, and the charges changed later: still the copy with the customer's signature; the current one is in the menu */
   if(r.st==="changed"&&a("signedview"))return ["signedview",r.k?{k:r.k}:{}];
