@@ -1876,6 +1876,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - Daniel (Dec 29): "$4 per hour and $4 per job and 4% commission. And if they split two of them, you gotta split between two of them." A pay period, Sales tab, now shows each person's part of the jobs under a shared name such as "Eugene & Emmanuel": commission from the saved percentages, $4 a job, and the Time Tracker hours at $4. A job counts half for each until an admin picks who sold it (setting `sales_who`, job id to pay record id). Add Commission on a shared name now adds the lines for each person; before, the whole amount went to Eugene. Nothing is added without a click.
 
+## Dec 30, 2026: the payment link asks for the contract's amount
+- Daniel (Dec 29): "the link supposed to have an updated price ... if the inventory changed, the price needs to change, and then it needs to appear on all the contracts". crm_portal_pay, crm_payx (invoice, payment windows) and crm_pay_receipt: before the final bill they take the estimate's total as it is now, not the total the estimate was signed for. Migration 20261230100000. The signed estimate itself is not changed.
+
 ## 2026-12-30: Repeat a job on more dates
 
 - Daniel (Dec 29): "let's go on 10 more things". A new look at SmartMoving's own feature list against the CRM found almost everything already here (partner links, statements, payroll export, trucks out of service, call direction, review requests). The one clear gap was repeating jobs.
