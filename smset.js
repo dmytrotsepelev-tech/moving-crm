@@ -1555,7 +1555,10 @@ Object.assign(ACT,{
 const CT="customer-portal-types",CTK="/settings/customer-portal-types";
 const CT_ATT={"b36a200e":[0,1],"35e70245":[0,1],"14fd61e6":[0],"294d7475":[0,1],"84b20ec3":[2,0],"2b356392":[2,0]};
 const CT_URL=["https://smfilestore.blob.core.windows.net/docs/understanding-valuation-and-insurance.pdf","https://docs.cpuc.ca.gov/word_pdf/REPORT/23025.pdf","https://smfilestore.blob.core.windows.net/common-documents/RightsandResponsibilitiesBooklet_2022Update.pdf"];
-const ctAll=()=>{const d=pdata(CT);d[CTK]=d[CTK]||[];const names=(SMS&&SMS["tags:portal"]&&SMS["tags:portal"].attachments)||{};
+/* Dec 30, 2026: these switches did nothing on the customer's page before. A type not saved since then shows what the page really does (everything shown),
+   and gets the mark crmShow with the next save; from then on the page follows its switches (crm_portal_type) */
+const CT_SHOW=["showLaborRateInCharges","showPriceForMinimum","showLineItemSubtotals","showJobDocuments","showPayments"];
+const ctAll=()=>{const d=pdata(CT);d[CTK]=d[CTK]||[];d[CTK].forEach(t=>{if(t.crmShow)return;CT_SHOW.forEach(k=>t[k]=true);(t.customerPortalValuationSettings=t.customerPortalValuationSettings||{}).allowCustomerToAddValuation=true;t.crmShow=1});const names=(SMS&&SMS["tags:portal"]&&SMS["tags:portal"].attachments)||{};
  d[CTK].forEach(t=>{if(!t.crmAttachments)t.crmAttachments=(CT_ATT[String(t.id).slice(0,8)]||[]).map(i=>({name:names[CT_URL[i]]||CT_URL[i].split("/").pop(),url:CT_URL[i]}));t.customerPortalValuationSettings=t.customerPortalValuationSettings||{}});return d};
 const ctFind=(d,id)=>d[CTK].find(t=>t.id===id);
 const PD={HourlyRate:"Hourly Rate",EstimatedPrice:"Estimated Price",PriceRange:"Price Range",HourlyRange:"Hourly Range"};

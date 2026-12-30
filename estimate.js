@@ -456,7 +456,7 @@ function docsCompact(){if(typeof window.smxDocsCard==="function")return window.s
   return `<div class="card"><div class="doccol" data-act="smxdocs"><h3 class="ct" style="margin:0">${ic("doc")} Documents</h3><span class="lnk">Show ▾</span></div>
    <div class="sml mut" style="margin-top:6px">${n} documents${tot?` · <b style="color:${sg===tot?"#1e7a37":"rgba(0,0,0,.75)"}">${sg} of ${tot} signed</b>`:""}</div></div>`}
 
-const svcTypes=()=>{const S=window.crmList?window.crmList("service-types"):[];if(S.length)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
+const svcTypes=()=>{const S=window.crmServices&&crmServices();if(S)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
 const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
 let JOB="j1";
 const jobId=l=>(EST.jobs||[]).some(j=>j.id===l.job)?l.job:"j1"; /* a charge of a job that is gone counts with the first one */
@@ -861,10 +861,11 @@ document.addEventListener("pointerdown",e=>{const d=$("#es_pop");if(d&&!d.contai
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const d=$("#es_pop");if(!d)return;const el=d.contains(document.activeElement)&&popFrom(d);popClose();if(el)el.focus({preventScroll:true})});window.addEventListener("hashchange",popClose);
 /* a tag is a label for the office: adding one is not a change of the estimate, so a copy from Smart Moving stays one */
 const tagSave=L=>{if(!mayEdit())return;EST.tags=L;_qs()};
-const TAGS=["Piano Move","Repeat Customer","VIP"];
+/* Settings, Tags */
+const TAGS=()=>window.crmList?crmList("job-attributes"):["Piano Move","Repeat Customer","VIP"];
 ACT.smxtagx=el=>tagSave(estTags().filter(x=>x!==el.dataset.v));
 ACT.smxtagon=el=>{const v=el.dataset.v,L=estTags();popClose();tagSave(L.includes(v)?L.filter(x=>x!==v):[...L,v])};
-const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS,...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
+const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS(),...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
   return F.map(x=>`<button data-act="smxtagon" data-v="${esc(x)}"><i>${L.includes(x)?"✓":""}</i>${esc(x)}</button>`).join("")+(k&&!A.some(x=>x.toLowerCase()===k)?`<button data-act="smxtagon" data-v="${esc(q.trim())}"><i>+</i>Add "${esc(q.trim())}"</button>`:"")};
 ACT.smxtag=el=>{if(popSame(el))return;const d=pop(el,`<div class="q"><input id="smx_tag" maxlength="40" autocomplete="off" placeholder="Search tags" aria-label="Search tags">${ic("search")}</div><div id="smx_tags">${tagRows("")}</div>`,250),i=$("#smx_tag");i.focus();i.addEventListener("input",()=>{$("#smx_tags").innerHTML=tagRows(i.value)});i.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=d.querySelector("#smx_tags button");if(b)b.click()}})};
 /* a custom field is changed in its own small window, like Smart Moving */

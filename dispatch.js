@@ -29,14 +29,17 @@ const onBoard=j=>BOOKED.includes(j.os);
 const startH=j=>{if(j.st){const m=String(j.st).match(/T(\d\d):(\d\d)/);if(m)return +m[1]+ +m[2]/60}return j.w&&j.w[1]!=null?n0(j.w[1]):8};
 /* job colours by job type, with Smart Moving's own shades; intrastate red and interstate purple stay as they were asked for. A person can pick another colour for one job (jobs[key].col). */
 const JCOL={storage:["Storage","#fbd75b"],intra:["Intrastate","#d93636"],inter:["Interstate","#7b4fc4"],pack:["Packing","#ffb878"],comm:["Commercial","#51b749"],local:["Moving","#5484ed"]};
+/* Settings, Service Types */
+const svcL=()=>(window.crmServices&&crmServices())||lines(SET.service_types||"");
 const JPICK=["#5484ed","#a4bdfc","#46d6db","#7ae7bf","#51b749","#fbd75b","#ffb878","#ff887c","#dc2127","#dbadff","#e1e1e1"];
 function jKind(svc,mt,stopTypes){svc=String(svc||"");mt=String(mt||"");
   if(/storage/i.test(svc)||(stopTypes||[]).some(x=>/warehouse|storage facility/i.test(String(x||""))))return "storage";
   if(/inter/i.test(mt))return "inter";if(/intra|long/i.test(mt))return "intra";
   if(/^pack/i.test(svc))return "pack";if(/^commercial/i.test(svc))return "comm";return "local"}
-const jStyle=(k,col,p)=>{const c=JPICK.includes(col)?col:(JCOL[k]||JCOL.local)[1];return `background:color-mix(in srgb,${c} ${p||8.2}%,var(--panel));border-left-color:${c};`};
+const jHex=k=>(window.crmServiceColor&&crmServiceColor({storage:"StorageInBound",pack:"Packing",comm:"Commercial",local:"Moving"}[k]))||(JCOL[k]||JCOL.local)[1];
+const jStyle=(k,col,p)=>{const c=JPICK.includes(col)?col:jHex(k);return `background:color-mix(in srgb,${c} ${p||8.2}%,var(--panel));border-left-color:${c};`};
 const jCol=J=>(B.row&&B.row.jobs&&B.row.jobs[J.key]||{}).col;
-const jLegend=()=>`<span class="dx-leg">${Object.values(JCOL).map(c=>`<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join("")}</span>`;
+const jLegend=()=>`<span class="dx-leg">${Object.entries(JCOL).map(([k,c])=>`<span><i style="background:${jHex(k)}"></i>${c[0]}</span>`).join("")}</span>`;
 const tName=t=>({LoadOnly:"Load Only",UnloadOnly:"Unload Only",MovingAndPacking:"Moving & Packing",PackingOnly:"Packing Only"}[t]||t||"");
 
 const IC={
@@ -253,7 +256,7 @@ window.crmDayPct=async(from,to)=>{const [g,sm,crm,evs]=await Promise.all([restCa
   for(let d=from;d<=to;d=addDays(d,1)){const m=dayModel(d,{g,sm,crm:(crm||[]).filter(j=>j.service_date===d)},(Array.isArray(evs)?evs:[]).filter(e=>e.day===d),true);o[d]={pct:m.pct,hrs:m.hrs,cap:m.cap,truck:m.truck,dr:m.dr,fm:m.fm,mb:m.mb,bk:m.bk,un:m.un}}return o};
 /* one day for the Availability View of the Job Calendar: the trucks in service and the jobs with their times */
 window.crmDayBoard=async day=>{const f=await fetchDay(day);learnRet(f.sm);return {...dayModel(day,f,[],true),trucks:withDay(day,f,()=>B.res.filter(r=>r.kind==="truck"&&!(RET.has(r.id)&&B.row.off[r.id])).map(r=>({id:r.id,name:r.name,off:!!B.row.off[r.id]})).sort((a,b)=>a.name.localeCompare(b.name)))}};
-window.crmJobColor=k=>(JCOL[k]||JCOL.local)[1];
+window.crmJobColor=k=>jHex(k);
 const rcSel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${L.map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
 async function rcal(){
   const wk=ST.dxwk==="week", today=BOOT.today;
@@ -268,7 +271,7 @@ async function rcal(){
   const by={},evBy={};(crm||[]).forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));(Array.isArray(evs)?evs:[]).forEach(e=>(evBy[e.day]=evBy[e.day]||[]).push(e));
   const days=[];for(let x=new Date(start);x<=end;x.setDate(x.getDate()+1))days.push(new Date(x));
   const M=days.map(x=>{const k=isoOf(x);return {x,k,ev:evBy[k]||[],...dayModel(k,{g,sm,crm:by[k]||[]},evBy[k])}});
-  const right=rcSel("dxfb","All Branches",["San Diego"])+rcSel("dxfs","All Service Types",lines(SET.service_types||""))+rcSel("dxfd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+`<span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
+  const right=rcSel("dxfb","All Branches",["San Diego"])+rcSel("dxfs","All Service Types",svcL())+rcSel("dxfd","All Distances",["Local","Intrastate","Interstate","All Long Distance"])+`<span class="dx-tog"><button class="${wk?"":"on"}" data-act="dxwk" data-v="month">Month</button><button class="${wk?"on":""}" data-act="dxwk" data-v="week">Week</button></span>`;
   const nav=(wk?`<button class="btn dx-tdy" data-act="dxnav" data-d="0">Today</button>`:"")+`<button class="btn sm" data-act="dxnav" data-d="-1" aria-label="Previous">‹</button><button class="btn sm" data-act="dxnav" data-d="1" aria-label="Next">›</button> `;
   $("#view").innerHTML=header(nav+label,right,"rcal")+`<div class="dx">${wk?rcWeek(M):rcMonth(M)}</div>`;
   if(wk){const w=document.querySelector(".dx-wkb");if(w)w.scrollTop=0}
@@ -505,8 +508,9 @@ function jf(J){
     v:n0(s.v||o.volume),wt:n0(s.wt||o.weight),h:estH(J)||3,nc:n0(s.nc||o.crew),nt:n0(s.nt||o.trucks),
     win:o.window||(s.w&&s.w[0])||"",dn:o.dispatch_notes||s.dn||"",src:s.src||(J.full||{}).source||"",phone:o.phone||"",status:s.os||(o.status?o.status[0].toUpperCase()+o.status.slice(1):"")};
 }
-const MEET=7.75,MEET_PM=12.75; /* crew meeting time at the office: 7:45 AM, or 12:45 PM for a job that starts at noon or later */
-const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);const st=n0(r.st??jWin(J)[0]);return st>=12?MEET_PM:Math.min(MEET,st-0.25)};
+const MEET=7.75,MEET_PM=12.75; /* crew meeting time at the office: 7:45 AM, or 12:45 PM for a job that starts at noon or later; "Default Time to Arrive" in Settings, Dispatch moves it */
+const early=()=>(window.crmDisp?crmDisp.before():.25)-.25;
+const calcArr=J=>{const r=B.row.jobs[J.key]||{};if(r.arr!=null)return n0(r.arr);if(J.sm&&J.sm.ca!=null&&J.sm.slot===r.slot&&startH(J.sm)===n0(r.st))return n0(J.sm.ca);const st=n0(r.st??jWin(J)[0]);return st>=12?MEET_PM-early():Math.min(MEET,st-0.25)-early()};
 const slotJobs=sid=>Object.values(B.jobs).filter(J=>(B.row.jobs[J.key]||{}).slot===sid).sort((a,b)=>n0(B.row.jobs[a.key].st)-n0(B.row.jobs[b.key].st));
 const unsched=()=>Object.values(B.jobs).filter(J=>!(B.row.jobs[J.key]||{}).slot||!B.row.slots.some(s=>s.id===B.row.jobs[J.key].slot));
 const slotsWith=id=>B.row.slots.filter(s=>["tr","dr","fm","mb"].some(k=>(s[k]||[]).includes(id)));
@@ -620,7 +624,7 @@ function brow(sl,ctx,ro){
   const js=slotJobs(sl.id),ends=[];ctx.lanes={};
   const hs=slotHolds(sl);
   js.map(J=>[J.key,n0(B.row.jobs[J.key].st),jf(J).h]).concat(hs.map(h=>["h:"+h.id,n0(sl.hd[h.id]),n0(h.hours)||1])).sort((a,b)=>a[1]-b[1]).forEach(([k,s,h])=>{const e=s+h;let i=ends.findIndex(x=>x<=s+.01);if(i<0){i=ends.length;ends.push(e)}else ends[i]=e;ctx.lanes[k]=i});
-  const chip=(id,role)=>`<span class="ch ${role==="tr"?"tk":""}" ${ro?"":`draggable="true" data-dxdrag="${role==="tr"?"truck":"crew"}" data-id="${esc(id)}" data-from="${esc(sl.id)}" data-role="${role}"`}>${esc(role==="tr"?rName(id)+(tdOf(sl,id)?` (${shortName(rName(tdOf(sl,id)))})`:""):shortName(rName(id)))}${!ro&&role==="tr"?`<button class="p" data-act="dxtd" data-s="${esc(sl.id)}" title="Assign Drivers" aria-label="Assign drivers">${IC.pen}</button>`:""}${ro?"":`<button data-act="dxrm" data-s="${esc(sl.id)}" data-r="${role}" data-id="${esc(id)}" aria-label="Remove ${esc(rName(id))}">×</button>`}</span>`;
+  const rc=k=>window.crmDisp?crmDisp.color(k):"",chip=(id,role)=>`<span class="ch ${role==="tr"?"tk":""}" ${rc(role)?`style="box-shadow:inset 3px 0 0 ${rc(role)};padding-left:8px"`:""} ${ro?"":`draggable="true" data-dxdrag="${role==="tr"?"truck":"crew"}" data-id="${esc(id)}" data-from="${esc(sl.id)}" data-role="${role}"`}>${esc(role==="tr"?rName(id)+(tdOf(sl,id)?` (${shortName(rName(tdOf(sl,id)))})`:""):shortName(rName(id)))}${!ro&&role==="tr"?`<button class="p" data-act="dxtd" data-s="${esc(sl.id)}" title="Assign Drivers" aria-label="Assign drivers">${IC.pen}</button>`:""}${ro?"":`<button data-act="dxrm" data-s="${esc(sl.id)}" data-r="${role}" data-id="${esc(id)}" aria-label="Remove ${esc(rName(id))}">×</button>`}</span>`;
   const ln=(role,ic,label)=>`<div class="dx-ln dx-drop" data-dxdrop="line" data-slot="${esc(sl.id)}" data-role="${role}">${ic}${(sl[role]||[]).map(id=>chip(id,role)).join("")||`<i>No ${label}${role==="tr"?"s":""}</i>`}</div>`;
   const L=ctx.L,name=ST.dxren===sl.id&&!ro?`<span class="dx-ren"><input value="${esc(sl.n)}" data-enter="dxrenok" data-s="${esc(sl.id)}" aria-label="Slot name" id="dxren_in"><button data-act="dxrenok" data-s="${esc(sl.id)}" aria-label="Save name">✓</button><button data-act="dxdelslot" data-s="${esc(sl.id)}" aria-label="Delete slot" title="Delete slot">🗑</button></span>`:`<b ${ro?"":`data-act="dxren" data-s="${esc(sl.id)}" tabindex="0" style="cursor:pointer"`}>${esc(sl.n)}</b>`;
   if(ctx.mon){const ids=[...(sl.tr||[]).map(id=>[IC.truck,rName(id)]),...["dr","fm","mb"].flatMap(k=>(sl[k]||[]).map(id=>[k==="dr"?IC.wheel:k==="fm"?IC.hat:IC.user,shortName(rName(id))]))];
@@ -695,9 +699,10 @@ function bdrop(d,z,ev){
     return;
   }
   /* like Smart Moving: drop a truck or a person anywhere on the slot and it lands on its own line; a person dropped on Driver / Crew Foreman / Crew Member takes that role */
-  const id=d.id,role=d.dxdrag==="truck"?"tr":(t==="line"&&z.dataset.role!=="tr"?z.dataset.role:roleOf(id));
+  const id=d.id,rl=d.dxdrag==="truck"?"tr":(t==="line"&&z.dataset.role!=="tr"?z.dataset.role:roleOf(id)),role=rl!=="tr"&&window.crmDisp&&crmDisp.off(rl)?"mb":rl;
   if(t==="pool"){if(d.from){rmFrom(d.from,d.role,id);return bsave(rName(id)+" taken off the slot")}return}
   if(d.from&&d.from===sid&&d.role===role)return;
+  const el_=window.crmDisp&&crmDisp.once()?slotsWith(id).find(s=>s.id!==sid&&s.id!==d.from):null;if(el_)return toast(rName(id)+" is already on "+el_.n+". Settings, Dispatch allows one slot a day.",true);
   if(d.from)rmFrom(d.from,d.role,id);
   const s=addTo(sid,role,id);if(!s)return;
   const T_=dTypes(),lbl={tr:"truck",dr:T_.Driver,fm:T_.Foreman,mb:T_.Member}[role];
@@ -743,7 +748,7 @@ const jpass=J=>{const F=ST.dxjf||{},has=(k,v)=>!(F[k]||[]).length||F[k].includes
 async function jfiltModal(){
   const U=unsched();await Promise.all(U.map(fullOf)); /* source and tags are only on the job itself */
   const F=ST.dxjf||{},src=[...new Set([...(BOOT.sources||[]),...Object.keys(SET.sources||{})])].filter(x=>x&&typeof x==="string").sort(),wn=lines(SET.windows||""),uq=(a,k)=>[...new Set(a.concat(U.map(J=>jf(J)[k]),F[k==="type"?"ty":k]||[]).filter(Boolean))];
-  fModal("Unscheduled Job Filters","job",chips("Tags","tags",[...new Set(["Piano Move","Repeat Customer","VIP"].concat(U.flatMap(jTags)))].filter(Boolean),F.tags||[])+chips("Sources","src",uq(src,"src"),F.src||[])+chips("Branches","br",["San Diego"],F.br||[])+chips("Job Types","ty",uq(lines(SET.service_types||""),"type"),F.ty||[])+chips("Arrival Window","win",uq(wn,"win"),F.win||[]))}
+  fModal("Unscheduled Job Filters","job",chips("Tags","tags",[...new Set((window.crmList?crmList("job-attributes"):["Piano Move","Repeat Customer","VIP"]).concat(U.flatMap(jTags)))].filter(Boolean),F.tags||[])+chips("Sources","src",uq(src,"src"),F.src||[])+chips("Branches","br",["San Diego"],F.br||[])+chips("Job Types","ty",uq(svcL(),"type"),F.ty||[])+chips("Arrival Window","win",uq(wn,"win"),F.win||[]))}
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="dxf_q"){fOf(ST.dres==="crew"?"crew":"truck").q=t.value.trim();bdraw()}
   if(t.id==="dxdn"||t.id==="dxcn"){const b=document.querySelector(`[data-for="${t.id}"]`);if(b)b.hidden=false}});
 
@@ -752,7 +757,7 @@ const wi=(n,z)=>`<svg viewBox="0 0 24 24" width="${z||18}" height="${z||18}" fil
 function jobModal(key){
   const J=B.jobs[key]||(B.canc||{})[key];if(!J)return;
   if(J.opp&&!J.full&&!J.fullTry){J.fullTry=1;fullOf(J).then(()=>{if(J.full&&document.querySelector(".dx-jm")&&!document.querySelector("#modal textarea:focus,#modal input:focus,#modal select:focus"))jobModal(key)})}
-  const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit()&&!!B.jobs[key],w=jWin(J),o=J.opp,c=JPICK.includes(r.col)?r.col:(JCOL[f.kind]||JCOL.local)[1];
+  const r=B.row.jobs[key]||{},f=jf(J),ed=canEdit()&&!!B.jobs[key],w=jWin(J),o=J.opp,c=JPICK.includes(r.col)?r.col:jHex(f.kind);
   const SS=f.stops&&f.stops.length?f.stops:[f.oaddr&&{a:f.oaddr,t:f.otype},f.daddr&&{a:f.daddr,t:f.dtype}].filter(Boolean);
   const times=['<option value="">Not Set</option>'];for(let h=5;h<=14;h+=.25)times.push(`<option value="${h}" ${r.arr!=null&&n0(r.arr)===h?"selected":""}>${tm(h)}</option>`);
   const est=(J.full||{}).estimate||{},own=o&&o.xj?((est.jobs||[]).find(x=>x.id===o.xj)||{}).notes||{}:{},en={...(est.notes||{}),...own};
@@ -761,14 +766,14 @@ function jobModal(key){
   const m=modal(`<div class="dx-jm"><div class="dx-jmh" style="background:${c};${/^#(5484ed|dc2127|51b749|d93636|7b4fc4)$/i.test(c)?"":"color:rgba(0,0,0,.87)"}"><div><b>${esc(f.name)}</b><span>${f.phone?`<a href="tel:${esc(String(f.phone).replace(/\D/g,""))}">${esc(fmtPh(f.phone))}</a>`:""}</span></div><div class="dx-jt"><span class="dx-jr" style="color:${c}">${IC.truck}</span>${esc(f.type.toUpperCase())}</div><button class="dx-x" data-act="closemodal" aria-label="Close">×</button></div>
    <div class="dx-jmb"><div class="dx-jn">JOB: ${o?`<a href="#" data-act="open" data-id="${esc(o.id)}" data-tab="estimate">${esc(key)} ${wi("open")}</a>`:esc(key)}</div>
    ${kv("Arrival Window",`<b>${esc(f.win||hlong(w[0])+"-"+hlong(w[1])+" arrival")}</b>`)}
-   ${kv(`Calculated Arrival Time <i class="dx-ii" title="When the crew has to be at the office: 7:45 AM, 12:45 PM for an afternoon job, or 15 minutes before an earlier start">${wi("info",16)}</i>`,`<b>${tm(calcArr({...J,key}))}</b>`)}
+   ${kv(`Calculated Arrival Time <i class="dx-ii" title="When the crew has to be at the office: 7:45 AM, 12:45 PM for an afternoon job, or 15 minutes before an earlier start. Settings, Dispatch, Default Time to Arrive changes it">${wi("info",16)}</i>`,`<b>${tm(calcArr({...J,key}))}</b>`)}
    ${kv("Custom Office Arrival Time",ed?`<select class="dx-ca" data-chg="dxarr" data-key="${esc(key)}" aria-label="Custom office arrival time">${times.join("")}</select>`:`<b>${r.arr!=null?tm(r.arr):"Not Set"}</b>`)}
    ${ed?`<details class="dx-cd" ${r.cn?"open":""}><summary>Add notes to crew confirmation message</summary><textarea id="dxcn" rows="3" aria-label="Notes for the crew text">${esc(r.cn||"")}</textarea><button class="btn sm" data-for="dxcn" hidden data-act="dxcnsave" data-key="${esc(key)}">Save note</button></details>`:""}
    ${kv("Move Size",`<b>${esc(f.ms||"--")}</b>`)}${kv("Estimated Hours",`<b>${+f.h.toFixed(2)} hours</b>`)}${kv("Referral Source",`<b>${esc(f.src||"--")}</b>`)}${kv("CuFt",`<b>${Math.round(f.v*10)/10} cuft / ${Math.round(f.wt*10)/10} lb</b>`)}
    <hr>${SS.map(s=>`<div class="dx-ad">${s.u?`<small>${esc(s.u)}</small>`:""}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.a)}" target="_blank" rel="noopener" title="Open in Google Maps">${esc(s.a)}</a><span>${esc([s.w,s.t].filter(Boolean).join(", "))}</span></div>`).join("")||'<p class="mut">No addresses yet.</p>'}
    <div class="dx-ntabs">${tabs.map(t=>`<a href="#" class="${t[0]===nt?"on":""}" data-act="dxnt" data-v="${t[0]}" data-key="${esc(key)}">${t[1]}${String(N[t[0]]).trim()?'<i title="Has a note"></i>':""}</a>`).join("")}</div>
    ${nt==="disp"&&ed&&o&&!o.xn?`<textarea id="dxdn" rows="3" aria-label="Dispatcher notes" placeholder="Please click to edit">${esc(N.disp)}</textarea><button class="btn sm" data-for="dxdn" hidden data-act="dxdnsave" data-key="${esc(key)}">Save dispatcher notes</button>`:`<div class="dx-ntx">${N[nt]?esc(N[nt]):`<span class="mut">None</span>`}</div>`}
-   ${ed?`<div class="dx-own"><span class="dx-pk">${JPICK.map(x=>`<button data-act="dxcolor" data-key="${esc(key)}" data-v="${x}" class="${(r.col||(JCOL[f.kind]||JCOL.local)[1])===x?"on":""}" style="background:${x}" aria-label="Color ${x}"></button>`).join("")}${r.col?`<a href="#" data-act="dxcolor" data-key="${esc(key)}" data-v="">Reset</a>`:""}</span>${r.slot?`<a href="#" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</a>`:""}</div>`:""}</div></div>`);
+   ${ed?`<div class="dx-own"><span class="dx-pk">${JPICK.map(x=>`<button data-act="dxcolor" data-key="${esc(key)}" data-v="${x}" class="${(r.col||jHex(f.kind))===x?"on":""}" style="background:${x}" aria-label="Color ${x}"></button>`).join("")}${r.col?`<a href="#" data-act="dxcolor" data-key="${esc(key)}" data-v="">Reset</a>`:""}</span>${r.slot?`<a href="#" data-act="dxunsch" data-key="${esc(key)}">Move to Unscheduled</a>`:""}</div>`:""}</div></div>`);
   const bx=m.querySelector(".mbox");if(keep)bx.scrollTop=keep;if(document.activeElement&&bx.contains(document.activeElement))document.activeElement.blur();
 }
 

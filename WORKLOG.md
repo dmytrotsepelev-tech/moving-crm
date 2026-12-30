@@ -1825,3 +1825,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
 
 - 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
+## 2026-12-30: Settings that were saved but did nothing, and report totals (setlists.js, portal.js, smset.js, dispatch.js, estimate.js, calendars.js, sales.js, invoice.js, smdoc.js, crew.html)
+- Rule for all of them: nothing looks different until an admin saves that Settings page in the CRM.
+- Customer Portal, Online Estimates: hourly rate or rate details, price for minimum hours, amounts per line, contracts, payments and choosing another valuation can be hidden on the customer's page. A type gets the mark crmShow with its first save; before that the page shows everything, and Settings says so. A signed estimate keeps the prices as signed. Common, "Enable customer deposits" off: no deposit is asked for on the page.
+- Dispatch, Common: Default Time to Arrive (moves the 7:45 AM / 12:45 PM meeting time), one slot a day for a truck or person, crew roles off, role colors. Service Types: list, order and card colors. Tags: the list on an estimate and in the Dispatch filter. Accounting, Common: invoice date.
+- Crew App: tip box off, cash / check / Zelle per Payment Settings (crm_crew_prefs, no private data).
+- Database, both applied live: 20261230013453_reports_totals_like_smartmoving (commission, profit, outstanding, unapplied storage payments) and 20261230014020_settings_take_effect (crm_portal_type, crm_crew_prefs).
