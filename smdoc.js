@@ -348,7 +348,7 @@ function fill(body){const T=tokens();
   const five=nIni===5+shr&&grp.length===2,picked=i=>isSto?grp[0]===i:five&&i>=shr&&(i-shr===grp[0]||i-shr===2+grp[1]); /* home protection yes / no, then the three valuation options */
   h=fields(h,key||KEY,S,A);
   h=h.replace(RX,(m,kind,off,str)=>{
-    const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
+    const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+1500).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ").replace(/<[^>]*$/,"");
     if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
     let mark="",on=false,at=S&&S.at;
     if(isSig){const i0=sgi++,i=c4&&i0>1?i0+2:i0,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
@@ -458,6 +458,8 @@ function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;cons
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
+  /* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
+  if(opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body))t={...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)};
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
   if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */

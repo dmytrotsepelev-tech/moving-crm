@@ -1207,6 +1207,9 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 - Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
 - Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
 
+## 2026-12-26 — Settings history (sethist.js)
+- Settings, Company Audit Activity, "Settings History" (#sethist, admins): every change to a CRM setting keeps the version before it, shows what was different and can be put back. Table crm_settings_hist, trigger crm_settings_keep, function crm_settings_hist (migration 20261226450000).
+- 40 versions for each setting; saves by one person within 10 minutes count as one. Keys starting with __ or mkt: and values the server writes by itself are left out. No more hand-made __backup_ keys needed.
 ## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
 - "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
 
@@ -1713,6 +1716,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## 2026-12-29 — Report numbers like SmartMoving (database, applied)
 - Migration 20261230010000_reports_numbers_like_smartmoving.sql changes only crm_insights: commission and job revenue count closed jobs, profit uses all expenses, newer SmartMoving payments and refunds, All Jobs with all 91 columns, Payments and Refunds filters. It checks the function's fingerprint first and does nothing if it was already applied.
+- 2026-12-29: Documents on past jobs (docpanel.js v14, smdoc.js v38): a Smart Moving job whose papers were never copied says "Not Copied" instead of "Not Started"; signed binding estimates show the initials the customer typed; clean names under "Still to sign".
 - 2026-12-29: arrival window connected to the Dispatch board (Daniel). Every open job gets the standard window by itself (trigger crm_zz_window: local = first window in Settings, shared / dedicated / long distance = the 8am - 8pm one; extra.arrival_auto = picked by the CRM, a hand pick stays). The board follows it (dispatch.js v30 winSt, trigger on crm_dispatch_days): 8-10 and 1-5 jobs always stand at the start of their window, a drag changes only the team; inside the all-day window a job can be moved later. Changing the window moves the job. The CRM's window now wins over the Smart Moving copy. Migration 20261230020000.
 
 ## 2026-12-30: Marketing part 7, template edits count (database applied)
@@ -1720,3 +1724,10 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - The saved text of Move Review Survey, Request Inventory and Crew En Route is used by the review request, the inventory link window (now with Send text / Send by email, by hand) and the crew page. `window.crmTplSms(id,job,more)` returns "" when nobody changed the text or a tag has no value, and the caller keeps its standard text.
 - Send Test Email: `crm_tpl_mail_test`, admin only, always to the signed-in person's own address, 20 an hour. Migration 20261230030000.
 - Crew Scoreboard averages always have two decimals.
+## 2026-12-30: automation events, estimate attachments and team emails (migration 20261230010506, applied)
+- Automation rules now run on 10 more events (Lead Reassigned, Estimate Signed, Opportunity Cancelled, Paid in Full, Deposit Completed, Claim Created, Customer Confirmed Move, Dispatch Hold Placed, Survey Scheduled, View Customer Portal). Conditions save the chosen name, so the database can check them. A rule that fails never stops the payment or signature (crm_auto_fire_safe).
+- Attachments in Settings, Online Estimates reach the customer page (crm_portal_type.attachments).
+- Eight emails to our own team that only SmartMoving sends (new lead, payment, inventory submitted twice, low review, customer reply, booked, cancelled): switches work in Settings, Email and SMS Templates, all OFF. Queue crm_office_mail_queue, function crm_office_mail, every minute.
+- crm_auto_fire holds two "tasks" branches: the one from home_tasks_customers_inbox runs, crm_auto_tasks is a spare.
+
+- 2026-12-29: Home, Tasks, Customers and inbox database part applied (20261230002000, 20261230003000, both live): tasks without a job and stages, Home counts CRM jobs, Customers from live jobs, inbox counts texts, voicemails and emails one by one, saved cards on the customer page, My Account. A new customer lookup by phone must use right(crm_digits(phone),10)=... alone, not inside an OR: the OR skips the index (2.6 s).
