@@ -86,7 +86,7 @@ const f2=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles"
 window.crmContractState=function(P,doc){
  if((P.signatures||[]).some(g=>!g.voided&&isCon(g.doc_id)&&(!doc||g.doc_id===doc)))return null;
  const dr=(P.drafts||[]).find(z=>isCon(z.doc_id)&&(!doc||z.doc_id===doc)),wait=dr||!(P.drafts||[]).some(z=>isCon(z.doc_id))?num(P.box_waiting):0,cl=(P.contract_clears||[]).find(z=>!doc||!z.doc_id||z.doc_id===doc);
- if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Finish",text:"Customer pressed Finish "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
+ if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Office Finish",text:"Finish pressed on the link "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
  if(dr||wait>0)return {s:"started",word:"Started, Not Signed",text:dr?"Started "+f2(dr.started_at)+", last change "+f2(dr.updated_at):wait+" signature box"+(wait===1?"":"es")+" signed"};
  return cl?{s:"cleared",word:"Cleared, Not Signed",text:"Cleared "+f2(cl.at)+(cl.by?" by "+cl.by:"")}:null};
 /* the Contract line on the job's Sales tab (salestab.js conRow). k = the signed contract, ask = the last signature request */

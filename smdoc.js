@@ -465,10 +465,10 @@ async function openDoc(key,title,opts){
   t=withInits(key,t,opts);
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
-  if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish.</div>`;html=w+html;plain=w+plain}
+  if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">${opts.sig.ready?"Finish was pressed on the customer's link. The office has not finished this contract yet, so it is not signed.":"NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish."}</div>`;html=w+html;plain=w+plain}
   if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
   const dr=opts&&opts.sig&&opts.sig.draft?opts.sig:null,signed=opts&&opts.sig&&!dr,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
-  const ss=signed?["g"]:dr?["y",dr.ready?"WAITING FOR FINISH, NOT SIGNED YET":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
+  const ss=signed?["g"]:dr?["y",dr.ready?"FINISH PRESSED ON THE LINK, OFFICE FINISH STILL NEEDED":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
   view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
     bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
@@ -492,7 +492,7 @@ async function draftOpts(k){
   if(!z&&!bx.length)return {...now,rev:d.rev};
   const A=(z&&z.answers)||{},have=new Set(bx.map(b=>b.box));if(z&&z.signature)have.add(0);
   const names=on=>[0,1,4,5].filter(b=>have.has(b)===on).map(b=>BOXN[b]).join(", ");
-  const note=(z&&z.ready_at?"The customer pressed Finish "+stamp(z.ready_at,true)+". An admin still has to press Finish on the Sales tab. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
+  const note=(z&&z.ready_at?"Finish was pressed on the customer's link "+stamp(z.ready_at,true)+". It is finished only when an admin presses the green Finish on the job's Sales tab, Contract line. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
   return {...now,rev:d.rev,note,sig:{draft:true,ready:!!(z&&z.ready_at),img:(z&&z.signature)||"",name:(z&&z.name)||"",at:null,inits:asArr(A.inits),answers:A,boxes:bx}}}
 /* a record page (crm_doc_records): plain facts with their times, never a signature */
 ACT.docrecord=el=>{const r=((typeof P!=="undefined"&&P&&P.doc_records)||[]).find(x=>x.id===el.dataset.id);if(!r)return;const b=r.body||{},cell="padding:7px 8px;border:1px solid #c9c9c9;vertical-align:top;font:12px/1.45 Arial,sans-serif;text-align:left";
