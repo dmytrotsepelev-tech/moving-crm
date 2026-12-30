@@ -1905,3 +1905,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Daniel (Dec 29): the little icons are garbage. 11 items Smart Moving has no fitting picture for (aquarium, bar, car engine, dolly, packed furniture, generator, umbrella, wheels, table saw, workout bench, workout machine) have our own drawings in the same style: inv-own.webp, 4x3 tiles, catalog p=[col,row,1].
 - Rooms on the customer's page show a picture too (crmInv.roomPic).
 - The picture sheet is tried three times before the page falls back to the flat icons.
+## Dec 30, 2026: the price follows every change on a booked job
+- Daniel (Dec 29): "once I click to more inventory and then I exit the inventory page, then the charges need to be updated, and then the contract ... your payment links and everything ... on the estimate page, it's gonna be walking distance and handicap, and addresses for the type of the move, and the tariff."
+- estimate.js follow(): stairs, elevator, walk, stops, miles, crew, volume and tariff changed on an open booked job re-rate the charges at once, without "Re-rate shipment". Opening a job never changes its price. Completed and closed jobs still wait for the button. Typed numbers stay.
+- A volume typed by hand or taken from the move size moves the charges like an inventory change. The Fuel & Travel fee follows the miles and 750 cu ft (also in SQL crm_inv_rerate, migration 20261230110000). New address: the old miles count until the route is worked out.
+- Another tariff brings its own prices to charges with the same name. Local to long distance (or back) asks once whether to use the other price. The new total is saved at once, so the contract, the payment link and the invoice show it.

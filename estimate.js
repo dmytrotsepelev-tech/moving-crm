@@ -326,10 +326,11 @@ function seedCharges(base){
 }
 
 /* ---------- the price: charge lines when the estimate has them, otherwise the automatic price ---------- */
-/* Shipment rating like Smart Moving, on booked jobs only: the charges stay priced on the values they were rated with
-   (EST.rated: volume, miles, access, crew, hours) until "Re-rate shipment" is pressed. When the inventory or stops change,
-   the Estimated total card turns orange ("Your shipment rating is out of date."). Numbers typed into a charge
-   (overridden values, red dot like SM) always stay. Leads and opportunities keep pricing live. */
+/* Booked jobs keep the values their charges were rated with (EST.rated: volume, miles, access, crew, hours), so opening an old job never changes its
+   price. Since Dec 29, 2026 (Daniel: "you gotta connect everything to the inventory ... walking distance and handicap, and addresses for the type of the
+   move, and the tariff") a change made in the CRM is followed at once, without "Re-rate shipment": see follow(). Completed and closed jobs still wait
+   for the button. The Estimated total card is orange while the price does not match the job. Numbers typed into a charge (red dot) always stay.
+   Leads and opportunities price live. */
 const RATED_KEYS=["vol","rt","od","flights","elev","walks","xstops","up","men","trucks","hours","rate"];
 const isBookedOpp=o=>["booked","completed","closed"].includes((o||{}).status);
 const rateSnap=c=>{const r={};RATED_KEYS.forEach(k=>r[k]=num(c[k]));return r};
@@ -337,6 +338,31 @@ const rateDiff=(a,b)=>RATED_KEYS.some(k=>Math.abs(num(a[k])-num(b[k]))>0.01);
 const OVR=["vol","rate","min","crew","trucks","hours","minh","units","cost","cwt","miles","mult"];
 const isOverridden=ch=>{const q=ch.q||{};return OVR.some(k=>q[k]!=null&&q[k]!=="")};
 const _calc=window.calcEstimate;
+/* what the open booked estimate looked like the last time it was priced; another estimate object = another job or a fresh copy */
+const FOL={est:null,snap:null};
+const followNow=()=>{if(FOL.snap)FOL.snap={...FOL.snap,vol:-1}};
+function follow(est,opp,c){
+  if(FOL.est!==est){FOL.est=est;FOL.snap=rateSnap(c);return}
+  if(!rateDiff(FOL.snap,c))return;
+  const was=FOL.snap,r=est.rated||{};FOL.snap=rateSnap(c);
+  est.charges.forEach(ch=>{if(ch.type==="Fixed")countFixed(ch,was,c)});
+  hcEnsure(c,was);if(c.rt>0)fuelTier(est,c.vol,c.rt);
+  /* a new address clears the miles until the route is worked out: the old miles count until then, never the bare minimum */
+  est.rated={...rateSnap(c),...(c.rt>0?{}:{rt:num(r.rt),od:num(r.od)})}}
+/* the three "Fuel & Travel" fees of the local tariffs: which one counts follows the miles and the volume. Same rule in SQL crm_inv_rerate */
+function fuelTier(est,vol,rt){const T=SET.tariff||{},L=est&&est.charges;if(!Array.isArray(L)||isLD(P.opp))return;
+  const long=rt>=num(T.long_miles),big=!long&&(est.method||"guaranteed")==="guaranteed"&&vol>=num(T.large_threshold),k=long?"long":big?"big_mile":"mile",per=num(long?T.long_rate:T[k+"_rate"]),mn=num(T[k+"_min"]);
+  const name="Fuel & Travel ("+(long?`round trip ${T.long_miles}+ mi`:big?`over ${T.large_threshold} cu ft, round trip`:"round trip")+`, $${per} per mile, $${mn} min)`;
+  L.forEach(ch=>{const q=ch.q||{};if(ch.type!=="PerMile"||!/^Fuel & Travel \((round trip|over )/.test(ch.name||"")||ch.name===name||["cost","min","miles"].some(x=>q[x]!=null&&q[x]!==""))return;
+    ch.name=name;ch.s={...(ch.s||{}),costPerMile:per,minimumCost:mn}})}
+/* lines copied from Smart Moving hold the number of flights, elevators, walk segments or miles in their text */
+function countFixed(ch,was,c){const q=ch.q=ch.q||{},d=String(q.detail||""),n=s=>num(String(s||"").replace(/,/g,"")),T=SET.tariff||{};
+  let m=d.match(/^([\d.,]+) (elevators?|flights? of stairs|long carry segments?) @ \$([\d.,]+) per cwt[^(]*(?:\(min: \$([\d.,]+)\))?/);
+  if(m){const k=/^e/.test(m[2])?"elev":/^f/.test(m[2])?"flights":"walks",u=[["elevator","elevators"],["flight of stairs","flights of stairs"],["long carry segment","long carry segments"]][k==="elev"?0:k==="flights"?1:2];
+    if(c[k]===was[k]||n(m[1])!==num(was[k]))return;const mn=m[4]?n(m[4]):k==="elev"?num(T.elevator_min):k==="walks"?num(T.walk_min):0,p=c[k]*n(m[3])*c.cwt;q.price=c[k]>0?r2(Math.max(mn,p)):0;
+    q.detail=d.replace(/^[\d.,]+ (elevators?|flights? of stairs|long carry segments?)/,c[k]+" "+u[c[k]===1?0:1]).replace(/\s*\(min: [^)]*\)/,"").trim()+(mn>p&&c[k]>0?` (min: $${fx(mn)})`:"");return}
+  m=d.match(/^((?:1 Truck x )?)([\d.,]+) miles @ \$([\d.,]+) per mile(?: \(\$([\d.,]+) min)?/i);
+  if(m){const v=n(m[2]),k=["rt","od"].find(x=>num(was[x])>0&&Math.abs(v-num(was[x]))<=1);if(!k||!(c[k]>0)||c[k]===was[k])return;q.price=r2(Math.max(n(m[4]),c[k]*n(m[3])));q.detail=d.replace(/^((?:1 Truck x )?)[\d.,]+/i,(_,a)=>a+c[k])}}
 window.calcEstimate=function(est,opp,S){
   const base=_calc.apply(this,arguments);
   const own=!!est&&typeof EST!=="undefined"&&est===EST&&typeof P!=="undefined"&&P&&opp===P.opp&&isBookedOpp(opp);
@@ -344,7 +370,8 @@ window.calcEstimate=function(est,opp,S){
   if(!est||!Array.isArray(est.charges)) return base;
   const c=ctxOf(est,opp,base);let pc=c,outdated=false;
   if(own){if(!est.rated||typeof est.rated!=="object")est.rated=rateSnap(c);
-    else if(rateDiff(est.rated,c)){outdated=true;const w=Math.round(num(est.rated.vol)*num((SET.tariff||{}).lb_per_cuft||7));pc={...c,...est.rated,weight:w,cwt:w/100}}}
+    if(opp.status==="booked")follow(est,opp,c);
+    if(rateDiff(est.rated,c)){outdated=true;const w=Math.round(num(est.rated.vol)*num((SET.tariff||{}).lb_per_cuft||7));pc={...c,...est.rated,weight:w,cwt:w/100}}}
   const L=est.charges.map(ch=>{const r=priceCharge(ch,pc);return {k:"ch",id:ch.id,cat:ch.cat,job:ch.job||"j1",label:ch.name,detail:r.detail,...(ch.type==="Materials"?{items:(ch.q&&ch.q.items||[]).filter(x=>num(x.n)>0).map(x=>({name:x.name,n:num(x.n),p:num(x.p)}))}:{}),amount:r.sub,disc:r.disc,ov:isOverridden(ch)}});
   const subtotal=r2(L.reduce((a,l)=>a+l.amount,0)),lineDisc=r2(L.reduce((a,l)=>a+l.disc,0));
   const discount=Math.min(subtotal,lineDisc+Math.max(0,num(est.discount))),total=r2(subtotal-discount);
@@ -387,6 +414,7 @@ window.crmInvRerate=function(v0,up0){
     else if(ch.type==="Guaranteed")typed("vol",v0,null)(q);
     else if(ch.type==="PerItemCwt"||ch.type==="PackingCwt")typed("cwt",v0*num(T.lb_per_cuft||7)/100,null)(q);
     else if(ch.type==="FlatFeeTwoFactor"&&/upstairs/i.test(ch.name)&&num(q.mult)>0){if(v0>0&&Math.abs(num(q.mult)-v0)<=1)q.mult=v1;else if(up0>0&&x.up1>0&&Math.abs(num(q.mult)-up0)<=1)q.mult=x.up1}});
+  {const c=ctxOf(EST,o,_calc(EST,o));if(Math.abs(v1-v0)>0.01)fuelTier(EST,v1,c.rt)}
   if(EST.rated&&Array.isArray(EST.charges)){const c=rateSnap(ctxOf(EST,o,_calc(EST,o)));["vol","up","men","trucks","hours","rate"].forEach(k=>EST.rated[k]=c[k])}
   return true};
 
@@ -569,17 +597,17 @@ async function saveStops(S,msg,extra){{const id=P.opp.id;for(const s of S){if(!s
   ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
   if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
   patch.extra=ex;STMENU=null;
-  try{setBundle(await api("save_opp",{id:o.id,patch}));if(P.opp.id!==o.id){await estOther(o.id,()=>{if(moved){EST.rt_miles="";EST.od_miles=""}if(extra)extra();hcEnsure()});return toast(msg)}if(extra)extra();hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+  try{setBundle(await api("save_opp",{id:o.id,patch}));if(P.opp.id!==o.id){await estOther(o.id,()=>{if(moved){EST.rt_miles="";EST.od_miles=""}if(extra)extra();hcEnsure();followNow()});return toast(msg)}if(extra)extra();hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
 /* an hourly job has none of these: stairs, elevator and walk make it longer. */
 /* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */
-function hcEnsure(){if(!Array.isArray(EST.charges)||(EST.method==="hourly"&&!isLD(P.opp)))return;const c=ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices",UP=/stairs.*upstairs items only/i;
+function hcEnsure(c0,was){if(!Array.isArray(EST.charges)||(EST.method==="hourly"&&!isLD(P.opp))||["completed","closed"].includes((P.opp||{}).status))return;const c=c0||ctxOf(EST,P.opp,CALC),T=SET.tariff||{},G=TARIFFS().find(x=>/guaranteed local/i.test(x.name||""))||{},cat="AdditionalServices",UP=/stairs.*upstairs items only/i;
   /* the last flight was removed: an untouched "upstairs items only" line goes too (the per-flight ones fall to $0 on their own) */
   if(!(c.flights>0)&&!(num(c.up)>0))EST.charges=EST.charges.filter(ch=>!(UP.test(ch.name||"")&&!ch.manual&&!Object.values(ch.q||{}).some(v=>v!==""&&v!=null)));
   [[c.flights,"PerFlightOfStairs",/stair/i,{name:"Stairs - upstairs items only (per cu ft)",type:"FlatFeeTwoFactor",cat,s:{costFactor:num(T.stairs_per_cuft),costLabel:"/ cuft",multiplierLabel:"upstairs cuft",multiplierFactor:num(T.stairs_default_cuft)}},UP],
    [c.elev,"PerElevator",/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
    [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
-  .forEach(([n,unit,re,std,pick])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
+  .forEach(([n,unit,re,std,pick],i)=>{if(!(n>0)||(was&&num(was[["flights","elev","walks"][i]])>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
     const g=((G.fees)||[]).find(f=>f.cat===cat&&(pick||re).test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
 /* Dec 29, 2026 (Daniel, #17366 "270 Madrona St"): a street saved without a city gets its city and ZIP by itself when California has only one such address;
    when there are several, nothing is guessed and the person saving is told. Returns {city,zip}, "many" or null. */
@@ -709,7 +737,7 @@ Object.assign(ACT,{
    const rtBox=num(g("st_rt")),odBox=num(g("st_od"));EST.rt_miles=rtBox||"";EST.od_miles=odBox||"";patch.extra=ex;closeModal();
    /* the addresses changed and the miles boxes were left alone: the old miles no longer fit, work them out again */
    const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!rtBox||String(rtBox)===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
-   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved."+cm);
+   try{setBundle(await api("save_opp",{id:o.id,patch}));hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);renderOpp();toast("Stops saved."+cm);
      if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{try{renderOpp()}catch(_){}}).catch(()=>{})}catch(e){fail(e)}}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&STMENU!=null){STMENU=null;if($("#obody .smx"))refreshEst()}});
@@ -1006,6 +1034,20 @@ function swapPrice(ch){if(!typeOpen()||!Array.isArray(EST.charges))return;const 
 /* ---------- estimate actions ---------- */
 const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
 function ensureCharges(){EST.charges=chargesNow()}
+/* the volume was typed or taken from the move size: the charges follow it like an inventory change. CALC still holds the volume before */
+const volFollow=()=>window.crmInvRerate(num(CALC.vol),num((CALC.inv||{}).up));
+/* another tariff: a charge that the new tariff has too takes the new tariff's price. Typed numbers stay */
+function swapTariff(a,b){if(!a||!b||a.id===b.id||!Array.isArray(EST.charges))return false;let n=0;
+  EST.charges.forEach(ch=>{const f=(b.fees||[]).find(x=>x.name===ch.name&&x.type===ch.type);if(!f||!f.s||!ch.s||JSON.stringify(ch.s)===JSON.stringify(f.s))return;ch.s=JSON.parse(JSON.stringify(f.s));n++});return n>0}
+/* Local and long distance have different prices: the change of type asks once which price the job gets */
+{const _of=CHG.oppf;CHG.oppf=async function(el){if(el.dataset.f!=="move_type")return _of.apply(this,arguments);
+  const id=P.opp.id,t0=tariffOf(P.opp),ld0=isLD(P.opp);await _of.apply(this,arguments);if(!P||!P.opp||P.opp.id!==id||EST_ID!==id||["completed","closed"].includes(P.opp.status))return;
+  if(swapTariff(t0,tariffOf(P.opp)))save();const ld=isLD(P.opp);if(ld===ld0||!Array.isArray(EST.charges)||!mayEdit())return;
+  const pick=ld?ldPick():"",name={shared:"Shared truck, $1,750",dedicated:"Expedited truck, $2,750 plus loading and unloading",mile:"$5 per mile, $2,750 minimum, plus loading and unloading"}[pick];
+  modal(`<h2>${ld?"Use the long-distance price?":"Use the local price?"}</h2><p>The job is now ${esc(P.opp.move_type)}. The charges below are still the ${ld?"local":"long-distance"} ones: <b>${money(CALC.total)}</b>.</p><p>${ld?`New price: <b>${name}</b>. The other charges are removed.`:"New price: per cubic foot from the inventory, with stairs, walk and miles. The other charges are removed."}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Keep the charges</button><button class="btn pri" data-act="smxtypeprice" data-t="${pick}">Use the new price</button></div>`)}}
+ACT.smxtypeprice=el=>{closeModal();if(!mayEdit())return;if(el.dataset.t)return ACT.smxld({dataset:{t:el.dataset.t}});
+  delete EST.charges;delete EST.ld;delete EST.rated;if(EST.method==="flat")EST.method="guaranteed";save();toast("Local price: "+money(CALC.total))};
+window.crmHcEnsure=()=>{hcEnsure();CALC=calcEstimate(EST,P.opp)};
 const save=()=>{hourlyFix();CALC=calcEstimate(EST,P.opp);queueSave()};
 window.esProfit={smProfit,pfNeed,pfTarget,pfColor,mayEdit,save}; /* for esttotal.js */
 Object.assign(ACT,{
@@ -1023,19 +1065,19 @@ Object.assign(ACT,{
     <label>Cubic feet<input id="smx_vc" type="number" min="1" step="any" value="${on==="man"?esc(m):""}" placeholder="${r1(CALC.vol)}" onfocus="document.querySelector('[name=smx_vw][value=man]').checked=true"></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxvolok">Save</button></div>`)},
  smxvolok:()=>{const k=($('input[name="smx_vw"]:checked')||{}).value,v=num($("#smx_vc").value);if(k==="man"&&!(v>0))return toast("Type the cubic feet",true);const was=CALC.total;
-   EST.manual_vol=k==="man"?v:k==="size"?Math.round(typicalVol(P.opp.move_size,SET)||0):"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;closeModal();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`);else toast(Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")},
+   EST.manual_vol=k==="man"?v:k==="size"?Math.round(typicalVol(P.opp.move_size,SET)||0):"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;closeModal();volFollow();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`);else toast("Volume saved")},
  /* the numbers on the Volume & Weight tile are typed in place: Enter or a click elsewhere saves, Esc leaves them */
  smxved:el=>{if(!mayEdit())return;const w=el.dataset.k==="w",lb=num((SET.tariff||{}).lb_per_cuft)||7,was=num(String(el.textContent).replace(/[^\d.]/g,"")),i=document.createElement("input");
    i.type="number";i.min="1";i.step="any";i.className="vedi";i.value=was||"";i.setAttribute("aria-label",w?"Weight in pounds":"Volume in cubic feet");el.replaceWith(i);i.focus();i.select();let done=false;
-   const end=ok=>{if(done)return;done=true;const v=num(i.value),typical=!(num(CALC.vol)>0);i.remove();if(!ok||!(v>0)||(!typical&&Math.abs(v-was)<0.05))return refreshEst();const t=CALC.total;EST.manual_vol=w?r1(v/lb):v;delete EST.vol_mode;save();
-     toast(Math.abs(CALC.total-t)>0.005?`Volume saved: ${money(t)} → ${money(CALC.total)}`:Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")};
+   const end=ok=>{if(done)return;done=true;const v=num(i.value),typical=!(num(CALC.vol)>0);i.remove();if(!ok||!(v>0)||(!typical&&Math.abs(v-was)<0.05))return refreshEst();const t=CALC.total;EST.manual_vol=w?r1(v/lb):v;delete EST.vol_mode;volFollow();save();
+     toast(Math.abs(CALC.total-t)>0.005?`Volume saved: ${money(t)} → ${money(CALC.total)}`:"Volume saved")};
    i.addEventListener("click",e=>e.stopPropagation());i.addEventListener("blur",()=>end(true));i.addEventListener("keydown",e=>{if(e.key==="Enter")end(true);else if(e.key==="Escape"){e.stopPropagation();end(false)}})},
  /* rooms on top of the move size (Smart Moving's Room Sizes). They count while the volume comes from the move size */
  smxrooms:el=>{if(popSame(el))return;const L=EST.add_rooms||[];pop(el,ROOMS.map(x=>`<label><input type="checkbox" data-chg="smxroom" value="${x[0]}" ${L.includes(x[0])?"checked":""}>${x[0]}</label>`).join(""),200)},
  smxvmenu:el=>{if(popSame(el))return;const o=P.opp,inv=num((CALC.inv||{}).inv),tv=sizeVol(),m=num(EST.manual_vol),on=m>0?(EST.vol_mode==="size"?"size":"man"):"inv";
    pop(el,[["size","Move Size",tv?tv+" cuft":""],["inv","Inventory",r1(inv)+" cuft"],["man","Manual",""]].map(x=>`<button data-act="smxvmode" data-v="${x[0]}" ${x[0]==="size"&&!tv?"disabled":""}><i>${on===x[0]?"✓":""}</i>${x[1]}<em>${x[2]}</em></button>`).join(""),240)},
  smxvmode:el=>{popClose();if(!mayEdit())return;const k=el.dataset.v,was=CALC.total;if(k==="man")return ACT.smxved($(".smx .ved[data-k=v]"));
-   EST.manual_vol=k==="size"?sizeVol():"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
+   EST.manual_vol=k==="size"?sizeVol():"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;volFollow();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
  smxadd:()=>{MENU=null;openDrawer({mode:"cats"})},
  smxauto:()=>modal(`<h2>Use automatic pricing?</h2><p>The charges you edited will be replaced by the automatic price from the tariff (volume, stairs, elevator, miles and additional services).</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxautoyes">Use automatic pricing</button></div>`),
  smxautoyes:()=>{closeModal();delete EST.charges;save();toast("Automatic pricing")},
@@ -1089,11 +1131,12 @@ Object.assign(CHG,{
  smxjobf:el=>{const f=el.dataset.f;jobPut(el.dataset.j||JOB,{[f]:el.type==="checkbox"?el.checked:el.type==="number"&&el.value!==""?num(el.value):el.value})},
  smxjobtypef:el=>{const b=$("#smx_stok");if(b)b.disabled=!el.value},
  smxroom:()=>{if(!mayEdit())return;const was=CALC.total,none=!(num(CALC.vol)>0)||CALC.volAuto;EST.add_rooms=[...document.querySelectorAll("#es_pop input:checked")].map(i=>i.value);if(!EST.add_rooms.length)delete EST.add_rooms;
-   if(sizeVol()>0&&(EST.vol_mode==="size"&&num(EST.manual_vol)>0||none)){EST.manual_vol=sizeVol();EST.vol_mode="size"}save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
+   if(sizeVol()>0&&(EST.vol_mode==="size"&&num(EST.manual_vol)>0||none)){EST.manual_vol=sizeVol();EST.vol_mode="size";volFollow()}save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
  smxtruckjobs:el=>{EST.truck_jobs=+el.value||1;save()},
  /* the Legacy tariff is the hourly one: on a local job it also makes the job hourly */
  smxtariff:el=>{const t=TARIFFS().find(x=>x.id===el.value);if(t&&/legacy/i.test(t.name||"")&&!isLD(P.opp)&&EST.method!=="hourly")return setBindType("hourly");
-   EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
+   if(t&&!/legacy/i.test(t.name||"")&&!isLD(P.opp)&&EST.method==="hourly"){EST.alt_tariff=t.id;return setBindType("binding")}
+   const t0=tariffOf(),was=CALC.total;EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;swapTariff(t0,tariffOf());save();if(Math.abs(CALC.total-was)>0.005)toast(`Tariff changed: ${money(was)} → ${money(CALC.total)}`)},
  smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
