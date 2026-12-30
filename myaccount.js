@@ -7,7 +7,17 @@
 if(typeof ACT==="undefined"||typeof VIEWS==="undefined")return;
 const E=s=>esc(s==null?"":String(s)),LS=()=>"crm_notif_off:"+String((BOOT&&BOOT.me||{}).email||"").toLowerCase();
 const KIND=[["task","New task assigned"],["signed","Estimate signed"],["docs","Document signed"],["pay","Payment received"],["crew","Crew payment to confirm"],["inv","Inventory changed"],["claims","Claim needs attention"],["tickets","Overdue service ticket"],["reviews","Bad review"],["fleet","Truck alert"],["fleetmsg","Message from a mover"]];
-let D={},SIG={};const MX=()=>D.sigmax||2000;
+let D={},SIG={},CAL=null;
+/* Calendar on your phone (Dec 30, 2026): a secret link that Google Calendar, an iPhone or Outlook reads by itself (edge function "calendar"). An admin
+   gets every booked job, everybody else their own. Boxes: role permission "Sync Calendar". A new link ends the old one. */
+const mayCal=()=>typeof window.can!=="function"||window.can("SyncCalendar");
+const calUrl=()=>CFG.url+"/functions/v1/calendar?k="+CAL.token;
+const calCard=()=>{if(!CAL)return "";const w=calUrl(CAL.token||"").replace(/^https/,"webcal"),what=CAL.all?"All booked jobs, surveys and box deliveries":"Your own booked jobs, surveys and box deliveries";
+ return `<div class="card"><h3>Calendar on your phone</h3><p class="mut sml" style="margin:0">${what} show up in your Google or iPhone calendar, with the address and the phone number, and stay up to date by themselves. No prices.</p>
+  ${CAL.token?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a class="btn pri" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(w)}">Add to Google Calendar</a><a class="btn" href="${E(w)}">Add to iPhone or Mac</a><button class="btn" data-act="mycalcopy">Copy link</button></div>
+  <p class="mut sml" style="margin:12px 0 0">Google looks for changes a few times a day, an iPhone about every hour. Keep the link to yourself: whoever has it can see the jobs.${CAL.used_at?" Last read "+E(new Date(CAL.used_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+".":""} <button class="btn link sml" data-act="mycalnew">Make a new link</button> <button class="btn link sml" data-act="mycaloff">Turn off</button></p>`
+  :`<div style="margin-top:14px"><button class="btn pri" data-act="mycalon">Turn on</button></div>`}</div>`};
+const calDo=async(a,t)=>{try{CAL=await restCall("crm_calendar_link",{p:{a}},true);const b=$("#my_cal");if(b)b.innerHTML=calCard();toast(t)}catch(e){fail(e)}};const MX=()=>D.sigmax||2000;
 const local=()=>{try{const a=JSON.parse(localStorage.getItem(LS())||"[]");return Array.isArray(a)?a:[]}catch(_){return []}};
 const keep=a=>{try{localStorage.setItem(LS(),JSON.stringify(a))}catch(_){}};
 const me=async p=>{try{const r=await restCall("crm_my_account",{p:p||{}},true);return r&&r.v2?r:null}catch(e){if(p)throw e;return null}};
@@ -18,7 +28,7 @@ const css=document.createElement("style");css.textContent=`.my-p{max-width:1570p
 .my-g label{display:block;margin:0}.my-g input:not([type=checkbox]),.my-g textarea{width:100%;margin-top:4px}.my-p h4{margin:24px 0 2px;font-size:14px;font-weight:500}.my-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}.my-sw label{display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:space-between;margin:0;cursor:pointer;min-height:45px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);box-sizing:border-box}.my-lk{position:relative;display:block}.my-lk svg{position:absolute;right:12px;top:calc(50% + 2px);transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}.my-lk input{background:var(--panel2)}.my-sw input{width:18px;height:18px;margin:0;flex:none}
 .my-n{float:right;font-size:12px;color:var(--muted)}.my-f{display:flex;gap:10px;justify-content:flex-end;margin:18px 0 0}@media(max-width:700px){.my-g,.my-sw{grid-template-columns:1fr}.my-g .w{grid-column:auto}}`;document.head.appendChild(css);
 const phone=v=>{const d=String(v||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:v||""};
-VIEWS.myaccount=async()=>{if(!BOOT)await reboot();const [a,s]=await Promise.all([me(),restCall("crm_my_signature",{p:{}},true).catch(()=>null)]);if(location.hash!=="#myaccount")return;
+VIEWS.myaccount=async()=>{if(!BOOT)await reboot();const [a,s,c]=await Promise.all([me(),restCall("crm_my_signature",{p:{}},true).catch(()=>null),mayCal()?restCall("crm_calendar_link",{p:{}},true).catch(()=>null):null]);CAL=c;if(location.hash!=="#myaccount")return;
   D=a||{};SIG=s||{};const off=new Set(a?a.off||[]:local()),m=BOOT.me,cnt=(v,n)=>`${String(v||"").length} / ${n}`;
   const lock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>',fix=(l,v)=>`<label>${l}<span class="my-lk"><input value="${E(v)}" disabled title="An admin changes this under Settings, Users">${lock}</span></label>`;
   $("#view").innerHTML=ph("","Profile - Update your account details and password")+`<div class="my-p">
@@ -26,6 +36,7 @@ VIEWS.myaccount=async()=>{if(!BOOT)await reboot();const [a,s]=await Promise.all(
    <h4>What should the flag at the top show you?</h4><p class="mut sml" style="margin:0">Overdue follow-ups always show.${a?"":" Saved on this computer."}</p><div class="my-sw">${KIND.map(([k,l])=>`<label><span>${l}</span><input type="checkbox" data-k="${k}" ${off.has(k)?"":"checked"}></label>`).join("")}</div>
    ${ACT.alerts?'<p style="margin:16px 0 0"><button class="btn" data-act="alerts">Desktop Alerts</button> <span class="mut sml">New leads, texts and payments as a small message on this computer.</span></p>':""}</div>
   ${MODE==="rest"?`<div class="card"><h3>Update Password</h3><div class="my-g"><label>New Password *<input id="my_pa" type="password" autocomplete="new-password"></label><label>Confirm Password *<input id="my_pb" type="password" autocomplete="new-password"></label></div><p class="mut sml" style="margin:8px 0 0">At least 10 characters.</p><div id="my_pe" role="alert"></div><div class="my-f"><button class="btn pri" data-act="mypw">Change Password</button></div></div>`:""}
+  <div id="my_cal">${calCard()}</div>
   <div class="card"><h3>Email &amp; SMS Signature</h3><p class="mut sml" style="margin:0">Both signatures are used in Sales Templates through the @YourSignature tag, and in the emails and texts you write from a job.</p><div class="my-g">
    <label class="w">Email Signature<span class="my-n" data-for="my_se">${cnt(SIG.email_sig,MX())}</span><textarea id="my_se" rows="8" maxlength="${MX()}">${E(SIG.email_sig)}</textarea></label>
    <label class="w">SMS Signature<span class="my-n" data-for="my_st">${cnt(SIG.text_sig,160)}</span><input id="my_st" maxlength="${Math.max(160,String(SIG.text_sig||"").length)}" value="${E(SIG.text_sig)}"></label>
@@ -37,6 +48,10 @@ ACT.mypw=async el=>{const a=$("#my_pa").value,b=$("#my_pb").value,err=t=>{$("#my
     if(!r.ok)err(j.msg||j.message||j.error_description||"The password could not be changed. Sign out, sign in again and retry.");else{$("#my_pa").value=$("#my_pb").value="";toast("Password changed")}}catch(e){err(friendly(e))}el.disabled=false};
 document.addEventListener("input",e=>{const n=e.target.id&&/^my_s[et]$/.test(e.target.id)&&document.querySelector(`.my-n[data-for="${e.target.id}"]`);if(n)n.textContent=e.target.value.length+" / "+(e.target.id==="my_se"?MX():160)});
 ACT.mycancel=()=>route();
+ACT.mycalon=()=>calDo("new","Your calendar link is ready");
+ACT.mycalnew=()=>{if(confirm("Make a new link? The old one stops working, so add the new one to your calendar again."))calDo("new","New link made. The old one no longer works.")};
+ACT.mycaloff=()=>{if(confirm("Turn the calendar link off? The jobs disappear from your phone calendar."))calDo("off","Turned off")};
+ACT.mycalcopy=async()=>{const u=calUrl();try{await navigator.clipboard.writeText(u);toast("Link copied")}catch(_){window.prompt("Copy this link",u)}};
 ACT.mysave=async el=>{const mob=$("#my_mob"),off=[...document.querySelectorAll(".my-sw input")].filter(x=>!x.checked).map(x=>x.dataset.k),had=!!D.v2;
   if(mob&&mob.value.trim()&&mob.value.replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"").length!==10)return toast("Type the full mobile number",true);
   el.disabled=true;try{const s=await restCall("crm_my_signature",{p:{email_sig:$("#my_se").value,text_sig:$("#my_st").value,auto:$("#my_sa").checked}},true);
