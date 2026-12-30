@@ -1910,3 +1910,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - estimate.js follow(): stairs, elevator, walk, stops, miles, crew, volume and tariff changed on an open booked job re-rate the charges at once, without "Re-rate shipment". Opening a job never changes its price. Completed and closed jobs still wait for the button. Typed numbers stay.
 - A volume typed by hand or taken from the move size moves the charges like an inventory change. The Fuel & Travel fee follows the miles and 750 cu ft (also in SQL crm_inv_rerate, migration 20261230110000). New address: the old miles count until the route is worked out.
 - Another tariff brings its own prices to charges with the same name. Local to long distance (or back) asks once whether to use the other price. The new total is saved at once, so the contract, the payment link and the invoice show it.
+
+## 2026-12-29 ~6:10 PM PT: 32 more follow-ups sent (50 total today)
+Daniel asked for 50 after a cross-check of Smart Moving and the CRM. Sent from Smart Moving as Eugene, one text + one email each, no prices:
+17025 16400 15879 17005 17183 15705(email only) 17155 16506 16739 17117 16617 16019 16103 16999 17233 17285 17274 15267 17271 17240 17239 17230 17222 17221 17185 17169 17157 17143 17132 17082 17045 17264.
+Each one read back in SM: 1 text + 1 email, none doubled. Do not follow these up again for several days.
+Left out: anyone who said no/stop, anyone contacted since Dec 20, Hilda Rodriguez (SM 17341, Eugene is on it), Warren Berkholtz (SM 17227, needs a personal answer, not a mass text).
