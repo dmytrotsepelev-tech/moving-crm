@@ -453,21 +453,22 @@ const show=(title,html,info,note)=>view({title,html,bar:(info||"")+'<span class=
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
-  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["y","CURRENT ESTIMATE, NOT THE SIGNED COPY"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
+  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["g","ESTIMATE IS SIGNED. THIS PAGE SHOWS THE CHARGES NOW"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
   if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
   return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
+/* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
+const withInits=(key,t,opts)=>opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body)?{...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)}:t;
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
-  /* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
-  if(opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body))t={...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)};
+  t=withInits(key,t,opts);
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
-  if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish.</div>`;html=w+html;plain=w+plain}
+  if(opts&&opts.sig&&opts.sig.draft){const w=`<div style="border:1px solid #b26a00;color:#7a4a00;padding:4px 8px;margin:0 0 8px;font:bold 11px Arial,sans-serif;text-align:center">${opts.sig.ready?"Finish was pressed on the customer's link. The office has not finished this contract yet, so it is not signed.":"NOT FINISHED. Signatures below are saved so far; the contract is not signed until Finish."}</div>`;html=w+html;plain=w+plain}
   if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
   const dr=opts&&opts.sig&&opts.sig.draft?opts.sig:null,signed=opts&&opts.sig&&!dr,pil=(bg,t)=>`<span style="background:${bg};color:#fff;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;white-space:nowrap">${esc(t)}</span>`;
-  const ss=signed?["g"]:dr?["y",dr.ready?"WAITING FOR FINISH, NOT SIGNED YET":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
+  const ss=signed?["g"]:dr?["y",dr.ready?"FINISH PRESSED ON THE LINK, OFFICE FINISH STILL NEEDED":"STARTED, NOT SIGNED YET"]:docSignInfo(key),pill=signed?pil("#1e7a37","SIGNED"):ss?(ss[0]==="g"?pil("#1e7a37",ss[1]):ss[0]==="y"?pil("#b26a00",ss[1]):pil("#b3261e","NOT SIGNED")):"";
   /* the signature record (certificate) is behind its own button, as Smart Moving's paper has no such page; the Signed Documents Packet still carries it */
   view({title:title||t.title,html,plain:plain+cert,opts:opts||null,note:opts&&opts.note,tpl:t.id||id,paper:t.pageSize,margins:t.margins,
     bar:`${pill}<span class="muted">#${esc(P.opp.quote_number)}${signed?" · Signed "+esc(stamp(opts.sig.at,true)):""}</span><span class="sp"></span>${t.edited?'<span class="muted">Edited in Settings, Document Library</span>':""}${opts&&opts.record?`<button class="x" data-act="smdocrec">Signature record</button>`:""}`});return true;
@@ -491,7 +492,7 @@ async function draftOpts(k){
   if(!z&&!bx.length)return {...now,rev:d.rev};
   const A=(z&&z.answers)||{},have=new Set(bx.map(b=>b.box));if(z&&z.signature)have.add(0);
   const names=on=>[0,1,4,5].filter(b=>have.has(b)===on).map(b=>BOXN[b]).join(", ");
-  const note=(z&&z.ready_at?"The customer pressed Finish "+stamp(z.ready_at,true)+". An admin still has to press Finish on the Sales tab. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
+  const note=(z&&z.ready_at?"Finish was pressed on the customer's link "+stamp(z.ready_at,true)+". It is finished only when an admin presses the green Finish on the job's Sales tab, Contract line. ":"Not finished yet. This is what is saved on the customer's link right now. ")+"Signed: "+(names(true)||"none")+"."+(names(false)?" Still empty: "+names(false)+".":"");
   return {...now,rev:d.rev,note,sig:{draft:true,ready:!!(z&&z.ready_at),img:(z&&z.signature)||"",name:(z&&z.name)||"",at:null,inits:asArr(A.inits),answers:A,boxes:bx}}}
 /* a record page (crm_doc_records): plain facts with their times, never a signature */
 ACT.docrecord=el=>{const r=((typeof P!=="undefined"&&P&&P.doc_records)||[]).find(x=>x.id===el.dataset.id);if(!r)return;const b=r.body||{},cell="padding:7px 8px;border:1px solid #c9c9c9;vertical-align:top;font:12px/1.45 Arial,sans-serif;text-align:left";
@@ -542,18 +543,49 @@ ACT.signedview=async(el,...a)=>{
       if(d&&d.signed_at){
         const key=estimateKey(el,d.doc_ids),est=d.estimate&&typeof d.estimate==="object"?d.estimate:null;
         const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
-        const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
-          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
-          docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
-          cert:null,record:"signedview",note:typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":""};
-        let v={};try{v=await api("signed_view",{id:P.opp.id})}catch(_){}
-        opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
+        const opts=await signedOpts(P.opp.id,d,key,def,est||curEst(),(est&&est.calc)||curCalc());
+        opts.note=typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":"";
         if(await openDoc(key,def&&def.title,opts))return;
       }
     }
   }catch(e){console.warn("smdoc signed",e)}
   return PREV_SIGNED?PREV_SIGNED(el,...a):undefined;
 };
+async function signedOpts(id,d,key,def,est,calc){
+        const opts={est,calc,valuation:d.valuation,
+          sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
+          docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
+          cert:null,record:"signedview",note:""};
+        let v={};try{v=await api("signed_view",{id})}catch(_){}
+        opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
+        return opts;
+}
+/* Dec 29, 2026 (Daniel): the signed estimate is also kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens.
+   Runs by itself in the office's browser: RPC crm_signed_files lists signed estimates with no saved PDF yet, this makes them and stores them.
+   Another job than the open one can be made: P is switched only inside the one synchronous fill, never across a wait. Nothing signed is changed. */
+async function signedPdf(b){
+  const d=await restCall("crm_signed_estimate",{p:{id:b.opp.id}},true),est=d&&d.estimate&&typeof d.estimate==="object"?d.estimate:null;
+  if(!d||!d.signed_at||!d.signature||!est||!est.calc)return null;
+  const key=(d.doc_ids||[]).find(x=>MAP[x]&&/estimate/.test(x));if(!key)return null;
+  const def=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),opts=await signedOpts(b.opp.id,d,key,def,est,est.calc),id=MAP[key];
+  const t=withInits(key,await docTpl(key,id,opts),opts),keep=P;let html;
+  try{P=b;CTX={...opts,key};KEY=key;PDFM=true;html=fill(t.body)}finally{P=keep;CTX=null;KEY="";PDFM=false}
+  if(!html.includes(d.signature.slice(0,200)))throw new Error("no signature on the page");
+  const title=((def&&def.title)||t.title||"Estimate")+" signed";
+  return {html,blob:await window.crmDocPdf(html,{tpl:t.id||id,paper:t.pageSize,margins:t.margins,title:b.opp.quote_number+" "+title}),name:title+" "+b.opp.quote_number+".pdf",at:d.signed_at}}
+window.signedPdf=signedPdf;
+let SAVING=false;
+window.saveSignedFiles=async()=>{
+  if(SAVING||document.hidden||typeof window.crmDocPdf!=="function"||typeof CompressionStream!=="function"||typeof SESS==="undefined"||!SESS||!SESS.access_token||typeof BOOT==="undefined"||!BOOT||!BOOT.me)return 0;
+  SAVING=true;let n=0;
+  try{const L=await restCall("crm_signed_files",{p:{action:"list"}},true);
+    for(const x of (L||[]))try{const f=await signedPdf(await api("opp",{id:x.id}));if(!f)continue;
+      const r=await fetch(CFG.url+"/storage/v1/object/crm-files/"+x.path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+SESS.access_token,"Content-Type":"application/pdf"},body:f.blob});
+      if(!r.ok&&!/duplicate|exists/i.test(await r.text()))throw new Error("upload "+r.status);
+      await restCall("crm_signed_files",{p:{action:"done",id:x.id,path:x.path,name:f.name}},true);n++}catch(e){console.warn("signed file",x.q,e)}
+  }catch(e){console.warn("signed files",e)}finally{SAVING=false}
+  return n};
+setTimeout(()=>window.saveSignedFiles(),15000);setInterval(()=>window.saveSignedFiles(),300000);
 ACT.docview=async(el,...a)=>{
   try{
     const id=el&&el.dataset&&el.dataset.sig;
@@ -581,11 +613,11 @@ ACT.docview=async(el,...a)=>{
 };
 /* sign one empty box of a signed contract in person (mover, delivery), the way Smart Moving does: own signature, own time */
 ACT.smboxsign=el=>{const r=CUR&&CUR.opts&&CUR.opts.record;if(!r||!r.sig)return;const lab=el.dataset.lab||"Signature",mover=/mover|crew/i.test(lab);
-  const w=document.createElement("div");w.id="smboxm";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Arial,sans-serif;color:#111";
-  w.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px;width:460px;max-width:100%"><h2 style="margin:0 0 4px;font-size:18px">${esc(lab)}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">The ${mover?"mover":"customer"} signs here in person. Today's date and time are saved with it.</p>
-   <label style="display:block;margin-bottom:8px">Full name of the person signing<input id="sb_n" autocomplete="off" value="${mover?"":esc(P.opp.customer_name||"")}" style="width:100%;box-sizing:border-box;padding:9px;font-size:16px;margin-top:4px"></label>
-   <canvas id="sb_c" style="width:100%;height:170px;border:1px solid #999;border-radius:6px;touch-action:none;background:#fff;display:block"></canvas><div id="sb_e" style="color:#b3261e;min-height:18px;margin-top:6px;font-size:13px"></div>
-   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="sb_x">Cancel</button><button class="btn" id="sb_k">Clear</button><button class="btn pri" id="sb_s">Save signature</button></div></div>`;
+  const w=document.createElement("div");w.id="smboxm";w.className="sw-dlg";
+  w.innerHTML=`<div class="sw-box" role="dialog" aria-modal="true" aria-label="Sign in person"><h2>${esc(lab)}</h2><p class="mut">The ${mover?"mover":"customer"} signs here in person. Today's date and time are saved with it.</p>
+   <label class="sw-f">Full name of the person signing<input id="sb_n" autocomplete="off" value="${mover?"":esc(P.opp.customer_name||"")}"></label>
+   <canvas id="sb_c" style="width:100%;height:170px;border:1px solid var(--field,#999);border-radius:3px;touch-action:none;background:#fff;display:block"></canvas><div id="sb_e" class="sw-err" role="alert"></div>
+   <div class="sw-foot"><button class="btn sw-x" id="sb_x">Cancel</button><button class="btn" id="sb_k">Clear</button><button class="btn pri" id="sb_s">Save signature</button></div></div>`;
   document.body.appendChild(w);const c=w.querySelector("#sb_c"),k=2;c.width=c.clientWidth*k;c.height=170*k;const x=c.getContext("2d");x.lineWidth=2.4*k;x.lineCap=x.lineJoin="round";x.strokeStyle="#111";let dn=false,len=0,l=null;
   const pt=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
   c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);dn=true;l=pt(e)};c.onpointermove=e=>{if(!dn)return;const p=pt(e);x.beginPath();x.moveTo(...l);x.lineTo(...p);x.stroke();len+=Math.hypot(p[0]-l[0],p[1]-l[1]);l=p};c.onpointerup=c.onpointercancel=()=>{dn=false};

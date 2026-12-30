@@ -1806,7 +1806,30 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## Dec 29, 2026: finish the follow-up after a call
 - 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
+
+## Dec 29, 2026: test jobs out of the real numbers
+- crm_private.v_real_jobs = crm_opportunities without test jobs (extra.test, or "test"/"testing" as a word in the name). Read by the Morning Briefing, needs attention, forecast, busy days, own reports, sales goals, rankings, territory, email lists and similar moves. December bookings had shown 20 for $18,583, real are 13 for $12,781.
+- Accounting, Dispatch and everything that opens one job still see test jobs. New reports should read the view. A column added to crm_opportunities is not in the view until it is created again.
+- Migration 20261230060000, applied.
+
 ## 2026-12-28: Customer Service and Storage, second look (service.js, storage.js, smset.js, jobtabs.js)
 - Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
 - The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.
+
+## 2026-12-29 Smart Moving look, part 35: the screens that went live today
+- Looked at in light, dark and phone size: Price Options, Similar Moves, Estimate Visits, History of Changes, Said on the Calls, Time to Talk, Text and Email results, Phone numbers, Search conversations, Customer picks a time, Quote form, Settings History, Documents panel, Final Charges and the payroll windows, Dispatch board.
+- finish.js, smdoc.js: "Status and clear" of a contract and "sign in person" now use the shared window look (`.sw-dlg`, `.sw-box` in smlook.js) and follow the dark theme. The choices to clear stand next to their words again.
+- smlook.js: period choice of Text and Email results at the right of the page head; Edit Times title and Add a Deduction in the shared sizes; red edge of the phone number warning in dark.
+
+- 2026-12-29: a contact can have several phones with a type and be marked Consignee (crm_contacts.phones, phone_type, consignee); becoming the primary contact carries the phones to the customer. My Account has Office Number. Customer page has a Mailchimp card (reading only). Home Job Revenue counts the deposit kept from a cancelled job on the day it was cancelled, the rule Smart Moving uses (its March and April 2026 totals match). Migration 20261230070000, applied.
+
+## Dec 29, 2026: scheduled crew breaks
+- Job page in Accounting, Job Notes, Accounting: "Scheduled breaks" (15 minutes paid every 3 hours from the crew start, a 30 minute meal break before the end of the 5th hour, a second one before the end of the 10th). The same times are in the crew app. Worked out from the crew start and the estimated hours (`brkPlan`, the same rule in accounting.js and crew.html).
+- It is a plan and says so. Nothing is written as taken, payroll takes nothing off, jobs before Dec 30, 2026 show nothing.
+
+- Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
+
+- 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
+- 2026-12-29 PT: a contract whose Finish was pressed on the link says so in the CRM ("Finish pressed on the link, office Finish still needed") and names the place of the admin's Finish.
+- 2026-12-29 PT: the orange "Estimate has changed since signed" line on the Estimate tab is gone (Daniel: a signed estimate needs no new signature); a green "Signed for $X. ..." line instead.
