@@ -1880,4 +1880,21 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 - Daniel (Dec 29): "when the salespeople send an inventory to people and they click more items ... they can see the price once they added more items ... make sure it's connected." The bar at the bottom shows the price of the list on the screen and follows every tap.
 - The price comes from the database: crm_portal_inventory action "price" runs the same steps as Save (crm_inv_rerate) and writes nothing. No third copy of the price rules. crm_private.inv_price says it like the estimate page: total, range, hourly rate (never a total) or truck fee plus rate; "Call us to confirm it" when the job has no price or its "good until" day is over.
-- Not on the movers' page (&by=). Migration 20261230100000_inventory_link_price is APPLIED. Checked on a test job with the estimates of all open jobs, rolled back: price before Save = price after Save, 100 of 100.
+- Not on the movers' page (&by=). Migration 20261230104000_inventory_link_price is APPLIED. Checked on a test job with the estimates of all open jobs, rolled back: price before Save = price after Save, 100 of 100.
+## Dec 30, 2026: the payment link asks for the contract's amount
+- Daniel (Dec 29): "the link supposed to have an updated price ... if the inventory changed, the price needs to change, and then it needs to appear on all the contracts". crm_portal_pay, crm_payx (invoice, payment windows) and crm_pay_receipt: before the final bill they take the estimate's total as it is now, not the total the estimate was signed for. Migration 20261230100000. The signed estimate itself is not changed.
+
+## 2026-12-30: Repeat a job on more dates
+
+- Daniel (Dec 29): "let's go on 10 more things". A new look at SmartMoving's own feature list against the CRM found almost everything already here (partner links, statements, payroll export, trucks out of service, call direction, review requests). The one clear gap was repeating jobs.
+- `repeatjob.js`: button "Repeat Job" in the head of a job's Sales tab, next to Quick Steps (it wraps `window.crmQuickBtn`). First date, how often (week, 2 weeks, 4 weeks, month), how many times (up to 24), any date can be unticked. Buttons: rjopen, rjgo, rjsee, rjset, rjtick.
+- Database `crm_repeat_job(p{id,dates})` (migration `20261230065000_repeat_job`, applied): each date gets an open quote through `crm_sales_duplicate` with the move date filled in, `lead_status` "Repeat" and `extra.repeat_of`. One note on the first job lists them. Nothing is booked, signed or sent. Not in net.js SAFE on purpose, so a lost connection never makes the quotes twice.
+- Tested: database trial on test job 900014 rolled back (two quotes, right dates, arrival window set by itself); headless at 1300 and 390 px, 18 checks pass.
+
+- Same day: crm_mail_estimate (estimate and booking emails) shows the current total too. Migration 20261230103000. Nothing is sent by the change.
+
+## 2026-12-29 ~5:55 PM PT (Sales chat): 18 follow-ups sent from Smart Moving
+- Daniel asked for 50 leads from this month's calls not followed up yet. Only 18 qualified: open in Smart Moving, no text or email since Dec 23, never said no. Each got one text and one email (16127 text only), checked in Smart Moving's activity: one each.
+- Sent to: 17311, 17161, 17336, 17338, 17307, 17333, 16220, 16345, 17224, 17290, 17327, 17334, 15597, 16046, 16190, 17304, 16127, 17306. Truck between Southern and Northern California around Jan 2; no price, no firm date.
+- LESSON: customers' texts to Smart Moving's number (619-777-5680) are NOT in comm_events, and cust_sm_activity stopped on Dec 19. Before any follow-up, read Smart Moving's GET api/opportunities/{id}/activity. Said no there and must not be messaged: 17249, 17245, 17246, 17255, 17256, 17139, 17279, 17294, 17299, 17326, 16265.
+- Smart Moving sends with POST api/opportunities/{id}/texts {name, recipient, message} and /emails {subject, body, recipients[], attachmentFileIds[]}.
