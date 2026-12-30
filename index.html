@@ -1990,7 +1990,7 @@ function renderPortal(box,d,opt){
     return}
   if(signed){const rb=$("#g_reserve",box);if(rb)rb.onclick=async()=>{const w=window.open("","stripe_reserve","width=520,height=760");rb.disabled=true;
       try{const u=await opt.reserve();if(w&&!w.closed)w.location.href=u;else location.href=u}catch(e){if(w&&!w.closed)w.close();$("#g_rerr",box).innerHTML=`<div class="banner bad" style="margin-top:8px">${esc(friendly(e))}</div>`;rb.disabled=false}};return}
-  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);box.querySelectorAll(".initbox").forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
+  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);if(!jd&&window.crmTapInitials)window.crmTapInitials(box,ini);else box.querySelectorAll(".initbox").forEach(i=>{if(!i.disabled&&!i.value)i.value=ini});
   const cv=$("#sig",box),cx=cv.getContext("2d");let on=false,ink=false;cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#111";
   const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
   cv.addEventListener("pointerdown",e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}cx.beginPath();cx.moveTo(...pos(e))});
@@ -2116,7 +2116,7 @@ function estView(){
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="finish.js?v=9"></script>
-<script src="portal.js?v=64" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=65" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=92"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
@@ -2153,7 +2153,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="sethist.js?v=1"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=70"></script>
+<script src="estimate.js?v=71"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2162,7 +2162,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="profit.js?v=9"></script>
 <script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
-<script src="smdoc.js?v=44"></script>
+<script src="smdoc.js?v=45"></script>
 <script src="inventory.js?v=14"></script>
 <script src="roompresets.js?v=1"></script>
 <script src="typelist.js?v=4"></script>

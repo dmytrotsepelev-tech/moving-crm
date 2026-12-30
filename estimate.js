@@ -974,12 +974,35 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
   toast(o.signed_at?`Estimate is now ${n}. The customer's signature stays on the version they signed.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
-/* Dec 29, 2026: a local job priced only by hourly labor is an hourly job. When the tariff or the labor line was picked but the Binding Type was left
-   on Binding, the customer got the "guaranteed price" page for an hourly move (17366, 17368).
-   A job marked Binding on purpose and an estimate that is already signed stay as they are. */
-const onlyHourly=e=>{const L=Array.isArray(e.charges)?e.charges:[];return L.some(c=>c&&c.type==="Hourly"&&c.cat==="MovingLabor")&&!L.some(c=>c&&(/^(Guaranteed|DistanceRate)$/.test(c.type||"")||/guaranteed price|truck fee|flat price|moving service/i.test(c.name||"")))};
-function hourlyFix(){const o=P.opp;if(o.signed_at||isLD(o)||(EST.method||"guaranteed")!=="guaranteed"||(o.extra||{}).sm_is_binding===true||!onlyHourly(EST))return;
-  EST.method="hourly";const L=TARIFFS().find(t=>/legacy/i.test(t.name||""));if(L&&!EST.tariff_id)EST.tariff_id=L.id;P.opp.extra={...(o.extra||{}),sm_is_binding:false};toast("This job is priced by the hour, so its Binding Type is now Hourly")}
+/* The charges decide the type of a local estimate (Daniel, Dec 29 and 30, 2026): hourly labor makes it Hourly on the Legacy (hourly) tariff, the per cu ft
+   price makes it a per item estimate on its own tariff again. Per item is the standard. Before, the type could stay on the other one (tariff or labor line
+   picked by hand, or a duplicated estimate) and the customer read "guaranteed price" on an hourly move (17366, 17368, 17370).
+   A signed estimate, a long distance job and a finished or lost job stay as they are. */
+const isHourLabor=c=>!!c&&c.type==="Hourly"&&c.cat==="MovingLabor";
+const isItemPrice=c=>!!c&&!isHourLabor(c)&&(/^(Guaranteed|DistanceRate)$/.test(c.type||"")||/guaranteed price|moving service/i.test(c.name||""));
+const onlyHourly=e=>{const L=Array.isArray(e.charges)?e.charges:[];return L.some(isHourLabor)&&!L.some(c=>isItemPrice(c)||/truck fee|flat price/i.test((c||{}).name||""))};
+const onlyItem=e=>{const L=Array.isArray(e.charges)?e.charges:[];return L.some(isItemPrice)&&!L.some(isHourLabor)};
+const typeOpen=()=>{const o=P&&P.opp;return !!o&&!!EST&&!o.signed_at&&!isLD(o)&&/^(lead|opportunity|booked)$/.test(o.status||"")};
+const legacyT=()=>TARIFFS().find(t=>/legacy/i.test(t.name||""));
+let TYPE_NEW=null; /* {id, bind}: a new type that still has to be written with the next save of that job */
+const typeExtra=x=>{const b=TYPE_NEW.bind;TYPE_NEW=null;return {...(x||{}),extra:{...((x||{}).extra||P.opp.extra||{}),sm_is_binding:b}}};
+function hourlyFix(){if(!typeOpen())return false;const o=P.opp,m=EST.method||"guaranteed",L=legacyT();let to="";
+  if(m==="guaranteed"&&onlyHourly(EST)){to="hourly";EST.alt_method="guaranteed";EST.method="hourly";if(L&&EST.tariff_id!==L.id){EST.alt_tariff=EST.tariff_id||"";EST.tariff_id=L.id}}
+  else if(m==="hourly"&&onlyItem(EST)){to="item";EST.method="guaranteed";if(EST.alt_tariff)EST.tariff_id=EST.alt_tariff;else if(!L||EST.tariff_id===L.id)delete EST.tariff_id;delete EST.alt_tariff}
+  if(!to)return false;
+  delete EST.rated;P.opp.extra={...(o.extra||{}),sm_is_binding:to==="item"};TYPE_NEW={id:o.id,bind:to==="item"};
+  toast(to==="hourly"?"The charges are by the hour, so the estimate and the tariff are now Hourly":"The charges are per item, so the estimate and the tariff are now per item");return true}
+/* a new price of the move takes the place of the other kind: a job is never charged by the hour and per cu ft at once. The old lines are kept for switching back */
+function swapPrice(ch){if(!typeOpen()||!Array.isArray(EST.charges))return;const h=isHourLabor(ch),i=isItemPrice(ch),m=EST.method||"guaranteed";
+  if(!(h&&m==="guaranteed"&&EST.charges.some(isItemPrice)||i&&m==="hourly"&&EST.charges.some(isHourLabor)))return;
+  const main=EST.charges.filter(isMainCharge);EST.alt_charges={...(EST.alt_charges||{}),[h?"cuft":"hourly"]:main};EST.charges=EST.charges.filter(c=>!main.includes(c))}
+/* every save checks the type, also the ones before the estimate is sent, previewed or booked */
+{const _sv=window.saveEstimate;window.saveEstimate=async function(quiet,extra){
+  if(P&&P.opp&&EST_ID===P.opp.id&&EST&&EST.src!=="sm")hourlyFix();
+  if(!TYPE_NEW||!P||!P.opp||TYPE_NEW.id!==P.opp.id)return _sv.apply(this,arguments);
+  const id=P.opp.id,r=await _sv.call(this,quiet,typeExtra(extra));
+  if(P&&P.opp&&P.opp.id===id){if(window.docFitReset)window.docFitReset();refreshEst()}return r};
+ const _fl=window.estFlush;window.estFlush=function(){if(TYPE_NEW&&(estTimer||saveAgain)&&P&&P.opp&&EST_ID===P.opp.id&&TYPE_NEW.id===EST_ID)saveExtra=typeExtra(saveExtra);return _fl.apply(this,arguments)}}
 /* ---------- estimate actions ---------- */
 const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
 function ensureCharges(){EST.charges=chargesNow()}
@@ -1126,7 +1149,9 @@ function feesFor(cat){const t=tariffOf(XO()),T=SET.tariff||{};
     [[/stair/i,{name:"Stairs (per flight)",type:"PerItemCwt",cat,s:{cost:1.9,unit:"PerFlightOfStairs",minimumPrice:33.75}}],
      [/elevator/i,{name:"Elevator",type:"PerItemCwt",cat,s:{cost:num(T.elevator_per_cwt)||3.8,unit:"PerElevator",minimumPrice:num(T.elevator_min)||50}}],
      [/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
-    .forEach(([re,std])=>{if(list.some(f=>re.test(f.name)))return;const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name));list.push(g?{...g,s:g.s||{}}:std)})}
+    .forEach(([re,std])=>{if(list.some(f=>re.test(f.name)))return;const g=((G.fees)||[]).find(f=>f.cat===cat&&re.test(f.name));list.push(g?{...g,s:g.s||{}}:std)});
+    /* the per item (per cu ft) price can be added on the hourly tariff too: saving it turns a local estimate back to per item */
+    if(P&&P.opp&&!isLD(P.opp)&&!(DR&&DR.acc)&&!list.some(isItemPrice)){const L=TARIFFS().find(x=>(x.types||[]).includes("Local"))||G,g=(L.fees||[]).find(f=>f.cat===cat&&f.type==="DistanceRate"&&isItemPrice(f));if(g)list.unshift({...g,s:g.s||{}})}}
   /* the per-cu-ft guaranteed price is a distance-rate fee in Smart Moving: price it from the CRM tariff */
   return list.map(f=>/Guaranteed Price \(per cu ft\)/i.test(f.name)?{...f,type:"Guaranteed"}:f.type==="DistanceRate"?{...f,type:"Flat",s:{amount:/shared/i.test(f.name)?1750:/500|5\/mile/i.test(f.name)?2750:0}}:f);
 }
@@ -1295,7 +1320,7 @@ Object.assign(ACT,{
  smxsave:()=>{if(!DR||!DR.ch)return;const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim()){const i=$('#smxd [data-inp="smxname"]:not(:disabled)');if(i){const d=i.closest("details");if(d)d.open=true;i.focus()}return toast("Give the charge a name",true)}
    if(DR.ovt!=null&&!String(DR.ovt).trim()){const i=$("#cf_sub");if(i)i.focus();return toast("Type the subtotal",true)}
    if(!wasEdit&&ch.type==="Materials"&&!(ch.q.items||[]).some(x=>num(x.n)>0))return toast("Pick at least one material",true);if(DR.acc)return DR.acc.save(ch,priceCharge(ch,drCtx()),wasEdit);ensureCharges();
-   if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
+   if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;swapPrice(ch);EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
  smxdrdel:()=>{if(!DR)return;if(DR.acc)return DR.acc.remove();ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
    if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum()},

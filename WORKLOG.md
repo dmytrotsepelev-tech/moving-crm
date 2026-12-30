@@ -1855,3 +1855,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - roompresets.js (new): Inventory page, "Room presets": 9 typical rooms from our own item list, numbers editable, admins keep a room as their own preset (setting `room_presets`).
 - Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
 - crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.
+
+## 2026-12-30 Initial boxes on the estimate, and the type follows the charges
+- Estimate texts have lines "[i] Shipper initials: ..." (cancellation policy, no in-person estimate, valuation). smdoc.js draws a box there (iniLine, iniBoxes, hourlySm); a text without these lines keeps the old single box, so signed copies do not change. Migration 20261230080000 (backup table __backup_docs_20261230).
+- portal.js tapInitials: on estimates a box is empty until the customer taps it (second tap edits), the time goes to answers.itimes, and signing stops at the first empty box. The valuation card's box is a mirror (.inisame) of the document's valuation box. Contracts are unchanged.
+- estimate.js hourlyFix: hourly labor only = Hourly + Legacy tariff, per cu ft price only = per item + its own tariff, on every save (local, not signed, lead/opportunity/booked). Adding the other kind of price takes the first one's place (swapPrice).
