@@ -21,10 +21,11 @@ const laToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_A
 const hr=h=>(h%12||12)+(h<12?" AM":" PM");
 
 /* tabs: added to the Sales tabs (subtabs in index.html reads crmSalesMore) */
-const MORE=[["callnext","Who to call next"],["cold","Going cold"],["winback","Win back"],["demand","Busy and slow days"],["filltruck","Fill the truck"],["territory","Territory map"],["coach","Call coach"]];
-window.crmSalesMore=()=>MORE.filter(t=>t[0]==="coach"?admin():t[0]==="territory"?office():true);
+const MORE=[["callnext","Who to call next"],["cold","Going cold"],["winback","Win back"],["demand","Busy and slow days"],["filltruck","Fill the truck"],["territory","Territory map"],["coach","Call coach"],["meet","Customer picks a time"]];
+window.crmSalesMore=()=>MORE.filter(t=>/^(coach|meet)$/.test(t[0])?admin():t[0]==="territory"?office():true);
 const BASE=[["dashboard","Dashboard"],["new","New Leads"],["my","My Leads"],["followups","Follow-ups"],["goals","Sales Goals"]];
-const head=(k,right)=>ph("Sales",E(MORE.find(t=>t[0]===k)[1]),right)+subtabs("stab",k,BASE);window.crmSalesHead=head;
+const head=(k,right)=>ph("Sales",E(MORE.find(t=>t[0]===k)[1]),right)+subtabs("stab",k,BASE);
+window.crmSalesHead=head;
 {const prev=ACT.stab;ACT.stab=(el,e)=>{const t=el.dataset.t;if(MORE.some(x=>x[0]===t))return go(t);if(!here("sales")){ST.sales.tab=t;ST.leads.off=0;return go("sales")}return prev(el,e)}}
 const st=document.createElement("style");
 st.textContent=`.sb-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:0 0 12px}.sb-f label{font-size:12px;color:var(--muted)}.sb-f select,.sb-f input{display:block;margin-top:3px}
@@ -67,6 +68,7 @@ function nextList(){let L=(N.d.rows||[]).filter(r=>!N.rep||(N.rep==="-"?!r.rep:r
   return L.sort((a,b)=>N.sort==="p"||N.sort==="w"?(waits(b)?1:0)-(waits(a)?1:0)||by(a,b):by(a,b))}
 window.crmNextList=()=>N.d?nextList():[];window.crmNextStale=()=>{N.d=null};
 function nextRows(){const b=$("#sb_b");if(!b||!here("callnext"))return;const L=nextList(),mx=Math.max(.05,...L.map(r=>r.p));
+  if(typeof window.crmSeenLoad==="function")window.crmSeenLoad(nextRows);
   const all=N.d.rows||[],exp=all.reduce((s,r)=>s+r.p,0);
   $("#sb_k").innerHTML=`<div class="card"><b>${all.length}</b><span>open leads and quotes still ahead</span></div><div class="card"><b>${exp<1?exp.toFixed(1):Math.round(exp)}</b><span>bookings to expect from them</span></div><div class="card"><b>${all.filter(waits).length}</b><span>where the customer wrote or called last</span></div><div class="card"><b>${all.filter(r=>!r.out).length}</b><span>we have not contacted yet</span></div>`;
   if(N.view==="board"&&L.length){b.innerHTML=board(L);return}
@@ -74,7 +76,7 @@ function nextRows(){const b=$("#sb_b");if(!b||!here("callnext"))return;const L=n
    <div><div class="sb-h"><a href="#opp" data-act="open" data-id="${E(r.id)}">${E(r.name||"(no name)")}</a> <span class="mut" style="font-weight:400">#${E(r.q)}</span></div>
     <div class="sb-s">${r.sd?`Moves ${sdate(r.sd)}${days(N.d.today,r.sd)>=0?` (${days(N.d.today,r.sd)===0?"today":days(N.d.today,r.sd)===1?"tomorrow":"in "+days(N.d.today,r.sd)+" days"})`:""}`:"No move date"}${r.from||r.to?` · ${E(r.from||"?")} to ${E(r.to||"?")}`:""}${r.size?" · "+E(r.size):""}${+r.est?" · quoted "+money0(r.est):""}${r.rep?" · "+E(r.rep):""}</div>
     <div class="sb-s">${r.out?"Last contact from us "+ago(r.out):"No contact from us yet"}${r.calls?` · ${r.calls} call${r.calls===1?"":"s"}`:""}${r.viewed?" · opened the estimate "+ago(r.viewed):""}${r.fu?` · task ${sdate(r.fu.d)}: ${E(r.fu.t||"follow up")}`:""}</div>
-    <div class="sb-w">${waits(r)?`<span class="hot">Customer wrote or called last, ${ago(r.in)}</span>`:""}${r.skip?`<span>Set aside until ${sdate(r.skip)}</span>`:""}${whyHtml(r.why,4)}</div></div>
+    <div class="sb-w">${typeof window.crmSeenTag==="function"?window.crmSeenTag(r.id):""}${waits(r)?`<span class="hot">Customer wrote or called last, ${ago(r.in)}</span>`:""}${r.skip?`<span>Set aside until ${sdate(r.skip)}</span>`:""}${whyHtml(r.why,4)}</div></div>
    <div class="sb-a">${r.phone?`<button class="btn pri sm" data-act="sbcall" data-p="${E(r.phone)}">${ic("phone")}Call ${E(tel(r.phone))}</button>`:'<span class="mut sml">No phone</span>'}${r.skip?`<button class="btn sm" data-act="sbskip" data-id="${E(r.id)}" data-d="0">Bring back</button>`:`<button class="btn sm" data-act="sbskip" data-id="${E(r.id)}" data-d="1">Tomorrow</button><button class="btn sm" data-act="sbskip" data-id="${E(r.id)}" data-d="7">In a week</button>`}</div></div>`).join("")}</div>`
    :`<div class="card mut">${N.show==="now"?"Nobody left to call right now. Everyone was contacted today or set aside.":"Nothing here."}</div>`}
 function nextDraw(){const H=(N.d.hours||[]).filter(h=>h.n>=100&&h.h>=8&&h.h<=20),best=H.slice().sort((a,b)=>b.win-a.win).slice(0,3).sort((a,b)=>a.h-b.h),nowH=H.find(h=>h.h===laHour());
