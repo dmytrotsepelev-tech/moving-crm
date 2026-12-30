@@ -1899,3 +1899,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Sent to: 17311, 17161, 17336, 17338, 17307, 17333, 16220, 16345, 17224, 17290, 17327, 17334, 15597, 16046, 16190, 17304, 16127, 17306. Truck between Southern and Northern California around Jan 2; no price, no firm date.
 - LESSON: customers' texts to Smart Moving's number (619-777-5680) are NOT in comm_events, and cust_sm_activity stopped on Dec 19. Before any follow-up, read Smart Moving's GET api/opportunities/{id}/activity. Said no there and must not be messaged: 17249, 17245, 17246, 17255, 17256, 17139, 17279, 17294, 17299, 17326, 16265.
 - Smart Moving sends with POST api/opportunities/{id}/texts {name, recipient, message} and /emails {subject, body, recipients[], attachmentFileIds[]}.
+
+## Dec 30, 2026: the price follows every change on a booked job
+- Daniel (Dec 29): "once I click to more inventory and then I exit the inventory page, then the charges need to be updated, and then the contract ... your payment links and everything ... on the estimate page, it's gonna be walking distance and handicap, and addresses for the type of the move, and the tariff."
+- estimate.js follow(): stairs, elevator, walk, stops, miles, crew, volume and tariff changed on an open booked job re-rate the charges at once, without "Re-rate shipment". Opening a job never changes its price. Completed and closed jobs still wait for the button. Typed numbers stay.
+- A volume typed by hand or taken from the move size moves the charges like an inventory change. The Fuel & Travel fee follows the miles and 750 cu ft (also in SQL crm_inv_rerate, migration 20261230110000). New address: the old miles count until the route is worked out.
+- Another tariff brings its own prices to charges with the same name. Local to long distance (or back) asks once whether to use the other price. The new total is saved at once, so the contract, the payment link and the invoice show it.
