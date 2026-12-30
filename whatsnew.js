@@ -96,6 +96,7 @@ const NEW=[
  ["audience","Email Lists","Lists of past customers for a Mailchimp campaign, without people who must not get one. The page sends nothing.","Marketing, Email Lists","audience","a"],
  ["health","System Check","Shows whether everything that runs by itself still works, and which errors the pages had.","Settings, System Check","health","a"],
  ["salescomm","Sales commission worked out","Save a person's percentages once and the commission of each pay period is worked out from their jobs. You still press Add Commission.","Payroll, a pay period, Sales","accounting","a"],
+ ["salessplit","Sales pay split between two people","For jobs under a shared name the pay period works out the commission and $4 a job for each person. A job counts half for each until you pick who sold it.","Payroll, a pay period, Sales","accounting","a"],
  ["rolebox","Role boxes that really block","Giving leads to someone, opening New Leads, moving a payment, resetting or regenerating a document, sales goals and booking on a closed day now follow the role. Boxes the CRM does not use yet say so.","Settings, Roles & Permissions","settings","a"],
  ["autoexp","Payroll taxes and workers' comp in the profit","The Profitability tab of a job adds them and the truck cost, with your own percentages from Settings.","A job, Profitability","","a"],
  ["visitmsg","Message for a survey or box delivery","After you plan, change or remove one, the CRM writes the email or text for the customer. You read it and press Send.","A job, Estimate","",""],
