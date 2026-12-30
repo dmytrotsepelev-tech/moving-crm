@@ -1790,3 +1790,4 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## Dec 30, 2026: a message for the customer when a survey or box delivery is planned
 - After a survey or box delivery is planned, changed or taken off (Estimate tab or survey calendar) the small bar offers to write the email or text. A person reads it and presses Send; nothing goes out by itself.
 - jobnotice.js kinds survey_video, survey_home, survey_photos, survey_off, box_on, box_off. @VisitDate and @VisitTime are filled in there, also in a template of the same name from Settings.
+- 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
