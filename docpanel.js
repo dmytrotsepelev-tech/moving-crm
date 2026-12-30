@@ -217,13 +217,15 @@ function primary(r){/* what a click on the row opens, like SM opening the docume
 function drawer(){
   ROWS=model().map((r,i)=>({...r,_o:rank(r,i)})).sort((a,b)=>a._o-b._o);const secs=[];ROWS.forEach((r,i)=>{r.i=i;let s=secs.find(x=>x.n===r.sec);if(!s){s={n:r.sec,rows:[]};secs.push(s)}s.rows.push(r)});
   secs.sort((a,b)=>(a.n==="Opportunity"?0:1)-(b.n==="Opportunity"?0:1));
+  /* every saved version of the document under its row (docversions.js) */
+  const DV=typeof window.crmDocVersions==="function"?window.crmDocVersions(ROWS.map(r=>({k:r.k,kind:r.wo||/waiver/i.test(r.title)?"":kind(r.title),sig:((r.acts.find(a=>a.act==="docview")||{}).data||{}).sig}))):{row:()=>"",rest:""};
   const row=r=>{const m=menuItems(r),p=primary(r);
     return `<div class="dp-row" ${p?`data-act="dpopen" data-i="${r.i}"`:'style="cursor:default"'}>${FILE}<div class="dp-tx"><h4>${E(r.title)}</h4>${sub(r)?`<p>${E(sub(r))}</p>`:""}${adjOf(r)?`<p>${E(adjOf(r))}</p>`:""}<div class="dp-bdg">${badges(r)}</div></div>
-     ${m.length?`<a class="dp-kb" data-act="dpkb" data-i="${r.i}" aria-label="More">${KB}</a>`:""}</div>`};
+     ${m.length?`<a class="dp-kb" data-act="dpkb" data-i="${r.i}" aria-label="More">${KB}</a>`:""}</div>${DV.row(r.i)}`};
   const body=typeof window.crmDocsReady==="function"&&!window.crmDocsReady()?'<p class="dp-note">Loading documents…</p>':secs.map(s=>`<h4 class="dp-sec">${E(s.n)}</h4>${s.rows.map(row).join("")}`).join("")||'<p class="dp-note">No documents for this job yet.</p>';
   const nc=ROWS.some(noCopy)?'<p class="dp-note">This job was done in Smart Moving. Its signed papers were not copied to the CRM, so this list cannot show which ones were signed. The signed copies are in Smart Moving.</p>':"";
   return `<div id="smxdoc"><div class="dp-bg" data-act="smxdocclose"></div><div class="dp-pn"><div class="dp-hd"><span>Documents</span><a data-act="smxdocclose" aria-label="Close">${X}</a></div>
-   <div class="dp-bd">${nc}${body}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button>${sigs().length||(P.opp||{}).signed_at?`<button class="dp-lnk" data-act="smproof">Signed Documents Packet</button>`:""}</div></div></div>`;
+   <div class="dp-bd">${nc}${body}${DV.rest}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button>${sigs().length||(P.opp||{}).signed_at?`<button class="dp-lnk" data-act="smproof">Signed Documents Packet</button>`:""}</div></div></div>`;
 }
 function openDrawer(){const old=document.getElementById("smxdoc"),top=old&&old.querySelector(".dp-bd")?old.querySelector(".dp-bd").scrollTop:0;if(old)old.remove();
   document.body.insertAdjacentHTML("beforeend",drawer());const b=document.querySelector("#smxdoc .dp-bd");if(b)b.scrollTop=top}

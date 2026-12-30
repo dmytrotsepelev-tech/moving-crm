@@ -631,10 +631,10 @@ window.smDocSheet=o=>{const p0=P,s0=SET;let b=String(o.body||"");
     if(o.hourly){if(!(o.saved&&isSmLocal(b)))b=hourlyBody(b,o.text);if(!b)return null}else if(!o.saved||/^(shared-contract|delivery-acceptance)$/.test(o.key))b=ownBody(o.key,crmWords(b,o.text),o.text);
     if(!b)return null;
     if(o.nb)b=nbText(b);
-    CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true};
+    CTX={web:true,key:o.key,est:o.est,calc:o.calc,valuation:o.valuation,paid:o.paid,over:o.over,box:o.box,field:o.field,tf:o.tf===true,sig:o.sig||null,cert:o.cert||null}; /* sig, cert: a saved version (docversions.js) */
     return {html:fill(b),body:b}}finally{CTX=null;P=p0;SET=s0}};
 /* the text the document editor opens: the template with the CRM's own words in it, exactly what is printed */
 window.smDocLibBody=async id=>{const key=Object.keys(MAP).find(k=>MAP[k]===id&&crmText(k)),t=await restCall("crm_doc_templates",{p:{id}},true);if(!t||!t.body)return "";if(key==="local-estimate"){const h=hourlySm(t.body,isHourlyLayout(crmText(key))?crmText(key):DOC_HOURLY);if(h)return h}return key?crmWords(t.body,crmText(key)):t.body};
 window.smDocStamp=stamp;
-window.smDocOpen=openDoc;window.smDocTokens=tokens;
+window.smDocView=view;window.smDocOpen=openDoc;window.smDocTokens=tokens;
 })();
