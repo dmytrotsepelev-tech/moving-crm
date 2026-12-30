@@ -52,9 +52,12 @@ const onProfile=()=>ST.otab==="profile"&&P&&P.opp&&(location.hash||"").slice(1)=
 async function loadProfile(){const id=P.opp.id;if(C.who!==id){C.who=id;C.k="all";C.all=false}
   try{const d=await rpc("get",{opp:id});if(!P||P.opp.id!==id)return;C.opp=id;C.d=d;C.err="";K[id]=d.contacts}catch(e){C.opp=id;C.err=friendly(e)}
   if(onProfile())drawProfile()}
+const PT=["Mobile","Home","Office","Other"],cPhones=c=>[...(c.phone?[{n:c.phone,type:c.phone_type}]:[]),...(Array.isArray(c.phones)?c.phones:[])].filter(x=>x&&x.n);
+const pSel=(id,v)=>`<label>Phone Type<select ${id}>${[...new Set([...PT,v].filter(Boolean))].map(t=>`<option ${t===(v||"Mobile")?"selected":""}>${E(t)}</option>`).join("")}</select></label>`;
+const pRow=x=>`<label>Phone Number<input type="tel" class="cc_pn" value="${E(x.n||"")}" placeholder="(###) ###-####"></label>${pSel('class="cc_pt"',x.type||"Home")}`;
 /* scope "job": a person for one job only (added on the job); the rest belong to the customer */
-function contactRows(L,q){return L.map(c=>`<div class="cl-row"><div><b>${E(c.name)}</b>${c.relation?` <span class="mut">${E(c.relation)}</span>`:""}${q&&q(c)?` <span class="mut">#${E(q(c))}</span>`:""}${c.on_move?'<span class="cl-tag">Crew sees this</span>':""}
-   <small>${[c.phone?`<a href="tel:${E(String(c.phone).replace(/[^\d+]/g,""))}">${E(tel(c.phone))}</a>`:"",c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:""].filter(Boolean).join(" · ")}</small>${c.note?`<small>${E(c.note)}</small>`:""}</div>
+function contactRows(L,q){return L.map(c=>`<div class="cl-row"><div><b>${E(c.name)}</b>${c.relation?` <span class="mut">${E(c.relation)}</span>`:""}${q&&q(c)?` <span class="mut">#${E(q(c))}</span>`:""}${c.consignee?'<span class="cl-tag">Consignee</span>':""}${c.on_move?'<span class="cl-tag">Crew sees this</span>':""}
+   <small>${[...cPhones(c).map((x,i,a)=>`${x.type&&(a.length>1||x.type!=="Mobile")?E(x.type)+" ":""}<a href="tel:${E(String(x.n).replace(/[^\d+]/g,""))}">${E(tel(x.n))}</a>`),c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:""].filter(Boolean).join(" · ")}</small>${c.note?`<small>${E(c.note)}</small>`:""}</div>
    <div class="a"><button class="cl-l" data-act="clcedit" data-id="${E(c.id)}" title="Edit contact" aria-label="Edit contact">${ic("edit")}</button></div></div>`).join("")}
 function drawProfile(){
   const box=$("#obody");if(!box)return;const o=P.opp,d=C.opp===o.id?C.d:null;
@@ -93,15 +96,22 @@ function drawProfile(){
     <div class="cl-card cl-ra"><h3>${d.v2?"":ic("clock")}Recent Activity<span class="sp"></span><select data-chg="clkind" aria-label="Show">${kinds.map(k=>`<option value="${k}" ${C.k===k?"selected":""}>${k==="all"?"All":KN[k]+"s"}</option>`).join("")}</select>${d.v2?`<button class="cl-l cl-ck" data-act="clhist" title="Customer Activity" aria-label="Customer Activity">${ic("clock")}</button>`:""}</h3>
      <div class="cl-act">${act}</div>
      ${A.length>shown.length?`<button class="cl-l" data-act="clall" style="margin-top:8px">Show ${A.length-shown.length} more</button>`:""}</div>
+    ${mcCard(d)}
    </div></div></div>`;
 }
+/* Mailchimp, as at the bottom of Smart Moving's customer page. Reading only: leaving the list is done in Mailchimp or by the customer */
+function mcCard(d){if(!("mc" in d)||!d.email)return "";const m=d.mc,g=m&&Array.isArray(m.tags)?m.tags.map(t=>typeof t==="string"?t:(t&&t.name)||"").filter(Boolean):[];
+  return `<div class="cl-card" style="margin-top:14px"><h3>Mailchimp<span class="sp"></span>${m?`<span class="cl-tag">${E(cap1(m.st||""))}</span>`:""}</h3>${m?`<div class="cl-row"><div>Last Synced At<small>${E(when(m.at)||"--")}</small></div></div><div class="cl-row"><div>Info Sent<small>${E(g.join(", ")||"No tags")}</small></div></div>`:'<p class="mut" style="margin:0">This email is not on the Mailchimp list.</p>'}</div>`}
 const side=(t,body,foot)=>{const m=modal(`<div class="nl-h"><b>${E(t)}</b><a href="#" data-act="closemodal" aria-label="Close">✕</a></div>${body}<div class="nl-foot">${foot}</div>`),b=m.querySelector(".mbox");if(b)b.classList.add("nl-side")};
 const XO='<svg class="cl-xo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>';
 function contactForm(c){c=c||{};
-  side(c.id?"Edit "+c.name:"Add Contact",`<div class="grid">${fld("Name *","cc_name",c.name||"","text","w2")}${fld("Email Address","cc_email",c.email||"","email","w2")}${fld("Phone Number","cc_phone",c.phone||"","tel")}
-    <label>Relationship<input id="cc_rel" list="cc_rl" value="${E(c.relation||"")}" placeholder="Spouse, realtor, building manager"></label><datalist id="cc_rl">${["Spouse","Partner","Parent","Son or daughter","Roommate","Realtor","Building manager","Assistant"].map(x=>`<option value="${x}">`).join("")}</datalist>
+  side(c.id?"Edit "+c.name:"Add Contact",`<div class="grid">${fld("Name *","cc_name",c.name||"","text","w2")}${fld("Email Address","cc_email",c.email||"","email","w2")}${fld("Phone Number","cc_phone",c.phone||"","tel")}${pSel('id="cc_ptype"',c.phone_type)}</div>
+    <div class="grid" id="cc_more">${(Array.isArray(c.phones)?c.phones:[]).map(pRow).join("")}</div>
+    <button class="btn link" data-act="clcphone" style="padding-left:0;align-self:flex-start">+ Add Phone</button>
+    ${onProfile()&&C.d&&C.d.v2&&c.scope!=="job"?'<label class="chk" style="margin-top:4px"><input type="checkbox" id="cc_pr"> Primary Contact</label>':""}
+    <label class="chk" style="margin:10px 0 14px" title="The person who receives the delivery"><input type="checkbox" id="cc_co" ${c.consignee?"checked":""}> Mark as Consignee</label>
+    <div class="grid"><label class="w2">Relationship<input id="cc_rel" list="cc_rl" value="${E(c.relation||"")}" placeholder="Spouse, realtor, building manager"></label><datalist id="cc_rl">${["Spouse","Partner","Parent","Son or daughter","Roommate","Realtor","Building manager","Assistant"].map(x=>`<option value="${x}">`).join("")}</datalist>
     ${fld("Note","cc_note",c.note||"","text","w2")}</div>
-    ${onProfile()&&C.d&&C.d.v2&&c.scope!=="job"?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="cc_pr"> Primary Contact</label>':""}
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="cc_mv" ${c.on_move?"checked":""}> Show to the crew on moving day (needs a phone number)</label>
     ${c.id?`<button class="cl-l bad" data-act="clcdel" data-id="${E(c.id)}" style="align-self:flex-start;margin:16px 0">Delete this contact</button>`:""}`,
     `<button class="btn link" data-act="${C.pan?"clclist":"closemodal"}">Cancel</button><button class="btn pri" data-act="clcsave" data-id="${E(c.id||"")}">${c.id?"Update Contact":"Add Contact"}</button>`)}
@@ -129,10 +139,12 @@ const byId=id=>((K[P.opp.id]||[])).find(x=>x.id===id);
 Object.assign(ACT,{
   clretry:()=>{C.opp=null;drawProfile();loadProfile()},
   clsec:el=>{const k=el.dataset.k,S=C.shut=C.shut||{};S[k]=!S[k];el.closest(".cl-card").classList.toggle("shut",S[k]);el.setAttribute("aria-expanded",!S[k])}, clall:()=>{C.all=true;drawProfile()},
-  clcnew:()=>{C.pan=false;contactForm()}, clcadd:()=>contactForm(), clclist:()=>contactList(), clcedit:el=>{C.pan=!!el.closest(".cl-pan");contactForm(byId(el.dataset.id))},
+  clcnew:()=>{C.pan=false;contactForm()}, clcadd:()=>contactForm(), clcphone:()=>{const b=$("#cc_more");if(!b)return;if(b.querySelectorAll(".cc_pn").length>=5)return toast("Up to 5 other numbers",true);b.insertAdjacentHTML("beforeend",pRow({}));const a=b.querySelectorAll(".cc_pn");a[a.length-1].focus()}, clclist:()=>contactList(), clcedit:el=>{C.pan=!!el.closest(".cl-pan");contactForm(byId(el.dataset.id))},
   clcsave:async el=>{const id=P.opp.id,v=x=>$("#"+x).value.trim(),mv=$("#cc_mv").checked,pr=!!($("#cc_pr")||{}).checked;if(pr&&!v("cc_phone")&&!v("cc_email"))return toast("The primary contact needs a phone number or an email",true);if(mv&&!v("cc_phone"))return toast("Add a phone number so the crew can call",true);
     if(!v("cc_name"))return toast("Type the contact's name",true);
-    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,scope:onProfile()?"profile":"job",id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),email:v("cc_email"),note:v("cc_note"),on_move:mv,...(pr?{primary:true}:{})});closeModal();setContacts(id,r.contacts);if(pr){C.opp=null;await openOpp(id,"profile")}else if(C.pan&&onProfile())contactList();toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
+    const ty=[...document.querySelectorAll("#cc_more .cc_pt")],more=[...document.querySelectorAll("#cc_more .cc_pn")].map((x,i)=>({n:x.value.trim(),type:ty[i].value})).filter(x=>x.n);
+    if(more.some(x=>x.n.replace(/\D/g,"").length<10))return toast("One of the other phone numbers is too short",true);if(more.length&&!v("cc_phone"))return toast("Fill in the first phone number too",true);
+    el.disabled=true;try{const r=await rpc("contact_save",{opp:id,scope:onProfile()?"profile":"job",id:el.dataset.id||null,name:v("cc_name"),relation:v("cc_rel"),phone:v("cc_phone"),phone_type:$("#cc_ptype").value,phones:more,consignee:$("#cc_co").checked,email:v("cc_email"),note:v("cc_note"),on_move:mv,...(pr?{primary:true}:{})});closeModal();setContacts(id,r.contacts);if(pr){C.opp=null;await openOpp(id,"profile")}else if(C.pan&&onProfile())contactList();toast("Contact saved")}catch(e){el.disabled=false;fail(e)}},
   clcdel:async el=>{const c=byId(el.dataset.id);if(!c||!confirm("Delete "+c.name+" from this customer's contacts?"))return;const id=P.opp.id;try{const r=await rpc("contact_del",{opp:id,id:c.id});closeModal();setContacts(id,r.contacts);if(C.pan&&onProfile())contactList();toast("Contact deleted")}catch(e){fail(e)}},
   clpjoin:async el=>{if(!confirm("Join this profile with "+(el.dataset.n||"the other one")+"? Their moves will show together here. You can separate them again."))return;const id=P.opp.id;try{C.d=await rpc("link",{opp:id,other:el.dataset.id});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles joined")}catch(e){fail(e)}},
   clunlink:async el=>{const id=P.opp.id;try{C.d=await rpc("unlink",{opp:id,a:el.dataset.a,b:el.dataset.b});C.opp=id;K[id]=C.d.contacts;drawProfile();toast("Profiles separated")}catch(e){fail(e)}}
