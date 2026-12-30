@@ -1810,3 +1810,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
 - The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.
+
+## 2026-12-29 Smart Moving look, part 35: the screens that went live today
+- Looked at in light, dark and phone size: Price Options, Similar Moves, Estimate Visits, History of Changes, Said on the Calls, Time to Talk, Text and Email results, Phone numbers, Search conversations, Customer picks a time, Quote form, Settings History, Documents panel, Final Charges and the payroll windows, Dispatch board.
+- finish.js, smdoc.js: "Status and clear" of a contract and "sign in person" now use the shared window look (`.sw-dlg`, `.sw-box` in smlook.js) and follow the dark theme. The choices to clear stand next to their words again.
+- smlook.js: period choice of Text and Email results at the right of the page head; Edit Times title and Add a Deduction in the shared sizes; red edge of the phone number warning in dark.
