@@ -1,7 +1,8 @@
 /* docversions.js. Dec 29, 2026 (Daniel): "every time the client inputs anything, it saves this document in the documents ... document version 1, 2, and it's
    gonna say date and time." The Documents panel of a job lists every saved version under its document, and a version opens as the document was at that
    moment: its own page, prices, answers and signatures. The versions are written by the database after every change (migration 20261230050000,
-   crm_private.doc_versions) and cannot be changed or deleted; this file only reads them (RPC crm_doc_versions) and draws them with smdoc.js.
+   crm_private.doc_versions) and cannot be changed or deleted; this file reads them (RPC crm_doc_versions) and draws them with smdoc.js.
+   Restore (crm_contract_restore, migration 20261230090000) puts a contract back to a version, signed or not finished.
    docpanel.js calls window.crmDocVersions(rows) when it draws the panel. */
 (function(){
 "use strict";
@@ -17,7 +18,7 @@ const css=document.createElement("style");css.textContent=`
 #smxdoc .dv{margin:0 0 8px 72px;border-left:2px solid #d5dde6;padding:0 0 0 10px}
 #smxdoc .dv a{color:#306eba;cursor:pointer;text-decoration:none}#smxdoc .dv a:hover b,#smxdoc .dv .dv-t:hover{text-decoration:underline}
 #smxdoc .dv .dv-v{display:block;padding:6px 0;font-size:13px;line-height:1.4;color:#5c5c5c}#smxdoc .dv .dv-v b{font-weight:600;color:#306eba}#smxdoc .dv .dv-v span{display:block;color:#212529}
-#smxdoc .dv-n{margin:0 0 2px 72px;font-size:12.8px;color:#5c5c5c}#smxdoc .dv .dv-t{display:inline-block;font-size:13px;padding:4px 0}`;document.head.appendChild(css);
+#smxdoc .dv .dv-r{float:right;margin:6px 4px 0 12px;font-size:13px;font-weight:600}#smxdoc .dv .dv-r:hover{text-decoration:underline}#smxdoc .dv-n{margin:0 0 2px 72px;font-size:12.8px;color:#5c5c5c}#smxdoc .dv .dv-t{display:inline-block;font-size:13px;padding:4px 0}`;document.head.appendChild(css);
 
 /* ---------- the list ---------- */
 let L={opp:"",at:0,v:[],err:0,busy:false};const OPEN=new Set();
@@ -28,7 +29,7 @@ async function load(){const id=cur();if(!id||L.busy)return;L.busy=true;
  catch(e){L.busy=false;L.at=Date.now();console.warn("docversions",e)}}
 setInterval(()=>{if(!document.hidden&&document.getElementById("smxdoc")&&!document.getElementById("smdocv"))load()},30000);
 const block=docs=>docs.map(d=>{const v=L.v.filter(x=>x.doc===d);if(!v.length)return "";const all=OPEN.has(d),n=isCon(d)?3:0,s=all?v:v.slice(0,n),word=v.length+(v.length===1?" version":" versions");
-  return `<div class="dv">${s.map(x=>`<a class="dv-v" data-act="dpveropen" data-id="${E(x.id)}"><b>Version ${E(x.n)}</b> · ${E(when(x.at))} · ${E(by(x))}<span>${E(x.what)}</span></a>`).join("")}${v.length>n?`<a class="dv-t" data-act="dpvertog" data-doc="${E(d)}">${all?"Show fewer":n?"Show all "+word:"Show "+word}</a>`:""}</div>`}).join("");
+  return `<div class="dv">${s.map(x=>`${x.can&&x.id!==v[0].id?`<a class="dv-r" role="button" tabindex="0" data-act="dpverback" data-id="${E(x.id)}">Restore</a>`:""}<a class="dv-v" data-act="dpveropen" data-id="${E(x.id)}"><b>Version ${E(x.n)}</b> · ${E(when(x.at))} · ${E(by(x))}<span>${E(x.what)}</span></a>`).join("")}${v.length>n?`<a class="dv-t" data-act="dpvertog" data-doc="${E(d)}">${all?"Show fewer":n?"Show all "+word:"Show "+word}</a>`:""}</div>`}).join("");
 /* rows = the documents on the panel: {k: document id, kind, sig: id of its signature}. Returns {row(i), rest}: the versions under row i, and those of documents that have no row */
 window.crmDocVersions=rows=>{const id=cur();if(L.opp!==id||Date.now()-L.at>5000)load();if(L.opp!==id)return {row:()=>"",rest:""};
  const left=new Set(L.v.map(x=>x.doc)),got=rows.map(()=>[]),take=(i,d)=>{if(d&&left.has(d)){left.delete(d);got[i].push(d)}};
@@ -37,6 +38,21 @@ window.crmDocVersions=rows=>{const id=cur();if(L.opp!==id||Date.now()-L.at>5000)
  const rest=[...left].map(d=>`<div class="dp-row" style="cursor:default"><div class="dp-tx"><h4>${E(L.v.find(x=>x.doc===d).title)}</h4></div></div>${block([d])}`).join("");
  return {row:i=>(got[i]||[]).map((d,k,A)=>(A.length>1&&k?`<div class="dv-n">${E(L.v.find(x=>x.doc===d).title)}</div>`:"")+block([d])).join(""),rest:(rest?`<h4 class="dp-sec">Other saved versions</h4>${rest}`:"")+(L.err?`<p class="dp-note">${L.err} change${L.err===1?" was":"s were"} not saved as a version because of an error. The signatures themselves are saved.</p>`:"")}};
 ACT.dpvertog=el=>{const d=el.dataset.doc;if(!OPEN.delete(d))OPEN.add(d);if(window.crmDocsRedraw)window.crmDocsRedraw()};
+
+/* ---------- back to an earlier version (RPC crm_contract_restore; the database checks who may do it and that the amount is the same to the cent) ---------- */
+ACT.dpverback=el=>{const v=L.v.find(x=>String(x.id)===el.dataset.id);if(!v||L.opp!==cur())return;const all=L.v.filter(x=>x.doc===v.doc),now=all[0],fin=/^(signed|finished)$/,sg=fin.test(v.state);
+ const old=document.getElementById("dvback");if(old)old.remove();const w=document.createElement("div");w.id="dvback";w.className="sw-dlg";
+ w.innerHTML=`<div class="sw-box" role="dialog" aria-modal="true" aria-label="Restore a version"><h2>Restore version ${E(v.n)}?</h2><p>${E(v.title)}, ${E(when(v.at))}${v.total!=null?", <b>"+M(v.total)+"</b>":""}</p>
+  <p>${sg?`The contract signed for ${M(v.total)} becomes the current one again, exactly as it was signed. The job's charges stay as they are now.`:`The contract goes back to how it was filled in at that moment. The job's charges, items and stairs go back with it${v.total!=null?", to "+M(v.total):""}.`}${fin.test(now.state)?" The contract that is signed now is switched off.":""}</p>
+  <p class="mut">Nothing is lost: the contract as it is now stays saved as version ${E(now.n)}, and you can restore it the same way. Nothing is sent to the customer.</p>
+  <label class="sw-f">Reason (optional, only the office sees it)<input id="dvb_r" autocomplete="off" maxlength="300"></label><div id="dvb_e" class="sw-err" role="alert"></div>
+  <div class="sw-foot"><button type="button" class="btn sw-x" id="dvb_x">Cancel</button><button type="button" class="btn pri" id="dvb_go">Restore</button></div></div>`;
+ document.body.appendChild(w);const q=k=>w.querySelector(k);q("#dvb_x").onclick=()=>w.remove();w.addEventListener("click",e=>{if(e.target===w)w.remove()});q("#dvb_r").focus();
+ q("#dvb_go").onclick=async e=>{const b=e.currentTarget,id=L.opp;b.disabled=true;b.textContent="Restoring…";q("#dvb_e").textContent="";
+  try{await restCall("crm_contract_restore",{p:{id:v.id,last:now.id,reason:q("#dvb_r").value.trim()}},true)}catch(x){q("#dvb_e").textContent=String(x&&x.message||x);b.disabled=false;b.textContent="Restore";return}
+  w.remove();toast("Version "+v.n+" restored");L.at=0;
+  try{const nb=await api("opp",{id});if(cur()===id){setBundle(nb);if(typeof renderOpp==="function")renderOpp()}}catch(x){console.warn("docversions",x)}
+  await load();if(window.crmDocsRedraw)window.crmDocsRedraw()}};
 
 /* ---------- one version, as it was ---------- */
 const arr=v=>Array.isArray(v)?v:[];
