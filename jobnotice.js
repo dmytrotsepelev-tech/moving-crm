@@ -1,11 +1,17 @@
-/* Tell the customer (Dec 27, 2026). Smart Moving offers to notify the customer when a booked job is cancelled or moved to another day.
+/* Tell the customer (Dec 27, 2026). Smart Moving offers to notify the customer when a job is booked, confirmed, cancelled or moved to another day.
    Here a small bar does the same after the change is saved: it puts the message in the Sales tab box, and a person reads it and
    presses Send. Nothing goes out by itself. A template in Settings with the same name and kind replaces the wording below. */
 (function(){
 "use strict";
 if(typeof ACT==="undefined"||typeof api!=="function")return;
 const E=s=>esc(String(s==null?"":s));
-const T={cancel:{name:"Move cancelled",say:"Job cancelled.",
+const T={booked:{name:"Move booked",say:"Job booked.",
+  email:{subject:"Your move is booked",body:"Hi @FirstName,\n\nThank you for choosing @CompanyName. Your move is booked for @JobDate. If anything is not right or you have any questions, please call us at @CompanyPhone or reply to this email."},
+  text:{body:"Hi @FirstName, this is @CompanyName. Your move is booked for @JobDate. If anything is not right, call or text us at @CompanyPhone."}},
+ confirmed:{name:"Move confirmed",say:"Job confirmed.",
+  email:{subject:"Your move is confirmed",body:"Hi @FirstName,\n\nYour move with @CompanyName on @JobDate is confirmed. If anything has changed, please call us at @CompanyPhone or reply to this email."},
+  text:{body:"Hi @FirstName, this is @CompanyName. Your move on @JobDate is confirmed. If anything has changed, call or text us at @CompanyPhone."}},
+ cancel:{name:"Move cancelled",say:"Job cancelled.",
   email:{subject:"Your move has been cancelled",body:"Hi @FirstName,\n\nYour move with @CompanyName is cancelled. If you would like to pick another day or have any questions, please call us at @CompanyPhone or reply to this email."},
   text:{body:"Hi @FirstName, this is @CompanyName. Your move is cancelled. If you would like to pick another day, call or text us at @CompanyPhone."}},
  moved:{name:"Move date changed",say:"Move date changed.",
@@ -17,6 +23,7 @@ function hide(){N=null;if(bar){bar.remove();bar=null}}
 function show(kind,o){N={id:o.id,kind};if(!o.email&&!o.phone)return hide();
  if(!bar){bar=document.createElement("div");bar.id="jn";bar.setAttribute("role","status");document.body.appendChild(bar)}
  bar.innerHTML=`<div class="jn-t"><b>${E(T[kind].say)}</b> Tell ${E(o.customer_name||"the customer")}?</div><div class="jn-b">${o.email?'<button class="btn pri sm" data-act="jnwrite" data-k="email">Write an email</button>':""}${o.phone?'<button class="btn sm" data-act="jnwrite" data-k="text">Write a text</button>':""}<button class="btn sm" data-act="jnno">Not now</button></div>`}
+window.crmTell=show;
 ACT.jnno=hide;
 ACT.jnwrite=el=>{const k=el.dataset.k;if(!here())return hide();const w=T[N.kind];hide();
  (k==="email"?ACT.stmailto:ACT.sttext)();

@@ -180,7 +180,7 @@ function state(j){
   const hours=t0==null?0:Math.max(0,((t1||Date.now())-t0-brk)/36e5);
   const next=(STEPS.find(s=>!has(s[0]))||[null])[0];
   const photos=log.filter(l=>l.kind==="photo"), cats={}; photos.forEach(l=>{const c=(l.data||{}).cat||"job";cats[c]=(cats[c]||0)+1});
-  return {has,next,onBreak,hours,in:t0!=null,out:t1!=null,signed:has("signoff"),texted:has("text_customer"),photos,cats,videos:log.filter(l=>l.kind==="video")};
+  return {has,next,onBreak,hours,in:t0!=null,out:t1!=null,signed:has("signoff")||!!(j.contract&&j.contract.signed_at),contract:!!(j.contract&&j.contract.signed_at),texted:has("text_customer"),photos,cats,videos:log.filter(l=>l.kind==="video")};
 }
 const pillOf=(j,st)=>j.locked?"Opens "+(j.meet||"7:45 AM"):j.need_truck?"Truck check first":st.out?"Posted":st.onBreak?"On break":st.in?(KIND[(STEPS[Math.max(0,STEPS.findIndex(s=>s[0]===st.next)-1)]||[])[0]]||"Clocked in"):"#"+j.quote;
 
@@ -296,9 +296,10 @@ function wzSteps(j,st,bal){
   return [
    {k:"go",t:"Go to the customer",done:st.has("arrive")||st.has("load_start"),when:tOf(j,"arrive")},
    {k:"pics",t:"Pictures before you touch anything",done:!!W.pics||st.signed||st.has("load_start"),when:before?before+" sent":""},
-   {k:"sign",t:"Contract: customer signs",done:st.signed,when:tOf(j,"signoff")},
+   {k:"sign",t:"Contract: customer signs",done:st.signed,when:j.contract&&j.contract.signed_at?ftime(j.contract.signed_at):tOf(j,"signoff")},
    {k:"start",t:"Start the job",done:st.has("load_start"),when:tOf(j,"load_start")},
    {k:"move",t:"Load, drive, unload",done:st.has("unload_finish"),when:tOf(j,"unload_finish")},
+   {k:"dsign",t:"Customer signs: everything delivered",done:st.out||!!W.dsign||!!(j.contract&&(j.contract.closed||j.contract.delivery))||(st.has("unload_finish")&&!st.contract),when:""},
    {k:"pay",t:"Payment",done:!!paid&&st.has("unload_finish"),when:""},
    {k:"yard",t:"Back at the yard: finish",done:st.out,when:tOf(j,"clock_out")}];
 }
@@ -316,7 +317,12 @@ function stepBody(k,j,st,bal){
     <div id="vprog" class="mut sml" style="margin-top:6px"></div>${thumbs(st.photos.filter(l=>(l.data||{}).cat==="before"))}
     <button class="btn go" style="width:100%;margin-top:14px" data-wz="pics" ${n?"":"disabled"}>${n?"Done with pictures":"Take the pictures first"}</button>`}
   if(k==="sign")return `<div class="mut sml">Call dispatch so they update the contract with what you see (items, stairs, long walk). Then give the phone to the customer to sign.</div>
-    <a class="btn" style="display:block;margin-top:8px" href="tel:${OFFICE_TEL}">Call dispatch: update the contract</a>${SIGNCARD(j,st)}`;
+    <a class="btn" style="display:block;margin-top:8px" href="tel:${OFFICE_TEL}">Call dispatch: update the contract</a>
+    ${conUrl(j)&&navigator.onLine?`<button class="btn go" style="display:block;width:100%;margin-top:10px;font-size:18px" data-contract="1">Open the contract to sign</button><div class="mut sml" style="margin-top:6px">The customer signs, then you sign. Then press "Back to the job".</div>
+    <details style="margin-top:12px"><summary class="mut sml">The contract does not open? Sign here instead</summary>${SIGNCARD(j,st)}</details>`:SIGNCARD(j,st)}`;
+  if(k==="dsign")return `<div class="mut sml">Walk through with the customer. When everything is unloaded, the customer signs the delivery box on the contract, then you sign.</div>
+    <button class="btn go" style="width:100%;margin-top:10px;font-size:18px" data-contract="dl">Open the contract: delivery signature</button>
+    <button class="btn" style="width:100%;margin-top:8px" data-wz="dsign">The customer is not here to sign</button>`;
   if(k==="start")return `<div class="mut sml">The customer signed. Start the job: the time is saved.</div><button class="btn go" style="width:100%;margin-top:10px" data-log="load_start">Start the job</button>`;
   if(k==="move"){const nx=MOVE4.find(m=>!st.has(m[0]));
     return `${(st.has("load_finish")&&!st.has("unload_start"))||((j.mids||[]).length&&!st.has("unload_finish"))?`<div class="row" style="margin-bottom:8px">${(j.mids||[]).map((m,i)=>`<a class="btn" target="_blank" rel="noopener" href="${mapUrl(m.address)}">Directions: extra stop${j.mids.length>1?" "+(i+1):""}</a>`).join("")}<a class="btn" target="_blank" rel="noopener" href="${mapUrl(j.dest.address)}">Directions: drop-off</a></div>`:""}${MOVE4.map(m=>st.has(m[0])?`<div class="sml" style="margin:3px 0">✓ ${esc(m[1])} <span class="mut">${tOf(j,m[0])}</span></div>`:"").join("")}
@@ -328,6 +334,7 @@ function stepBody(k,j,st,bal){
     ${FORMS(j)}</div>`}
   if(k==="pay"){if(!j.lead)return `<div class="mut sml">The driver or foreman collects the payment.</div><button class="btn go" style="width:100%;margin-top:10px" data-wz="pay">Next</button>`;
     return `<div class="kv"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">To collect</b></span><span class="money"><b style="font-size:20px">${money(bal)}</b></span></div>
+    ${(()=>{const co=(j.log||[]).filter(l=>l.kind==="change_order"),t=co.reduce((x,l)=>x+Number((l.data||{}).amount||0),0);return t>0?`<div class="card" style="border-color:#e0a83a;margin-top:10px"><b>Change orders signed today: ${money(t)}</b><div class="mut sml">Call dispatch before you collect. They add it to the bill and the total above changes. Tap "Check the total again" after the call.</div><div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${OFFICE_TEL}">Call dispatch</a><button class="btn sm" data-refresh="1">Check the total again</button></div></div>`:""})()}
     ${PAYBOX(j,bal)}
     <button class="btn ${bal>0.009?"":"go"}" style="width:100%;margin-top:12px" data-wz="pay">${bal>0.009?"The office collects the rest — next step":"Paid — next step"}</button>`}
   if(k==="yard")return `<div class="mut sml">Drive back to the yard. Clean the truck, fold the pads, take out all the trash. Then:</div>
@@ -337,10 +344,12 @@ function stepBody(k,j,st,bal){
     <button class="btn go" style="width:100%;margin-top:10px" data-clockout="1">${st.cats.truck_box?"Finish the job and see my pay":"Take the truck picture first"}</button>`;
   return "";
 }
+/* Dec 29, 2026: the movers open the real contract of the job (the customer page) instead of a one-paragraph agreement; crew.html is opened again with "Back to the job" */
+const conUrl=j=>j.docs&&j.contract&&j.contract.id?j.docs+"&d="+encodeURIComponent(j.contract.id)+"&c=1":"";
 const PAYBOX=(j,bal)=>`<div style="margin-top:12px"><b>Cash, Zelle or check</b></div><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
     <select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select><input id="p_note" placeholder="Note (check number, who paid)">
     <div class="row"><button class="btn go" data-pay="1">Save payment</button><button class="btn" data-card="1">Text a card payment link</button></div>
-    <div class="mut sml" style="margin-top:6px">Card adds the ${esc(j.fee_pct??3)}% fee. The office confirms cash and Zelle before it counts.</div>
+    <div class="mut sml" style="margin-top:6px">${Number(j.fee_pct??3)>0?`Card adds the ${esc(j.fee_pct??3)}% fee.`:"<b>The card fee is already in this balance.</b> Customer pays cash or Zelle? Call the office first, they take the fee off."} The office confirms cash and Zelle before it counts.</div>
     ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<a class="btn sm" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone</a>`:""})()}`;
 function FORMS(j){const relS=(j.log||[]).filter(l=>l.kind==="release"||l.kind==="change_order");
   return `<div id="formscard">${relS.map(l=>`<div class="sml" style="margin-top:6px">✓ <b>${l.kind==="release"?"Release":"Change order"}</b> signed by ${esc((l.data||{}).signed_name||"")}: ${esc((l.data||{}).text||"")}${l.kind==="change_order"?" · "+money((l.data||{}).amount):""} <span class="mut">${ftime(l.at)}</span></div>`).join("")}
@@ -373,6 +382,7 @@ function jobView(){
       :s.done?`<div class="sml" style="padding:6px 4px;color:#7be0a0">✓ ${i+1}. ${esc(s.t)} <span class="mut">${esc(s.when||"")}</span></div>`
       :`<div class="sml mut" style="padding:6px 4px">${i+1}. ${esc(s.t)}</div>`).join("");
   }
+  if(!st.out&&st.has("signoff")&&!st.contract&&conUrl(j))body=`<div class="card" style="border-color:#e0a83a"><b>The contract itself is not signed yet.</b><div class="mut sml">The customer signed the short agreement only.</div><button class="btn go" style="width:100%;margin-top:8px" data-contract="1">Open the contract to sign</button></div>`+body;
   const cph=digits(j.phone);
   const tools=`<div class="row" style="margin:12px 0">${cph&&!st.out&&!(cur&&cur.k==="go")?`<a class="btn sm" href="tel:+1${cph}">Call customer</a>`:""}<a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Take a break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
   const more=`<div class="card"><details><summary><b>More about this job</b> <span class="mut sml">(addresses, items, charges, notes)</span></summary><div style="margin-top:10px">${moreInfo(j,st,bal)}</div></details></div>`;
@@ -456,7 +466,8 @@ function sigInit(only){document.querySelectorAll("canvas.sg").forEach(c=>{if(onl
 
 async function act(fn){if(S.busy){const m=$("#msg");if(m&&!m.textContent)note("Still sending your last tap. One moment.",true);return}S.busy=true;note("");try{await fn()}catch(e){note(e.message||String(e))}finally{S.busy=false}}
 async function load(){let d;try{d=await net("jobs");}catch(e){const c=LS.get("crew_cache",null);if(!e.net||!c)throw e;d=c;note("No signal. Showing the jobs saved on this phone — you can keep working.",true)}
-  S.me=d.me;S.today=d.today;S.jobs=(d.jobs||[]).map(withQueue);if(d!==LS.get("crew_cache",null))cacheJobs();netBar();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}const tj=S.jobs.filter(x=>x.date===S.today);if(!S.auto&&tj.length===1){S.auto=1;S.job=tj[0];S.chk={};S.inv=null;jobView();prefetchGeo(S.job);return}listView()}
+  S.me=d.me;S.today=d.today;S.jobs=(d.jobs||[]).map(withQueue);if(d!==LS.get("crew_cache",null))cacheJobs();netBar();if(S.job){const j=S.jobs.find(x=>x.id===S.job.id);if(j){S.job=j;return jobView()}}const op=LS.get("crew_open",null);if(op){LS.set("crew_open",null);const oj=Date.now()-op.t<4*36e5&&S.jobs.find(x=>x.id===op.id);if(oj){S.auto=1;S.job=oj;S.chk={};S.inv=null;return jobView()}}
+  const tj=S.jobs.filter(x=>x.date===S.today);if(!S.auto&&tj.length===1){S.auto=1;S.job=tj[0];S.chk={};S.inv=null;jobView();prefetchGeo(S.job);return}listView()}
 function setJob(j){S.job=j;const i=S.jobs.findIndex(x=>x.id===j.id);if(i>=0)S.jobs[i]=j;if(S.inv)return invView();jobView()}
 const keepChk=()=>{const a=$("#c_trash"),b=$("#c_nodmg");if(a)S.chk.trash=a.checked;if(b)S.chk.nodmg=b.checked};
 
@@ -484,7 +495,8 @@ async function sendVideo(id,f){
   setJob(await call("log",{id,kind:"video",data:{label:f.name,drive:s.folder||"",size:f.size}}));note("Video saved to the office Google Drive",true);
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card],[data-valsave],[data-gosign],[data-confirm],[data-confirmall],[data-cclock],[data-call],[data-cfix],[data-cadd],[data-crm],[data-complete],[data-form],[data-rlsave],[data-cosave],[data-tinv],[data-viewjob],[data-goforms],[data-wz]");if(!t)return;
+  const t=e.target.closest("[data-open],[data-back],[data-refresh],[data-log],[data-pay],[data-sign],[data-sigclear],[data-mat],[data-note],[data-textcust],[data-clockout],[data-card],[data-valsave],[data-gosign],[data-confirm],[data-confirmall],[data-cclock],[data-call],[data-cfix],[data-cadd],[data-crm],[data-complete],[data-form],[data-rlsave],[data-cosave],[data-tinv],[data-viewjob],[data-goforms],[data-wz],[data-contract]");if(!t)return;
+  if(t.dataset.contract){const j=S.job,u=j&&conUrl(j);if(!u)return note("The contract is not ready. Call the office.");if(!navigator.onLine)return note("No signal. Use \"Sign here instead\", or try again when you have signal.");LS.set("crew_open",{id:j.id,t:Date.now()});location.href=u.replace(/^https:\/\/[^/]+\//,"/")+(t.dataset.contract==="dl"?"&dl=1":"");return}
   if(t.dataset.wz){if(S.job){wzSet(S.job,t.dataset.wz);jobView();window.scrollTo(0,0)}return}
   if(t.dataset.goforms){const c=$("#formscard");if(c)c.scrollIntoView({behavior:"smooth"});return}
   if(t.dataset.viewjob)return act(async()=>{const j=S.job,st=state(j),need=TRUCK_AM.filter(x=>!st.cats[x[0]]).length;if(need)throw new Error("Take the "+need+" missing truck picture"+(need>1?"s":"")+" first.");if(!st.has("truck_inv"))throw new Error("Fill out and save the truck equipment sheet first.");await load();if(S.job&&S.job.need_truck)note("Waiting for the pictures to reach the office. Try again in a moment.")});
@@ -569,6 +581,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
   loadPts();loadEvs();setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine){loadPts();loadEvs()}},300000);
   flush();ping();
   setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},60000);
+  /* the customer may sign the contract on his own phone: this page notices it by itself; also after the phone's Back button */
+  const quiet=()=>!S.busy&&!S.inv&&!Object.values(SIGS).some(g=>g.drawn&&g.c.isConnected)&&!(document.activeElement&&document.activeElement.matches("input,textarea,select"));
+  setInterval(()=>{const j=S.job;if(j&&!j.locked&&!j.need_truck&&!(j.contract&&j.contract.signed_at)&&conUrl(j)&&quiet()&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},15000);
+  window.addEventListener("pageshow",e=>{if(e.persisted&&navigator.onLine)load().catch(()=>{})});
   setInterval(()=>{flush()},20000);setInterval(()=>{ping()},90000);
 })();
 </script>

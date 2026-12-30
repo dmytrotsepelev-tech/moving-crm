@@ -8,14 +8,14 @@ let N={},seq=0;
 const tpl=()=>{const L=SET["smx:workflow-automation/task-templates"];return (Array.isArray(L)?L:[]).filter(t=>t&&!t.crmDeleted&&(t.tasks||[]).length)};
 const oname=o=>o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"(no name)";
 const people=()=>{const me=BOOT.me&&BOOT.me.name,L=repNames();return me&&!L.includes(me)?[me,...L]:L};
-const oppBox=()=>N.opp?`<div class="tn-pk"><span>#${E(N.opp.quote_number)} ${E(oname(N.opp))}</span>${N.lock?"":'<a href="#" data-act="tnclear" aria-label="Remove">✕</a>'}</div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add an opportunity</a>';
+const oppBox=()=>!N.opp&&N.kind==="follow"?"":N.opp?`<div class="tn-pk"><span>#${E(N.opp.quote_number)} ${E(oname(N.opp))}</span>${N.lock?"":'<a href="#" data-act="tnclear" aria-label="Remove">✕</a>'}</div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add an opportunity</a>';
 const cusBox=()=>N.opp?`<div class="tn-pk"><span>${E(oname(N.opp))}</span></div>`:'<a href="#" class="tn-add" data-act="tnfind">+ Add a customer</a>';
 const clBox=()=>N.claim?`<div class="tn-pk"><span>${E(N.claim.claim_no)}</span>${N.lock?"":'<a href="#" data-act="tnclaimx" aria-label="Remove">✕</a>'}</div>`:N.opp?'<a href="#" class="tn-add" data-act="tnclaim">+ Add a claim</a>':'<span class="tn-add off">+ Add a claim</span>';
-function draw(){const s=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};s("#tn_opp",oppBox());s("#tn_cus",cusBox());s("#tn_cl",clBox());ready()}
+function draw(){const s=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};s("#tn_opp",oppBox());s("#tn_cus",cusBox());s("#tn_cl",clBox());/* a follow-up shows its search box at once */if(N.kind==="follow"){const b=$("#tn_find");if(b)b.hidden=!!N.opp}ready()}
 /* until the database knows tasks without a job (CRM_TASK2, set by notify.js) both stay required */
 const loose=()=>N.kind==="task"&&!!window.CRM_TASK2;
 function ready(){const b=$("#tn_go");if(b)b.disabled=!($("#tn_title").value.trim()&&(loose()||N.opp&&$("#tn_due").value))}
-const finder=()=>`<div id="tn_find" hidden><input type="search" id="tn_q" placeholder="Name, phone or quote #" autocomplete="off" aria-label="Find customer"><div id="tn_res"></div></div>`;
+const finder=()=>`<div id="tn_find" hidden><input type="search" id="tn_q" placeholder="${N.kind==="follow"?"Enter 4 characters to search":"Name, phone or quote #"}" autocomplete="off" aria-label="Find customer"><div id="tn_res"></div></div>`;
 const time=v=>`<div id="tn_tw">${v?`<input type="time" id="tn_time" value="${v}" aria-label="Due time">`:'<a href="#" class="tn-add" data-act="tntime">+ Add Time</a>'}</div>`;
 const f=(l,h,w)=>`<div class="tn-f${w?" w":""}"><span class="tn-l">${l}</span>${h}</div>`;
 const sel=(id,L,v)=>`<select id="${id}" aria-label="${id.slice(3)}">${L.map(x=>{const [a,b]=Array.isArray(x)?x:[x,x];return `<option value="${E(a)}" ${a===v?"selected":""}>${E(b)}</option>`}).join("")}</select>`;

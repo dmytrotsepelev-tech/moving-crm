@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=27"></script>
+<script src="net.js?v=30"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -520,6 +520,10 @@ const r2=n=>Math.round(n*100)/100, r1=n=>Math.round(n*10)/10;
 const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* the card fee %: one tariff setting for every screen, link and message (3%, Daniel, Dec 23, 2026) */
 const feePct=()=>{const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{};return T.card_fee_pct==null?3:num(T.card_fee_pct)};
+/* the 3% of a deposit paid by card, already in the job's bill as its own line (database crm_dep_fee); 0 once the final charges are posted, the line is in them then */
+const depFee=()=>{try{return P.opp.actual_total==null?num((P.contract_now||{}).dep_fee):0}catch(_){return 0}},depFeeRow=()=>depFee()?`<div class="line"><span>${feePct()}% card fee on the deposit</span><span>${money(depFee())}</span></div>`:"";
+/* the card fee is already a line in the job's final charges: then no card payment adds it again (the database checks it too, crm_fee_pct_for) */
+const CARDFEE=/card (processing )?fee(?!.*(deposit|on the \$))/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
 const pd=d=>{const [y,m,x]=String(d).slice(0,10).split("-").map(Number);return new Date(y,m-1,x)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -747,7 +751,7 @@ const DEF={
   {id:"delivery-acceptance",title:"Delivery Acceptance",active:true,stage:"job",body:DOC_DELIVERY}]
 };
 let SET=JSON.parse(JSON.stringify(DEF)), BOOT=null, MODE="", mcp=null, SESS=null, BOOT_AT=0;
-const LOGO="data:image/webp;base64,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";
+const LOGO="/logo-green.svg";
 function applySettings(s,into){const T=into||JSON.parse(JSON.stringify(DEF));for(const k in s||{}){const v=s[k];if(v==null)continue;T[k]=(v&&typeof v==="object"&&!Array.isArray(v)&&["company","tariff","portal","deposits"].includes(k))?{...DEF[k],...v}:v}if(!into)SET=T;return T}
 
 /* ---------- database adapters: inside Claude the page goes through the Supabase connector; on a website it signs in ---------- */
@@ -1344,7 +1348,7 @@ function renderOpp(){
   ({sales:tabSales,estimate:tabEstimate,accounting:tabAccounting})[ST.otab]();
 }
 function infoCard(){
-  const o=P.opp, due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp, due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   return `<div class="card"><div class="ch"><h3>Information</h3></div><div class="kv">
    <span>Quote number</span><span>${o.quote_number}</span>
@@ -1506,8 +1510,8 @@ function estCards(){const c=CALC,o=P.opp,T=SET.tariff;return `
   <div class="card stat"><span class="l">Volume &amp; weight</span><b>${c.vol} cuft | ${c.weight.toLocaleString()} lbs</b><span class="s"><a href="#" data-act="inventory">${ic("box")} Inventory</a> · ${num(EST.manual_vol)>0?"typed in":"calculated from inventory"}</span></div>
   <div class="card stat"><span class="l">Estimated total</span><b>${money(c.total)}</b><span class="s">Deposit to book ${money0(c.deposit)}</span></div>
   <div class="card stat"><span class="l">Est. profit</span><b style="color:${c.profitPct<30?"var(--bad)":"var(--accent)"}">${c.profitPct.toFixed(0)}% (${money0(c.profit)})</b><span class="s">Crew labor is ${c.laborPct.toFixed(0)}% of the moving charge (target ${T.labor_target_pct}%)</span></div>`}
-function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>
-  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total-paid))}</span></div>`}
+function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>${depFeeRow()}
+  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total+depFee()-paid))}</span></div>`}
 function crewLine(){const c=CALC;return `${ic("users")} <b>${c.men}</b> movers · ${ic("truck")} <b>${c.trucks}</b> truck${c.trucks>1?"s":""} · ${ic("clock")} about <b>${c.hours}</b> h · crew labor ${money(c.labor)}`}
 function invCard(){const c=CALC;return `<div class="ch"><h3>${ic("box")} Inventory</h3><span class="sp"></span><button class="btn link sml" data-act="inventory">Edit</button></div><div class="invh"><div class="n"><b>${c.vol} cuft</b><span>Volume</span></div><div class="n"><b>${c.weight.toLocaleString()} lbs</b><span>Weight</span></div><div class="n"><b>${c.inv.rooms}</b><span>Rooms</span></div><div class="n"><b>${c.inv.items}</b><span>Items</span></div></div>`}
 function refreshEst(){const set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h};set("es_cards",estCards());set("es_charges",chargesHtml());set("es_tot",totCard());set("es_crew",crewLine());set("es_inv",invCard());set("inv_stats",invStats());set("es_cust",custCard()+docsCard())}
@@ -1515,11 +1519,18 @@ const jobDocs=()=>(SET.docs||[]).filter(x=>x&&x.active!==false&&x.stage==="job"&
 /* a signed change order for the current total counts as the customer accepting the new price */
 const changeSig=()=>(P.signatures||[]).find(g=>Math.abs(num(g.total)-CALC.total)<0.005&&jobDocs().some(x=>x.multi&&x.id===g.doc_id));
 function signState(){const o=P.opp;if(!o.signed_at)return null;return Math.abs(num(o.signed_total)-CALC.total)<0.005||changeSig()?"ok":"changed"}
+/* Dec 29, 2026 (Daniel): a signed document stays signed when the charges change; nobody is asked for a new signature. The amount the
+   customer signed stays as it is, and one plain line next to it says what the charges are now. t = the amount that was signed.
+   The final charges from Accounting count when there are any, else the estimate as it is now. */
+window.signedAdjust=t=>{if(t==null||t==="")return "";const n=(P&&P.contract_now)||{},f=n.src==="final"&&n.total!=null,now=f?num(n.total):CALC.total;if(Math.abs(num(t)-now)<0.01)return "";
+  const hr=/hour/i.test(String(EST.method||""))||((n.calc||{}).lines||[]).some(l=>/hour|\/ ?hr/i.test(l.label+" "+(l.detail||"")));
+  return `Signed for ${money(t)}. ${f?(hr?"Final charges for actual hours":"Final charges"):"The estimate is now"}: ${money(now)}`};
+window.estAdjust=()=>P&&P.opp&&P.opp.signed_at&&((P.contract_now||{}).src==="final"||!changeSig())?window.signedAdjust(P.opp.signed_total):"";
 function docsCard(){
   const jd=jobDocs();if(!jd.length)return "";const sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
   const done=jd.filter(x=>{const s=sigs.filter(g=>g.doc_id===x.id);return s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)}).length;
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Contracts &amp; documents</h3><span class="sp"></span><span class="pill ${done===jd.length?"g":"y"}">${done} of ${jd.length} signed</span></div>
-   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["y","Needs new signature"]:["n","Not signed"];
+   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["g","Signed"]:["n","Not signed"];
     return `<tr><td><b>${esc(x.title)}</b>${s.length>1?`<div class="mut sml">${s.length} signed versions</div>`:""}</td><td><span class="pill ${st[0]}">${st[1]}</span></td><td>${s[0]?esc(s[0].signed_name):"—"}</td><td>${s[0]?fts(s[0].signed_at)+(x.multi?`<div class="mut sml">${money(s[0].total)}</div>`:""):"—"}</td>
      <td class="r"><div class="dbtn" style="justify-content:flex-end">${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign on this device</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy customer link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}</div></td></tr>`}).join("")}</tbody></table></div>
    <p class="mut sml" style="margin:8px 0 0">The customer link opens the document on their phone to read and sign. Signed copies stay here on the job.</p></div>`;
@@ -1529,8 +1540,8 @@ function custCard(){
   const cs=ss==="ok"&&Math.abs(num(o.signed_total)-CALC.total)>=0.005?changeSig():null;
   const ct=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;
   const line=ct?`<div class="banner ${ct.same?"ok":"warn"}" style="margin:0 0 10px"><b>Contract signed</b> by <b>${esc(ct.signed_name)}</b> on ${fts(ct.signed_at)} for ${money(ct.total)}${ct.same?", the same total as this estimate":`. The estimate is now ${money(CALC.total)}`}. <a href="#" data-act="docview" data-sig="${esc(ct.id)}">Open signed contract</a><div class="sml" style="margin-top:4px">The estimate itself was not signed separately.</div></div>`
-   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
-   :ss==="changed"?`<div class="banner warn" style="margin:0 0 10px">Signed by ${esc(o.signed_name)} for ${money(o.signed_total)}, but the estimate changed since. The customer needs to sign the new version.</div>`
+   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${!cs&&window.estAdjust()?" "+esc(window.estAdjust().replace(/^.*?\d\. /,""))+".":""}${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
+   :ss==="changed"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)}. ${esc(window.estAdjust())}</div>`
    :o.sent_at?`<div class="banner" style="margin:0 0 10px">Sent ${fts(o.sent_at)} · ${o.viewed_at?"opened "+fts(o.viewed_at):"not opened yet"} · not signed.</div>`:`<p class="mut sml" style="margin:0 0 10px">Not sent to the customer yet.</p>`;
   return `<div class="card"><div class="ch"><h3>${ic("doc")} Customer estimate</h3></div>${line}<div style="display:flex;gap:6px;flex-wrap:wrap">
    <button class="btn ${o.sent_at?"":"pri"} sm" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button><button class="btn sm" data-act="preview">Preview / sign in person</button>
@@ -1549,7 +1560,7 @@ function payCard(){const o=P.opp,paid=num(o.payments_total),adm=BOOT.me.role==="
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn pri sm" data-act="addpay">Add payment</button><button class="btn sm" data-act="reservelink">Reserve your spot (Stripe)</button></div></div>`}
 function tabEstimate(){
   const o=P.opp,c=CALC,T=SET.tariff,ex=o.extra||{},nt=EST.notes||{},ntab=COMP.ntab||"internal";
-  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Close job"]}[o.status];
+  const book={lead:["booked","Book"],opportunity:["booked","Book"],booked:["completed","Mark completed"],completed:["closed","Open Accounting"]}[o.status];
   const m=EST.method;
   $("#obody").innerHTML=`<div class="two"><div class="stack">
    <div class="ph" style="margin:0"><h2>Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span><button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button>${book?`<button class="btn pri" data-act="book" data-s="${book[0]}">${book[1]}</button>`:bdg(o.status)}</div>
@@ -1624,7 +1635,7 @@ Object.assign(ACT,{
  invsearchgo:el=>{INV.q=el.value.trim();route()},
  sizevol:()=>{const a=plist(SET.sizes).find(a=>a[0]===P.opp.move_size);if(!a||!num(a[1]))return toast("Pick a move size that has a typical volume",true);EST.manual_vol=num(a[1]);queueSave();toast("Volume set to "+a[1]+" cuft")},
  ntab:el=>{COMP.ntab=el.dataset.t;tabEstimate()},
- book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>Book without a signature?</h2><p>The customer has not signed the current estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
+ book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>${P.opp.signed_at?"The charges changed after the signature":"Book without a signature?"}</h2><p>${P.opp.signed_at?esc(window.estAdjust()||"The customer signed an earlier version of this estimate")+".":"The customer has not signed the estimate."}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
    await saveEstimate(true);patchOpp({status:s},"Status: "+STAT[s])},
  bookyes:async()=>{closeModal();await saveEstimate(true);patchOpp({status:"booked"},"Booked")},
  addcharge:()=>{const sv=plist(SET.services),x=EST.extras||[];
@@ -1643,8 +1654,8 @@ Object.assign(ACT,{
  copyfrom:async el=>{const s=$("#"+el.dataset.src);const se=/^se_/.test(el.dataset.src);try{await navigator.clipboard.writeText(s.value);toast(se?"Copied. The estimate is marked as sent.":"Copied")}catch(_){s.focus();s.select();toast("Press Ctrl+C to copy")}
    if(se)await estSent()},
  logsent:async()=>{try{await estSent();setBundle(await api("activity_add",{opp_id:P.opp.id,kind:"text",body:$("#se_msg").value}));closeModal();renderOpp();toast("Logged")}catch(e){fail(e)}},
- preview:async()=>{try{await saveEstimate(true);const d=await api("portal_preview",{id:P.opp.id});modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
-   renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id:P.opp.id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
+ preview:async()=>{try{const id=P.opp.id,gone=()=>!P||!P.opp||P.opp.id!==id||(location.hash||"").slice(1)!=="opp";await saveEstimate(true);const d=await api("portal_preview",{id});if(gone())return;/* the customer's page of the first job must not open, or be signed, on another one */modal(`<div class="ph" style="margin-bottom:8px"><h2 style="margin:0">What the customer sees</h2><span class="sp"></span><button class="btn" data-act="closemodal">Close</button></div><div id="pv"></div>`,true);
+   renderPortal($("#pv"),d,{inPerson:true,sign:async payload=>{setBundle(await api("sign_in_person",{id,...payload}));closeModal();renderOpp();toast("Signed")}})}catch(e){fail(e)}},
  signedview:async()=>{try{const d=await api("signed_view",{id:P.opp.id});modal(`<h2>Signed copy</h2><p>Signed by <b>${esc(d.signed_name)}</b> on ${fts(d.signed_at)} for ${money(d.signed_total)} (${esc(d.via||"online")}).</p>${d.signature?`<img alt="Signature" src="${esc(d.signature)}" style="background:#fff;border:1px solid var(--line);border-radius:6px;max-width:340px;width:100%">`:""}
    <h3 style="margin:14px 0 6px">Electronic signature record</h3><div class="doc" style="font-size:13px;line-height:1.7">Signer: <b>${esc(d.signed_name||"")}</b><br>Date and time: ${fts(d.signed_at)}<br>How: ${esc(d.via||"online")}, drawn signature, typed name and agreement box${String(d.consent)==="true"?", agreed to electronic records and signatures":""}<br>IP address: ${esc(d.ip||"not recorded (signed before Dec 12, 2026)")}<br>Device: ${esc(d.ua||"not recorded")}<br>Document fingerprint (SHA-256): <span style="word-break:break-all">${esc(d.sha256||"not recorded (signed before Dec 12, 2026)")}</span></div>
    <h3 style="margin:14px 0 6px">What was on the page when it was signed</h3><div class="doc" style="white-space:pre-wrap;max-height:50vh;overflow:auto;font-size:13px">${esc(d.rendered||"(no text copy stored)")}</div><div style="text-align:right"><button class="btn" data-act="closemodal">Close</button></div>`,true)}catch(e){fail(e)}},
@@ -1664,7 +1675,7 @@ Object.assign(CHG,{
 });
 /* ---------- accounting tab ---------- */
 function tabAccounting(){
-  const o=P.opp,bill=num(o.actual_total??o.est_total),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
+  const o=P.opp,bill=num(o.actual_total??o.est_total)+depFee(),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
   $("#obody").innerHTML=`<div class="cards"><div class="card stat"><span class="l">${o.actual_total!=null?"Final bill":"Estimate"}</span><b>${money(bill)}</b></div><div class="card stat"><span class="l">Paid</span><b>${money(o.payments_total)}</b></div><div class="card stat"><span class="l">Balance due</span><b style="color:${due>0.005?"var(--warn)":"inherit"}">${money(due)}</b></div><div class="card stat"><span class="l">Deposit to book</span><b>${money(CALC.deposit)}</b></div></div>
   <div class="two"><div class="stack"><div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Method</th><th>Note</th><th class="r">Amount</th><th></th></tr></thead><tbody>${P.payments.map(p=>`<tr><td>${sdate(p.paid_at)}</td><td>${esc(p.kind)}</td><td>${esc(p.method||"")}</td><td>${esc(p.note||"")}</td><td class="r">${money(p.amount)}</td><td>${adm?`<button class="btn sm bad" data-act="delpay" data-id="${p.id}">Remove</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">No payments recorded here.${num(o.payments_total)?" "+money(o.payments_total)+" was paid in Smart Moving.":""}</td></tr>`}</tbody></table></div></div>
   <div class="stack"><div class="card"><h3>Record a payment</h3><div class="grid">${fld("Amount $","p_amount","","number")}<label>Type<select id="p_kind"><option value="deposit">Deposit</option><option value="payment" selected>Payment</option><option value="tip">Tip</option><option value="refund">Refund (negative amount)</option></select></label><label>Method<select id="p_method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>Zelle</option><option>Check</option></select></label>${fld("Date","p_date",BOOT.today,"date")}${fld("Note","p_note","","text","w2")}</div>
@@ -1691,17 +1702,18 @@ const isPM=w=>{w=String(w||"");const m=w.match(/(\d{1,2})(?::\d\d)?\s*(am|pm|a\b
 VIEWS.calendars=async()=>{
   await reboot(); const cur=ST.cal?pd(ST.cal):pd(BOOT.today); cur.setDate(1); ST.cal=iso(cur);
   const start=new Date(cur); start.setDate(1-start.getDay()); const cells_n=Math.ceil((cur.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7)*7; const end=new Date(start); end.setDate(start.getDate()+cells_n-1);
-  const all=await api("calendar",{from:iso(start),to:iso(end)}), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||j.move_type===ST.cjd)); jobs.forEach(j=>(by[j.service_date]=by[j.service_date]||[]).push(j));
+  const all=await (window.crmCalJobs||((a,b)=>api("calendar",{from:a,to:b})))(iso(start),iso(end)), by={}, opts=k=>[...new Set(all.map(j=>j[k]).filter(Boolean))].sort(); const vw=["booked","opportunity","end"].includes(ST.calv)?ST.calv:"",dK=j=>vw==="end"?j.end_date||j.service_date:j.service_date,cj=j=>vw==="opportunity"?j.status==="opportunity":j.status!=="opportunity",moves=new Set();
+  const jobs=all.filter(j=>(!ST.cjt||j.service_type===ST.cjt)&&(!ST.cjd||(ST.cjd==="All Long Distance"?(j.move_type||"Local")!=="Local":(j.move_type||"Local")===ST.cjd))); jobs.forEach(j=>(by[dK(j)]=by[dK(j)]||[]).push(j));
   const sel=(k,first,L)=>`<select class="cj-f" data-chg="cjf" data-k="${k}" aria-label="${first}"><option value="">${first}</option>${(ST[k]&&!L.includes(ST[k])?L.concat(ST[k]):L).map(x=>`<option ${ST[k]===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
   let cells="",monthJobs=0;
   const cl=(p,n,w)=>`<div class="cj-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><b>${n}</b> ${w}</div>`;
-  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(j=>j.status!=="opportunity"),inM=d.getMonth()===cur.getMonth();
-    if(inM)monthJobs+=bk.length; const pm=bk.filter(j=>isPM(j.window)).length;
+  for(let i=0;i<cells_n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),js=by[k]||[],bk=js.filter(cj),inM=d.getMonth()===cur.getMonth();
+    if(inM){monthJobs+=bk.length;bk.forEach(j=>moves.add(j.id))} const pm=bk.filter(j=>isPM(j.window)).length;
     cells+=`<div class="day ${inM?"":"off"} ${k===BOOT.today?"today":""}" data-act="day" data-d="${k}" tabindex="0" data-enter="day"><div class="cj-d"><span class="dn">${d.getDate()}</span>${d.getDate()===1?`<span class="cj-m">${d.toLocaleDateString("en-US",{month:"short"})}</span>`:""}<span class="dw">${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
-      ${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}
+      ${vw?bk.slice(0,6).map(j=>`<div class="cj-l cj-n" title="${esc(j.customer_name||"")}"><b>${esc(j.quote_number)}-${j.xn||1}</b> ${esc(j.customer_name||"")}</div>`).join("")+(bk.length>6?`<div class="cj-l">+${bk.length-6} more</div>`:""):`${cl("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",bk.length,"job"+(bk.length===1?"":"s"))}${cl("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3",bk.length-pm,"morning")}${cl("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",pm,"afternoon")}`}
       <div class="cj-b"><div class="bar" style="flex:1;margin:0"><i></i></div><span class="mut"></span></div></div>`}
-  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate"]))
-   +`<p class="cj-tot">Total Booked Moves for ${cur.toLocaleDateString("en-US",{month:"long"})}: <b>${monthJobs}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
+  $("#view").innerHTML=ph("Job Calendar",`<span class="cj-nav"><button data-act="calnav" data-d="-1" aria-label="Previous month">‹</button><button data-act="calnav" data-d="1" aria-label="Next month">›</button></span>`+cur.toLocaleDateString("en-US",{month:"long",year:"numeric"}),sel("cjb","All Branches",["San Diego"])+sel("cjt","All Job Types",[...new Set(lines(SET.service_types||"").concat(opts("service_type")))])+sel("cjd","All Distances",["Local","Intrastate","Interstate","All Long Distance"]))
+   +`<p class="cj-tot">Total ${vw==="opportunity"?"Opportunities":"Booked Moves"} for ${cur.toLocaleDateString("en-US",{month:"long"})} : <b>${moves.size}</b> (${monthJobs} job${monthJobs===1?"":"s"})</p><div class="cal cal-j">${cells}</div>`;
 };
 let DAYJOBS=[];
 VIEWS.dispatch=async()=>{
@@ -1918,7 +1930,7 @@ function renderPortal(box,d,opt){
   const parts=docs.map((x,i)=>renderDoc(jd?x.body:secs(x).filter(t=>!isVal(t)).join("\n"),ctx,"d"+i,signed?(jd?{...(sg.answers||{})}:true):false));
   const topParts=jd?[]:docs.map((x,i)=>renderDoc(secs(x).filter(isVal).join("\n"),ctx,"v"+i,signed?true:false)).filter(t=>t.html);
   const onlyOpt=jd&&parts[0].opts>0&&!parts[0].boxes&&!parts[0].groups;
-  const sumHtml=jd?"":`<div class="doc est-head"><div class="eh-top"><div><img src="${LOGO}" alt="" style="height:74px;display:block;margin-bottom:6px"><div class="eh-co">${esc(C.name)}</div><div class="mut sml">${esc(C.address)}<br>${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div><div class="eh-num"><div class="kick">${HR?"Hourly estimate":ctx.__nb||TF?"Non-binding estimate":"Binding estimate"}</div><b>#${esc(d.quote_number)}</b><div class="mut sml">${esc(ctx.EstimateCreatedDate)}</div></div></div>
+  const sumHtml=jd?"":`<div class="doc est-head"><div class="eh-top"><div><img src="logo-black.svg" alt="" style="height:74px;display:block;margin-bottom:6px"><div class="eh-co">${esc(C.name)}</div><div class="mut sml">${esc(C.address)}<br>${esc(C.phone)}${C.license?" · License "+esc(C.license):""}</div></div><div class="eh-num"><div class="kick">${HR?"Hourly estimate":ctx.__nb||TF?"Non-binding estimate":"Binding estimate"}</div><b>#${esc(d.quote_number)}</b><div class="mut sml">${esc(ctx.EstimateCreatedDate)}</div></div></div>
    <div class="eh-grid"><div><div class="kick">Customer</div><b>${esc(d.customer_name||"")}</b><div>${esc(d.phone||"")}</div><div>${esc(d.email||"")}</div></div><div><div class="kick">Move date</div><b>${esc(ctx.JobDate)}</b><div>Arrival: ${esc(ctx.ArrivalWindow)}</div></div><div><div class="kick">Pick-up</div>${esc(ctx.OriginFormatted)}</div><div><div class="kick">Drop-off</div>${esc(ctx.DestinationFormatted)}</div></div>
    <div class="eh-price">${HR?`<div><div class="kick">Hourly rate</div><b>${esc(ctx.HourlyRate)}</b></div><div><div class="kick">Minimum labor (3 hrs)</div><b>${esc(ctx.CostForMinHours)}</b></div><div><div class="kick">Est. volume and weight</div><b>${esc(ctx.Volume)} · ${esc(ctx.Weight)}</b></div><div><div class="kick">Double drive time</div><b>${esc(ctx.DoubleDriveTimeFormatted||"to be confirmed")}</b></div>`:TF?`<div><div class="kick">Truck fee</div><b>${money(TF.fee)}</b></div><div><div class="kick">Loading and unloading</div><b>${TF.rate?money(TF.rate)+"/hr":"By the hour"}</b><div class="mut sml">${esc(TF.incT)}</div></div><div><div class="kick">Volume</div><b>${esc(ctx.Volume)}</b></div>`:`<div><div class="kick">${ctx.__nb?"Estimated price":"Guaranteed price"}</div><b>${money(d.total)}</b></div><div><div class="kick">Volume</div><b>${esc(ctx.Volume)}</b></div>`}<div><div class="kick">Crew</div><b>${esc(ctx.NumberOfCrew)} movers · ${esc(ctx.NumberOfTrucks)} truck</b></div><div><div class="kick">Deposit to reserve</div><b>${esc(ctx.DepositAmount)}</b></div></div>
    <h2>${HR?"Job Charges":"Charges"}</h2>${HR?ctx.HourlyChargesTable.html+"<h2>Materials</h2>"+ctx.MaterialsTable.html:ctx.EstimatedChargesTableNarrow.html}</div>`;
@@ -1944,7 +1956,7 @@ function renderPortal(box,d,opt){
     det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
     while(wrap.firstChild)det.appendChild(wrap.firstChild);
     const card=document.createElement("div");card.className="doc";const fn=String(d.customer_name||"").trim().split(/\s+/)[0];
-    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Card payments have a ${feePct()}% credit card fee. Your deposit is charged at exactly ${money(d.deposit)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
+    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Today you pay exactly ${money(d.deposit)}. A ${feePct()}% card fee applies to card payments and is added to your bill. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
     card.style.cssText="border:2px solid #15803d;border-radius:10px;padding:18px;margin-bottom:14px";
     card.firstElementChild.insertAdjacentHTML("beforebegin",'<div style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#15803d;text-transform:uppercase">Reserve your spot</div>');
     const old=det.querySelector("#g_reserve");if(old)old.remove();const oe=det.querySelector("#g_rerr");if(oe)oe.remove();
@@ -1969,10 +1981,9 @@ function renderPortal(box,d,opt){
     const err=m=>$("#g_err",box).innerHTML=`<div class="banner bad" style="margin-top:10px">${esc(m)}</div>`;
     const un=$$(".needbox",box).filter(b=>!b.checked); if(un.length){un[0].scrollIntoView({block:"center"});return err("Please tick the highlighted box"+(un.length>1?"es":"")+" inside the document first.")}
     const gn=[...new Set($$(".choicebox",box).map(b=>b.name))], miss=gn.filter(n=>!$$(".choicebox",box).some(b=>b.name===n&&b.checked));
-    if(miss.length){$$(".choicebox",box).find(b=>b.name===miss[0]).scrollIntoView({block:"center"});return err("Please choose one option in each highlighted group inside the document.")}
     if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
     const noi=$$(".initbox",box).filter(b=>!b.value.trim()); if(noi.length){noi[0].scrollIntoView({block:"center"});return err("Please type your initials in the highlighted box inside the document.")}
-    const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>+$$(".choicebox",box).find(b=>b.name===n&&b.checked).value),opts:$$(".optbox",box).map(b=>b.checked),...(TF?{tf:"1"}:{})};
+    const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...(TF?{tf:"1"}:{})};
     if($("#g_consent",box)&&!$("#g_consent",box).checked)return err("Please agree to electronic records and signatures.");
     if(!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
     if($("#g_name",box).value.trim().length<3)return err("Please type your full name.");
@@ -2075,20 +2086,21 @@ function estView(){
 <script src="moveready.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="portal.js?v=41" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=80"></script>
-<script src="settings.js?v=17"></script>
+<script src="finish.js?v=7"></script>
+<script src="portal.js?v=61" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=90"></script>
+<script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=50"></script>
+<script src="smset.js?v=58"></script>
 <script src="tpltags.js?v=2"></script>
-<script src="calendars.js?v=26"></script>
-<script src="tasks.js?v=5"></script>
-<script src="service.js?v=24"></script>
-<script src="documents.js?v=3"></script>
-<script src="payments.js?v=13"></script>
-<script src="notify.js?v=10"></script>
+<script src="calendars.js?v=27"></script>
+<script src="tasks.js?v=6"></script>
+<script src="service.js?v=25"></script>
+<script src="documents.js?v=5"></script>
+<script src="payments.js?v=17"></script>
+<script src="notify.js?v=11"></script>
 <script src="storage.js?v=20"></script>
-<script src="insights.js?v=27"></script>
+<script src="insights.js?v=28"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
 <script>/* Training portal (training/), the Elite Furniture Moving Training Portal: videos and tests for movers and office staff */
@@ -2104,51 +2116,54 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
   $("#trwho").innerHTML='<div class="tw"><table><thead><tr><th>Person</th><th>Position</th><th>Passed</th><th>Tests</th><th>Last</th></tr></thead><tbody>'+Object.values(by).sort((a,b)=>b.last.localeCompare(a.last)).map(p=>{const ts=Object.entries(p.tests),ok=ts.filter(x=>x[1].passed).length;
     return '<tr><td class="nw"><b>'+esc(p.name)+'</b></td><td>'+esc(p.pos||"")+'</td><td>'+ok+' of '+ts.length+'</td><td style="font-size:12px">'+ts.map(([t,x])=>'<span style="color:'+(x.passed?"#2e8b57":"#c0392b")+'">'+(x.passed?"✓":"✗")+'</span> '+esc(t)+' ('+x.score+'%)').join("<br>")+'</td><td class="nw">'+d(p.last)+'</td></tr>'}).join("")+'</tbody></table></div>'};
 </script>
-<script src="extras.js?v=12"></script>
+<script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
-<script src="accounting.js?v=30"></script>
+<script src="finalize.js?v=2"></script>
+<script src="accounting.js?v=48"></script>
 <script src="crewpay.js?v=3"></script>
+<script src="sethist.js?v=1"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=59"></script>
+<script src="estimate.js?v=66"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=16"></script>
+<script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
-<script src="invoice.js?v=9"></script>
-<script src="profit.js?v=5"></script>
-<script src="pnljob.js?v=5"></script>
-<script src="smdoc.js?v=24"></script>
-<script src="inventory.js?v=12"></script>
+<script src="invoice.js?v=13"></script>
+<script src="profit.js?v=8"></script>
+<script src="pnljob.js?v=8"></script>
+<script src="docpdf.js?v=5"></script>
+<script src="smdoc.js?v=38"></script>
+<script src="inventory.js?v=13"></script>
 <script src="typelist.js?v=3"></script>
 <script src="askitems.js?v=2"></script>
-<script src="invlink.js?v=3"></script>
+<script src="invlink.js?v=4"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=28"></script>
-<script src="trips.js?v=1"></script>
+<script src="dispatch.js?v=30"></script>
+<script src="trips.js?v=2"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=47"></script>
+<script src="salestab.js?v=53"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
-<script src="jobtabs.js?v=10"></script>
+<script src="jobtabs.js?v=13"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=20"></script>
+<script src="leads.js?v=23"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=4"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
-<script src="home.js?v=11"></script>
+<script src="home.js?v=13"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=10"></script>
+<script src="reputation.js?v=11"></script>
 <script src="vmdrop.js?v=5"></script>
-<script src="docpanel.js?v=9"></script>
+<script src="docpanel.js?v=14"></script>
 <script src="motive.js?v=30"></script>
 <script src="fleet2.js?v=6"></script>
 <script src="fleet3.js?v=4"></script>
@@ -2158,23 +2173,26 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=10"></script>
+<script src="schedflow.js?v=16"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
-<script src="payplus.js?v=9"></script>
+<script src="payplus.js?v=13"></script>
+<script src="accpay.js?v=3"></script>
+<script src="acctpay.js?v=2"></script>
 <!-- Customer profile and contacts, the sent estimate on the Sales tab, email files and drafts, Morning Briefing and Revenue Forecast -->
-<script src="client.js?v=7"></script>
+<script src="client.js?v=8"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=6"></script>
+<script src="tasknew.js?v=7"></script>
 <script src="tasktpl.js?v=6"></script>
-<script src="myaccount.js?v=2"></script>
+<script src="myaccount.js?v=3"></script>
 <script src="jobdates.js?v=2"></script>
 <script src="crewevents.js?v=2"></script>
 <script src="daysoff.js?v=2"></script>
 <script src="setlists.js?v=9"></script>
+<script src="accharges.js?v=2"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
-<script src="jobnotice.js?v=1"></script>
+<script src="jobnotice.js?v=2"></script>
 <script src="pastdate.js?v=1"></script>
 <script src="drafts.js?v=1"></script>
 <script src="noanswer.js?v=4"></script>
@@ -2189,16 +2207,16 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="filltruck.js?v=3"></script>
 <script src="goingcold.js?v=3"></script>
 <script src="goodtil.js?v=1"></script>
-<script src="slash.js?v=1"></script>
+<script src="slash.js?v=2"></script>
 <script src="alerts.js?v=1"></script>
 <script src="appinstall.js?v=1"></script>
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=25"></script>
+<script src="whatsnew.js?v=27"></script>
 <script src="pastelead.js?v=3"></script>
-<script src="keepnew.js?v=1"></script>
-<script src="callresult.js?v=2"></script>
+<script src="keepnew.js?v=3"></script>
+<script src="callresult.js?v=3"></script>
 <script src="placelook.js?v=1"></script>
 <script src="undosend.js?v=1"></script>
 <script src="sendest.js?v=2"></script>
@@ -2220,12 +2238,12 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="stopmap.js?v=1"></script>
 <script src="esttotal.js?v=2"></script>
 <script src="surveycal.js?v=2"></script>
-<script src="estpanels.js?v=2"></script>
+<script src="estpanels.js?v=3"></script>
 <script src="estlook.js?v=1"></script>
-<script src="saleslook.js?v=1"></script>
-<script src="smlook.js?v=37"></script>
+<script src="saleslook.js?v=3"></script>
+<script src="smlook.js?v=39"></script>
 <script src="mailchimp.js?v=1"></script>
-<script src="listnav.js?v=1"></script>
+<script src="listnav.js?v=2"></script>
 <script src="peek.js?v=2"></script>
 </body>
 </html>

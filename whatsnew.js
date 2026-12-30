@@ -60,7 +60,7 @@ const NEW=[
  ["jobdates","Surveys and box deliveries on the calendar","A survey or a box delivery with a date now shows on the Office Calendar.","Office Calendar","officecal",""],
  ["zip","All files in one ZIP","Select several photos or files of a job and download them together.","Files & Photos of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
- ["jobnotice","Tell the customer","After you cancel a booked job or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Cancel Job or a new move date","",""],
+ ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""],
  ["stcontainers","Storage containers and items","Move, mark or release many stored items at once, import an item list, add photos and damage notes, and see which account each container held before.","Storage, Containers","storage","o"],
  ["stbilling","Storage invoices you can fix","Invoice single charges now, make a final invoice, change an unpaid one or void it and bill those days again. Every window shows the amounts first.","Storage, an account","storage","o"],
  ["claimitems","Claim items, notes and emails","Each damaged or missing item has its own line with the offer and the payment, notes keep their author, and the claim emails open for you to read before they go out.","Customer Service, Claims","service","o"]]],
@@ -79,7 +79,8 @@ const NEW=[
  ["daysoff","Days off","Take a mover or a truck off the board for several days at once.","Dispatch","dispatch","o"],
  ["crewevents","Crew events","Plan work that is not a customer's job, such as a day in the warehouse. The movers see it in the Crew App.","Dispatch","dispatch","o"],
  ["audience","Email Lists","Lists of past customers for a Mailchimp campaign, without people who must not get one. The page sends nothing.","Marketing, Email Lists","audience","a"],
- ["health","System Check","Shows whether everything that runs by itself still works, and which errors the pages had.","Settings, System Check","health","a"]]]];
+ ["health","System Check","Shows whether everything that runs by itself still works, and which errors the pages had.","Settings, System Check","health","a"],
+ ["salescomm","Sales commission worked out","Save a person's percentages once and the commission of each pay period is worked out from their jobs. You still press Add Commission.","Payroll, a pay period, Sales","accounting","a"]]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};
@@ -98,7 +99,7 @@ ACT.wnopen=el=>{const r=el.dataset.r;if(sales.has(r)){ST.sales.tab=r;return go("
 ACT.wngo=()=>{const m=document.getElementById("x_acctmenu");if(m)m.hidden=true;if((location.hash||"").slice(1)==="whatsnew")route();else location.hash="whatsnew"};
 function dot(){const a=document.getElementById("x_av"),m=document.getElementById("x_acctmenu");if(!a||!m||!BOOT)return;const n=fresh().length;
   let b=m.querySelector("[data-act=wngo]");if(!b){b=document.createElement("button");b.className="btn link";b.style.cssText="display:block;width:100%;text-align:left";b.dataset.act="wngo";m.insertBefore(b,m.querySelector('[data-act="signout"]'))}
-  const t=n?`What's New (${n})`:"What's New";if(b.textContent!==t)b.textContent=t;
+  if(b.textContent!=="What's New")b.textContent="What's New";b.classList.toggle("nw",n>0);b.title=n?n+" new":"";
   let d=a.querySelector(".wn-d");if(n&&!d){d=document.createElement("i");d.className="wn-d";d.setAttribute("aria-hidden","true");a.appendChild(d)}else if(!n&&d)d.remove()}
 setInterval(dot,1700);
 const st=document.createElement("style");st.textContent="#view .card.wn-g{margin-bottom:14px}.wn-g h3{margin:0 0 6px;font-size:16px}.wn-r{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.wn-r p{margin:3px 0 0;max-width:80ch}.wn-r .btn{flex:none}.wn-n{background:#b45309;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;font-weight:600}.wn-d{position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#e8590c;border:2px solid var(--panel,#fff);box-sizing:content-box;pointer-events:none}#wn_q{max-width:260px}";

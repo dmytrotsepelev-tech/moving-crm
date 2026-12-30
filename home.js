@@ -70,9 +70,9 @@ const css=document.createElement("style");css.textContent=`
 .hm-tg{display:inline-flex;margin-left:auto}.hm-tg button{border:1px solid #2d6cc0;background:var(--panel);color:#2d6cc0;font-size:11.5px;padding:3px 9px;cursor:pointer}.hm-tg button:first-child{border-radius:3px 0 0 3px}.hm-tg button:last-child{border-radius:0 3px 3px 0;border-left:0}.hm-tg button.on{background:#2d6cc0;color:#fff}
 .hm .smchart{height:250px}.hm .smplot>div{cursor:pointer}.hm .smplot>div:hover i{background:#1d4f94}.hm .smplot i{width:9px}.hm .smplot.d30 i{width:60%;max-width:12px}.hm-grid{position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
 .hm-note{font-size:11.5px;color:var(--muted);margin:-6px 0 10px}
-.hm-dd-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:28px 18px;overflow:auto}
-.hm-dd{background:var(--panel);border-radius:4px;width:min(1400px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;max-height:calc(100vh - 56px)}
-.hm-dd-h{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}.hm-dd-h h2{margin:0;font-size:17px;font-weight:500;flex:1}
+.hm-dd-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:95;display:flex;align-items:center;justify-content:center}
+.hm-dd{background:var(--panel);border-radius:4px;width:90vw;height:95vh;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;max-height:95vh}@media(max-width:700px){.hm-dd{width:100vw;height:100vh;max-height:100vh;border-radius:0}}
+.hm-dd-h{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}.hm-dd-h h2{margin:0;font-size:24px;font-weight:600;line-height:32px;flex:1}
 .hm-dd-h button{border:1px solid var(--line);background:var(--panel);color:var(--text);width:30px;height:28px;border-radius:3px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.hm-dd-h button svg{width:15px;height:15px}.hm-dd-h .hm-x{border:0;font-size:20px;width:auto}
 .hm-dd-b{overflow:auto;flex:1;padding:0 20px}
 .hm-dd table{width:100%;border-collapse:collapse}.hm-dd th{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
@@ -363,7 +363,7 @@ function navPatch(){
     const mk=(html)=>{const t=document.createElement("div");t.innerHTML=html;return t.firstElementChild};
     const acct=(typeof MODE!=="undefined"&&MODE==="rest")?mk('<a class="btn link" style="display:block;text-align:left" href="#myaccount">My Account</a>'):null;
     const dark=document.documentElement.getAttribute("data-ui")==="dark";
-    const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme">${dark?"Light Mode":"Dark Mode"}</button>`);
+    const th=mk(`<button class="btn link" style="display:block;width:100%;text-align:left" data-act="theme" role="switch" aria-checked="${dark}">Dark Mode</button>`);
     const live=mk(`<div class="hm-live">${e((document.getElementById("mode")||{}).textContent||"Live")}</div>`);
     const first=set||so;if(acct)m.insertBefore(acct,first);m.insertBefore(th,so||null);m.appendChild(live);
   }
@@ -373,7 +373,7 @@ const navCss=document.createElement("style");navCss.textContent=`
 #x_acctmenu .hm-live{padding:6px 10px 2px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}`;
 document.head.appendChild(navCss);
 setInterval(navPatch,1500);window.crmTopPatch=()=>{topPatch();navPatch()};setTimeout(navPatch,300);
-document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.textContent=d?"Light Mode":"Dark Mode"},50)});
+document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest('#x_acctmenu [data-act="theme"]');if(t)setTimeout(()=>{const d=document.documentElement.getAttribute("data-ui")==="dark";t.setAttribute("aria-checked",d)},50)});
 
 /* re-render if the home page is already showing when this file loads */
 if((location.hash||"#home").replace("#","").split("/")[0]==="home"&&document.getElementById("view")&&typeof BOOT!=="undefined"&&BOOT)setTimeout(()=>{try{VIEWS.home()}catch(_){}},50);
