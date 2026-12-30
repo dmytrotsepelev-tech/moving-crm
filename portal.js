@@ -507,7 +507,8 @@ function render(box,d,opt,T){
  const booked=d.status==="booked", hideDates=T.hide_dates&&!booked&&!signed;
  /* Settings, Customer Portal: what a customer sees. Only a type saved with the switches (T.show) hides something; a signed estimate stays as it was signed. */
  const shows=k=>!(T.show&&T.show[k]===false),shw=k=>signed||shows(k),noDep=T.deposits===false&&!d.paid;
- const dep=noDep?0:num(c.deposit)||num(d.deposit), total=d.total, fn=first(d.customer_name);
+ /* a customer who paid the deposit and is asked to sign again is not asked for it a second time */
+ const dep=noDep||(!signed&&d.paid)?0:num(c.deposit)||num(d.deposit), total=d.total, fn=first(d.customer_name);
  const reserved=!jd&&signed&&d.paid, canReserve=!jd&&signed&&!noDep&&d.can_reserve&&!d.paid&&((opt.reserveEmbed&&d.stripe_pk)||opt.reserve);
  const phone=C.phone||"", tel=telOf(phone), inv=invHtml(d);
  const needCount=parts.reduce((a,p)=>a+p.boxes+p.groups+(p.inits||0),0)+topParts.reduce((a,p)=>a+p.boxes+p.groups,0);
