@@ -86,7 +86,7 @@ const f2=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles"
 window.crmContractState=function(P,doc){
  if((P.signatures||[]).some(g=>!g.voided&&isCon(g.doc_id)&&(!doc||g.doc_id===doc)))return null;
  const dr=(P.drafts||[]).find(z=>isCon(z.doc_id)&&(!doc||z.doc_id===doc)),wait=dr||!(P.drafts||[]).some(z=>isCon(z.doc_id))?num(P.box_waiting):0,cl=(P.contract_clears||[]).find(z=>!doc||!z.doc_id||z.doc_id===doc);
- if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Office Finish",text:"Finish pressed on the link "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
+ if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Office Finish",text:"Finish pressed on the link "+f2(dr.ready_at)+". Open it and press the green Finish (admin)"};
  if(dr||wait>0)return {s:"started",word:"Started, Not Signed",text:dr?"Started "+f2(dr.started_at)+", last change "+f2(dr.updated_at):wait+" signature box"+(wait===1?"":"es")+" signed"};
  return cl?{s:"cleared",word:"Cleared, Not Signed",text:"Cleared "+f2(cl.at)+(cl.by?" by "+cl.by:"")}:null};
 /* the Contract line on the job's Sales tab (salestab.js conRow). k = the signed contract, ask = the last signature request */
@@ -142,9 +142,9 @@ if(typeof ACT!=="undefined")ACT.confinish=async el=>{
  if(typeof P==="undefined"||!P||!P.opp)return;const opp=P.opp.id;
  const dr=(P.drafts||[]).filter(z=>isCon(z.doc_id))[0]||{},now=(P.contract_now||{}).total,was=dr.ready_total,diff=now!=null&&was!=null&&Math.abs(num(now)-num(was))>=0.01;
  /* charges changed after the customer's Finish (one more wardrobe box): one tap of the customer puts the new total on the contract */
- if(!confirm(diff?`The customer pressed Finish at ${money(was)}. The charges are ${money(now)} now.\n\nTo have ${money(now)} on the contract: press Cancel and have the customer tap the green Finish on the same link once more. The signatures stay.\n\nOK finishes it now for ${money(was)}, and ${money(now)} is on the final bill.`:"Finish this contract? It is locked as the customer filled it in."))return;
+ if(!confirm(diff?`The customer pressed Finish at ${money(was)}. The charges are ${money(now)} now.\n\nTo have ${money(now)} on the contract: press Cancel and have the customer tap the green Finish on the same link once more. The signatures stay.\n\nOK finishes it now for ${money(was)}, and ${money(now)} is on the final bill. Only if the customer signed it themselves.`:"Finish this contract? It is locked as the customer filled it in.\n\nPress OK only if the customer signed it themselves."))return;
  if(el){el.disabled=true;el.textContent="Finishing…"}
- try{await restCall("crm_contract_finish",{p:{opp_id:opp}},true);toast("Finished");
-  if(typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id:opp}));if(typeof renderOpp==="function")renderOpp()}}
+ try{await restCall("crm_contract_finish",{p:{opp_id:opp}},true);toast("Finished");const seen=document.getElementById("smdocv");if(seen&&ACT.smdocclose)ACT.smdocclose();
+  if(typeof api==="function"&&typeof setBundle==="function"){setBundle(await api("opp",{id:opp}));if(typeof renderOpp==="function")renderOpp();const g=seen&&(P.signatures||[]).find(z=>!z.voided&&isCon(z.doc_id));if(g&&ACT.docview)ACT.docview({dataset:{sig:g.id}})}}
  catch(x){toast(String(x&&x.message||x),true);if(el){el.disabled=false;el.textContent="Finish"}}};
 })();
