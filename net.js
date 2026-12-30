@@ -62,6 +62,7 @@ const SAFE={
   crm_sales_tab:a=>a!=="fu_create",
   crm_service:set("claims job list rankings ticket"),
   crm_signed_doc:a=>!a,
+  crm_contract_draft:any,
   crm_storage:set("account accounts aging containers dash for_opp invoice invoices search_customers search_jobs"),
   crm_storage_inv:set("items releases"),
   crm_tpl:set("list"),
