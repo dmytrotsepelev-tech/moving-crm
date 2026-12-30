@@ -68,15 +68,51 @@ css.textContent=`
 .smx .info .kv2{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;font-size:13px;align-items:center}
 .smx .info .kv2>span:nth-child(odd){color:var(--muted)}
 .smx .info .kv2 select,.smx .info .kv2 input{border:0;padding:0;background:transparent;color:var(--link);font-size:13px;width:100%;cursor:pointer}
-.smx .ot .l{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.smx .ot .l{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:24px}
 .smx .ot .l.big{font-weight:600}.smx .ot .rng{background:#e8f0fa;margin:0 -16px;padding:10px 16px;display:flex;justify-content:space-between;font-size:15px}
 .smx .notes .subtabs{margin-bottom:8px}
-.smx .notes textarea{min-height:120px;border:0;background:var(--panel2)}
+.smx .notes textarea{min-height:310px;border:0;background:var(--panel2)}
 .smx .warn{background:#fff6e5;border-left:3px solid #e0a000;padding:8px 12px;font-size:13px;border-radius:2px}
 .smx .sgb{background:#fff0e8;color:#e0763b;text-align:center;font-size:13px;padding:9px 10px;border-radius:4px;box-shadow:0 2px 2px rgba(0,0,0,.2)}
 .smx .jip{background:#fff0e8;color:#e0763b;text-align:center;font-size:13px;padding:7px 10px;border-top:1px solid #f6d7c4}
 .smx .sgb .i,.smx .jip .i{font-size:11px;opacity:.8}
+.smx .kpi .ved{color:var(--link);border-bottom:1px dotted currentColor;cursor:text;line-height:1.25}.smx .kpi .vedi{width:5.2em;font-size:inherit;padding:0 4px;height:28px;border-radius:3px}
+#es_cardb:empty{display:none}.smx .notes .nvis{text-align:right;margin-top:8px}.smx .notes .nvis span{display:inline-block;background:var(--panel2);border-radius:4px;padding:8px;font-size:14px;line-height:21px;color:var(--muted)}.smx .notes .nvis svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:-4px;margin-right:6px}.smx .notes .nvis b{font-weight:700;margin-right:4px}.smx .notes .nq{display:inline-flex;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:10px;align-items:center;justify-content:center;opacity:.7;vertical-align:1px}
+#view .smx .tgs>.lnk{min-height:21px;align-items:center}#view .smx .tgs>.lnk svg{width:16px;height:16px;margin:0}#view .smx .kpi .v select{margin-left:-4px}:root[data-ui="dark"] #view .smx table.ch tr.tot td{background:#2a2a2a}
+@media(max-width:800px){#view .smx .kpi .v :is(small,.ved){font-size:15px}}
+.smx .tgs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.smx .tgs .chipb button{background:none;border:0;color:inherit;padding:0 0 0 2px;font-size:14px;line-height:1;cursor:pointer}.smx .info .kv2 .cfv{display:flex;align-items:center;gap:6px}.smx .info .kv2 .cfv button{background:none;border:0;padding:4px;margin:-4px 0;cursor:pointer;display:inline-flex}.smx .info .kv2 .cfv svg{width:14px;height:14px;color:var(--link);flex:none}
+#es_pop{position:fixed;z-index:90;background:var(--panel);color:var(--text);border-radius:4.8px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-height:410px;overflow:auto;font-size:14px}#es_pop button{display:flex;align-items:center;gap:8px;width:100%;min-height:37px;padding:8px 12px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}#es_pop button:hover:not(:disabled){background:var(--panel2)}#es_pop button:disabled{opacity:.45;cursor:default}#es_pop i{font-style:normal;width:14px;color:var(--link)}#es_pop em{font-style:normal;margin-left:auto;color:var(--muted)}#es_pop .q{padding:8px;background:var(--panel2)}#es_pop .q input{width:100%;height:47px;box-sizing:border-box;font-size:16px;padding:8px 16px}#es_pop label{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;font-weight:600;color:var(--muted);cursor:pointer}#es_pop label input{width:20px;height:20px;margin:0}
+#view .smx .kpi .in .lbl{align-items:center;min-height:15px}#view .smx .kpi .in .lnk{font-size:10px;font-weight:500;letter-spacing:1.6px;white-space:nowrap}#view .smx .kpi .in .lnk svg{width:14px;height:14px}
+@media(min-width:1101px){#view .smx .jobbox>div>.card,#view .smx .jobbox>.card{padding:16px 24px}#view .smx .stops2{padding:24px}#view .smx .trip2{padding:18px 24px}#view .smx .kpi .in{padding:18px 24px 8px}#view .smx .kpi .ft{padding:8px 24px}#view .smx .hnd{margin-left:8px}}
+@media(min-width:1500px){#view .smx table.cw{table-layout:fixed}#view .smx .cw .c1{width:56px}#view .smx .cw .c3{width:112px}#view .smx .cw .c4{width:152px}#view .smx .cw .c5{width:77px}#view .smx table.cw td.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view .smx table.cw td.dr{text-align:center}}
+@media(min-width:1101px) and (max-width:1420px){#view .smx .kpi .lbl{letter-spacing:.2px;white-space:nowrap}#view .smx .kpi .in .lnk{letter-spacing:.2px;gap:3px}#view .smx .kpi .in{padding-left:12px;padding-right:12px}#view .smx .kpi .ft{padding:8px 10px;letter-spacing:0}#view .smx .kpi .ft a{letter-spacing:0;font-size:9.5px}#view .smx .kpi .v,#view .smx .kpi .v :is(small,.ved){font-size:17px}}
+#view .smx .kpi.pr .ft .kb{flex:none;margin-left:auto}#view .smx .kpi.pr .ft .sp{display:none}#view .smx .kpi .ft a{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#view .smx .notes{border-top:1px solid var(--line)}#view .smx .jobbox .hd .ct{font-size:16px;font-weight:400;line-height:24px}#view .smx .notes textarea{font-size:16px;line-height:28px;padding:8px 16px}#view .smx .notes .subtabs button{height:36px;padding:10px 10px 4px 8px}
+#view .smx .wsel{position:relative;color:#306eba;cursor:pointer;padding-right:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23306eba'/%3E%3C/svg%3E") no-repeat right 9px;justify-self:start}#view .smx .wsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#view .smx .wsel:focus-within{outline:2px solid var(--link);outline-offset:1px;border-radius:2px}
+#view .smx .col>.card .btn.link,#view .smx .inv .hd .lnk{font-size:16px;font-weight:400;line-height:24px}#view .smx .infolinks a,#view .smx .infolinks .lnk{font-size:14px;font-weight:400;line-height:21px;min-height:42px}#view .smx .info .infolinks,#view .smx .inv .ivf{padding-top:6px;margin-bottom:-6px}#view .smx .infolinks svg{width:16px;height:16px}
+#view .smx .inv .nums b{font-size:20px;font-weight:500;line-height:30px}#view .smx .ot .rng{min-height:56px;box-sizing:border-box;align-items:center}#view .smx .stop .z{font-weight:400}#view .smx .trip2{min-height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}#view .smx .trip2 .ct{font-weight:600}
+#view .smx .sgb{min-height:47px;box-sizing:border-box;font-size:14px;line-height:21px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(224,118,59,.35);box-shadow:none}#view .smx .sgb .i{font-size:20px;line-height:1}
+@media(min-width:801px){#view .smx .stop{min-height:70px;box-sizing:border-box}#view .smx .stop.o{min-height:96px}#view .smx table.ch tbody tr[data-i] td{height:72px;box-sizing:border-box}}
+#view .smx table.ch tr.tot td{font-size:16px;font-weight:700;padding:8px;height:41px;box-sizing:border-box}#view .smx .job .jh .nm{font-weight:600}
+.smx,#modal,.mbox{--pfg:#22913a}:root[data-ui="dark"] :is(.smx,#modal,.mbox){--pfg:#7edc92}.smx .pfl{color:#b26a00}:root[data-ui="dark"] .smx .pfl{color:#ff9c64}.smx .shut{background:none;border:0;padding:0;color:var(--text);cursor:pointer;display:inline-flex}.smx .shut svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .15s}.smx .cl .shut svg{transform:rotate(180deg)}#view .smx .cl>:not(.sh,.hd){display:none}
+@media(max-width:800px){#view .smx .job .jh{flex-wrap:nowrap}#view .smx .job .jh .chipg{white-space:nowrap;padding:4px 5px;font-size:11px}#view .smx .job .jh .mut{white-space:nowrap}#view .smx .kpi .lbl{letter-spacing:.4px}#view .smx .kpi .in .lnk{letter-spacing:.2px}#view .smx .kpi .in{padding:12px 10px 8px}#view .smx .kpi .ft{padding:10px;letter-spacing:.3px}#view .smx .kpi .ft a{letter-spacing:.3px}#view .smx .notes textarea{min-height:200px}#view .smx .chg .hd{flex-wrap:nowrap;gap:6px}#view .smx .chg .hd .chipb{white-space:nowrap}}
+.smx .inv .ivf{justify-content:space-between}.smx .inv .ivf .lnk{font-size:14px;font-weight:400}
 .smx .inv .nums{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}.smx .inv .nums b{font-size:17px;font-weight:600;display:block}
+/* jobs, trip info and the tariff warning, sizes from Smart Moving (look3:estimate) */
+#view .smx .kpi.tot.tna{background:#fff0e8}#view .smx .kpi.tot.tna .ft{background:#ffd7c0;border-top:0}#view .smx .kpi.tot.tna .ood{color:#e37f46;font-size:16px;line-height:16px}
+:root[data-ui="dark"] #view .smx .kpi.tot.tna{background:#3a2a20}:root[data-ui="dark"] #view .smx .kpi.tot.tna .ft{background:#4d3424}
+#view .smx .job .jh a.nm{text-decoration:none}#view .smx .job .jedit .hrn{font-size:12px;color:var(--muted);margin:8px 0 0}
+#view .smx .trip2 .hd{min-height:24px;margin:0}#view .smx .trip2.cl{display:flex}#view .smx .trip2 .sph{margin:12px 0 0;min-height:37px;font-size:14px;line-height:21px;color:var(--text)}#view .smx .trip2 .sph svg{width:16px;height:16px;stroke:#e37f46}
+#view .smx .trip2 .spk{font-size:14px;font-weight:400}#view .smx .trip2 small{font-size:12px;font-weight:400;line-height:18px;color:var(--muted);margin-bottom:0}#view .smx .trip2 :is(.spd,.spsel){font-size:14px;line-height:21px;color:var(--link)}#view .smx .trip2 .spdw.ns::before{font-size:14px;line-height:21px;color:var(--link);top:2px}
+#view .smx .trip2 .spsel{width:auto;max-width:176px;margin-left:-4px}@media(max-width:800px){#view .smx .jobbox .jobtabs{overflow-x:auto}#view .smx .jobbox .jobtabs .add{flex:none;white-space:nowrap}}
+@media(min-width:1101px){#view .smx .trip2 .sprow{grid-template-columns:112px repeat(4,188px);gap:0;height:63px;padding:0;box-sizing:border-box;align-items:center;border-top:0}#view .smx .trip2:not(.cl){min-height:247px;justify-content:flex-start}}
+#view .smx .notes textarea.fb{background:var(--panel2)}:root:not([data-ui="dark"]) #view .smx .notes textarea.fb{background:#f2f2f2}#view .smx .notes .nvis .lnk{margin-right:12px;font-size:12px}
+#es_pop #smx_tags{padding:2px 0}#es_pop .q{position:relative}#es_pop .q input{padding-right:44px;border:1.5px solid #999;border-radius:3px}#es_pop .q svg{position:absolute;right:20px;top:21px;width:20px;height:20px;color:var(--link);pointer-events:none}#es_pop:has([data-chg=smxroom]) label{flex-direction:row;justify-content:flex-start;height:37px;font-size:14px;line-height:20px;letter-spacing:0;margin:0}#es_pop label input{flex:none;accent-color:#306eba}#es_pop button:focus-visible{outline-offset:-2px}
+#es_pop.jmn{overflow:hidden}#es_pop.jmn button{min-height:42px;padding:9px 10px;color:var(--link);line-height:21px}#es_pop.jmn button svg{width:18px;height:18px;flex:none}#es_pop.jmn button[aria-disabled]{color:var(--muted);opacity:.6;cursor:default}
+@media(min-width:801px){#modal .mbox.jb-dlg{width:500px;min-height:345px;box-sizing:border-box;display:flex;flex-direction:column}}#modal .jb-dlg h2{margin:0 0 20px}#modal .jb-dlg .chk{font-size:14px;font-weight:600;line-height:21px;margin-top:16px}#modal .jb-dlg .jb-f{display:flex;gap:8px;justify-content:flex-end;margin-top:auto;padding-top:24px}#modal .mbox.jb-dlg .jb-f .btn.btn{height:45px;min-height:45px;font-size:16px;font-weight:500;border-radius:3px;padding:0 10.4px;border-width:1.5px;letter-spacing:0}
+#modal .mbox.jb-dlg :is(select,input:not([type=checkbox])){border:1.5px solid #999;border-radius:3px;appearance:revert}#modal .mbox.cfd{min-height:0}#modal .mbox.cfd h2{overflow-wrap:anywhere}#modal .cfd input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#modal .cfd input{appearance:textfield!important}
+#modal .mbox:is(.jb-dlg,.st-w,.sf-dlg) :is(input:not([type=checkbox]),select,textarea):not(.stmpop):focus{outline:0;border-color:#306eba!important;box-shadow:0 0 0 .5px #306eba}#modal .mbox.sf-dlg .sf-dt input:focus{box-shadow:none}
+#modal .jb-l{margin:-20px -25px 0}@media(max-width:640px){#modal .mbox:has(>.jb-l){overflow-x:hidden}}#es_pop .fi input:focus,#es_pop input[type=text]:focus,#es_pop input:not([type]):focus{outline:0;box-shadow:none;border-color:var(--link,#306eba)}#modal .jb-l button{display:block;width:100%;min-height:74px;box-sizing:border-box;padding:24px 48px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font-family:inherit;font-size:16px;font-weight:400;line-height:24px;text-align:left;cursor:pointer}#modal .jb-l button:focus-visible{outline-offset:-3px}#modal .nl-h a:has(>svg){display:flex;padding:3px}#modal .nl-h a>svg{width:24px;height:24px;fill:currentColor}#modal .jb-l button:hover{background:var(--panel2)}#modal .jb-n{font-size:12px;line-height:18px;color:var(--muted);margin:16px 23px 24px}
 /* side panel */
 #smxd{position:fixed;inset:0;z-index:90;display:none}#smxd.open{display:block}
 #smxd .sh{position:absolute;inset:0;background:rgba(0,0,0,.35)}
@@ -161,7 +197,7 @@ css.textContent=`
 @media(max-width:800px){.smx .trip2 .sprow{grid-template-columns:1fr 1fr}.smx .trip2 .spk{grid-column:1/-1}}
 .smx .stops2{background:#f6f8fa;padding:16px}
 .smx .stops2 .sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}.smx .stops2 .sh h3{margin:0;font-size:16px;font-weight:400}
-.smx .stops2 .leg{font-size:12px;color:rgba(0,0,0,.87);white-space:nowrap}.smx .stops2 .leg b{font-weight:600;margin-right:4px}
+.smx .stops2 .leg{font-size:12px;color:rgba(0,0,0,.87);white-space:nowrap}.smx .stops2 .leg b{font-weight:800;margin-right:4px}
 .smx .stops2 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
 .smx .stops2 .acts .chipb{text-decoration:none}
 .smx .stop{display:flex;align-items:center;gap:14px;background:#fff;border-radius:4px;padding:12px 14px;margin-top:8px}
@@ -205,11 +241,16 @@ document.head.appendChild(css);
    ===================================================================== */
 const CATS=[["MovingLabor","Moving Labor","users"],["Transportation","Transportation","truck"],["Packing","Packing","box"],["Materials","Materials","box"],
  ["AdditionalServices","Additional Services","plus"],["TripAndTravelFees","Trip and Travel","pin"],["FuelSurcharges","Fuel Surcharge","truck"],["Valuation","Valuation","doc"],
- ["BulkyItem","Bulky Item","box"],["Storage","Storage","box"],["StorageInTransitFees","Storage In Transit","box"],["ShuttleFees","Shuttle Fees","truck"],["Custom","Custom Charge","edit"]];
+ ["BulkyItem","Bulky Item","box"],["Storage","Storage","box"],["StorageInTransitFees","Storage in Transit","box"],["ShuttleFees","Shuttle Fees","truck"],["Custom","Custom Charge","edit"]];
 const catName=k=>(CATS.find(c=>c[0]===k)||[k,k])[1];
 const TARIFFS=()=>Array.isArray(SET.tariffs)?SET.tariffs:[];
-function tariffOf(o){o=o||(P&&P.opp)||{};const mt=o.move_type||"Local",forced=EST&&EST.tariff_id;
+/* the Add Charge panel that is open. DR.acc = it was opened from Accounting (accharges.js) for a job's final charges: that job, its estimate and its numbers are used instead of the open estimate */
+let DR=null;
+const XO=()=>DR&&DR.acc?DR.acc.opp:P.opp;
+function tariffOf(o){o=o||(P&&P.opp)||{};const E=DR&&DR.acc?DR.acc.est:EST,mt=o.move_type||"Local",forced=E&&E.tariff_id;
   return TARIFFS().find(t=>t.id===forced)||TARIFFS().find(t=>(t.types||[]).includes(mt))||TARIFFS()[0]||null}
+/* the tariff in use is not made for this type of move. A tariff without types says nothing, so there is no warning then */
+const tariffOff=o=>{const t=tariffOf(o),L=(t&&t.types)||[];return L.length>0&&!L.includes((o||{}).move_type||"Local")};
 const isLD=o=>/inter|intra|long/i.test((o||{}).move_type||"");
 const uid=()=>"c"+Math.random().toString(36).slice(2,9);
 const N=v=>v===""||v==null?null:num(v);
@@ -237,6 +278,8 @@ function milesOf(ch,c,od){const m=(ch.s||{}).mileageMethodSettings,L=c.legs;
   if(m&&m.method!=="MaxRadiusFromOffice"&&L&&L.length>1&&!(m.includeOfficeToOrigin&&m.includeOriginToDestination&&m.includeDestinationToOffice)&&(m.includeOfficeToOrigin||m.includeOriginToDestination||m.includeDestinationToOffice))
     return r2((m.includeOfficeToOrigin?num(L[0].mi):0)+(m.includeOriginToDestination?L.slice(1,-1).reduce((a,l)=>a+num(l.mi),0):0)+(m.includeDestinationToOffice?num(L[L.length-1].mi):0));
   return od.test(ch.name)?c.od:c.rt}
+/* final charges (Accounting) use the billable time as it is and the rate of the job's own estimate for that crew */
+const hrAuto=c=>c.exact?num(c.hours):Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3),hrRate=(c,crew,trucks)=>(c.hr&&c.hr(num(crew),num(trucks)))||hourlyFor(crew);
 /* price one charge line: returns {sub, detail} */
 function priceCharge(ch,c){
   const q=ch.q||{},s=ch.s||{},t=ch.type;let sub=0,detail="";
@@ -252,7 +295,7 @@ function priceCharge(ch,c){
     sub=Math.max(mn,Math.max(0,mi-inc)*per);detail=`${r2(mi)} miles @ $${fx(per)} per mile ($${fx(mn)} min)`}
   else if(t==="MileageTable"){const mi=N(q.miles)??(milesOf(ch,c,/truck fee/i)),rows=(s.distanceRangeStartValues||[]).slice().sort((a,b)=>a.rangeStart-b.rangeStart);
     let v=0;rows.forEach(r=>{if(mi>=num(r.rangeStart))v=num(r.value)});const per=v>0&&v<=10;const amt=N(q.price)??(per?v*mi:v);sub=amt;detail=per?`${r2(mi)} miles @ $${fx(v)} per mile`:`${r2(mi)} miles (table)`}
-  else if(t==="Hourly"){const crew=N(q.crew)??c.men,trucks=N(q.trucks)??c.trucks,rate=N(q.rate)??hourlyFor(crew),hrs=N(q.hours)??Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3),mh=N(q.minh)??0;
+  else if(t==="Hourly"){const crew=N(q.crew)??c.men,trucks=N(q.trucks)??c.trucks,rate=N(q.rate)??hrRate(c,crew,trucks),hrs=N(q.hours)??hrAuto(c),mh=N(q.minh)??0;
     const h=Math.max(hrs,mh);sub=rate*h;detail=`${trucks} truck${trucks===1?"":"s"}, ${crew} movers @ $${fx(rate)} / hr × ${r2(h)} hrs`}
   else if(t==="Fixed"){sub=N(q.price)??0;detail=q.detail||""}
   else if(t==="DistanceRate"||t==="Flat"){const p=N(q.price)??num(s.amount);sub=p;detail=q.note||""}
@@ -351,24 +394,31 @@ window.crmInvRerate=function(v0,up0){
    ESTIMATE TAB
    ===================================================================== */
 const SX=()=>window.SX||{};
+const ROOMS=[["Additional Room",75],["Basement",100],["Dining Room",110],["Kitchen",100],["Garage",100],["Living Room",100],["Office",75],["Patio",100]];
+const sizeVol=()=>{const v=Math.round(typicalVol(P.opp.move_size,SET)||0);return v?v+ROOMS.reduce((a,x)=>a+((EST.add_rooms||[]).includes(x[0])?x[1]:0),0):0};
+const mayEdit=()=>{if(!window.can||window.can("EstimateEditor"))return true;toast("Your role cannot edit estimates",true);return false};
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("ved")){e.preventDefault();e.target.click()}});
+if(typeof IC==="object"){IC.info=IC.info||"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.500v.5";IC.clip=IC.clip||"M9 5H6v16h12V5h-3M9 3h6v4H9zM9 11h6M9 15h4";IC.lock=IC.lock||"M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3";IC.reload=IC.reload||"M20 12a8 8 0 1 1-2.500-5.800M20 4v4.500h-4.500"}
 let MENU=null;
 /* Estimated profitability, Smart Moving's way: crew pay, sales commission, truck expense and fuel cost.
    A copied Smart Moving estimate uses Smart Moving's own numbers; a CRM estimate uses the same rates. */
 const truckJobs=()=>isLD(P.opp)?Math.min(4,Math.max(1,Math.round(num(EST.truck_jobs))||(!EST.ld||EST.ld==="shared"?2:1))):1;
 function smProfit(){const c=CALC,X=(P.smx||{}).exp,R=Object.assign({crew_rate:26,sales_pct:4,truck_mile:0.5,fuel_mile:1},SET.sm_profit||{});{const cr=window.crmProfit&&window.crmProfit.crewRate();if(cr)R.crew_rate=cr}
-  if(X&&X.totals&&EST.src==="sm")return {comp:X.comp||[],other:X.other||[],disc:X.disc||[],revenue:num(X.totals.revenue),cost:num(X.totals.cost),net:num(X.totals.net),pct:num(X.totals.pct)*100,src:"sm"};
+  /* expenses added by hand (extra.job_expenses, the Profitability tab's list): a cost only, the customer's price never sees them */
+  const man=((P.opp.extra||{}).job_expenses||[]).map((x,i)=>({name:x.name||"Expense",desc:x.note||"",job:"",total:num(x.amount),man:i})),manT=r2(man.reduce((a,x)=>a+x.total,0));
+  if(X&&X.totals&&EST.src==="sm"){const v=num(X.totals.revenue),n=r2(num(X.totals.net)-manT);return {comp:X.comp||[],other:[...(X.other||[]),...man],disc:X.disc||[],revenue:v,cost:r2(num(X.totals.cost)+manT),net:n,pct:manT?(v?n/v*100:0):num(X.totals.pct)*100,src:"sm"}}
   const job=(P.opp.quote_number||"")+"-1",mi=num(EST.rt_miles),T=Math.max(1,num(c.trucks)||1),men=num(c.men),hrs=Math.max(num(c.hours),num((SET.tariff||{}).min_hours));
   /* long-distance crew pay, Daniel's rule: $24 an hour for loading and unloading, and $24 an hour for the round-trip drive (map time + 10% for traffic), the drive split between the jobs on the truck */
   const LD=isLD(P.opp),lg=((P.opp.extra||{}).legs||{}).legs||[],driveH=LD?r2((lg.length?lg.reduce((a,l)=>a+num(l.min),0)/60:mi/50)*1.1):0,ldRate=num(R.ld_crew_rate)||24;
   const comp=LD?[{role:"Crew, loading and unloading",job,total:r2(men*hrs*ldRate),auto:true},{role:`Crew, driving ${fx(driveH,1)} h round trip incl. 10% traffic${truckJobs()>1?", split across "+truckJobs()+" jobs":""}`,job,total:r2(men*driveH*ldRate/truckJobs()),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}]:[{role:"Crew",job,total:r2(men*hrs*num(R.crew_rate)),auto:true},{role:"Salesperson",job,total:r2(num(c.total)*num(R.sales_pct)/100),auto:true}];
   /* long-distance trips carry more than one job on the truck: the truck and fuel cost of the trip is split between them (shared truck: 2 unless changed) */
   const nj=truckJobs(),sh=nj>1?`, split across ${nj} jobs on the truck`:"";
-  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true}];
+  const other=[{name:"Truck Expenses",desc:`Average truck expense x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.truck_mile)*T/nj),auto:true},{name:"Fuel Cost",desc:`Average fuel cost x ${T} truck${T>1?"s":""}${sh}`,job,total:r2(mi*num(R.fuel_mile)*T/nj),auto:true},...man];
   const cost=r2([...comp,...other].reduce((a,x)=>a+num(x.total),0)),rev=num(c.total),net=r2(rev-cost);
   return {comp,other,disc:[],revenue:rev,cost,net,pct:rev?net/rev*100:0,src:"crm",R}}
 /* profit against the target in Settings: green at the target, amber under it, red under 30% */
 const pfTarget=()=>window.crmProfit?window.crmProfit.target(P.opp.move_type):30;
-const pfColor=v=>v>=pfTarget()?"#2e9d48":v<30?"var(--bad)":"#b26a00";
+const pfColor=v=>v>=0?"var(--pfg)":"#e37f46";
 /* the eye on Est. profit: hides the numbers on this computer and leaves only a thumb up or down */
 const pfHid=()=>{try{return localStorage.getItem("es_pf")==="0"}catch(_){return false}};
 ACT.smxpfeye=()=>{try{localStorage.setItem("es_pf",pfHid()?"1":"0")}catch(_){}refreshEst()};
@@ -376,16 +426,17 @@ ACT.smxpfeye=()=>{try{localStorage.setItem("es_pf",pfHid()?"1":"0")}catch(_){}re
 function pfNeed(p){if(p.src!=="crm"||!window.crmProfit||!(p.revenue>0)||p.pct>=pfTarget())return null;const sales=p.comp.filter(x=>x.role==="Salesperson").reduce((a,x)=>a+num(x.total),0);return window.crmProfit.price(p.cost-sales,p.R.sales_pct,pfTarget())}
 function kpis(){const c=CALC,o=P.opp,inv=c.inv||{},pf=smProfit(),hid=pfHid(),pok=pf.pct>=pfTarget();
   /* Dec 22, 2026: like Smart Moving, show the typical volume for the move size until an inventory or a typed volume exists (display only, the price is not changed) */
-  let tv=0;try{if(!(num(c.vol)>0)&&!(num(EST.manual_vol)>0))tv=Math.round(typicalVol(o.move_size,SET)||0)}catch(_){tv=0}
+  let tv=0;try{if(!(num(c.vol)>0)&&!(num(EST.manual_vol)>0))tv=sizeVol()}catch(_){tv=0}
+  const tna=tariffOff(o);
   return `<div class="kpis">
    <div class="card kpi"><div class="in"><div class="lbl">Move size</div><div class="v"><select data-chg="oppf" data-f="move_size" aria-label="Move size">${opts(plist(SET.sizes).map(a=>a[0]),o.move_size)}</select></div></div>
-    <div class="ft"><a href="#" data-act="inventory">${ic("plus")} Add rooms</a><span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use the typical volume for this move size">Typical volume</a></div></div>
-   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Vol. &amp; Weight <a href="#" data-act="inventory" class="lnk" style="font-size:10px;letter-spacing:.1em">${ic("box")}INVENTORY</a></div><div class="v" data-act="smxvol" title="Change the volume" style="cursor:pointer;${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span style="color:var(--link)">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span style="color:var(--link)">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight.toLocaleString()}</span><small>lbs</small></div></div>
-    <div class="ft">${tv?`${ic("check")} Typical for move size<span class="sp" style="flex:1"></span><a href="#" data-act="sizevol" title="Use this volume on the estimate">Use it</a>`:num(EST.manual_vol)>0?`Typed in · <a href="#" data-act="invusetotal">use inventory (${r1(inv.inv)} cuft)</a>`:c.volAuto?`${ic("check")} From move size (${esc(o.move_size)})`:`${ic("check")} Calculated from inventory`}</div></div>
-   <div class="card kpi tot${c.outdated?" out":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}</div><div class="v" title="Deposit to book ${money0(c.deposit)}">${money(c.total)}</div></div>
-    <div class="ft"><a href="#" data-act="smxrerate">${ic("check")} Re-rate shipment</a></div></div>
-   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between"><span>Est. profit <button class="kb" data-act="smxpfeye" style="width:22px;height:18px;vertical-align:middle" title="${hid?"Show":"Hide"} the profit" aria-label="${hid?"Show":"Hide"} the profit"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hid?"":'<path d="M4 4l16 16"/>'}</svg></button></span> <a href="#" data-act="smxrecalc" class="lnk" style="font-size:10px;letter-spacing:.1em">↻ RECALCULATE</a></div><div class="v" style="color:${pfColor(pf.pct)}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${hid?`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="${pok?"At or over the target":"Under the target"}" style="${pok?"":"transform:rotate(180deg)"}"><path d="M7 11v9H3v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>`:`${fx(pf.pct,2)}% (${money(pf.net)})`}</div>${pf.revenue>0&&!hid?`<div class="sml mut" style="margin-top:2px" title="Gross Profit Targets in Settings">Target ${fx(pfTarget(),0)}%</div>`:""}${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
-    <div class="ft"><a href="#" data-act="smxbreak">${ic("doc")} Summary breakdown</a></div></div></div>`}
+    <div class="ft"><a href="#" data-act="smxrooms" title="Rooms on top of the move size">${ic("plus")} Add rooms${(EST.add_rooms||[]).length?" ("+EST.add_rooms.length+")":""}</a></div></div>
+   <div class="card kpi"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Volume &amp; Weight <a href="#" data-act="inventory" class="lnk">${ic("clip")}INVENTORY</a></div><div class="v" data-act="smxvol" title="Change the volume" style="cursor:pointer;${tv?"flex-wrap:nowrap;font-size:17px;gap:4px;white-space:nowrap":""}"><span class="ved" role="button" tabindex="0" data-act="smxved" data-k="v" title="Type the cubic feet">${tv?"≈"+tv.toLocaleString():r1(c.vol)}</span><small>cuft</small> | <span class="ved" role="button" tabindex="0" data-act="smxved" data-k="w" title="Type the pounds">${tv?"≈"+Math.round(tv*7).toLocaleString():c.weight}</span><small>lbs</small></div></div>
+    <div class="ft"><a href="#" data-act="smxvmenu" title="Choose where the volume comes from">${ic("gear")} ${tv||c.volAuto||(num(EST.manual_vol)>0&&EST.vol_mode==="size")?"Calculated from move size":num(EST.manual_vol)>0?"Manually calculated":"Calculated from inventory"}</a></div></div>
+   <div class="card kpi tot${c.outdated?" out":""}${tna?" tna":""}"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between">Estimated total${c.outdated?`<span class="ood" title="Your shipment rating is out of date.">ⓘ</span>`:""}${tna?`<span class="ood" role="img" title="Your selected tariff does not apply to this opportunity." aria-label="Your selected tariff does not apply to this opportunity.">ⓘ</span>`:""}</div><div class="v" title="Deposit to book ${money0(c.deposit)}">${money(c.total)}</div></div>
+    <div class="ft"><a href="#" data-act="smxrerate">${ic("reload")} Re-rate shipment</a></div></div>
+   <div class="card kpi pr"><div class="in"><div class="lbl" style="display:flex;justify-content:space-between"><span>Est. profit</span> <a href="#" data-act="smxrecalc" class="lnk">${ic("reload")}RECALCULATE</a></div><div class="v" style="color:${pfColor(pf.pct)}" title="Crew pay ${fx(pf.revenue?(pf.comp||[]).filter(x=>/^crew/i.test(x.role||'')).reduce((a,x)=>a+num(x.total),0)/pf.revenue*100:0,0)}% of the job total">${hid?`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="${pok?"At or over the target":"Under the target"}" style="${pok?"":"transform:rotate(180deg)"}"><path d="M7 11v9H3v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>`:`${fx(pf.pct,2)}% (${money(pf.net)})`}</div>${pf.revenue>0&&!hid?`<div class="sml ${pok?"mut":"pfl"}" style="margin-top:2px" title="Gross Profit Targets in Settings">Target ${fx(pfTarget(),0)}%</div>`:""}${isLD(o)&&pf.src!=="sm"?`<div class="sml mut" style="margin-top:2px">Truck and fuel split across <select data-chg="smxtruckjobs" aria-label="Jobs sharing the truck" style="width:auto;padding:0 2px;height:auto">${[1,2,3,4].map(n=>`<option ${n===truckJobs()?"selected":""}>${n}</option>`).join("")}</select> job${truckJobs()>1?"s":""} on the truck</div>`:""}</div>
+    <div class="ft"><a href="#" data-act="smxbreak">${ic("info")} Summary breakdown</a><span class="sp" style="flex:1"></span><button class="kb" data-act="smxpfeye" title="${hid?"Show":"Hide"} the profit" aria-label="${hid?"Show":"Hide"} the profit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hid?"":'<path d="M4 4l16 16"/>'}</svg></button></div></div></div>`}
 
 /* Trip Info like Smart Moving: Pick-up / Delivery Spread with First Available, Last Available, Preferred Time and Window
    (extra.spread {pu_from,pu_to,pu_time,pu_win,de_from,de_to,de_time,de_win,on}) */
@@ -395,8 +446,8 @@ function tripCard(){const o=P.opp,ex=o.extra||{},ld=isLD(o),sp=ex.spread||{},has
   const sel=(f,list,v)=>`<select class="spsel ${v?"":"ns"}" data-chg="smxsp" data-f="${f}"><option value="">Not Set</option>${list.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${n}</option>`).join("")}</select>`;
   const day=(f,v)=>`<span class="spdw ${v?"":"ns"}"><input type="date" class="spd" data-chg="smxsp" data-f="${f}" value="${esc(v||"")}" aria-label="${v?"":"Not Set"}"></span>`;
   const row=(t,k)=>`<div class="sprow"><div class="spk">${t}</div><div><small>First Available</small>${day(k+"_from",sp[k+"_from"])}</div><div><small>Last Available</small>${day(k+"_to",sp[k+"_to"])}</div><div><small>Preferred Time</small>${sel(k+"_time",SP_TIMES,sp[k+"_time"])}</div><div><small>Window</small>${sel(k+"_win",SP_WINS,sp[k+"_win"])}</div></div>`;
-  return `<div class="card trip2"><div class="hd"><h3 class="ct">Trip Info</h3><span class="sp"></span>${open?(ld?`<span class="sml mut">${esc(o.move_type)}</span>`:""):`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
-   ${open?`<div class="sph"><span>Pick-up / Delivery Spread</span><button class="kb" data-act="smxspdel" title="Remove the spread" aria-label="Remove the spread"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#c5221f" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>${row("Pick-up","pu")}${row("Delivery","de")}`:""}</div>`}
+  return `<div class="card trip2${open&&SHUT.tr?" cl":""}" data-fold><div class="hd"><h3 class="ct">Trip Info</h3><span class="sp"></span>${open?(ld?`<span class="sml mut">${esc(o.move_type)}</span>`:"")+foldBtn("tr","the trip info"):`<button class="sec-link" data-act="smxtrip">${ic("plus")}Add pick-up / delivery spread</button>`}</div>
+   ${open?`<div class="sph"><span>Pick-up / Delivery Spread</span>${sp.on||has?`<button class="kb" data-act="smxspdel" title="Remove the spread" aria-label="Remove the spread"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#e37f46" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>${row("Pick-up","pu")}${row("Delivery","de")}`:""}</div>`}
 
 /* Documents: one compact line until opened (Smart Moving keeps them behind a Docs button) */
 function docsCompact(){if(typeof window.smxDocsCard==="function")return window.smxDocsCard();if(typeof docsCard!=="function")return "";const h=docsCard();
@@ -408,30 +459,45 @@ function docsCompact(){if(typeof window.smxDocsCard==="function")return window.s
 const svcTypes=()=>{const S=window.crmList?window.crmList("service-types"):[];if(S.length)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
 const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
 let JOB="j1";
-function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},m=EST.method,T=SET.tariff||{};const J=jobsOf();if(!J.some(j=>j.id===JOB))JOB="j1";const cur=J.find(j=>j.id===JOB);
-  if(!cur.main){const d2=cur.date?new Date(cur.date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No date";
-   return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${j.id}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
-   <div class="card job"><div class="jh"><span class="nm">${esc(cur.type)}</span><span class="mut">${o.quote_number}-${J.indexOf(cur)+1}</span><span style="flex:1"></span><button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
-    <div class="row" style="margin-top:8px"><span class="chipb">${ic("cal")}${esc(d2)}${cur.window?" @ "+esc(cur.window):""}</span><span class="chipg">Job charges <b style="margin-left:6px">${money(c.lines.filter(l=>l.job===cur.id).reduce((a,l)=>a+l.amount-(l.disc||0),0))}</b></span></div>
-    <div class="grid"><label>Service type<select data-chg="smxjobf" data-f="type">${opts(svcTypes(),cur.type,false)}</select></label><label>Date<input type="date" data-chg="smxjobf" data-f="date" value="${esc(cur.date||"")}"></label><label>Arrival window<select data-chg="smxjobf" data-f="window">${opts(lines(SET.windows),cur.window)}</select></label></div></div></div>`}
-  const I=SMI(),sj=(I.jobs||[])[0]||{},aj=(((P.smx||{}).acc||{}).jobs||[])[0]||{};
-  const win=ex.arrival_window||sj.arrival||"",d=o.service_date?new Date(o.service_date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No move date";
-  const booked=["booked","completed","closed"].includes(o.status),inprog=(I.inProgress||aj.inProgress)&&!aj.finalized&&o.status!=="completed"&&o.status!=="closed";
-  const endD=ex.end_date?new Date(ex.end_date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
-  return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${j.id}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
+const jobId=l=>(EST.jobs||[]).some(j=>j.id===l.job)?l.job:"j1"; /* a charge of a job that is gone counts with the first one */
+/* the money of one job. The discount of the whole opportunity belongs to the first job, so the jobs always add up to the opportunity total */
+const jobSum=id=>{const c=CALC,L=c.lines.filter(l=>jobId(l)===id),sub=r2(L.reduce((a,l)=>a+l.amount,0)),own=c.lines.reduce((a,l)=>a+num(l.disc),0),disc=r2(L.reduce((a,l)=>a+num(l.disc),0)+(id==="j1"?Math.max(0,num(c.discount)-own):0));return {sub,disc,total:r2(sub-disc)}};
+/* crew, hours and rate as the labor line of a job prices them (typed here or copied from Smart Moving) */
+function jobLabor(id){const l=CALC.lines.find(l=>jobId(l)===id&&/\/\s*(hr|hour)/i.test(l.detail||"")&&/labor|hourly|pack/i.test(l.label+" "+(l.cat||"")));if(!l)return null;const d=l.detail,m=re=>{const x=d.match(re);return x?num(x[1].replace(/,/g,"")):null},hm2=d.match(/(\d+)h(?:\s*(\d+)m)?/);
+  return {rate:m(/\$([\d.,]+)\s*\/\s*h/i),trucks:m(/(\d+)\s*trucks?/i),men:m(/(\d+)\s*(?:crew|movers?)/i),hours:hm2?num(hm2[1])+num(hm2[2])/60:m(/×\s*([\d.]+)/)}}
+const jobDay=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const jobHrs=h=>hfmt(h).replace(/ 0m$/,"");
+const curJob=()=>{const J=jobsOf();return J.find(j=>j.id===JOB)||J[0]};
+/* job 1 is the opportunity itself (its columns and extra), every other job keeps all of its own values in EST.jobs[]:
+   {id,type,date,window,end_date,trucks,men,hours,confirmed,notes}. window.estJob lets the date window write to the right one */
+function jobPut(id,patch){const j=(Array.isArray(EST.jobs)?EST.jobs:[]).find(x=>x.id===id);if(!j||!mayEdit())return false;Object.entries(patch).forEach(([k,v])=>{if(v===""||v==null){if(["type","date","window"].includes(k))j[k]="";else delete j[k]}else j[k]=v});save();return true}
+window.estJob={cur:()=>{const j=curJob();return j.main?null:{...j}},put:jobPut};
+function jobCard(){const o=P.opp,c=CALC,ex=o.extra||{},J=jobsOf();if(!J.some(j=>j.id===JOB))JOB="j1";const cur=curJob(),main=!!cur.main,no=o.quote_number+"-"+(J.findIndex(j=>j.id===cur.id)+1),I=SMI(),sj=(I.jobs||[])[0]||{},aj=(((P.smx||{}).acc||{}).jobs||[])[0]||{};
+  const win=main?ex.arrival_window||sj.arrival||"":cur.window||"",d=cur.date?jobDay(cur.date):main?"No move date":"No date",end=(main?ex.end_date:cur.end_date)||"",endD=end?jobDay(end):"";
+  const inprog=main&&(I.inProgress||aj.inProgress)&&!aj.finalized&&o.status!=="completed"&&o.status!=="closed",conf=main?ex.confirmed==="yes":cur.confirmed===true||cur.confirmed==="yes";
+  const booked=["booked","completed","closed"].includes(o.status),done=["completed","closed"].includes(o.status);
+  /* another job is its own card on the dispatch board: scheduled once it has a truck slot there */
+  const badge=!main?window.sfJobBadgeX?window.sfJobBadgeX(o,cur):`<span class="chipg ${done?"st-ok sf-sch":""}">${done?"Scheduled":"Unscheduled"}</span>`:window.sfJobBadge?window.sfJobBadge(o):`<span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span>`;
+  const lab=jobLabor(cur.id)||{},cr=main?{trucks:c.trucks,men:c.men,hours:c.hours}:{trucks:N(cur.trucks)??lab.trucks??0,men:N(cur.men)??lab.men??0,hours:N(cur.hours)??lab.hours??0},rate=EST.method==="hourly"&&lab.rate?lab.rate:0,mh=num((SET.tariff||{}).min_hours);
+  const F=(l,a,v,x)=>`<label>${l}<input ${a} value="${esc(v??"")}" ${x||""}></label>`,jf=f=>`data-chg="smxjobf" data-j="${esc(cur.id)}" data-f="${f}"`;
+  const off=!main&&(cur.men&&lab.men&&num(cur.men)!==lab.men||cur.hours&&lab.hours&&Math.abs(num(cur.hours)-lab.hours)>0.01);
+  return `<div><div class="jobtabs">${J.map((j,i)=>`<div class="jt" data-act="smxjob" data-j="${esc(j.id)}" style="cursor:pointer;${j.id===JOB?"":"border-bottom-color:transparent"}"><b>${esc(j.type)}</b><span><span>${j.date?sdate(j.date):"no date"}</span><span>${o.quote_number}-${i+1}</span></span></div>`).join("")}<div class="add" data-act="smxaddjob" style="cursor:pointer">${ic("plus")}Add Job</div></div>
   ${inprog?`<div class="jip">This job is in progress. <span class="i">ⓘ</span></div>`:""}
-  <div class="card job"><div class="jh"><span class="nm">${esc(o.service_type||"Moving")}</span><span class="mut">${o.quote_number}-1</span><span style="flex:1"></span>
-    ${window.sfJobBadge?window.sfJobBadge(o):`<span class="chipg ${booked?"st-ok":""}">${booked?"Scheduled":STAT[o.status]||o.status}</span>`}<span class="chipg ${ex.confirmed==="yes"?"st-ok":"st-no"}">${ex.confirmed==="yes"?"Confirmed":"Unconfirmed"}</span>${inprog?`<span class="chipg st-ok">In Progress</span>`:""}<button class="kb" data-act="smxjobmenu" aria-label="Job options">⋮</button></div>
-   <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${c.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${c.men}</span><span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${c.hours?hfmt(c.hours):"--"} (Min. Hrs. ${num((SET.tariff||{}).min_hours)?hfmt(num(SET.tariff.min_hours)):"--"})</span></div>
-   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this move date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button><span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(J.length>1?c.lines.filter(l=>(l.job||"j1")==="j1").reduce((a,l)=>a+l.amount-(l.disc||0),0):c.total)}</b></span></div>
-   ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0"><label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
+  <div class="card job"><div class="jh"><a href="#" class="nm" data-act="smxjobtypeq" title="Change the service type">${esc(cur.type)}</a><span class="mut">${no}</span><span style="flex:1"></span>
+    ${badge}<span class="chipg ${conf?"st-ok":"st-no"}">${conf?"Confirmed":"Unconfirmed"}</span>${inprog?`<span class="chipg st-ok">In Progress</span>`:""}<button class="kb" data-act="smxjobmenu" aria-label="Job options" aria-haspopup="menu">⋮</button></div>
+   <div class="meta"><span title="Trucks · click to change" data-act="smxjobedit">${ic("truck")} ${cr.trucks}</span><span title="Movers · click to change" data-act="smxjobedit">${ic("users")} ${cr.men}</span>${rate?`<span title="Hourly rate" style="cursor:default">${ic("dollar")} $${fx(rate)}/hr</span>`:""}<span title="Estimated hours · click to change" data-act="smxjobedit">${ic("clock")} ${cr.hours?jobHrs(cr.hours):"--"} (Min. Hrs. ${mh?jobHrs(mh):"--"})</span></div>
+   <div class="row"><button class="chipb" data-act="smxdate" title="Pick the date and arrival window">${ic("cal")}${esc(d)}${win?" @ "+esc(win):""}${endD?" → "+esc(endD):""}</button>${win?"":`<button class="chipb" data-act="smxdate" title="Pick the arrival window for this date">${ic("plus")}Add arrival window</button>`}${endD?"":`<button class="chipb" data-act="smxenddate">${ic("plus")}Add End Date</button>`}<span class="chipg">Est. Moving Charges <b style="margin-left:6px">${money(jobSum(cur.id).total)}</b></span><button class="chipb" data-act="smxjobedit">${ic("edit")}Edit job details</button></div>
+   ${JOBEDIT?`<div class="jedit"><div class="grid" style="margin:0">${main?`<label>Move date<input type="date" data-chg="oppf" data-f="service_date" value="${esc(o.service_date||"")}"></label>
     <label>Arrival window<select data-chg="estx" data-f="arrival_window">${opts(lines(SET.windows),win)}</select></label>
     <label>End date (multi-day)<input type="date" data-chg="estx" data-f="end_date" value="${esc(ex.end_date||"")}"></label>
     <label>Movers (blank = auto)<input type="number" min="1" data-chg="estf" data-f="men" value="${esc(EST.men??"")}" placeholder="${c.men}"></label>
     <label>Hours (blank = auto)<input type="number" step="0.25" min="0" data-chg="estf" data-f="hours" value="${esc(EST.hours??"")}" placeholder="${c.hours||""}"></label>
     <label>Round-trip miles<input type="number" step="any" data-chg="estf" data-f="rt_miles" value="${esc(EST.rt_miles??"")}"></label>
     <label>Binding type<select data-chg="smxbind">${bindOpts(o)}</select></label>
-    <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${ex.confirmed==="yes"?"checked":""}> Customer confirmed</label></div>
+    <label class="chk" style="align-self:end"><input type="checkbox" data-chg="estx" data-f="confirmed" ${conf?"checked":""}> Customer confirmed</label></div>`:`${F("Job date",`type="date" ${jf("date")}`,cur.date)}
+    <label>Arrival window<select ${jf("window")}>${opts(lines(SET.windows),win)}</select></label>
+    ${F("End date (multi-day)",`type="date" ${jf("end_date")}`,end)}${F("Trucks",`type="number" min="0" ${jf("trucks")}`,cur.trucks,`placeholder="${lab.trucks??""}"`)}${F("Movers",`type="number" min="0" ${jf("men")}`,cur.men,`placeholder="${lab.men??""}"`)}${F("Hours",`type="number" step="0.25" min="0" ${jf("hours")}`,cur.hours,`placeholder="${lab.hours??""}"`)}
+    <label class="chk" style="align-self:end"><input type="checkbox" ${jf("confirmed")} ${conf?"checked":""}> Customer confirmed</label></div>${off?`<p class="hrn">The labor charge of this job is priced for ${lab.men} movers and ${jobHrs(lab.hours)}. Open the charge to change the price.</p>`:""}`}
     <div style="text-align:right;margin-top:8px"><button class="btn sm" data-act="smxjobedit">Done</button></div></div>`:""}</div></div>`}
 const hfmt=h=>{h=num(h);const m=Math.round(h*60);return Math.floor(m/60)+"h "+(m%60)+"m"};
 let JOBEDIT=false,ACCOPEN=false,DOCSOPEN=false,TRIPOPEN=false;
@@ -458,30 +524,40 @@ const inStr=(hay,needle)=>new RegExp("(^|[^a-z0-9])"+String(needle).replace(/[.*
 const caZip=z=>/^9[0-6]\d{3}/.test(String(z||"").trim());
 const fullAddr=s=>{const a=String(s.address||"").trim(),parts=[a],st=s.state||(caZip(s.zip)?"California":"");if(s.city&&!inStr(a,s.city))parts.push(s.city);const sz=[st&&!inStr(a,st)&&!(st==="California"&&inStr(a,"CA"))?st:"",s.zip&&!inStr(a,s.zip)?s.zip:""].filter(Boolean).join(" ");if(sz)parts.push(sz);return parts.filter(Boolean).join(", ")};
 function stopList(o){const x=((o.extra||{}).stops)||{};
-  const end=(k,p)=>{const e=x[k]||{};return {k,type:e.type||(k==="origin"?"PickUp":"DropOff"),address:o[p+"_address"]||"",city:o[p+"_city"]||"",state:e.state||"",zip:o[p+"_zip"]||"",ptype:o[p+"_type"]||"",unit:e.unit||"",name:e.name||"",parking:e.parking||"",flights:num(e.flights),walk:num(e.walk),elevator:!!e.elevator,notes:e.notes||""}};
+  const end=(k,p)=>{const e=x[k]||{};return {k,type:e.type||(k==="origin"?"PickUp":"DropOff"),address:o[p+"_address"]||"",city:o[p+"_city"]||"",state:e.state||"",zip:o[p+"_zip"]||"",ptype:o[p+"_type"]||"",unit:e.unit||"",name:e.name!=null?e.name:e.property_name||"",parking:e.parking||"",flights:num(e.flights),walk:num(e.walk),elevator:!!e.elevator,notes:e.notes||""}};
   const L=[];if(hasAddr(o,"origin"))L.push(end("origin","origin"));
   (Array.isArray(x.mid)?x.mid:[]).forEach(s=>{if(s&&(s.address||s.city||s.zip))L.push({...s,k:"mid",flights:num(s.flights),walk:num(s.walk),elevator:!!s.elevator})});
   if(hasAddr(o,"dest"))L.push(end("dest","dest"));return L}
 window.crmStopList=stopList;window.crmStopAddress=fullAddr;window.crmWalkLabel=walkLabel;
 const routeKey=o=>stopList(o).map(fullAddr).join(" | ");
-const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit "+s.unit:"",s.parking?"Parking: "+s.parking:"",num(s.flights)>0?"Stairs: "+ST_FL[Math.min(6,num(s.flights))]:"",s.elevator?"Elevator: Yes":"",num(s.walk)>0?"Walk: "+walkLabel(num(s.walk)):""].filter(Boolean).join(" | ")||"No stairs · no elevator · short walk";
+/* Smart Moving's words: Apartment | Property name | Unit #205 | Parking: Street | Stairs: 1 */
+const stopDetail=s=>[ptName(s.ptype),s.name,s.unit?"Unit #"+String(s.unit).replace(/^\s*#\s*/,""):"",s.parking?"Parking: "+s.parking:"",num(s.flights)>0?"Stairs: "+num(s.flights):"",s.elevator?"Elevator: Yes":"",num(s.walk)>0?"Walk: "+walkLabel(num(s.walk)):""].filter(Boolean).join(" | ");
+/* Zillow only helps for one house: a number, a street, and a city or ZIP */
+const streetAddr=s=>/^\d+[a-z]?(-\d+)?\s+\S*[a-z]/i.test(String(s.address||"").trim())&&!!(s.city||s.zip||/,/.test(s.address||""));
+const ZLOGO='<svg viewBox="0 0 66 18" width="66" height="18" role="img" aria-label="Zillow"><path fill="currentColor" d="M8 0 0 6.400v3.100c3.300-1.700 7.300-2.900 11-3.400.3 0 .4.200.2.400C8.500 8.400 5.700 11.300 4 14.200c-.1.200 0 .3.200.2 3.500-1.500 7.700-2.500 11.800-2.800V6.400zM0 13.400V18h16v-4.300c-4.600.2-9.500 1.300-13.600 3.300-.2.100-.4-.1-.3-.3.700-1.700 1.900-3.700 3.300-5.500-2 .6-3.900 1.400-5.400 2.200z"/><text x="20" y="14.500" font-family="Figtree,Arial,sans-serif" font-size="15.500" font-weight="700" letter-spacing="-.4" fill="currentColor">Zillow</text></svg>';
+const LEGTIP={rt:"Total round trip mileage (port to port), from office back to the office.",oo:"From the office to the origin.",od:"From the origin to the destination, including stops.",do:"From the destination to the office.",tr:"From office to origin plus destination back to office."};
+const stIc=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 let STMENU=null,STDRAG=null,STF=null,ST_PEND=null;
+/* the arrow on the Stops, Charges and Job Notes lines folds that part, like Smart Moving */
+const SHUT={};ACT.stshut=el=>{const k=el.dataset.k;SHUT[k]=!SHUT[k];el.closest("[data-fold]").classList.toggle("cl",SHUT[k])};
+const foldBtn=(k,what)=>`<button class="shut" data-act="stshut" data-k="${k}" aria-label="Show or hide ${what}" title="Show or hide ${what}"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>`;
 function stopsBox(){
   const o=P.opp,L=(o.extra||{}).legs||null,g=L&&L.legs,S=stopList(o);
   const sum=(...x)=>({min:x.reduce((s,l)=>s+num(l&&l.min),0),mi:r2(x.reduce((s,l)=>s+num(l&&l.mi),0))});
-  const leg=(t,l,tip)=>`<span class="leg" title="${esc(tip)}"><b>${t}</b>${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
+  const leg=(t,l,tip)=>`<span class="leg st-tip" tabindex="0" data-tip="${esc(tip)}"><b>${t}</b>${l?hm(l.min)+" / "+l.mi+"mi":"—"}</span>`;
   const pin=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
-  const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch · <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
-  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop "+i,a=String(fullAddr(s)||"").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,p,ch)=>p+ch.toUpperCase()),d=stopDetail(s);
-    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} · <i>${lab}</i></div><div class="a">${esc(a)}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
-     ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${a?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">⌂ Zillow</a>`:""}
-     <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu"><div data-act="stnotes" data-i="${i}">Notes</div><div data-act="stedit" data-i="${i}">Edit Stop</div><div data-act="stdel" data-i="${i}" style="color:var(--bad)">Remove Stop</div></div>`:""}</div></div>`};
-  return `<div class="stops2"><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),"Round trip: office to origin to destination to office")+leg("O → O",g[0],"Office to origin")+leg("O → D",g[1],"Origin to destination")+leg("D → O",g[2],"Destination back to office")+leg("Travel",sum(g[0],g[2]),"Office to origin plus destination to office"):`<span class="sml mut">Miles not calculated yet</span>`}${S.length?`<button class="lnk sml" data-act="stdist" style="margin-left:auto">Change Distance</button>`:""}</div>
-   <div class="acts"><button class="chipb" data-act="stadd">${ic("plus")}Add Stop</button>${S.length?`<a class="chipb" href="${esc(window.mapsUrl())}" target="_blank" rel="noopener">${ic("pin")}Map</a><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="stclear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6"/></svg>Clear Stops</button>`:""}${S.length>1?`<button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button>`:""}</div>
+  const disp=(t)=>`<div class="stop"><span class="hnd"></span>${pin}<div style="flex:1;min-width:0"><div class="k">Dispatch - <i>${t}</i></div><div class="a">${esc(OFFICE())}</div></div></div>`;
+  const row=(s,i)=>{const lab=s.k==="origin"?"Origin":s.k==="dest"?"Destination":"Stop #"+i,a=String(fullAddr(s)||"").replace(/(^|[\s,])([a-z])(?=[a-z])/g,(m,p,ch)=>p+ch.toUpperCase()),d=stopDetail(s);
+    return `<div class="stop o" draggable="${S.length>1}" data-si="${i}"><span class="hnd" title="Drag to reorder">=</span>${pin}<div style="flex:1;min-width:0"><div class="k">${s.type==="DropOff"?"Drop-off":"Pick-up"} - <i>${lab}</i></div><div class="a" data-act="stedit" data-i="${i}" title="Click to change this address" style="cursor:pointer">${esc(a)} <span class="sml" style="color:var(--link,#2d6cc0);margin-left:6px">Change</span></div>${d?`<div class="d">${esc(d)}</div>`:""}</div>
+     ${s.notes?`<button class="chipb" data-act="stnotes" data-i="${i}">Notes</button>`:""}${streetAddr(s)?`<a class="z" href="${esc(zurl(a))}" target="_blank" rel="noopener" title="Open on Zillow">${ZLOGO}</a>`:""}
+     <div class="stmn" style="position:relative"><button class="kb" data-act="stopmenu" data-i="${i}" aria-label="Stop options">⋮</button>${STMENU===i?`<div class="menu stm3"><button data-act="stedit" data-i="${i}">${ic("edit")}Edit Stop</button><button data-act="stnotes" data-i="${i}">${ic("note")}Add Notes</button><button data-act="stdel" data-i="${i}">${stIc("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")}Remove Stop</button></div>`:""}</div></div>`};
+  return `<div class="stops2${SHUT.st?" cl":""}" data-fold><div class="sh"><h3>Stops</h3>${g?leg("RT",sum(g[0],g[1],g[2]),LEGTIP.rt)+leg("O → O",g[0],LEGTIP.oo)+leg("O → D",g[1],LEGTIP.od)+leg("D → O",g[2],LEGTIP.do)+leg("Travel",sum(g[0],g[2]),LEGTIP.tr):`<span class="sml mut">Miles not calculated yet</span>`}${foldBtn("st","the stops")}</div>
+   <div class="acts"><button class="chipb" data-act="stadd">${ic("plus")}Add Stop</button>${S.length?`<button class="chipb" data-act="stmap">${ic("pin")}Map</button><button class="chipb" data-act="sxcopystops">${ic("doc")}Copy Stops</button><button class="chipb" data-act="stclear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6"/></svg>Clear Stops</button>`:""}${S.length>1?`<button class="chipb" data-act="sxlegs">${ic("clock")}${g?"Recalculate miles":"Calculate miles"}</button>`:""}${S.length?`<button class="chipb" data-act="stdist">${ic("edit")}Change Distance</button>`:""}</div>
    ${S.length?disp("Start")+S.map(row).join("")+disp("End"):`<div class="stempty">Add stops to this opportunity to calculate costs.</div>`}</div>`}
 window.mapsUrl=function(){const C=(SET.company||{}).address||"",S=stopList(P.opp);return "https://www.google.com/maps/dir/"+[C,...S.map(fullAddr),C].filter(Boolean).map(encodeURIComponent).join("/")};
 function stAsk(title,html,ok,fn){ST_PEND=fn;modal(`<div class="stm"><h2>${esc(title)}</h2><p style="margin:0">${html}</p><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="staskgo">${esc(ok)}</button></div></div>`)}
-async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
+async function saveStops(S,msg,extra){{const id=P.opp.id;for(const s of S){if(!s.address||s.city||s.zip||!/^\d/.test(s.address)||/,/.test(s.address))continue;const c=await cityFor(s.address,s.state);if(c&&c.city){s.city=c.city;s.zip=c.zip;s.state=s.state||"California";msg=msg.replace(" No ZIP code yet: add it when you have it.","")+" City added: "+c.city+" "+c.zip+". Please check it."}else msg+=noCity}if(P.opp.id!==id)return toast("Another job was opened, so the stop was not saved. Please save it again.",true)}
+  const o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{})),x={...(ex.stops||{})},before=routeKey(o);
   let first=null,last=null,mid=[];
   if(S.length===1){if(S[0].k==="dest"||(S[0].k!=="origin"&&S[0].type==="DropOff"))last=S[0];else first=S[0]}
   else if(S.length>1){first=S[0];last=S[S.length-1];mid=S.slice(1,-1)}
@@ -493,7 +569,7 @@ async function saveStops(S,msg){const o=P.opp,ex=JSON.parse(JSON.stringify(o.ext
   ex.stops=x;const after=routeKey({...o,...patch,extra:ex}),moved=after!==before;
   if(moved){delete ex.legs;EST.rt_miles="";EST.od_miles=""}
   patch.extra=ex;STMENU=null;
-  try{setBundle(await api("save_opp",{id:o.id,patch}));hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
+  try{setBundle(await api("save_opp",{id:o.id,patch}));if(P.opp.id!==o.id){await estOther(o.id,()=>{if(moved){EST.rt_miles="";EST.od_miles=""}if(extra)extra();hcEnsure()});return toast(msg)}if(extra)extra();hcEnsure();CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast(msg);
     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{if(ST.otab==="estimate")refreshEst()})}catch(e){fail(e)}}
 /* an hourly job has none of these: stairs, elevator and walk make it longer. */
 /* stairs, elevator or a long walk on a stop: when the charges were edited by hand (or it is a long-distance job), add the matching handicap charge on its own; automatic local pricing already has them */
@@ -505,28 +581,57 @@ function hcEnsure(){if(!Array.isArray(EST.charges)||(EST.method==="hourly"&&!isL
    [c.walks,"PerLongCarrySegment",/long walk|long carry/i,{name:"Long Walk to Truck (per segment)",type:"PerItemCwt",cat,s:{cost:num(T.walk_per_cwt)||1.9,unit:"PerLongCarrySegment",minimumPrice:num(T.walk_min)||34}}]]
   .forEach(([n,unit,re,std,pick])=>{if(!(n>0))return;if(EST.charges.some(ch=>(ch.s&&ch.s.unit===unit)||re.test(ch.name||"")))return;
     const g=((G.fees)||[]).find(f=>f.cat===cat&&(pick||re).test(f.name)),f=g?{...g,s:g.s||{}}:std;EST.charges.push({id:uid(),cat:f.cat,name:f.name,type:f.type,s:f.s,q:{}})})}
+/* Dec 29, 2026 (Daniel, #17366 "270 Madrona St"): a street saved without a city gets its city and ZIP by itself when California has only one such address;
+   when there are several, nothing is guessed and the person saving is told. Returns {city,zip}, "many" or null. */
+const stNorm=t=>String(t||"").toLowerCase().replace(/[.,]/g," ").replace(/\bstreet\b/g,"st").replace(/\bavenue\b/g,"ave").replace(/\broad\b/g,"rd").replace(/\bdrive\b/g,"dr").replace(/\bboulevard\b/g,"blvd").replace(/\blane\b/g,"ln").replace(/\bcourt\b/g,"ct").replace(/\bplace\b/g,"pl").replace(/\bnorth\b/g,"n").replace(/\bsouth\b/g,"s").replace(/\beast\b/g,"e").replace(/\bwest\b/g,"w").replace(/\s+/g," ").trim();
+async function cityFor(street,state){const q=String(street||"").trim();if(!/^\d+[A-Za-z]?\s+\S/.test(q)||/,/.test(q)||(state&&!/^(ca|california)$/i.test(state)))return null;
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4000);const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions=15&location=-117.16,32.72&category=Address&text="+encodeURIComponent(q+", CA"),{signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;
+    const hit=new Map();((await r.json()).suggestions||[]).forEach(x=>{const m=String(x.text||"").match(/^(.*), ([^,]+), CA, (\d{5})(?:-\d{4})?, USA$/);if(m&&stNorm(m[1])===stNorm(q))hit.set(m[2]+m[3],{city:m[2],zip:m[3]})});
+    return hit.size===1?[...hit.values()][0]:hit.size?"many":null}catch(_){return null}}
+const noCity=" No city on the street yet: add the city.";
 async function geoParts(q){const hn=(q.match(/^\s*(\d+[A-Za-z]?)\s/)||[])[1]||"";
   const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q="+encodeURIComponent(q),{headers:{"Accept-Language":"en"}});
   const j=await r.json(),h=j&&j[0];if(!h||!h.address)return null;const a=h.address,road=a.road||a.pedestrian||a.footway||"";
   if(!road&&!a.postcode)return null;const street=[a.house_number||hn,road].filter(Boolean).join(" ")||q.split(",")[0].trim();
   return {address:street,city:a.city||a.town||a.village||a.hamlet||a.suburb||"",state:a.state||(a["ISO3166-2-lvl4"]||"").replace(/^US-/,"")||"",zip:String(a.postcode||"").slice(0,5)}}
 function stCustom(on){STF.custom=on;$("#stm_custom").style.display=on?"":"none";$("#stm_search").style.display=on?"none":"";$("#stm_cl").textContent=on?"Search Address":"Custom Address";
-  if(on&&STF.verified){const v=STF.verified;$("#stm_st").value=v.address||"";$("#stm_city").value=v.city||"";$("#stm_state").value=v.state||"California";$("#stm_zip").value=v.zip||""}}
+  if(on&&STF.verified){const v=STF.verified;$("#stm_st").value=v.address||"";$("#stm_city").value=v.city||"";$("#stm_state").value=v.state||"California";$("#stm_zip").value=v.zip||""}stCheck()}
+/* Save opens when something was changed; on a new stop the other fields open when there is an address (like Smart Moving) */
+const stSnap=()=>JSON.stringify([...document.querySelectorAll("#modal .stme :is(input,select)[id]")].filter(x=>x.id!=="stm_hcs").map(x=>x.value))+JSON.stringify(STF&&STF.hc);
+function stCheck(){if(!STF||!$("#modal .stme"))return;const v=k=>$(k).value.trim(),has=STF.custom?!!(v("#stm_st")||v("#stm_city")||v("#stm_zip")):!!v("#stm_q");
+  if(STF.i==null)document.querySelectorAll("#modal .stme [data-lock]").forEach(x=>x.disabled=!has);
+  $("#stm_save").disabled=!has||stSnap()===STF.snap}
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#modal .stme"))stCheck();else if(e.target.id==="stn")$("#stn_save").disabled=e.target.value.trim()===e.target.defaultValue.trim()});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#modal .stme"))stCheck()});
+/* Additional handicaps: the hard things of this job's own tariff (heavy item, glass, taking furniture apart, second TV), with the tariff's price.
+   What was picked is added to Charges when the stop is saved, the same line that Add Charge makes. Stairs, walk and elevator have their own fields. */
+const hcFees=()=>feesFor("AdditionalServices").filter(f=>f.type==="FlatFee"&&num((f.s||{}).amount)>0&&!/moving service|fuel|travel|stair|elevator|long walk|long carry|administrative|packing|storage$|protection plan|\btips?\b/i.test(f.name));
+function hcDraw(){const h=$("#stm_hc");if(!h||!STF)return;const F=hcFees(),on=chargesNow().filter(c=>F.some(f=>f.name===c.name));
+  h.innerHTML=STF.hc.map((x,k)=>`<div class="hcr"><span>${esc(x.f.name)}</span><span class="mut">${money(x.f.s.amount)} ×</span><input type="number" min="1" step="1" value="${x.n}" data-chg="sthcn" data-k="${k}" aria-label="How many" style="height:36px"><button class="hcx" data-act="sthcx" data-k="${k}" aria-label="Remove">×</button></div>`).join("")+
+   (STF.hco?(F.length?`<select id="stm_hcs" data-chg="sthcadd" aria-label="Additional handicap"><option value="">Choose a handicap</option>${F.map((f,k)=>`<option value="${k}">${esc(f.name)} · ${esc(money(f.s.amount))}</option>`).join("")}</select>`:`<div class="sml mut">This tariff has no other handicaps. Use Add Charge for anything else.</div>`)+
+    `<div class="sml mut">${on.length?"Already on this job: "+on.map(c=>esc(c.name)+" × "+(N((c.q||{}).qty)??1)).join(", ")+". ":""}What you choose is added to Charges when you press Save.</div>`:"");stCheck()}
+CHG.sthcadd=el=>{const f=hcFees()[+el.value];if(!STF||el.value===""||!f)return;const w=STF.hc.find(x=>x.f.name===f.name);if(w)w.n++;else STF.hc.push({f,n:1});hcDraw()};
+CHG.sthcn=el=>{const x=STF&&STF.hc[+el.dataset.k];if(x){x.n=Math.max(1,Math.round(num(el.value))||1);el.value=x.n;stCheck()}};
+function hcSave(L){ensureCharges();L.forEach(({f,n})=>{const was=EST.charges.find(c=>c.name===f.name&&c.type==="FlatFee"&&(c.job||"j1")===JOB);
+  if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge(f);ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}})}
 function openStop(i){const S=stopList(P.opp),s=i==null?null:S[i];if(i!=null&&!s)return;
   const d=s||{type:S.some(x=>x.k==="origin")?"DropOff":"PickUp",flights:0,walk:0,elevator:false};
-  STF={i,custom:false,verified:s?{address:s.address,city:s.city,state:s.state,zip:s.zip}:null,q:s?fullAddr(s):""};
+  STF={i,hc:[],hco:false,custom:false,verified:s?{address:s.address,city:s.city,state:s.state,zip:s.zip}:null,q:s?fullAddr(s):""};
   const op=(arr,v,blank)=>(blank!=null?`<option value="">${blank}</option>`:"")+arr.map(a=>{const [id,nm]=Array.isArray(a)?a:[a,a];return `<option value="${esc(id)}" ${String(v)===String(id)?"selected":""}>${esc(nm)}</option>`}).join("");
   const pts=ptList();if(d.ptype&&!pts.some(x=>x[0]===d.ptype||x[1]===d.ptype))pts.push([d.ptype,d.ptype]);const ptv=(pts.find(x=>x[1]===d.ptype)||[d.ptype])[0];
   const pks=(window.crmList?window.crmList("parking-options"):ST_PK).slice(); /* the list in Settings, setlists.js */if(d.parking&&!pks.includes(d.parking))pks.push(d.parking);
-  modal(`<div class="stm"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
-   <div class="stmrow"><label for="stm_q">Address</label><a href="#" class="lnk sml" data-act="stcustom" id="stm_cl">Custom Address</a></div>
-   <div id="stm_search"><input id="stm_q" data-chg="stq" placeholder="Search Address" autocomplete="off" value="${esc(STF.q)}"><div id="stm_hint" class="sml mut">${s?"":"Start typing, then pick the address from the list."}</div></div>
-   <div id="stm_custom" style="display:none"><div class="stmg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div class="stmg2"><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
-   <div class="stmg"><div><label>Property Name</label><input id="stm_name" value="${esc(d.name||"")}"></div><div><label>Unit Number</label><input id="stm_unit" value="${esc(d.unit||"")}"></div>
-    <div><label>Property Type</label><select id="stm_pt">${op(pts,ptv,"Choose one")}</select></div><div><label>Parking Type</label><select id="stm_pk">${op(pks,d.parking,"Not set")}</select></div></div>
-   <div class="stmg g3"><div><label>Stairs</label><select id="stm_fl">${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div><div><label>Walk Distance</label><select id="stm_wk">${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><label>Elevator(s)</label><select id="stm_el">${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
-   <div class="stmhc"><div class="stmrow"><b>Handicaps</b><a href="#" class="lnk sml" data-act="sthc">Add Additional Handicaps</a></div><div class="mut sml" id="stm_hc">No Handicaps Defined</div></div>
-   <div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stopsave">Save</button></div></div>`);
+  const std=(n,tip)=>`<span class="hcl${s?"":" off"} st-tip" tabindex="-1" data-tip="${esc(tip)}"${n.length>17?" data-w":""}><i>${n}</i></span>`,hourly=EST.method==="hourly"&&!isLD(P.opp),TP=w=>hourly?`An hourly job has no ${w} charge: it only makes the job longer.`:`The ${w} charge of the tariff is added to Charges.`,lk=s?"data-lock":"data-lock disabled";
+  modal(`<div class="stm stme${s?"":" add"}"><div class="stmh"><h2>${s?"Edit":"Add"} Stop</h2><select id="stm_type" class="stmpop" aria-label="Stop type">${op([["PickUp","Pick-up"],["DropOff","Drop-off"]],d.type)}</select></div>
+   <div class="stf stad"><div class="stl"><label for="stm_q">Address *</label><a href="#" class="lnk" data-act="stcustom" id="stm_cl">Custom Address</a></div>
+   <div id="stm_search"><div class="stq"><div class="stqi"><input id="stm_q" data-chg="stq" placeholder="Enter a location" autocomplete="off" value="${esc(STF.q)}"></div><button data-act="stlook" title="${s?"See this address on Google Maps":"Find this address"}" aria-label="${s?"See this address on Google Maps":"Find this address"}">${s?stIc("M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"):ic("search")}</button></div><div id="stm_hint" class="sml mut"></div></div>
+   <div id="stm_custom" style="display:none"><div class="stg"><div class="w2"><label>Street Address</label><input id="stm_st" value="${esc(d.address||"")}"></div><div class="w2"><label>City</label><input id="stm_city" value="${esc(d.city||"")}"></div><div><label>State</label><input id="stm_state" value="${esc(d.state||"California")}"></div><div><label>Postal Code</label><input id="stm_zip" value="${esc(d.zip||"")}"></div></div></div></div>
+   <div class="stg"><div><label for="stm_name">Property Name</label><input id="stm_name" ${lk} value="${esc(d.name||"")}"></div><div><label for="stm_unit">Unit Number</label><input id="stm_unit" ${lk} value="${esc(d.unit||"")}"></div>
+    <div><label for="stm_pt">Property Type</label><select id="stm_pt" ${lk}>${op(pts,s?ptv:(pts.find(x=>x[1]==="House")||[""])[0],"Choose one")}</select></div><div><label for="stm_pk">Parking Type</label><select id="stm_pk" ${lk}>${op(pks,s?d.parking:pks.includes("Private Driveway")?"Private Driveway":"","Not set")}</select></div>
+    <div class="w2"><div class="stl"><label for="stm_fl">Stairs</label>${std("Standard Stairs",TP("stairs"))}</div><select id="stm_fl" ${lk}>${op(ST_FL.map((n,k)=>[k,n]),Math.min(6,num(d.flights)))}</select></div>
+    <div><div class="stl"><label for="stm_wk">Walk Distance</label>${std("Standard Long Carry",TP("long walk"))}</div><select id="stm_wk" ${lk}>${op([...Array(11).keys()].map(k=>[k,walkLabel(k)]),Math.min(10,num(d.walk)))}</select></div><div><div class="stl"><label for="stm_el">Elevator(s)</label>${std("Standard Elevator",TP("elevator"))}</div><select id="stm_el" ${lk}>${op([["1","Yes"],["0","No"]],d.elevator?"1":"0")}</select></div></div>
+   <button class="sthc" data-act="sthc" ${lk}>${stIc("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8")}Add Additional Handicaps</button><div id="stm_hc"></div>
+   <div class="stmf"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="stm_save" data-act="stopsave" disabled>Save</button></div></div>`);
+  $("#modal .mbox").classList.add("st-w","st-e");STF.snap=stSnap();stCheck();
   setTimeout(()=>{const q=$("#stm_q");if(q){q.focus();if(s)q.setSelectionRange(q.value.length,q.value.length)}},50)}
 CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pend&&STF.q===q)return STF.pend;if(STF.verified&&STF.q===q)return Promise.resolve();STF.q=q;STF.verified=null;
   const run=async()=>{const h=$("#stm_hint");if(!q){if(h)h.textContent="";return}
@@ -540,7 +645,7 @@ CHG.stq=el=>{const q=el.value.trim();if(!STF)return Promise.resolve();if(STF.pen
 window.crmStopTyped=q=>{if(!STF||STF.q===q)return;STF.verified=null;const h=$("#stm_hint");if(h){h.className="sml mut";h.textContent="Pick the address from the list."}};
 window.crmStopPick=(v,exact)=>{const inp=$("#stm_q");if(!STF||!inp)return;const q=fullAddr(v);inp.value=q;STF.q=q;STF.verified=v;STF.pend=null;
   const hint=()=>{const h=$("#stm_hint");if(h){h.className="sml";h.innerHTML=`<span style="color:#1e8e3e">✓</span> ${esc(fullAddr(STF.verified))}`+(STF.verified.zip?"":` <span style="color:#c5221f">· no ZIP code found, use Custom Address to add it</span>`)}};hint();
-  if(exact)return;
+  stCheck();if(exact)return;
   /* the list knew the street but not this house: long streets cross ZIP codes, so check the ZIP for the house itself (Save waits for it) */
   const mine=STF,run=(async()=>{let p=null;try{p=await Promise.race([geoParts(q),new Promise(ok=>setTimeout(()=>ok(null),4000))])}catch(_){}
     if(STF!==mine||STF.q!==q||STF.verified!==v||!p||!p.zip||p.zip===v.zip)return;
@@ -548,20 +653,24 @@ window.crmStopPick=(v,exact)=>{const inp=$("#stm_q");if(!STF||!inp)return;const 
     STF.verified={...v,city:v.city||p.city,zip:p.zip};const n=fullAddr(STF.verified);STF.q=n;if($("#stm_q"))$("#stm_q").value=n;hint()})();
   STF.pend=run.finally(()=>{if(STF===mine)STF.pend=null})};
 Object.assign(ACT,{
- stopmenu:el=>{const i=+el.dataset.i;STMENU=STMENU===i?null:i;refreshEst()},
+ stopmenu:el=>{const i=+el.dataset.i,k=byKey();STMENU=STMENU===i?null:i;refreshEst();menuKey(k)},
  stadd:()=>{STMENU=null;openStop(null)},
  stedit:el=>{STMENU=null;if($("#obody .smx"))refreshEst();openStop(+el.dataset.i)},
  stcustom:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(STF)stCustom(!STF.custom)},
- sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();const h=$("#stm_hc");if(h)h.textContent="No Handicaps Defined. Only the standard Stairs, Long Carry and Elevator handicaps are set up (Settings → Handicaps); they come from Stairs, Walk Distance and Elevator(s) above."},
+ sthc:(el,e)=>{if(e&&e.preventDefault)e.preventDefault();if(!STF)return;STF.hco=!STF.hco;hcDraw()},
+ sthcx:el=>{if(STF){STF.hc.splice(+el.dataset.k,1);hcDraw()}},
+ stlook:()=>{const q=$("#stm_q");if(!STF||!q)return;if(!q.value.trim())return q.focus();if(STF.i==null)CHG.stq(q);else window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.value.trim()),"_blank","noopener")},
  stopsave:async el=>{if(!STF)return;let A;
-   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!/^\d{5}/.test(A.zip||""))return toast("Add the ZIP code",true)}
+   let noZip=false;
+   if(STF.custom){A={address:$("#stm_st").value.trim(),city:$("#stm_city").value.trim(),state:$("#stm_state").value.trim(),zip:$("#stm_zip").value.trim()};if(!A.address&&!A.city&&!A.zip)return toast("Enter the address",true);noZip=!/^\d{5}/.test(A.zip||"")}
    else{if(STF.pend&&STF.verified){el.disabled=true;await STF.pend;el.disabled=false;if(!STF)return}
      const q=$("#stm_q").value.trim();if(!q)return toast("Enter the address",true);if(!STF.verified||STF.q!==q||STF.pend){el.disabled=true;await CHG.stq($("#stm_q"));el.disabled=false;if(!STF)return;
      /* Dec 16, 2026 (Eugene: "it doesn't change address"): when the map lookup can't confirm the address, save it as typed instead of stopping */
-     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/\b(\d{5})\b/)||[])[1]||"";
-       if(!zm){stCustom(true);$("#stm_st").value=q.split(",")[0].trim();$("#stm_city").value="";$("#stm_zip").value="";return toast("Add the city and ZIP code",true)}
+     /* Dec 27, 2026 (Daniel, on a live sales call: "I couldn't change it"): Save never stops for a missing ZIP. Whatever was typed is saved;
+        the ZIP can be added later. */
+     if(!STF.verified){const P0=STF.i==null?null:stopList(P.opp)[STF.i],zm=(q.match(/\b(\d{5})(?:-\d{4})?\s*$/)||q.match(/,\s*(\d{5})\b/)||[])[1]||"";
        const t=q.replace(/\b\d{5}(?:-\d{4})?\b/,"").split(",").map(x=>x.trim().replace(/\s+[A-Z]{2}$/,"")).filter(x=>x&&!/^[A-Z]{2}$/.test(x)),sm=(q.match(/\b([A-Z]{2})\s+\d{5}/)||[])[1]||"";
-       STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"CA",zip:zm};STF.custom=false}}A=STF.verified}
+       STF.verified={address:t.length>1?t[0]:(t.length===1&&/\d/.test(t[0])?t[0]:""),city:t.length>1?t[t.length-1]:(t.length===1&&!/\d/.test(t[0])?t[0]:""),state:sm||(P0&&P0.state)||"California",zip:zm};STF.custom=false}}A=STF.verified;noZip=!A.zip}
    const S=stopList(P.opp),prev=STF.i==null?null:S[STF.i],ptv=$("#stm_pt").value;
    const s={...(prev||{}),type:$("#stm_type").value,address:A.address,city:A.city,state:A.state,zip:A.zip,name:$("#stm_name").value.trim(),unit:$("#stm_unit").value.trim(),ptype:ptv,parking:$("#stm_pk").value,flights:+$("#stm_fl").value,walk:+$("#stm_wk").value,elevator:$("#stm_el").value==="1",notes:prev?prev.notes||"":""};
    if(prev)S[STF.i]=s;
@@ -569,9 +678,9 @@ Object.assign(ACT,{
    else if(S.length===1){if(S[0].k==="dest")S.unshift(s);else S.push(s)}
    else if(s.type==="PickUp"){let at=1;for(let k=0;k<S.length-1;k++)if(S[k].type!=="DropOff")at=k+1;S.splice(at,0,s)}
    else S.splice(S.length-1,0,s);
-   const isNew=!prev;STF=null;closeModal();await saveStops(S,isNew?"Stop successfully created.":"Stop successfully updated.")},
+   const isNew=!prev,hc=STF.hc;STF=null;closeModal();await saveStops(S,(isNew?"Stop successfully created.":"Stop successfully updated.")+(noZip?" No ZIP code yet: add it when you have it.":""),hc.length?()=>hcSave(hc):null)},
  stnotes:el=>{STMENU=null;const i=+el.dataset.i,s=stopList(P.opp)[i];if(!s)return;refreshEst();
-   modal(`<div class="stm"><h2>Stop Notes</h2><textarea id="stn" rows="5" placeholder="Add a comment" style="width:100%">${esc(s.notes||"")}</textarea><div class="stmf"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="stnotesgo" data-i="${i}">Save</button></div></div>`)},
+   modal(`<div class="stm"><h2>Stop Notes</h2><textarea id="stn" placeholder="Add a comment" aria-label="Stop notes">${esc(s.notes||"")}</textarea><div class="stmf"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="stn_save" data-act="stnotesgo" data-i="${i}" disabled>Save</button></div></div>`);$("#modal .mbox").classList.add("st-w","st-n")},
  stnotesgo:el=>{const S=stopList(P.opp),i=+el.dataset.i;if(!S[i])return;S[i].notes=$("#stn").value.trim();closeModal();saveStops(S,"Changes saved!")},
  stdel:el=>{STMENU=null;const i=+el.dataset.i;refreshEst();stAsk("Delete Stop?","Are you sure you want to permanently delete this stop?  You cannot undo this action.","Delete",()=>{const S=stopList(P.opp);if(!S[i])return;S.splice(i,1);saveStops(S,"Stop deleted.")})},
  stclear:()=>{STMENU=null;stAsk("Clear stops?","Are you sure you wish to remove all stops from this job?","Clear Stops",()=>saveStops([],"Stops cleared."))},
@@ -587,11 +696,23 @@ Object.assign(ACT,{
    try{setBundle(await api("save_opp",{id:o.id,patch:{extra:ex}}));CALC=calcEstimate(EST,P.opp);await saveEstimate(true);refreshEst();toast("The distance has been updated.")}catch(e){fail(e)}},
  /* the old two-stop editor (Sales tab) now keeps the stop fields it doesn't show (name, state, notes, type) */
  savestops:async()=>{const g=id=>{const v=$("#"+id).value.trim();return v===""?null:v},o=P.opp,ex=JSON.parse(JSON.stringify(o.extra||{}));ex.stops=ex.stops||{};
+   const before=routeKey(o);
    const patch={};[["origin","origin"],["dest","dest"]].forEach(([p,k])=>{["address","city","zip","type"].forEach(f=>patch[p+"_"+f]=g("st_"+p+"_"+f));
+     /* "123 Main St, Santee, CA 92071" typed in one box: the city and ZIP boxes follow what was typed */
+     const full=patch[p+"_address"]||"",was=o[p+"_address"]||"";
+     if(full!==was&&/,/.test(full)){const zm=(full.match(/\b(\d{5})(?:-\d{4})?\s*$/)||[])[1]||"",t=full.replace(/\b\d{5}(?:-\d{4})?\s*$/,"").split(",").map(x=>x.trim()).filter(Boolean).filter(x=>!/^(usa|united states|ca|california)$/i.test(x)).map(x=>x.replace(/\s+(CA|California)$/i,""));
+       if(t.length>1&&/\d/.test(t[0])){patch[p+"_address"]=t[0];patch[p+"_city"]=t[1];if(zm)patch[p+"_zip"]=zm;else if((g("st_"+p+"_zip")||"")===(o[p+"_zip"]||""))patch[p+"_zip"]=null}}
+     else if(full!==was&&full&&/\d/.test(full)&&(g("st_"+p+"_city")||"")===(o[p+"_city"]||"")&&inStr(was,o[p+"_city"]||"\u0000")&&!/\d/.test(was)){/* the old line was only a city and a street replaced it: the city box still holds it, keep it */}
      ex.stops[k]={...(ex.stops[k]||{}),unit:g("st_"+p+"_unit"),parking:g("st_"+p+"_parking"),flights:num(g("st_"+p+"_flights")),walk:num(g("st_"+p+"_walk")),elevator:$("#st_"+p+"_elevator").checked}});
-   EST.rt_miles=num(g("st_rt"))||"";EST.od_miles=num(g("st_od"))||"";patch.extra=ex;closeModal();
-   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved")}catch(e){fail(e)}}
+   let cm="";for(const [p,k] of [["origin","origin"],["dest","dest"]]){const ad=patch[p+"_address"];if(!ad||patch[p+"_city"]||patch[p+"_zip"]||!/^\d/.test(ad)||/,/.test(ad))continue;const c=await cityFor(ad,(ex.stops[k]||{}).state);if(c&&c.city){patch[p+"_city"]=c.city;patch[p+"_zip"]=c.zip;ex.stops[k].state="California";cm+=" City added: "+c.city+" "+c.zip+". Please check it."}else cm+=noCity}
+   if(!$("#st_rt")||P.opp.id!==o.id)return toast("The window was closed, so the stops were not saved.",true);
+   const rtBox=num(g("st_rt")),odBox=num(g("st_od"));EST.rt_miles=rtBox||"";EST.od_miles=odBox||"";patch.extra=ex;closeModal();
+   /* the addresses changed and the miles boxes were left alone: the old miles no longer fit, work them out again */
+   const moved=routeKey({...o,...patch,extra:ex})!==before;if(moved){delete ex.legs;if(!rtBox||String(rtBox)===String(num(o.rt_miles))){EST.rt_miles="";EST.od_miles=""}}
+   try{setBundle(await api("save_opp",{id:o.id,patch}));await saveEstimate(true);renderOpp();toast("Stops saved."+cm);
+     if(moved&&stopList(P.opp).length>1&&typeof window.crmCalcLegs==="function")window.crmCalcLegs(true).then(()=>{try{renderOpp()}catch(_){}}).catch(()=>{})}catch(e){fail(e)}}
 });
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&STMENU!=null){STMENU=null;if($("#obody .smx"))refreshEst()}});
 document.addEventListener("click",e=>{if(STMENU!=null&&!e.target.closest(".smx .stmn")){STMENU=null;if($("#obody .smx"))refreshEst()}});
 /* Dec 20, 2026 (Daniel): estimates are sent from the CRM now. The "Email it to the customer" button uses index.html's
    ACT.emailest (crm_api mail_estimate: emails the portal link from info@elitefurnituremoving.com). The old override here
@@ -612,7 +733,25 @@ const stcss=document.createElement("style");stcss.textContent=`
 .stm .stmg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:14px}.stm .stmg.g3{grid-template-columns:1fr 1fr 1fr}.stm .stmg .w2{grid-column:1/-1}.stm .stmg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stm #stm_hint{margin-top:5px;min-height:16px}.stm .stmhc{margin-top:16px;border-top:1px solid #eef1f4;padding-top:12px}
 .stm .stmf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
-@media(max-width:600px){.stm .stmg,.stm .stmg.g3{grid-template-columns:1fr}}`;document.head.appendChild(stcss);
+@media(max-width:600px){.stm .stmg,.stm .stmg.g3{grid-template-columns:1fr}}
+.st-tip{position:relative;cursor:pointer;outline:none}.st-tip:is(:hover,:focus)::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;box-sizing:border-box;background:#222;color:#fff;font-size:12px;font-weight:400;line-height:17px;padding:6px 9px;border-radius:4px;white-space:normal;text-align:center;z-index:50;pointer-events:none}
+.smx .stops2 .sh .leg.st-tip:first-of-type::after{left:0;transform:none}
+#view .smx .stop .z{color:#006aff;display:inline-flex;align-items:center}:root[data-ui=dark] #view .smx .stop .z{color:#6ba6ff}
+.smx .stop .stmn .menu.stm3{width:112px;min-width:0;box-sizing:border-box;border-radius:4.8px;padding:0;overflow:hidden}.smx .menu.stm3 button{display:flex;align-items:center;gap:3px;width:100%;height:42px;padding:9px 5px;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:400;line-height:21px;white-space:nowrap;cursor:pointer}.smx .menu.stm3 button:hover{background:var(--panel2)}.smx .menu.stm3 button{letter-spacing:-.168px}.smx .menu.stm3 svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+:root[data-ui=dark] .smx .menu.stm3{box-shadow:0 0 0 1px var(--line),0 4px 16px rgba(0,0,0,.6)}
+#modal .mbox.st-w{width:min(560px,100%);box-sizing:border-box;display:flex;flex-direction:column}#modal .st-w>.stm{flex:1;max-width:none;display:flex;flex-direction:column}#modal .st-w .stmf{margin-top:auto;padding-top:20px;gap:10px;align-items:center}#modal .mbox.st-w .stm .stmf .btn{height:45px;min-height:45px;font-size:16px;font-weight:500;padding:0 10.4px;border-width:1.5px;letter-spacing:0;border-radius:3px}#modal .st-w .stmf .btn.link{color:var(--link)}#modal .st-w .stmf .btn:disabled{opacity:.5;cursor:default}
+@media(min-width:801px){#modal .mbox.st-w{padding:31px}#modal .mbox.st-e{min-height:712px}#modal .mbox.st-n{min-height:672px}}
+#modal .mbox.st-n h2{margin:0 0 16px}#modal .mbox.st-n textarea{flex:none;height:439px;padding:12px 16px;border:1.5px solid #999;border-radius:3px;background:var(--panel);resize:none}@media(max-width:800px){#modal .mbox.st-n textarea{min-height:260px}}
+#modal .mbox.st-e .stmh{margin:0 0 22px;gap:14px}#modal .mbox.st-e .stmh h2{margin:0}#modal .mbox.st-e .stmh select.stmpop{width:auto;min-height:0;height:28px;padding:0 2px;border:0;color:var(--link);font-size:16px;font-weight:400;background:transparent}#modal .st-e .stmpop option{color:var(--text);background:var(--panel)}
+#modal .st-e label{margin:0 0 4px;color:var(--sm64,var(--muted));display:block}#modal .st-e .stl{display:flex;justify-content:space-between;gap:8px;line-height:20px}#modal .st-e .stl>label{white-space:nowrap}#modal .st-e .stl .lnk{font-size:14px;font-weight:600;color:var(--link)}
+#modal .st-e .stg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:19px 16px}#modal .st-e .w2{grid-column:1/-1}#modal .st-e .stad{margin-bottom:19px;position:relative}
+#modal .mbox.st-e .stme :is(input,select):not(.stmpop){height:47px;border:1.5px solid #999;border-radius:3px;background-color:var(--panel);color:var(--text);font-size:16px;font-weight:400;padding:8px 16px}#modal .mbox.st-e .stme :is(input,select):not(.stmpop):disabled{background-color:#f2f2f2;border-color:#ccc;opacity:1;color:rgba(0,0,0,.4)}:root[data-ui=dark] #modal .mbox.st-e .stme :is(input,select):not(.stmpop):disabled{background-color:var(--panel2);border-color:var(--line);color:rgba(255,255,255,.4)}
+#modal .st-e .stq{display:flex;gap:4px;position:relative}#modal .st-e .stqi{flex:1;min-width:0;position:relative}#modal .st-e .stq>button{width:56px;height:47px;flex:none;border:1.5px solid #999;border-radius:3px;background:var(--panel);color:var(--link);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}#modal .st-e .stq svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;margin:0}#modal .st-e .add .stq>button{position:absolute;right:8px;top:7.5px;width:32px;height:32px;border:0}#modal .mbox.st-e .add #stm_q{padding-right:46px}
+#modal .st-e #stm_hint{margin:0;min-height:0;font-size:12px;line-height:17px}@media(min-width:601px){#modal .st-e #stm_hint{position:absolute;left:0;right:0;top:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#modal .st-e .hcl{font-size:14px;font-weight:500;color:var(--link);min-width:0;display:block}#modal .st-e .hcl[data-w] i{max-width:103px}#modal .st-e .hcl i{display:block;margin-left:auto;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modal .st-e .hcl.off{color:var(--text);opacity:.45}#modal .st-e .hcl.st-tip::after{left:auto;right:0;transform:none}
+#modal .st-e .sthc{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:19px 0 0;padding:0;border:0;background:none;color:var(--link);font:inherit;font-size:14px;font-weight:600;line-height:21px;cursor:pointer}#modal .st-e .sthc:disabled{color:var(--text);opacity:.25;cursor:default}#modal .st-e .sthc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#modal .st-e #stm_hc:not(:empty){margin-top:10px;display:flex;flex-direction:column;gap:8px}#modal .st-e .hcr{display:flex;align-items:center;gap:8px;font-size:14px}#modal .st-e .hcr>span:first-child{flex:1;min-width:0}#modal .mbox.st-e .stme .hcr input{width:64px;height:36px;min-height:0;padding:4px 8px}#modal .st-e .hcx{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:4px}
+@media(max-width:600px){#modal .st-e .stg{grid-template-columns:minmax(0,1fr)}}`;document.head.appendChild(stcss);
 
 function accessMini(){const x=((P.opp.extra||{}).stops)||{};
   const r=(k,t)=>{const e=x[k]||{};return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:70px;font-size:12px">${t}</b><label class="chk">Stairs (flights) <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="flights" value="${esc(e.flights||"")}"></label><label class="chk"><input type="checkbox" data-chg="acc" data-k="${k}" data-f="elevator" ${e.elevator?"checked":""}> Elevator</label><label class="chk">Long walk <input type="number" min="0" style="width:60px" data-chg="acc" data-k="${k}" data-f="walk" value="${esc(e.walk||"")}"></label></div>`};
@@ -631,17 +770,20 @@ function tvNote(){const o=P.opp;if(["completed","closed"].includes(o.status))ret
   const have=(EST.charges||[]).filter(c=>TVRE.test(c.name)).reduce((a,c)=>a+(N((c.q||{}).qty)??1),0)+(Array.isArray(EST.charges)?0:num((EST.services||{})[f[0]])),due=Math.max(0,t.big-1);
   if(have>0&&have>=due)return "";const add=due>have?due-have:1;
   return `<div class="warn" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">This job has ${t.all} TVs. The first is free, each additional TV over 50 inches is ${money(num(f[1]))}.${t.maybe?` Check the size of ${t.maybe}: the inventory does not say if ${t.maybe===1?"it is":"they are"} over 50 inches.`:""}</span><button class="btn sm" data-act="smxtv" data-n="${add}">Add ${add} × ${money(num(f[1]))}</button></div>`}
+/* the Rate column in Smart Moving's words */
+const rateTxt=d=>String(d||"").replace(/^([\d.]+) cuft @/,(m,n)=>num(n).toFixed(2)+" cuft @").replace(/ min\)$/," minimum)");
 function chargesCard(){const c=CALC,manual=Array.isArray(EST.charges);
-  const multi=jobsOf().length>1,jn=id=>jobsOf().findIndex(j=>j.id===(id||"j1"))+1;
-  const rows=c.lines.map((l,i)=>`<tr data-i="${i}"><td class="dr" ${manual?`draggable="true" data-drag="${i}" title="Drag to change the order" style="cursor:grab"`:""}>${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}${multi?` <span class="chipg" style="font-size:10.5px">${P.opp.quote_number}-${jn(l.job)}</span>`:""}</td><td class="rt" title="${esc(l.detail||"")}">${esc(l.detail||"")}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
-   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu"><div data-act="smxedit" data-i="${i}">Edit Charge</div><div data-act="smxmove" data-i="${i}" data-d="-1">Move up</div><div data-act="smxmove" data-i="${i}" data-d="1">Move down</div><div data-act="smxdel" data-i="${i}" style="color:var(--bad)">Remove Charge</div></div>`:""}</td></tr>`).join("");
-  const extraDisc=num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
-  return `<div class="card chg"><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
-    ${manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}</div>
-   ${isLD(P.opp)?ldStart():""}
-   <div style="overflow-x:auto;margin-top:10px"><table class="ch"><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
+  /* only the lines of the job that is open. data-i stays the place in the whole list, so edit, menu and drag reach the right charge */
+  const m1=JOB==="j1",js=jobSum(JOB);
+  const rows=c.lines.map((l,i)=>jobId(l)!==JOB?"":`<tr data-i="${i}"><td class="dr" ${manual?`draggable="true" data-drag="${i}" title="Drag to change the order" style="cursor:grab"`:""}>${manual?"⠿":""}</td><td class="nm" data-act="smxedit" data-i="${i}" title="${esc(l.label)}">${esc(l.label)}</td><td class="rt" title="${esc(l.detail||"")}">${esc(rateTxt(l.detail))}</td><td class="r">${money(l.amount)}</td><td class="r">${l.disc?"-"+money(l.disc):"--"}</td><td class="r">${money(r2(l.amount-(l.disc||0)))}${l.ov?`<span class="ovd" title="This charge has overridden values.">●</span>`:""}</td>
+   <td class="mn"><button class="kb" data-act="smxmenu" data-i="${i}" aria-label="Charge options">⋮</button>${MENU===i?`<div class="menu" role="menu"><div role="menuitem" tabindex="0" data-act="smxedit" data-i="${i}">${msi("edit")}Edit Charge</div><div role="menuitem" tabindex="0" data-act="smxdel" data-i="${i}">${msi("delete")}Remove Charge</div><div role="menuitem" tabindex="0" data-act="smxmove" data-i="${i}" data-d="-1">${msi("arrow_upward")}Move up</div><div role="menuitem" tabindex="0" data-act="smxmove" data-i="${i}" data-d="1">${msi("arrow_downward")}Move down</div></div>`:""}</td></tr>`).join("");
+  const extraDisc=m1&&num(EST.discount)>0?`<tr><td></td><td>Discount</td><td></td><td></td><td class="r">-${money(EST.discount)}</td><td class="r">-${money(EST.discount)}</td><td></td></tr>`:"";
+  return `<div class="card chg${SHUT.ch?" cl":""}" data-fold><div class="hd"><h3 class="ct">Charges</h3><button class="chipb" data-act="smxadd">${ic("plus")}Add Charge</button><span class="sp"></span>
+    ${!m1?"":manual?`<button class="lnk" data-act="smxauto" title="Throw away the edited charges and price automatically from the tariff">Use automatic pricing</button>`:`<span class="sml mut">Automatic pricing from the tariff. Add or edit a charge to change it.</span>`}${foldBtn("ch","the charges")}</div>
+   ${m1&&isLD(P.opp)?ldStart():""}
+   <div style="overflow-x:auto;margin-top:10px"><table class="ch cw"><colgroup><col class="c1"><col class="c2"><col class="c2"><col class="c3"><col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr><th></th><th>Name</th><th>Rate</th><th class="r">Subtotal</th><th class="r">Discount</th><th class="r">Total cost</th><th></th></tr></thead>
     <tbody>${rows||`<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">Add a charge to this job to calculate costs.</td></tr>`}${extraDisc}
-    <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(c.subtotal)}</td><td class="r">${c.discount?"-"+money(c.discount):"--"}</td><td class="r">${money(c.total)}</td><td></td></tr></tbody></table></div>
+    <tr class="tot"><td></td><td>Estimated Total</td><td></td><td class="r">${money(js.sub)}</td><td class="r">${js.disc?"-"+money(js.disc):"--"}</td><td class="r">${money(js.total)}</td><td></td></tr></tbody></table></div>
    ${(c.warnings||[]).filter(w=>!(isLD(P.opp)&&/local service area|tariff is for local|No inventory yet/.test(w))).map(w=>`<div class="warn" style="margin-top:10px">${esc(w)}</div>`).join("")}${tvNote()}</div>`}
 
 /* drag a charge by its dots to another place in the list */
@@ -665,14 +807,20 @@ ACT.smxld=el=>{const t=el.dataset.t,o=P.opp,c=ctxOf(EST,o,CALC);EST.charges=[];E
   else{EST.charges.push({id:uid(),cat:"TripAndTravelFees",name:"Truck Fee (covers driving between origin and destination)",type:"Flat",s:{amount:2750},q:{}})}
   if(t!=="shared")EST.charges.push({id:uid(),cat:"MovingLabor",name:"Moving Labor - Hourly (loading and unloading)",type:"Hourly",q:{crew:2,rate:149,hours:Math.max(2,Math.ceil(num(c.hours)||3))}});
   save();toast(el.dataset.auto?"Long-distance price set from the tariff":"Charges started from the long-distance tariff")};
-function notesCard(){const nt=EST.notes||{},k=COMP.ntab||(window.crmNoteTab?window.crmNoteTab():"internal");
-  return `<div class="card notes"><div class="hd"><h3 class="ct">Job Notes</h3></div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}">${t[1]}${String(nt[t[0]]||"").trim()?' <span title="Has a note" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#306eba;vertical-align:middle"></span>':""}</button>`).join("")}</div>
-   <textarea data-chg="estnote" data-f="${k}" placeholder="Please click to edit">${esc(nt[k]||"")}</textarea>
-   <div class="sml mut" style="text-align:right;margin-top:6px">Visibility: ${k==="customer"?"Visible to the customer on the estimate":k==="crew"?"Shown to the crew":"Visible to office only"}</div></div>`}
+/* a second job shows the notes of the opportunity (EST.notes) until something is typed there; that tab then belongs to the job (EST.jobs[].notes) */
+const noteJob=id=>(Array.isArray(EST.jobs)?EST.jobs:[]).find(j=>j.id===id);
+const noteOwn=(j,k)=>!!(j&&j.notes&&Object.prototype.hasOwnProperty.call(j.notes,k));
+function noteSet(t){const f=t.dataset.f,id=t.dataset.j||"j1";if(id==="j1"){EST.notes=EST.notes||{};EST.notes[f]=t.value;return}const j=noteJob(id);if(j){j.notes=j.notes||{};j.notes[f]=t.value}}
+CHG.estnote=el=>{noteSet(el);queueSave()};
+ACT.smxnoteshare=el=>{if(!mayEdit())return;const j=noteJob(JOB),k=el.dataset.f;if(!j||!j.notes)return;delete j.notes[k];if(!Object.keys(j.notes).length)delete j.notes;save()};
+function notesCard(){const jb=noteJob(JOB),nt={...(EST.notes||{}),...((jb&&jb.notes)||{})},k=COMP.ntab||(window.crmNoteTab?window.crmNoteTab():"internal");
+  return `<div class="card notes${SHUT.nt?" cl":""}" data-fold><div class="hd"><h3 class="ct">Job Notes</h3><span class="sp"></span>${foldBtn("nt","the job notes")}</div><div class="subtabs">${[["internal","Internal"],["customer","Customer"],["crew","Crew Notes","The crew sees this note in the Crew App"],["crew_feedback","Crew Feedback"],["dispatcher","Dispatcher Notes"]].map(t=>`<button class="${k===t[0]?"on":""}" data-act="ntab" data-t="${t[0]}"${t[2]?` title="${t[2]}"`:""}>${t[1]}${t[2]?' <span class="nq">?</span>':""}${String(nt[t[0]]||"").trim()?' <span title="Has a note" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#306eba;vertical-align:middle"></span>':""}</button>`).join("")}</div>
+   <textarea data-chg="estnote" data-j="${esc(JOB)}" data-f="${k}" ${k==="crew_feedback"?'class="fb" placeholder="None"':'placeholder="Please click to edit"'}>${esc(nt[k]||"")}</textarea>
+   <div class="nvis">${noteOwn(jb,k)?`<button class="lnk" data-act="smxnoteshare" data-f="${k}" title="Throw away the note of this job and show the note of the first job again">Use the note of job 1</button>`:""}<span><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b>Visibility</b> ${noteOwn(jb,k)&&k!=="internal"?({customer:"Only in the office. The quote shows the note of job 1.",crew:"Only in the office. The crew sees the note of job 1."})[k]||"Only on this job, in the office.":({customer:"Customers will see these notes on their quote.",crew:"Visible to crew.",crew_feedback:"Entered by crew.",dispatcher:"Visible to dispatcher."})[k]||"Visible to office only."}</span></div></div>`}
 
 /* notes save a moment after the typing stops, without drawing the page again under the cursor */
 let NOTE_T=null;
-document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.chg!=="estnote"||!EST||!P||!P.opp)return;EST.notes=EST.notes||{};EST.notes[t.dataset.f]=t.value;const id=P.opp.id;clearTimeout(NOTE_T);
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.chg!=="estnote"||!EST||!P||!P.opp)return;noteSet(t);const id=P.opp.id;clearTimeout(NOTE_T);
   NOTE_T=setTimeout(()=>{if(!P||!P.opp||P.opp.id!==id)return;if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}saveEstimate(true)},1200)});
 const SMI=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{});
 const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:"America/Los_Angeles"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"})};
@@ -680,7 +828,7 @@ const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocale
    counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
 /* signed or not, in one word: the CRM's own signature or the one copied from Smart Moving, whichever is newer */
 window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
-  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return typeof signState==="function"&&signState()==="changed"?["y","Signed"+d(o.signed_at)+", changed since"]:["g","Signed"+d(o.signed_at)];
+  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return ["g","Signed"+d(o.signed_at)]; /* stays signed when the charges change (Daniel, Dec 29, 2026); window.estAdjust says what they are now */
   if(sm)return ["g","Signed"+d(I.signedAt)];return ["n",o.sent_at?"Not signed (sent"+d(o.sent_at)+")":"Not signed"]};
 /* the newest signed contract / bill of lading of this job; same = signed for the total the estimate has now */
 window.contractSigned=()=>{const g=(P.signatures||[]).filter(z=>!z.voided&&/contract$/.test(z.doc_id||"")).sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)))[0];
@@ -693,47 +841,77 @@ function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,cr
   if(!sm)return "";const cur=EST.src==="sm"||EST.crm_edited_at?CALC.total:num(I.total);
   if(Math.abs(num(I.accepted)-num(cur))<0.01)return "";
   return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
+const CK0=[{label:"Items to take apart / assemble (0 if none)"},{label:"Glass / marble items to wrap (0 if none)"}];
+/* tags of the opportunity: the list kept with the estimate, Smart Moving's copy until somebody changes it */
+const estTags=()=>Array.isArray(EST.tags)?EST.tags:(SMI().tags||[]);
+/* a small list that opens under the word that was clicked and closes with Escape or a click elsewhere */
+const popClose=()=>{const d=$("#es_pop");if(d)d.remove()};
+/* a second press on the same word closes its list, a press on another word opens that one */
+const popSame=el=>{const d=$("#es_pop"),same=!!d&&d.dataset.o===el.dataset.act;popClose();return same};
+/* the page is drawn again after each change, so the word is looked up by its name */
+const popFrom=d=>d._o&&d._o.isConnected?d._o:document.querySelector(`#obody [data-act="${d.dataset.o||"-"}"]`);
+function popPut(d,el){const b=el.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;d.style.left=Math.max(8,Math.min(d.classList.contains("jmn")?b.right-w:b.left,innerWidth-w-8))+"px";
+  d.style.top=(b.bottom+4+h>innerHeight&&b.top-h-4>0?b.top-h-4:Math.max(8,Math.min(b.bottom+4,innerHeight-h-8)))+"px"}
+["scroll","resize"].forEach(k=>addEventListener(k,e=>{const d=$("#es_pop");if(!d||(e.target.nodeType===1&&d.contains(e.target)))return;const el=popFrom(d);if(!el)return;const b=el.getBoundingClientRect();if((b.bottom<0||b.top>innerHeight)&&!d.contains(document.activeElement))return popClose();popPut(d,el)},true));
+/* opened with the keyboard (a click without a mouse): the first line gets the focus */
+const byKey=()=>{const e=window.event;return !!e&&e.type==="click"&&e.detail===0&&e.isTrusted};
+function pop(el,html,w){popClose();const d=document.createElement("div");d.id="es_pop";d.style.width=w+"px";d.innerHTML=html;document.body.appendChild(d);d._o=el;d.dataset.o=el.dataset.act||"";popPut(d,el);if(byKey())setTimeout(()=>{const f=d.querySelector("button:not(:disabled),input");if(f)f.focus({preventScroll:true})},0);return d}
+window.esPop=pop;window.esPopClose=popClose;
+document.addEventListener("pointerdown",e=>{const d=$("#es_pop");if(d&&!d.contains(e.target)&&!e.target.closest('[data-act="smxvmenu"],[data-act="smxtag"],[data-act="smxrooms"],[data-act="smxjobmenu"]'))popClose()},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const d=$("#es_pop");if(!d)return;const el=d.contains(document.activeElement)&&popFrom(d);popClose();if(el)el.focus({preventScroll:true})});window.addEventListener("hashchange",popClose);
+/* a tag is a label for the office: adding one is not a change of the estimate, so a copy from Smart Moving stays one */
+const tagSave=L=>{if(!mayEdit())return;EST.tags=L;_qs()};
+const TAGS=["Piano Move","Repeat Customer","VIP"];
+ACT.smxtagx=el=>tagSave(estTags().filter(x=>x!==el.dataset.v));
+ACT.smxtagon=el=>{const v=el.dataset.v,L=estTags();popClose();tagSave(L.includes(v)?L.filter(x=>x!==v):[...L,v])};
+const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS,...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
+  return F.map(x=>`<button data-act="smxtagon" data-v="${esc(x)}"><i>${L.includes(x)?"✓":""}</i>${esc(x)}</button>`).join("")+(k&&!A.some(x=>x.toLowerCase()===k)?`<button data-act="smxtagon" data-v="${esc(q.trim())}"><i>+</i>Add "${esc(q.trim())}"</button>`:"")};
+ACT.smxtag=el=>{if(popSame(el))return;const d=pop(el,`<div class="q"><input id="smx_tag" maxlength="40" autocomplete="off" placeholder="Search tags" aria-label="Search tags">${ic("search")}</div><div id="smx_tags">${tagRows("")}</div>`,250),i=$("#smx_tag");i.focus();i.addEventListener("input",()=>{$("#smx_tags").innerHTML=tagRows(i.value)});i.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=d.querySelector("#smx_tags button");if(b)b.click()}})};
+/* a custom field is changed in its own small window, like Smart Moving */
+ACT.smxcf=el=>{const k=el.dataset.k,l=el.dataset.l,n=k!=="custom_field_3";const m=modal(`<h2>Edit ${esc(l)}</h2><label>${esc(l)}<input id="smx_cf" ${n?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(el.dataset.v)}" placeholder="${esc(l)}"></label><div class="jb-f"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxcfok" data-k="${k}">Save</button></div>`);m.querySelector(".mbox").classList.add("jb-dlg","cfd");setTimeout(()=>{const i=$("#smx_cf");if(i)i.focus()},50)};
+ACT.smxcfok=async el=>{const i=$("#smx_cf"),key=el.dataset.k;if(!i)return;const value=i.value.trim();el.disabled=true;try{setBundle(await sapi("extra_save",{id:P.opp.id,key,value}));closeModal();refreshEst();toast("Changes saved!")}catch(e){el.disabled=false;fail(e)}};
 function infoSide(){const o=P.opp,t=tariffOf(o),I=SMI();
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   /* branch, estimator, coordinator and the custom fields: the CRM's own value first (saved like on the Sales tab), Smart Moving's copy after it */
   const ex=o.extra||{},x=(k,L,v,must)=>`<select data-chg="sxextra" data-k="${k}" aria-label="${k}">${must?"":`<option value="">Unassigned</option>`}${(v&&!L.includes(v)?[v,...L]:L).map(n=>`<option value="${esc(n)}" ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
   const CK=["items_to_assemble","glass_items","custom_field_3"];
-  return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">Information</h3></div><div class="kv2">
+  return `<div class="card info"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("info")}Information</h3></div><div class="kv2">
    <span>Quote</span><b>${o.quote_number}</b>
    <span>Binding Type</span><select data-chg="smxbind" aria-label="Binding Type">${bindOpts(o)}</select>
    <span>Branch</span>${x("branch",["San Diego","San Jose"],String(ex.branch||(/san jose/i.test(I.branch||"")?"San Jose":"San Diego")).replace(/\s*\(National City\)/i,""),1)}
-   <span>Tariff</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+   <span>Tariff</span><span class="wsel"><span>${esc((TARIFFS().find(x=>x.id===EST.tariff_id)||t||{name:"Automatic"}).name)}</span><select data-chg="smxtariff" aria-label="Tariff"><option value="">${esc(t?t.name+" (auto)":"Automatic")}</option>${TARIFFS().map(x=>`<option value="${esc(x.id)}" ${EST.tariff_id===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></span>
    <span>Type</span>${s("move_type",["Local","Intrastate","Interstate"],o.move_type)}
    <span>Sales</span>${s("sales_rep",repNames(),o.sales_rep)}
    <span>Estimator</span>${x("estimator",repNames(),ex.estimator||I.estimator||"")}<span>Move Coordinator</span>${x("coordinator",repNames(),ex.coordinator||ex.move_coordinator||I.coordinator||"")}
    <span>Source</span>${s("source",crmSources(),o.source)}
+   ${o.signed_at||I.signedAt?`<span>Signed at</span><span>${esc(smTs(o.signed_at&&(!I.signedAt||new Date(o.signed_at)>=new Date(I.signedAt))?o.signed_at:I.signedAt))}</span>`:""}
    <span>Lead Status</span>${s("lead_status",lines(SET.lead_statuses),o.lead_status)}
+   <span>Tags</span><span class="tgs">${estTags().map(x=>`<span class="chipb">${esc(x)}<button data-act="smxtagx" data-v="${esc(x)}" aria-label="Remove ${esc(x)}">×</button></span>`).join("")}<button class="lnk" data-act="smxtag" aria-label="Add a tag" title="Add a tag">${ic("plus")}</button></span>
+   ${(I.custom&&I.custom.length?I.custom:CK0).map((c,i)=>{const k=CK[i],own=k&&Object.prototype.hasOwnProperty.call(ex,k),v=own?ex[k]:c.value,t=v==null||v===""?"--":String(v);return `<span>${esc(c.label)}</span><span class="cfv">${esc(t)}${k?`<button data-act="smxcf" data-k="${k}" data-l="${esc(c.label)}" data-v="${t==="--"?"":esc(t)}" aria-label="Edit ${esc(c.label)}">${ic("edit")}</button>`:""}</span>`}).join("")}
    <span>Signature</span><span title="${o.signed_at?"Signed "+esc(fts(o.signed_at)):I.signedAt?"Signed "+esc(smTs(I.signedAt)):""}">${signChip()}</span>
-   ${P.smx?`<span>Tags</span><span>${(I.tags||[]).length?(I.tags||[]).map(x=>`<span class="chipb" style="margin:0 4px 4px 0;display:inline-block">${esc(x)}</span>`).join(""):'<span class="mut">+</span>'}</span>`:""}
-   ${(I.custom||[]).map((c,i)=>`<span title="${esc(c.label)}">${esc(/take apart/i.test(c.label)?"Items to assemble":/glass|marble/i.test(c.label)?"Glass / marble items":String(c.label).replace(/\s*\(0 if none\)/i,""))}</span>${CK[i]?`<input data-chg="sxextra" data-k="${CK[i]}" ${i<2?'type="number" min="0" step="1"':'maxlength="200"'} value="${esc(ex[CK[i]]!=null&&ex[CK[i]]!==""?ex[CK[i]]:c.value==null?"":c.value)}" placeholder="--" aria-label="${esc(c.label)}">`:`<span>${c.value==null||c.value===""?"--":esc(c.value)}</span>`}`).join("")}
    <span>Status</span><select data-chg="oppf" data-f="status" aria-label="Status">${Object.keys(STAT).map(k=>`<option value="${k}" ${k===o.status?"selected":""}>${STAT[k]}</option>`).join("")}</select>
-   <span>Service</span>${s("service_type",svcTypes(),o.service_type)}
+   <span>Service</span>${s("service_type",svcTypes(),o.service_type||"Moving")}
    <span>Valuation</span><select data-chg="estf" data-f="valuation" aria-label="Valuation">${plist(SET.valuation).map(a=>`<option ${a[0]===CALC.valuation?"selected":""}>${esc(a[0])}</option>`).join("")}</select></div>
-   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="otab" data-t="sales">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
+   <div class="infolinks"><a data-act="smxversions">${ic("clock")}Versions</a><a data-act="epact">${ic("clock")}Activity</a><a data-act="smxdocopen">${ic("doc")}Docs</a></div></div>`}
 
-function priceRange(t){const R=((SET.sm_est||{}).price_ranges||[]).slice().sort((a,b)=>a.value-b.value);const e=R.find(x=>num(x.value)>=t);
-  if(e)return [num(e.lowValue),num(e.highValue)];return [Math.floor(t*0.95/50)*50,Math.ceil(t*1.1/50)*50]}
-function totalSide(){const c=CALC,[lo,hi]=priceRange(c.total),nte=num(EST.nte);
-  return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">Opportunity Total</h3></div>
+const dots=(act,t)=>`<button class="ep-dots" data-act="${act}" aria-label="${t}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`;
+function totalSide(){const c=CALC,[lo,hi]=crmRangeOf(EST,c.total),nte=num(EST.nte);
+  return `<div class="card ot"><div class="hd" style="margin-bottom:4px"><h3 class="ct">${ic("info")}Opportunity Total</h3></div>
    <div class="l"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>
-   <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">${c.discount?"Change discount":"Add Discount"}</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
-   <div class="l"><span>Sales Tax</span><span>--</span></div>
+   <div class="l"><span>Discounts<br><a href="#" class="lnk" data-act="smxdisc">Add Discount</a></span><span>${c.discount?"-"+money(c.discount):""}</span></div>
+   <div class="l"><span>Sales Tax</span><span class="ep-v">-- ${dots("eptaxm","Sales tax options")}</span></div>
    <div class="l big"><span>Estimated Total</span><span>${money(c.total)}</span></div>
-   <div class="rng"><span>Price Range</span><span>${money(lo)} - ${money(hi)}</span></div>
+   <div class="rng"><span>Price Range</span><span class="ep-v">${money(lo)} - ${money(hi)} ${dots("eprngm","Price range options")}</span></div>${Array.isArray(EST.price_range)&&hi<c.total?`<div class="sml" style="padding-top:8px;color:#e37f46">The typed price range is below the total.</div>`:""}
    ${nte?`<div class="l"><span>Not-to-Exceed<br><a href="#" class="lnk" data-act="smxnte">Change</a></span><span>${money(nte)}</span></div>`:`<div class="l" style="border:0"><a href="#" class="lnk" data-act="smxnte">${ic("plus")}Add Not-to-Exceed</a></div>`}
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
-   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
+   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div>${depFee()?`<div class="l" style="border:0;padding-top:0"><span>${feePct()}% card fee on the deposit, added to the bill</span><span>${money(depFee())}</span></div>`:""}</div>`}
 
 const invLock=()=>`<a href="#" class="lnk" data-act="invlock" title="Locked: the customer can look at the list but not change it">${ic("lock")}${(P.opp.extra||{}).inv_locked==="yes"?"Locked":"Unlocked"}</a>`;
 function invSide(){const c=CALC,i=c.inv||{};
-  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("box")} Inventory</h3>${window.crmSalesDbOn?invLock():""}<span class="sp"></span>${ACT.msask&&(P.opp.phone||P.opp.email)?`<a href="#" class="lnk" data-act="invask" title="Write to the customer and ask for the item list">Request</a>`:""}<a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
+  return `<div class="card inv"><div class="hd" style="margin-bottom:10px"><h3 class="ct">${ic("clip")}Inventory</h3><span class="sp"></span><a href="#" class="lnk" data-act="inventory">${ic("edit")}Edit</a></div>
    <div class="nums"><div><b>${r1(c.vol)} cuft</b><span class="sml mut">Volume</span></div><div><b>${c.weight.toLocaleString()} lbs</b><span class="sml mut">Weight</span></div>
-   <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">CP</span> ${packCount("cp")}</div><div><span class="mut">Items</span> ${i.items||0}</div><div><span class="mut">PBO</span> ${packCount("pbo")}</div></div></div>`}
+   <div><span class="mut">Rooms</span> ${i.rooms||0}</div><div><span class="mut">CP</span> ${packCount("cp")}</div><div><span class="mut">Items</span> ${i.items||0}</div><div><span class="mut">PBO</span> ${packCount("pbo")}</div></div>
+   <div class="infolinks ivf"><span class="ivl">${window.crmSalesDbOn?invLock():""}</span>${ACT.msask&&(P.opp.phone||P.opp.email)?`<a href="#" class="lnk" data-act="invask" title="Write to the customer and ask for the item list">${ic("mail")}Request</a>`:""}</div></div>`}
 const packCount=k=>(EST.rooms||[]).reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+num(it[k])+((k==="cp"?/\(CP\)/:/\(PBO\)/).test(it.n||"")?num(it.q):0),0),0);
 
 ACT.invlock=async()=>{const on=(P.opp.extra||{}).inv_locked==="yes";try{setBundle(await sapi("extra_save",{id:P.opp.id,key:"inv_locked",value:on?null:"yes"}));smxEstimate();toast(on?"The customer can change the inventory again":"The customer can no longer change the inventory")}catch(e){fail(e)}};
@@ -742,20 +920,28 @@ ACT.invask=()=>{const o=P.opp,k=o.email?"email":"text";ACT.otab({dataset:{t:"sal
 let UI_ID=null;
 function smxEstimate(){
   if(P&&P.opp&&UI_ID!==P.opp.id){UI_ID=P.opp.id;JOBEDIT=TRIPOPEN=false;JOB="j1"} /* what was open on the last customer stays there */
-  if(window.crmSalesDbOn===undefined&&window.crmSalesDb){const id=P.opp.id;window.crmSalesDbOn=false;window.crmSalesDb().then(on=>{const h=$(".smx .inv .hd h3");if(on&&h&&P.opp&&P.opp.id===id&&!$('[data-act="invlock"]'))h.insertAdjacentHTML("afterend",invLock())})}
+  if(window.crmSalesDbOn===undefined&&window.crmSalesDb){const id=P.opp.id;window.crmSalesDbOn=false;window.crmSalesDb().then(on=>{const h=$(".smx .inv .ivl");if(on&&h&&P.opp&&P.opp.id===id&&!$('[data-act="invlock"]'))h.innerHTML=invLock()})}
   const ob=$("#obody");if(!ob)return;const o=P.opp,c=CALC,sx=SX(),t=tariffOf(o);
   const se=(o.extra||{}).sm_est;
   const head=`<div class="hd"><h2 class="t">Estimate - #${o.quote_number}</h2><span id="es_ind" class="mut sml"></span><span class="sp"></span>
    ${window.sfSmartAction?"":`<button class="btn" data-act="sendest">${o.sent_at?"Send again":"Send Estimate"}</button>`}${sx.bookMenu?sx.bookMenu():""}</div>`;
   const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
-  ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}</div>${notesCard()}</div>
-   <div class="col">${signedBanner()}${infoSide()}${totalSide()}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}${typeof window.payCard==="function"?window.payCard():""}<div id="es_cust" class="col" style="gap:14px">${typeof custCard==="function"?custCard():""}${docsCompact()}</div>${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}</div></div>`;
-  ensureDrawer();
+  ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}${notesCard()}</div></div>
+   <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
+  ensureDrawer();menuFit();
 }
+/* the 3-dot menu of a charge or a stop opens upwards when there is no room under it */
+function menuFit(){const m=$(".smx :is(.mn,.stmn) .menu");if(!m||(innerWidth<=800&&m.closest(".mn")))return;const r=m.getBoundingClientRect(),b=m.parentElement.getBoundingClientRect();if(r.bottom>innerHeight-8&&b.top-r.height>64){m.style.top="auto";m.style.bottom="100%"}}
+const menuKey=k=>{if(k){const f=$(".smx :is(.mn,.stmn) .menu>*");if(f)f.focus()}};
 /* the old code calls these after each change: point them at the new layout */
 window.tabEstimate=smxEstimate;
-window.refreshEst=function(){if(ST.otab==="estimate"&&$("#obody .smx")){const y=$("#view").scrollTop;smxEstimate();$("#view").scrollTop=y}else{const s=$("#inv_stats");if(s)s.innerHTML=invStatsHtml()}};
+/* leaving a text box saves and draws the page again. That may not happen between mouse down and mouse up, or the click on a tab or button is lost,
+   and not while a number is typed on the tile. The drawing waits until then */
+let DOWN=false,LATER=false;const redrawNow=()=>{if(LATER&&!DOWN&&!$(".vedi")){LATER=false;window.refreshEst()}};
+document.addEventListener("pointerdown",()=>{DOWN=true},true);
+["pointerup","pointercancel","dragend"].forEach(k=>document.addEventListener(k,()=>{DOWN=false;if(LATER)setTimeout(redrawNow,0)},true));
+window.refreshEst=function(){if(DOWN||$("#obody .smx .vedi")){LATER=true;return}LATER=false;if(ST.otab==="estimate"&&$("#obody .smx")){const y=$("#view").scrollTop;smxEstimate();$("#view").scrollTop=y}else{const s=$("#inv_stats");if(s)s.innerHTML=invStatsHtml()}};
 const _render=window.renderOpp;
 window.renderOpp=function(){_render.apply(this,arguments);if(ST.otab==="estimate"){smxEstimate()}};
 
@@ -783,20 +969,27 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}
   CALC=calcEstimate(EST,P.opp);refreshEst();saveEstimate(true,{extra:P.opp.extra}).then(()=>{if(window.docFitReset)window.docFitReset();refreshEst()});
   const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
-  toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
+  toast(o.signed_at?`Estimate is now ${n}. The customer's signature stays on the version they signed.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
+/* Dec 29, 2026: a local job priced only by hourly labor is an hourly job. When the tariff or the labor line was picked but the Binding Type was left
+   on Binding, the customer got the "guaranteed price" page for an hourly move (17366, 17368).
+   A job marked Binding on purpose and an estimate that is already signed stay as they are. */
+const onlyHourly=e=>{const L=Array.isArray(e.charges)?e.charges:[];return L.some(c=>c&&c.type==="Hourly"&&c.cat==="MovingLabor")&&!L.some(c=>c&&(/^(Guaranteed|DistanceRate)$/.test(c.type||"")||/guaranteed price|truck fee|flat price|moving service/i.test(c.name||"")))};
+function hourlyFix(){const o=P.opp;if(o.signed_at||isLD(o)||(EST.method||"guaranteed")!=="guaranteed"||(o.extra||{}).sm_is_binding===true||!onlyHourly(EST))return;
+  EST.method="hourly";const L=TARIFFS().find(t=>/legacy/i.test(t.name||""));if(L&&!EST.tariff_id)EST.tariff_id=L.id;P.opp.extra={...(o.extra||{}),sm_is_binding:false};toast("This job is priced by the hour, so its Binding Type is now Hourly")}
 /* ---------- estimate actions ---------- */
 const chargesNow=()=>Array.isArray(EST.charges)?EST.charges:seedCharges(_calc(EST,P.opp));
 function ensureCharges(){EST.charges=chargesNow()}
-const save=()=>{CALC=calcEstimate(EST,P.opp);queueSave()};
+const save=()=>{hourlyFix();CALC=calcEstimate(EST,P.opp);queueSave()};
+window.esProfit={smProfit,pfNeed,pfTarget,pfColor,mayEdit,save}; /* for esttotal.js */
 Object.assign(ACT,{
  smxtv:el=>{const f=plist(SET.services).find(a=>TVRE.test(a[0]));if(!f)return;ensureCharges();const was=EST.charges.find(c=>TVRE.test(c.name)),n=num(el.dataset.n)||1;
    if(was){was.q=was.q||{};was.q.qty=(N(was.q.qty)??1)+n}else{const ch=newCharge({cat:"AdditionalServices",name:f[0],type:"FlatFee",s:{amount:num(f[1])}});ch.q.qty=n;ch.job=JOB;EST.charges.push(ch)}save();toast("Charge added")},
- smxmenu:el=>{const i=+el.dataset.i;MENU=MENU===i?null:i;refreshEst()},
+ smxmenu:el=>{const i=+el.dataset.i,k=byKey();MENU=MENU===i?null:i;refreshEst();menuKey(k)},
  /* looking at a charge does not turn automatic pricing off, saving it does */
  smxedit:el=>{MENU=null;const ch=chargesNow()[+el.dataset.i];if(!ch)return;openDrawer({mode:"edit",ch:JSON.parse(JSON.stringify(ch)),idx:+el.dataset.i})},
  smxdel:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,ch=EST.charges[i];if(!ch)return;EST.charges.splice(i,1);save();toast("Removed: "+ch.name)},
- smxmove:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,j=i+ +el.dataset.d;if(j<0||j>=EST.charges.length)return refreshEst();const a=EST.charges;[a[i],a[j]]=[a[j],a[i]];save()},
+ smxmove:el=>{MENU=null;ensureCharges();const i=+el.dataset.i,d=+el.dataset.d,jb=k=>jobId({job:(EST.charges[k]||{}).job||"j1"});let j=i+d;while(j>=0&&j<EST.charges.length&&jb(j)!==jb(i))j+=d;if(j<0||j>=EST.charges.length)return refreshEst();const a=EST.charges;[a[i],a[j]]=[a[j],a[i]];save()},
  /* Volume and weight, Smart Moving's three ways: Move Size, Inventory or Manual */
  smxvol:()=>{const o=P.opp,inv=num((CALC.inv||{}).inv),tv=Math.round(typicalVol(o.move_size,SET)||0),m=num(EST.manual_vol),lb=num((SET.tariff||{}).lb_per_cuft)||7,on=m>0?(m===tv?"size":"man"):"inv";
    const r=(k,t,n,off)=>`<label class="chk" style="padding:8px 0"><input type="radio" name="smx_vw" value="${k}" ${on===k?"checked":""} ${off?"disabled":""}> ${t} <span class="mut" style="margin-left:6px">${n}</span></label>`;
@@ -804,7 +997,19 @@ Object.assign(ACT,{
     <label>Cubic feet<input id="smx_vc" type="number" min="1" step="any" value="${on==="man"?esc(m):""}" placeholder="${r1(CALC.vol)}" onfocus="document.querySelector('[name=smx_vw][value=man]').checked=true"></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxvolok">Save</button></div>`)},
  smxvolok:()=>{const k=($('input[name="smx_vw"]:checked')||{}).value,v=num($("#smx_vc").value);if(k==="man"&&!(v>0))return toast("Type the cubic feet",true);const was=CALC.total;
-   EST.manual_vol=k==="man"?v:k==="size"?Math.round(typicalVol(P.opp.move_size,SET)||0):"";closeModal();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`);else toast(Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")},
+   EST.manual_vol=k==="man"?v:k==="size"?Math.round(typicalVol(P.opp.move_size,SET)||0):"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;closeModal();save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`);else toast(Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")},
+ /* the numbers on the Volume & Weight tile are typed in place: Enter or a click elsewhere saves, Esc leaves them */
+ smxved:el=>{if(!mayEdit())return;const w=el.dataset.k==="w",lb=num((SET.tariff||{}).lb_per_cuft)||7,was=num(String(el.textContent).replace(/[^\d.]/g,"")),i=document.createElement("input");
+   i.type="number";i.min="1";i.step="any";i.className="vedi";i.value=was||"";i.setAttribute("aria-label",w?"Weight in pounds":"Volume in cubic feet");el.replaceWith(i);i.focus();i.select();let done=false;
+   const end=ok=>{if(done)return;done=true;const v=num(i.value),typical=!(num(CALC.vol)>0);i.remove();if(!ok||!(v>0)||(!typical&&Math.abs(v-was)<0.05))return refreshEst();const t=CALC.total;EST.manual_vol=w?r1(v/lb):v;delete EST.vol_mode;save();
+     toast(Math.abs(CALC.total-t)>0.005?`Volume saved: ${money(t)} → ${money(CALC.total)}`:Array.isArray(EST.charges)?"Volume saved. Use Re-rate shipment to price it.":"Volume saved")};
+   i.addEventListener("click",e=>e.stopPropagation());i.addEventListener("blur",()=>end(true));i.addEventListener("keydown",e=>{if(e.key==="Enter")end(true);else if(e.key==="Escape"){e.stopPropagation();end(false)}})},
+ /* rooms on top of the move size (Smart Moving's Room Sizes). They count while the volume comes from the move size */
+ smxrooms:el=>{if(popSame(el))return;const L=EST.add_rooms||[];pop(el,ROOMS.map(x=>`<label><input type="checkbox" data-chg="smxroom" value="${x[0]}" ${L.includes(x[0])?"checked":""}>${x[0]}</label>`).join(""),200)},
+ smxvmenu:el=>{if(popSame(el))return;const o=P.opp,inv=num((CALC.inv||{}).inv),tv=sizeVol(),m=num(EST.manual_vol),on=m>0?(EST.vol_mode==="size"?"size":"man"):"inv";
+   pop(el,[["size","Move Size",tv?tv+" cuft":""],["inv","Inventory",r1(inv)+" cuft"],["man","Manual",""]].map(x=>`<button data-act="smxvmode" data-v="${x[0]}" ${x[0]==="size"&&!tv?"disabled":""}><i>${on===x[0]?"✓":""}</i>${x[1]}<em>${x[2]}</em></button>`).join(""),240)},
+ smxvmode:el=>{popClose();if(!mayEdit())return;const k=el.dataset.v,was=CALC.total;if(k==="man")return ACT.smxved($(".smx .ved[data-k=v]"));
+   EST.manual_vol=k==="size"?sizeVol():"";if(k==="size")EST.vol_mode="size";else delete EST.vol_mode;save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
  smxadd:()=>{MENU=null;openDrawer({mode:"cats"})},
  smxauto:()=>modal(`<h2>Use automatic pricing?</h2><p>The charges you edited will be replaced by the automatic price from the tariff (volume, stairs, elevator, miles and additional services).</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxautoyes">Use automatic pricing</button></div>`),
  smxautoyes:()=>{closeModal();delete EST.charges;save();toast("Automatic pricing")},
@@ -814,26 +1019,9 @@ Object.assign(ACT,{
    if(old===undefined)delete EST.rated;else EST.rated=old;
    modal(`<h2>Re-rate this shipment?</h2><p>The charges will follow the inventory, the stops and the miles as they are now.</p><p>Total now: <b>${money(was)}</b><br>New total: <b>${money(now)}</b></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxrerateyes">Yes, Proceed</button></div>`)},
  smxrerateyes:()=>{closeModal();const was=CALC.total;if(Array.isArray(EST.charges))EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));save();toast(`Shipment re-rated: ${money(was)} → ${money(CALC.total)}`)},
- smxdisc:()=>modal(`<h2>Discount</h2><p class="mut sml">A discount for the whole opportunity. To discount one charge, open the charge.</p><label>Discount $<input id="smx_disc" type="number" step="any" min="0" value="${esc(EST.discount||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxdiscok">Save</button></div>`),
- smxdiscok:()=>{EST.discount=num($("#smx_disc").value)||"";closeModal();save()},
- smxbreak:()=>{const p=smProfit(),T=(h,rows,cols)=>`<table class="ch" style="margin:6px 0 14px"><thead><tr>${h.map((x,i)=>`<th class="${i===h.length-1?"r":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${h.length}" style="text-align:center" class="mut">${cols}</td></tr>`}</tbody></table>`;
-  modal(`<div class="smx" style="display:block;min-width:min(860px,92vw)"><h2 style="font-size:18px;font-weight:600;margin:0 0 12px">Estimated Profitability</h2>
-   <div style="font-weight:600;margin-top:6px">Employee Compensation</div>
-   ${T(["Role","Job","Estimated Total"],p.comp.map(x=>`<tr><td>${esc(x.role||"")}</td><td>${esc(x.job||"")}</td><td class="r">${money(x.total)}</td></tr>`),"")}
-   <div style="font-weight:600">Other Expenses</div>
-   ${T(["Expense Name","Description","Job","Auto-Generated","Estimated Total"],p.other.map(x=>`<tr><td>${esc(x.name||"")}</td><td>${esc(x.desc||"")}</td><td>${esc(x.job||"")}</td><td style="color:#2e9d48">${x.auto?"✓":""}</td><td class="r">${money(x.total)}</td></tr>`),"No other expenses")}
-   <div style="font-weight:600">Discounts</div>
-   ${T(["Discount Type","Description","Discount %","Estimated Total"],p.disc.map(x=>`<tr><td>${esc(x.type||"")}</td><td>${esc(x.desc||"")}</td><td>${x.pct!=null?fx(x.pct,2)+"%":""}</td><td class="r">${money(x.total)}</td></tr>`),"No discounts added")}
-   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid #e3e7ec;padding-top:14px">
-    <div><div class="lbl">Total Revenue</div><div style="font-size:16px">${money(p.revenue)}</div></div><div><div class="lbl">Total Cost</div><div style="font-size:16px">${money(p.cost)}</div></div>
-    <div><div class="lbl">Net Profit</div><div style="font-size:16px">${money(p.net)}</div></div><div><div class="lbl">Profit %</div><div style="font-size:16px;color:${pfColor(p.pct)}">${fx(p.pct,2)}%</div></div></div>
-   ${p.revenue>0?`<p style="margin:12px 0 0">Target for ${esc(P.opp.move_type||"Local")} jobs: <b>${fx(pfTarget(),0)}%</b>. ${p.pct>=pfTarget()?"This estimate meets it.":(n=>n?`A total of about <b>${money0(n)}</b> would reach it, with the same crew, hours and miles.`:"This estimate is under it.")(pfNeed(p))}</p>`:""}
-   <p class="sml mut" style="margin:12px 0 0">${p.src==="sm"?"Smart Moving's own numbers for this estimate.":`Estimated with standard rates: crew $${num(p.R.crew_rate)}/hr per mover, sales ${num(p.R.sales_pct)}% of the total, truck $${num(p.R.truck_mile)}/mile and fuel $${num(p.R.fuel_mile)}/mile (round-trip miles).`}</p>
-   <div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div></div>`,true)}
 });
 Object.assign(ACT,{
  smxjobedit:()=>{JOBEDIT=!JOBEDIT;refreshEst()},
- smxenddate:()=>{JOBEDIT=true;refreshEst();setTimeout(()=>{const i=$('#obody [data-f="end_date"]');if(i){i.focus();try{i.showPicker&&i.showPicker()}catch(_){}}},50)},
  smxrecalc:(el,e)=>{if(e)e.preventDefault();refreshEst();toast("Profit recalculated")},
  smxversions:()=>{const I=SMI(),se=(P.opp.extra||{}).sm_est||{},vn=parseInt(String(I.version||"").replace(/\D/g,""))||1;
   const rows=[];if(I.signedAt)rows.push(`<tr><td>Signed version</td><td>${esc(smTs(I.signedAt))}</td><td class="r">${money(I.accepted)}</td><td>${esc(I.mode||"Signed")}</td></tr>`);
@@ -842,22 +1030,28 @@ Object.assign(ACT,{
   modal(`<h2>Estimate versions</h2><table class="ch"><thead><tr><th>Version</th><th>Date</th><th class="r">Total</th><th>Notes</th></tr></thead><tbody>${rows.join("")}</tbody></table><div style="text-align:right;margin-top:12px"><button class="btn" data-act="closemodal">Close</button></div>`)},
  smxacc:()=>{ACCOPEN=!ACCOPEN;refreshEst()},
  smxdocs:()=>{DOCSOPEN=!DOCSOPEN;refreshEst()},
- smxtrip:()=>{TRIPOPEN=!TRIPOPEN;refreshEst()},
+ /* like Smart Moving: the link adds the empty section at once and saves it, no window */
+ smxtrip:()=>{if(!mayEdit())return;SHUT.tr=false;const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread={...(ex.spread||{}),on:true};patchOpp({extra:ex},"Changes saved!")},
  smxspdel:()=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));const had=ex.spread&&Object.keys(ex.spread).some(k=>k!=="on"&&ex.spread[k]);TRIPOPEN=false;
    const go=()=>{delete ex.spread;patchOpp({extra:ex},"Spread removed")};if(!had){if(ex.spread){go()}else refreshEst();return}
    modal(`<h2>Remove the spread?</h2><p style="margin:0">The pick-up and delivery dates, preferred times and windows will be cleared.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxspdelgo">Remove</button></div>`)},
  smxspdelgo:()=>{closeModal();const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));delete ex.spread;TRIPOPEN=false;patchOpp({extra:ex},"Spread removed")},
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
- smxaddjob:()=>modal(`<h2>Add Job</h2><p class="mut sml">A second job on the same opportunity, for example a packing day before the move. It is priced on the estimate only: the calendar and the dispatch board still show the first job, so tell dispatch about this day.</p><div class="grid"><label>Service type<select id="smx_jt">${opts(svcTypes(),"Packing",false)}</select></label><label>Date<input id="smx_jd" type="date" value="${esc(P.opp.service_date||"")}"></label><label>Arrival window<select id="smx_jw">${opts(lines(SET.windows),"")}</select></label></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxaddjobok">Add Job</button></div>`),
- smxaddjobok:()=>{EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:$("#smx_jt").value,date:$("#smx_jd").value,window:$("#smx_jw").value};EST.jobs.push(j);JOB=j.id;closeModal();ensureCharges();save();toast("Job added")},
- smxjobmenu:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];modal(`<h2>${esc(cur.type)} · job ${P.opp.quote_number}-${J.indexOf(cur)+1}</h2><label>Change service type<select id="smx_st">${opts(svcTypes(),cur.type,false)}</select></label>
-   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">${cur.main?"":`<button class="btn bad" data-act="smxjobdel" style="margin-right:auto">Delete job</button>`}<button class="btn" data-act="smxjobdup">Duplicate</button><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobtype">Save</button></div>`)},
- smxjobtype:()=>{const v=$("#smx_st").value,J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];closeModal();if(cur.main){patchOpp({service_type:v},"Service type: "+v)}else{cur.type=v;EST.jobs=J.filter(j=>!j.main);save()}},
- smxjobdup:()=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB)||J[0];EST.jobs=J.filter(j=>!j.main);const n={id:"j"+(Date.now()%1e6),type:cur.type,date:cur.date,window:cur.window};EST.jobs.push(n);ensureCharges();EST.charges.filter(ch=>(ch.job||"j1")===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;closeModal();save();toast("Job duplicated")},
- smxjobdel:()=>modal(`<h2>Remove job?</h2><p>This job and its charges are removed from the estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobdelyes">Yes, proceed</button></div>`),
- smxjobdelyes:()=>{const id=JOB;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
- smxnte:()=>modal(`<h2>Not-to-Exceed</h2><p class="mut sml">The most the customer will pay for this move. For the office, it is not printed on the estimate.</p><label>Not-to-Exceed $<input id="smx_nte" type="number" step="any" min="0" value="${esc(EST.nte||"")}"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxnteok">Save</button></div>`),
- smxnteok:()=>{EST.nte=num($("#smx_nte").value)||"";closeModal();save()},
+ /* Smart Moving's side panel: one click on a row adds the job. It starts with the date of the move */
+ smxaddjob:()=>{if(!mayEdit())return;const m=modal(`<div class="nl-h"><b>Add Job</b><a href="#" data-act="closemodal" aria-label="Close">${msi("close")}</a></div><div class="jb-l">${svcTypes().map(t=>`<button data-act="smxaddjobok" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="jb-n">For example a packing day before the move. The calendar and the dispatch board still show the first job only, so tell dispatch about this day.</p>`);const b=m.querySelector(".mbox");if(innerWidth>900)b.classList.add("nl-side");b.tabIndex=-1;b.style.outline="none";b.focus({preventScroll:true})},
+ smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:(P.opp.extra||{}).arrival_window||""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
+ smxjobmenu:el=>{if(popSame(el))return;const main=curJob().main,why="The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+   const d=pop(el,`<button data-act="smxjobtypeq">${ic("edit")}Change Service Type</button><button data-act="smxjobdup">${ic("doc")}Duplicate</button><button data-act="smxjobdel" ${main?`aria-disabled="true" title="${why}"`:""}>${X}Delete</button>`,192);d.classList.add("jmn");popPut(d,el)},
+ smxjobtypeq:()=>{popClose();if(!mayEdit())return;const J=jobsOf(),cur=curJob(),no=P.opp.quote_number+"-"+(J.findIndex(j=>j.id===cur.id)+1);const m=modal(`<h2>Change service type of job ${no}?</h2><label>New service type<select id="smx_st" data-chg="smxjobtypef"><option value="">New service type</option>${svcTypes().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="smx_strr" checked> Re-rate job ${no}</label>
+   <div class="jb-f"><button class="btn link" data-act="closemodal">Cancel</button><button class="btn pri" id="smx_stok" data-act="smxjobtype" data-j="${esc(cur.id)}" disabled>Yes, proceed</button></div>`);m.querySelector(".mbox").classList.add("jb-dlg")},
+ smxjobtype:async el=>{const v=$("#smx_st").value,rr=$("#smx_strr").checked,id=el.dataset.j,opp=P.opp.id;if(!v||!mayEdit())return;closeModal();if(id==="j1")await patchOpp({service_type:v},"Service type: "+v);else if(jobPut(id,{type:v}))toast("Service type: "+v);
+   /* a changed price is never saved in silence: the re-rate window shows the old and the new total first */
+   if(rr&&P.opp.id===opp&&Array.isArray(EST.charges)){const t=EST.rated;EST.rated=rateSnap(ctxOf(EST,P.opp,_calc(EST,P.opp)));const n2=calcEstimate(EST,P.opp).total;if(t===undefined)delete EST.rated;else EST.rated=t;if(Math.abs(n2-CALC.total)>0.005)ACT.smxrerate()}},
+ smxjobdup:()=>{popClose();if(!mayEdit())return;const cur=curJob(),c=CALC,ex=P.opp.extra||{};ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];
+   const n=cur.main?{type:cur.type,date:cur.date,window:cur.window,...(ex.end_date?{end_date:ex.end_date}:{}),trucks:c.trucks,men:c.men,...(c.hours?{hours:c.hours}:{})}:JSON.parse(JSON.stringify(cur));n.id="j"+(Date.now()%1e6);delete n.confirmed;
+   EST.jobs.push(n);EST.charges.filter(ch=>jobId({job:ch.job||"j1"})===cur.id).forEach(ch=>EST.charges.push({...JSON.parse(JSON.stringify(ch)),id:uid(),job:n.id}));JOB=n.id;JOBEDIT=false;save();toast("Job duplicated")},
+ smxjobdel:el=>{if(el&&el.getAttribute&&el.getAttribute("aria-disabled")||curJob().main)return toast("The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",true);popClose();if(!mayEdit())return;modal(`<h2>Remove job?</h2><p>This job and its charges are removed from the estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="smxjobdelyes">Yes, proceed</button></div>`)},
+ smxjobdelyes:()=>{const id=JOB;if(id==="j1"||!mayEdit())return;EST.jobs=(EST.jobs||[]).filter(j=>j.id!==id);if(Array.isArray(EST.charges))EST.charges=EST.charges.filter(ch=>(ch.job||"j1")!==id);JOB="j1";closeModal();save();toast("Job removed")},
  smxdate:async()=>{const o=P.opp,base=o.service_date||BOOT.today,days=[-2,-1,0,1,2].map(d=>addDays(base,d));let jobs=[];try{jobs=await api("calendar",{from:days[0],to:days[4]})}catch(_){}
    const cap=Math.max(1,lines(SET.trucks).length||5),W=lines(SET.windows),win=(o.extra||{}).arrival_window||"";
    modal(`<h2>Service date</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px">${days.map(d=>{const n=jobs.filter(j=>j.service_date===d&&j.status==="booked").length,pct=Math.round(n/cap*100);
@@ -866,9 +1060,14 @@ Object.assign(ACT,{
  smxdateok:()=>{const r=$('input[name="smx_dw"]:checked');if(!r)return toast("Pick a day and an arrival window",true);const [d,w]=r.value.split("|");const ex={...(P.opp.extra||{}),arrival_window:w};closeModal();patchOpp({service_date:d,extra:ex},"Date set")}
 });
 Object.assign(CHG,{
- smxjobf:el=>{const J=jobsOf(),cur=J.find(j=>j.id===JOB);if(!cur||cur.main)return;cur[el.dataset.f]=el.value;EST.jobs=J.filter(j=>!j.main);save()},
+ smxjobf:el=>{const f=el.dataset.f;jobPut(el.dataset.j||JOB,{[f]:el.type==="checkbox"?el.checked:el.type==="number"&&el.value!==""?num(el.value):el.value})},
+ smxjobtypef:el=>{const b=$("#smx_stok");if(b)b.disabled=!el.value},
+ smxroom:()=>{if(!mayEdit())return;const was=CALC.total,none=!(num(CALC.vol)>0)||CALC.volAuto;EST.add_rooms=[...document.querySelectorAll("#es_pop input:checked")].map(i=>i.value);if(!EST.add_rooms.length)delete EST.add_rooms;
+   if(sizeVol()>0&&(EST.vol_mode==="size"&&num(EST.manual_vol)>0||none)){EST.manual_vol=sizeVol();EST.vol_mode="size"}save();if(Math.abs(CALC.total-was)>0.005)toast(`Volume saved: ${money(was)} → ${money(CALC.total)}`)},
  smxtruckjobs:el=>{EST.truck_jobs=+el.value||1;save()},
- smxtariff:el=>{EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
+ /* the Legacy tariff is the hourly one: on a local job it also makes the job hourly */
+ smxtariff:el=>{const t=TARIFFS().find(x=>x.id===el.value);if(t&&/legacy/i.test(t.name||"")&&!isLD(P.opp)&&EST.method!=="hourly")return setBindType("hourly");
+   EST.tariff_id=el.value||undefined;if(!el.value)delete EST.tariff_id;save()},
  smxsp:el=>{const ex=JSON.parse(JSON.stringify(P.opp.extra||{}));ex.spread=ex.spread||{};ex.spread.on=true;ex.spread[el.dataset.f]=el.value;patchOpp({extra:ex},"Changes saved!")}
 });
 document.addEventListener("click",e=>{if(MENU!=null&&!e.target.closest(".smx .mn")){MENU=null;if($("#obody .smx"))refreshEst()}});
@@ -877,15 +1076,37 @@ const _qs=window.queueSave;window.queueSave=function(){if(EST&&EST.src==="sm"){E
 /* =====================================================================
    ADD CHARGE side panel
    ===================================================================== */
-let DR=null;
 function ensureDrawer(){if(!$("#smxd")){const d=document.createElement("div");d.id="smxd";document.body.appendChild(d)}}
-function openDrawer(state){ensureDrawer();DR=state;drawDrawer();$("#smxd").classList.add("open")}
+function openDrawer(state){ensureDrawer();DR=state;drawDrawer();const d=$("#smxd");d.classList.add("open","in");setTimeout(()=>d.classList.remove("in"),300)}
 function closeDrawer(){DR=null;const d=$("#smxd");if(d){d.classList.remove("open");d.innerHTML=""}}
 ACT.smxclose=closeDrawer;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DR)closeDrawer()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(DR)return closeDrawer();if(MENU!=null){const i=MENU;MENU=null;if($("#obody .smx")){refreshEst();const b=$(`.smx [data-act="smxmenu"][data-i="${i}"]`);if(b)b.focus()}}});
+/* ---------- keyboard and mouse in the windows of this page ----------
+   Tab stays inside the open window, Enter in a box presses the blue button, the arrows walk through a list or a menu */
+const winBox=()=>$("#smxd.open .pn")||[...document.querySelectorAll("#modal.open .mbox")].pop(),OWN=".st-w,.jb-dlg,.sf-dlg";
+document.addEventListener("keydown",e=>{const t=e.target,a=document.activeElement;if(e.defaultPrevented)return;
+  if(e.key==="Tab"){const w=winBox();if(!w||(a&&a!==document.body&&!w.contains(a)))return;
+    const L=[...w.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex='0']")].filter(x=>!x.disabled&&x.getClientRects().length);if(!L.length)return;
+    const i=L.indexOf(a);if(e.shiftKey?i<=0:i===L.length-1||!w.contains(a)){e.preventDefault();L[e.shiftKey?L.length-1:0].focus()}return}
+  const m=t.closest&&t.closest("#es_pop,.smx .menu,#sxbm");
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){const d=m||$("#es_pop");if(!d)return;const L=[...d.querySelectorAll("button:not(:disabled),[role=menuitem],input[type=checkbox]")];if(!L.length)return;e.preventDefault();const i=L.indexOf(a);L[e.key==="ArrowDown"?(i+1)%L.length:i<=0?L.length-1:i-1].focus();return}
+  if(e.key==="Enter"&&!e.repeat&&t.matches){
+    if(t.matches("[role=menuitem]:not(button)")){e.preventDefault();return t.click()}
+    if(t.id==="smx_fq"){e.preventDefault();const f=$("#smxd .it.fee");if(f&&t.value.trim())f.click();return}
+    if(!t.matches("input:not([type=checkbox],[type=radio])"))return;const w=t.closest("#smxd .pn")||(t.closest("#modal")&&t.closest(OWN));if(!w)return;e.preventDefault();
+    /* a half typed address is not saved with Enter: pick it from the list, or press Save */
+    if(t.id==="stm_q"&&!(STF&&STF.verified&&STF.q===t.value.trim()))return;
+    t.dispatchEvent(new Event("change",{bubbles:true}));const b=w.querySelector(".pri");if(b&&!b.disabled)b.click()}});
+/* number boxes take digits only: no e, plus or minus (a price that is already below zero keeps its minus), and "$1,200" can be pasted */
+const numBox=t=>t&&t.matches&&t.matches("input[type=number]")&&!!t.closest("#smxd,#modal :is(.st-w,.cfd),.smx .kpi");
+document.addEventListener("beforeinput",e=>{const t=e.target;if(numBox(t)&&e.data&&/[^\d.]/.test(e.data)&&!(e.data==="-"&&num(t.defaultValue)<0))e.preventDefault()},true);
+document.addEventListener("paste",e=>{const t=e.target;if(!numBox(t))return;const v=((e.clipboardData||{getData:()=>""}).getData("text")||"").replace(/[$,\s]|cuft|lbs|mi$/gi,"");e.preventDefault();if(/^\d*\.?\d+$/.test(v))document.execCommand("insertText",false,v)},true);
+/* text marked with the mouse from a box to outside the window must not close it: only a press that starts outside does */
+let PDOWN=null;document.addEventListener("pointerdown",e=>{PDOWN=e.target},true);
+document.addEventListener("click",e=>{if(e.target.id==="modal"&&PDOWN&&PDOWN.id!=="modal"&&e.detail)e.stopPropagation()},true);
 
 /* fees offered for a category on this job's tariff */
-function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
+function feesFor(cat){const t=tariffOf(XO()),T=SET.tariff||{};
   if(cat==="MovingLabor") return [{name:"Moving Labor - Hourly",type:"Hourly",cat}];
   if(cat==="Transportation") return [{name:"Transportation - By Distance Rate",type:"Flat",cat,s:{amount:0}},{name:"Transportation - By Flat Rate",type:"Flat",cat,s:{amount:0}}];
   if(cat==="Packing") return [{name:"Packing - Hourly",type:"Hourly",cat},{name:"Packing - By Cwt",type:"PackingCwt",cat},{name:"Packing - By Container",type:"Materials",cat}];
@@ -908,34 +1129,180 @@ function feesFor(cat){const t=tariffOf(P.opp),T=SET.tariff||{};
 }
 function priceHint(f){const s=f.s||{};
   return f.type==="FlatFee"?money(s.amount):f.type==="FlatFeeTwoFactor"?"$"+fx(s.costFactor,s.costFactor<1?3:2)+" "+(s.costLabel||""):f.type==="PerItemCwt"?"$"+fx(s.cost)+" / cwt":f.type==="PerMile"?"$"+fx(s.costPerMile)+" / mile":f.type==="Guaranteed"?"per cu ft":f.type==="MileageTable"?"by miles":f.type==="Valuation"?"":""}
+/* The look is Smart Moving's Add Charge and Edit Charge panel (sm_reference look3:estimate:*_charge, Dec 28 2026). The boxes show the value the
+   price uses; nothing is stored until a box is changed, so opening and saving a charge leaves it exactly as it was. */
+const MSI={close:"m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z",arrow_back:"m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z",arrow_downward:"M450-800v526L202-522l-42 42 320 320 320-320-42-42-248 248v-526h-60Z",arrow_upward:"M450-160v-526L202-438l-42-42 320-320 320 320-42 42-248-248v526h-60Z",box_add:"M640-674h140-140Zm-460 0h390-22 21-389Zm17-60h565l-36.41-46H233l-36 46Zm183 305 100-50 100 50v-245H380v245Zm232 309H180q-24.75 0-42.37-17.63Q120-155.25 120-180v-529q0-9.88 3-19.06 3-9.18 9-16.94l52-71q8-11 20.94-17.5Q217.88-840 232-840h495q14.12 0 27.06 6.5T775-816l53 71q6 7.76 9 16.94 3 9.18 3 19.06v235q-14-5-29-8.5t-31-5.5v-186H640v224q-23 16-40.5 37T570-367l-90-45-160 80v-342H180v494h389q8 17 18.5 32.09Q598-132.82 612-120Zm120-3v-120H612v-60h120v-120h60v120h120v60H792v120h-60Z",delete:"M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-41v-60h188v-30h264v30h188v60h-41v570q0 24-18 42t-42 18H261Zm438-630H261v570h438v-570ZM367-266h60v-399h-60v399Zm166 0h60v-399h-60v399ZM261-750v570-570Z",edit:"M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z",edit_note:"M160-410v-60h300v60H160Zm0-165v-60h470v60H160Zm0-165v-60h470v60H160Zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22q0 11-4.5 22.5T862.09-380L643-160H520Zm300-263-37-37 37 37ZM580-220h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z",exposure_plus_1:"M250-280v-130H120v-60h130v-130h60v130h130v60H310v130h-60Zm400 80v-467l-99 71-35-53 153-111h51v560h-70Z",grid_on:"M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-400h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-620h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160Z",group:"M38-160v-94q0-35 18-63.5t50-42.5q73-32 131.5-46T358-420q62 0 120 14t131 46q32 14 50.5 42.5T678-254v94H38Zm700 0v-94q0-63-32-103.5T622-423q69 8 130 23.5t99 35.5q33 19 52 47t19 63v94H738ZM358-481q-66 0-108-42t-42-108q0-66 42-108t108-42q66 0 108 42t42 108q0 66-42 108t-108 42Zm360-150q0 66-42 108t-108 42q-11 0-24.5-1.5T519-488q24-25 36.5-61.5T568-631q0-45-12.5-79.5T519-774q11-3 24.5-5t24.5-2q66 0 108 42t42 108ZM98-220h520v-34q0-16-9.5-31T585-306q-72-32-121-43t-106-11q-57 0-106.5 11T130-306q-14 6-23 21t-9 31v34Zm260-321q39 0 64.5-25.5T448-631q0-39-25.5-64.5T358-721q-39 0-64.5 25.5T268-631q0 39 25.5 64.5T358-541Zm0 321Zm0-411Z",local_gas_station:"M160-120v-660q0-24 18-42t42-18h269q24 0 42 18t18 42v288h65q20.63 0 35.31 14.69Q664-462.63 664-442v219q0 21.68 15.5 36.34Q695-172 717-172t37.5-14.66Q770-201.32 770-223v-295q-11 6-23 9t-24 3q-39.48 0-66.74-27.26Q629-560.52 629-600q0-31.61 18-56.81Q665-682 695-690l-95-95 36-35 153 153q14 14 22.5 30.5T820-600v377q0 43.26-29.82 73.13-29.81 29.87-73 29.87Q674-120 644-149.87q-30-29.87-30-73.13v-219h-65v322H160Zm60-432h269v-228H220v228Zm503-4q18 0 31-13t13-31q0-18-13-31t-31-13q-18 0-31 13t-13 31q0 18 13 31t31 13ZM220-180h269v-312H220v312Zm269 0H220h269Z",local_shipping:"M224.12-161q-49.12 0-83.62-34.42Q106-229.83 106-279H40v-461q0-24 18-42t42-18h579v167h105l136 181v173h-71q0 49.17-34.38 83.58Q780.24-161 731.12-161t-83.62-34.42Q613-229.83 613-279H342q0 49-34.38 83.5t-83.5 34.5Zm-.12-60q24 0 41-17t17-41q0-24-17-41t-41-17q-24 0-41 17t-17 41q0 24 17 41t41 17ZM100-339h22q17-27 43.04-43t58-16q31.96 0 58.46 16.5T325-339h294v-401H100v401Zm631 118q24 0 41-17t17-41q0-24-17-41t-41-17q-24 0-41 17t-17 41q0 24 17 41t41 17Zm-52-204h186L754-573h-75v148ZM360-529Z",location_on:"M480.09-490q28.91 0 49.41-20.59 20.5-20.59 20.5-49.5t-20.59-49.41q-20.59-20.5-49.5-20.5t-49.41 20.59q-20.5 20.59-20.5 49.5t20.59 49.41q20.59 20.5 49.5 20.5ZM480-159q133-121 196.5-219.5T740-552q0-117.79-75.29-192.9Q589.42-820 480-820t-184.71 75.1Q220-669.79 220-552q0 75 65 173.5T480-159Zm0 79Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z",open_in_full:"M120-120v-300h60v198l558-558H540v-60h300v300h-60v-198L222-180h198v60H120Z",paid:"M451-193h55v-52q61-7 95-37.5t34-81.5q0-51-29-83t-98-61q-58-24-84-43t-26-51q0-31 22.5-49t61.5-18q30 0 52 14t37 42l48-23q-17-35-45-55t-66-24v-51h-55v51q-51 7-80.5 37.5T343-602q0 49 30 78t90 54q67 28 92 50.5t25 55.5q0 32-26.5 51.5T487-293q-39 0-69.5-22T375-375l-51 17q21 46 51.5 72.5T451-247v54Zm29 113q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z",pallet:"M80-80v-80h800v80h-80v-40H520v40h-80v-40H160v40H80Zm150-240q-12.75 0-21.37-8.63Q200-337.25 200-350v-500q0-12.75 8.63-21.38Q217.25-880 230-880h500q12.75 0 21.38 8.62Q760-862.75 760-850v510q0 8.5-5.75 14.25T740-320H230Zm10-40h480v-480H240v480Zm120-300h240v-40H360v40ZM240-360v-480 480Z",schedule:"m627-287 45-45-159-160v-201h-60v225l174 181ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Zm0-400Zm0 340q140 0 240-100t100-240q0-140-100-240T480-820q-140 0-240 100T140-480q0 140 100 240t240 100Z",undo:"M259-200v-60h310q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l114 114-42 42-186-186 186-186 42 42-114 114h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H259Z",warehouse:"M140-180h120v-320h440v320h120v-460L480-776 140-640v460Zm-60 60v-560l400-160 400 160v560H640v-320H320v320H80Zm290 0v-60h60v60h-60Zm80-120v-60h60v60h-60Zm80 120v-60h60v60h-60ZM260-500h440-440Z"};
+const CHI={MovingLabor:"group",Transportation:"local_shipping",Packing:"grid_on",Materials:"box_add",AdditionalServices:"exposure_plus_1",TripAndTravelFees:"location_on",FuelSurcharges:"local_gas_station",Valuation:"paid",BulkyItem:"open_in_full",Storage:"pallet",StorageInTransitFees:"warehouse",ShuttleFees:"local_shipping",Custom:"edit_note"};
+const msi=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${MSI[n]||""}"/></svg>`;
+const chcss=document.createElement("style");chcss.textContent=`
+#smxd{--cbox:#e6e6e6;--cdis:#f2f2f2;--cb:#c4cad2;--clab:rgba(0,0,0,.87);--cft:#f6f8fa;--cftl:#ccd7e3}:root[data-ui="dark"] #smxd{--cbox:#3a3f49;--cdis:rgba(255,255,255,.06);--cb:#b0b0b0;--clab:rgba(255,255,255,.8);--cft:#2a2f3a;--cftl:#3a4a5a}
+#smxd.in .pn{animation:smxdin .25s ease-out}@keyframes smxdin{from{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){#smxd.in .pn{animation:none}}
+#smxd .pn:focus{outline:0}#smxd .cx input:focus{outline:0}#smxd .it:focus-visible{outline-offset:-3px}#smxd .pn.w6{width:min(600px,100vw)!important}#smxd .ph2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#smxd .ph2 button svg{fill:currentColor;display:block}
+#smxd .it{min-height:100px;box-sizing:border-box;padding:24px;gap:16px;font-size:16px;font-weight:400;line-height:24px;color:var(--text)}#smxd .it .ico{width:50px;height:50px;flex:none;background:#f6f8fa;color:#306eba}:root[data-ui="dark"] #smxd .it .ico{background:#2a2f3a;color:#5096eb}#smxd .it .ico svg{width:18px;height:18px;fill:currentColor}
+#smxd .it.fee{min-height:72px}#smxd .it .pr{font-size:14px;color:var(--muted)}#smxd .srch{padding:16px 24px}#smxd .srch input{height:47px;font-size:16px;padding:8px 16px;border-radius:3px;border-color:var(--cb)}
+#smxd .cfm{padding:25px;font-size:16px;line-height:24px;color:var(--text)}
+#smxd .cr{display:grid;gap:0 15px;align-items:end}#smxd .cr.g2{grid-template-columns:repeat(2,minmax(0,1fr))}#smxd .cr.g3{grid-template-columns:repeat(3,minmax(0,1fr))}#smxd .cr.top{align-items:start}
+#smxd .cf{margin-bottom:15px;min-width:0}#smxd .cf label{display:block;font-size:14px;font-weight:600;line-height:20px;letter-spacing:.32px;color:var(--clab);margin:0 0 7px}
+#smxd .cx{display:flex;align-items:center;height:47px;box-sizing:border-box;border:1px solid var(--cb);border-radius:3px;background:var(--panel);overflow:hidden}#smxd .cx:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#smxd .cx input,#smxd .cx select{flex:1;min-width:0;width:100%;height:100%;border:0;outline:0;box-shadow:none;background:none;border-radius:0;padding:0 16px;font-size:16px;font-weight:400;color:var(--text);text-align:left;appearance:textfield;-moz-appearance:textfield}#smxd .cx select{appearance:auto;background:var(--panel)}
+#smxd .cx input::-webkit-outer-spin-button,#smxd .cx input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#smxd .cx input::placeholder{color:var(--muted);opacity:1}
+#smxd .cx.dis{background:var(--cdis)}#smxd .cx.dis input{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1;cursor:default}
+#smxd .cx i{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:44px;box-sizing:border-box;padding:0 12px;background:var(--cbox);font-style:normal;font-size:16px;color:var(--muted)}#smxd .cx i svg,#smxd .cx .ck svg{width:20px;height:20px;fill:currentColor}#smxd .cx .ck{flex:none;display:flex;padding-right:12px;color:var(--muted)}
+#smxd .cx .rs{flex:none;border:0;background:none;padding:0 10px 0 2px;height:100%;color:var(--link);cursor:pointer;display:flex;align-items:center}#smxd .cx .rs svg{width:20px;height:20px;fill:currentColor}
+#smxd .g3 .cx input{padding:0 10px}#smxd .ch-h{font-size:14px;line-height:21px;color:var(--muted);margin:-8px 0 15px}
+#smxd .cl2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:15px}#smxd .cl2 b{font-weight:500}#smxd .cl2.h b{font-size:24px;line-height:36px}#smxd .cl2.h span{font-size:24px;line-height:36px;color:var(--muted)}#smxd .cl2 .mny{white-space:nowrap}
+#smxd .cl2.da{font-size:14px;line-height:21px}#smxd .cl2.ctt .mny{font-size:24px;line-height:36px}#smxd .cl2.ctt{align-items:center}
+#smxd .cfm .lk{border:0;background:none;padding:0;color:var(--link);font-size:14px;font-weight:400;line-height:21px;cursor:pointer}#smxd .cl2 .lk{margin-left:10px}#smxd .cf .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#smxd .cfm details{border-top:1px solid var(--line);padding-top:15px}#smxd .cfm summary{color:var(--link);font-size:14px;line-height:21px;cursor:pointer;margin-bottom:15px}#smxd .cfm .lk.rm{color:var(--bad);display:block;margin-top:5px}
+#smxd .mt{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}#smxd .mt>span:first-child{flex:1}#smxd .mt button{width:28px;height:28px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--link);font-size:17px;line-height:1;cursor:pointer}#smxd .mt b{display:inline-block;min-width:28px;text-align:center;font-weight:500}
+#smxd .ftr{height:79px;box-sizing:border-box;padding:16px 25px;background:var(--cft);border-top:1px solid var(--cftl);justify-content:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}#smxd .ftr .btn{height:45px;padding:0 10.4px;border-width:1.5px;letter-spacing:0;font-size:16px;font-weight:500;line-height:24px;border-radius:3px}#smxd .ftr .btn.link{background:none;border-color:transparent;color:var(--link)}
+@media(max-width:800px){#smxd .cfm{padding:20px 16px}}@media(max-width:480px){#smxd .cr.g3{grid-template-columns:minmax(0,1fr)}}
+.smx .mn .menu{width:192px;padding:0;border-radius:4.8px;background:var(--panel)}.smx .mn .menu div{display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:9px 10px;font-size:14px;font-weight:400;line-height:21px;color:var(--link)}@media(min-width:801px){.smx .chg div:has(>table.ch):has(.mn .menu){overflow:visible!important}}@media(max-width:800px){.smx .chg div:has(>table.ch):has(.mn .menu){padding-bottom:150px}}.smx .mn .menu svg{width:18px;height:18px;fill:currentColor;flex:none}
+`;document.head.appendChild(chcss);
+const CATSM={TripAndTravel:"TripAndTravelFees",FuelSurcharge:"FuelSurcharges",StorageInTransit:"StorageInTransitFees",ShuttleFee:"ShuttleFees"},catK=k=>CATSM[k]||k;
+/* the facts a charge is priced from: on a booked job the ones it was rated with, the same as in calcEstimate */
+function drCtx(){if(DR&&DR.acc)return DR.acc.ctx;const c=ctxOf(EST,P.opp,CALC),r=EST.rated;if(!isBookedOpp(P.opp)||!r||typeof r!=="object"||!rateDiff(r,c))return c;
+  const w=Math.round(num(r.vol)*num((SET.tariff||{}).lb_per_cuft||7));return {...c,...r,weight:w,cwt:w/100}}
+const nt=(v,d=2)=>{const n=num(v);return String(+n.toFixed(d))},mny=v=>{const n=num(v);return Math.abs(n*100-Math.round(n*100))<1e-6?n.toFixed(2):String(+n.toFixed(4))};
+const fnum=t=>num(String(t||"").replace(/,/g,""));
+const hmT=m=>{m=Math.max(0,Math.round(num(m)));const h=Math.floor(m/60),x=m%60;return h&&x?`${h}h ${x}m`:h?h+"h":x?x+"m":"0h"};
+/* "7h 15m", "7:15", "45m" or "7.25" (hours) in minutes; null = empty or not a time */
+function toMin(t){t=String(t||"").trim().toLowerCase();if(!t)return null;let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=t.match(/^(?:(\d+(?:\.\d+)?)\s*h[a-z]*)?\s*(?:(\d+)\s*m[a-z]*)?$/);if(m&&(m[1]||m[2]))return Math.round(num(m[1])*60+num(m[2]));return /^\d+(\.\d+)?$/.test(t)?Math.round(num(t)*60):null}
+
+/* A charge copied from Smart Moving (type Fixed) keeps its price and its rate as text. The text is read into the same boxes Smart Moving shows,
+   and a changed box writes the number back in the text and prices it again. A subtotal that is not the text's own result counts as overridden. */
+const FXK=[
+ ["dist",/^([\d.,]+)( cuft(?: minimum)? @ \$)([\d.,]+)( \/ (?:[\d.,]+ )?cuft.*)$/,(v,p)=>v[0]*v[1]/(fnum((p[3].match(/[\d.,]+/)||["1"])[0])||1)],
+ ["fuel",/^([\d.,]+)( Trucks? x )([\d.,]+)( miles @ \$)([\d.,]+)( per mile \(\$)([\d.,]+)( minimum\).*)$/,v=>v[0]===1?Math.max(v[3],v[1]*v[2]):null],
+ ["mile",/^([\d.,]+)( miles @ \$)([\d.,]+)( per mile \(\$)([\d.,]+)( min(?:imum)?\).*)$/,v=>Math.max(v[2],v[0]*v[1])],
+ ["mile",/^([\d.,]+)( miles @ \$)([\d.,]+)( per mile)$/,v=>v[0]*v[1]],
+ ["form",/^([\d.,]+)( Upstairs cu ft @ \$)([\d.,]+)(.*)$/,v=>v[0]*v[1]],
+ ["qty",/^([\d.,]+)( @ \$)([\d.,]+)()$/,v=>v[0]*v[1]]];
+function fxRead(q){const d=String((q||{}).detail||""),price=num((q||{}).price);
+  for(const [k,re,f] of FXK){const m=d.match(re);if(!m)continue;const p=m.slice(1),v=p.filter((_,i)=>i%2===0).map(fnum),c=f(v,p);if(c==null)return null;return {k,p,v,calc:r2(c),f}}
+  let m=d.match(/^(?:(\d+)h)?\s?(?:(\d+)m)? @ (?:\$([\d.,]+)|--)\/hr \((\d+) trucks?, (\d+) crew\)$/);
+  if(m)return {k:"hour",v:[num(m[1])*60+num(m[2]),fnum(m[3]),num(m[4]),num(m[5])],calc:r2((num(m[1])*60+num(m[2]))/60*fnum(m[3]))};
+  m=d.match(/^([\d.,]+) (elevator|flight|long carry segment)s?( of stairs)? @ \$([\d.,]+)( per cwt[^(]*?)\s*(?:\(min: \$([\d.,]+)\))?$/);
+  if(m){const T=SET.tariff||{},u=m[2],n=fnum(m[1]),r=fnum(m[4]),mn=m[6]?fnum(m[6]):u==="elevator"?num(T.elevator_min):u==="flight"?0:num(T.walk_min),each=n*r,live=drCtx().cwt;
+    const cwt=each>0?(price>mn+0.005?price/each:Math.min(live,mn/each)):live;return {k:"cwt",u,v:[n,r,cwt],mn,tail:m[5],calc:price}}
+  return d===""?{k:"flat",v:[],calc:price}:null}
+function fxWrite(ch,i,val){const q=ch.q,x=fxRead(q);if(!x)return;x.v[i]=val;
+  if(x.k==="hour"){q.detail=`${hmT(x.v[0])} @ $${mny(x.v[1])}/hr (${x.v[2]} truck${x.v[2]===1?"":"s"}, ${x.v[3]} crew)`;if(!DR.ovr)q.price=r2(x.v[0]/60*x.v[1]);return}
+  if(x.k==="cwt"){const [n,r,c]=x.v,p=n*r*c,s=n===1?"":"s",u=x.u==="flight"?`flight${s} of stairs`:x.u+s;q.price=n>0?r2(Math.max(x.mn,p)):0;q.detail=`${nt(n)} ${u} @ $${mny(r)}${x.tail}`+(x.mn>p&&n>0?` (min: $${fx(x.mn)})`:"");return}
+  x.p[i*2]=i===0||(x.k==="fuel"&&i===1)?nt(val):mny(val);q.detail=x.p.join("");if(!DR.ovr)q.price=r2(x.f(x.v,x.p))}
+
+/* one box. o: pre / suf = gray box left / right, on = the value was typed over the automatic one (arrow puts it back), dis = shown only */
+function box(id,label,attr,val,o={}){const lab=`<label for="cf_${id}">${label}${o.opt?"":" *"}</label>`;
+  return `<div class="cf" data-f="${id}">${o.link?`<div class="lh">${lab}${o.link}</div>`:lab}<div class="cx${o.dis?" dis":""}">${o.pre?`<i>${o.pre}</i>`:""}<input id="cf_${id}" ${o.text?'type="text"':'type="number" step="any" min="0" inputmode="decimal"'} ${attr} value="${esc(val??"")}" placeholder="${esc(o.ph||"")}" autocomplete="off" ${o.dis?`disabled title="${esc(o.title||"")}"`:""}>${o.on?`<button type="button" class="rs" data-act="smxrst" data-k="${o.on}" title="Back to the automatic value" aria-label="Back to the automatic value">${msi("undo")}</button>`:""}${o.clock?`<span class="ck">${msi("schedule")}</span>`:""}${o.suf?`<i>${o.suf}</i>`:""}</div></div>`}
+const g2=(...a)=>`<div class="cr g2">${a.join("")}</div>`,g3=(...a)=>`<div class="cr g3">${a.join("")}</div>`,TRK=msi("local_shipping"),CRW=msi("group");
+/* the parts of an hourly charge's time, in minutes. Only the total (q.hours) prices the charge; labor is the total less the drive and the access time */
+function hourTimes(ch,c){const q=ch.q||{},T=SET.tariff||{},tot=Math.round((N(q.hours)??Math.max(c.hours||0,num(T.min_hours)||3))*60),men=N(q.crew)??c.men,ex=((P.opp.extra||{}).stops)||{},mid=Array.isArray(ex.mid)?ex.mid:[];let t=q.hours!=null&&q.hours!==""?q.tm:null;
+  if(!t){const base=c.vol/(num(T.cuft_per_man_hour)*Math.max(1,men)||1)*60,part=[["hc_stairs",x=>num(x.flights)>0],["hc_elevator",x=>!!x.elevator],["hc_walk",x=>num(x.walk)>0]],at=[[ex.origin||{}],mid,[ex.dest||{}]],r=[0,0,0];
+    if(num(T.cuft_per_man_hour)>0)part.forEach(([k,has])=>{const n=at.map(a=>a.filter(has).length),all=n[0]+n[1]+n[2];if(all)n.forEach((x,i)=>r[i]+=base*num(T[k])/100*x/all)});
+    t={d:Math.round(num(CALC.drive)),o:Math.round(r[0]),s:Math.round(r[1]),e:Math.round(r[2])}}
+  const rest=num(t.d)+num(t.o)+num(t.s)+num(t.e);if(rest>tot)t={d:0,o:0,s:0,e:0};
+  return {tot,d:num(t.d),o:num(t.o),s:num(t.s),e:num(t.e),l:tot-(rest>tot?0:rest)}}
+const PUNIT={PerFlightOfStairs:["Flights of Stairs","Flight"],PerElevator:["Elevators","Elevator"],PerLongCarrySegment:["Long Carry Segments","Segment"],PerAdditionalStop:["Additional Stops","Stop"]};
+const isSet=v=>v!=null&&v!=="";
+/* the boxes of a charge, in Smart Moving's order. more = what only this CRM has, behind "More options" */
+function formFor(ch){const c=drCtx(),q=ch.q||{},s=ch.s||{},t=ch.type,cat=catK(ch.cat),X=t==="Fixed"?fxRead(q):null;let h="",more="",nameOn=t==="Custom"||cat==="Custom"||cat==="FuelSurcharges"||(t==="Fixed"&&!X)||!ch.name;
+  const Q=(id,label,k,auto,o={})=>box(id,label,`data-inp="smxq" data-k="${k}"${o.x?` data-x="${o.x}"`:""}`,isSet(q[k])?(o.x?nt(num(q[k])*o.x):o.m?mny(q[k]):q[k]):(o.m?mny(auto):nt(o.x?num(auto)*o.x:auto)),{...o,pre:o.m?"$":o.pre,on:o.rs!==0&&isSet(q[k])&&auto!=null?k:""});
+  const F=(id,label,i,val,o={})=>box(id,label,`data-inp="smxfx" data-i="${i}"${o.x?` data-x="${o.x}"`:""}`,o.m?mny(val):nt(o.x?num(val)*o.x:val),{...o,pre:o.m?"$":o.pre});
+  const ONE="This CRM's price does not use this number",dis=(id,label,v,o={})=>box(id,label,"",v,{...o,dis:1,title:o.title||ONE});
+  const nm=on=>box("name","Name",'data-inp="smxname" maxlength="200"',ch.name,on?{text:1}:{text:1,dis:1,title:"Rename it under More options"});
+  const line=(a,b)=>`<div class="cl2"><span>${a}</span><span>${b}</span></div>`,desc=()=>box("note","Description",'data-inp="smxnote"',q.note,{text:1,opt:1}),help=x=>`<div class="ch-h">${x}</div>`;
+  const dst=()=>dis("dist","Distance",nt(c.od),{suf:"mi",title:"The miles between the stops. They do not change this price"});
+  const miles=(a,b,c2,d)=>(cat==="FuelSurcharges"?desc()+dis("trk","Number of Trucks","1",{pre:TRK,title:"The price counts one truck"}):"")+a+help(cat==="FuelSurcharges"?"Includes office to origin":"Mileage is round-trip.")+g3(b,c2,d);
+  const hours=(top,T)=>top+`<div class="cl2 h cf" data-f="hest"><b>Estimated Time</b><span>${hmT(T.l+T.d)}</span></div>`+g2(T.box("l","Labor Time"),T.box("d","Double Drive Time"))+`<div class="cl2 h cf" data-f="hhc"><b>Handicap Time</b><span>${hmT(T.o+T.s+T.e)}</span></div>`+g3(T.box("o","Origin"),T.box("s","Stops"),T.box("e","Destination"))+`<div class="cl2 cf" data-f="htot"><b>Total Time</b><span>${hmT(T.tot)}</span></div>`+T.min+`<div class="cl2 h cf" data-f="hbil"><b>Billable Time</b><span>${hmT(Math.max(T.tot,T.mn))}</span></div>`;
+  if(X){const v=X.v,k=X.k;
+    if(k==="dist"){const per=(X.p[3].match(/[\d.,]+/)||["1"])[0];h=line("Distance Rate","Per Cubic Foot")+nm(nameOn)+F("vol","Volume",0,v[0],{suf:"cuft"})+dst()+F("rate",`Cost per ${per} cuft`,1,v[1],{m:1})}
+    else if(k==="fuel")h=nm(nameOn)+miles(F("mi","Mileage",1,v[1],{suf:"mi"}),F("per","Cost per Mile",2,v[2],{m:1}),F("min","Min Cost",3,v[3],{m:1}),dis("inc","Included Miles","0",{suf:"mi"}));
+    else if(k==="mile")h=nm(nameOn)+miles(F("mi","Mileage",0,v[0],{suf:"mi"}),F("per","Cost per Mile",1,v[1],{m:1}),v.length>2?F("min","Min Cost",2,v[2],{m:1}):dis("min","Min Cost","0.00",{pre:"$"}),dis("inc","Included Miles","0",{suf:"mi"}));
+    else if(k==="form")h=nm(nameOn)+g3(F("per","Price per upstairs cu ft",1,v[1],{m:1}),F("mult","Upstairs cu ft",0,v[0]),dis("qty","Quantity","1"));
+    else if(k==="qty")h=nm(nameOn)+g2(F("amt","Amount",1,v[1],{m:1}),F("qty","Quantity",0,v[0]));
+    else if(k==="cwt"){const u=X.u==="flight"?PUNIT.PerFlightOfStairs:X.u==="elevator"?PUNIT.PerElevator:PUNIT.PerLongCarrySegment;h=nm(nameOn)+F("units",u[0],0,v[0])+F("cwt","Weight",2,Math.round(v[2]*100)/100,{suf:"lbs",x:100})+F("cost","Per Cwt Per "+u[1],1,v[1],{m:1})}
+    else if(k==="hour")h=hours(g3(F("trk","Number of Trucks",2,v[2],{pre:TRK}),F("crew","Number of Crew",3,v[3],{pre:CRW}),F("rate","Hourly Rate",1,v[1],{m:1})),{tot:v[0],l:v[0],d:0,o:0,s:0,e:0,mn:0,box:(p,l)=>p==="l"?box("t_l",l,'data-inp="smxfx" data-i="0" data-t="1"',hmT(v[0]),{text:1,clock:1}):box("t_"+p,l,"","0h",{text:1,clock:1,dis:1,title:"Smart Moving's copy has the total time only. Change it under Labor Time"}),min:""});
+    else h=nm(nameOn)+g2(Q("amt","Amount","price",null,{m:1}),dis("qty","Quantity","1"));
+    if(k!=="flat")more+=box("det","Rate (shown on the estimate)",'data-inp="smxdetail"',q.detail,{text:1,opt:1})}
+  else if(t==="Fixed")h=nm(1)+box("det","Rate (shown on the estimate)",'data-inp="smxdetail"',q.detail,{text:1,opt:1})+Q("amt","Amount","price",null,{m:1});
+  else if(t==="Guaranteed"){h=line("Distance Rate","Per Cubic Foot")+nm(nameOn)+Q("vol","Volume","vol",c.vol,{suf:"cuft"})+dst()+Q("rate","Cost per 1 cuft","rate",c.rate??1.25,{m:1});more+=Q("min","Minimum cu ft","min",c.min_cuft,{suf:"cuft"})}
+  else if(t==="FlatFee")h=nm(nameOn)+g2(Q("amt","Amount","price",num(s.amount),{m:1}),Q("qty","Quantity","qty",1,{rs:0}));
+  else if(t==="FlatFeeTwoFactor"){const up=/upstairs/i.test(ch.name);h=nm(nameOn)+(cat==="FuelSurcharges"?desc():"")+g3(Q("cost",up?"Price per upstairs cu ft":esc(s.costLabel||"Price"),"cost",num(s.costFactor),{m:1}),Q("mult",up?"Upstairs cu ft":esc(s.multiplierLabel||"Units"),"mult",up?(c.up||c.upDefault):num(s.multiplierFactor)),dis("qty","Quantity","1"))}
+  else if(t==="PerItemCwt"){const u=PUNIT[s.unit]||["Quantity","Item"],auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
+    h=nm(nameOn)+Q("units",u[0],"units",auto||(ch.manual?1:0))+Q("cwt","Weight","cwt",c.cwt,{suf:"lbs",x:100})+Q("cost","Per Cwt Per "+u[1],"cost",num(s.cost),{m:1});more+=Q("min","Min Cost","min",num(s.minimumPrice),{m:1})}
+  else if(t==="PerItem"){const u=PUNIT[s.unit]||["Quantity"];h=nm(nameOn)+g3(Q("units",u[0],"units",s.unit==="PerAdditionalStop"?num(c.xstops)||1:1),Q("cost","Amount","cost",num(s.cost),{m:1}),Q("min","Min Cost","min",num(s.minimumPrice),{m:1}))}
+  else if(t==="PerMile")h=nm(nameOn)+miles(Q("mi","Mileage","miles",milesOf(ch,c,/origin|destination|truck fee 500/i),{suf:"mi"}),Q("per","Cost per Mile","cost",num(s.costPerMile),{m:1}),Q("min","Min Cost","min",num(s.minimumCost),{m:1}),box("inc","Included Miles",'data-inp="smxinc"',nt(s.includedMiles),{suf:"mi"}));
+  else if(t==="MileageTable")h=nm(nameOn)+Q("mi","Mileage","miles",milesOf(ch,c,/truck fee/i),{suf:"mi"})+help((s.distanceRangeStartValues||[]).map(r=>`from ${esc(r.rangeStart)} mi: $${esc(r.value)}`).join(" · "));
+  else if(t==="Hourly"&&DR.acc)h=(nameOn?nm(1):"")+g2(Q("trk","Number of Trucks","trucks",c.trucks,{pre:TRK}),Q("crew","Number of Crew","crew",c.men,{pre:CRW}))+box("t_l","Billable Time",'data-inp="smxtm" data-k="bill"',hmT(num(N(q.hours)??hrAuto(c))*60),{text:1,clock:1,on:isSet(q.hours)&&Math.abs(num(q.hours)-hrAuto(c))>0.004?"hours":""})+Q("rate","Hourly Rate","rate",hrRate(c,N(q.crew)??c.men,N(q.trucks)??c.trucks),{m:1});
+  else if(t==="Hourly"){const T=hourTimes(ch,c),mn=Math.round((N(q.minh)??0)*60);h=hours(g3(Q("trk","Number of Trucks","trucks",c.trucks,{pre:TRK}),Q("crew","Number of Crew","crew",c.men,{pre:CRW}),Q("rate","Hourly Rate","rate",hourlyFor(N(q.crew)??c.men),{m:1})),
+    {...T,mn,box:(p,l)=>box("t_"+p,l,`data-inp="smxtm" data-k="${p}"`,hmT(T[p]),{text:1,clock:1,on:p==="l"&&isSet(q.hours)?"hours":""}),min:box("t_min","Minimum Time",'data-inp="smxtm" data-k="minh"',hmT(mn),{text:1,clock:1})})}
+  else if(t==="Flat"||t==="DistanceRate")h=nm(nameOn)+g2(Q("amt","Amount","price",num(s.amount)||null,{m:1}),dis("qty","Quantity","1"));
+  else if(t==="PackingCwt")h=nm(nameOn)+Q("cwt","Weight","cwt",c.cwt,{suf:"lbs",x:100})+Q("rate","Per Cwt","rate",null,{m:1});
+  else if(t==="Materials"){const mats=matList();h=mats.length?"":help("No materials on this tariff.");h+=mats.map((m,i)=>{const it=(q.items||[]).find(x=>x.name===m.name),b=(d,l)=>`<button type="button" data-act="smxmat" data-n="${esc(m.name)}" data-p="${esc(m.price)}" data-d="${d}" aria-label="${l}">${d>0?"+":"−"}</button>`;return `<div class="cf mt" data-f="m${i}" style="margin:0"><span>${esc(m.name)} <span class="mut sml">${esc(m.desc||"")}</span></span><span class="mut">${money(m.price)}</span><span>${b(-1,"One less")}<b>${it?esc(it.n):0}</b>${b(1,"One more")}</span></div>`}).join("")+`<div style="height:20px"></div>`}
+  else if(t==="Valuation"){const o=ch.vopts||[];h=nm(nameOn)+(o.length?`<div class="cf" data-f="val"><label for="cf_val">Declared Value *</label><div class="cx"><select id="cf_val" data-inp="smxval">${o.map((v,i)=>`<option value="${i}" ${num(q.declared)===num(v.declaredValue)?"selected":""}>$${num(v.declaredValue).toLocaleString()} · $${esc(v.value)} · $${esc(v.deductible)} deductible</option>`).join("")}</select></div></div>`:"")+Q("amt","Amount","price",null,{m:1})}
+  else if(t==="Storage")h=nm(nameOn)+g2(Q("amt","Amount per Month","price",null,{m:1}),Q("mon","Months","months",1,{rs:0}));
+  else h=nm(nameOn)+g2(Q("amt","Amount","price",null,{m:1}),Q("qty","Quantity","qty",1,{rs:0}));
+  if(!h.includes('data-inp="smxname"')||!nameOn)more=box("ren","Charge name",'data-inp="smxname" maxlength="200"',ch.name,{text:1})+more;
+  return {h:h.replace(/(id="cf_name"[^>]*?) data-inp="smxname"([^>]*disabled)/,"$1$2"),more}}
+function matList(){const t=tariffOf(XO());let m=(t&&t.materials)||[];if(!m.length){const any=TARIFFS().find(x=>(x.materials||[]).length);m=any?any.materials:[]}return m}
+
+/* Override: Smart Moving lets the subtotal be typed. It is kept in the numbers the charge already has (its rate, or its price), so every page and the
+   customer's inventory page price it the same way. null = this kind has no Override (its amount is typed in a box) */
+function ovrOf(ch){const q=ch.q||{},c=drCtx(),t=ch.type,s=ch.s||{};
+  if(t==="Fixed"){const x=fxRead(q);return x&&x.k!=="flat"?{hid:["cwt","form","qty"].includes(x.k),on:!!DR.ovr,set:v=>{q.price=v;if(x.k!=="cwt")DR.ovr=1},off:()=>{DR.ovr=0;q.price=fxRead(q).calc}}:null}
+  if(t==="MileageTable")return {on:isSet(q.price),set:v=>{q.price=v},off:()=>{q.price=null}};
+  const w={Guaranteed:["rate",Math.max(N(q.vol)??c.vol,N(q.min)??c.min_cuft)],Hourly:["rate",Math.max(N(q.hours)??hrAuto(c),N(q.minh)??0)],
+    PerMile:["cost",Math.max(0,(N(q.miles)??milesOf(ch,c,/origin|destination|truck fee 500/i))-num(s.includedMiles)),num(s.minimumCost)]}[t];
+  if(!w)return null;const [k,n,m0]=w;if(!(n>0)&&m0==null)return null;
+  return {on:!!DR.ovr,set:v=>{const x=num(v);if(m0!=null){if(!(n>0)||x<(N(q.min)??m0))q.min=x;if(!(n>0))return}q[k]=x/n},off:()=>{DR.ovr=0;q[k]=null;if(m0!=null)q.min=null}}}
+const minNote=ch=>{const c=drCtx(),q=ch.q||{},s=ch.s||{};if(ch.type==="Guaranteed"){const m=N(q.min)??c.min_cuft;if(m&&(N(q.vol)??c.vol)<m)return `Priced at the ${nt(m)} cuft minimum.`}
+  if(ch.type==="PerItemCwt"){const m=N(q.min)??num(s.minimumPrice),r=priceCharge(ch,c);if(m>0&&r.sub===r2(m))return `The ${money(m)} minimum applies.`}return ""};
+/* Subtotal, Discount, Discount Amount and Total under the boxes */
+function sumHtml(ch){const r=priceCharge(ch,drCtx()),o=ovrOf(ch),amt=DR.dm==="amt",ov=o&&(o.on||DR.ovt),n=minNote(ch);
+  return (ov?box("sub","Subtotal",'data-inp="smxsub"',DR.ovt??mny(r.sub),{pre:"$",on:"sub"}):`<div class="cl2 cf" data-f="sub"><span><b>Subtotal</b>${o&&!o.hid?`<button type="button" class="lk" data-act="smxovr">Override</button>`:""}</span><span class="mny">${money(r.sub)}</span></div>`)+
+   `<div class="cf" data-f="mnote" style="margin:0">${n?`<div class="ch-h">${n}</div>`:""}</div>`+
+   box("disc","Discount",`data-inp="smxdisc" data-k="${amt?"disc_amt":"disc"}"${amt?"":' max="100"'}`,num(ch[amt?"disc_amt":"disc"])?ch[amt?"disc_amt":"disc"]:"",{opt:1,ph:amt?"Discount amount":"Discount percent",pre:amt?"$":"",suf:amt?"":"%",link:`<button type="button" class="lk" data-act="smxdmode">Change to ${amt?"Percent":"Amount"}</button>`})+
+   `<div class="cl2 da cf" data-f="da"><b>Discount Amount</b><span class="mny">${r.disc?"-"+money(r.disc):"--"}</span></div><div class="cl2 ctt cf" data-f="tt"><b>Total</b><span class="mny">${money(r2(r.sub-r.disc))}</span></div>`}
+const chBody=()=>{const f=formFor(DR.ch);return `<div class="cfm">${f.h}${sumHtml(DR.ch)}${f.more||DR.mode==="edit"?`<details ${DR.more?"open":""}><summary>More options</summary>${f.more}${(ovrOf(DR.ch)||{}).hid&&DR.ovt==null&&!DR.ovr?`<button type="button" class="lk" data-act="smxovr" style="display:block;margin-bottom:12px">Override the subtotal</button>`:""}${DR.mode==="edit"?`<button type="button" class="lk rm" data-act="smxdrdel">Remove Charge</button>`:""}</details>`:""}</div>`};
+function chTitle(ch){const t=ch.type,add=DR.mode!=="edit";if(t==="Hourly"||(t==="Fixed"&&catK(ch.cat)==="MovingLabor"&&(fxRead(ch.q)||{}).k==="hour"))return (add?"Add ":"Edit ")+(ch.name||"Moving Labor - Hourly");return (add?"Add ":"Edit ")+catName(catK(ch.cat))}
 function drawDrawer(){
   const d=$("#smxd");if(!d||!DR)return;let title="Add Charge",body="",foot="";
   if(DR.mode==="cats"){
-    body=CATS.map(c=>`<div class="it" data-act="smxcat" data-c="${c[0]}"><span class="ico">${ic(c[2])}</span><span>${c[1]}</span></div>`).join("");
+    body=CATS.map(c=>`<div class="it" role="button" tabindex="0" data-act="smxcat" data-c="${c[0]}"><span class="ico">${msi(CHI[c[0]])}</span><span>${c[1]}</span></div>`).join("");
   }else if(DR.mode==="fees"){
     const list=feesFor(DR.cat),q=(DR.q||"").toLowerCase();title="Add "+catName(DR.cat);
     const shown=list.map((f,i)=>({f,i})).filter(x=>!q||x.f.name.toLowerCase().includes(q));
     body=(list.length>8?`<div class="srch"><input type="search" id="smx_fq" placeholder="Search charges…" value="${esc(DR.q||"")}" data-inp="smxfq"></div>`:"")+
-     (shown.map(x=>`<div class="it" data-act="smxfee" data-i="${x.i}"><span>${esc(x.f.name)}</span><span class="pr">${esc(priceHint(x.f))}</span></div>`).join("")||`<p class="mut" style="padding:16px 18px">This tariff (${esc((tariffOf(P.opp)||{}).name||"")}) has no ${esc(catName(DR.cat).toLowerCase())} charges. Use Custom Charge instead.</p>`);
-    foot=`<button class="btn" data-act="smxback">Back</button>`;
+     (shown.map(x=>`<div class="it fee" role="button" tabindex="0" data-act="smxfee" data-i="${x.i}"><span>${esc(x.f.name)}</span><span class="pr">${esc(priceHint(x.f))}</span></div>`).join("")||`<p class="mut" style="padding:16px 24px">This tariff (${esc((tariffOf(XO())||{}).name||"")}) has no ${esc(catName(DR.cat).toLowerCase())} charges. Use Custom Charge instead.</p>`);
   }else{
-    const ch=DR.ch;title=(DR.mode==="edit"?"Edit ":"Add ")+(ch.name?esc(ch.name):catName(ch.cat));
-    body=`<div class="frm">${formFor(ch)}<div id="smx_sum">${sumHtml(ch)}</div></div>`;
-    foot=`${DR.mode==="edit"?`<button class="btn bad" data-act="smxdrdel" style="margin-right:auto">Remove</button>`:`<button class="btn" data-act="smxback" style="margin-right:auto">Back</button>`}<button class="btn link" data-act="smxclose">Cancel</button><button class="btn pri" data-act="smxsave">${DR.mode==="edit"?"Save":"+ Add New"}</button>`;
+    const ch=DR.ch;if(DR.dm==null){DR.dm=num(ch.disc_amt)?"amt":"pct";if(ch.type==="Fixed"){const x=fxRead(ch.q);DR.ovr=x&&Math.abs(x.calc-num((ch.q||{}).price))>0.011?1:0}}
+    title=chTitle(ch);body=chBody();
+    foot=DR.acc&&DR.acc.lock?`<button class="btn link" data-act="smxclose">Close</button>`:`<button class="btn link" data-act="smxclose">Cancel</button><button class="btn pri" data-act="smxsave">${DR.mode==="edit"?"Save Changes":"+ Add New"}</button>`;
   }
-  d.innerHTML=`<div class="sh" data-act="smxclose"></div><div class="pn" role="dialog" aria-label="${esc(title)}"><div class="ph2">${DR.mode==="fees"||DR.mode==="form"?`<button data-act="smxback" aria-label="Back">‹</button>`:""}<span style="flex:1">${title}</span><button data-act="smxclose" aria-label="Close">×</button></div><div class="bd">${body}</div>${foot?`<div class="ftr">${foot}</div>`:""}</div>`;
-  const f=$("#smxd .frm input,#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);
+  const wide=(DR.mode==="edit"||DR.mode==="form")&&body.includes('data-f="hest"');
+  d.innerHTML=`<div class="sh" data-act="smxclose"></div><div class="pn${wide?" w6":""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ph2">${DR.mode==="fees"||DR.mode==="form"?`<button data-act="smxback" aria-label="Back">${msi("arrow_back")}</button>`:""}<span style="flex:1">${esc(title)}</span><button data-act="smxclose" aria-label="Close">${msi("close")}</button></div><div class="bd">${body}</div>${foot?`<div class="ftr">${foot}</div>`:""}</div>`;
+  if(DR.acc&&DR.acc.lock)d.querySelectorAll(".cfm :is(input,select,button)").forEach(x=>x.disabled=true);
+  const det=$("#smxd details");if(det)det.addEventListener("toggle",()=>{if(DR)DR.more=det.open});
+  const f=DR.mode==="form"?$("#smxd .cfm input:not([disabled])"):$("#smx_fq");if(f&&DR.mode!=="edit")setTimeout(()=>f.focus(),30);else{const w=$("#smxd .pn");w.tabIndex=-1;setTimeout(()=>{if(DR&&!w.contains(document.activeElement))w.focus({preventScroll:true})},30)}
 }
 Object.assign(ACT,{
- smxcat:el=>{const cat=el.dataset.c,list=feesFor(cat);if(cat==="Custom"||list.length===1){DR={mode:"form",cat,ch:newCharge(list[0]||{name:"",type:"Custom",cat})};drawDrawer();return}DR={mode:"fees",cat};drawDrawer()},
- smxfee:el=>{const f=feesFor(DR.cat)[+el.dataset.i];DR={mode:"form",cat:DR.cat,ch:newCharge(f)};drawDrawer()},
- smxback:()=>{if(DR.mode==="form"&&DR.cat&&feesFor(DR.cat).length>1){DR={mode:"fees",cat:DR.cat}}else DR={mode:"cats"};drawDrawer()},
- smxsave:()=>{const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim())return toast("Give the charge a name",true);ensureCharges();
+ smxcat:el=>{const cat=el.dataset.c,list=feesFor(cat),acc=DR&&DR.acc;if(cat==="Custom"||list.length===1){DR={mode:"form",cat,ch:newCharge(list[0]||{name:"",type:"Custom",cat}),acc};drawDrawer();return}DR={mode:"fees",cat,acc};drawDrawer()},
+ smxfee:el=>{const f=feesFor(DR.cat)[+el.dataset.i];DR={mode:"form",cat:DR.cat,ch:newCharge(f),acc:DR.acc};drawDrawer()},
+ smxback:()=>{if(DR.mode==="form"&&DR.cat&&feesFor(DR.cat).length>1){DR={mode:"fees",cat:DR.cat,acc:DR.acc}}else DR={mode:"cats",acc:DR.acc};drawDrawer()},
+ smxsave:()=>{if(!DR||!DR.ch)return;const ch=DR.ch,wasEdit=DR.mode==="edit";if(!String(ch.name||"").trim()){const i=$('#smxd [data-inp="smxname"]:not(:disabled)');if(i){const d=i.closest("details");if(d)d.open=true;i.focus()}return toast("Give the charge a name",true)}
+   if(DR.ovt!=null&&!String(DR.ovt).trim()){const i=$("#cf_sub");if(i)i.focus();return toast("Type the subtotal",true)}
+   if(!wasEdit&&ch.type==="Materials"&&!(ch.q.items||[]).some(x=>num(x.n)>0))return toast("Pick at least one material",true);if(DR.acc)return DR.acc.save(ch,priceCharge(ch,drCtx()),wasEdit);ensureCharges();
    if(DR.mode==="edit"){EST.charges[DR.idx]=ch}else{ch.job=JOB;EST.charges.push(ch)}closeDrawer();save();toast(wasEdit?"Charge saved":"Charge added")},
- smxdrdel:()=>{ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
+ smxdrdel:()=>{if(!DR)return;if(DR.acc)return DR.acc.remove();ensureCharges();EST.charges.splice(DR.idx,1);closeDrawer();save();toast("Charge removed")},
  smxmat:el=>{const ch=DR.ch;ch.q.items=ch.q.items||[];const it=ch.q.items.find(x=>x.name===el.dataset.n);const d=+el.dataset.d;
-   if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum(true)}
+   if(it){it.n=Math.max(0,num(it.n)+d)}else if(d>0)ch.q.items.push({name:el.dataset.n,p:num(el.dataset.p),n:1});updSum()},
+ smxrst:el=>{const ch=DR.ch,k=el.dataset.k;if(k==="sub"){const o=ovrOf(ch);DR.ovt=null;if(o)o.off()}else{ch.q[k]=null;if(k==="hours")delete ch.q.tm;DR.ovt=null;DR.ovr=0}updSum(true)},
+ smxovr:()=>{DR.ovt=mny(priceCharge(DR.ch,drCtx()).sub);updSum(true);const i=$("#cf_sub");if(i){i.focus();i.select()}},
+ smxdmode:()=>{const ch=DR.ch,r=priceCharge(ch,drCtx());if(DR.dm==="amt"){DR.dm="pct";if(num(ch.disc_amt)){ch.disc=r.sub>0?+(r.disc/r.sub*100).toFixed(4):null;ch.disc_amt=null}}else{DR.dm="amt";if(isSet(ch.disc)){ch.disc_amt=r.disc;ch.disc=null}}updSum(true);const i=$("#cf_disc");if(i)i.focus()}
 });
+/* for accharges.js: the same panel, fees and prices for the final charges of a job in Accounting */
+window.crmChargeKit={price:priceCharge,open:openDrawer,close:()=>closeDrawer(),read:fxRead,catK,
+  ctx:(est,opp,calc)=>{const c=ctxOf(est,opp,calc),r=est.rated;if(!isBookedOpp(opp)||!r||typeof r!=="object"||!rateDiff(r,c))return c;const w=Math.round(num(r.vol)*num((SET.tariff||{}).lb_per_cuft||7));return {...c,...r,weight:w,cwt:w/100}}};
 const valPrice=name=>{const k=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,""),a=plist(SET.valuation).find(x=>k(x[0])===k(name));return a?{price:num(a[1]),note:a[2]||""}:null};
 function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s:JSON.parse(JSON.stringify(f.s||{})),q:{},manual:1};
   /* the price is the one the customer reads in the documents (Settings, valuation), flat: Daniel, Dec 27 2026. Smart Moving's table by declared value is used only for a name that is not in that list */
@@ -944,42 +1311,34 @@ function newCharge(f){const ch={id:uid(),cat:f.cat,name:f.name||"",type:f.type,s
   else if(f.type==="Valuation"&&f.v){ch.q.note=f.v.method==="Released"?"Released value, 60 cents per pound per article":"";ch.vopts=f.v.flat||[];if(ch.vopts.length){ch.q.declared=ch.vopts[0].declaredValue;ch.q.price=ch.vopts[0].value;ch.q.ded=ch.vopts[0].deductible}else ch.q.price=0}
   if(f.type==="Materials")ch.q.items=[];
   return ch}
-const inp=(label,k,v,ph,extra)=>`<label>${label}<input type="number" step="any" data-inp="smxq" data-k="${k}" value="${esc(v??"")}" placeholder="${esc(ph??"")}" ${extra||""}></label>`;
-function formFor(ch){const c=ctxOf(EST,P.opp,CALC),q=ch.q,s=ch.s||{},t=ch.type;let h="";
-  const nameEditable=t==="Custom"||t==="Flat"||ch.cat==="Custom";
-  h+=nameEditable?`<label>Charge name<input data-inp="smxname" value="${esc(ch.name)}" placeholder="e.g. Piano moving"></label>`:"";
-  if(t==="Guaranteed")h+=`<div class="g3">${inp("Volume (cu ft)","vol",q.vol,r1(c.vol))}${inp("Rate $ / cu ft","rate",q.rate,fx(c.rate||1.25))}${inp("Minimum cu ft","min",q.min,c.min_cuft)}</div><div class="hint">Blank fields follow the inventory and the tariff rate automatically.</div>`;
-  else if(t==="FlatFee")h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,fx(s.amount))}</div>`;
-  else if(t==="FlatFeeTwoFactor")h+=`<div class="g2">${inp(esc(s.multiplierLabel||"Quantity"),"mult",q.mult,/upstairs/i.test(ch.name)?(c.up||c.upDefault):s.multiplierFactor)}${inp("$ "+esc(s.costLabel||"each"),"cost",q.cost,s.costFactor)}</div>`;
-  else if(t==="PerItemCwt"){const auto=s.unit==="PerFlightOfStairs"?c.flights:s.unit==="PerElevator"?c.elev:s.unit==="PerLongCarrySegment"?c.walks:s.unit==="PerAdditionalStop"?num(c.xstops):1;
-    h+=`<div class="g2">${inp("Units","units",q.units,auto||(ch.manual?1:0))}${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div><div class="hint">cwt = hundred pounds of the shipment. Units follow the stairs / elevator / long walk on the stops.</div>`}
-  else if(t==="PerItem")h+=`<div class="g3">${inp("Units","units",q.units,"1")}${inp("$ each","cost",q.cost,s.cost)}${inp("Minimum $","min",q.min,s.minimumPrice)}</div>`;
-  else if(t==="PerMile")h+=`<div class="g3">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/origin|destination|truck fee 500/i)))}${inp("$ per mile","cost",q.cost,s.costPerMile)}${inp("Minimum $","min",q.min,s.minimumCost)}</div><div class="hint">Round trip: office → pick-up → drop-off → office. Calculate miles in Stops.</div>`;
-  else if(t==="MileageTable")h+=`<div class="g2">${inp("Miles","miles",q.miles,r2(milesOf(ch,c,/truck fee/i)))}${inp("Price $ (override)","price",q.price,"")}</div><div class="hint">${(s.distanceRangeStartValues||[]).map(r=>`from ${r.rangeStart} mi: $${r.value}`).join(" · ")}</div>`;
-  else if(t==="Hourly")h+=`<div class="g3">${inp("Number of trucks","trucks",q.trucks,c.trucks)}${inp("Number of crew","crew",q.crew,c.men)}${inp("Hourly rate $","rate",q.rate,hourlyFor(N(q.crew)??c.men))}</div>
-    <div class="g2">${inp("Estimated hours (labor + travel)","hours",q.hours,Math.max(c.hours||0,num((SET.tariff||{}).min_hours)||3))}${inp("Minimum hours","minh",q.minh,"0")}</div>`;
-  else if(t==="Flat")h+=`<div class="g2">${inp("Price $","price",q.price,fx(s.amount))}</div>`;
-  else if(t==="Fixed")h+=`<label>Charge name<input data-inp="smxname" value="${esc(ch.name)}"></label><label>Rate (shown on the estimate)<input data-inp="smxdetail" value="${esc(q.detail||"")}"></label><div class="g2">${inp("Subtotal $","price",q.price,"0")}</div><div class="hint">Copied from Smart Moving as a fixed amount. Change the amount here, or remove it and add the charge again from the tariff to price it automatically.</div>`;
-  else if(t==="PackingCwt")h+=`<div class="g2">${inp("Weight (cwt)","cwt",q.cwt,r1(c.cwt))}${inp("$ per cwt","rate",q.rate,"0")}</div>`;
-  else if(t==="Materials"){const mats=matList();h+=`<div class="hint">${mats.length?"Tap + on each material.":"No materials on this tariff."}</div><div style="display:flex;flex-direction:column;gap:6px">${mats.map(m=>{const it=(q.items||[]).find(x=>x.name===m.name);return `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(m.name)} <span class="mut sml">${esc(m.desc||"")}</span></span><span class="mut sml">${money(m.price)}</span><span class="smi"><span class="q"><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="-1">−</button><b>${it?it.n:0}</b><button data-act="smxmat" data-n="${esc(m.name)}" data-p="${m.price}" data-d="1">+</button></span></span></div>`}).join("")}</div>`}
-  else if(t==="Valuation"){const o=ch.vopts||[];h+=o.length?`<label>Declared value<select data-inp="smxval">${o.map((v,i)=>`<option value="${i}" ${num(q.declared)===num(v.declaredValue)?"selected":""}>$${num(v.declaredValue).toLocaleString()} · $${v.value} · $${v.deductible} deductible</option>`).join("")}</select></label>`:"";h+=`<div class="g2">${inp("Price $","price",q.price,"0")}</div>`}
-  else if(t==="Storage")h+=`<div class="g2">${inp("Months","months",q.months,"1")}${inp("$ per month","price",q.price,"0")}</div>`;
-  else h+=`<div class="g2">${inp("Quantity","qty",q.qty,"1")}${inp("Price $","price",q.price,"0")}</div>`;
-  h+=`<div class="g2"><label>Discount %<input type="number" step="any" min="0" max="100" data-inp="smxdisc" data-k="disc" value="${esc(ch.disc??"")}" placeholder="0"></label><label>or discount $<input type="number" step="any" min="0" data-inp="smxdisc" data-k="disc_amt" value="${esc(ch.disc_amt??"")}" placeholder="0"></label></div>`;
-  return h}
-function matList(){const t=tariffOf(P.opp);let m=(t&&t.materials)||[];if(!m.length){const any=TARIFFS().find(x=>(x.materials||[]).length);m=any?any.materials:[]}return m}
-function sumHtml(ch){const r=priceCharge(ch,ctxOf(EST,P.opp,CALC));return `<div class="sum"><div class="mut sml">${esc(r.detail||"")}</div><div><span>Subtotal</span><span>${money(r.sub)}</span></div><div><span>Discount</span><span>${r.disc?"-"+money(r.disc):"--"}</span></div><div class="t"><span>Total</span><span>${money(r2(r.sub-r.disc))}</span></div></div>`}
-function updSum(redraw){if(!DR||!DR.ch)return;if(redraw){drawDrawer();return}const s=$("#smx_sum");if(s)s.innerHTML=sumHtml(DR.ch)}
+/* put the new numbers on the panel. The box being typed in is left alone until the cursor leaves it (all = that one too) */
+function updSum(all){if(!DR||!DR.ch)return;const was=$("#smxd .cfm");if(!was)return;const t=document.createElement("div");t.innerHTML=chBody();const act=all?null:document.activeElement;
+  const a=[...was.querySelectorAll(".cf")],b=[...t.querySelectorAll(".cf")];
+  if(a.length!==b.length||a.some((x,i)=>x.dataset.f!==b[i].dataset.f)){if(all||!was.contains(act))was.replaceWith(t.firstElementChild);else a.forEach(x=>{const y=b.find(z=>z.dataset.f===x.dataset.f);if(y&&!x.contains(act))x.replaceWith(y)});return}
+  a.forEach((x,i)=>{const n=x.querySelector("input"),m=b[i].querySelector("input");if(!(act&&x.contains(act)&&act.matches("input,select"))&&(x.outerHTML!==b[i].outerHTML||(n&&n.value!==m.value)))x.replaceWith(b[i])})}
+document.addEventListener("toggle",e=>{if(DR&&e.target.matches&&e.target.matches("#smxd details"))DR.more=e.target.open},true);
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest("#smxd .rs,#smxd .cfm .lk"))e.preventDefault()});
+document.addEventListener("focusout",e=>{if(DR&&DR.ch&&e.target.matches&&e.target.matches("#smxd .cfm input"))setTimeout(()=>updSum(),0)});
+document.addEventListener("wheel",e=>{const a=document.activeElement;if(DR&&a&&a.type==="number"&&a===e.target&&a.closest("#smxd"))a.blur()},{passive:true});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("#smxd .it")){e.preventDefault();e.target.click()}});
 document.addEventListener("input",e=>{const el=e.target.closest&&e.target.closest("[data-inp]");if(!el||!DR)return;const k=el.dataset.inp;
   if(k==="smxfq"){DR.q=el.value;const pos=el.selectionStart;drawDrawer();const n=$("#smx_fq");if(n){n.focus();n.setSelectionRange(pos,pos)}return}
-  const ch=DR.ch;if(!ch)return;
-  if(k==="smxq"){ch.q[el.dataset.k]=el.value===""?null:el.value}
+  const ch=DR.ch;if(!ch)return;const x=num(el.dataset.x),val=el.value===""?null:x?String(+(num(el.value)/x).toFixed(6)):el.value;ch.q=ch.q||{};
+  const o=DR.ovt!=null&&k!=="smxsub"&&k!=="smxdisc"&&k!=="smxname"&&k!=="smxnote";if(o){DR.ovt=null;if(ch.type!=="Fixed")DR.ovr=0}
+  if(k==="smxq"){ch.q[el.dataset.k]=val}
+  else if(k==="smxfx"){const n=el.dataset.t?toMin(el.value):num(val);if(n!=null)fxWrite(ch,+el.dataset.i,n)}
+  else if(k==="smxtm"){const m=toMin(el.value),f=el.dataset.k;if(m==null&&el.value.trim())return;
+    if(f==="bill"){ch.q.hours=m==null?null:String(m/60);delete ch.q.tm}
+    else if(f==="minh")ch.q.minh=m==null?null:String(m/60);
+    else{const T=hourTimes(ch,drCtx());if(f==="l"&&m==null){ch.q.hours=null;delete ch.q.tm}else{T[f]=m||0;ch.q.hours=String((T.l+T.d+T.o+T.s+T.e)/60);if(f!=="l")ch.q.tm={d:T.d,o:T.o,s:T.s,e:T.e}}}}
+  else if(k==="smxinc"){ch.s=ch.s||{};ch.s.includedMiles=num(el.value)}
+  else if(k==="smxsub"){DR.ovt=el.value;const v=ovrOf(ch);if(v&&el.value!=="")v.set(el.value)}
   else if(k==="smxname"){ch.name=el.value}
-  else if(k==="smxdetail"){ch.q.detail=el.value}
+  else if(k==="smxnote"){ch.q.note=el.value}
+  else if(k==="smxdetail"){ch.q.detail=el.value;const y=ch.type==="Fixed"&&fxRead(ch.q);DR.ovr=y&&Math.abs(y.calc-num(ch.q.price))>0.011?1:0}
   else if(k==="smxdisc"){ch[el.dataset.k]=el.value===""?null:el.value;if(el.dataset.k==="disc"&&el.value!=="")ch.disc_amt=null;if(el.dataset.k==="disc_amt"&&el.value!=="")ch.disc=null}
-  else if(k==="smxval"){const v=(ch.vopts||[])[+el.value];if(v){ch.q.declared=v.declaredValue;ch.q.price=v.value;ch.q.ded=v.deductible;drawDrawer();return}}
+  else if(k==="smxval"){const v=(ch.vopts||[])[+el.value];if(v){ch.q.declared=v.declaredValue;ch.q.price=v.value;ch.q.ded=v.deductible;updSum(true);return}}
   updSum()});
-document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-inp=smxval]");if(el&&DR&&DR.ch){const v=(DR.ch.vopts||[])[+el.value];if(v){DR.ch.q.declared=v.declaredValue;DR.ch.q.price=v.value;DR.ch.q.ded=v.deductible;drawDrawer()}}});
 
 /* =====================================================================
    INVENTORY (Smart Moving item list, rooms and categories; instant search)
@@ -1078,7 +1437,7 @@ Object.assign(CHG,{
 const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 
 /* re-draw an open estimate / inventory with the new look */
-if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
+if(document.readyState!=="loading"&&typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
 })();
 
@@ -1112,12 +1471,24 @@ function show(inp,msg){if(box)box.remove();box=null;cur=inp;const host=inp.paren
 const SAB={Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",Colorado:"CO",Connecticut:"CT",Delaware:"DE","District of Columbia":"DC",Florida:"FL",Georgia:"GA",Hawaii:"HI",Idaho:"ID",Illinois:"IL",Indiana:"IN",Iowa:"IA",Kansas:"KS",Kentucky:"KY",Louisiana:"LA",Maine:"ME",Maryland:"MD",Massachusetts:"MA",Michigan:"MI",Minnesota:"MN",Mississippi:"MS",Missouri:"MO",Montana:"MT",Nebraska:"NE",Nevada:"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND",Ohio:"OH",Oklahoma:"OK",Oregon:"OR",Pennsylvania:"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD",Tennessee:"TN",Texas:"TX",Utah:"UT",Vermont:"VT",Virginia:"VA",Washington:"WA","West Virginia":"WV",Wisconsin:"WI",Wyoming:"WY"};
 /* the 50 states, San Diego first */
 const ask=async q=>{const r=await fetch("https://photon.komoot.io/api/?limit=12&lang=en&lat=32.72&lon=-117.16&bbox=-172,18,-66,72&q="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);return (await r.json()).features||[]};
+const ABS=Object.fromEntries(Object.entries(SAB).map(([n,a])=>[a,n]));
+/* Esri's free address suggestions: "8810 Cuyamaca St, Santee, CA, 92071, USA" */
+/* a name with no number ("Escondido") is most likely a city: cities come first, streets after */
+const askE=async q=>/\d/.test(q)?askE1(q,"Address,Postal"):(await Promise.all([askE1(q,"City").catch(()=>[]),askE1(q,"Address")])).flat();
+const askE1=async(q,cat)=>{const r=await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=USA&maxSuggestions="+(cat==="City"?3:8)+"&location=-117.16,32.72&category="+encodeURIComponent(cat)+"&text="+encodeURIComponent(q));if(!r.ok)throw new Error(r.status);
+  return ((await r.json()).suggestions||[]).filter(x=>!x.isCollection).map(x=>{const t=String(x.text||"").split(",").map(y=>y.trim()).filter(Boolean);if(/^(usa|united states)$/i.test(t[t.length-1]||""))t.pop();
+    let zip="",st="";if(/^\d{5}(-\d{4})?$/.test(t[t.length-1]||""))zip=t.pop().slice(0,5);if(/^[A-Z]{2}$/.test(t[t.length-1]||""))st=t.pop();if(!st)return null;
+    if(/^\d{5}$/.test(t[0]||"")&&t.length<=2){/* "92071, Santee, CA": a ZIP code on its own */return {address:"",city:t[1]||"",state:ABS[st]||st,stateAb:st,zip:t[0]}}
+    const city=t.length>1?t.pop():(/\d/.test(t[0]||"")?"":t.pop()||""),address=t.length?t[t.length-1]:"";
+    if(address&&!/\d/.test(address)&&t.length>1)return null;
+    return {address,city,state:ABS[st]||st,stateAb:st,zip}}).filter(Boolean)};
 async function lookup(inp){const q=inp.value.trim();if(q.length<3){close();return}const my=++seq;
   /* a house number in front of half a street name confuses the map search ("123 Cu" finds Cuba), so the street is also searched on its own */
   const m=q.match(/^(\d+[A-Za-z]?)\s+(\S.*)$/),hn=m?m[1]:"";
-  const got=await Promise.allSettled(m?[ask(q),ask(m[2])]:[ask(q)]);
+  const [esri,...got]=await Promise.allSettled([askE(q),...(m?[ask(q),ask(m[2])]:[ask(q)])]);
   if(my!==seq||document.activeElement!==inp)return;
-  const ok=got.some(x=>x.status==="fulfilled"),seen=new Set(),L=[];
+  const ok=esri.status==="fulfilled"||got.some(x=>x.status==="fulfilled"),seen=new Set(),L=[];
+  const E=(esri.value||[]).map(it=>({...it,exact:!hn||(it.address||"").toLowerCase().startsWith(hn.toLowerCase()+" ")})).filter(it=>!hn||it.exact);
   got.forEach(x=>(x.value||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode!=="US")return;
     const road=p.street||(p.type==="street"?p.name:""),city=p.city||p.town||p.village||(p.type==="city"?p.name:"")||p.locality||p.district||"";
     if(hn&&!road)return;
@@ -1127,7 +1498,8 @@ async function lookup(inp){const q=inp.value.trim();if(q.length<3){close();retur
     if(!address&&!city)return;
     L.push({address,city,state:p.state||"",stateAb:SAB[p.state]||"",zip:String(p.postcode||"").slice(0,5),exact:!hn||String(p.housenumber||"").toLowerCase()===hn.toLowerCase()})}));
   if(hn)L.sort((a,b)=>b.exact-a.exact);
-  items=L.filter(it=>{const k=it.address+"|"+it.city+"|"+it.state;if(seen.has(k))return false;seen.add(k);return true}).slice(0,5);
+  const key=it=>(it.address||"").toLowerCase().replace(/\b(street|st|avenue|ave|drive|dr|road|rd|boulevard|blvd|lane|ln|court|ct|place|pl|way)\b\.?/g,"").replace(/[^a-z0-9]/g,"")+"|"+(it.city||"").toLowerCase();
+  items=E.concat(L).filter(it=>{const k=key(it);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);
   show(inp,ok?"No matches. Keep typing, or use Custom Address.":"Address suggestions can't be reached right now. Type the full address with the ZIP code.")}
 document.addEventListener("input",e=>{const t=e.target;if(!own(t))return;if(t.id==="stm_q")window.crmStopTyped(t.value.trim());
   clearTimeout(timer);timer=setTimeout(()=>lookup(t),250)});

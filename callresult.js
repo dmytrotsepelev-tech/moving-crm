@@ -27,7 +27,7 @@ ACT.crundo=async el=>{const x=L;if(!x||busy)return;busy=true;el.disabled=true;
   try{const b=await api("activity_del",{id:x.id});L=null;BOOT_AT=0;if(open(x.opp)){setBundle(b);renderOpp()}toast("Taken back: "+x.what)}catch(e){el.disabled=false;fail(e)}finally{busy=false}};
 ACT.crwrite=el=>{const k=el.dataset.k,t=tpl(k);if(!t)return;(k==="email"?ACT.stmailto:ACT.sttext)();
   if($("#mf_dr"))return toast("There is already a draft here, so the template was not used.");ACT.sttpl({dataset:{n:t.name}});const b=$(k==="email"?"#st_ed":"#st_body");if(b)b.focus()};
-ACT.crtalk=()=>{ACT.stcomp({dataset:{t:"call"}});ACT.stlogcall();const s=$("#st_out"),b=$("#st_body");if(s)s.value="Connected";if(b)b.focus()};
+ACT.crtalk=()=>{ACT.stcomp({dataset:{t:"call"}});ACT.stlogcall();const s=$("#st_out"),b=()=>$("#st_body");if(s){s.value="Connected";s.dispatchEvent(new Event("change",{bubbles:true}))}if(b())b().focus()};
 const st=document.createElement("style");
 st.textContent=`.cr-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 16px 0;font-size:13px}.cr-r>span:first-child{color:var(--muted)}.cr-u{margin-left:6px}.cr-u button{margin-left:8px}@media(max-width:700px){.cr-r{padding:10px 12px 0}}`;
 document.head.appendChild(st);

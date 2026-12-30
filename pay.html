@@ -31,7 +31,7 @@ details.inv .fit{overflow:hidden;margin:0 -14px;border-top:1px solid var(--line)
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
+<header><img src="logo-black.svg" alt=""><b>Elite Furniture Moving</b><span>Questions? <a href="tel:+16197310745">(619) 731-0745</a></span></header>
 <main id="app"><div class="card"><p class="mut">Loading…</p></div></main>
 <script src="net.js?v=2"></script>
 <script src="errlog.js?v=1"></script>
@@ -60,7 +60,7 @@ async function start(){
     card(`<h1>${hi}reserve your spot</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
       <table>${d.truck_fee?"":`<tr><td>Move estimate</td><td>${money(d.total)}</td></tr>`}${d.paid>0?`<tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>`:""}
       <tr class="tot"><td>Deposit to hold your move date</td><td>${money(d.deposit)}</td></tr></table>
-      <p class="mut sml">No card fee on the deposit. It ${d.truck_fee?"goes toward your final bill":"comes off your move total"}. ${d.interstate?"The rest is paid half at pickup and half at delivery.":"The rest is paid on your move day."}</p>
+      <p class="mut sml">Today you pay exactly ${money(d.deposit)}. It ${d.truck_fee?"goes toward your final bill":"comes off your move total"}. A ${Number(d.fee_pct??3)}% card fee applies to card payments and is added to your bill. ${d.interstate?"The rest is paid half at pickup and half at delivery.":"The rest is paid on your move day."}</p>
       <button id="go">Reserve your spot · ${money(d.deposit)}</button>
       <p class="mut sml lock">🔒 Secure payment by Stripe. Your card is saved on file for this move.</p>
       <p class="err" id="err"></p>`);
@@ -79,12 +79,12 @@ function invoiceBox(v){
 function showInvoice(el){const f=el.querySelector("iframe"),v=INV;if(!el.open||!v)return;
   const fit=()=>{const w=el.querySelector(".fit"),k=w.clientWidth/816,h=f.contentDocument.documentElement.scrollHeight;f.style.height=h+"px";f.style.transform=`scale(${k})`;w.style.height=Math.ceil(h*k)+"px"};
   f.onload=()=>{f.style.height="0px";fit()};window.addEventListener("resize",fit);
-  f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.png",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
+  f.srcdoc=smInvDoc(v,{name:"Elite Furniture Moving",phone:v.phone,addr:v.addr,logo:new URL("logo-black.svg",location.href).href}).replace("html{background:#525659}","html{background:#fff}").replace("margin:18px auto 30px;box-shadow:0 1px 6px rgba(0,0,0,.5)","margin:0").replace("min-height:1056px;","")}
 /* pay the balance: the amount can be lowered, and a crew tip can be added (one tip per move) */
 function payForm(d,hi){
   const cents=v=>Math.round(parseFloat(String(v).replace(/[^0-9.]/g,""))*100)||0,max=cents(d.balance),fp=Number(d.fee_pct??3);let amt=max,pct=null,tip=0;
   card(`<h1>${hi}${d.half?"pay 50% at pickup":"pay your balance"}</h1><p class="mut">Move #${esc(d.job_no)}${d.move_date?" · "+fdate(d.move_date):""}</p>
-    <table><tr><td>Move total</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
+    <table><tr><td>Move total${Number(d.dep_fee)>0?`<br><span class="mut sml">includes ${money(d.dep_fee)} card fee on your deposit</span>`:""}</td><td>${money(d.total)}</td></tr><tr><td>Already paid</td><td>−${money(d.paid)}</td></tr>
     <tr class="tot"><td>${d.half?"Due now: 50% at pickup":"Balance due"}</td><td>${money(d.balance)}</td></tr>${d.half?`<tr><td class="mut sml">Rest due at delivery</td><td class="mut sml">${money(d.full_balance-d.balance)}</td></tr>`:""}</table>
     ${invoiceBox(d.invoice)}
     <label class="fld" for="amt">Payment amount</label>
@@ -105,7 +105,7 @@ function payForm(d,hi){
   const draw=()=>{
     document.querySelectorAll("[data-tip]").forEach(b=>{const n=+b.dataset.tip;if(n>0)b.querySelector("small").textContent=m(Math.round(amt*n/100));b.setAttribute("aria-pressed",String(b.dataset.tip===String(pct===null?0:pct)))});
     if(typeof pct==="number"&&pct>0)tip=Math.round(amt*pct/100);
-    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}<tr><td>Card fee (${fp}%)</td><td>${m(all()-amt-tip)}</td></tr><tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
+    $("#sum").innerHTML=`<tr><td>Payment amount</td><td>${m(amt)}</td></tr>${tip?`<tr><td>Crew tip</td><td>${m(tip)}</td></tr>`:""}${fp?`<tr><td>Card fee (${fp}%)</td><td>${m(all()-amt-tip)}</td></tr>`:`<tr><td>Card fee</td><td>already included</td></tr>`}<tr class="tot"><td>Total to pay by card</td><td>${m(all())}</td></tr>`;
     const w=why();$("#err").textContent=w;go.disabled=!!w;go.textContent=`Pay ${m(all())} by card`};
   $("#amt").oninput=e=>{amt=cents(e.target.value);draw()};
   $("#amt").onblur=e=>{e.target.value=(amt/100).toFixed(2)};

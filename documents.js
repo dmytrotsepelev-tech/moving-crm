@@ -41,11 +41,11 @@ function docList(){
   const opp=[], job=[];
   DOCSET().forEach(d=>{
     if(d.stage==="estimate"){
-      const ok=!!o.signed_at, st=ok?(typeof signState==="function"&&signState()==="changed"?["y","Needs new signature"]:["g","Completed"]):["n","Not Started"];
+      const ok=!!o.signed_at, st=ok?["g","Signed"]:["n","Not Started"];
       opp.push({id:d.id,title:d.title,kind:"estimate",st,when:o.signed_at||o.sent_at,signer:o.signed_name,sig:ok?"estimate":null});
     }else{
       const s=sigs.filter(g=>g.doc_id===d.id), cur=s[0]&&(!d.multi||Math.abs(Number(s[0].total)-tot)<0.005);
-      job.push({id:d.id,title:d.title,kind:"job",st:cur?["g","Completed"]:s[0]?["y","Needs new signature"]:["n","Not Started"],when:s[0]&&s[0].signed_at,signer:s[0]&&s[0].signed_name,sig:s[0]&&s[0].id});
+      job.push({id:d.id,title:d.title,kind:"job",st:s[0]?["g","Signed"]:["n","Not Started"],when:s[0]&&s[0].signed_at,signer:s[0]&&s[0].signed_name,sig:s[0]&&s[0].id});
     }});
   job.push({id:"work-order",title:"Work Order",kind:"pdf",pdf:"premove",st:null},{id:"invoice",title:"Invoice",kind:"pdf",pdf:"invoice",st:null},{id:"inventory",title:"Descriptive Inventory",kind:"pdf",pdf:"inventory",st:null});
   return {opp,job};
@@ -62,7 +62,7 @@ function row(d){const on=d.kind!=="pdf"&&sigOn(d.id),q=reqd(d);if(q)d={...d,st:[
 function menuHtml(d,on){const b=(a,l)=>`<button data-act="${a}" data-id="${esc(d.id)}">${l}</button>`;
   if(d.kind==="pdf")return b("dcopen","Open PDF")+b("dcsend","Send Document");
   return (on?b("dcsign","Disable Signatures"):b("dcsign","Enable Signatures"))
-    +(d.st&&d.st[0]==="g"?b("dcsigned","View signed copy"):"")
+    +(d.st&&(d.st[0]==="g"||d.sig==="estimate")?b("dcsigned","View signed copy"):"")
     +(on?b("dcsend",reqd(d)?"Resend Signature Request":"Send Signature Request")+b("dchere","Sign on this device"):b("dcsend","Send Document"))+b("dcpdf","Open PDF")}
 function draw(){const p=$("#dcpanel");if(!p)return;
   if(SEND)return drawSend();
@@ -78,10 +78,10 @@ ACT.dcpanel=()=>{if(typeof P==="undefined"||!P||!P.opp)return toast("Open a job 
 ACT.dcclose=(el,e)=>{if(e&&el&&el.classList.contains("sh")&&e.target!==el)return;const p=$("#dcpanel");if(p)p.classList.remove("open");MENU=null;SEND=null};
 ACT.dcmenu=el=>{MENU=MENU===el.dataset.id?null:el.dataset.id;draw()};
 ACT.dcopen=(el,e)=>{if(e)e.preventDefault();MENU=null;const d=find(el.dataset.id);if(!d)return;
-  if(d.st&&d.st[0]==="g")return ACT.dcsigned(el);ACT.dcpdf(el)};
+  if(d.st&&(d.st[0]==="g"||d.sig==="estimate"))return ACT.dcsigned(el);ACT.dcpdf(el)};
 ACT.dcpdf=el=>{MENU=null;draw();const d=find(el.dataset.id);if(!d)return;
   if(typeof ACT.sxdoc!=="function")return toast("Documents are still loading. Try again.",true);
-  const fake=document.createElement("button");fake.dataset.k=d.kind==="pdf"?d.pdf:(d.kind==="estimate"&&!DOCSET().some(x=>x.id===d.id)?"estimate":d.id);ACT.sxdoc(fake)};
+  const fake=document.createElement("button");fake.dataset.k=d.kind==="pdf"?d.pdf:(d.kind==="estimate"&&!DOCSET().some(x=>x.id===d.id)?"estimate":d.id);fake.dataset.now="1";ACT.sxdoc(fake)};
 ACT.dcsigned=el=>{const d=find(el.dataset.id);MENU=null;draw();if(!d)return;
   if(d.sig==="estimate")return ACT.signedview&&ACT.signedview();const b=document.createElement("button");b.dataset.sig=d.sig;ACT.docview&&ACT.docview(b)};
 ACT.dchere=el=>{const d=find(el.dataset.id);ACT.dcclose();if(!d)return;
@@ -129,9 +129,9 @@ function confirmLink(){toast("Keep the link in the message so the customer can o
 /* ---------- put a "Docs" button on the job page (Accounting tab next to Send Invoice, and on the documents card) ---------- */
 function inject(){
   const inv=document.querySelector('[data-act="sxinvoice"]');
-  if(inv&&inv.parentElement&&!inv.parentElement.querySelector('[data-act="dcpanel"]')&&inv.closest(".stack"))inv.insertAdjacentHTML("afterend",`<button class="btn sm" data-act="dcpanel">${ic("doc")}Docs</button>`);
+  if(inv&&inv.parentElement&&!inv.parentElement.querySelector('[data-act="smxdocopen"]')&&inv.closest(".stack"))inv.insertAdjacentHTML("afterend",`<button class="btn sm" data-act="smxdocopen">${ic("doc")}Docs</button>`);
   const h=document.querySelector(".smdocs .ch");
-  if(h&&!h.querySelector('[data-act="dcpanel"]'))h.insertAdjacentHTML("beforeend",`<button class="btn sm" data-act="dcpanel" style="margin-left:8px">${ic("doc")}Docs</button>`);
+  if(h&&!h.querySelector('[data-act="smxdocopen"]'))h.insertAdjacentHTML("beforeend",`<button class="btn sm" data-act="smxdocopen" style="margin-left:8px">${ic("doc")}Docs</button>`);
 }
 new MutationObserver(()=>{if((location.hash||"").startsWith("#opp"))inject()}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#dcpanel.open"))ACT.dcclose()});

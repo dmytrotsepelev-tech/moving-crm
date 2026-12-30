@@ -67,7 +67,19 @@ function draw(){
    <div class="xs-wrap"><div class="xs-left"><input id="xs_q" type="search" placeholder="Search scripts and rebuttals" value="${esc(SC.q)}">${grp("Incoming calls",inc)}${grp("Outgoing calls",out)}${grp("Rebuttals",reb)}${!inc.length&&!out.length&&!reb.length?`<p class="mut sml">Nothing found.</p>`:""}</div><div class="xs-right">${right}</div></div>`;
   const ex=document.querySelector(".xs-wrap");if(ex&&ex.parentElement){const sl=ex.querySelector(".xs-left").scrollTop;ex.parentElement.innerHTML=html;const nl=document.querySelector(".xs-left");if(nl)nl.scrollTop=sl}else modal(html,true);
   const m=document.querySelector(".xs-wrap");if(m){let p=m.parentElement;if(p)p.style.maxWidth="1150px",p.style.width="96vw"}}
-ACT.xscripts=async()=>{try{if(!SC.rows)SC.rows=await rpc("crm_scripts","list");if(!SC.sel){const f=SC.rows.find(r=>r.kind==="script"&&r.call_type==="Incoming");SC.sel=f&&f.id}SC.edit=false;draw()}catch(e){fail(e)}};
+/* Smart Moving style: the paper icon opens a small "Sales Script" box at the bottom right; its open-out icon opens the full window with search, rebuttals and editing */
+const xdClose=()=>{const d=document.getElementById("xs_dock");if(d)d.remove()};
+function dock(){let d=document.getElementById("xs_dock");if(!d){d=document.createElement("div");d.id="xs_dock";d.setAttribute("role","dialog");d.setAttribute("aria-label","Sales Script");document.body.appendChild(d)}
+  const R=SC.rows||[],t=SC.dir,L=t?R.filter(r=>r.kind==="script"&&(r.call_type==="Incoming")===(t==="Incoming")):[],cur=L.find(r=>r.id===SC.dsel)||L[0];
+  const greet=cur&&R.find(r=>r.kind==="greeting"&&r.call_type===(t==="Incoming"?"Incoming":"Outbound")),mine=cur?R.filter(r=>r.kind==="rebuttal"&&(r.script_ids||[]).includes(cur.sm_id)):[];
+  d.innerHTML=`<div class="xd-h"><span>Sales Script</span><button data-act="xsfull" title="Open in a large window" aria-label="Open in a large window"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></button><button data-act="xsdx" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+   <div class="xd-b">${!t?`<h3>Sales Script</h3><p>How do you want to continue?</p><div class="xd-c"><button data-act="xsdir" data-v="Incoming">Incoming Call</button><button data-act="xsdir" data-v="Outgoing">Outgoing Call</button></div>`
+    :`<button class="btn link xd-k" data-act="xsdir" data-v="">‹ Back</button><h3>${cur?esc(cur.name):t+" Call"}</h3>${L.length>1?`<select data-chg="xsdsel" aria-label="Script">${L.map(r=>`<option value="${esc(r.id)}" ${r===cur?"selected":""}>${esc(r.name)}</option>`).join("")}</select>`:""}${greet?`<div class="xs-greet"><b>Greeting</b>${clean(greet.body)}</div>`:""}${cur?`<div class="xs-body">${clean(cur.body)}</div>`:`<p>There is no script for this kind of call yet.</p>`}${mine.length?`<h3>Rebuttals</h3>`+mine.map(r=>`<details class="xs-reb"><summary>${esc(r.name)}</summary><div class="xs-body">${clean(r.body)}</div></details>`).join(""):""}`}</div>`}
+const ready=async()=>{if(!Array.isArray(SC.rows)){const r=await rpc("crm_scripts","list");SC.rows=Array.isArray(r)?r:[]}};
+ACT.xsdx=xdClose;ACT.xsdir=el=>{SC.dir=el.dataset.v;SC.dsel=null;dock()};if(typeof CHG!=="undefined")CHG.xsdsel=el=>{SC.dsel=el.value;dock()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector("#modal .mbox"))xdClose()});
+ACT.xscripts=async()=>{if(document.getElementById("xs_dock"))return xdClose();try{await ready();SC.dir="";dock()}catch(e){fail(e)}};
+ACT.xsfull=async()=>{const s=SC.dsel;xdClose();try{await ready();if(s)SC.sel=s;if(!SC.sel){const f=SC.rows.find(r=>r.kind==="script"&&r.call_type===(SC.dir||"Incoming"));SC.sel=f&&f.id}SC.edit=false;draw()}catch(e){fail(e)}};
 ACT.xspick=el=>{SC.sel=el.dataset.id;SC.edit=false;draw();const r=document.querySelector(".xs-right");if(r)r.scrollTop=0};
 ACT.xsedit=()=>{SC.edit=!SC.edit;draw()};
 ACT.xssave=async()=>{const cur=SC.rows.find(r=>r.id===SC.sel),b=document.getElementById("xs_body");if(!cur||!b)return;try{SC.rows=await rpc("crm_scripts","save",{id:cur.id,name:cur.name,body:b.innerHTML});SC.edit=false;draw();toast("Saved")}catch(e){fail(e)}};
@@ -122,10 +134,10 @@ function drawDD(){const top=document.getElementById("x_topbar"),a=document.getEl
   d.style.cssText="position:absolute;top:36px;z-index:60;width:min(360px,92vw);max-height:70vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);color:var(--text)";
   d.style.left=Math.max(0,a.offsetLeft+a.offsetWidth-360)+"px";
   const D=IB.d,un=D?(D.rows||[]).filter(r=>r.unread):[];
-  const row=r=>`<button class="xib-r" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" data-key="${esc(r.key||"")}"><span class="xib-a">${fd(r.at)}</span><b>${esc(r.name||fphone(r.phone)||"Unknown")}</b>${r.quote?` <span class="mut sml">#${esc(r.quote)}</span>`:""}<div class="xib-t">${kind(r)?kind(r)+": ":""}${esc(line1(r)||"(no text, open to see it)")}${(r.un||r.n)>1?` (${r.un||r.n})`:""}</div></button>`;
-  d.innerHTML=`<div class="xib-h"><span>Inbox ${D&&D.unread?`<b class="xib-n">${D.unread>99?"99+":D.unread}</b>`:""}</span>${un.length?`<button data-act="xibreadall2">Mark all read</button>`:""}</div>
-   <div style="overflow:auto;flex:1">${D?(un.length?un.slice(0,12).map(row).join(""):`<div class="xib-e">You have no unread messages</div>`):`<div class="xib-e">Loading…</div>`}</div>
-   <div class="xib-f"><button data-act="xinboxall">See all messages</button></div>`}
+  const ini=r=>{const n=String(r.name||"").trim().split(/\s+/).filter(Boolean);return n.length?((n[0][0]||"")+(n.length>1?n[n.length-1][0]:"")).toUpperCase():"?"},isE=r=>r.channel==="email";
+  const row=r=>`<button class="xib-r" data-act="xibopen" data-id="${esc(r.opp_id||"")}" data-ph="${esc(r.phone)}" data-key="${esc(r.key||"")}" title="${esc(fd(r.at)+(r.quote?" · #"+r.quote:""))}"><i class="xib-c">${esc(ini(r))}</i><span class="xib-m"><b>${esc(r.name||fphone(r.phone)||"Unknown")}</b><span class="xib-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${isE(r)?"M3 6h18v13H3zM3 7l9 7 9-7":"M4 4h16v12H9l-5 4zM8 8h8M8 12h5"}"/></svg><span>${isE(r)?`<b>${r.subject?"Subject:":"Email:"}</b> `:kind(r)?kind(r)+": ":""}${esc(line1(r)||"(no text, open to see it)")}${(r.un||r.n)>1?` (${r.un||r.n})`:""}</span></span></span></button>`;
+  d.innerHTML=`<div class="xib-h"><span>Inbox ${D&&D.unread?`<b class="xib-n">${D.unread>99?"99+":D.unread}</b>`:""}</span><span class="xib-k">${un.length?`<button data-act="xibreadall2">Mark all read</button>`:""}<button data-act="xinboxall">See all</button></span></div>
+   <div style="overflow:auto;flex:1">${D?(un.length?un.slice(0,12).map(row).join(""):`<div class="xib-e">You have no unread messages</div>`):`<div class="xib-e">Loading…</div>`}</div>`}
 ACT.xinbox=async()=>{if(document.getElementById("xib_dd")){ddClose();return}drawDD();try{IB.d=await ibx("list",{});badge(IB.d.unread);drawDD()}catch(e){ddClose();fail(e)}};
 ACT.xibreadall2=async()=>{try{IB.d=await ibx("read_all");badge(IB.d.unread);drawDD()}catch(e){fail(e)}};
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")ddClose()});
@@ -157,12 +169,18 @@ function show(inp){close();if(!rows.length)return;cur=inp;const r=inp.getBoundin
   box.style.left=(r.left+window.scrollX)+"px";box.style.top=(r.bottom+window.scrollY+2)+"px";box.style.width=Math.max(r.width,420)+"px";
   box.innerHTML=`<div style="cursor:default;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7">Existing customers · click to use</div>`+rows.map((o,i)=>`<div data-i="${i}"><b>${esc(o.customer_name||"(no name)")}</b> · ${esc(o.phone||"")}<small>${esc(o.email||"")} · #${esc(o.quote_number)} ${esc(STAT[o.status]||o.status||"")}${o.service_date?" · move "+esc(o.service_date):""} <a href="#" data-open="${esc(o.id)}" style="float:right">Open this lead</a></small></div>`).join("");
   box.addEventListener("mousedown",e=>{e.preventDefault();const a=e.target.closest("[data-open]");if(a){close();closeModal();openOpp(a.dataset.open);return}
-    const d=e.target.closest("[data-i]");if(!d)return;const o=rows[+d.dataset.i];set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();toast("Customer filled in from #"+o.quote_number)});
+    const d=e.target.closest("[data-i]");if(d)use(+d.dataset.i)});
   document.body.appendChild(box)}
+function use(i){const o=rows[i];if(!o)return;clearTimeout(timer);seq++;set("n_name",o.customer_name);set("n_phone",o.phone);set("n_email",o.email);close();if(cur&&cur.isConnected)cur.dispatchEvent(new Event("change",{bubbles:true}));toast("Customer filled in from #"+o.quote_number)}
 async function look(inp){const v=inp.value.trim(),dg=v.replace(/\D/g,"");const ok=inp.id==="n_phone"?dg.length>=6:v.length>=3;if(!ok){close();return}const my=++seq;
   try{const d=await api("opps",{view:"all",q:v,limit:8});if(my!==seq||document.activeElement!==inp)return;const seen=new Set();rows=(d.rows||[]).filter(o=>{const k=(o.customer_name||"").toLowerCase()+"|"+String(o.phone||"").replace(/\D/g,"").slice(-10);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);show(inp)}catch(_){}}
 document.addEventListener("input",e=>{const t=e.target;if(!t||!F[t.id])return;clearTimeout(timer);timer=setTimeout(()=>look(t),MODE==="mcp"?700:350)});
 document.addEventListener("focusout",e=>{if(e.target&&F[e.target.id])setTimeout(close,180)});
+/* arrows and Enter pick from the list, Escape closes the list only: without this it closed the whole window */
+document.addEventListener("keydown",e=>{if(!box||e.target!==cur)return;const L=[...box.querySelectorAll("[data-i]")];let i=L.findIndex(x=>x.classList.contains("on"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();i=e.key==="ArrowDown"?Math.min(i+1,L.length-1):Math.max(i-1,0);L.forEach((x,k)=>x.classList.toggle("on",k===i));L[i].scrollIntoView({block:"nearest"})}
+  else if(e.key==="Enter"&&i>=0){e.preventDefault();e.stopPropagation();use(i)}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();seq++;close()}},true);
 })();
 
 /* ============ Password reset that does not depend on the Supabase redirect: our own emailed one-time link ============ */

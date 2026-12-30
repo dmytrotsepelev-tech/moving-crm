@@ -22,6 +22,7 @@ const today=()=>new Date().toLocaleDateString("en-US",{timeZone:TZ});
 const addrSM=a=>{const p=String(a||"").split(/,\s*/);if(p.length<3)return String(a||"");return p.slice(0,-2).join(" ")+" "+p[p.length-2]+", "+p[p.length-1].replace(/^California\b/,"CA")};
 
 /* a crew tip paid on the card page is not part of the job's bill, so it does not lower the balance */
+const how=p=>String(p.method||"").replace(/^./,x=>x.toUpperCase());
 const cardTip=p=>p.kind==="tip"; /* tips are the crew's money, never part of what the customer owes */
 
 /* ---------- numbers for the invoice ---------- */
@@ -49,6 +50,8 @@ function fromOpp(){
     if(N(c.discount))discs=[{name:"Discount",amount:R(c.discount)}];
     grand=c.total;
   }
+  /* the 3% of a deposit paid by card, before the final charges are posted */
+  if(!accJobs.length&&depFee()&&jobs[0]&&grand!=null){const l=(((P.contract_now||{}).calc||{}).lines||[]).slice(-1)[0]||{};jobs[0].lines.push(line(l.label||"Credit card fee on the deposit","",depFee(),0));grand=R(N(grand)+depFee())}
   /* payments: Smart Moving (not voided, refunds listed) + CRM */
   const pays=[];
   (window.smPays?window.smPays(X,P.payments):X.payments||[]).filter(p=>!p.voided).forEach(p=>{
@@ -59,8 +62,12 @@ function fromOpp(){
     if(!rf.length&&N(p.refunded))pays.push({amount:-N(p.refunded),at:null,refund:true,how:hw,ts:p.at||""});
   });
   (P.payments||[]).filter(p=>!cardTip(p)).forEach(p=>{const neg=/refund/i.test(p.kind||"")||N(p.amount)<0;
-    pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:p.method||"",refund:neg,adj:!!p.adj_of,ts:String(p.paid_at||p.created_at||"")})});
+    pays.push({amount:neg?-Math.abs(N(p.amount)):N(p.amount),at:p.paid_at||p.created_at,how:how(p),refund:neg,adj:!!p.adj_of&&p.kind!=="refund",ts:String(p.paid_at||p.created_at||"")})});
   pays.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+  const F=P.acctFinal||P.acct_final;
+  /* finalized in the CRM: the final charges, the same invoice as in Accounting */
+  if(F&&Array.isArray(F.lines)&&F.lines.length){const D=window.smInvoiceFinalData({job:{id:o.id,job_number:o.quote_number+"-1",customer_name:o.customer_name||X.cust,service_date:o.service_date,bill:F.final_total},opp:o,acct:{final:F},payments:[]});
+    return finish({...D,pays})}
   return finish({quote:o.quote_number,billed:[...new Set([o.customer_name||X.cust].concat((Array.isArray(X.contacts)?X.contacts:[]).filter(x=>x!==X.cust)).filter(Boolean).map(x=>String(x).trim()))].join(", "),jobs,sub,discs,tax,fees,grand,pays,src});
 }
 function finish(D){
@@ -103,7 +110,7 @@ window.smInvoiceFinalData=function(d){
   let L=Array.isArray(F.lines)&&F.lines.length?F.lines:null;
   /* not finalized yet: the estimate's own charges, when they add up to the bill */
   if(!L&&d.estimate)try{const c=calcEstimate(normEstimate(d.estimate,o),o),x=(c.lines||[]).filter(l=>N(l.amount)).map(l=>({name:l.label,detail:l.detail,amount:N(l.amount)}));
-    if(N(c.discount))x.push({name:"Discount",amount:-Math.abs(N(c.discount))});if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
+    if(N(c.discount))x.push({name:"Discount",amount:-Math.abs(N(c.discount))});if(d.dep_fee)x.push({name:d.dep_fee.label,amount:N(d.dep_fee.amount)});if(x.length&&Math.abs(x.reduce((s,l)=>s+l.amount,0)-N(j.bill))<0.015)L=x}catch(_){}
   /* a job finalized in Smart Moving: its real charges, when they come to the same bill */
   const p=typeof P!=="undefined"&&P;
   if(!L&&p&&p.opp&&p.opp.id===j.id&&p.smx&&p.smx.acc&&(p.smx.acc.jobs||[]).some(x=>(x.charges||[]).length)){const S=fromOpp();if(Math.abs(S.grand-N(j.bill))<0.015)return S}
@@ -111,13 +118,16 @@ window.smInvoiceFinalData=function(d){
   L=L||[{name:"Moving services",amount:j.bill}];
   /* discounts, tax and card fees have their own rows under the subtotal */
   const isT=l=>/^(sales )?tax(es)?$/i.test(l.name||""),isF=l=>/^(credit )?card (processing )?fees?$/i.test(l.name||""),isD=l=>N(l.amount)<0,sum=q=>R(L.filter(q).reduce((s,l)=>s+N(l.amount),0));
-  const discs=L.filter(isD).map(l=>({name:l.name||"Discount",amount:R(-N(l.amount))})),tax=sum(isT),fees=sum(isF);L=L.filter(l=>!isD(l)&&!isT(l)&&!isF(l));
-  const rate=l=>l.qty!=null&&l.qty!==""&&l.rate!=null&&l.rate!==""?`${l.qty} ${/^materials?\b/i.test(l.cat||l.name||"")?"X":"@"} ${money(l.rate)}`:l.detail||"";
+  const discs=L.filter(isD).map(l=>({name:l.name||"Discount",amount:R(-N(l.amount))})),tax=sum(isT),fees=sum(isF);
+  /* the charges above the Not-to-Exceed are not billed */
+  if(N(F.before_nte)>N(F.final_total))discs.push({name:"Over Not-to-Exceed",amount:R(N(F.before_nte)-N(F.final_total))});
+  L=L.filter(l=>!isD(l)&&!isT(l)&&!isF(l));
+  const rate=l=>l.ch&&l.detail?l.detail:l.qty!=null&&l.qty!==""&&l.rate!=null&&l.rate!==""?`${l.qty} ${/^materials?\b/i.test(l.cat||l.name||"")?"X":"@"} ${money(l.rate)}`:l.detail||"";
   const q=String(j.job_number||o.quote_number||"").split("-")[0];
   const D=finish({quote:q,billed:j.customer_name||o.customer_name||"",
-    jobs:[{title:`Job ${j.job_number||q+"-1"} - ${j.job_type||"Moving"} ${day(j.service_date)}`,lines:L.map(l=>({name:l.name||"Charge",rate:rate(l),sub:R(l.amount),disc:0,total:R(l.amount)}))}],
+    jobs:[{title:`Job ${j.job_number||q+"-1"} - ${j.job_type||"Moving"} ${day(j.service_date)}`,lines:L.map(l=>({name:l.name||"Charge",rate:rate(l),sub:R(N(l.disc)?N(l.amount)+N(l.disc):l.amount),disc:R(l.disc),total:R(l.amount)}))}],
     sub:null,discs,tax,fees,grand:j.bill,
-    pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:p.method||"",refund:N(p.amount)<0,adj:!!p.adj_of,ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
+    pays:(d.payments||[]).filter(p=>!cardTip(p)).map(p=>({amount:N(p.amount),at:p.paid_at,how:how(p),refund:N(p.amount)<0,adj:!!p.adj_of&&p.kind!=="refund",ts:String(p.paid_at||"")})).concat(!(d.payments||[]).length&&N(j.paid)?[{amount:N(j.paid),at:null,how:"",ts:""}]:[]),
     src:"CRM final bill"});
   return D;
 };
