@@ -102,3 +102,6 @@ begin
     execute replace(s,e.a,e.b);
   end loop;
 end $m$;
+
+-- on from the moment it was applied (Dec 29, 2026, 5:15 PM Pacific): the new wording had been live for hours
+insert into crm_settings(key,value) values ('deposit_fee', jsonb_build_object('from', now())) on conflict (key) do nothing;
