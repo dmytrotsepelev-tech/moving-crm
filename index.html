@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=31"></script>
+<script src="net.js?v=32"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -804,6 +804,9 @@ async function refreshSess(){const go=async()=>{if(!SESS||SESS.expires_at-Date.n
     try{await authFetch("refresh_token",{refresh_token:SESS.refresh_token})}catch(e){if(adoptStored())return;if(e&&e.net)throw e; /* no internet is not a reason to sign anyone out */signOut();throw new Error("Please sign in again.")}};
   return (navigator.locks&&navigator.locks.request)?navigator.locks.request("crm_sess_refresh",go):go()}
 window.addEventListener("storage",e=>{if(e.key!=="crm_sess"||!SESS)return;const s=storedSess();if(s&&s.access_token)SESS=s});
+/* calls that move money or change storage bills: a charge may have reached Stripe although the database gave no answer, so the page never sends one twice by itself */
+const MONEY1=(fn,a)=>/^crm_storage/.test(fn)?!/^(|get|info|account|accounts|aging|containers|dash|for_opp|invoice|invoices|items|releases|search_\w+|bill_rules|bill_preview|card_check|config|next_contact|import_list)$/.test(a)
+  :/^crm_(api|pay|payx|portal_pay)$/.test(fn)&&/charge|refund|checkout|capture|setup_card|payment_add|stripe_reserve/.test(a);
 async function restCall(fn,body,auth,again){
   if(auth&&SESS&&SESS.expires_at-Date.now()<60000) await refreshSess();
   const h={apikey:CFG.key,"Content-Type":"application/json"}; if(auth&&SESS) h.Authorization="Bearer "+SESS.access_token;
@@ -817,8 +820,9 @@ async function restCall(fn,body,auth,again){
     const msg=(j&&(j.message||j.error))||("Request failed ("+r.status+")");
     const slow=TO.test(msg)||(j&&j.code==="57014")||r.status===503||r.status===504;
     /* an email or text may already have gone out before the database gave up, so those are never tried again */
-    if(slow&&tries<1&&!/mail|sms/.test(String(body&&body.action||""))){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
-    throw new Error(slow?"The database is busy and took too long to answer. Please try again in a moment.":msg);
+    const act=String(body&&body.action||""),once1=MONEY1(fn,act);
+    if(slow&&tries<1&&!once1&&!/mail|sms/.test(act)){await new Promise(z=>setTimeout(z,700+Math.random()*600));continue}
+    throw new Error(slow&&once1?"The database took too long to answer. It was not tried again: reload the page and check if it went through before you repeat it.":slow?"The database is busy and took too long to answer. Please try again in a moment.":msg);
   }
 }
 const READS=new Set(["boot","sales_dash","opps","opp","calendar","customers","reports","accounting","tasks","users","portal_preview","signed_view"]);
@@ -1127,7 +1131,7 @@ function route(){
 window.addEventListener("hashchange",()=>{if(BOOT)route()});
 /* Buttons that add a record, take money or send something: a second click does nothing until the first is finished (a double click recorded a payment twice).
    A new button of this kind belongs in this list, or switches itself off. */
-const ONCE=new Set("crlog qsrun ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go".split(" ")),RUN=new Set();
+const ONCE=new Set("qsrun ligo savenewlead addpay delpay ajpay perpayall perpaysave perpaydel cadd copen fusave logsent sxrevmail sxinvmail sxdup mpadd tksave ttoffsave insexport y2imp y2impold stinvcharge stsend stpaysave stchargesave stchargedel stcharge_go strunbillgo stvoidgo stinvedsave stapplygo stcrdelgo stbillgo stinvgengo stfinalgo stclosego streopengo strefundgo stwcreatego stcardadd stinvlink crlog".split(" ")),RUN=new Set();
 function once(el,e,f){const k=el.dataset.act;if(!ONCE.has(k))return f(el,e);if(RUN.has(k))return;RUN.add(k);const t=Date.now(),btn=el.tagName==="BUTTON"&&!el.disabled;
   const free=()=>setTimeout(()=>{RUN.delete(k);if(btn)el.disabled=false},Math.max(0,800-(Date.now()-t)));
   let r;try{r=f(el,e)}catch(x){free();throw x}
@@ -2095,15 +2099,15 @@ function estView(){
 <script src="sales.js?v=91"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=57"></script>
+<script src="smset.js?v=58"></script>
 <script src="tpltags.js?v=2"></script>
 <script src="calendars.js?v=29"></script>
 <script src="tasks.js?v=6"></script>
-<script src="service.js?v=24"></script>
+<script src="service.js?v=25"></script>
 <script src="documents.js?v=5"></script>
 <script src="payments.js?v=17"></script>
 <script src="notify.js?v=12"></script>
-<script src="storage.js?v=19"></script>
+<script src="storage.js?v=20"></script>
 <script src="insights.js?v=28"></script>
 <script src="crewapp.js?v=3"></script>
 <script src="moverpoints.js?v=2"></script>
@@ -2153,7 +2157,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
-<script src="jobtabs.js?v=12"></script>
+<script src="jobtabs.js?v=13"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
 <script src="leads.js?v=24"></script>
 <script src="listcols.js?v=1"></script>
@@ -2189,7 +2193,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="client.js?v=8"></script>
 <script src="accounts.js?v=3"></script>
 <script src="customfields.js?v=2"></script>
-<script src="tasknew.js?v=6"></script>
+<script src="tasknew.js?v=7"></script>
 <script src="tasktpl.js?v=6"></script>
 <script src="myaccount.js?v=4"></script>
 <script src="jobdates.js?v=2"></script>
@@ -2227,7 +2231,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=31"></script>
+<script src="whatsnew.js?v=32"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=3"></script>
 <script src="callresult.js?v=3"></script>
