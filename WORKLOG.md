@@ -1555,6 +1555,12 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
 - Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
 - A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
+## 2026-12-27: Customer Service and Storage like Smart Moving (service.js v24, storage.js v20, jobtabs.js v9, smset.js v47, tasknew.js v4, net.js v27, claim.html; migrations 20261227100000, 20261227110000, 20261227120000, applied live 2026-12-30)
+- Tickets and Claims: list columns, filters and row menus, New Claim, claim page with one line per item, notes with author, claim tasks with a gear menu, claim emails that open for reading before Send, Claim Form to chosen contacts, Claims settings and audit log. crm_claims_api got item, note_add, mail_tpl, mailed, task_save, delete (admins, never a claim with a payment).
+- Storage billing: "billed through" on each account so no day is skipped or billed twice; crm_storage_applied remembers which invoice a payment paid, so void and refund give it back; Invoice Now, final invoice, edit and void with a preview; each account is saved on its own in the nightly run; Stripe gets an Idempotency-Key. Payment reminders are OFF until an admin turns them on (Settings, Storage, Common).
+- Storage screens: dashboard counts, container table with warehouse, zone and place, item panel, bulk actions, item import, damage notes, files, release requests with numbers, customer page can cancel a request. A waived card fee also shows as no fee on the customer page. New function crm_storage_ui.
+- Tested on a local database and in a headless browser with made-up data. Not tested: real Stripe, real email, the nightly timer.
+
 ## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
@@ -1805,3 +1811,8 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - crm_private.v_real_jobs = crm_opportunities without test jobs (extra.test, or "test"/"testing" as a word in the name). Read by the Morning Briefing, needs attention, forecast, busy days, own reports, sales goals, rankings, territory, email lists and similar moves. December bookings had shown 20 for $18,583, real are 13 for $12,781.
 - Accounting, Dispatch and everything that opens one job still see test jobs. New reports should read the view. A column added to crm_opportunities is not in the view until it is created again.
 - Migration 20261230060000, applied.
+
+## 2026-12-28: Customer Service and Storage, second look (service.js, storage.js, smset.js, jobtabs.js)
+- Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
+- A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
+- The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.

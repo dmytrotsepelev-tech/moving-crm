@@ -69,7 +69,10 @@ const NEW=[
  ["callwords","Said on the calls","Prices, doubts, call backs and other movers the customer talked about, and the whole text of each call.","Sales tab of a job","",""],
  ["fieldlog","History of changes","Who changed the price, the date, an address and more on a job, with the old and the new value. It starts today.","Sales tab of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
- ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""]]],
+ ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""],
+ ["stcontainers","Storage containers and items","Move, mark or release many stored items at once, import an item list, add photos and damage notes, and see which account each container held before.","Storage, Containers","storage","o"],
+ ["stbilling","Storage invoices you can fix","Invoice single charges now, make a final invoice, change an unpaid one or void it and bill those days again. Every window shows the amounts first.","Storage, an account","storage","o"],
+ ["claimitems","Claim items, notes and emails","Each damaged or missing item has its own line with the offer and the payment, notes keep their author, and the claim emails open for you to read before they go out.","Customer Service, Claims","service","o"]]],
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
