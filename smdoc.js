@@ -56,16 +56,18 @@ function hourlySm(b,text){
   const sec=(re,t)=>{const x=take(re);return x?head(t||x.t)+body(x.l):""},cen=t=>`<div style="text-align:center;margin:4px 0"><strong><span style="font-size:12px">${t}</span></strong></div>`;
   const cols=(l,r)=>`<div><table class="table" style="width:100%"><tbody><tr><td style="width:50%;padding-right:15px;vertical-align:top">${l}</td><td style="width:50%;border-left:1px solid #B5B5B5;padding-left:15px;vertical-align:top">${r}</td></tr></tbody></table></div>`;
   S[0].used=true;const imp=take(/^important terms/i),tc=take(/^terms and conditions/i),acc=take(/acceptance/i),val=take(/^valuation/i);if(!imp||!tc||!acc)return "";take(/^materials/i);take(/charges$/i);take(/^inventory/i);
-  const ask=imp.l.map(x=>/^\[x\] /i.test(x)?`<p style="${F};font-size:12px;margin:6px 0 2px;padding:6px 8px;border:1px solid ${BL}"><span style="font-size:15px;color:${BL}">☑</span> ${esc(x.slice(4)).replace(/^([^.]+\.)/,"<strong>$1</strong>")}</p>`
+  /* Dec 30, 2026 (Daniel): initials right under the cancellation policy, the waiver and the valuation, where the text says "[i] ...". A text without them
+     (copies signed before) keeps the one "Shipper Initials" box */
+  const own=imp.l.some(x=>INI.test(x)),ask=imp.l.map(x=>INI.test(x)?iniLine(x):/^\[x\] /i.test(x)?`<p style="${F};font-size:12px;margin:6px 0 2px;padding:6px 8px;border:1px solid ${BL}"><span style="font-size:15px;color:${BL}">☑</span> ${esc(x.slice(4)).replace(/^([^.]+\.)/,"<strong>$1</strong>")}</p>`
     :`<div style="${F};font-size:12px;margin:0 0 3px"><strong>${lead(x.replace(/^Overtime is /,"Overtime charge: Overtime is "),true)}</strong></div>`).join("");
   const td=(w,x,a)=>`<td style="width:${w}%;border:1px solid #b5b5b5;padding:4px 6px;${F};font-size:12px${a||""}">${x}</td>`,row=(a,b,c)=>`<tr>${td(36,a)}${td(40,b)}${td(24,c,";text-align:right")}</tr>`;
   const charges=`<table style="width:100%;border-collapse:collapse"><tbody>${row("<strong>Item</strong>","<strong>Rate</strong>","<strong>Cost</strong>")}${row("<strong>Minimum Labor Cost<br>(Not a Total Cost)</strong>","@HourlyRate<br>@CrewCount mover(s), @TruckCount truck(s)<br>@MinJobHours hour minimum","@CostForMinHours")}${row("Estimated fuel surcharge","one-time fee","@FuelSurchargeFee")}</tbody></table>`;
   const delays=sec(/^unexpected delays/i,"Unexpected Delays?"),pay=sec(/^form of payment/i),rate=sec(/^hourly rate/i),inc=sec(/^included/i),ext=sec(/^extra services/i),det=sec(/^payment details/i);
   const rest=S.filter(x=>!x.used).map(x=>head(x.t)+body(x.l)).join("");
   const top=b.slice(0,cut).replace(/>Estimate for Moving Services</,' style="font-size: 18px;">Estimate for Moving Services<').replace(/(<span) style="color: rgb\(44, 130, 201\);" style="font-size: 18px;"/,'$1 style="color: rgb(44, 130, 201); font-size: 18px;"');
-  return top+`<div style="${F};font-size:14px;font-weight:bold;margin:4px 0 8px">${SM_ASK}</div>${ask}<div style="width:170px"><div class="initials-wrapper"><div class="initials fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Initial (req.)</div></div><div class="initial-label">Shipper Initials*</div></div></div><hr>`+
+  return top+`<div style="${F};font-size:14px;font-weight:bold;margin:4px 0 8px">${SM_ASK}</div>${ask}${own?"":'<div style="width:170px"><div class="initials-wrapper"><div class="initials fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Initial (req.)</div></div><div class="initial-label">Shipper Initials*</div></div></div>'}<hr>`+
     cols(cen("Materials")+`<div style="font-size:12px">@EstimatedMaterialsTableAll</div>`+delays,
-      cen("Job Charges")+charges+cen("Additional services")+"@AdditionalServicesTable"+cen("Valuation")+`<p style="${F};font-size:12px;margin:0 0 4px">${(val?val.l:["@ValuationName","@ValuationDescription"]).join("<br>")}</p><table style="width:100%"><tbody><tr><td style="font-size:12px">Declared value: @ValuationValue</td><td style="font-size:12px;text-align:right">Total Valuation Charges: @ValuationFee</td></tr></tbody></table>`)+"<hr>"+
+      cen("Job Charges")+charges+cen("Additional services")+"@AdditionalServicesTable"+cen("Valuation")+`<p style="${F};font-size:12px;margin:0 0 4px">${(val?val.l.filter(x=>!INI.test(x)):["@ValuationName","@ValuationDescription"]).join("<br>")}</p>${val?val.l.filter(x=>INI.test(x)).map(iniLine).join(""):""}<table style="width:100%"><tbody><tr><td style="font-size:12px">Declared value: @ValuationValue</td><td style="font-size:12px;text-align:right">Total Valuation Charges: @ValuationFee</td></tr></tbody></table>`)+"<hr>"+
     cols(pay+inc+ext,rate+det+rest)+`<div class="layout-helper page-break-after fr-deletable" contenteditable="false">Page Break</div><div style="${F};color:${BL};font-size:18px;font-weight:bold;margin:0 0 6px">Terms and Conditions</div><hr>`+
     tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.35;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+"<hr>"+
     `<div><table class="table" style="width:100%"><tbody><tr><td style="width:100%">${head(acc.t)}${body(acc.l)}</td></tr><tr><td><div class="signature-wrapper"><div class="signature fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Signature (required)</div></div><div class="signature-label">Shipper Signature</div></div></td></tr></tbody></table></div>`+
@@ -111,6 +113,17 @@ function crmWords(b,txt){txt=String(txt||"");if(!txt)return b;
   if(/@CardFeePercent/.test(txt))b=b.replace(/adds a 3% card fee/g,"adds a @CardFeePercent card fee");
   if(/@SignedEstimateTotal/.test(txt))b=b.replace(/@EstimatedJobTotal/g,"@SignedEstimateTotal");
   if(/@ExtraServicesList/.test(txt))b=b.replace(/<ul[^>]*>(?:(?!<\/ul>)[\s\S])*?Packing: \$16 per box, box included[\s\S]*?<\/ul>/,"@ExtraServicesList");
+  return iniBoxes(b,txt)}
+/* Dec 30, 2026 (Daniel): boxes the customer initials with a tap. They are lines of the document text, "[i] Shipper initials: cancellation policy",
+   "... no in-person estimate" and "... valuation", so a copy signed with an older text never gets a box the customer did not see. */
+const INI=/^\[i\] Shipper initials: /,iniLine=x=>iniBox(x.slice(4)).replace("width:140px","width:230px;max-width:100%");
+const noIni=t=>String(t||"").split("\n").filter(l=>!INI.test(l)).join("\n");
+function iniBoxes(b,txt){const L=String(txt).split("\n").filter(l=>INI.test(l)),at=re=>{const l=L.find(x=>re.test(x));return l?iniLine(l):""},ca=at(/cancellation/i),wa=at(/in-person/i),va=at(/valuation/i);
+  if(ca)b=b.replace(/Verbal cancellations will not be accepted\.[\s\S]*?<\/ul>/,m=>m+ca);
+  const own=/@Valuation/.test(b); /* the binding page has no valuation of its own: the choice is written out above its box */
+  const vb=va&&!own?`<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;color:#0A3D0F;margin:10px 0 4px">Valuation</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;line-height:1.45;margin:0 0 4px"><strong>@ValuationName</strong><br>@ValuationDescription</p>${va}`:"";
+  if(wa||vb)b=b.replace(/<p [^>]*><span[^>]*>☑<\/span>(?:(?!<\/p>)[\s\S])*?in-person or video estimate[\s\S]*?<\/p>/,m=>m+wa+vb);
+  if(va&&own)b=b.replace(/<div>\s*<span[^>]*>@ValuationOptionsTable<\/span>\s*<\/div>/,m=>m+va);
   return b}
 /* ---------- papers Smart Moving has no template for (Dec 26, 2026) ----------
    Drawn on Smart Moving's own page with the CRM's words: the shared truck contract is the long distance contract with the two shared truck
@@ -135,13 +148,15 @@ async function docTpl(key,id,opts){
   if(opts&&opts.tplBody){const b=ownBody(key,crmWords(opts.tplBody,opts.tplText),opts.tplText);return {id,title:"",body:/^nonbinding-/.test(key)?nbText(b):b}} /* signed on this very page: the page saved with the signature */
   /* a contract signed before Dec 29, 2026 without its page stored keeps the page with the "will not be present" boxes */
   const old=!!(opts&&opts.sig)&&/-contract$/.test(key);
+  /* a signed copy without its page stored: today's text without the initials boxes, which that customer may not have seen */
+  const paged=opts&&opts.sig&&(opts.sig.answers||{}).tpl==="1",txtOf=k=>opts&&opts.sig&&!opts.sig.draft?noIni(crmText(k)):crmText(k);
   const isNb=/^nonbinding-/.test(key)||(key==="binding-estimate"&&typeof isNonBinding==="function"&&!opts&&isNonBinding(P.opp,curEst()));
-  if(isNb){const t=await tpl(id,old);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
+  if(isNb){const t=await tpl(id,old);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,txtOf(key)))}}
   if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
     const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
-    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),own=opts&&opts.docText,txt=isHourlyLayout(own)?own:d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(said==null||said.includes(SM_ASK)?id:MAP["binding-estimate"]),h=hourlyBody(b.body,txt,!!(opts&&opts.sig&&(opts.sig.inits||[]).filter(Boolean).length));if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
+    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),own=opts&&opts.docText,txt=isHourlyLayout(own)?(paged?own:noIni(own)):d&&isHourlyLayout(d.body)?txtOf(key):DOC_HOURLY,b=await tpl(said==null||said.includes(SM_ASK)?id:MAP["binding-estimate"]),h=hourlyBody(b.body,txt,!!(opts&&opts.sig&&(opts.sig.inits||[]).filter(Boolean).length));if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
   const t=await tpl(id,old);if(/^(shared-contract|delivery-acceptance)$/.test(key)){const own=ownBody(key,crmWords(t.body,crmText(key)),crmText(key));if(!own)throw new Error("No template");return {...t,title:key==="shared-contract"?"Shared Truck Contract":"Delivery Acceptance",body:own,own:true}}
-  return t.edited?t:{...t,body:crmWords(t.body,crmText(key))}}
+  return t.edited?t:{...t,body:crmWords(t.body,txtOf(key))}}
 
 /* ---------- formatting ---------- */
 const phone=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(p||"")};
@@ -357,7 +372,7 @@ function fill(body){const T=tokens();
       const own=S&&((S.boxes||[]).find(x=>x.box===i)||(isCon&&i===4&&S.delivery)||null);
       if(own||(S&&S.img&&signedBox(i,lab))){on=true;at=own?own.at:S.at;mark=`<img src="${esc(own?own.img:S.img)}" alt="Signature" style="position:absolute;left:0;bottom:3px;max-height:58px;max-width:100%;mix-blend-mode:multiply">`}
       else if(S&&S.sigId&&S.img&&!S.locked)mark=`<button class="smadd" data-act="smboxsign" data-box="${i}" data-lab="${esc(L)}">Sign here</button>`}
-    else{const i=ini++,v=S?(isSto||five&&i>=shr?(picked(i)?asArr(A.ginits)[isSto||i-shr<2?0:1]||"":""):(key==="local-estimate"?(S.inits||[]).slice(-1)[0]:(S.inits||[])[i])||""):"";
+    else{const i=ini++,v=S?(isSto||five&&i>=shr?(picked(i)?asArr(A.ginits)[isSto||i-shr<2?0:1]||"":""):(key==="local-estimate"&&nIni===1?(S.inits||[]).slice(-1)[0]:(S.inits||[])[i])||""):"";
       if(v){on=true;mark=`<span style="position:absolute;left:6px;bottom:13px;font:italic 26px 'Segoe Script','Brush Script MT','Lucida Handwriting',cursive;color:#111">${esc(v)}</span>`}
       else if(S&&picked(i)){on=true;mark=`<span style="position:absolute;left:6px;top:4px;${FONT};font-size:12px;font-weight:bold;color:#111">&#10003; Chosen</span>`}}
     const t=on&&at?stamp(at,isSig):"";

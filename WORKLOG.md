@@ -1856,6 +1856,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
 - crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.
 
+## 2026-12-30 Initial boxes on the estimate, and the type follows the charges
+- Estimate texts have lines "[i] Shipper initials: ..." (cancellation policy, no in-person estimate, valuation). smdoc.js draws a box there (iniLine, iniBoxes, hourlySm); a text without these lines keeps the old single box, so signed copies do not change. Migration 20261230080000 (backup table __backup_docs_20261230).
+- portal.js tapInitials: on estimates a box is empty until the customer taps it (second tap edits), the time goes to answers.itimes, and signing stops at the first empty box. The valuation card's box is a mirror (.inisame) of the document's valuation box. Contracts are unchanged.
+- estimate.js hourlyFix: hourly labor only = Hourly + Legacy tariff, per cu ft price only = per item + its own tariff, on every save (local, not signed, lead/opportunity/booked). Adding the other kind of price takes the first one's place (swapPrice).
+
 ## Dec 30, 2026: restore an earlier contract version, and one more box after the customer's Finish
 - Documents panel: "Restore" on every earlier contract version. RPC crm_contract_restore (migration 20261230090000). A signed version brings back the same crm_signatures row (voided off), its amount and boxes; the job's charges are not touched. An unfinished version puts back what was filled in AND the charges of that moment (estimate with items and stairs, final charges); refused when the total or a line would not be the same, so a signature never stands under another amount. Admin only when a signed contract is involved. The restore is a new version in the log.
 - Data for it: crm_private.doc_version_raw, from this migration on. Older unfinished versions open but have no Restore.

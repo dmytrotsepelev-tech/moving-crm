@@ -96,7 +96,7 @@ html.cp-on,html.cp-on body{background:#f3f6f4!important;color:#15201a}
 .cp .chk.need{display:flex;gap:10px;align-items:flex-start;background:#fff8e8;border:1px solid #f1d9a8;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;cursor:pointer}
 .cp .chk.need.opt{background:#f6f8f7;border-color:var(--ln)}
 .cp .chk.need input[type=checkbox],.cp .chk.need input[type=radio]{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--g)}
-.cp .chk.need input.initbox{width:90px!important;flex:0 0 90px;font-size:16px;padding:8px;border:1px solid #c9d3cd;border-radius:8px;text-transform:uppercase}
+.cp .chk.need input.inisame,.cp .chk.need input.initbox{width:90px!important;flex:0 0 90px;font-size:16px;padding:8px;border:1px solid #c9d3cd;border-radius:8px;text-transform:uppercase}
 .cp .chk.need.cp-miss{border-color:#d33;box-shadow:0 0 0 3px rgba(221,51,51,.15)}
 .cp label.cp-lab{display:block;color:var(--ink);font-weight:600;font-size:14px;margin:14px 0 6px}
 .cp input.cp-inp{width:100%;font-size:17px;padding:12px;border:1px solid #c9d3cd;border-radius:10px;font-family:inherit;background:#fff;color:var(--ink)}
@@ -447,7 +447,7 @@ function tplDoc(x,d,o,S,ctx,st){
   n.ini++;
   if(sto||con&&i>=shr){const c=i-shr,g=sto||c<2?0:1,v=sto||c<2?c:c-2,on=done&&arr(ans.groups)[g]===v;
    return `<label class="smt-b smt-c${on?" on":""}"><input type="radio" class="choicebox" name="t_g${g}" value="${v}" ${done?(on?"checked ":"")+"disabled":live?"":"disabled"}><span class="say"></span>${on?`<b class="smt-i"><input type="text" class="ginit" value="${esc(arr(ans.ginits)[g]||"✓")}" disabled></b>${time}`:live?`<em data-skip="1">Tap here to initial</em>`:""}</label>`}
-  const k=n.inits++;return `<div class="smt-b req"><b class="smt-i"><input type="text" class="initbox" maxlength="5" placeholder="${live?"Initials":""}" value="${esc(done?arr(ans.inits)[k]||"✓":"")}" ${live?"":"disabled"}></b></div>`};
+  const k=n.inits++;if(est&&/valuation/i.test(label||""))n.vi=1;return `<div class="smt-b req"><b class="smt-i"><input type="text" class="initbox" maxlength="5" placeholder="${live?"Initials":""}" value="${esc(done?arr(ans.inits)[k]||"✓":"")}" ${live?"":"disabled"}></b></div>`};
  const field=(kind,i,k,req)=>{
   if(kind==="must"){n.boxes++;return `<b class="smt-f"><input type="checkbox" class="needbox" ${done?"checked disabled":live?"":"disabled"}></b>`}
   if(kind==="check"){n.opts++;return `<b class="smt-f"><input type="checkbox" class="optbox" ${done?(arr(ans.opts)[i]===true?"checked ":"")+"disabled":live?"":"disabled"}></b>`}
@@ -463,7 +463,7 @@ function tplDoc(x,d,o,S,ctx,st){
  let h=R.html.replace(/<p style="([^"]*)"><span[^>]*>☑<\/span>([\s\S]*?)<\/p>/g,(m,s,t)=>{n.boxes++;return `<label class="smt-k" style="${s}"><input type="checkbox" class="needbox" ${done?"checked disabled":(co?"":"checked ")+(live?"":"disabled")}> <span>${t}</span></label>`});
  if(form&&(n.sig!==form[0]||n.ini!==form[1]||n.fills!==form[2]||n.opts!==form[3]||n.boxes!==form[4])||con&&(n.sig!==(c4?4:6)||n.ini!==5+shr)||rel&&n.sig!==3||co&&(n.sig!==2||n.ini!==1||n.fills!==26)||est&&n.sig!==1)return null; /* the template was changed in a way these fields don't fit */
  n.groups=con||co?2:sto?1:0;
- return {html:`<div class="smt${con?" smt-cc":""}${est?" smt-e"+(st.done?"":" smt-u"):""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,tpl:1,free:!!form,title:shr||key==="delivery-acceptance"?x.title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&!/^ld-/.test(key)&&ctx.__nb?nbText(T.title):T.title}}
+ return {html:`<div class="smt${con?" smt-cc":""}${est?" smt-e"+(st.done?"":" smt-u"):""}">${h}</div>`,boxes:n.boxes,groups:n.groups,opts:n.opts,inits:n.inits,vi:n.vi===1,tpl:1,free:!!form,title:shr||key==="delivery-acceptance"?x.title:key==="local-estimate"?"":/^nonbinding-/.test(key)||est&&!/^ld-/.test(key)&&ctx.__nb?nbText(T.title):T.title}}
 /* after it is on the page: tables that only place text side by side stack on a phone; the drawn signature shows in the box; one click initials a choice */
 function tplInit(box,ini){
  $$(".smt table",box).forEach(t=>{if(t.classList.contains("smi-r")||t.classList.contains("smi-t")||t.closest(".smi"))return;const c=$$("td",t).filter(x=>x.closest("table")===t);if(!c.length)return;
@@ -559,7 +559,7 @@ function render(box,d,opt,T){
   const dt=new Date(signed&&d.signed_at?d.signed_at:Date.now()).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"long",day:"numeric",year:"numeric"});
   return `<div class="cp-card cp-docbody" id="cp-val"><h2 style="margin-top:0">Valuation (protection for your goods)</h2>
    <label class="chk need"><input type="checkbox" class="needbox" checked ${signed?"disabled":""}> <span><b>${esc(cur[0])}</b> · ${pr(cur)}<br>${esc(cur[2]||"")}</span></label>
-   <label class="chk need"><input type="text" class="initbox" maxlength="5" placeholder="Initials" style="width:80px" value="${signed?"✓":""}" ${signed?"disabled":""}> <span><b>Customer initials</b> · Date: ${esc(dt)}<br><small>I choose the valuation option above. My signature at the end of this estimate confirms it.</small></span></label>
+   <label class="chk need"><input type="text" class="${parts.some(p=>p&&p.vi)?"inisame":"initbox"}" maxlength="5" placeholder="Initials" style="width:80px" value="${signed?"✓":""}" ${signed?"disabled":""}> <span><b>Customer initials</b> · Date: ${esc(dt)}<br><small>I choose the valuation option above. My signature at the end of this estimate confirms it.</small></span></label>
    <p>If you need additional valuation protection, you can purchase it at <a href="https://www.movinginsurance.com/" target="_blank" rel="noopener">movinginsurance.com</a>. The coverage can be purchased no later than 48 hours before the job start.</p>
    ${rest.length?`<details style="margin-top:8px"><summary class="cp-link" style="cursor:pointer">Other valuation options (not chosen)</summary>${rest.map(a=>`<div style="border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"><b>${esc(a[0])}</b> · ${pr(a)}<br>${esc(a[2]||"")}${!signed&&shows("val")&&!(opt&&opt.viewOnly)&&window.__estPortal?`<div style="margin-top:6px"><button type="button" class="cp-link" data-cpval="${esc(a[0])}">Choose this option${num(a[1])>0?" (adds "+money(a[1])+" to the estimate)":""}</button></div>`:""}</div>`).join("")}<p class="cp-sm">${!signed&&shows("val")&&window.__estPortal?"You can choose another option before you sign. Questions? Call us"+(phone?" at "+esc(phone):"")+".":"To choose one of these instead, call us"+(phone?" at "+esc(phone):"")+" before you sign."}</p></details>`:""}</div>`})();
  /* packing materials with quantity, rate and total, like Smart Moving; the rest of the price list folds underneath */
@@ -658,7 +658,7 @@ function render(box,d,opt,T){
  if(canReserve)reserveUI(box,d,opt,dep);
  /* a signed estimate shows the customer's real initials, not a tick */
  {const nm=String(d.signed_name||d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4),si=Array.isArray(d.signed_inits)?d.signed_inits:[];
-  $$(".initbox",box).forEach((b,i)=>{if(b.disabled&&(b.value==="✓"||!b.value))b.value=si[i]||nm||"✓"})}
+  $$(".initbox",box).forEach((b,i)=>{if(b.disabled&&(b.value==="✓"||!b.value))b.value=si[i]||nm||"✓"});const v=$(".inisame",box),t=v&&viBox(box);if(t&&v.disabled)v.value=t.value}
  if(isCon&&signed&&!isTpl){const gi=(sg.answers||{}).ginits||[];[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);if(c&&gi[k])c.closest(".chk").insertAdjacentHTML("afterend",`<div class="cp-gi"><span>Initialed: <b>${esc(gi[k])}</b></span></div>`)})}
  const ini=String(d.customer_name||"").replace(/\([^)]*\)/g," ").split(/\s+/).map(w=>(w.match(/\p{L}/u)||[""])[0]).join("").toUpperCase().slice(0,4);
  if(isTpl){box.__sig="";tplInit(box,ini)}
@@ -667,7 +667,10 @@ function render(box,d,opt,T){
  if(opt.viewOnly)return;
 
  /* initials prefilled, progress on boxes that must be ticked */
- $$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value&&!i.closest(".smt"))i.value=ini});
+ if(jd)$$(".initbox",box).forEach(i=>{if(!i.disabled&&!i.value&&!i.closest(".smt"))i.value=ini});
+ /* Dec 30, 2026 (Daniel): on the estimate nothing is initialed in advance; a tap on a box puts the customer's initials in it */
+ else{tapInitials(box,ini);const v=$(".inisame",box),t=v&&viBox(box);if(t){const put=(a,b)=>{if(a.value!==b.value){b.value=a.value;b.readOnly=a.readOnly;b.dataset.at=a.dataset.at||""}};
+   v.addEventListener("input",()=>put(v,t));t.addEventListener("input",()=>put(t,v))}}
  /* one initials box per group of choices, right under the option picked: one tap, or type them */
  if(isCon&&!isTpl)askInitials(box,ini,"cp-btn ghost");
  $$("[data-tplsign]",box).forEach(b=>{b.onclick=()=>{if(box.__signNow)box.__signNow()};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.onclick()}}});
@@ -708,9 +711,9 @@ function render(box,d,opt,T){
   if(isCon&&miss.length&&!box.__askedIns){box.__askedIns=true;openTo($$(".choicebox",box).find(b=>b.name===miss[0]));return warn("Tap the box beside your choice to initial it. To go on without a choice, press Finish again.")}
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked))return err("Please tick at least one section that applies.");
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return err("Please fill in the highlighted box.")}
-  const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err("Please type your initials in the highlighted box.")}
+  const noi=$$(".initbox",box).filter(b=>!b.value.trim());if(noi.length){openTo(noi[0]);return err(jd?"Please type your initials in the highlighted box.":"Please tap the highlighted box to add your initials"+(noi.length>1?" ("+noi.length+" boxes left)":"")+".")}
   /* initials beside a picked option are asked for but no longer stop the signature (Dec 29, 2026) */
-  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
+  const answers={inits:$$(".initbox",box).map(b=>b.value.trim()),...(jd?{}:{itimes:$$(".initbox",box).map(b=>b.dataset.at||"")}),fills:$$(".fillbox",box).map(b=>b.value.trim()),groups:gn.map(n=>{const c=$$(".choicebox",box).find(b=>b.name===n&&b.checked);return c?+c.value:-1}),opts:$$(".optbox",box).map(b=>b.checked),...($$(".ginit",box).length?{ginits:$$(".ginit",box).map(b=>b.value.trim().toUpperCase()),gtimes:$$(".ginit",box).map(b=>b.dataset.at||"")}:{}),...(isTpl?{tpl:"1"}:{}),...(TF?{tf:"1"}:{})};
   {const ec=$("#g_econsent",box);if(ec&&!ec.checked){if(jd)ec.scrollIntoView({block:"center",behavior:"smooth"});return err(jd?"Please tick the box at the top: I agree to the terms and conditions, and to electronic records and signatures.":"Please tick the box to agree to electronic records and signatures.")}}
   if($("#g_agree",box)&&!$("#g_agree",box).checked)return err(jd?"Please tick the box to agree to this document.":"Please tick the box to accept the estimate.");
   if($("#g_name",box).value.trim().length<3){$("#g_name",box).focus();return err("Please type your full name.")}
@@ -748,6 +751,8 @@ function render(box,d,opt,T){
    return cl(t)||"I agree"};
   if(onlyOpt&&!$$(".optbox",box).some(b=>b.checked)){openTo($(".optbox",box));return say((isCon?"":"Not signed yet. ")+"Tick at least one section that applies.")}
   const nof=$$(".fillbox[data-req]",box).filter(b=>!b.value.trim());if(nof.length){openTo(nof[0]);nof[0].focus();return say((isCon?"":"Not signed yet. ")+"Fill in the highlighted box first.")}
+  /* the estimate: every box is initialed where it stands, never from this window */
+  if(!jd){const m=$$(".initbox",box).filter(b=>!b.value.trim());if(m.length){openTo(m[0]);return say("Not signed yet. Tap the highlighted box to add your initials"+(m.length>1?" ("+m.length+" boxes left)":"")+".")}}
   const noi=$$(".initbox",box).filter(b=>!b.value.trim()),B="padding:13px 18px;border-radius:8px;font:700 16px Figtree,Arial,sans-serif;cursor:pointer",I="width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin-top:4px;border:1px solid #999;border-radius:6px;background:#fff;color:#111";
   const w=document.createElement("div");w.className="noprint cp-sw";w.style.cssText="position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:14px Figtree,Arial,sans-serif;color:#111;overflow:auto";
   w.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:12px;padding:18px;width:520px;max-width:100%;margin:auto"><h2 style="margin:0 0 10px;font-size:20px">${jd?"Customer signature":HL||TF?"Accept and sign":"Accept and sign "+esc(money(total))}</h2>
@@ -834,6 +839,14 @@ async function moverBoxes(box,docId,cust,early){
 }
 /* office pop-ups keep the old renderer; the customer page gets the phone layout */
 const conBody=b=>String(b||"").replace(/Initials: @CustomerInitials \| Date: @ValuationDate \| /g,"").replace(/(^|\n)Initial[ \t]*\n\s*Customer Initial[ \t]*\n\s*/g,"$1( ) ").replace(/(\n\( \) [^\n]+)\n+(?=\( \) )/g,"$1\n");
+const viBox=box=>$$(".smt .initbox",box).find(b=>{const w=b.closest(".initials-wrapper");return w&&/valuation/i.test(w.textContent)});
+/* one tap fills the empty box with the customer's initials and notes the time; a second tap lets them type others */
+function tapInitials(box,ini){$$(".initbox:not([disabled]),.inisame:not([disabled])",box).forEach(b=>{b.placeholder="Tap to initial";b.readOnly=!!ini;b.style.cursor="pointer";b.autocapitalize="characters";b.autocomplete="off";
+  const lab=(b.closest(".initials-wrapper")||b.closest("label")||b).textContent.replace(/\s+/g," ").trim();b.setAttribute("aria-label","Tap to initial. "+lab.slice(0,120));
+  const tap=()=>{if(b.value.trim()){b.readOnly=false;return}if(!ini){b.readOnly=false;return}b.value=ini;b.dispatchEvent(new Event("input",{bubbles:true}));b.readOnly=true;b.blur()};
+  b.addEventListener("input",()=>{b.dataset.at=b.value.trim()?new Date().toISOString():"";const m=b.closest(".cp-miss");if(m&&b.value.trim())m.classList.remove("cp-miss")});
+  b.addEventListener("click",tap);b.addEventListener("keydown",e=>{if(b.readOnly&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tap()}})})}
+window.crmTapInitials=tapInitials;
 function askInitials(box,ini,btnCls){[...new Set($$(".choicebox",box).map(b=>b.name))].forEach((n,k)=>{const L=$$(".choicebox",box).filter(b=>b.name===n),w=document.createElement("div");w.className="cp-gi";
   w.innerHTML=`<span>Your initials for this choice</span><input type="text" class="ginit" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="Your initials for this choice" placeholder="Initials">${ini?`<button type="button" data-skip="1" class="${btnCls}">Tap to initial: ${esc(ini)}</button>`:""}`;
   const at=()=>{const c=L.find(b=>b.checked)||L[L.length-1];c.closest(".chk").after(w)};at();const inp=$("input",w),bt=$("button",w);
