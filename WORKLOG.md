@@ -1796,3 +1796,6 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Settings, Customer Portal, Common: "Minimum notice for online booking" now works (crm_private.online_block, checked when a customer signs online; the page shows "Ready to book?" with the phone number instead of the sign box). Blank = off, which is how it stands. A booked job is never blocked and the office can always sign. The same check follows "Enable estimate signing".
 - crm_private.mail_brand puts the saved Branding (email colors, logo, footer) on the finished email. Only values that differ from SmartMoving's copy count, so an untouched page changes nothing.
 - Migration 20261230040000, applied.
+
+## Dec 29, 2026: finish the follow-up after a call
+- 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
