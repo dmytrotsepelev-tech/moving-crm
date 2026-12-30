@@ -1787,6 +1787,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## 2026-12-29: Notify after Book and Confirm, sales commission from saved percentages
 - "Choose which contact(s) to notify" in Book and Confirm now does something: when ticked, jobnotice.js offers the customer message (window.crmTell(kind, opp)). A person reads it and presses Send, nothing goes out by itself. Template names that replace the wording: "Move booked", "Move confirmed". The existing "Booking confirmation" template is not used on purpose, it says "Guaranteed price".
 - Pay period, Sales: an empty % uses the percentages of that person in Settings, User Management, Commission (local, intrastate, interstate, job by job). It warns before a second commission for the same person in one period.
+- Dec 29, 2026: a contract is the same on every phone and in the CRM. An open page that nobody touched can no longer save over a drawn signature (crm_sign_draft_save), replaced signatures are kept in crm_sign_draft_hist, open pages redraw when something saved changes (rev in doc_total). smdoc.js opens a contract in progress with its saved boxes (crm_contract_draft), marked "Started, not signed yet". crm_doc_records = plain record pages in Documents, never a signature.
 
 ## 2026-12-29: Role permissions that block, payroll taxes and workers' comp in the profit
 - admin.js: MovePayment, ResetDocument, CanRegenerateDocuments and ManageSalesGoals join GATED; giving leads needs ReassignLeads (GrabLeads alone: only to yourself); the New Leads list needs ViewNewLeads; CanBookBeforeEstimateIsSigned and CanBookOnBlockedOffDay open "book anyway" for more roles than admin. A permission nothing checks says "not used yet" on the roles page: add its name to USED() when you start checking it. These are screen checks, the database still decides by role.
@@ -1796,6 +1797,15 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## Dec 30, 2026: a message for the customer when a survey or box delivery is planned
 - After a survey or box delivery is planned, changed or taken off (Estimate tab or survey calendar) the small bar offers to write the email or text. A person reads it and presses Send; nothing goes out by itself.
 - jobnotice.js kinds survey_video, survey_home, survey_photos, survey_off, box_on, box_off. @VisitDate and @VisitTime are filled in there, also in a template of the same name from Settings.
+
+## Dec 30, 2026: jobs in the phone calendar, minimum notice for online booking, brand in customer emails
+- My Account, "Calendar on your phone": one secret link per office person (table crm_calendar_links, crm_calendar_link, crm_calendar_feed, edge function `calendar`, no sign-in, the token is the key). Admins get every booked job, others their own. Surveys and box deliveries too, no prices. Role box "Sync Calendar" shows or hides the card.
+- Settings, Customer Portal, Common: "Minimum notice for online booking" now works (crm_private.online_block, checked when a customer signs online; the page shows "Ready to book?" with the phone number instead of the sign box). Blank = off, which is how it stands. A booked job is never blocked and the office can always sign. The same check follows "Enable estimate signing".
+- crm_private.mail_brand puts the saved Branding (email colors, logo, footer) on the finished email. Only values that differ from SmartMoving's copy count, so an untouched page changes nothing.
+- Migration 20261230040000, applied.
+
+## Dec 29, 2026: finish the follow-up after a call
+- 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
 ## 2026-12-28: Customer Service and Storage, second look (service.js, storage.js, smset.js, jobtabs.js)
 - Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
 - A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).

@@ -27,12 +27,16 @@ window.cpFinishWrap=function(inner){
  function run(box,d,opt,keep,msg){
   css();if(box.__fin){box.__fin.ac.abort();clearInterval(box.__fin.poll);clearTimeout(box.__fin.t)}
   const did=opt.doc.id,sg=(d.signatures||[]).find(g=>g.doc_id===did),cn=d.contract_now&&d.contract_now.total!=null?d.contract_now:null,E=d.estimate||{};
-  const F=box.__fin={ac:new AbortController(),poll:0,t:0,busy:true,last:""};
+  const F=box.__fin={ac:new AbortController(),poll:0,t:0,busy:true,last:"",n:0,sent:0,rev:null}; /* n = changes made on this page, sent = how many of them are saved; rev = what the server had saved */
   let shown=null,d2=d;
   if(sg){if(sg.calc)d2={...d,est_total:sg.total,total:sg.total,estimate:{...E,calc:sg.calc}}}
   else if(cn){shown=num(cn.total);d2={...d,est_total:shown,total:shown,estimate:{...E,calc:cn.calc||E.calc}}}
   else shown=d.est_total!=null?num(d.est_total):d.total!=null?num(d.total):null;
-  const fresh=async m=>{const st=box.__cpState?box.__cpState():null,nd=await call("get");run(box,nd,opt,st,m)};
+  /* draws the page again from what is saved. Only something changed on THIS page and not saved yet is kept: a page that was just open never
+     puts its own old copy over the customer's signature (Dec 29, 2026, job 17366) */
+  const fresh=async m=>{const nd=await call("get");let st=F.n>F.sent&&box.__cpState?box.__cpState():null;if(box.__fin!==F)return;
+   if(st&&!st.signature){const z=(nd.drafts||[]).find(q=>q&&q.doc_id===did);if(z&&z.signature)st.signature=z.signature}
+   const y=window.scrollY;if(!st)box.__finSaved=false;run(box,nd,opt,st,m);window.scrollTo(0,y)};
   const opt2={...opt,sign:async p=>{
    let t=null;try{if(cn)t=await call("doc_total",{doc:did})}catch(_){}
    if(t&&t.total!=null&&shown!=null&&Math.abs(num(t.total)-shown)>=0.01){await fresh(num(t.total));throw new Error("The total was updated to "+money(t.total)+". Check the new total.")}
@@ -60,15 +64,18 @@ window.cpFinishWrap=function(inner){
   paint();
   /* started, not finished: saved a moment after every change; never a signature */
   const save=async()=>{if(F.busy||!box.__cpState||!cn)return;const s=box.__cpState(),p={doc:did,name:s.name,econsent:s.econsent,...(s.signature?{signature:s.signature}:{}),answers:{inits:s.inits,fills:s.fills,groups:s.groups,opts:s.opts,ginits:s.ginits,gtimes:s.gtimes,...(s.agree?{agree:s.agree}:{})},...(shown!=null?{shown_total:shown}:{}),ua:navigator.userAgent},j=JSON.stringify(p);
-   if(j===F.last)return;F.last=j;const ed=!!F.edit;F.edit=false;try{await call("doc_save",ed?{...p,edit:true}:p)}catch(e){F.last="";if(/already signed/i.test(String(e&&e.message||e))){try{await fresh()}catch(_){}}}};
-  const later=ev=>{if(F.busy){paint();return}if(ev){F.edit=true;F.saved=false;box.__finSaved=false}paint();clearTimeout(F.t);F.t=setTimeout(save,900)};
+   if(j===F.last){F.sent=F.n;return}F.last=j;const ed=!!F.edit,n=F.n;F.edit=false;try{const r=await call("doc_save",ed?{...p,edit:true}:p);F.sent=Math.max(F.sent,n);F.rev=r&&r.rev||null}catch(e){F.last="";if(ed)F.edit=true;if(/already signed/i.test(String(e&&e.message||e))){try{await fresh()}catch(_){}}}};
+  const later=ev=>{if(F.busy){paint();return}if(ev){F.n++;F.edit=true;F.saved=false;box.__finSaved=false}paint();clearTimeout(F.t);F.t=setTimeout(save,900)};
   ["input","change","cp:edit"].forEach(ev=>box.addEventListener(ev,later,{signal:F.ac.signal}));
   const dr=(d.drafts||[]).find(z=>z&&z.doc_id===did);F.saved=!!(box.__finSaved||(dr&&dr.ready_at));paint();
   const st=keep||(dr?{name:dr.name,econsent:dr.econsent,signature:dr.signature,...(dr.answers||{})}:null);
-  Promise.resolve(st&&box.__cpRestore?box.__cpRestore(st):null).catch(()=>{}).then(()=>{paint();if(box.__cpState&&dr&&!keep){const s=box.__cpState();F.last=""}setTimeout(()=>{F.busy=false;if(keep)later()},300)});
+  Promise.resolve(st&&box.__cpRestore?box.__cpRestore(st):null).catch(()=>{}).then(()=>{paint();if(box.__cpState&&dr&&!keep){const s=box.__cpState();F.last=""}setTimeout(()=>{F.busy=false;if(keep){F.n++;F.edit=true;later()}},300)});
   /* the office changed the amount, or the contract was finished on another phone, while this page is open */
-  if(cn)F.poll=setInterval(async()=>{if(document.hidden||F.busy||document.querySelector("#sw_s"))return;
-   try{const t=await call("doc_total",{doc:did});if(box.__fin!==F)return;if(t.signed||(t.total!=null&&Math.abs(num(t.total)-shown)>=0.01))await fresh(t.signed?undefined:num(t.total))}catch(_){}},15000);
+  /* rev: another phone or the office changed what is saved (a signature, a choice, a cleared box): this page shows it too */
+  const look=async()=>{if(document.hidden||F.busy||box.__fin!==F||document.querySelector("#sw_s,#mb_s"))return;
+   try{const t=await call("doc_total",{doc:did});if(box.__fin!==F)return;if(t.signed||(t.total!=null&&Math.abs(num(t.total)-shown)>=0.01))await fresh(t.signed?undefined:num(t.total));
+    else if(t.rev){const typing=box.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&!/^(radio|checkbox)$/.test(document.activeElement.type);if(F.rev&&F.rev!==t.rev&&F.n===F.sent&&!typing&&!F.busy&&!document.querySelector("#sw_s,#mb_s"))await fresh();else if(!F.rev&&F.n===F.sent)F.rev=t.rev}}catch(_){}};
+  if(cn){F.rev=(d.contract_revs||{})[did]||null;F.poll=setInterval(look,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)look()},{signal:F.ac.signal})}
   return out}
  return wrapped};
 
