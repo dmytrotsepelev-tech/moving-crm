@@ -1716,6 +1716,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## 2026-12-29 — Report numbers like SmartMoving (database, applied)
 - Migration 20261230010000_reports_numbers_like_smartmoving.sql changes only crm_insights: commission and job revenue count closed jobs, profit uses all expenses, newer SmartMoving payments and refunds, All Jobs with all 91 columns, Payments and Refunds filters. It checks the function's fingerprint first and does nothing if it was already applied.
+- 2026-12-29: Documents on past jobs (docpanel.js v14, smdoc.js v38): a Smart Moving job whose papers were never copied says "Not Copied" instead of "Not Started"; signed binding estimates show the initials the customer typed; clean names under "Still to sign".
 - 2026-12-29: arrival window connected to the Dispatch board (Daniel). Every open job gets the standard window by itself (trigger crm_zz_window: local = first window in Settings, shared / dedicated / long distance = the 8am - 8pm one; extra.arrival_auto = picked by the CRM, a hand pick stays). The board follows it (dispatch.js v30 winSt, trigger on crm_dispatch_days): 8-10 and 1-5 jobs always stand at the start of their window, a drag changes only the team; inside the all-day window a job can be moved later. Changing the window moves the job. The CRM's window now wins over the Smart Moving copy. Migration 20261230020000.
 
 ## 2026-12-30: automation events, estimate attachments and team emails (migration 20261230010506, applied)
