@@ -1242,7 +1242,7 @@ function wzRender(){const s=WZ.step,v=WZ.v,st=(n,t)=>`<div class="wz-st${s===n?"
     <label>Move Date *<input data-wz="date" data-chg="wzdate" type="date" value="${esc(v.date||"")}" ${v.tbd?"disabled":""}></label><div id="wz_load" style="align-self:end;padding-bottom:8px">${wzLoadHtml()}</div>
     <div id="wz_more" style="grid-column:1/-1;display:contents">${wzMoreHtml()}</div>
     <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-wz="tbd" data-chg="wztbd" ${v.tbd?"checked":""}> Set Move Date to TBD</label>
-    ${wzs("Type of Service *","service",lines(SET.service_types),"",true)}${wzs("Move Size *","size",wzSizes(),"",true)}
+    ${wzs("Type of Service *","service",(window.crmServices&&crmServices())||lines(SET.service_types),"",true)}${wzs("Move Size *","size",wzSizes(),"",true)}
     <label class="w2" style="grid-column:1/-1">Referral Source *<select data-wz="source" data-chg="wzsrc">${opts(crmSources(),v.source||"",true)}</select></label><div id="wz_aff" style="grid-column:1/-1;display:contents">${wzAff()}</div>
     ${wzs("Opportunity Type","mtype",["Local","Intrastate","Interstate"],"Local")}${wzs("Assigned To","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}</div>`;
   else body=wzStop(s===2?"o":"d");
@@ -1308,7 +1308,7 @@ Object.assign(ACT,{
     ${wzf("Phone Number","phone","","tel")}${wzs("Phone Type","ptype",WZ_PHONE,"",true)}
     <label>Move Date<input data-wz="date" data-chg="wzdate" type="date"></label>${wzs("Move Size","size",wzSizes(),"",true)}
     <div id="wz_load" style="grid-column:1/-1">${wzLoadHtml()}</div><div id="wz_more" style="grid-column:1/-1;display:contents"></div>
-    ${wzs("Sales Person","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}${wzs("Service Type","service",lines(SET.service_types),"",true)}
+    ${wzs("Sales Person","rep",repNames(),MODE==="rest"?BOOT.me.name:"",true)}${wzs("Service Type","service",(window.crmServices&&crmServices())||lines(SET.service_types),"",true)}
     <label class="w2" style="grid-column:1/-1">Branch<select disabled><option>${esc((SET.company&&SET.company.city)||"San Diego")}</option></select></label>
     <label class="w2" style="grid-column:1/-1">Origin Address<input data-wz="o_addr" placeholder="Enter a location" autocomplete="off"></label>
     <label class="w2" style="grid-column:1/-1">Destination Address<input data-wz="d_addr" placeholder="Enter a location" autocomplete="off"></label>
