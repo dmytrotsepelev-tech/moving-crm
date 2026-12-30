@@ -94,7 +94,10 @@ const NEW=[
  ["salescomm","Sales commission worked out","Save a person's percentages once and the commission of each pay period is worked out from their jobs. You still press Add Commission.","Payroll, a pay period, Sales","accounting","a"],
  ["rolebox","Role boxes that really block","Giving leads to someone, opening New Leads, moving a payment, resetting or regenerating a document, sales goals and booking on a closed day now follow the role. Boxes the CRM does not use yet say so.","Settings, Roles & Permissions","settings","a"],
  ["autoexp","Payroll taxes and workers' comp in the profit","The Profitability tab of a job adds them and the truck cost, with your own percentages from Settings.","A job, Profitability","","a"],
- ["visitmsg","Message for a survey or box delivery","After you plan, change or remove one, the CRM writes the email or text for the customer. You read it and press Send.","A job, Estimate","",""]]]];
+ ["visitmsg","Message for a survey or box delivery","After you plan, change or remove one, the CRM writes the email or text for the customer. You read it and press Send.","A job, Estimate","",""],
+ ["phonecal","Jobs in your phone calendar","Turn it on once and your booked jobs, surveys and box deliveries show up in Google Calendar or on your iPhone.","My Account","myaccount",""],
+ ["mailbrand","Your colors, logo and footer in customer emails","What you save on the Branding page is now used in the emails the CRM sends. Until you save something the emails look the same.","Settings, Branding","","a"],
+ ["booknotice","Minimum notice for online booking","Customers cannot accept online too close to the move day and are asked to call. It is off until you type the hours.","Settings, Customer Portal, Common","","a"]]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};

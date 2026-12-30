@@ -1790,3 +1790,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## Dec 30, 2026: a message for the customer when a survey or box delivery is planned
 - After a survey or box delivery is planned, changed or taken off (Estimate tab or survey calendar) the small bar offers to write the email or text. A person reads it and presses Send; nothing goes out by itself.
 - jobnotice.js kinds survey_video, survey_home, survey_photos, survey_off, box_on, box_off. @VisitDate and @VisitTime are filled in there, also in a template of the same name from Settings.
+
+## Dec 30, 2026: jobs in the phone calendar, minimum notice for online booking, brand in customer emails
+- My Account, "Calendar on your phone": one secret link per office person (table crm_calendar_links, crm_calendar_link, crm_calendar_feed, edge function `calendar`, no sign-in, the token is the key). Admins get every booked job, others their own. Surveys and box deliveries too, no prices. Role box "Sync Calendar" shows or hides the card.
+- Settings, Customer Portal, Common: "Minimum notice for online booking" now works (crm_private.online_block, checked when a customer signs online; the page shows "Ready to book?" with the phone number instead of the sign box). Blank = off, which is how it stands. A booked job is never blocked and the office can always sign. The same check follows "Enable estimate signing".
+- crm_private.mail_brand puts the saved Branding (email colors, logo, footer) on the finished email. Only values that differ from SmartMoving's copy count, so an untouched page changes nothing.
+- Migration 20261230040000, applied.
