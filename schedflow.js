@@ -161,7 +161,7 @@ ACT.book=async el=>{
   const o=P.opp,signed=!!(o.signed_at||(o.extra||{}).accepted_at);
   if(!signed){
     return dlg(`<h2>Unable to Book</h2><p class="sf-p" style="color:rgba(0,0,0,.87);font-size:15px">The estimate cannot be booked until the customer has signed and/or agreed to the estimate.</p>
-     <div class="sf-ft">${isAdmin()?`<button class="sf-adm" data-act="sfbookgo" title="Only admins see this">Book without a signature</button>`:""}<button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfsendest">Send Estimate</button></div>`)}
+     <div class="sf-ft">${isAdmin()||typeof can==="function"&&can("CanBookBeforeEstimateIsSigned")?`<button class="sf-adm" data-act="sfbookgo" title="For admins and roles that may book before the estimate is signed">Book without a signature</button>`:""}<button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfsendest">Send Estimate</button></div>`)}
   dlg(`<h2>Book Opportunity?</h2><p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfbookgo">Yes, Proceed</button></div>`);
 };
