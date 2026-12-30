@@ -68,8 +68,8 @@ function hourlySm(b,text){
     tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.35;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+"<hr>"+
     `<div><table class="table" style="width:100%"><tbody><tr><td style="width:100%">${head(acc.t)}${body(acc.l)}</td></tr><tr><td><div class="signature-wrapper"><div class="signature fr-deletable" contenteditable="false" data-required="true"><div class="layout-helper">Signature (required)</div></div><div class="signature-label">Shipper Signature</div></div></td></tr></tbody></table></div>`+
     head("Notes")+`<div style="${F};font-size:12px">@CustomerNotes</div>`+head("Inventory")+`<div class="fr-deletable" contenteditable="false">@InventoryPage</div>`}
-/* the older layout (Dec 23 to 29, 2026), only for copies signed in it: the stored page is the binding estimate */
-function hourlyBody(b,text){if(isSmLocal(b))return hourlySm(b,text);
+/* the older layout (Dec 23 to 29, 2026), only for copies signed in it: the stored page is the binding estimate. ini: the customer initialed under the valuation */
+function hourlyBody(b,text,ini){if(isSmLocal(b))return hourlySm(b,text);
   const cut=b.indexOf(">Form of Payment<"),t0=b.lastIndexOf("<table",cut),sig=b.indexOf('<div class="signature-wrapper"'),pb=b.search(/<div class="layout-helper page-break-after/);
   if(cut<0||t0<0||sig<0||pb<0||!isHourlyLayout(text))return "";
   const sigHtml=b.slice(sig,b.indexOf("</td>",sig)),pbHtml=b.slice(pb,b.indexOf("</div>",pb)+6);
@@ -89,7 +89,7 @@ function hourlyBody(b,text){if(isSmLocal(b))return hourlySm(b,text);
   const rest=S.filter(x=>!x.used).map(x=>head(x.t)+body(x.l)).join("");
   return b.slice(0,t0).replace(/>Binding Estimate</,">Hourly Estimate<")+cols(pay+imp,rate+rest)+hr+
     cols(inc+ext,chg+head("Job Details")+"@HourlyJobTable"+`<p style="${F};font-size:11px;margin:4px 0 3px">This estimate is based on the job details above. The final charges are based on the actual time.</p>`)+hr+
-    cols(mat,val)+pbHtml+`<div style="${F};font-size:18px;font-weight:bold;color:${G};text-align:center;margin:0 0 6px">Terms and Conditions</div>${hr}`+
+    cols(mat,val+(ini?iniBox("Customer initials"):""))+pbHtml+`<div style="${F};font-size:18px;font-weight:bold;color:${G};text-align:center;margin:0 0 6px">Terms and Conditions</div>${hr}`+
     tc.l.map(x=>`<p style="${F};font-size:11px;line-height:1.4;margin:0 0 5px;text-align:justify">${esc(x)}</p>`).join("")+hr+
     `<div><table class="table" style="width:100%"><tbody><tr><td style="width:60%;padding:6px 8px;vertical-align:top">${head(acc.t)}${body(acc.l)}</td><td style="width:40%;padding:6px 8px;vertical-align:bottom">${sigHtml}</td></tr></tbody></table></div>`+inv+"</div>"}
 /* Dec 24, 2026: the template is Smart Moving's page; the prices in its sentences come from the CRM's own document text (Settings, Documents),
@@ -137,7 +137,7 @@ async function docTpl(key,id,opts){
   if(isNb){const t=await tpl(id,old);return {...t,title:nbText(t.title),body:nbText(t.edited?t.body:crmWords(t.body,crmText(key)))}}
   if(key==="local-estimate"&&!(SET["smx:doc:"+id]||{}).sections){
     const said=opts&&opts.cert?opts.cert.rendered:null; /* a copy signed before this layout keeps the layout it was signed in */
-    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),txt=d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(said==null||said.includes(SM_ASK)?id:MAP["binding-estimate"]),h=hourlyBody(b.body,txt);if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
+    if(said==null||isHourlyLayout(said)){try{const d=(Array.isArray(SET.docs)?SET.docs:[]).find(x=>x&&x.id===key),own=opts&&opts.docText,txt=isHourlyLayout(own)?own:d&&isHourlyLayout(d.body)?d.body:DOC_HOURLY,b=await tpl(said==null||said.includes(SM_ASK)?id:MAP["binding-estimate"]),h=hourlyBody(b.body,txt,!!(opts&&opts.sig&&(opts.sig.inits||[]).filter(Boolean).length));if(h)return {...b,title:"Hourly Estimate",body:h,own:true}}catch(e){console.warn("hourly layout",e)}}}
   const t=await tpl(id,old);if(/^(shared-contract|delivery-acceptance)$/.test(key)){const own=ownBody(key,crmWords(t.body,crmText(key)),crmText(key));if(!own)throw new Error("No template");return {...t,title:key==="shared-contract"?"Shared Truck Contract":"Delivery Acceptance",body:own,own:true}}
   return t.edited?t:{...t,body:crmWords(t.body,crmText(key))}}
 
@@ -348,7 +348,7 @@ function fill(body){const T=tokens();
   const five=nIni===5+shr&&grp.length===2,picked=i=>isSto?grp[0]===i:five&&i>=shr&&(i-shr===grp[0]||i-shr===2+grp[1]); /* home protection yes / no, then the three valuation options */
   h=fields(h,key||KEY,S,A);
   h=h.replace(RX,(m,kind,off,str)=>{
-    const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+700).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ");
+    const isSig=kind==="signature",lab=str.slice(off+m.length,off+m.length+1500).replace(/^[\s\S]*?<div class="(?:signature|initial)-label"[^>]*>/,"").split("</div>")[0].replace(/<[^>]+>/g," ").replace(/<[^>]*$/,"");
     if(CTX&&CTX.box)return CTX.box(kind,isSig?sgi++:ini++,lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim());
     let mark="",on=false,at=S&&S.at;
     if(isSig){const i0=sgi++,i=c4&&i0>1?i0+2:i0,L=lab.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
@@ -451,13 +451,15 @@ const show=(title,html,info,note)=>view({title,html,bar:(info||"")+'<span class=
 let CUR=null;
 /* signed or not, for the bar on top of a document: null for papers nobody signs (invoice, work order, inventory) */
 function docSignInfo(key){if(typeof P==="undefined"||!P||!P.opp)return null;const o=P.opp;
-  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
+  if(/estimate$/.test(key)&&key!=="estimate"){if(typeof window.estSignInfo==="function"){if(o.signed_at&&typeof window.estAdjust==="function"&&window.estAdjust())return ["y","CURRENT ESTIMATE, NOT THE SIGNED COPY"];const x=window.estSignInfo();return [x[0],x[1].toUpperCase()]}return o.signed_at?["g","SIGNED"]:["n",""]}
   if(["invoice","workorder","inventory","estimate"].includes(key)||!MAP[key])return null;
   return (P.signatures||[]).some(g=>g.doc_id===key)?["g","SIGNED"]:["n",""]}
 /* opts (optional): {calc, est, valuation, sig:{img,name,at,inits[]}, note, record:"signedview"|{sig:id}} = a signed copy */
 async function openDoc(key,title,opts){
   const id=MAP[key]||key;const lib=(typeof SET!=="undefined"&&SET&&SET["smx:document-library"])||{};if((lib.deleted||[]).includes(id))return false;
   let t;try{t=await docTpl(key,id,opts)}catch(e){return false}
+  /* the customer typed initials under the valuation on the signing page, and this template has no box for them: they are shown next to the signature */
+  if(opts&&opts.sig&&/estimate$/.test(key)&&(opts.sig.inits||[]).some(Boolean)&&t&&t.body&&!/class="initials fr-/.test(t.body))t={...t,body:t.body.replace('<div class="signature-wrapper">',m=>iniBox("Customer initials (valuation)")+m)};
   CTX=opts?{...opts,key}:null;KEY=key;let html,plain;const cert=certificate(opts&&opts.cert);
   try{plain=fill(t.body);PDFM=true;html=fill(t.body)}finally{CTX=null;KEY="";PDFM=false}
   if(GRAB){GRAB.push((html+cert).replace(/<button class="smadd"[\s\S]*?<\/button>/g,""));return true} /* being collected for the packet */
@@ -481,9 +483,10 @@ const prevDoc=ACT.sxdoc;
 ACT.sxdoc=async(el,...a)=>{
   const k=el&&el.dataset&&el.dataset.k;
   if(k&&MAP[k]&&typeof P!=="undefined"&&P&&P.opp){const d=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x.id===k);
-    /* already signed and still current: show the signed copy, with the signature on it */
+    /* signed: show the signed copy, with the signature on it. Dec 29, 2026 (Daniel): also when the charges changed after the signature (a note above it
+       says so); the estimate as it is now opens only from "Open Current Estimate" (data-now) */
     try{const g=(P.signatures||[]).find(x=>x.doc_id===k);
-      if(/-estimate$/.test(k)&&P.opp.signed_at&&typeof signState==="function"&&signState()==="ok")return ACT.signedview();
+      if(/-estimate$/.test(k)&&P.opp.signed_at&&typeof signState==="function"&&(signState()==="ok"||!el.dataset.now))return ACT.signedview(el);
       if(g&&!(d&&d.multi))return ACT.docview({dataset:{sig:g.id}})}catch(e){console.warn("smdoc signed copy",e)}
     try{if(await openDoc(k,d&&d.title))return}catch(e){console.warn("smdoc",e)}}
   return prevDoc?prevDoc(el,...a):undefined;
@@ -498,8 +501,9 @@ ACT.sxdoc=async(el,...a)=>{
 const PREV_SIGNED=ACT.signedview,PREV_DOCVIEW=ACT.docview;
 function asArr(v){if(Array.isArray(v))return v;if(typeof v==="string"){try{const x=JSON.parse(v);return Array.isArray(x)?x:[]}catch(_){return []}}return []}
 function estimateKey(el,ids){
-  const k=el&&el.dataset&&el.dataset.k;if(k&&MAP[k])return k;
-  const inMap=(ids||[]).filter(id=>MAP[id]&&/estimate/.test(id));if(inMap.length)return inMap[0];
+  /* the paper that was signed wins over the one the job would use today (a job can change from binding to hourly after it is signed) */
+  const k=el&&el.dataset&&el.dataset.k,inMap=(ids||[]).filter(id=>MAP[id]&&/estimate/.test(id));if(inMap.length)return inMap.includes(k)?k:inMap[0];
+  if(k&&MAP[k])return k;
   const fit=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(d=>d&&d.active!==false&&/estimate/.test(d.id||"")&&MAP[d.id]&&d.stage!=="job"&&(typeof docFits!=="function"||typeof oppType!=="function"||docFits(d,oppType(P.opp))));
   if(fit)return fit.id;
   return /inter|intra|long/i.test(P.opp.move_type||"")?"ld-estimate":(curEst().method==="hourly"?"local-estimate":isNonBinding(P.opp,curEst())?"nonbinding-estimate":"binding-estimate");
@@ -511,10 +515,10 @@ ACT.signedview=async(el,...a)=>{
       if(d&&d.signed_at){
         const key=estimateKey(el,d.doc_ids),est=d.estimate&&typeof d.estimate==="object"?d.estimate:null;
         const def=((typeof SET!=="undefined"&&Array.isArray(SET.docs))?SET.docs:[]).find(x=>x&&x.id===key);
-        const changed=typeof signState==="function"&&signState()!=="ok";
         const opts={est:est||curEst(),calc:(est&&est.calc)||curCalc(),valuation:d.valuation,
           sig:{img:d.signature||"",name:d.signed_name||"",at:d.signed_at,inits:asArr((d.answers||{}).inits),answers:d.answers||{}},
-          cert:null,record:"signedview",note:changed?"This is the estimate as the customer signed it. The estimate has changed since then, so it needs a new signature.":""};
+          docText:d.doc_text&&d.doc_text[key]||"",...(d.tpl&&key!=="local-estimate"?{tplBody:d.tpl,tplText:d.tpl_edited?null:d.doc_text&&d.doc_text[key]}:{}),
+          cert:null,record:"signedview",note:typeof window.estAdjust==="function"&&window.estAdjust()?window.estAdjust()+". The estimate below is as the customer signed it.":""};
         let v={};try{v=await api("signed_view",{id:P.opp.id})}catch(_){}
         opts.cert={title:(def&&def.title)||"Estimate",total:d.signed_total,rendered:v.rendered||"",main:{name:d.signed_name,at:d.signed_at,img:d.signature,ip:d.ip||v.ip,ua:v.ua,sha:d.sha256,how:"Drawn signature and typed name, "+(d.via||"online")+(String(v.consent)==="true"?". Agreed to electronic records and signatures":"")}};
         if(await openDoc(key,def&&def.title,opts))return;

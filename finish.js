@@ -11,7 +11,7 @@ const isCon=id=>/contract$/.test(id||"")&&id!=="storage-contract";
 const when=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
 const css=()=>{if(document.getElementById("fin-css"))return;document.head.insertAdjacentHTML("beforeend",`<style id="fin-css">
 /* Daniel, Dec 29: the Finish section is one green button that says Finish, no other words or amounts */
-#cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}
+#cp-sign.cp-con>h2,#cp-sign.cp-con>p,#cp-sign.cp-con>details,#cp-sign.cp-con>.cp-prog,#fin-total{display:none!important}#cp-sign.cp-con #g_sign{margin-top:0!important}#cp-sign.cp-con{border:0!important;box-shadow:none!important;background:none!important}
 #cp-sign.cp-con #g_sign{background:#1d6b3a;border-color:#1d6b3a;color:#fff;font-size:20px;min-height:58px}
 .fin-upd{margin:12px auto;max-width:980px;padding:12px 16px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:#111;font:16px/1.4 Figtree,Arial,sans-serif}
 html.fin-is-saved #cp-finbar{display:none!important}
@@ -74,6 +74,14 @@ window.cpFinishWrap=function(inner){
 
 /* ---------- office: where the contract stands, and Clear ---------- */
 const f2=t=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+/* the same states for the Documents lists (docpanel.js, smx.js): a contract that is not signed yet, but filled in, waiting for the office, or cleared.
+   Never a signed one: those are in P.signatures. doc = the document id of the row, when it is known */
+window.crmContractState=function(P,doc){
+ if((P.signatures||[]).some(g=>!g.voided&&isCon(g.doc_id)&&(!doc||g.doc_id===doc)))return null;
+ const dr=(P.drafts||[]).find(z=>isCon(z.doc_id)&&(!doc||z.doc_id===doc)),wait=dr||!(P.drafts||[]).some(z=>isCon(z.doc_id))?num(P.box_waiting):0,cl=(P.contract_clears||[]).find(z=>!doc||!z.doc_id||z.doc_id===doc);
+ if(dr&&dr.ready_at)return {s:"ready",word:"Waiting for Finish",text:"Customer pressed Finish "+f2(dr.ready_at)+". An admin finishes it on the Sales tab"};
+ if(dr||wait>0)return {s:"started",word:"Started, Not Signed",text:dr?"Started "+f2(dr.started_at)+", last change "+f2(dr.updated_at):wait+" signature box"+(wait===1?"":"es")+" signed"};
+ return cl?{s:"cleared",word:"Cleared, Not Signed",text:"Cleared "+f2(cl.at)+(cl.by?" by "+cl.by:"")}:null};
 /* the Contract line on the job's Sales tab (salestab.js conRow). k = the signed contract, ask = the last signature request */
 window.crmContractRow=function(P,k,ask){
  const o=P.opp||{},dr=(P.drafts||[]).filter(z=>isCon(z.doc_id))[0],wait=num(P.box_waiting),cl=(P.contract_clears||[])[0],now=P.contract_now||{};

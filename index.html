@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=28"></script>
+<script src="net.js?v=30"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -520,8 +520,10 @@ const r2=n=>Math.round(n*100)/100, r1=n=>Math.round(n*10)/10;
 const money=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* the card fee %: one tariff setting for every screen, link and message (3%, Daniel, Dec 23, 2026) */
 const feePct=()=>{const T=(typeof SET!=="undefined"&&SET&&SET.tariff)||{};return T.card_fee_pct==null?3:num(T.card_fee_pct)};
+/* the 3% of a deposit paid by card, already in the job's bill as its own line (database crm_dep_fee); 0 once the final charges are posted, the line is in them then */
+const depFee=()=>{try{return P.opp.actual_total==null?num((P.contract_now||{}).dep_fee):0}catch(_){return 0}},depFeeRow=()=>depFee()?`<div class="line"><span>${feePct()}% card fee on the deposit</span><span>${money(depFee())}</span></div>`:"";
 /* the card fee is already a line in the job's final charges: then no card payment adds it again (the database checks it too, crm_fee_pct_for) */
-const CARDFEE=/card (processing )?fee/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
+const CARDFEE=/card (processing )?fee(?!.*(deposit|on the \$))/i,feeIn=()=>{try{const c=P&&P.contract_now;return !!(c&&c.src==="final"&&((c.calc||{}).lines||[]).some(l=>CARDFEE.test(l.label||"")&&num(l.amount)>0))}catch(_){return false}},feeWord=()=>feeIn()?"card fee already in the charges":feePct()+"% card fee";
 const money0=n=>n==null||n===""?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(Number(n))).toLocaleString("en-US");
 const pd=d=>{const [y,m,x]=String(d).slice(0,10).split("-").map(Number);return new Date(y,m-1,x)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1342,7 +1344,7 @@ function renderOpp(){
   ({sales:tabSales,estimate:tabEstimate,accounting:tabAccounting})[ST.otab]();
 }
 function infoCard(){
-  const o=P.opp, due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp, due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const s=(f,list,v)=>`<select data-chg="oppf" data-f="${f}" aria-label="${f}">${opts(list,v)}</select>`;
   return `<div class="card"><div class="ch"><h3>Information</h3></div><div class="kv">
    <span>Quote number</span><span>${o.quote_number}</span>
@@ -1504,8 +1506,8 @@ function estCards(){const c=CALC,o=P.opp,T=SET.tariff;return `
   <div class="card stat"><span class="l">Volume &amp; weight</span><b>${c.vol} cuft | ${c.weight.toLocaleString()} lbs</b><span class="s"><a href="#" data-act="inventory">${ic("box")} Inventory</a> · ${num(EST.manual_vol)>0?"typed in":"calculated from inventory"}</span></div>
   <div class="card stat"><span class="l">Estimated total</span><b>${money(c.total)}</b><span class="s">Deposit to book ${money0(c.deposit)}</span></div>
   <div class="card stat"><span class="l">Est. profit</span><b style="color:${c.profitPct<30?"var(--bad)":"var(--accent)"}">${c.profitPct.toFixed(0)}% (${money0(c.profit)})</b><span class="s">Crew labor is ${c.laborPct.toFixed(0)}% of the moving charge (target ${T.labor_target_pct}%)</span></div>`}
-function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>
-  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total-paid))}</span></div>`}
+function totCard(){const c=CALC,o=P.opp,paid=num(o.payments_total);return `<div class="ch"><h3>Opportunity total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.discount?`<div class="line"><span>Discounts</span><span>-${money(c.discount)}</span></div>`:""}<div class="total"><span>Estimated total</span><span>${money(c.total)}</span></div>${depFeeRow()}
+  <div class="line" style="margin-top:8px"><span>Deposit to book</span><span>${money(c.deposit)}</span></div><div class="line"><span>Paid so far</span><span>${money(paid)}</span></div><div class="line"><span>Balance</span><span>${money(Math.max(0,c.total+depFee()-paid))}</span></div>`}
 function crewLine(){const c=CALC;return `${ic("users")} <b>${c.men}</b> movers · ${ic("truck")} <b>${c.trucks}</b> truck${c.trucks>1?"s":""} · ${ic("clock")} about <b>${c.hours}</b> h · crew labor ${money(c.labor)}`}
 function invCard(){const c=CALC;return `<div class="ch"><h3>${ic("box")} Inventory</h3><span class="sp"></span><button class="btn link sml" data-act="inventory">Edit</button></div><div class="invh"><div class="n"><b>${c.vol} cuft</b><span>Volume</span></div><div class="n"><b>${c.weight.toLocaleString()} lbs</b><span>Weight</span></div><div class="n"><b>${c.inv.rooms}</b><span>Rooms</span></div><div class="n"><b>${c.inv.items}</b><span>Items</span></div></div>`}
 function refreshEst(){const set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h};set("es_cards",estCards());set("es_charges",chargesHtml());set("es_tot",totCard());set("es_crew",crewLine());set("es_inv",invCard());set("inv_stats",invStats());set("es_cust",custCard()+docsCard())}
@@ -1513,11 +1515,18 @@ const jobDocs=()=>(SET.docs||[]).filter(x=>x&&x.active!==false&&x.stage==="job"&
 /* a signed change order for the current total counts as the customer accepting the new price */
 const changeSig=()=>(P.signatures||[]).find(g=>Math.abs(num(g.total)-CALC.total)<0.005&&jobDocs().some(x=>x.multi&&x.id===g.doc_id));
 function signState(){const o=P.opp;if(!o.signed_at)return null;return Math.abs(num(o.signed_total)-CALC.total)<0.005||changeSig()?"ok":"changed"}
+/* Dec 29, 2026 (Daniel): a signed document stays signed when the charges change; nobody is asked for a new signature. The amount the
+   customer signed stays as it is, and one plain line next to it says what the charges are now. t = the amount that was signed.
+   The final charges from Accounting count when there are any, else the estimate as it is now. */
+window.signedAdjust=t=>{if(t==null||t==="")return "";const n=(P&&P.contract_now)||{},f=n.src==="final"&&n.total!=null,now=f?num(n.total):CALC.total;if(Math.abs(num(t)-now)<0.01)return "";
+  const hr=/hour/i.test(String(EST.method||""))||((n.calc||{}).lines||[]).some(l=>/hour|\/ ?hr/i.test(l.label+" "+(l.detail||"")));
+  return `Signed for ${money(t)}. ${f?(hr?"Final charges for actual hours":"Final charges"):"The estimate is now"}: ${money(now)}`};
+window.estAdjust=()=>P&&P.opp&&P.opp.signed_at&&((P.contract_now||{}).src==="final"||!changeSig())?window.signedAdjust(P.opp.signed_total):"";
 function docsCard(){
   const jd=jobDocs();if(!jd.length)return "";const sigs=P.signatures||[],adm=BOOT.me.role==="admin",link=portalLink(),o=P.opp;
   const done=jd.filter(x=>{const s=sigs.filter(g=>g.doc_id===x.id);return s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)}).length;
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Contracts &amp; documents</h3><span class="sp"></span><span class="pill ${done===jd.length?"g":"y"}">${done} of ${jd.length} signed</span></div>
-   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["y","Needs new signature"]:["n","Not signed"];
+   <div class="tw"><table><thead><tr><th>Document</th><th>Status</th><th>Signed by</th><th>Date</th><th class="r">Actions</th></tr></thead><tbody>${jd.map(x=>{const s=sigs.filter(g=>g.doc_id===x.id),cur=s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005),st=cur?["g","Signed"]:s[0]?["g","Signed"]:["n","Not signed"];
     return `<tr><td><b>${esc(x.title)}</b>${s.length>1?`<div class="mut sml">${s.length} signed versions</div>`:""}</td><td><span class="pill ${st[0]}">${st[1]}</span></td><td>${s[0]?esc(s[0].signed_name):"—"}</td><td>${s[0]?fts(s[0].signed_at)+(x.multi?`<div class="mut sml">${money(s[0].total)}</div>`:""):"—"}</td>
      <td class="r"><div class="dbtn" style="justify-content:flex-end">${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign on this device</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy customer link</button>`:""}`}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}</div></td></tr>`}).join("")}</tbody></table></div>
    <p class="mut sml" style="margin:8px 0 0">The customer link opens the document on their phone to read and sign. Signed copies stay here on the job.</p></div>`;
@@ -1527,8 +1536,8 @@ function custCard(){
   const cs=ss==="ok"&&Math.abs(num(o.signed_total)-CALC.total)>=0.005?changeSig():null;
   const ct=!o.signed_at&&typeof window.contractSigned==="function"?window.contractSigned():null;
   const line=ct?`<div class="banner ${ct.same?"ok":"warn"}" style="margin:0 0 10px"><b>Contract signed</b> by <b>${esc(ct.signed_name)}</b> on ${fts(ct.signed_at)} for ${money(ct.total)}${ct.same?", the same total as this estimate":`. The estimate is now ${money(CALC.total)}`}. <a href="#" data-act="docview" data-sig="${esc(ct.id)}">Open signed contract</a><div class="sml" style="margin-top:4px">The estimate itself was not signed separately.</div></div>`
-   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
-   :ss==="changed"?`<div class="banner warn" style="margin:0 0 10px">Signed by ${esc(o.signed_name)} for ${money(o.signed_total)}, but the estimate changed since. The customer needs to sign the new version.</div>`
+   :ss==="ok"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)} for ${money(o.signed_total)}.${!cs&&window.estAdjust()?" "+esc(window.estAdjust().replace(/^.*?\d\. /,""))+".":""}${cs?` Change order signed by ${esc(cs.signed_name)} on ${fts(cs.signed_at)} for ${money(cs.total)}.`:""}</div>`
+   :ss==="changed"?`<div class="banner ok" style="margin:0 0 10px">Signed by <b>${esc(o.signed_name)}</b> on ${fts(o.signed_at)}. ${esc(window.estAdjust())}</div>`
    :o.sent_at?`<div class="banner" style="margin:0 0 10px">Sent ${fts(o.sent_at)} · ${o.viewed_at?"opened "+fts(o.viewed_at):"not opened yet"} · not signed.</div>`:`<p class="mut sml" style="margin:0 0 10px">Not sent to the customer yet.</p>`;
   return `<div class="card"><div class="ch"><h3>${ic("doc")} Customer estimate</h3></div>${line}<div style="display:flex;gap:6px;flex-wrap:wrap">
    <button class="btn ${o.sent_at?"":"pri"} sm" data-act="sendest">${o.sent_at?"Send again":"Send to customer"}</button><button class="btn sm" data-act="preview">Preview / sign in person</button>
@@ -1622,7 +1631,7 @@ Object.assign(ACT,{
  invsearchgo:el=>{INV.q=el.value.trim();route()},
  sizevol:()=>{const a=plist(SET.sizes).find(a=>a[0]===P.opp.move_size);if(!a||!num(a[1]))return toast("Pick a move size that has a typical volume",true);EST.manual_vol=num(a[1]);queueSave();toast("Volume set to "+a[1]+" cuft")},
  ntab:el=>{COMP.ntab=el.dataset.t;tabEstimate()},
- book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>Book without a signature?</h2><p>The customer has not signed the current estimate.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
+ book:async el=>{const s=el.dataset.s;if(s==="booked"&&signState()!=="ok"){modal(`<h2>${P.opp.signed_at?"The charges changed after the signature":"Book without a signature?"}</h2><p>${P.opp.signed_at?esc(window.estAdjust()||"The customer signed an earlier version of this estimate")+".":"The customer has not signed the estimate."}</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="bookyes">Book anyway</button></div>`);return}
    await saveEstimate(true);patchOpp({status:s},"Status: "+STAT[s])},
  bookyes:async()=>{closeModal();await saveEstimate(true);patchOpp({status:"booked"},"Booked")},
  addcharge:()=>{const sv=plist(SET.services),x=EST.extras||[];
@@ -1662,7 +1671,7 @@ Object.assign(CHG,{
 });
 /* ---------- accounting tab ---------- */
 function tabAccounting(){
-  const o=P.opp,bill=num(o.actual_total??o.est_total),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
+  const o=P.opp,bill=num(o.actual_total??o.est_total)+depFee(),due=bill-num(o.payments_total),adm=BOOT.me.role==="admin";
   $("#obody").innerHTML=`<div class="cards"><div class="card stat"><span class="l">${o.actual_total!=null?"Final bill":"Estimate"}</span><b>${money(bill)}</b></div><div class="card stat"><span class="l">Paid</span><b>${money(o.payments_total)}</b></div><div class="card stat"><span class="l">Balance due</span><b style="color:${due>0.005?"var(--warn)":"inherit"}">${money(due)}</b></div><div class="card stat"><span class="l">Deposit to book</span><b>${money(CALC.deposit)}</b></div></div>
   <div class="two"><div class="stack"><div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Method</th><th>Note</th><th class="r">Amount</th><th></th></tr></thead><tbody>${P.payments.map(p=>`<tr><td>${sdate(p.paid_at)}</td><td>${esc(p.kind)}</td><td>${esc(p.method||"")}</td><td>${esc(p.note||"")}</td><td class="r">${money(p.amount)}</td><td>${adm?`<button class="btn sm bad" data-act="delpay" data-id="${p.id}">Remove</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">No payments recorded here.${num(o.payments_total)?" "+money(o.payments_total)+" was paid in Smart Moving.":""}</td></tr>`}</tbody></table></div></div>
   <div class="stack"><div class="card"><h3>Record a payment</h3><div class="grid">${fld("Amount $","p_amount","","number")}<label>Type<select id="p_kind"><option value="deposit">Deposit</option><option value="payment" selected>Payment</option><option value="tip">Tip</option><option value="refund">Refund (negative amount)</option></select></label><label>Method<select id="p_method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>Zelle</option><option>Check</option></select></label>${fld("Date","p_date",BOOT.today,"date")}${fld("Note","p_note","","text","w2")}</div>
@@ -1943,7 +1952,7 @@ function renderPortal(box,d,opt){
     det.innerHTML='<summary style="cursor:pointer;color:var(--link);font-weight:600;margin:14px 0">View or download your signed estimate</summary>';
     while(wrap.firstChild)det.appendChild(wrap.firstChild);
     const card=document.createElement("div");card.className="doc";const fn=String(d.customer_name||"").trim().split(/\s+/)[0];
-    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Card payments have a ${feePct()}% credit card fee. Your deposit is charged at exactly ${money(d.deposit)} today; the fee is applied on your final bill. We recommend paying your final bill by cash or Zelle to avoid the processing fee. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
+    card.innerHTML=`<h2>Thank you${fn?", "+esc(fn):""}!</h2><p>Your estimate is signed. To complete your reservation, please place your ${money(d.deposit)} deposit here. It goes toward your total. Today you pay exactly ${money(d.deposit)}. A ${feePct()}% card fee applies to card payments and is added to your bill. A copy of this agreement will be emailed to you once the deposit is placed.</p><div id="g_checkout" style="margin-top:12px"></div><div id="g_rerr"></div>`;
     card.style.cssText="border:2px solid #15803d;border-radius:10px;padding:18px;margin-bottom:14px";
     card.firstElementChild.insertAdjacentHTML("beforebegin",'<div style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#15803d;text-transform:uppercase">Reserve your spot</div>');
     const old=det.querySelector("#g_reserve");if(old)old.remove();const oe=det.querySelector("#g_rerr");if(oe)oe.remove();
@@ -2031,18 +2040,21 @@ async function enter(){
   try{const q=new URLSearchParams(location.search),j=q.get("job"),t=q.get("t");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;if(/^[a-z]{2,20}$/.test(t||""))ST.otab=t;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
   await allParts();
   shell();route();seedSettings();
+  /* keeps the CRM's files on this computer, so it opens fast on slow internet (crew-sw.js; one worker for the whole site) */
+  if(MODE==="rest")setTimeout(()=>{try{if("serviceWorker" in navigator)navigator.serviceWorker.register("crew-sw.js").catch(()=>{})}catch(_){}},4000);
 }
 /* The server often answers before the last script of the page has arrived. Drawing then opens Home instead of a page that lives in a later file
    (#health, #doubles) and draws the others without their newer parts, so wait for the files. After 12 seconds it opens with what is there and goes to the right page when the rest arrives. */
+window.crmSources=window.crmSources||(()=>{const v=typeof P!=="undefined"&&P&&P.opp&&P.opp.source;return v?[v]:[]}); /* until setlists.js brings the list from Settings */
 function allParts(){if(document.readyState!=="loading")return Promise.resolve();
   return new Promise(ok=>{let late=false;const t=setTimeout(()=>{late=true;ok()},12000);
-    document.addEventListener("DOMContentLoaded",()=>{clearTimeout(t);if(late){const r=(location.hash||"#home").slice(1);if(VIEWS[r]&&$("#view")&&$("#view").dataset.cur!==r)route()}else ok()},{once:true})})}
+    document.addEventListener("DOMContentLoaded",()=>{clearTimeout(t);if(late){const r=(location.hash||"#home").slice(1);const ae=document.activeElement,busy=$("#modal.open")||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.closest("#view"));if(VIEWS[r]&&$("#view")&&($("#view").dataset.cur!==r||!busy))route()}else ok()},{once:true})})}
 /* ?estview=1 inside the CRM (client.js): draws the customer's estimate page from a kept copy. Nothing is signed, paid, changed or
    counted as opened: the only calls that go out are the two that read the page's layout, and buttons and links do nothing. */
 function estView(){
   let v=null;try{v=window.parent!==window&&window.parent.__estView}catch(_){}
   if(!v||!v.token||!v.payload){$("#root").innerHTML='<p class="mut" style="padding:20px">Open this from a job in the CRM.</p>';return}
-  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
+  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type|options)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
   ["click","submit","pointerdown"].forEach(t=>document.addEventListener(t,e=>{const a=e.target.closest&&e.target.closest("a,button,input,textarea,select,canvas,label");if(a){e.preventDefault();e.stopPropagation()}},true));
   window.__estPortal=v.token;window.__estGet=Promise.resolve(JSON.parse(JSON.stringify(v.payload)));window.__estType=restCall("crm_portal_type",{token:v.token}).catch(()=>({}));
   if(window.crmPortalStart)window.crmPortalStart(v.token);
@@ -2056,6 +2068,9 @@ function estView(){
     if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
+  let mtok=null; try{mtok=new URLSearchParams(location.search).get("m")}catch(_){}
+  if(mtok&&/^[0-9a-f-]{36}$/i.test(mtok)){window.__meetPortal=mtok;return} /* the customer picks a time for a call, drawn by meet.js */
+  if(/[?&]quote=1(&|$)/.test(location.search)){window.__quoteForm=1;return} /* customer quote form, drawn by quoteform.js */
   let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
   if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
@@ -2071,21 +2086,23 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
+<script src="askus.js?v=1"></script>
+<script src="custphotos.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
-<script src="finish.js?v=5"></script>
-<script src="portal.js?v=58" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
-<script src="sales.js?v=86"></script>
+<script src="finish.js?v=7"></script>
+<script src="portal.js?v=62" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="sales.js?v=91"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
-<script src="smset.js?v=53"></script>
+<script src="smset.js?v=57"></script>
 <script src="tpltags.js?v=2"></script>
-<script src="calendars.js?v=27"></script>
+<script src="calendars.js?v=29"></script>
 <script src="tasks.js?v=6"></script>
-<script src="service.js?v=23"></script>
-<script src="documents.js?v=3"></script>
-<script src="payments.js?v=16"></script>
-<script src="notify.js?v=11"></script>
+<script src="service.js?v=24"></script>
+<script src="documents.js?v=5"></script>
+<script src="payments.js?v=17"></script>
+<script src="notify.js?v=12"></script>
 <script src="storage.js?v=19"></script>
 <script src="insights.js?v=28"></script>
 <script src="crewapp.js?v=3"></script>
@@ -2106,50 +2123,54 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="extras.js?v=14"></script>
 <!-- Accounting module (loads last; overrides the built-in Accounting view) -->
 <script src="finalize.js?v=2"></script>
-<script src="accounting.js?v=45"></script>
+<script src="accounting.js?v=48"></script>
 <script src="crewpay.js?v=3"></script>
+<script src="sethist.js?v=1"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=63"></script>
+<script src="estimate.js?v=68"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
-<script src="smx.js?v=18"></script>
+<script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
 <script src="invpdf.js?v=1"></script>
-<script src="invoice.js?v=12"></script>
-<script src="profit.js?v=8"></script>
+<script src="invoice.js?v=13"></script>
+<script src="profit.js?v=9"></script>
 <script src="pnljob.js?v=8"></script>
 <script src="docpdf.js?v=5"></script>
-<script src="smdoc.js?v=35"></script>
-<script src="inventory.js?v=12"></script>
-<script src="typelist.js?v=3"></script>
+<script src="smdoc.js?v=38"></script>
+<script src="inventory.js?v=13"></script>
+<script src="typelist.js?v=4"></script>
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=4"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
-<script src="dispatch.js?v=29"></script>
+<script src="dispatch.js?v=30"></script>
 <script src="trips.js?v=2"></script>
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=51"></script>
+<script src="salestab.js?v=54"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=12"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=23"></script>
+<script src="leads.js?v=24"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 <script src="tracker.js?v=10"></script>
 <script src="tpltest.js?v=1"></script>
 <script src="home.js?v=13"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
+<script src="textresults.js?v=1"></script>
+<script src="emailresults.js?v=1"></script>
+<script src="phonelines.js?v=1"></script>
 <script src="salesrep.js?v=2"></script>
-<script src="reputation.js?v=10"></script>
+<script src="reputation.js?v=11"></script>
 <script src="vmdrop.js?v=5"></script>
-<script src="docpanel.js?v=11"></script>
+<script src="docpanel.js?v=14"></script>
 <script src="motive.js?v=30"></script>
 <script src="fleet2.js?v=6"></script>
 <script src="fleet3.js?v=4"></script>
@@ -2159,7 +2180,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="fleet7.js?v=2"></script>
 <script src="fleet8.js?v=3"></script>
 <script src="keepplace.js?v=2"></script>
-<script src="schedflow.js?v=15"></script>
+<script src="schedflow.js?v=17"></script>
 <!-- Move Payment, Payment Adjustment, Send Invoice panel, signature request status (after smx, accounting, invoice, docpanel, documents) -->
 <script src="payplus.js?v=13"></script>
 <script src="accpay.js?v=3"></script>
@@ -2178,10 +2199,10 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="accharges.js?v=2"></script>
 <script src="farroute.js?v=1"></script>
 <script src="missing.js?v=8"></script>
-<script src="jobnotice.js?v=1"></script>
+<script src="jobnotice.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
 <script src="drafts.js?v=1"></script>
-<script src="noanswer.js?v=4"></script>
+<script src="noanswer.js?v=5"></script>
 <script src="doubles.js?v=2"></script>
 <script src="nextstep.js?v=2"></script>
 <script src="audience.js?v=3"></script>
@@ -2189,8 +2210,15 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="briefing.js?v=7"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
-<script src="salesbrain.js?v=7"></script>
+<script src="salesbrain.js?v=8"></script>
+<script src="estoptions.js?v=1"></script>
+<script src="estviews.js?v=1"></script>
+<script src="similar.js?v=1"></script>
+<script src="meet.js?v=1"></script>
+<script src="fieldlog.js?v=1"></script>
+<script src="sendlater.js?v=1"></script>
 <script src="filltruck.js?v=3"></script>
+<script src="callwords.js?v=1"></script>
 <script src="goingcold.js?v=3"></script>
 <script src="goodtil.js?v=1"></script>
 <script src="slash.js?v=2"></script>
@@ -2199,7 +2227,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=25"></script>
+<script src="whatsnew.js?v=29"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=3"></script>
 <script src="callresult.js?v=3"></script>
@@ -2211,24 +2239,26 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="repeatcheck.js?v=1"></script>
 <script src="actsearch.js?v=1"></script>
 <script src="writequeue.js?v=2"></script>
-<script src="quickprice.js?v=1"></script>
+<script src="quickprice.js?v=2"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="quicksteps.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
-<script src="ownreports.js?v=2"></script>
+<script src="ownreports.js?v=3"></script>
+<script src="talksearch.js?v=1"></script>
 <script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=18"></script>
+<script src="quickgo.js?v=19"></script>
 <script src="stopmap.js?v=1"></script>
 <script src="esttotal.js?v=2"></script>
 <script src="surveycal.js?v=2"></script>
-<script src="estpanels.js?v=2"></script>
+<script src="estpanels.js?v=3"></script>
 <script src="estlook.js?v=1"></script>
 <script src="saleslook.js?v=3"></script>
-<script src="smlook.js?v=38"></script>
+<script src="smlook.js?v=39"></script>
 <script src="mailchimp.js?v=1"></script>
+<script src="quoteform.js?v=1"></script>
 <script src="listnav.js?v=2"></script>
 <script src="peek.js?v=2"></script>
 </body>

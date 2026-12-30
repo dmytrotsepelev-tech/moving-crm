@@ -108,10 +108,9 @@ function mentioned(){const M=new Map();said().forEach(m=>scan(m.t).forEach(r=>{c
   const L=[...M.values()];return L.filter(r=>!onList(r.base)&&!(r.guess&&L.some(x=>x!==r&&x.base===r.base&&!x.guess)))}
 /* the line on the Inventory page: things the customer named that are not on the list */
 const HK=()=>"tl_hide_"+(P&&P.opp&&P.opp.id),hidden=()=>{try{return JSON.parse(localStorage.getItem(HK())||"[]")}catch(e){return []}};
-/* the words of the calls with this customer need the database function crm_job_calls; false until it is there */
-const CALLS=false;
+/* the words of the calls with this customer come from callwords.js */
 function strip(){return `<div id="tl_strip">${line()}</div>`}
-async function calls(){const id=P&&P.opp&&P.opp.id;if(!CALLS||!id||TL.callsFor===id)return;TL.callsFor=id;TL.calls=null;try{const L=await restCall("crm_job_calls",{p_opp:id},true);if(TL.callsFor!==id)return;TL.calls=(L||[]).length?L:null;const e=$("#tl_strip");if(e&&TL.calls)e.innerHTML=line()}catch(e){console.warn("typelist.js calls",e)}}
+async function calls(){const id=P&&P.opp&&P.opp.id;if(!window.crmJobCalls||!id||TL.callsFor===id)return;TL.callsFor=id;TL.calls=null;try{const L=await window.crmJobCalls(id);if(TL.callsFor!==id)return;TL.calls=(L||[]).length?L:null;const e=$("#tl_strip");if(e&&TL.calls)e.innerHTML=line()}catch(e){console.warn("typelist.js calls",e)}}
 /* names for the check before sending an estimate (sendcheck.js); empty while the job has no item list */
 async function notListed(){if(!(EST.rooms||[]).some(r=>(r.items||[]).some(i=>N(i.q)>0)))return [];await ready();await Promise.race([calls(),new Promise(z=>setTimeout(z,3000))]);const h=hidden();return names(mentioned().filter(r=>!h.includes(r.base)))}
 const names=L=>[...new Set(L.map(r=>r.base==="BED"?"Bed":r.it.n.trim()))];

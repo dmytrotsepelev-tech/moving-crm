@@ -78,7 +78,10 @@ function dlg(html,wide){const m=modal(html);const b=m&&m.querySelector(".mbox");
 function contacts(o){
   const nm=o.customer_name||"Customer",em=o.email?` (${o.email})`:"";
   return `<div class="sf-l">Opportunity Contacts:</div><label class="sf-ct"><span title="${e(nm+em)}">${e(nm+em)}</span><input type="checkbox" id="sf_c0" ${o.email||o.phone?"checked":""} aria-label="Notify ${e(nm)}"></label>
-   ${smInUse()?`<div class="sf-note">Smart Moving still sends the customer messages, so the CRM sends nothing here.</div>`:""}`}
+   <div class="sf-note">Ticked: the CRM gets the message ready and you press Send. Nothing goes out by itself.</div>`}
+/* read the tick before the window closes; after the change is saved, the bar of jobnotice.js offers the message */
+const tickd=()=>{const c=document.getElementById("sf_c0");return !!(c&&c.checked)};
+const tell=(on,id,kind)=>{if(on&&window.crmTell&&P&&P.opp&&P.opp.id===id)window.crmTell(kind,P.opp)};
 const smInUse=()=>{const v=SET.sm_in_use;return v===undefined||v===null||v===true||v==="true"};
 
 /* ---------- dispatch board placement (Scheduled / Unscheduled) ---------- */
@@ -158,7 +161,7 @@ ACT.book=async el=>{
   const o=P.opp,signed=!!(o.signed_at||(o.extra||{}).accepted_at);
   if(!signed){
     return dlg(`<h2>Unable to Book</h2><p class="sf-p" style="color:rgba(0,0,0,.87);font-size:15px">The estimate cannot be booked until the customer has signed and/or agreed to the estimate.</p>
-     <div class="sf-ft">${isAdmin()?`<button class="sf-adm" data-act="sfbookgo" title="Only admins see this">Book without a signature</button>`:""}<button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfsendest">Send Estimate</button></div>`)}
+     <div class="sf-ft">${isAdmin()||typeof can==="function"&&can("CanBookBeforeEstimateIsSigned")?`<button class="sf-adm" data-act="sfbookgo" title="For admins and roles that may book before the estimate is signed">Book without a signature</button>`:""}<button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfsendest">Send Estimate</button></div>`)}
   dlg(`<h2>Book Opportunity?</h2><p class="sf-g">Choose which contact(s) to notify.</p>${contacts(o)}
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfbookgo">Yes, Proceed</button></div>`);
 };
@@ -177,8 +180,8 @@ CHG.oppf=async function(el){if(!el||el.dataset.f!=="status")return _oppf.apply(t
   const r=await _oppf.apply(this,arguments);if(el.isConnected&&P&&P.opp)el.value=P.opp.status;return r};
 ACT.sfcompgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
   if(!still(id))return;await patchOpp({status:"completed"},"");if(!still(id)||P.opp.status!=="completed")return;STG[id]="pending";ACT.sfacc();toast("Job completed. Press Finalize to enter the final charges.")};
-ACT.sfbookgo=async el=>{if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
-  if(!still(id))return;await patchOpp({status:"booked"},"Booked")};
+ACT.sfbookgo=async el=>{const on=tickd();if(el)el.disabled=true;closeModal();const id=P.opp.id;try{if(typeof saveEstimate==="function")await saveEstimate(true)}catch(_){}
+  if(!still(id))return;await patchOpp({status:"booked"},"Booked");if(P.opp.status==="booked")tell(on,id,"booked")};
 
 /* ---------- Confirm ---------- */
 ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_date}].concat(typeof EST!=="undefined"&&EST&&Array.isArray(EST.jobs)?EST.jobs:[])}catch(_){}
@@ -188,10 +191,10 @@ ACT.sfconfirm=()=>{const o=P.opp;let J=[];try{J=[{type:svc(o),date:o.service_dat
    <div class="sf-ft"><button class="sf-b" data-act="closemodal">Cancel</button><button class="sf-b pri" data-act="sfconfirmgo">Yes, Proceed</button></div>`)};
 ACT.sfconfirmgo=async el=>{
   /* several jobs on one opportunity: only the ticked ones are confirmed. The first is the move itself, the others keep their own mark */
-  const id=P.opp.id,T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
+  const on=tickd(),id=P.opp.id,T=[...document.querySelectorAll(".sf-jb")];if(T.length&&!T.some(x=>x.checked))return toast("Tick at least one job",true);
   if(T.length>1&&Array.isArray(EST.jobs)){T.slice(1).forEach((x,i)=>{if(EST.jobs[i])EST.jobs[i].confirmed=x.checked});const first=T[0].checked;if(!first)closeModal();try{await saveEstimate(true)}catch(_){}if(!still(id))return;if(!first){renderOpp();return toast("Confirmed. The first job is still not confirmed.")}}
   if(el)el.disabled=true;const o=P.opp,ex={...(o.extra||{})};ex.confirmed="yes";
-  ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed")};
+  ex.cust_confirm={status:"confirmed",by:me(),at:new Date().toISOString(),how:"Confirm button"};closeModal();await patchOpp({extra:ex},"Job confirmed");if((P.opp.extra||{}).confirmed==="yes")tell(on,id,"confirmed")};
 
 /* ---------- Unbook ---------- */
 const may=p=>typeof can!=="function"||can(p)||(toast("Your role cannot do this. Ask an admin.",true),false);

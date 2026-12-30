@@ -32,10 +32,23 @@ const EST_CHG=/^(smx(bind|tariff|sp|truckjobs|room)|est(note|f|x))$/;
 const gateChg=()=>Object.keys(CHG).filter(k=>(EST_CHG.test(k)||k==="oppf")&&!CHG[k].gated).forEach(k=>{const f=CHG[k],g=function(el){if(!can("EstimateEditor")&&(k!=="oppf"||el&&el.closest&&el.closest(".smx"))){toast("Your role cannot edit estimates",true);return window.refreshEst()}return f.apply(this,arguments)};g.gated=true;CHG[k]=g});
 gateChg();window.addEventListener("load",gateChg);
 /* deleting opportunities/customers and refunding/deleting payments */
-const GATED={EstimateEditor:/^(smx(save|drdel|del|move|autoyes|rerate|rerateyes|ld|tv|volok|spdelgo|jobdelyes|jobdup)|st(opsave|notesgo|distgo|askgo)|sxlegs)$/,DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund|p[xy]refund|p[xy]void)$/,UnbookJobs:/^(unbook|sfunbook)$/,CancelJobs:/^(canceljob|cancel_job)$/};
+const GATED={EstimateEditor:/^(smx(save|drdel|del|move|autoyes|rerate|rerateyes|ld|tv|volok|spdelgo|jobdelyes|jobdup)|st(opsave|notesgo|distgo|askgo)|sxlegs)$/,DeleteOpportunitiesAndCustomers:/^(delopp|deleteopp|oppdel|custdel|delcust)$/,RefundOrDeletePayment:/^(paydel|delpay|refund|payrefund|p[xy]refund|p[xy]void)$/,UnbookJobs:/^(unbook|sfunbook)$/,CancelJobs:/^(canceljob|cancel_job)$/,
+  MovePayment:/^pxmove$/,ResetDocument:/^dpreset(go)?$/,CanRegenerateDocuments:/^dpregen$/,ManageSalesGoals:/^sxgoalsave$/};
 /* some payment buttons come from files loaded after this one, so the check is put on again once the page has loaded */
 const gateActs=()=>Object.entries(GATED).forEach(([p,re])=>Object.keys(ACT).filter(k=>re.test(k)&&!ACT[k].gated).forEach(k=>{const f=ACT[k],g=function(){if(!can(p))return toast("Your role cannot do this ("+p.replace(/([A-Z])/g," $1").trim().toLowerCase()+").",true);return f.apply(this,arguments)};g.gated=true;ACT[k]=g}));
 gateActs();window.addEventListener("load",gateActs);
+/* giving leads to someone: from the lists one by one or in bulk. "Grab leads" alone lets a person take a lead for themselves only */
+const mine=v=>{const n=String(v||"").trim().toLowerCase(),me=String(((BOOT||{}).me||{}).name||"").trim().toLowerCase();return !!n&&n===me};
+const mayAssign=v=>can("ReassignLeads")||can("GrabLeads")&&mine(v)||(toast("Your role cannot give leads to "+(can("GrabLeads")?"someone else":"a salesperson")+". Ask an admin.",true),false);
+const wrapOnce=(o,k,test)=>{const f=o[k];if(typeof f!=="function"||f.gated)return;const g=function(el){return test(el)?f.apply(this,arguments):undefined};g.gated=true;o[k]=g};
+const gateLeads=()=>{wrapOnce(CHG,"sxassign",el=>{const ok=mayAssign(el.value);if(!ok&&typeof route==="function")route();return ok});
+  wrapOnce(ACT,"llbulk",el=>el.dataset.k!=="assign"||can("ReassignLeads")||mayAssign(""));wrapOnce(ACT,"sxfuasg",()=>can("ReassignLeads")||mayAssign(""));
+  wrapOnce(ACT,"mlbulk",el=>el.dataset.k!=="sales_rep"||mayAssign(($("#mlb_rep")||{}).value));
+  /* the New Leads list needs "View new leads" */
+  const f=VIEWS.sales;if(typeof f==="function"&&!f.nl){VIEWS.sales=async function(){if(((ST||{}).sales||{}).tab==="new"&&!can("ViewNewLeads")){ST.sales.tab="my";toast("Your role cannot open New Leads",true)}return f.apply(this,arguments)};VIEWS.sales.nl=true}};
+gateLeads();window.addEventListener("load",gateLeads);
+/* what the CRM really checks; the rest is shown on the page as not used yet */
+const USED=()=>new Set([...Object.values(PAGE).flat(),...Object.keys(GATED),"ReassignLeads","GrabLeads","ViewNewLeads","CanBookBeforeEstimateIsSigned","CanBookOnBlockedOffDay"]);
 setTimeout(gateNav,500);
 
 /* ---------------- Settings pages ---------------- */
@@ -44,9 +57,9 @@ const evName=e=>(EVENTS.find(x=>x[0]===e)||[e,e])[1];
 const KINDS=[["call","Call"],["text","Text"],["email","Email"],["cmet","Call + text + email"]];
 let RW=null; /* rules being edited */
 function rolesPage(adm){
-  const perms=SMR().perms||[],roles=officeRoles(),cats=[...new Set(perms.map(p=>p.cat))];
+  const used=USED(),perms=SMR().perms||[],roles=officeRoles(),cats=[...new Set(perms.map(p=>p.cat))];
   const head=`<tr><th>Permission</th><th class="c">Admin</th>${roles.map(r=>`<th class="c">${esc(r.name)}</th>`).join("")}</tr>`;
-  const rows=cats.map(c=>`<tr><td colspan="${roles.length+2}" style="background:var(--panel2);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.08em">${esc(c)}</td></tr>`+perms.filter(p=>p.cat===c).map(p=>`<tr><td>${esc(p.name)}</td><td class="c"><input type="checkbox" checked disabled></td>${roles.map((r,ri)=>`<td class="c"><input type="checkbox" class="rp" data-r="${ri}" data-p="${esc(p.p)}" ${(r.perms||[]).includes(p.p)?"checked":""} ${adm?"":"disabled"}></td>`).join("")}</tr>`).join("")).join("");
+  const rows=cats.map(c=>`<tr><td colspan="${roles.length+2}" style="background:var(--panel2);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.08em">${esc(c)}</td></tr>`+perms.filter(p=>p.cat===c).map(p=>`<tr><td>${esc(p.name)}${used.has(p.p)?"":' <span class="mut sml" title="This box changes nothing in the CRM today">not used yet</span>'}</td><td class="c"><input type="checkbox" checked disabled></td>${roles.map((r,ri)=>`<td class="c"><input type="checkbox" class="rp" data-r="${ri}" data-p="${esc(p.p)}" ${(r.perms||[]).includes(p.p)?"checked":""} ${adm?"":"disabled"}></td>`).join("")}</tr>`).join("")).join("");
   const crew=crewRoles().map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${(r.perms||[]).map(p=>esc(p.replace(/^CrewCan/,"").replace(/([A-Z])/g," $1").trim())).join(", ")||'<span class="mut">No extra permissions</span>'}</td></tr>`).join("");
   return `<h2>Roles &amp; Permissions</h2><p class="mut sml">Same roles and permissions as Smart Moving. Admin can do everything. Your role: <b>${esc(myRole())}</b>. Pages a role cannot open are hidden from its menu; estimates are read-only without “Estimate editor”; deleting records, refunds, unbooking and cancelling jobs need their own permission.</p>
    <div class="tw" style="margin-top:10px;max-height:70vh;overflow:auto"><table class="roles"><thead style="position:sticky;top:0;background:var(--panel)">${head}</thead><tbody>${rows}</tbody></table></div>

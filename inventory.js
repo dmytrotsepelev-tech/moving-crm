@@ -197,6 +197,8 @@ document.addEventListener("keydown",e=>{const s=e.target;if(e.key!=="Enter"||!s.
   if(s.value!==IV.q)CHG.ivsearch(s);if(!IV.room)return toast("Pick a room first",true);
   setTimeout(()=>{const c=CAT.byCode.get(s.value.trim()),card=c?[...document.querySelectorAll(".ivx .ivcard .st.p")].find(b=>b.dataset.n===full(c)):document.querySelector(".ivx .ivcard .st.p");
     if(!card&&!c)return toast("No item matches",true);const n=c?full(c):card.dataset.n;ACT.ivq(card||{dataset:{r:IV.room,n,c:c.v,d:"1"},closest:()=>null});toast("Added "+n)},0)});
+/* Smart Moving's "Request Inventory" text; the words saved in Settings, Email and SMS Templates win */
+const ivMsg=link=>{const o=P.opp,n=String(o.customer_name||"").trim().split(/\s+/)[0];return (window.crmTplSms&&window.crmTplSms("c8b7f3b7-b74a-483a-9c91-1ba65ec2011c",o,{SubmitInventoryUrl:link}))||`Hi ${n||"there"}. In order to provide an accurate estimate for your upcoming move, please use the link below to submit a detailed list of your inventory. If you have questions, please reach back out to our office at ${(SET.company||{}).phone||"(619) 731-0745"} and we'll be glad to help. Tap here to submit your inventory: ${link}`};
 Object.assign(ACT,{
  ivpop:el=>{el.closest(".ivpop").classList.toggle("open")},
  ivroom:el=>{pickRoom(el.dataset.r);route()},
@@ -253,8 +255,11 @@ Object.assign(ACT,{
  ivlink:async()=>{const link=(typeof portalBase==="function"&&portalBase()?portalBase():location.origin+location.pathname)+"?i="+P.opp.portal_token;
    try{await navigator.clipboard.writeText(link)}catch(_){}
    modal(`<h2>Customer inventory link</h2><p class="mut sml" style="margin:0 0 10px">The customer opens this link on their phone, adds rooms and items, and presses Save. Their list then goes on the job, the charges are re-rated from the new cubic feet, and the Sales tab keeps what changed, with the old list and prices.</p>
-    <input readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p class="sml" style="margin:10px 0 0">Copied. Send it from the Sales tab: Text or Email, template "Ask for the item list".</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a><button class="btn pri" data-act="closemodal">Done</button></div>`)},
+    <input readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p class="sml" style="margin:6px 0 0">Copied. Nothing is sent until you press a button below.</p>
+    <label style="margin-top:10px">Message<textarea id="ivl_msg" style="min-height:120px">${esc(ivMsg(link))}</textarea></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a><button class="btn" data-act="closemodal">Close</button>${P.opp.email?`<button class="btn" data-act="ivlmail">Send by email</button>`:""}${P.opp.phone?`<button class="btn pri" data-act="ivltext">Send text</button>`:""}</div>`)},
+ ivltext:async el=>{const body=$("#ivl_msg").value.trim();if(!body)return toast("Type the text first",true);el.disabled=true;try{setBundle(await api("sms_send",{opp_id:P.opp.id,body}));closeModal();toast("Inventory link texted")}catch(e){el.disabled=false;fail(e)}},
+ ivlmail:async el=>{const body=$("#ivl_msg").value.trim();if(!body)return toast("Type the message first",true);el.disabled=true;try{setBundle(await api("mail_send",{opp_id:P.opp.id,mail_to:P.opp.email,subject:"Inventory for Your Upcoming Move",body}));closeModal();toast("Inventory link emailed")}catch(e){el.disabled=false;fail(e)}},
  ivcompare:()=>{const ci=(P.opp.extra||{}).customer_inventory||{};const sum=rs=>(rs||[]).map(r=>`<b>${esc(r.name)}</b>: ${(r.items||[]).filter(i=>N(i.q)>0).map(i=>`${N(i.q)} × ${esc(i.n)}`).join(", ")||"—"}`).join("<br>");
    const qm=rs=>{const m=new Map();(rs||[]).forEach(r=>(r.items||[]).forEach(i=>{const k=r.name+"\u0001"+i.n;m.set(k,(m.get(k)||0)+N(i.q))}));return m};
    const a=qm(ci.rooms),b=qm(EST.rooms),add=[],rem=[];new Set([...a.keys(),...b.keys()]).forEach(k=>{const d=(a.get(k)||0)-(b.get(k)||0);if(!d)return;const [r,n]=k.split("\u0001");(d>0?add:rem).push(`${Math.abs(d)} × ${esc(n)} <span class="mut">(${esc(r)})</span>`)});

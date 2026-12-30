@@ -526,7 +526,7 @@ ACT.sxclaimsave=async()=>{const c={item:$("#cl_item").value.trim(),amount:$("#cl
 ACT.sxreview=async()=>{
   let G=DEFAULT_GOALS; try{G=goalsOf((await sapi("goals",{})).goals)}catch(_){}
   const o=P.opp, first=String(o.customer_name||"").trim().split(/\s+/)[0]||"there", L=SET.cs_review_links||{}, link=L.google||G.review_url||"";
-  const msg=`Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${L.yelp||"https://www.yelp.com/biz/elite-furniture-moving-san-diego-3"}\n${link||"https://g.page/r/CfHBZLkNrD3OEBM/review"}`;
+  const msg=(window.crmTplSms&&window.crmTplSms("90db5509-d094-469e-b456-327d65b05b85",o,{ReviewUrl:link||"https://g.page/r/CfHBZLkNrD3OEBM/review"}))||`Hey, ${first}! Please take a minute to rate the quality of the service by clicking the button below. When you submit your feedback you will be automatically entered into a monthly drawing to win $500. We value your input and will use this feedback to improve our services. \n\nJust a reminder that copy-paste to another platform is perfectly fine.\n${L.yelp||"https://www.yelp.com/biz/elite-furniture-moving-san-diego-3"}\n${link||"https://g.page/r/CfHBZLkNrD3OEBM/review"}`;
   modal(`<h2>Review request</h2><p class="mut sml" style="margin:6px 0 0">Smart Moving's "Move Review Survey" wording.</p>
    <label style="margin-top:8px">Message<textarea id="rv_msg" style="min-height:110px">${esc(msg)}</textarea></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="closemodal">Cancel</button>
@@ -629,7 +629,7 @@ function tasksCard(){
    ${done.map(a=>`<div class="line mut"><span><s>${esc(a.body||a.task_type||"Task")}</s></span><span class="sml">done</span></div>`).join("")}</div>`;
 }
 function payOptionsHtml(){
-  const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total-paid);
+  const c=CALC,paid=num(P.opp.payments_total),bal=Math.max(0,c.total+depFee()-paid);
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payment options</h3></div>
    <div class="line"><span>Deposit to reserve the date<small>card · Stripe "Reserve your spot"</small></span><b>${money(c.deposit)}</b></div>
    <div class="line"><span>Balance on move day by card<small>includes the ${feePct()}% card fee</small></span><b>${money(bal*(1+feePct()/100))}</b></div>
@@ -713,7 +713,7 @@ async function smDocPdf(doc){
   catch(e){try{w.close()}catch(_){}fail(e)}
 }
 ACT.sxdoc=el=>{
-  const k=el.dataset.k, o=P.opp, paid=num(o.payments_total), bal=Math.max(0,CALC.total-paid);
+  const k=el.dataset.k, o=P.opp, paid=num(o.payments_total), bal=Math.max(0,CALC.total+depFee()-paid);
   const sm=smDocs().find(d=>d.id===k);
   if(sm) return smDocPdf(sm);
   if(k==="estimate") return openDocWindow("Moving Estimate",`<h2>Charges</h2>${chargesTable()}<p>Deposit to reserve the date: <b>${money(CALC.deposit)}</b></p><h2>Inventory</h2>${invTable()}<div class="sig"><div>Customer signature</div><div>Date</div></div>`);
@@ -838,7 +838,7 @@ ACT.sxboxform=()=>{const b=((P.opp.extra||{}).box_delivery)||{};modal(`<h2>Sched
 const _bx=ACT.sxbox; ACT.sxbox=async()=>{const n=["s","m","l","w"].reduce((t,k)=>t+num($("#bx_"+k).value),0);if(n>50)return toast("Free boxes go up to 50. Lower the count.",true);if(await _bx())closeModal()};
 
 /* ---- Payments: list + "Payment" button that opens a Customer Payments panel, like Smart Moving ---- */
-const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total)));
+const balanceDue=()=>Math.max(0,r2(num(P.opp.actual_total??CALC.total)+depFee()-num(P.opp.payments_total)));
 window.payCard=function(){const adm=BOOT.me.role==="admin";
   return `<div class="card"><div class="ch"><h3>${ic("dollar")} Payments</h3><span class="sp"></span><button class="btn link sml" data-act="sxpay">${ic("plus")}Payment</button></div>
    <div class="sml mut" style="margin-bottom:6px">Transactions</div>
@@ -852,9 +852,9 @@ ACT.sxpay=()=>{if(sxCo){try{sxCo.destroy()}catch(_){}sxCo=null}loadStripe().catc
 ACT.sxpayform=el=>{const m=el.dataset.m,card=/Card/.test(m),bal=balanceDue(),dep=num(CALC.deposit),paid=num(P.opp.payments_total),fin=P.opp.actual_total!=null||["completed","closed"].includes(P.opp.status),cat=paid||fin?"payment":"deposit"; /* a deposit is taken before the move; after it the money is Balance Due */
   panel(`<div style="padding:16px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start"><div><b>${esc(m)}</b></div>
    <label>Payment Category<select id="pp_kind" data-chg="sxpaycat"><option value="deposit" ${cat==="deposit"?"selected":""}>Deposit</option><option value="payment" ${cat==="payment"?"selected":""}>${fin?"Balance Due":"Est. Balance Due"}</option><option value="tip">Tip</option><option value="refund">Refund</option></select></label>
-   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}" data-raw="${r2(num(P.opp.actual_total??CALC.total)-num(P.opp.payments_total))}"></label>
+   <label>Amount *<input id="pp_amt" type="number" step="any" value="${cat==="deposit"?dep:bal}" data-dep="${dep}" data-bal="${bal}" data-raw="${r2(num(P.opp.actual_total??CALC.total)+depFee()-num(P.opp.payments_total))}"></label>
    <label>Payment Date *<input id="pp_date" type="date" value="${BOOT.today}"></label>${fld("Note","pp_note","")}
-   ${card?`${feeIn()?'<div class="banner" style="margin:0">The card fee is already in this job\'s charges, so nothing is added to the payment.</div>':`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee (not for deposits)</label>`}<div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
+   ${card?`${feeIn()?'<div class="banner" style="margin:0">The card fee is already in this job\'s charges, so nothing is added to the payment.</div>':`<label class="chk"><input type="checkbox" id="pp_fee" ${cat==="payment"?"checked":""}> Add the ${feePct()}% card fee to this payment (a deposit's fee goes on the bill by itself)</label>`}<div class="banner" style="margin:0">“Charge card” opens the card form right here in this panel. “Record only” is for a card already charged somewhere else.</div>`:""}</div>
    <div style="padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn link" data-act="sxpay">Back</button>${card?`<button class="btn" data-act="sxpaysave" data-m="${esc(m)}">Record only</button><button class="btn pri" data-act="sxpaycard">Charge card</button>`:`<button class="btn pri" data-act="sxpaysave" data-m="${esc(m)}">Save</button>`}</div>`)};
 CHG.sxpaycat=el=>{const a=$("#pp_amt");if(a)a.value=el.value==="deposit"?a.dataset.dep:el.value==="payment"?a.dataset.bal:"";const f=$("#pp_fee");if(f)f.checked=el.value==="payment"};
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://js.stripe.com/v3/";sc.onload=ok;sc.onerror=()=>no(new Error("The card form could not load. Check the internet connection and try again."));document.head.appendChild(sc)})}
@@ -884,8 +884,8 @@ ACT.sxaddcard=ACT.sxtakepay=ACT.sxaddpay=ACT.sxpay;
 payOptionsHtml=function(){return ""};
 
 /* ---- Accounting tab, Smart Moving layout ---- */
-function oppTotalCard(){const o=P.opp,c=CALC,gt=num(o.actual_total??c.total),paid=num(o.payments_total);
-  return `<div class="card"><div class="ch"><h3>Opportunity Total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div><div class="line"><span>Discounts</span><span>${c.discount?"-"+money(c.discount):"—"}</span></div>
+function oppTotalCard(){const o=P.opp,c=CALC,gt=num(o.actual_total??c.total)+depFee(),paid=num(o.payments_total);
+  return `<div class="card"><div class="ch"><h3>Opportunity Total</h3></div><div class="line"><span>Subtotal</span><span>${money(c.subtotal)}</span></div><div class="line"><span>Discounts</span><span>${c.discount?"-"+money(c.discount):"—"}</span></div>${depFeeRow()}
    <div class="line"><span><b>Grand Total</b>${o.actual_total!=null?"<small>final bill</small>":"<small>estimate</small>"}</span><b>${money(gt)}</b></div><div class="line" style="background:var(--accent-soft);padding:8px;border-radius:4px"><span>Payments</span><span>${money(paid)}</span></div>
    <div class="line"><span><b>Outstanding Balance</b></span><b style="color:${gt-paid>0.005?"var(--bad)":"inherit"}">${money(Math.max(0,gt-paid))}</b></div></div>`}
 window.tabAccounting=function(){
@@ -1017,7 +1017,10 @@ let DOCFIT={key:"",ids:null,busy:""};
 window.docFitReset=()=>{DOCFIT={key:"",ids:null,busy:""}};
 function docFitKey(){const o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};return [o.id,o.move_type||"",E.method||"",E.tariff_id||"",String((o.extra||{}).sm_is_binding)].join("|")}
 function docFitLoad(){const k=docFitKey(),o=P.opp||{},E=(typeof EST!=="undefined"&&EST)||{};if(!o.id||DOCFIT.key===k||DOCFIT.busy===k)return;DOCFIT.busy=k;
-  sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}}).catch(()=>{DOCFIT.busy=""})}
+  sapi("docs_for",{id:o.id,method:E.method||null,tariff_id:E.tariff_id||"",move_type:o.move_type||null}).then(r=>{DOCFIT={key:k,ids:new Set(r||[]),busy:""};try{if(typeof refreshEst==="function")refreshEst()}catch(_){}docsRedraw()}).catch(()=>{DOCFIT.busy="";if(DOCFIT.fail!==k){DOCFIT.fail=k;docsRedraw()}})}
+/* the Documents panel (docpanel.js) waits for the list of papers of this job, so it never shows papers of another kind of job first */
+const docsRedraw=()=>{try{if(window.crmDocsRedraw)window.crmDocsRedraw()}catch(_){}};
+window.crmDocsReady=()=>{docFitLoad();const k=docFitKey();return !!(DOCFIT.ids&&DOCFIT.key===k)||DOCFIT.fail===k||DOCFIT.busy!==k};
 const docFits=(d,typ)=>{docFitLoad();if(DOCFIT.ids&&DOCFIT.key===docFitKey())return DOCFIT.ids.has(d.id);const r=DOCAP&&DOCAP[d.id];return !r||!Array.isArray(r.types)||r.types.includes(typ)};
 function apLoad(){return DOCAP_P||(DOCAP_P=sapi("doc_applies").then(r=>{DOCAP=r||{}}).catch(()=>{DOCAP={};DOCAP_P=null}))}
 /* Settings, Document library: an "Applies To" row on every document, saved on its own */
@@ -1133,10 +1136,10 @@ window.docsCard=function(){
     const cur=job?(s[0]&&(!x.multi||Math.abs(num(s[0].total)-CALC.total)<0.005)):signState()==="ok";
     /* contracts stay open after signing until the office (admin / dispatcher) completes them */
     const isOpen=job&&cur&&/-contract$/.test(x.id)&&s[0]&&("closed_at" in s[0])&&!s[0].closed_at, office=/^(admin|dispatcher|dispatch|office)$/i.test(BOOT.me.role||"");
-    const st=cur?["g",isOpen?"Signed · open":"Signed"]:(job?s[0]:o.signed_at)?["y","Needs new signature"]:["n","Not signed"];
+    const st=cur?["g",isOpen?"Signed · open":"Signed"]:(job?s[0]:o.signed_at)?["g","Signed",1]:["n","Not signed"];
     const by=job?(s[0]?esc(s[0].signed_name)+" · "+fts(s[0].signed_at):""):(o.signed_at?esc(o.signed_name||"")+" · "+fts(o.signed_at):"");
-    return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}">${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
-     <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}">Create document</button>
+    return `<div class="line" style="align-items:flex-start;gap:8px"><span><b>${esc(x.title)}</b> <span class="pill ${st[0]}"${st[2]?' data-chg="1"':""}>${st[1]}</span>${by?`<small>${by}</small>`:""}</span>
+     <span class="dbtn" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="sxdoc" data-k="${esc(x.id)}"${job?"":' data-now="1"'}>Create document</button>
       ${job?`${s[0]?`<button class="btn sm" data-act="docview" data-sig="${s[0].id}">View signed</button>`:""}${cur?"":`<button class="btn sm pri" data-act="docsign" data-doc="${esc(x.id)}">Sign here</button>${link?`<button class="btn sm" data-act="doclink" data-doc="${esc(x.id)}">Copy link</button>`:""}`}${job&&cur&&adm&&/-contract$/.test(x.id)&&s[0]&&s[0].closed_at?`<button class="btn sm" data-act="docreopen" data-sig="${s[0].id}" data-title="${esc(x.title)}">Reopen</button>`:""}${isOpen&&office?`<button class="btn sm pri" data-act="docclose" data-sig="${s[0].id}" data-title="${esc(x.title)}">Complete</button>`:""}${s[0]&&adm?`<button class="btn sm bad" data-act="docunsign" data-sig="${s[0].id}">Clear</button>`:""}`
           :`${o.signed_at?`<button class="btn sm" data-act="signedview">View signed</button>`:""}`}</span></div>`};
   return `<div class="card smdocs"><div class="ch"><h3>${ic("doc")} Documents</h3><span class="sp"></span><span class="chip gray" title="Only the documents set to apply to this kind of job are listed. Change it in Settings, Document library, Applies To.">${esc(typ)} job</span></div>${all.map(row).join("")||'<p class="mut sml">No document is set to apply to this kind of job. Settings, Document library, Applies To.</p>'}
@@ -1340,7 +1343,8 @@ window.tabProfitBasic=tabProfit;
 /* used by the files loaded after this one (schedflow.js Mark Lost and "N% booked", smdoc.js estimate choice) */
 Object.assign(window,{sapi,meRep,docFits,oppType});
 /* make sure an open lead re-renders with the new tabs once this file loads */
-if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
+if(document.readyState==="loading"){/* files after this one are still on their way: allParts() draws the page again when all are here */}
+else if(typeof P!=="undefined"&&P&&(location.hash||"").slice(1)==="opp") renderOpp();
 else if((location.hash||"").slice(1)==="sales"&&typeof BOOT!=="undefined"&&BOOT) route();
 console.info("Sales module loaded");
 })();

@@ -53,7 +53,7 @@ const css=document.createElement("style");css.textContent=`
 .sh-nfl{font-size:12px;color:var(--muted)}.sh-nfw{color:#306eba;text-decoration:none;font-size:14px}.sh-nfw b{font-weight:700}.sh-nfp{font-size:13.5px;margin-top:2px}
 .sh-tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);overflow-x:auto}
 .sh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 9px 7px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
-.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
+.sh-tabs .sh-docs{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#306eba!important}.sh-tabs button.on{border-bottom-color:#306eba;color:#306eba}.sh-tabs button.dim{color:var(--muted);font-weight:500}.sh-tabs button:hover{color:#306eba}
 @media(max-width:700px){.sh-name>a{font-size:24px}.sh-top{padding:10px 12px 6px}.sh-nf{min-width:0}}
 .btn.st-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .st-comp{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -306,7 +306,7 @@ function composer(){
      <div class="st-row">${followChk()}<span class="st-sp"></span><button class="btn pri st-pale" data-act="stfucall" ${S.follow?"":"disabled"}>Create Follow-up</button></div>`}
   if(t==="text"){const stop=textStop();c=`${stop?`<div class="banner bad" style="margin:0 0 10px">This customer texted STOP on ${sdate(stop.slice(0,10))}. Texts are blocked until they text START. Call or email instead.</div>`:""}<div class="st-to"><span>To:</span>${o.phone?`<span class="st-pill">${esc2(o.customer_name||"")} &lt;${esc2(ph(o.phone))}&gt;</span>`:'<span class="mut">No phone number on this job</span>'}<span class="st-sp"></span>${tplMenu("text")}${sigChip()}</div>
      <textarea id="st_body" placeholder="Message" data-inp="stseg"></textarea>
-     <div class="st-row">${followChk()}<span class="st-sp"></span><span class="mut" id="st_seg">Number of SMS segments: 0</span><button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button><button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>`}
+     <div class="st-row">${followChk()}<span class="st-sp"></span><span class="mut" id="st_seg">Number of SMS segments: 0</span><button class="btn" data-act="stopensms" title="Opens your texting app with this message">Open in Texting App</button>${typeof window.crmLaterBtn==="function"&&!stop?window.crmLaterBtn(o):""}<button class="btn pri" data-act="stsms" ${o.phone&&!stop?"":"disabled"} title="Sends this text through RingCentral from (619) 731-0745">Send Text</button></div>${typeof window.crmLaterStrip==="function"?window.crmLaterStrip(o):""}`}
   return `<div class="st-comp${S.full&&t==="email"?" st-full":""}"><div class="st-tabs">${[["note","Note","note"],["email","Email","mail"],["call","Call","phone"],["text","Text","sms"]].map(x=>`<button class="${t===x[0]?"on":""}" data-act="stcomp" data-t="${x[0]}">${ic(x[2])}${x[1]}</button>`).join("")}</div><div class="st-cb">${c}</div>${footer()}</div>`;
 }
 /* same rule as crm_text_stopped() in the database, which refuses the send: the message is only the stop word, and START lifts it */
@@ -328,7 +328,7 @@ function conRow(){const k=typeof window.contractSigned==="function"?window.contr
   return k?`<span>Contract</span><span><a href="#" data-act="docview" data-sig="${esc2(k.id)}" style="color:#1b7a34;font-weight:600">Signed ${esc2(f(k.signed_at))}</a><br><small>by ${esc2(k.signed_name||"")}</small></span>`
    :ask?`<span>Contract</span><span style="color:#b54708;font-weight:600">Not signed yet<br><small style="font-weight:400">sent ${esc2(f(ask.at))}</small></span>`:""}
 function infoCard2(){
-  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)-num(o.payments_total);
+  const o=P.opp,ex=o.extra||{},I=(P.smx&&P.smx.info)||{},due=num(o.actual_total??o.est_total)+depFee()-num(o.payments_total);
   const typ=/inter/i.test(o.move_type||"")?"Interstate":/intra|long/i.test(o.move_type||"")?"Intrastate":"Local";
   return `<div class="st-card"><h3>${sv("info")}Information</h3><div class="st-kv">
    <span>Quote Number</span><span>${o.quote_number}</span>
@@ -457,7 +457,7 @@ window.oppHead=function(){
      ${o.phone?`<b>${esc2(ex.phone_type||"Mobile")}</b> ${phoneMenu(o)}`:'<span class="mut">No phone</span>'}${more.map(p=>` <b>${esc2(p.type||"Other")}</b> <a class="sh-lnk" href="tel:${esc2(String(p.n).replace(/[^\d+]/g,""))}">${esc2(ph(p.n))}</a>`).join("")}
      ${o.email?`<a class="sh-lnk" href="#" data-act="stmailto">${esc2(o.email)}</a>`:""}</div>
    </div>${nfHtml()}</div>
-   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+   <div class="sh-tabs" role="tablist">${HTABS.map(t=>`<button role="tab" class="${t[0]===ST.otab?"on":""}${lockAcc&&(t[0]==="accounting"||t[0]==="profit")?" dim":""}" data-act="otab" data-t="${t[0]}">${t[1]}</button>`).join("")}<button class="sh-docs" data-act="smxdocopen" title="Documents of this job, signed and not signed">${ic("doc")}Documents</button></div></div>`;
 };
 ACT.sttext=()=>{S.menu=null;ST.otab="sales";S.comp="text";renderOpp()};
 ACT.stmailto=()=>{S.menu=null;ST.otab="sales";S.comp="email";renderOpp()};

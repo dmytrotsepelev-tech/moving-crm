@@ -828,7 +828,7 @@ const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocale
    counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
 /* signed or not, in one word: the CRM's own signature or the one copied from Smart Moving, whichever is newer */
 window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
-  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return typeof signState==="function"&&signState()==="changed"?["y","Signed"+d(o.signed_at)+", changed since"]:["g","Signed"+d(o.signed_at)];
+  if(o.signed_at&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt)))return ["g","Signed"+d(o.signed_at)]; /* stays signed when the charges change (Daniel, Dec 29, 2026); window.estAdjust says what they are now */
   if(sm)return ["g","Signed"+d(I.signedAt)];return ["n",o.sent_at?"Not signed (sent"+d(o.sent_at)+")":"Not signed"]};
 /* the newest signed contract / bill of lading of this job; same = signed for the total the estimate has now */
 window.contractSigned=()=>{const g=(P.signatures||[]).filter(z=>!z.voided&&/contract$/.test(z.doc_id||"")).sort((a,b)=>String(b.signed_at).localeCompare(String(a.signed_at)))[0];
@@ -904,7 +904,7 @@ function totalSide(){const c=CALC,[lo,hi]=crmRangeOf(EST,c.total),nte=num(EST.nt
    <div class="rng"><span>Price Range</span><span class="ep-v">${money(lo)} - ${money(hi)} ${dots("eprngm","Price range options")}</span></div>${Array.isArray(EST.price_range)&&hi<c.total?`<div class="sml" style="padding-top:8px;color:#e37f46">The typed price range is below the total.</div>`:""}
    ${nte?`<div class="l"><span>Not-to-Exceed<br><a href="#" class="lnk" data-act="smxnte">Change</a></span><span>${money(nte)}</span></div>`:`<div class="l" style="border:0"><a href="#" class="lnk" data-act="smxnte">${ic("plus")}Add Not-to-Exceed</a></div>`}
    <div class="l" style="border:0"><span>Deposit to book</span><span>${money(c.deposit)}</span></div>
-   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div></div>`}
+   <div class="l" style="border:0;padding-top:0"><span>Paid so far</span><span>${money(num(P.opp.payments_total))}</span></div>${depFee()?`<div class="l" style="border:0;padding-top:0"><span>${feePct()}% card fee on the deposit, added to the bill</span><span>${money(depFee())}</span></div>`:""}</div>`}
 
 const invLock=()=>`<a href="#" class="lnk" data-act="invlock" title="Locked: the customer can look at the list but not change it">${ic("lock")}${(P.opp.extra||{}).inv_locked==="yes"?"Locked":"Unlocked"}</a>`;
 function invSide(){const c=CALC,i=c.inv||{};
@@ -928,7 +928,7 @@ function smxEstimate(){
   const syn=false&&EST.src!=="sm"&&se&&Math.abs(num(se.total)-c.total)>0.01?`<div class="warn">Smart Moving shows <b>${money(se.total)}</b> for this job (checked ${fts(se.synced_at)}); this CRM estimate was changed here and shows ${money(c.total)}.</div>`:"";
   const imp=!o.estimate&&o.est_total!=null&&Math.abs(num(o.est_total)-c.total)>0.005?`<div class="warn">Smart Moving priced this quote at <b>${money(o.est_total)}</b>. The CRM price below is a new calculation. Use <b>Re-rate shipment</b> after checking the charges, or copy the Smart Moving charges with Add Charge.</div>`:"";
   ob.innerHTML=`<div class="smx"><div class="col">${head}${syn}${imp}${kpis()}${tripCard()}<div class="jobbox">${jobCard()}${stopsBox()}${chargesCard()}${notesCard()}</div></div>
-   <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
+   <div class="col">${signedBanner()}${typeof window.crmCardBanner==="function"?window.crmCardBanner():""}${infoSide()}${totalSide()}${typeof window.crmOptionsCard==="function"?window.crmOptionsCard(P.opp):""}${typeof window.crmSimilarCard==="function"?window.crmSimilarCard(P.opp):""}${typeof window.payCard==="function"?window.payCard():""}${sx.surveyCard?sx.surveyCard():""}${sx.boxCard?sx.boxCard():""}${invSide()}${sx.tasksCard?sx.tasksCard():""}${typeof window.crmGoodCard==="function"?window.crmGoodCard(P.opp):""}<div id="es_cust" class="col">${typeof custCard==="function"?custCard():""}${docsCompact()}</div></div></div>`;
   ensureDrawer();menuFit();
 }
 /* the 3-dot menu of a charge or a stop opens upwards when there is no room under it */
@@ -969,7 +969,7 @@ function setBindType(to){const o=P.opp,was=bindType(o);if(to===was)return;
   if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}
   CALC=calcEstimate(EST,P.opp);refreshEst();saveEstimate(true,{extra:P.opp.extra}).then(()=>{if(window.docFitReset)window.docFitReset();refreshEst()});
   const n={binding:"Binding",nonbinding:"Non-Binding",hourly:"Hourly"}[to];
-  toast(o.signed_at?`Estimate is now ${n}. The customer signed the earlier version, so send it again for a new signature.`:`Estimate is now ${n}`)}
+  toast(o.signed_at?`Estimate is now ${n}. The customer's signature stays on the version they signed.`:`Estimate is now ${n}`)}
 CHG.smxbind=el=>setBindType(el.value);
 /* Dec 29, 2026: a local job priced only by hourly labor is an hourly job. When the tariff or the labor line was picked but the Binding Type was left
    on Binding, the customer got the "guaranteed price" page for an hourly move (17366, 17368).
@@ -1039,7 +1039,7 @@ Object.assign(ACT,{
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  /* Smart Moving's side panel: one click on a row adds the job. It starts with the date of the move */
  smxaddjob:()=>{if(!mayEdit())return;const m=modal(`<div class="nl-h"><b>Add Job</b><a href="#" data-act="closemodal" aria-label="Close">${msi("close")}</a></div><div class="jb-l">${svcTypes().map(t=>`<button data-act="smxaddjobok" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="jb-n">For example a packing day before the move. The calendar and the dispatch board still show the first job only, so tell dispatch about this day.</p>`);const b=m.querySelector(".mbox");if(innerWidth>900)b.classList.add("nl-side");b.tabIndex=-1;b.style.outline="none";b.focus({preventScroll:true})},
- smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
+ smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:(P.opp.extra||{}).arrival_window||""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
  smxjobmenu:el=>{if(popSame(el))return;const main=curJob().main,why="The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
    const d=pop(el,`<button data-act="smxjobtypeq">${ic("edit")}Change Service Type</button><button data-act="smxjobdup">${ic("doc")}Duplicate</button><button data-act="smxjobdel" ${main?`aria-disabled="true" title="${why}"`:""}>${X}Delete</button>`,192);d.classList.add("jmn");popPut(d,el)},
  smxjobtypeq:()=>{popClose();if(!mayEdit())return;const J=jobsOf(),cur=curJob(),no=P.opp.quote_number+"-"+(J.findIndex(j=>j.id===cur.id)+1);const m=modal(`<h2>Change service type of job ${no}?</h2><label>New service type<select id="smx_st" data-chg="smxjobtypef"><option value="">New service type</option>${svcTypes().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="smx_strr" checked> Re-rate job ${no}</label>
@@ -1437,7 +1437,7 @@ Object.assign(CHG,{
 const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 
 /* re-draw an open estimate / inventory with the new look */
-if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
+if(document.readyState!=="loading"&&typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
 })();
 
