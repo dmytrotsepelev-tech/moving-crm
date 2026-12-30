@@ -1923,3 +1923,8 @@ Left out: anyone who said no/stop, anyone contacted since Dec 20, Hilda Rodrigue
 - crew.html: step 3 then reads "Contract: waiting for the office" with "Call the office to approve" and "Check again" (the page already re-checks every 15 s); "Start the job" shows once the admin finished it.
 - Daniel: no delivery signature step. Removed from the steps (7 steps now). The delivery box on the contract itself is untouched.
 - Daniel: movers add extra items / stairs / long walk from "Start the job" through "Payment": the change order, release, extra-items picture and inventory link (CHANGEBOX) are now on steps Start, Load/drive/unload and Payment. Money rule unchanged: the office adds it to the bill.
+
+## 2026-12-29 ~9:25 PM PT (Customer Service chat): contract signed -> text to Daniel, crew goes on
+- Daniel: "Once they sign it, it should just send a text message to me that it's signed. They should not need to call to approve it. They should be able to go to step 4, 5, 6."
+- Migration 20261230130000_contract_signed_text_and_crew_goes_on (applied): crm_sign_ready texts the number in crm_settings 'contract_signed_text_to' (619-997-9549) the first time the customer presses Finish on a job contract (crm_sms_to; a failed text never blocks the customer). crm_crew: load_start is allowed once the customer pressed Finish (job_contract ready_at), not only after the admin Finish.
+- crew.html: the "waiting for the office" screen from an hour earlier is gone; the customer's Finish counts as signed for the steps. The admin Finish in the CRM still makes the contract final (rule unchanged).
