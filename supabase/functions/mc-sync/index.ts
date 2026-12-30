@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 //  ?do=copy      -> copies the list, automatic series and recent emails into the CRM. mode=full also reads every contact; mode=archived&offset=N reads old archived ones
 //  ?do=add       -> adds people picked on the Email lists page. Only when the "add" switch is on, never someone Mailchimp already knows
 //  ?do=push      -> updates the SM_ tags of people whose job status changed. Only when the "push" switch is on
+//  ?do=unsub     -> takes the customer of one job ({opp}) off the marketing emails; any signed-in office user, only for somebody who is subscribed
 // Allowed: a signed-in CRM admin, or the daily timer (x-sync-token = MC_SYNC_TOKEN; copy and push only).
 // Mailchimp is reached through two Make webhooks that hold its sign-in: MC_HOOK only reads, MC_ADD_HOOK can only add to our list or send a batch of tags.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info" };
@@ -26,7 +27,7 @@ Deno.serve(async (req: Request) => {
     const me = String(u?.user?.email || "").toLowerCase();
     if (error || !me) return J({ error: "Please sign in" }, 401);
     const { data: cu } = await db.from("crm_users").select("name,active,role").eq("email", me).maybeSingle();
-    if (!cu || !cu.active || cu.role !== "admin") return J({ error: "Only an admin can use the Mailchimp page" }, 403);
+    if (!cu || !cu.active || (cu.role !== "admin" && new URL(req.url).searchParams.get("do") !== "unsub")) return J({ error: "Only an admin can use the Mailchimp page" }, 403);
     who = cu.name || "Admin";
   }
   const q = new URL(req.url).searchParams, act = q.get("do") || "copy", mode = q.get("mode") || "light", at = new Date().toISOString();
@@ -110,6 +111,23 @@ Deno.serve(async (req: Request) => {
       if (made.length) await save({ kind: "members", at, rows: made });
       await log("add", r.total_created || 0, (r.error_count ? r.error_count + " not accepted by Mailchimp" : "Tag CRM_ADDED"));
       return J({ ok: true, added: r.total_created || 0, refused: r.error_count || 0, errors: (r.errors || []).slice(0, 5).map((x: any) => x.error) });
+    }
+    if (act === "unsub") {
+      if (timer) return J({ error: "not allowed" }, 403);
+      const b = await req.json().catch(() => ({})), id = String(b.opp || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return J({ error: "bad job id" }, 400);
+      const { data: o } = await db.from("crm_opportunities").select("email").eq("id", id).maybeSingle();
+      const em = String(o?.email || "").trim().toLowerCase();
+      if (!EM.test(em)) return J({ error: "This job has no email address" }, 400);
+      // looked up in Mailchimp itself first: nobody is added to the list by this call
+      const m = await get(`${L}/members/${createHash("md5").update(em).digest("hex")}`, { fields: "email_address,status,tags.name,member_rating" }).catch((e) => { if (/not found|could not be found/i.test(String(e?.message))) return { status: "" }; throw e; });
+      if (m.status !== "subscribed") return J({ error: "Mailchimp does not send emails to this address" }, 409);
+      const r = await send(L + "?skip_merge_validation=true", { update_existing: true, members: [{ email_address: m.email_address, status: "unsubscribed" }] });
+      if (r.error_count || !(r.updated_members || []).length) throw new Error(String(r.errors?.[0]?.error || "Mailchimp did not take the change"));
+      await save({ kind: "members", at, rows: [{ ...slim(m), s: "unsubscribed", l: at }] });
+      await log("unsub", 1, "Unsubscribed from a job");
+      await db.from("crm_activities").insert({ opp_id: id, kind: "note", body: "Unsubscribed from Mailchimp emails", created_by: who });
+      return J({ ok: true });
     }
     if (act === "push") {
       if (!state.push_on) return J({ ok: true, off: true });
