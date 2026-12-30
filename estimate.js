@@ -75,7 +75,7 @@ css.textContent=`
 .smx .warn{background:#fff6e5;border-left:3px solid #e0a000;padding:8px 12px;font-size:13px;border-radius:2px}
 .smx .sgb{background:#fff0e8;color:#e0763b;text-align:center;font-size:13px;padding:9px 10px;border-radius:4px;box-shadow:0 2px 2px rgba(0,0,0,.2)}
 .smx .jip{background:#fff0e8;color:#e0763b;text-align:center;font-size:13px;padding:7px 10px;border-top:1px solid #f6d7c4}
-.smx .sgb .i,.smx .jip .i{font-size:11px;opacity:.8}
+.smx .sgb.ok,#view .smx .sgb.ok{background:#e6f4ea!important;color:#1e7a37!important;border-color:#b7dfc2!important}.smx .sgb .i,.smx .jip .i{font-size:11px;opacity:.8}
 .smx .kpi .ved{color:var(--link);border-bottom:1px dotted currentColor;cursor:text;line-height:1.25}.smx .kpi .vedi{width:5.2em;font-size:inherit;padding:0 4px;height:28px;border-radius:3px}
 #es_cardb:empty{display:none}.smx .notes .nvis{text-align:right;margin-top:8px}.smx .notes .nvis span{display:inline-block;background:var(--panel2);border-radius:4px;padding:8px;font-size:14px;line-height:21px;color:var(--muted)}.smx .notes .nvis svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:-4px;margin-right:6px}.smx .notes .nvis b{font-weight:700;margin-right:4px}.smx .notes .nq{display:inline-flex;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:10px;align-items:center;justify-content:center;opacity:.7;vertical-align:1px}
 #view .smx .tgs>.lnk{min-height:21px;align-items:center}#view .smx .tgs>.lnk svg{width:16px;height:16px;margin:0}#view .smx .kpi .v select{margin-left:-4px}:root[data-ui="dark"] #view .smx table.ch tr.tot td{background:#2a2a2a}
@@ -456,7 +456,7 @@ function docsCompact(){if(typeof window.smxDocsCard==="function")return window.s
   return `<div class="card"><div class="doccol" data-act="smxdocs"><h3 class="ct" style="margin:0">${ic("doc")} Documents</h3><span class="lnk">Show ▾</span></div>
    <div class="sml mut" style="margin-top:6px">${n} documents${tot?` · <b style="color:${sg===tot?"#1e7a37":"rgba(0,0,0,.75)"}">${sg} of ${tot} signed</b>`:""}</div></div>`}
 
-const svcTypes=()=>{const S=window.crmList?window.crmList("service-types"):[];if(S.length)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
+const svcTypes=()=>{const S=window.crmServices&&crmServices();if(S)return S;const L=((SET.sm_est||{}).service_types||[]).filter(x=>x.active!==false&&!/^Custom/i.test(x.name)).map(x=>x.name);return L.length?L:lines(SET.service_types)};
 const jobsOf=()=>{const o=P.opp,j1={id:"j1",type:o.service_type||"Moving",date:o.service_date||"",window:(o.extra||{}).arrival_window||"",main:1};return [j1,...(Array.isArray(EST.jobs)?EST.jobs:[])]};
 let JOB="j1";
 const jobId=l=>(EST.jobs||[]).some(j=>j.id===l.job)?l.job:"j1"; /* a charge of a job that is gone counts with the first one */
@@ -824,7 +824,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.
   NOTE_T=setTimeout(()=>{if(!P||!P.opp||P.opp.id!==id)return;if(EST.src==="sm"){EST.src="crm";EST.crm_edited_at=new Date().toISOString()}saveEstimate(true)},1200)});
 const SMI=()=>((typeof P!=="undefined"&&P&&P.smx&&P.smx.info)||{});
 const smTs=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",timeZone:"America/Los_Angeles"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles"})};
-/* "Estimate has changed since signed" (SM's banner). Uses the newest signature: the CRM's own (o.signed_at, change orders
+/* The line above the estimate when the charges changed after the signature. Uses the newest signature: the CRM's own (o.signed_at, change orders
    counted through signState) or Smart Moving's copy. After a CRM edit (inventory, charges, discount on a booked job) the CRM total counts. */
 /* signed or not, in one word: the CRM's own signature or the one copied from Smart Moving, whichever is newer */
 window.estSignInfo=()=>{const o=P.opp,I=SMI()||{},d=v=>{const x=new Date(v);return isNaN(x)?"":" "+x.toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"numeric",day:"numeric",year:"2-digit"})},sm=I.signedAt&&I.accepted!=null;
@@ -837,10 +837,12 @@ const signChip=()=>{let x=window.estSignInfo();const k=x[0]==="n"?window.contrac
 function signedBanner(){const I=SMI(),o=P.opp,sm=I.signedAt&&I.accepted!=null,crm=!!o.signed_at;
   const useCrm=crm&&(!sm||new Date(o.signed_at)>=new Date(I.signedAt));
   if(useCrm){if(typeof signState!=="function"||signState()!=="changed")return "";
-    return `<div class="sgb" title="Signed ${esc(fts(o.signed_at))} at ${money(o.signed_total)}; the estimate is now ${money(CALC.total)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
+    return signedNote(window.estAdjust(),fts(o.signed_at))}
   if(!sm)return "";const cur=EST.src==="sm"||EST.crm_edited_at?CALC.total:num(I.total);
   if(Math.abs(num(I.accepted)-num(cur))<0.01)return "";
-  return `<div class="sgb" title="Signed ${esc(smTs(I.signedAt))} at ${money(I.accepted)}; the estimate is now ${money(cur)}">Estimate has changed since signed <span class="i">ⓘ</span></div>`}
+  return signedNote(`Signed for ${money(I.accepted)}. The estimate is now: ${money(cur)}`,smTs(I.signedAt))}
+/* Dec 29, 2026 (Daniel): a signed estimate needs no new signature when the charges change, so no orange warning here: the same plain line as in Documents */
+function signedNote(t,at){return t?`<div class="sgb ok" title="Signed ${esc(at)}">✓ ${esc(t)}</div>`:""}
 const CK0=[{label:"Items to take apart / assemble (0 if none)"},{label:"Glass / marble items to wrap (0 if none)"}];
 /* tags of the opportunity: the list kept with the estimate, Smart Moving's copy until somebody changes it */
 const estTags=()=>Array.isArray(EST.tags)?EST.tags:(SMI().tags||[]);
@@ -861,10 +863,11 @@ document.addEventListener("pointerdown",e=>{const d=$("#es_pop");if(d&&!d.contai
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const d=$("#es_pop");if(!d)return;const el=d.contains(document.activeElement)&&popFrom(d);popClose();if(el)el.focus({preventScroll:true})});window.addEventListener("hashchange",popClose);
 /* a tag is a label for the office: adding one is not a change of the estimate, so a copy from Smart Moving stays one */
 const tagSave=L=>{if(!mayEdit())return;EST.tags=L;_qs()};
-const TAGS=["Piano Move","Repeat Customer","VIP"];
+/* Settings, Tags */
+const TAGS=()=>window.crmList?crmList("job-attributes"):["Piano Move","Repeat Customer","VIP"];
 ACT.smxtagx=el=>tagSave(estTags().filter(x=>x!==el.dataset.v));
 ACT.smxtagon=el=>{const v=el.dataset.v,L=estTags();popClose();tagSave(L.includes(v)?L.filter(x=>x!==v):[...L,v])};
-const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS,...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
+const tagRows=q=>{const L=estTags(),A=[...new Set([...TAGS(),...L])],k=q.trim().toLowerCase(),F=A.filter(x=>x.toLowerCase().includes(k));
   return F.map(x=>`<button data-act="smxtagon" data-v="${esc(x)}"><i>${L.includes(x)?"✓":""}</i>${esc(x)}</button>`).join("")+(k&&!A.some(x=>x.toLowerCase()===k)?`<button data-act="smxtagon" data-v="${esc(q.trim())}"><i>+</i>Add "${esc(q.trim())}"</button>`:"")};
 ACT.smxtag=el=>{if(popSame(el))return;const d=pop(el,`<div class="q"><input id="smx_tag" maxlength="40" autocomplete="off" placeholder="Search tags" aria-label="Search tags">${ic("search")}</div><div id="smx_tags">${tagRows("")}</div>`,250),i=$("#smx_tag");i.focus();i.addEventListener("input",()=>{$("#smx_tags").innerHTML=tagRows(i.value)});i.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=d.querySelector("#smx_tags button");if(b)b.click()}})};
 /* a custom field is changed in its own small window, like Smart Moving */

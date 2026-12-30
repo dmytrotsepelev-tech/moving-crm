@@ -327,7 +327,9 @@ Object.assign(CHG,{
 
 /* ---------- Global search overlay ---------- */
 const GS={tab:"moving",type:"search",q:"",d:null,seq:0};
-const TYPES=[["search","Search"],["lot","Storage Lot / Account #"],["qb","Job # (invoice)"]];
+const TYPES0=[["search","Search"],["lot","Storage Lot / Account #"],["qb","Job # (invoice)"]];
+/* and by the custom fields of Settings, like Smart Moving */
+const CF=()=>window.crmCustomLabels?window.crmCustomLabels():[],TYPES=()=>TYPES0.concat(CF()),isCF=()=>CF().some(c=>c[0]===GS.type);
 const JOBST={lead:["NotBooked","Not Booked"],opportunity:["NotBooked","Not Booked"],booked:["Booked","Booked"],completed:["Completed","Completed"],closed:["Closed","Closed"],cancelled:["Cancelled","Cancelled"],lost:["Lost","Lost"],bad_lead:["BadLead","Bad Lead"]};
 function closeSearch(){const a=document.getElementById("gs_bg"),b=document.getElementById("gs");if(a)a.remove();if(b)b.remove()}
 window.closeSearch=closeSearch; /* index.html and client.js close the search when the page changes */
@@ -335,7 +337,7 @@ function openSearch(q){closeSearch();const bg=document.createElement("div");bg.c
   const w=document.createElement("div");w.className="gs";w.id="gs";w.setAttribute("role","dialog");w.setAttribute("aria-label","Search");
   document.body.appendChild(bg);document.body.appendChild(w);if(q!=null)GS.q=q;drawSearch(true);if(GS.q)runSearch()}
 function drawSearch(full){const w=document.getElementById("gs");if(!w)return;
-  const tl=(TYPES.find(t=>t[0]===GS.type)||TYPES[0])[1];
+  const tl=(TYPES().find(t=>t[0]===GS.type)||TYPES0[0])[1];
   const top=`<div class="gs-top"><div class="gs-tabs"><button class="${GS.tab==="moving"?"on":""}" data-act="gstab" data-v="moving">Moving</button><button class="${GS.tab==="storage"?"on":""}" data-act="gstab" data-v="storage">Storage</button></div>
     <button class="gs-type" data-act="gstype">${E(tl)} ▾</button><input class="gs-in" id="gs_q" type="search" autocomplete="off" placeholder="${GS.type==="search"?"Enter a job number, phone number, email, or partial name.":E(tl)}" value="${E(GS.q)}" aria-label="Search"><button class="gs-x" data-act="gsclose" aria-label="Close">×</button></div>`;
   if(full){w.innerHTML=top+`<div class="gs-body" id="gs_body"></div>`;const i=document.getElementById("gs_q");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
@@ -346,19 +348,19 @@ const recent=()=>{try{const L=JSON.parse(localStorage.getItem(RKEY())||"[]");ret
 const _so=window.showOpp;if(typeof _so==="function")window.showOpp=function(b){try{const o=b&&b.opp;if(o&&o.id){const L=recent().filter(x=>x.id!==o.id);L.unshift({id:o.id,quote:o.quote_number,name:o.customer_name||"",status:o.status,service_date:o.service_date||"",phone:o.phone||""});localStorage.setItem(RKEY(),JSON.stringify(L.slice(0,10)))}}catch(_){}return _so.apply(this,arguments)};
 const _out=window.signOut;if(typeof _out==="function")window.signOut=function(){try{localStorage.removeItem(RKEY())}catch(_){}return _out.apply(this,arguments)};
 const recentRows=()=>{const L=recent();return L.length?`<div class="gs-sec">RECENTLY OPENED</div>`+L.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row r" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}</span><span>${fphone(j.phone)}</span><span>${j.service_date?fmtD3(j.service_date):""}</span></div>`}).join(""):""};
-function results(){const q=GS.q.trim();if(q.length<2)return (q?`<div class="gs-mu">Type at least 2 letters or numbers.</div>`:"")+(GS.tab==="moving"&&GS.type==="search"?recentRows():"");
+function results(){const q=GS.q.trim();if(q.length<(isCF()?1:2))return (q?`<div class="gs-mu">Type at least 2 letters or numbers.</div>`:"")+(GS.tab==="moving"&&GS.type==="search"?recentRows():"");
   const d=GS.d;if(!d)return `<div class="gs-mu">Searching…</div>`;
   let h="";
   const stor=GS.tab==="storage"||GS.type==="lot";
   if(stor){const A=d.accounts||[];h+=`<div class="gs-sec">STORAGE ACCOUNTS</div>`+(A.length?A.map(a=>`<div class="gs-row" data-act="gsacct" data-id="${E(a.id)}"><span><a>${E(a.acct_no||"")} · ${E(a.customer_name||"(no name)")}</a></span><span>${E(a.status||"")}</span><span>${E(a.customer_type||"")}</span><span class="ll-mu">${a.balance>0?"Balance $"+Number(a.balance).toFixed(2):"No balance"}</span></div>`).join(""):`<div class="gs-mu">No storage accounts match “${E(q)}”.</div>`);
     if(d.jobs.length)h+=`<div class="gs-mu" style="padding-bottom:0">Moving jobs that match:</div>`}
   if(!stor&&GS.type==="search"&&d.customers.length)h+=`<div class="gs-sec">CUSTOMER PROFILES</div>`+d.customers.map(c=>`<div class="gs-row" data-act="gsopen" data-id="${E(c.opp_id||"")}" data-name="${E(c.name||"")}"><span><a>${E(c.name||"(no name)")} ${IC.user}</a></span><span>${E(c.email)}</span><span>${fphone(c.phone)}</span><span class="ll-mu">${c.active?c.active+" active opportunit"+(c.active===1?"y":"ies"):"No active opportunities"}</span></div>`).join("");
-  if(d.jobs.length)h+=`<div class="gs-sec">JOBS</div>`+d.jobs.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row j" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}-1</span><span>${E(j.email)}</span><span>${fphone(j.phone)}</span><span>${E(j.typ)}</span><span>${fmtD3(j.service_date)}</span></div>`}).join("");
+  if(d.jobs.length)h+=`<div class="gs-sec">JOBS</div>`+d.jobs.map(j=>{const st=JOBST[j.status]||["",j.status];return `<div class="gs-row j" data-act="gsopen" data-id="${E(j.id)}"><span><a>${E(j.name||"(no name)")}</a></span><span>${badge(st[0],st[1])}</span><span>#${E(j.quote)}-1</span><span>${E(j.email)}</span><span>${fphone(j.phone)}</span><span>${j.val!=null?"<b>"+E(j.val)+"</b> · ":""}${E(j.typ)}</span><span>${fmtD3(j.service_date)}</span></div>`}).join("");
   if(!stor&&GS.type==="search"&&d.leads.length)h+=`<div class="gs-sec">LEADS</div>`+d.leads.map(l=>`<div class="gs-row" data-act="gsopen" data-id="${E(l.id)}"><span><a>${E(l.name||"(no name)")}</a></span><span>${E(l.email)}</span><span>${fphone(l.phone)}</span><span class="ll-mu">Origin: ${E([l.o_city,l.o_zip].filter(Boolean).join(" "))}<br>Destination: ${E([l.d_city,l.d_zip].filter(Boolean).join(" "))}</span></div>`).join("");
   return h||`<div class="gs-mu">No results for “${E(q)}”.</div>`}
-async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch();if(q.length<2)return;
+async function runSearch(){const my=++GS.seq,q=GS.q.trim();GS.d=null;drawSearch();if(q.length<(isCF()?1:2))return;
   try{const stor=GS.tab==="storage"||GS.type==="lot";
-   const [d,ac]=await Promise.all([lrpc("search",{q}),stor?restCall("crm_storage",{action:"accounts",p:{status:"Any",q}},true).catch(()=>({rows:[]})):Promise.resolve(null)]);if(my!==GS.seq)return;
+   const [d,ac]=await Promise.all([isCF()?restCall("crm_search_fields",{p:{key:GS.type,q}},true).then(r=>({customers:[],leads:[],jobs:r.jobs||[]})):lrpc("search",{q}),stor?restCall("crm_storage",{action:"accounts",p:{status:"Any",q}},true).catch(()=>({rows:[]})):Promise.resolve(null)]);if(my!==GS.seq)return;
    d.accounts=ac?(ac.rows||[]).slice(0,25):[];if(GS.type==="qb"){d.customers=[];d.leads=[];d.jobs=d.jobs.filter(j=>String(j.quote)===q.replace(/-\d+$/,""))}GS.d=d;drawSearch()}catch(e){if(my===GS.seq){GS.d={customers:[],jobs:[],leads:[],accounts:[]};drawSearch()}fail(e)}}
 /* arrows move through the results, Enter opens the marked one */
 document.addEventListener("keydown",e=>{const w=document.getElementById("gs");if(!w||!["ArrowDown","ArrowUp","Enter"].includes(e.key)||!e.target||e.target.id!=="gs_q")return;
@@ -369,7 +371,7 @@ let gst=null;
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="gs_q"){GS.q=e.target.value;clearTimeout(gst);gst=setTimeout(runSearch,300)}});
 Object.assign(ACT,{
   gstab:el=>{GS.tab=el.dataset.v;drawSearch(true);runSearch()},
-  gstype:el=>openMenu(el,TYPES,GS.type,v=>{GS.type=v;drawSearch(true);runSearch()}),
+  gstype:el=>openMenu(el,TYPES(),GS.type,v=>{GS.type=v;drawSearch(true);runSearch()}),
   gsclose:()=>closeSearch(),
   gsacct:el=>{const id=el.dataset.id;closeSearch();go("storage");setTimeout(()=>{if(ACT.stacct)ACT.stacct({dataset:{id}})},350)},
   gsopen:el=>{const id=el.dataset.id;closeSearch();if(id)return openOpp(id);CS.view="all";CS.q=el.dataset.name||"";CS.page=1;go("customers")}

@@ -199,6 +199,10 @@ function ptsCard(){const d=S.pts||(S.pts=LS.get("crew_pts",null));if(!d)return S
 const evT=m=>{const h=Math.floor(m/60)%24,x=m%60;return (h%12||12)+":"+String(x).padStart(2,"0")+(h>=12?" PM":" AM")};
 function evCard(){const L=S.evs||LS.get("crew_evs",[])||[];if(!L.length)return "";return `<div class="card"><h2 style="margin:0 0 6px">Other work</h2>${L.map(e=>`<div style="border-left:4px solid ${/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:"#fbd75b"};padding:2px 0 2px 10px;margin-top:8px"><b>${esc(e.title)}</b><div class="mut sml">${fdate(e.day)} · ${evT(e.start_min)} to ${evT(e.start_min+e.duration_min)}</div>${e.notes?`<div class="sml">${esc(e.notes)}</div>`:""}</div>`).join("")}</div>`}
 async function loadEvs(){try{const r=await fetch(BASE+"/rest/v1/rpc/crm_crew_my_events",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN})});if(r.ok){S.evs=await r.json();LS.set("crew_evs",S.evs)}}catch(_){}const b=$("#evbox");if(b)b.innerHTML=evCard()}
+/* Settings, Crew App and Payment Settings: only what an admin saved in the CRM. Kept on the phone for work without a signal */
+const PF=()=>S.prefs||LS.get("crew_prefs",{})||{};
+async function loadPrefs(){try{const r=await fetch(BASE+"/rest/v1/rpc/crm_crew_prefs",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:"{}"});if(r.ok){S.prefs=await r.json()||{};LS.set("crew_prefs",S.prefs)}}catch(_){}}
+const payHow=()=>{const o=PF().pay||{},L=[["cash","Cash"],["zelle","Zelle"],["check","Check"]].filter(x=>o[x[0]]!==false);return (L.length?L:[["cash","Cash"]]).map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")};
 async function loadPts(){try{const r=await fetch(BASE+"/rest/v1/rpc/crm_crew_points",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN})});if(!r.ok){S.ptsFail=1}else{S.pts=await r.json();LS.set("crew_pts",S.pts)}}catch(_){S.ptsFail=1;if(!S.pts)S.pts=LS.get("crew_pts",null)}const b=$("#ptsbox");if(b&&!b.querySelector("details[open]"))b.innerHTML=ptsCard()}
 function listView(){
   S.job=null; $("#who").textContent=S.me+" · "+fdate(S.today);
@@ -257,12 +261,20 @@ function invView(){const v=S.inv,exp=v.items.reduce((a,x)=>a+Number(x.exp||0),0)
 
 const camBtn=(cat,label,n,cls)=>`<div class="row" style="flex-wrap:nowrap;gap:6px"><label class="btn ${cls||""}" style="flex:1;text-align:left">${n?"✓ ":""}${esc(label)}${n?` <span class="mut sml">(${n})</span>`:""}<input type="file" accept="image/*" capture="environment" hidden data-photo="${cat}" data-label="${esc(label)}"></label><label class="btn sm" style="flex:0 0 auto;align-self:stretch;display:flex;align-items:center">Gallery<input type="file" accept="image/*" multiple hidden data-photo="${cat}" data-label="${esc(label)}"></label></div>`;
 
+/* Scheduled breaks: a 15 minute paid break every 3 hours from the start, and an off-duty 30 minute meal break that starts before the end of the 5th hour (a second one before the end of the 10th). A plan only: nothing here says a break was taken. Same rule in accounting.js */
+function brkPlan(start,hours){const L=[];for(let k=1;k<=4;k++)L.push([k*180,"15 minute paid break",k*3]);L.push([270,"30 minute meal break, off duty",5],[570,"second 30 minute meal break, off duty",10]);
+  const t=m=>{const x=start+m,h=Math.floor(x/60)%24;return (h%12||12)+":"+String(x%60).padStart(2,"0")+(h>=12?" PM":" AM")};
+  const all=L.sort((a,b)=>a[0]-b[0]).map(x=>({at:t(x[0]),what:x[1],on:hours>x[2]}));return {on:all.filter(x=>x.on),later:all.filter(x=>!x.on).slice(0,3)}}
+function brkCard(j){if(!j.date||j.date<"2026-12-30")return "";const m=/^(\d+):(\d+)\s*([AP])/i.exec(j.meet||"7:45 AM");if(!m)return "";
+  const B=brkPlan((Number(m[1])%12+(/p/i.test(m[3])?12:0))*60+Number(m[2]),Number(j.est_hours||0));
+  return `<div class="card"><b>Scheduled breaks</b>${B.on.map(x=>`<div style="margin-top:4px"><b>${x.at}</b> ${esc(x.what)}</div>`).join("")}<div class="mut sml" style="margin-top:6px">${B.later.length?"If the job runs longer: "+B.later.map(x=>x.at+" "+esc(x.what)).join(", ")+". ":""}The clock keeps running on a 15 minute break. Stop it only for the meal break.</div></div>`}
 function lockedView(j){
   $("#view").innerHTML=`<button class="back" data-back="1">‹ All jobs</button>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">Job #${esc(j.quote)}</b><span class="pill">${fdate(j.date)}</span></div>
     <div style="margin-top:8px;font-size:18px"><b>Meet at the office at ${esc(j.meet||"7:45 AM")}</b></div><div class="mut sml">1720 Cleveland Ave, National City, CA 91950</div>
     <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl("1720 Cleveland Ave, National City, CA 91950")}">Directions to the office</a><a class="btn sm" href="tel:+16197310745">Call the office</a></div></div>
   <div class="card"><h2>Job</h2><div class="kv"><span>Service</span><span>${esc(j.service_type||"Moving")}${j.move_size?" · "+esc(j.move_size):""}</span><span>From</span><span>${esc(j.origin.address||"")}</span>${(j.mids||[]).map(m=>`<span>Extra stop</span><span>${esc(m.address||"")}</span>`).join("")}<span>To</span><span>${esc(j.dest.address||"")}</span><span>Crew</span><span>${esc(j.crew||"")}</span><span>Truck</span><span>${esc(j.trucks||"to be assigned")}</span>${j.volume?`<span>Volume</span><span>${esc(Math.round(j.volume))} cu ft</span>`:""}${j.est_hours?`<span>Est. time</span><span>${esc(j.est_hours)} hours</span>`:""}</div></div>
+  ${brkCard(j)}
   <div class="card mut">The customer's name, phone, full addresses, documents, inventory and the job steps open here at ${esc(j.meet||"7:45 AM")} on the job day.</div>`;
 }
 function tinvGet(j){if(!S.tinv||S.tinvJob!==j.id){S.tinvJob=j.id;S.tinv=LS.get("efm_tinv_"+j.id,null)||{truck:j.trucks||"",q:{},trash:""}}return S.tinv}
@@ -347,7 +359,7 @@ function stepBody(k,j,st,bal){
 /* Dec 29, 2026: the movers open the real contract of the job (the customer page) instead of a one-paragraph agreement; crew.html is opened again with "Back to the job" */
 const conUrl=j=>j.docs&&j.contract&&j.contract.id?j.docs+"&d="+encodeURIComponent(j.contract.id)+"&c=1":"";
 const PAYBOX=(j,bal)=>`<div style="margin-top:12px"><b>Cash, Zelle or check</b></div><input id="p_amt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" value="${bal?bal.toFixed(2):""}">
-    <select id="p_how"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option></select><input id="p_note" placeholder="Note (check number, who paid)">
+    <select id="p_how">${payHow()}</select><input id="p_note" placeholder="Note (check number, who paid)">
     <div class="row"><button class="btn go" data-pay="1">Save payment</button><button class="btn" data-card="1">Text a card payment link</button></div>
     <div class="mut sml" style="margin-top:6px">${Number(j.fee_pct??3)>0?`Card adds the ${esc(j.fee_pct??3)}% fee.`:"<b>The card fee is already in this balance.</b> Customer pays cash or Zelle? Call the office first, they take the fee off."} The office confirms cash and Zelle before it counts.</div>
     ${(()=>{const cl=(j.log||[]).filter(l=>l.kind==="card_link").pop();return cl&&cl.data&&cl.data.url?`<a class="btn sm" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="${esc(cl.data.url)}">Open the card page on this phone</a>`:""})()}`;
@@ -384,9 +396,9 @@ function jobView(){
   }
   if(!st.out&&st.has("signoff")&&!st.contract&&conUrl(j))body=`<div class="card" style="border-color:#e0a83a"><b>The contract itself is not signed yet.</b><div class="mut sml">The customer signed the short agreement only.</div><button class="btn go" style="width:100%;margin-top:8px" data-contract="1">Open the contract to sign</button></div>`+body;
   const cph=digits(j.phone);
-  const tools=`<div class="row" style="margin:12px 0">${cph&&!st.out&&!(cur&&cur.k==="go")?`<a class="btn sm" href="tel:+1${cph}">Call customer</a>`:""}<a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Take a break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
+  const tools=`<div class="row" style="margin:12px 0">${cph&&!st.out&&!(cur&&cur.k==="go")?`<a class="btn sm" href="tel:+1${cph}">Call customer</a>`:""}<a class="btn sm" href="tel:${OFFICE_TEL}">Call the office</a>${st.in&&!st.out&&!st.onBreak?`<button class="btn sm warn" data-log="break_start">Start meal break</button>`:""}${j.docs?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.docs)}">Documents</a>`:""}</div>`;
   const more=`<div class="card"><details><summary><b>More about this job</b> <span class="mut sml">(addresses, items, charges, notes)</span></summary><div style="margin-top:10px">${moreInfo(j,st,bal)}</div></details></div>`;
-  $("#view").innerHTML=head+crewNotes(j)+body+tools+(j.lead&&!st.out?`<div class="card"><details><summary><b>Crew time clocks</b> <span class="mut sml">(foreman: helpers in and out)</span></summary><div style="margin-top:8px">${crewCard(j).replace(/^<div class="card">/,"<div>")}</div></details></div>`:"")+more;
+  $("#view").innerHTML=head+crewNotes(j)+body+(st.out?"":brkCard(j))+tools+(j.lead&&!st.out?`<div class="card"><details><summary><b>Crew time clocks</b> <span class="mut sml">(foreman: helpers in and out)</span></summary><div style="margin-top:8px">${crewCard(j).replace(/^<div class="card">/,"<div>")}</div></details></div>`:"")+more;
   sigInit(); signUrls(j);
 }
 function moreInfo(j,st,bal){
@@ -442,8 +454,8 @@ function finishCard(j,st,bal){if(!st.has("load_start")||j.total==null)return"";c
     ${j.valuation&&j.valuation.chosen?`<div class="sml">Coverage: ${esc(j.valuation.chosen.name)}${Number(j.valuation.chosen.price)>0?" · "+money(j.valuation.chosen.price):""}</div>`:""}
     <div class="kv" style="margin-top:8px"><span>Total</span><span class="money">${money(j.total)}</span><span>Paid so far</span><span class="money">${money(j.paid)}</span><span><b style="color:var(--ink)">Balance</b></span><span class="money"><b>${money(bal)}</b></span></div>
     <div class="mut sml" style="margin-top:4px">If the hours or items are different, tell the office below — the office finalizes the bill.</div>
-    <div style="margin-top:12px"><b>4. Tip (optional)</b></div><input id="f_tip" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
-    <div style="margin-top:12px"><b>5. Payment</b></div><div class="mut sml">Collect the balance under “Record a payment” or “Pay by card” below, then tap Complete. If the customer pays later, tap “Complete and carry the balance” — the office is texted.</div>
+    <div style="margin-top:12px"><b>${PF().tips===false?"":"4. Tip (optional)"}</b></div><input id="f_tip" ${PF().tips===false?"hidden":""} type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+    <div style="margin-top:12px"><b>${PF().tips===false?4:5}. Payment</b></div><div class="mut sml">Collect the balance under “Record a payment” or “Pay by card” below, then tap Complete. If the customer pays later, tap “Complete and carry the balance” — the office is texted.</div>
     <div class="row" style="margin-top:10px"><button class="btn go" data-complete="pay">Complete the job</button>${bal>0?`<button class="btn warn" data-complete="carry">Complete and carry the balance (${money(bal)})</button>`:""}</div></div>`}
 /* view links for the pictures already uploaded */
 let SIGNING=false;
@@ -578,7 +590,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-invopen],[
       try{await net("ping",{consent:true,screen:"Agreed to location"})}catch(_){}res()}});
   startGps();
   try{await load()}catch(e){$("#view").innerHTML="";note(e.message||String(e))}
-  loadPts();loadEvs();setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine){loadPts();loadEvs()}},300000);
+  loadPrefs();loadPts();loadEvs();setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine){loadPts();loadEvs()}},300000);
   flush();ping();
   setInterval(()=>{if(!S.busy&&!S.job&&document.visibilityState==="visible"&&navigator.onLine)load().catch(()=>{})},60000);
   /* the customer may sign the contract on his own phone: this page notices it by itself; also after the phone's Back button */

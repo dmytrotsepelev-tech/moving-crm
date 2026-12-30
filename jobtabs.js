@@ -112,7 +112,7 @@ const css=document.createElement("style");css.textContent=`
 .jt-tbl td,.jt-cw .jt-tbl td{padding:14px 12px;border-bottom:1.5px solid rgba(0,0,0,.1)}.jt-badge{font-size:14px;font-weight:400;padding:3px 8px;border-radius:4px}.jt-badge.New{background:#e37f46}
 .jt-btn{font-size:16px;padding:9px 10px}.jt-btn.o{color:#5c5c5c;border-color:#5c5c5c}
 .jt-menu button{font-size:14px;color:#306eba}.jt-menu button.dang svg{color:#e94b35}.jt-menu button.dang{color:#306eba}.jt-menu button[disabled]{opacity:.5;cursor:default;background:none}
-.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
+.jt-cfr.jt-cfr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;color:inherit;font-weight:400;border:1px solid var(--line);background:var(--panel2);padding:8px 10px;font-size:13px;border-radius:3px;margin-bottom:6px}.jt-cfr small{opacity:.75}.jt-cfr input{width:auto!important;margin:0}.jt-tot{font-size:16px;padding:4px 0}.jt-list{font-size:16px}.jt>.jt-note{display:none}
 `;document.head.appendChild(css);
 
 /* ---------- small popover menu ---------- */
@@ -172,10 +172,12 @@ function fileList(){
     out.push({id,src:"legacy",name:nm,cat:m.cat||secKey(f.category)||(isImgName(nm)||f.thumb?"Customer":"Documents"),url:f.url,path:f.path,bucket:f.bucket,thumb:f.thumb||"",mb:f.size_mb||"",at:f.at||f.created_at,by:f.by||"",img:isImgName(nm)||!!f.thumb})})}
   (ex.files||[]).forEach((f,i)=>{const nm=f.name||"File";out.push({id:"crm"+i,idx:i,src:"crm",name:nm,cat:secKey(f.category)||(isImgName(nm)?"Customer":"Documents"),url:f.url,path:f.path,bucket:f.bucket||"crm-files",
     thumb:"",mb:f.mb||"",at:f.at,by:f.by||"",img:isImgName(nm)||isImgName(f.path)})});
+  /* files on this job's claims, shown here to look at. They are added and removed on the claim. */
+  ((J.claims&&J.claims.opp===P.opp.id&&J.claims.rows)||[]).forEach(c=>(c.files||[]).forEach((f,i)=>{const nm=f.name||"File";out.push({id:"clm"+c.id+"_"+i,src:"claim",cid:c.id,cno:c.claim_no,name:nm,cat:"Claims",url:"",path:f.path,bucket:"crm-files",thumb:"",mb:f.size?(f.size/1048576).toFixed(1):"",at:f.at,by:f.by||"",img:isImgName(nm)||isImgName(f.path)})}));
   return out}
 const FS={coll:{},man:null,sel:new Set(),lb:null};
 function drawFiles(b){
-  const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
+  loadClaims();const o=P.opp,all=fileList(),ph=all.filter(f=>f.img).length;
   if(FS.man&&FS.manOpp!==o.id){FS.man=null;FS.sel.clear()}
   b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Files &amp; Photos - #${e_(o.quote_number)}</h2><span class="sp"></span>${all.length>1?'<button class="jt-lnk" data-jt="fdlall">Download All</button>':""}<div class="jt-cnt"><b>${ph}</b><span>${ph===1?"PHOTO":"PHOTOS"}</span></div><div class="jt-cnt"><b>${all.length-ph}</b><span>${all.length-ph===1?"FILE":"FILES"}</span></div></div>
    ${!ready()?'<p class="mut">Loading Smart Moving files…</p>':""}
@@ -217,7 +219,9 @@ H.fopen=async(el,ev)=>{if(ev.target.closest(".mn"))return;const f=fById(el.datas
   if(f.img){openLb(f);return}
   const w=window.open("","_blank");try{w.location.href=await fileUrl(f)}catch(e){if(w)w.close();fail(e)}};
 /* Smart Moving's tile menus: documents = Delete, Details; photos = Delete, Move Photo > (sections) */
-H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;const sec=SECS.find(s=>s.k===f.cat)||{};
+H.fmenu=el=>{const f=fById(el.dataset.id);if(!f)return;
+  if(f.src==="claim"){openMenu(el,[{label:"Open claim "+f.cno,go:()=>ACT.clopen({dataset:{id:f.cid}})}]);return}
+  const sec=SECS.find(s=>s.k===f.cat)||{};
   if(sec.doc){openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Details",go:()=>fileDetails(f)}]);return}
   openMenu(el,[{label:"Delete",go:()=>delFiles([f])},{label:"Move Photo ›",go:()=>setTimeout(()=>openMenu(el,SECS.filter(s=>!s.doc&&s.k!==f.cat).map(s=>({label:s.t,go:()=>moveFiles([f],s.k)}))),0)}])};
 function fileDetails(f){const e=ext(f.name),base=e?f.name.slice(0,-(e.length+1)):f.name;
@@ -241,8 +245,9 @@ function delFiles(list){if(!list.length)return;const n=list.length,sm=list.filte
       if(others.length){const meta={...(extra().file_meta||{})};others.forEach(f=>{meta[f.id]={...(meta[f.id]||{}),hidden:true}});await saveExtra("file_meta",meta,others.length+" Smart Moving file(s) removed from the CRM view")}
       closeJm();FS.sel.clear();toast(n>1?n+" files deleted":"File deleted");draw()}catch(e){b.disabled=false;fail(e)}}}
 H.jmclose=closeJm;
-H.fdelsel=()=>delFiles(fileList().filter(f=>FS.sel.has(f.id)));
-H.fmove=el=>{const from=el.dataset.s,sel=fileList().filter(f=>FS.sel.has(f.id));if(!sel.length)return;
+const ownSel=()=>{const L=fileList().filter(f=>FS.sel.has(f.id)),M=L.filter(f=>f.src!=="claim");if(M.length<L.length)toast("Files of a claim are changed on the claim itself",true);return M};
+H.fdelsel=()=>delFiles(ownSel());
+H.fmove=el=>{const from=el.dataset.s,sel=ownSel();if(!sel.length)return;
   openMenu(el,[{hd:"Move to"},...SECS.filter(s=>s.k!==from&&(!SECS.find(x=>x.k===from).doc)===(!s.doc)||s.k==="Claims"&&s.k!==from).map(s=>({label:s.t,go:()=>moveFiles(sel,s.k)}))])};
 async function moveFiles(sel,to){try{const t=SECS.find(s=>s.k===to).t;const crm=sel.filter(f=>f.src==="crm"),oth=sel.filter(f=>f.src!=="crm");
     if(crm.length){const files=[...(extra().files||[])];crm.forEach(f=>{files[f.idx]={...files[f.idx],category:t}});await saveExtra("files",files,crm.length+" file(s) moved to "+t)}
@@ -295,10 +300,14 @@ H.lbclose=closeLb;H.lbprev=()=>lbStep(-1);H.lbnext=()=>lbStep(1);
 /* =====================================================================
    STORAGE ESTIMATE
    ===================================================================== */
-const RM={None:"None",ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
-const REC_M=["None","ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["None","ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["None","ByCWT","ByFlatRate","ByCubicFoot"];
+const RM={ByCWT:"By CWT",ByContainer:"By Container",ByFlatRate:"By Flat Rate",ByCubicFoot:"By Cubic Foot",ByHour:"By Hour"};
+const REC_M=["","ByCWT","ByContainer","ByFlatRate","ByCubicFoot"],WH_M=["","ByCWT","ByContainer","ByHour","ByCubicFoot"],VAL_M=["","ByCWT","ByFlatRate","ByCubicFoot"],rmN=m=>RM[m]||"None";
 const setOf=k=>(J.d&&J.d.settings&&J.d.settings[k])||[];
-function whDefaults(){const w=setOf("warehouses");return (Array.isArray(w)&&(w.find(x=>x.isDefault)||w[0]))||{}}
+/* defaults come from our own Settings: the warehouse's Storage Rate fills the methods and the prices */
+function whDefaults(id){const wl=setOf("warehouse_list"),w=(Array.isArray(wl)&&(wl.find(x=>x.id===id)||wl.find(x=>x.isDefault)||wl[0]))||{},r=(setOf("storage_rates")||[]).find(x=>x.id===w.defaultTariffId);
+  if(!r){const o=setOf("warehouses");return (Array.isArray(o)&&(o.find(x=>x.isDefault)||o[0]))||{}}
+  const d=p=>({method:r[p+"DefaultMethod"]||"ByCWT",perContainer:r[p+"PerContainer"],flat:r[p+"PerContainer"],perCubicFoot:r[p+"PerCubicFoot"],perHundredWeightFirstDayAmount:r[p+"PerHundredWeightFirstDayAmount"],perHundredWeightAdditionalDayAmount:r[p+"PerHundredWeightAdditionalDayAmount"]});
+  return {rate:r.name,sitDefaults:d("sit"),permDefaults:d("permanent"),warehouseHandlingDefaults:{method:r.warehouseDefaultMethod||"",perHour:r.warehouseHandlingPerHour,perContainer:r.warehouseHandlingPerContainer,perCubicFoot:r.warehouseHandlingPerCubicFoot,perHundredWeightAmount:r.warehouseHandlingPerHundredWeightAmount},valuationDefaults:{method:r.storageValuationDefaultMethod||"",perHundredWeightAmount:r.storageValuationPerHundredWeightAmount,perCubicFoot:r.storageValuationPerCubicFoot}}}
 function volWeight(){const c=typeof CALC!=="undefined"&&CALC||{},o=P.opp,lbpc=(SET&&SET.tariff&&SET.tariff.lb_per_cuft)||7;
   const ms=(setOf("move_sizes")||[]).find(m=>String(m.name||"").trim().toLowerCase()===String(o.move_size||"").trim().toLowerCase());
   const vol=Math.round(n_(c.vol)||n_(o.volume)||(ms?n_(ms.volume):0)),wt=Math.round(n_(c.weight)||vol*lbpc);return {vol,wt}}
@@ -307,15 +316,25 @@ function storeState(){
   if(sv0)return {...sv0};
   const smSaved=sm&&!sm.unsaved?sm:null,s=smSaved||{};const wl=setOf("warehouse_list");
   if(sm&&sm.unsaved&&n_(sm.volume)>0){vw.vol=Math.round(n_(sm.volume));vw.wt=Math.round(n_(sm.weight)||vw.vol*7)}
-  return {warehouseId:s.warehouseId||(wl[0]&&wl[0].id)||"",moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
+  const wid=s.warehouseId||(wl[0]&&wl[0].id)||"",D=whDefaults(wid),dm=(k,d)=>smSaved?s[k]||"":d||"";
+  const S0={warehouseId:wid,moveInDate:s.moveInDate?String(s.moveInDate).slice(0,10):"",estimatedMoveOutDate:s.estimatedMoveOutDate?String(s.estimatedMoveOutDate).slice(0,10):"",
     storageType:s.storageType||"SIT",volume:s.volume??vw.vol,weight:s.weight??vw.wt,
-    storageRecurringMethod:s.storageRecurringMethod||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??"",recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??"",
+    storageRecurringMethod:s.storageRecurringMethod||(!smSaved&&D.sitDefaults&&D.sitDefaults.method)||"ByCWT",recurringPerHundredWeightFirstDayAmount:s.recurringPerHundredWeightFirstDayAmount??0,recurringPerHundredWeightAdditionalDayAmount:s.recurringPerHundredWeightAdditionalDayAmount??0,
     recurringPerContainer:s.recurringPerContainer??"",numContainers:s.numContainers??"",recurringFlatRate:s.recurringFlatRate??"",recurringPerCubicFoot:s.recurringPerCubicFoot??"",
-    warehouseHandlingMethod:s.warehouseHandlingMethod||"ByCWT",warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??"",warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
+    warehouseHandlingMethod:dm("warehouseHandlingMethod",D.rate?D.warehouseHandlingDefaults.method:"ByCWT"),warehouseHandlingPerCWTFee:s.warehouseHandlingPerCWTFee??0,warehouseHandlingPerContainerFee:s.warehouseHandlingPerContainerFee??"",warehouseHandlingNumContainers:s.warehouseHandlingNumContainers??"",
     warehouseHandlingHourlyRate:s.warehouseHandlingHourlyRate??"",warehouseHandlingNumberOfCrew:s.warehouseHandlingNumberOfCrew??"",warehouseHandlingMinutes:s.warehouseHandlingMinutes??"",warehouseHandlingCubicFootRate:s.warehouseHandlingCubicFootRate??"",
-    storageValuationMethod:s.storageValuationMethod||"ByFlatRate",valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
-    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved}}
+    storageValuationMethod:dm("storageValuationMethod",D.rate?D.valuationDefaults.method:"ByFlatRate"),valuationFlatRate:s.valuationFlatRate??"",valuationPerHundredWeightAmount:s.valuationPerHundredWeightAmount??"",valuationPerCubicFoot:s.valuationPerCubicFoot??"",
+    oversizedItems:s.oversizedItems||[],discounts:s.discounts||[],fromSM:!!smSaved};
+  if(!smSaved)["storageRecurringMethod","warehouseHandlingMethod","storageValuationMethod"].forEach(f=>applyDefaults(f,S0));return S0}
 let SS=null,SSopp=null,saveT=null;
+const stOnly=d=>/StorageOnly$/.test(d.discountAppliesTo||"")||d.name==="First Month 50% off";
+/* fields with a * that are still empty */
+function stMissing(s){const e=k=>s[k]===""||s[k]==null,out=[],need=(l,...ks)=>{if(ks.some(e))out.push(l)};need("Date In","moveInDate");
+  need("Recurring Storage",...({ByCWT:s.storageType==="SIT"?["recurringPerHundredWeightFirstDayAmount","recurringPerHundredWeightAdditionalDayAmount"]:["recurringPerHundredWeightFirstDayAmount"],ByContainer:["recurringPerContainer","numContainers"],ByFlatRate:["recurringFlatRate"],ByCubicFoot:["recurringPerCubicFoot"]}[s.storageRecurringMethod]||[]));
+  need("Warehouse Handling",...({ByCWT:["warehouseHandlingPerCWTFee"],ByContainer:["warehouseHandlingPerContainerFee","warehouseHandlingNumContainers"],ByHour:["warehouseHandlingHourlyRate","warehouseHandlingNumberOfCrew","warehouseHandlingMinutes"],ByCubicFoot:["warehouseHandlingCubicFootRate"]}[s.warehouseHandlingMethod]||[]));
+  need("Valuation",...({ByCWT:["valuationPerHundredWeightAmount"],ByFlatRate:["valuationFlatRate"],ByCubicFoot:["valuationPerCubicFoot"]}[s.storageValuationMethod]||[]));return out}
+const missHtml=s=>{const m=stMissing(s);return m.length?`<span style="color:var(--warn,#b45309)">Not complete: ${m.map(e_).join(", ")}</span>`:""};
+const dinWarn=s=>{const i=J.d&&J.d.settings&&J.d.settings.inbound,d=i&&i.date?String(i.date).slice(0,10):"";return d&&s.moveInDate&&s.moveInDate!==d?`<p class="sml" style="margin:6px 0 0;color:var(--warn,#b45309)">⚠ The storage inbound job${i.quote?" #"+e_(i.quote):""} is on ${e_(mdy(d))}, not on this Date In.</p>`:""};
 function stTotals(s){const cwt=n_(s.weight)/100,vol=n_(s.volume);let rec=0,wh=0,val=0;
   switch(s.storageRecurringMethod){
     case "ByCWT":rec=s.storageType==="SIT"?cwt*(n_(s.recurringPerHundredWeightFirstDayAmount)+29*n_(s.recurringPerHundredWeightAdditionalDayAmount)):cwt*n_(s.recurringPerHundredWeightFirstDayAmount);break;
@@ -325,11 +344,12 @@ function stTotals(s){const cwt=n_(s.weight)/100,vol=n_(s.volume);let rec=0,wh=0,
     case "ByHour":wh=n_(s.warehouseHandlingHourlyRate)*Math.max(1,n_(s.warehouseHandlingNumberOfCrew)||1)*n_(s.warehouseHandlingMinutes)/60;break;case "ByCubicFoot":wh=vol*n_(s.warehouseHandlingCubicFootRate);break}
   switch(s.storageValuationMethod){case "ByCWT":val=cwt*n_(s.valuationPerHundredWeightAmount);break;case "ByFlatRate":val=n_(s.valuationFlatRate);break;case "ByCubicFoot":val=vol*n_(s.valuationPerCubicFoot);break}
   const over=(s.oversizedItems||[]).reduce((a,x)=>a+n_(x.price)*Math.max(1,n_(x.quantity)||1),0);
-  let disc=0;(s.discounts||[]).forEach(d=>{const base=d.discountAppliesTo==="StorageOnly"?rec:rec+val;disc+=d.discountAmountType==="Percentage"?base*n_(d.amount):n_(d.amount)});
+  /* same rule as the storage invoice: "storage only" is the monthly storage charges, "entire bill" also has the handling fee */
+  let disc=0;(s.discounts||[]).forEach(d=>{const base=stOnly(d)?rec+val+over:rec+val+over+wh;disc+=Math.min(d.discountAmountType==="Percentage"?base*n_(d.amount):n_(d.amount),Math.max(0,base-disc))});
   const r2=x=>Math.round(x*100)/100;return {rec:r2(rec),wh:r2(wh),val:r2(val),over:r2(over),disc:r2(disc),first:r2(rec+val+wh+over-disc)}}
 function drawStorage(b){
   const o=P.opp;if(SSopp!==o.id||!SS||(!SS._touched&&ready()&&!SS._fromLoad)){SS=storeState();SSopp=o.id;SS._fromLoad=!!ready()}
-  const s=SS,t=stTotals(s),wl=setOf("warehouse_list"),wh=wl.find(w=>w.id===s.warehouseId)||wl[0],whd=whDefaults();
+  const s=SS,t=stTotals(s),wl=setOf("warehouse_list"),wh=wl.find(w=>w.id===s.warehouseId)||wl[0],whd=whDefaults(s.warehouseId),sc=J.d&&J.d.settings&&J.d.settings.storage_containers,occ=sc&&n_(sc.total)?Math.round((n_(sc.total)-n_(sc.empty))/n_(sc.total)*100)+"%":whd.warehouseOccupancy?whd.warehouseOccupancy+"%":"",avail=sc&&n_(sc.total)?String(n_(sc.empty)):whd.availableContainers||"";
   const dd=(f,val,opts,lbl)=>`<button class="jt-dd" data-jt="stdd" data-f="${f}" data-o="${e_(JSON.stringify(opts))}" data-jtmenu aria-label="${e_(lbl||f)}">${e_(val)} ${sv("chev",12)}</button>`;
   const inp=(f,pre,suf,cls)=>`<span class="jt-in ${cls||""}">${pre?`<em>${pre}</em>`:""}<input type="number" step="any" data-jti="stf" data-f="${f}" value="${e_(s[f]??"")}" aria-label="${f}">${suf?`<em>${suf}</em>`:""}</span>`;
   const fc=(lbl,f,pre,suf,cls)=>`<div class="jt-fieldcol"><span class="jt-lbl">${lbl}</span>${inp(f,pre,suf,cls)}</div>`;
@@ -349,17 +369,17 @@ function drawStorage(b){
     case "ByFlatRate":val=`<label><span class="jt-lbl">Flat Rate *</span>${inp("valuationFlatRate","$","","s")}</label>`;break;
     case "ByCubicFoot":val=`<label><span class="jt-lbl">Per Cubic Foot *</span>${inp("valuationPerCubicFoot","$","","s")}</label>`;break}
   const card=(icon,title,body)=>`<div class="jt-card"><div class="jt-ch"><h3>${sv(icon,17)} ${title}</h3></div><div class="jt-cb">${body}</div></div>`;
-  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Storage - #${e_(o.quote_number)}</h2><span class="sp"></span><span class="sml mut" id="jt_stsaved">${s.savedAt?"Saved "+e_(mdy(s.savedAt)):s.fromSM?"From Smart Moving":""}</span></div>
+  b.innerHTML=`<div class="jt"><div class="jt-ph"><h2>Storage - #${e_(o.quote_number)}</h2><span class="sp"></span><span class="sml" id="jt_stmiss" style="margin-right:12px">${missHtml(s)}</span><span class="sml mut" id="jt_stsaved">${s.savedAt?"Saved "+e_(mdy(s.savedAt)):s.fromSM?"From Smart Moving":""}</span></div>
    <div class="jt-two">
-    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${whd.warehouseOccupancy?e_(whd.warehouseOccupancy)+"%":"--"}</span><span class="jt-lbl">Available Containers: ${whd.availableContainers?e_(whd.availableContainers):"--"}</span></div>
-      <div class="jt-row" style="justify-content:space-between;position:relative">${date("moveInDate","Date In",1)}${date("estimatedMoveOutDate","Date Out")}</div>`)}
+    ${card("cal","Scheduling",`<div class="jt-row">${dd("warehouseId",(wh&&wh.name)||"Select warehouse",wl.map(w=>[w.id,w.name]),"Warehouse")}<span class="jt-lbl">Warehouse Occupancy: ${occ?e_(occ):"--"}</span><span class="jt-lbl">Available Containers: ${avail!==""?e_(avail):"--"}</span></div>
+      <div class="jt-row" style="justify-content:space-between;position:relative">${date("moveInDate","Date In",1)}${date("estimatedMoveOutDate","Date Out")}</div>${dinWarn(s)}`)}
     ${card("door","Storage Needs",`<div class="jt-row"><label><span class="jt-lbl">Storage Type</span>${dd("storageType",s.storageType==="SIT"?"SIT":"Permanent",[["SIT","SIT"],["Permanent","Permanent"]],"Storage type")}</label></div>
       <div class="jt-row"><label><span class="jt-lbl">Volume:</span>${inp("volume","","cuft","w")}</label><label><span class="jt-lbl">Weight:</span>${inp("weight","","lbs","w")}</label></div>`)}
     ${card("dollar","Recurring Storage",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageRecurringMethod",RM[s.storageRecurringMethod],REC_M.map(m=>[m,RM[m]]),"Recurring rate type")}</div><div class="jt-row" style="align-items:flex-start">${rec}</div>`)}
-    ${card("walk","Warehouse Handling",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("warehouseHandlingMethod",RM[s.warehouseHandlingMethod],WH_M.map(m=>[m,RM[m]]),"Handling rate type")}</div><div class="jt-row" style="align-items:flex-start">${whh}</div>`)}
+    ${card("walk","Warehouse Handling",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("warehouseHandlingMethod",rmN(s.warehouseHandlingMethod),WH_M.map(m=>[m,rmN(m)]),"Handling rate type")}</div><div class="jt-row" style="align-items:flex-start">${whh}</div>`)}
     ${card("heavy","Oversized Items",`${(s.oversizedItems||[]).length?`<table class="jt-list"><tbody>${s.oversizedItems.map((x,i)=>`<tr><td>${e_(x.name)}</td><td class="r">${inp2("ovq",i,x.quantity||1)} × ${m2(x.price)}</td><td class="r" style="width:24px"><button class="jt-x" data-jt="stdelov" data-i="${i}" aria-label="Remove">${sv("x",14)}</button></td></tr>`).join("")}</tbody></table>`:""}
       <button class="jt-lnk" data-jt="staddov" style="text-decoration:underline;margin-top:${(s.oversizedItems||[]).length?8:0}px">+ Add Oversized Items</button>`)}
-    ${card("dollar","Valuation",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageValuationMethod",RM[s.storageValuationMethod],VAL_M.map(m=>[m,RM[m]]),"Valuation rate type")}</div><div class="jt-row">${val}</div>`)}
+    ${card("dollar","Valuation",`<div class="jt-row"><span class="jt-lbl">Rate Type *</span>${dd("storageValuationMethod",rmN(s.storageValuationMethod),VAL_M.map(m=>[m,rmN(m)]),"Valuation rate type")}</div><div class="jt-row">${val}</div>`)}
     ${card("dollar","Discounts",`${(s.discounts||[]).length?`<table class="jt-list"><tbody>${s.discounts.map((d,i)=>`<tr><td>${e_(d.name)}<div class="jt-note" style="margin:0">${e_(discDesc(d))}</div></td><td class="r" style="width:24px"><button class="jt-x" data-jt="stdeldisc" data-i="${i}" aria-label="Remove">${sv("x",14)}</button></td></tr>`).join("")}</tbody></table>`:""}
       <button class="jt-lnk" data-jt="stadddisc" style="text-decoration:underline;margin-top:${(s.discounts||[]).length?8:0}px">+ Add Discounts</button>`)}
     ${card("dollar","Totals",`<div id="jt_sttot">${totHtml(t)}</div>`)}
@@ -367,22 +387,26 @@ function drawStorage(b){
 }
 const inp2=(k,i,v)=>`<span class="jt-in s"><input type="number" min="1" step="1" data-jti="${k}" data-i="${i}" value="${e_(v)}" aria-label="Quantity" style="width:44px"></span>`;
 function discDesc(d){const a=d.discountAmountType==="Percentage"?Math.round(n_(d.amount)*100)+"% off":m2(d.amount)+" off";const occ=d.storageDiscountType==="OneTime"?"one time":(d.occurrences?d.occurrences+" months":"every month");
-  return a+" · "+occ+" · "+(d.discountAppliesTo==="EntireBill"?"entire bill":"storage only")}
+  return a+" · "+occ+" · "+(stOnly(d)?"storage only":"entire bill")}
 function totHtml(t){return `<div class="jt-tot"><span>Recurring Storage Charges</span><b>${m2(t.rec)} /Month</b></div><div class="jt-tot"><span>WHSE Handling Fee</span><b>${m2(t.wh)}</b></div>
   ${t.val?`<div class="jt-tot"><span>Valuation</span><b>${m2(t.val)} /Month</b></div>`:""}${t.over?`<div class="jt-tot"><span>Oversized Items</span><b>${m2(t.over)}</b></div>`:""}
   ${t.disc?`<div class="jt-tot"><span>Discounts (first month)</span><b>-${m2(t.disc)}</b></div>`:""}${t.val||t.over||t.disc?`<div class="jt-tot" style="border-top:1px solid var(--line);margin-top:4px;padding-top:7px"><span><b>First Month Total</b></span><b>${m2(t.first)}</b></div>`:""}`}
-function stChanged(redraw){SS._touched=true;if(redraw)draw();else{const el=$("#jt_sttot");if(el)el.innerHTML=totHtml(stTotals(SS))}
+function stChanged(redraw){SS._touched=true;if(redraw)draw();else{const el=$("#jt_sttot");if(el)el.innerHTML=totHtml(stTotals(SS));const ms=$("#jt_stmiss");if(ms)ms.innerHTML=missHtml(SS)}
   clearTimeout(saveT);const opp=P.opp.id,cur=SS;saveT=setTimeout(async()=>{const v={...cur,savedAt:new Date().toISOString()};delete v._touched;delete v._fromLoad;
     /* another job was opened in the meantime: still save, without touching what is on the screen */
     if(!P||!P.opp||P.opp.id!==opp)return restCall("crm_sales",{action:"extra_save",p:{id:opp,key:"storage_estimate",value:v,log:"Storage estimate updated"}},true).catch(fail);
     try{await saveExtra("storage_estimate",v,"Storage estimate updated");SS.savedAt=v.savedAt;const sv_=$("#jt_stsaved");if(sv_)sv_.textContent="Saved";}catch(e){fail(e)}},900)}
 C.stf=el=>{SS[el.dataset.f]=el.value;stChanged(false)};
 C.ovq=el=>{SS.oversizedItems[+el.dataset.i].quantity=el.value;stChanged(false)};
-H.stdd=el=>{const f=el.dataset.f,opts=JSON.parse(el.dataset.o||"[]");openMenu(el,opts.map(([v,l])=>({label:l,cur:SS[f]===v,go:()=>{if(SS[f]===v)return;SS[f]=v;applyDefaults(f);stChanged(true)}})))};
-function applyDefaults(f){const w=whDefaults(),s=SS,isSit=s.storageType==="SIT",d=(isSit?w.sitDefaults:w.permDefaults)||{};
+H.stdd=el=>{const f=el.dataset.f,opts=JSON.parse(el.dataset.o||"[]");openMenu(el,opts.map(([v,l])=>({label:l,cur:SS[f]===v,go:()=>{if(SS[f]===v)return;if(f==="storageType")swapType(v);SS[f]=v;applyDefaults(f);stChanged(true)}})))};
+/* SIT and Permanent have their own prices: a price nobody changed follows the new type */
+function swapType(v){const w=whDefaults(SS.warehouseId);if(!w.rate)return;const a=SS.storageType==="SIT"?w.sitDefaults:w.permDefaults,b=v==="SIT"?w.sitDefaults:w.permDefaults,K={recurringPerContainer:"perContainer",recurringFlatRate:"flat",recurringPerCubicFoot:"perCubicFoot",recurringPerHundredWeightFirstDayAmount:"perHundredWeightFirstDayAmount",recurringPerHundredWeightAdditionalDayAmount:"perHundredWeightAdditionalDayAmount"};
+  const same=k=>SS[k]===""||SS[k]==null||n_(SS[k])===n_(a[K[k]]);if(!Object.keys(K).every(same))return;Object.keys(K).forEach(k=>{SS[k]=n_(b[K[k]])||""});SS.storageRecurringMethod=b.method;if(b.method==="ByCWT"){SS.recurringPerHundredWeightFirstDayAmount=n_(b.perHundredWeightFirstDayAmount);SS.recurringPerHundredWeightAdditionalDayAmount=n_(b.perHundredWeightAdditionalDayAmount)}}
+function applyDefaults(f,st){const s=st||SS,w=whDefaults(s.warehouseId),isSit=s.storageType==="SIT",d=(isSit?w.sitDefaults:w.permDefaults)||{};
   const blank=k=>s[k]===""||s[k]==null||n_(s[k])===0;
   if(f==="storageRecurringMethod"||f==="storageType"){
     if(s.storageRecurringMethod==="ByContainer"&&blank("recurringPerContainer")&&d.perContainer)s.recurringPerContainer=d.perContainer;
+    if(s.storageRecurringMethod==="ByFlatRate"&&blank("recurringFlatRate")&&d.flat)s.recurringFlatRate=d.flat;
     if(s.storageRecurringMethod==="ByCubicFoot"&&blank("recurringPerCubicFoot")&&d.perCubicFoot)s.recurringPerCubicFoot=d.perCubicFoot;
     if(s.storageRecurringMethod==="ByCWT"&&blank("recurringPerHundredWeightFirstDayAmount")&&d.perHundredWeightFirstDayAmount)s.recurringPerHundredWeightFirstDayAmount=d.perHundredWeightFirstDayAmount;
     if(s.storageRecurringMethod==="ByCWT"&&blank("recurringPerHundredWeightAdditionalDayAmount")&&d.perHundredWeightAdditionalDayAmount)s.recurringPerHundredWeightAdditionalDayAmount=d.perHundredWeightAdditionalDayAmount}
@@ -397,12 +421,13 @@ function applyDefaults(f){const w=whDefaults(),s=SS,isSit=s.storageType==="SIT",
 H.stdate=el=>{const i=el.parentElement.querySelector('input[type="date"]');if(!i)return;try{i.showPicker()}catch(_){i.style.pointerEvents="auto";i.focus();i.click()}};
 C.stdatev=el=>{SS[el.dataset.f]=el.value;stChanged(true)};
 H.staddov=()=>{const L=setOf("oversized");
-  side("Add Oversized Items",`${L.length?`<div class="jt-f"><span>Oversized Item</span><select id="jt_ovsel">${L.map((x,i)=>`<option value="${i}">${e_(x.name)} (${m2(x.price??x.amount)})</option>`).join("")}</select></div>`
-      :`<p class="jt-note" style="margin:0 0 12px">No oversized items are set up in Smart Moving's storage settings yet, so type one in.</p>`}
+  side("Add Oversized Items",`${L.length?`<div class="jt-f"><span>Oversized Item</span><select id="jt_ovsel" data-jtc="ovsel">${L.map((x,i)=>`<option value="${i}">${e_(x.name)} (${m2(x.price??x.amount)})</option>`).join("")}</select></div>`
+      :`<p class="jt-note" style="margin:0 0 12px">No oversized items are set up yet (Settings › Storage › Oversized Items), so type one in.</p>`}
     <div class="jt-f"><span>Item Name${L.length?" (or type a new one)":" *"}</span><input id="jt_ovname" placeholder="Piano, safe, pool table…"></div>
-    <div class="jt-f"><span>Price *</span><div class="grp"><input id="jt_ovprice" type="number" step="any" placeholder="0.00"><em>each</em></div></div>
+    <div class="jt-f"><span>Price *</span><div class="grp"><input id="jt_ovprice" type="number" step="any" placeholder="0.00" value="${L.length?n_(L[0].price??L[0].amount)||"":""}"><em>each</em></div></div>
     <div class="jt-f"><span>Quantity</span><input id="jt_ovqty" type="number" min="1" step="1" value="1"></div>`,
     `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="staddovgo">Add</button>`)};
+C.ovsel=el=>{const x=setOf("oversized")[+el.value],p=$("#jt_ovprice");if(x&&p)p.value=n_(x.price??x.amount)||""};
 H.staddovgo=()=>{const L=setOf("oversized"),sel=$("#jt_ovsel"),nm=$("#jt_ovname").value.trim();let it;
   if(nm){const pr=$("#jt_ovprice").value;if(pr==="")return toast("Enter a price",true);it={name:nm,price:n_(pr)}}else if(sel&&L[+sel.value]){const x=L[+sel.value];it={id:x.id,name:x.name,price:n_($("#jt_ovprice").value||x.price||x.amount)}}else return toast("Enter an item name",true);
   it.quantity=Math.max(1,n_($("#jt_ovqty").value)||1);SS.oversizedItems=[...(SS.oversizedItems||[]),it];closeSide();stChanged(true)};
@@ -418,29 +443,33 @@ H.stdeldisc=el=>{SS.discounts=SS.discounts.filter((_,i)=>i!==+el.dataset.i);stCh
    CLAIMS
    ===================================================================== */
 const CF={life:"",status:"",sort:"date",dir:-1};
-const COMPLAINT=["Customer Complaint","BBB","DOT","County","State","Attorney Letter"];
-const AGENCY=["Unregulated","Alabama","Alaska","American Samoa","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Guam","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Northern Mariana Islands","Ohio","Oklahoma","Oregon","Pennsylvania","Puerto Rico","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virgin Islands","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
-const statuses=()=>{const s=setOf("claim_statuses");return s.length?s.map(x=>x.name):["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"]};
-async function loadClaims(force){const o=P.opp;if(!force&&J.claims&&J.claims.opp===o.id)return;
-  try{const r=await restCall("crm_claims_api",{action:"list",p:{}},true);J.users=r.users||[];
-    J.claims={opp:o.id,rows:(r.rows||[]).filter(c=>c.opp_id===o.id||String(c.job_no||"")===String(o.quote_number))}}catch(e){console.warn(e);J.claims={opp:o.id,rows:[],err:String(e.message||e)}}
-  if(ST.otab==="claims"&&P.opp.id===o.id)draw()}
+/* the list an admin edits in Settings, then any other status these claims have */
+const statuses=()=>{if(window.crmList){const L=window.crmList("claims/statuses");return [...new Set([...L,...claimRows().map(r=>r.status).filter(Boolean)])]}const s=setOf("claim_statuses");return s.length?s.map(x=>x.name):["Not Started","Determination of Responsibility","Waiting for information","Offer Made","Negotiation","Awaiting Repairs","Submitted to Insurance","Disputed"]};
+async function loadClaims(force){const o=P.opp;if(!force&&(J.claims&&J.claims.opp===o.id||J.clbusy===o.id))return;J.clbusy=o.id;
+  try{const r=await restCall("crm_claims_api",{action:"list",p:{opp_id:o.id,job_no:String(o.quote_number||"")}},true);J.users=r.users||[];
+    J.claims={opp:o.id,rows:(r.rows||[]).filter(c=>c.opp_id===o.id||String(c.job_no||"").split("-")[0]===String(o.quote_number))}}catch(e){console.warn(e);J.claims={opp:o.id,rows:[],err:String(e.message||e)}}
+  if(J.clbusy===o.id)J.clbusy=null;
+  if(["claims","files"].includes(ST.otab)&&P.opp.id===o.id)draw()}
 function dOpen(rec,closed,fb){if(!rec)return fb;const t=(closed?new Date(closed):new Date())-new Date(rec);return isNaN(t)?fb:Math.max(0,Math.floor(t/864e5))}
 function claimRows(){const crm=(J.claims&&J.claims.rows)||[],sm=(J.d&&J.d.claims)||[],out=[],seen=new Set();
   crm.forEach(c=>{const m=sm.find(x=>x.claimNumber===c.claim_no);seen.add(c.claim_no);const r=m&&m.row||{};
     out.push({id:c.id,src:"crm",no:c.claim_no,life:c.lifecycle||"New",status:c.status==="New"&&m?m.statusName:c.status,assigned:c.assigned_to||(m&&m.assignedToDisplayName)||"",received:c.opened_at||(m&&m.claimReceivedDate),
-      days:c.days_open??dOpen(c.opened_at||(m&&m.claimReceivedDate),c.closed_at||(m&&m.closedAtUtc),m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??r.claimAmount,settle:c.amount_paid??c.amount_offered??r.settlementAmount})});
+      days:c.days_open??dOpen(c.opened_at||(m&&m.claimReceivedDate),c.closed_at||(m&&m.closedAtUtc),m&&m.daysOpen),ack:!!(c.acknowledged_at||(m&&m.acknowledgedAtUtc)),amount:c.amount_requested??c.items_amount??r.claimAmount,settle:c.amount_paid??c.amount_offered??c.items_settled??r.settlementAmount,paid:Number(c.amount_paid)>0})});
   sm.forEach(m=>{if(seen.has(m.claimNumber))return;const r=m.row||{};out.push({id:m.id,src:"sm",no:m.claimNumber,life:m.lifeCycle||"New",status:m.statusName,assigned:m.assignedToDisplayName||"",received:m.claimReceivedDate,days:dOpen(m.claimReceivedDate,m.closedAtUtc,m.daysOpen),ack:!!m.acknowledgedAtUtc,amount:r.claimAmount,settle:r.settlementAmount})});
   return out}
+/* Smart Moving greys the button when the Claim Form email is switched off in Settings */
+const FORM_TPL="0dfb6bfa-f604-41bf-a7cb-5998fdfb6819";
+const formBtn=l=>{const off=(SET.tpl_on||{})[FORM_TPL]===false;return `<button class="jt-btn o" data-jt="clform" ${off?'disabled title="The Claim Form email is switched off in Settings, Email and Text templates"':""}>${l}</button>`};
+H.cltick=()=>window.svcNewTicketForJob(String(P.opp.quote_number));
 function drawClaims(b){
   const o=P.opp;loadClaims();const all=claimRows(),loading=!J.claims||J.claims.opp!==o.id;
   let rows=all.filter(r=>(!CF.life||r.life===CF.life)&&(!CF.status||r.status===CF.status));
   const key={no:r=>r.no,status:r=>r.status||"",assigned:r=>r.assigned||"",date:r=>r.received||"",ack:r=>r.ack?1:0}[CF.sort]||(r=>r.received||"");
   rows.sort((a,c)=>{const x=key(a),y=key(c);return (x>y?1:x<y?-1:0)*CF.dir});
-  const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px"><button class="jt-btn o" data-jt="clform">Send Claim Form</button><button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
+  const btns=`<div style="display:flex;justify-content:flex-end;gap:6px;margin:4px 0 12px">${window.svcNewTicketForJob?'<button class="jt-lnk" data-jt="cltick">New Ticket</button>':""}${formBtn("Send Claim Form")}<button class="jt-btn" data-jt="clnew">New Claim</button></div>`;
   if(!loading&&J.claims.err&&!all.length){b.innerHTML=`<div class="jt"><div class="jt-card"><div class="jt-empty"><div class="jt-none">The claims did not load: ${e_(J.claims.err)}</div><button class="jt-btn" data-jt="clagain">Try Again</button></div></div></div>`;return}
   if(!all.length){b.innerHTML=`<div class="jt">${loading?'<p class="mut">Loading claims…</p>':`<div class="jt-card"><div class="jt-empty"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4zm-9 7.500h-2v-2h2zm0-4.500h-2v-2h2zm0-4.500h-2v-2h2z"/></svg></div><div class="jt-none">No claims</div>
-     <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button><button class="jt-btn o" data-jt="clform">Send Claim Form</button></div></div></div>`}</div>`;return}
+     <div style="display:flex;justify-content:center;gap:8px"><button class="jt-btn" data-jt="clnew">Create New Claim</button>${formBtn("Send Claim Form")}</div>${window.svcNewTicketForJob?'<div style="margin-top:10px"><button class="jt-lnk" data-jt="cltick">New Ticket</button></div>':""}</div></div>`}</div>`;return}
   const th=(k,l)=>k?`<th class="s" data-jt="clsort" data-k="${k}">${l} ${CF.sort===k?(CF.dir>0?"▲":"▼"):"⇅"}</th>`:`<th>${l}</th>`;
   b.innerHTML=`<div class="jt jt-cw">${btns}
    <div style="display:flex;gap:16px;margin-bottom:12px"><button class="jt-dd" data-jt="clflife" data-jtmenu>${e_(CF.life||"All Lifecycles")} ${sv("chev",12)}</button><button class="jt-dd" data-jt="clfstat" data-jtmenu>${e_(CF.status||"All Statuses")} ${sv("chev",12)}</button></div>
@@ -464,29 +493,33 @@ H.clmenu=el=>{const id=el.dataset.id,ro="Smart Moving copy (read only). Open it 
   /* Smart Moving's row menu: Close and Delete */
   if(el.dataset.src!=="crm"){openMenu(el,[{label:"Close",icon:"xc",dis:ro},{label:"Delete",icon:"trash",danger:true,dis:ro}]);return}
   const r=claimRows().find(x=>x.id===id);const open=r&&r.life!=="Closed";
-  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,dis:"Claims are kept; close the claim instead"}])};
-function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Service.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
-H.clclosego=async el=>{el.disabled=true;try{await restCall("crm_claims_api",{action:"save",p:{id:el.dataset.id,closed_at:today(),status:"Closed",log:"Claim closed from the job page"}},true);closeJm();toast("Claim closed");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
-H.clnew=async()=>{if(!J.claims)await loadClaims();const users=J.users||[],me=meName(),st=statuses();
-  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(o=>`<option ${o===cur?"selected":""}>${e_(o)}</option>`).join("")}</select>`;
-  side("New Claim",`<div class="jt-f"><span>Complaint Type *</span>${sel("jt_ct",window.crmList?window.crmList("claims/complaint-types"):COMPLAINT,window.crmListDefault&&crmListDefault("claims/complaint-types")||"Customer Complaint")}</div><div class="jt-f"><span>Status *</span>${sel("jt_cs",st,window.crmListDefault&&crmListDefault("claims/statuses")||st[0])}</div>
-    <div class="jt-f"><span>Claim Received Date *</span><input id="jt_cd" type="date" value="${e_(today())}"></div><div class="jt-f"><span>Agency *</span>${sel("jt_ca",AGENCY,"Unregulated")}</div>
-    <div class="jt-f"><span>Assigned To *</span><select id="jt_cu"><option value=""></option>${users.map(u=>`<option ${u===me?"selected":""}>${e_(u)}</option>`).join("")}</select></div>`,
-    `<button class="jt-lnk" data-jt="sideclose">Cancel</button><button class="jt-btn" data-jt="clnewgo">Create</button>`)};
-H.clnewgo=async el=>{const u=$("#jt_cu").value,d=$("#jt_cd").value;if(!u)return toast("Choose who the claim is assigned to",true);if(!d)return toast("Enter the claim received date",true);el.disabled=true;
-  try{const o=P.opp;const r=await restCall("crm_claims_api",{action:"save",p:{job_no:String(o.quote_number),customer_name:o.customer_name||"",complaint_type:$("#jt_ct").value,status:$("#jt_cs").value,assigned_to:u,
-      opened_at:d,notes:"Agency: "+$("#jt_ca").value,log:"Claim created from the job page"}},true);
-    closeSide();toast("Claim "+(r&&r.claim_no?r.claim_no+" ":"")+"created");loadClaims(true)}catch(e){el.disabled=false;fail(e)}};
-H.clform=()=>{const o=P.opp;const nm=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"Customer";
-  jm(`<h3>Send Claim Form</h3><p class="sml" style="margin:0 0 6px">Send a claim submission form to:</p><div class="sml" style="font-weight:600;margin-bottom:4px">Opportunity Contacts:</div>
-   <label style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;color:inherit;font-weight:400;border:1px solid var(--line);background:#f6f7f9;padding:8px 10px;font-size:12px;border-radius:3px">${e_(nm)}${o.email?" ("+e_(o.email)+")":""}<input type="checkbox" id="jt_cfck" checked style="width:auto;margin:0"></label>
-   <div id="jt_cflink"></div><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clformgo">Get Link</button></div>
-   <p class="jt-note">Nothing is emailed or texted from here. Copy the link and send it yourself.</p>`)};
-H.clformgo=async el=>{if(!$("#jt_cfck").checked)return toast("Tick the contact first",true);el.disabled=true;
-  try{const r=await restCall("crm_claim_link_make",{p:{job_no:String(P.opp.quote_number),kind:"claim"}},true).catch(async e=>{if(/argument|function/i.test(String(e.message||e)))return await restCall("crm_claim_link_make",{job_no:String(P.opp.quote_number),kind:"claim"},true);throw e});
-    const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+r.token;
-    $("#jt_cflink").innerHTML=`<div class="jt-f" style="margin:12px 0 0"><span>Claim form link</span><div class="grp"><input readonly value="${e_(url)}" onclick="this.select()"><em style="cursor:pointer" data-jt="clcopy" data-u="${e_(url)}">Copy</em></div></div>`;
-    el.textContent="Done";el.disabled=false;el.dataset.jt="jmclose"}catch(e){el.disabled=false;fail(e)}};
+  openMenu(el,[{label:"Close",icon:"xc",go:open?()=>closeClaim(id):null,dis:open?"":"Already closed"},{label:"Delete",icon:"trash",danger:true,go:()=>window.crmClaimDelete&&window.crmClaimDelete(id,r&&r.no,()=>loadClaims(true)),dis:!(BOOT.me&&BOOT.me.role==="admin")?"Only an admin can delete a claim":r&&r.paid?"Money was paid on this claim, so it stays":""}])};
+function closeClaim(id){jm(`<h3>Close this claim?</h3><p class="sml" style="margin:0">It moves to Closed. You can reopen it from Customer Service. Next you see the closing email, and you choose to send it or skip it.</p><div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clclosego" data-id="${e_(id)}">Close Claim</button></div>`)}
+H.clclosego=async el=>{el.disabled=true;const id=el.dataset.id;closeJm();if(window.crmClaimClose)return window.crmClaimClose(id,()=>loadClaims(true));
+  try{await restCall("crm_claims_api",{action:"save",p:{id,closed_at:today(),log:"Claim closed from the job page"}},true);toast("Claim closed");loadClaims(true)}catch(e){fail(e)}};
+H.clnew=()=>{const o=P.opp;if(window.crmNewClaim)window.crmNewClaim({opp:o,onDone:()=>{if(P&&P.opp&&P.opp.id===o.id)loadClaims(true)}})};
+/* Send Claim Form: the customer and the job's contacts with a tick box, one link, the Claim Form email of Settings to each person ticked. Goes out only on Send. */
+let CFM=null;
+const cfUrl=t=>location.origin+location.pathname.replace(/[^/]*$/,"")+"claim.html?t="+t;
+async function cfLink(){if(CFM.url)return CFM.url;const r=await restCall("crm_claim_link_make",{p:{opp_id:CFM.o.id,job_no:String(CFM.o.quote_number),kind:"form",data:CFM.one?{contact:{name:CFM.one.name,phone:CFM.one.phone||"",email:CFM.one.email||""}}:{}}},true);return CFM.url=cfUrl(r.token)}
+H.clform=async()=>{const o=P.opp,nm=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(" ")||"Customer",me=CFM={o,L:[{name:nm,email:o.email,phone:o.phone}]};
+  const row=(c,i)=>`<label class="jt-cfr"><span>Send to ${e_(c.name)}${c.relation?` <small>${e_(c.relation)}</small>`:""}<br><small>${c.email?e_(c.email):"no email address"}</small></span><input type="checkbox" data-cf="${i}" ${i===0&&c.email?"checked":""} ${c.email?"":"disabled"}></label>`;
+  jm(`<h3>Send Claim Form</h3><p class="sml" style="margin:0 0 6px">Send a claim submission form to:</p><div class="sml" style="font-weight:600;margin-bottom:4px">Opportunity Contacts:</div><div id="jt_cfl">${row(me.L[0],0)}</div>
+   <details class="sml" id="jt_cfm" style="margin-top:10px"><summary>See or change the email</summary><div class="jt-f" style="margin-top:8px"><span>Subject</span><input id="jt_cfs" value=""></div><div class="jt-f"><span>Message</span><textarea id="jt_cfb" style="min-height:150px;width:100%"></textarea></div></details>
+   <div id="jt_cflink"><button class="jt-lnk" data-jt="cflink" style="margin-top:8px">Copy the link instead</button></div>
+   <div class="bt"><button class="jt-btn o" data-jt="jmclose">Cancel</button><button class="jt-btn" data-jt="clformgo" id="jt_cfgo" disabled>Send</button></div>`);
+  const M=window.crmClaimMail;
+  const [k,t]=await Promise.all([restCall("crm_client",{action:"contacts",p:{opp:o.id}},true).catch(()=>null),M?M.tpl("form").catch(()=>null):null]);if(CFM!==me||!$("#jt_cfl"))return;
+  ((k&&k.contacts)||[]).forEach(c=>{if(c&&c.name&&!me.L.some(x=>x.name===c.name&&(x.email||"")===(c.email||"")))me.L.push(c)});
+  const ck=$('[data-cf="0"]'),was=ck?ck.checked:true;$("#jt_cfl").innerHTML=me.L.map(row).join("");if($('[data-cf="0"]')&&!was)$('[data-cf="0"]').checked=false;
+  if(t){$("#jt_cfs").value=t.subject;$("#jt_cfb").value=t.text;$("#jt_cfgo").disabled=false}else toast("The Claim Form email could not be loaded. You can still copy the link.",true)};
+H.clformgo=async el=>{const me=CFM,M=window.crmClaimMail,L=$$("[data-cf]").filter(x=>x.checked&&!x.disabled).map(x=>me.L[+x.dataset.cf]).filter(c=>!me.sent||!me.sent.includes(c));if(!L.length)return toast("Tick at least one contact with an email address",true);
+  const sub=$("#jt_cfs").value.trim(),txt=$("#jt_cfb").value.trim();if(!sub||!txt)return toast("The email needs a subject and a message",true);if(!/@FileAClaimUrl/.test(txt)&&!(me.url&&txt.includes(me.url)))return toast("Keep @FileAClaimUrl in the message, that is the link",true);
+  el.disabled=true;me.sent=me.sent||[];if(!me.url&&L.length===1&&L[0]!==me.L[0])me.one=L[0];
+  try{const url=await cfLink();for(const c of L){const V=Object.assign(M.company(),{FileAClaimUrl:url,FirstName:String(c.name||"").split(/\s+/)[0]||"there",FullName:c.name||""});
+      await api("mail_send",{opp_id:me.o.id,mail_to:c.email,subject:M.fill(sub,V),body:M.fill(txt,V)});me.sent.push(c)}
+    closeJm();toast("Claim form sent to "+me.sent.map(c=>c.name).join(", "))}catch(e){el.disabled=false;if(me.sent.length)toast("Sent to "+me.sent.map(c=>c.name).join(", ")+". Press Send again for the rest.",true);fail(e)}};
+H.cflink=async el=>{el.disabled=true;try{const url=await cfLink();$("#jt_cflink").innerHTML=`<div class="jt-f" style="margin:12px 0 0"><span>Claim form link</span><div class="grp"><input readonly value="${e_(url)}" onclick="this.select()"><em style="cursor:pointer" data-jt="clcopy" data-u="${e_(url)}">Copy</em></div></div>`;try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(_){}}catch(e){el.disabled=false;fail(e)}};
 H.clcopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.u);toast("Link copied")}catch(_){toast("Select the link and copy it",true)}};
 
 window.JOBTABS={load,draw,J};

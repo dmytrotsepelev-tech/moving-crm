@@ -10,6 +10,8 @@ let SM=null,asked=false;
 /* the CRM's own labels first, then the copy of Smart Moving's page */
 const labels=()=>SET["smx:"+R]||SM;
 function ask(){if(asked)return;asked=true;restCall("crm_sm_settings",{keys:["page:"+R]},true).then(d=>{const pg=(d||{})["page:"+R];SM=(pg&&pg.data&&pg.data["/settings/"+R])||{};fill()}).catch(()=>{asked=false})}
+/* the search at the top offers the same fields (leads.js) */
+window.crmCustomLabels=()=>{const L=labels();if(!L){ask();return []}return [1,2,3].filter(n=>L["customField"+n+"Enabled"]&&L["customField"+n+"Label"]).map(n=>[KEYS[n-1],String(L["customField"+n+"Label"])])};
 function rows(o){const L=labels();if(!L)return "";const ex=o.extra||{},smc=(((typeof P!=="undefined"&&P&&P.smx)||{}).info||{}).custom||[];
   return [1,2,3].filter(n=>L["customField"+n+"Enabled"]&&L["customField"+n+"Label"]).map(n=>{const k=KEYS[n-1],l=String(L["customField"+n+"Label"]).replace(/\s*\(0 if none\)\s*/i,""),sm=(smc[n-1]||{}).value,cnt=n<3&&/\bitems?\b|\bhow many\b|number/i.test(l);
     return `<label>${E(l)}<input data-chg="sxextra" data-k="${k}" ${cnt?'type="number" min="0" step="1" inputmode="numeric"':'type="text" maxlength="200"'} value="${E(ex[k])}" placeholder="${E(sm!=null&&sm!==""?sm+" in Smart Moving":cnt?"0":"")}"></label>`}).join("")}

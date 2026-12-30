@@ -1555,6 +1555,12 @@ Also fixed in salestab.js (`goneFrom`): when a send finished after the person ha
 - Follow-ups list: every salesperson stays in the filter, headings sort, "Back to Follow-ups" on the job.
 - Estimate, Information: Branch, Estimator, Move Coordinator and the custom fields show and save the CRM's own values (same as the Sales tab).
 - A move size that changes an hourly price also saves the new total. Closed days cannot be chosen by typing the date, unless an admin does it.
+## 2026-12-27: Customer Service and Storage like Smart Moving (service.js v24, storage.js v20, jobtabs.js v9, smset.js v47, tasknew.js v4, net.js v27, claim.html; migrations 20261227100000, 20261227110000, 20261227120000, applied live 2026-12-30)
+- Tickets and Claims: list columns, filters and row menus, New Claim, claim page with one line per item, notes with author, claim tasks with a gear menu, claim emails that open for reading before Send, Claim Form to chosen contacts, Claims settings and audit log. crm_claims_api got item, note_add, mail_tpl, mailed, task_save, delete (admins, never a claim with a payment).
+- Storage billing: "billed through" on each account so no day is skipped or billed twice; crm_storage_applied remembers which invoice a payment paid, so void and refund give it back; Invoice Now, final invoice, edit and void with a preview; each account is saved on its own in the nightly run; Stripe gets an Idempotency-Key. Payment reminders are OFF until an admin turns them on (Settings, Storage, Common).
+- Storage screens: dashboard counts, container table with warehouse, zone and place, item panel, bulk actions, item import, damage notes, files, release requests with numbers, customer page can cancel a request. A waived card fee also shows as no fee on the customer page. New function crm_storage_ui.
+- Tested on a local database and in a headless browser with made-up data. Not tested: real Stripe, real email, the nightly timer.
+
 ## 2026-12-27: Edit Times and the invoice PDF (accounting.js v28, invpdf.js new, invoice.js v9, payplus.js v8, migration 20261227220000)
 - Job page, Job Time card: "Edit Times" sets labor time or start and end, travel, minimum and deductions without going through Final Charges. crm_acct `job_times` saves only those fields in `final`: stage, charges and wages stay, wages show as out of date. Closed jobs refuse. The window shares its boxes and `fzTimes()` with Finalize.
 - Send Invoice by email attaches the invoice as a real Letter PDF (`smDocPdf(html)` in invpdf.js, made in the browser, kept in crm-files `<quote>/invoices/`). crm_payx `invoice_send` takes only that job's own file. If the PDF cannot be saved nothing is sent. Text messages carry no file.
@@ -1781,6 +1787,7 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## 2026-12-29: Notify after Book and Confirm, sales commission from saved percentages
 - "Choose which contact(s) to notify" in Book and Confirm now does something: when ticked, jobnotice.js offers the customer message (window.crmTell(kind, opp)). A person reads it and presses Send, nothing goes out by itself. Template names that replace the wording: "Move booked", "Move confirmed". The existing "Booking confirmation" template is not used on purpose, it says "Guaranteed price".
 - Pay period, Sales: an empty % uses the percentages of that person in Settings, User Management, Commission (local, intrastate, interstate, job by job). It warns before a second commission for the same person in one period.
+- Dec 29, 2026: a contract is the same on every phone and in the CRM. An open page that nobody touched can no longer save over a drawn signature (crm_sign_draft_save), replaced signatures are kept in crm_sign_draft_hist, open pages redraw when something saved changes (rev in doc_total). smdoc.js opens a contract in progress with its saved boxes (crm_contract_draft), marked "Started, not signed yet". crm_doc_records = plain record pages in Documents, never a signature.
 
 ## 2026-12-29: Role permissions that block, payroll taxes and workers' comp in the profit
 - admin.js: MovePayment, ResetDocument, CanRegenerateDocuments and ManageSalesGoals join GATED; giving leads needs ReassignLeads (GrabLeads alone: only to yourself); the New Leads list needs ViewNewLeads; CanBookBeforeEstimateIsSigned and CanBookOnBlockedOffDay open "book anyway" for more roles than admin. A permission nothing checks says "not used yet" on the roles page: add its name to USED() when you start checking it. These are screen checks, the database still decides by role.
@@ -1796,3 +1803,48 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - Settings, Customer Portal, Common: "Minimum notice for online booking" now works (crm_private.online_block, checked when a customer signs online; the page shows "Ready to book?" with the phone number instead of the sign box). Blank = off, which is how it stands. A booked job is never blocked and the office can always sign. The same check follows "Enable estimate signing".
 - crm_private.mail_brand puts the saved Branding (email colors, logo, footer) on the finished email. Only values that differ from SmartMoving's copy count, so an untouched page changes nothing.
 - Migration 20261230040000, applied.
+
+## Dec 29, 2026: finish the follow-up after a call
+- 2026-12-29: fudone.js, a line above the composer on the Sales tab that asks if a due follow-up is finished once the customer was called (window.crmFuStrip, box #fd_box in salestab.js).
+
+## Dec 29, 2026: test jobs out of the real numbers
+- crm_private.v_real_jobs = crm_opportunities without test jobs (extra.test, or "test"/"testing" as a word in the name). Read by the Morning Briefing, needs attention, forecast, busy days, own reports, sales goals, rankings, territory, email lists and similar moves. December bookings had shown 20 for $18,583, real are 13 for $12,781.
+- Accounting, Dispatch and everything that opens one job still see test jobs. New reports should read the view. A column added to crm_opportunities is not in the view until it is created again.
+- Migration 20261230060000, applied.
+
+## 2026-12-28: Customer Service and Storage, second look (service.js, storage.js, smset.js, jobtabs.js)
+- Compared window by window with sm_reference look3:service:*, look3:storage:*, look3:settings:storage/* and claims/statuses; sizes, side panels and buttons that stay off until the form is filled follow SmartMoving.
+- A saved ticket can change or drop its job (crm_service save: job_no, job_clear; patch in 20261227100000).
+- The three database files 20261227100000, 110000 and 120000 were applied live 2026-12-30, before this merge. Storage discounts of Settings, repeating ones too, are worked out in the database (crm_storage_calc), so the wizard no longer turns them into a Credit.
+
+## 2026-12-29 Smart Moving look, part 35: the screens that went live today
+- Looked at in light, dark and phone size: Price Options, Similar Moves, Estimate Visits, History of Changes, Said on the Calls, Time to Talk, Text and Email results, Phone numbers, Search conversations, Customer picks a time, Quote form, Settings History, Documents panel, Final Charges and the payroll windows, Dispatch board.
+- finish.js, smdoc.js: "Status and clear" of a contract and "sign in person" now use the shared window look (`.sw-dlg`, `.sw-box` in smlook.js) and follow the dark theme. The choices to clear stand next to their words again.
+- smlook.js: period choice of Text and Email results at the right of the page head; Edit Times title and Add a Deduction in the shared sizes; red edge of the phone number warning in dark.
+
+- 2026-12-29: a contact can have several phones with a type and be marked Consignee (crm_contacts.phones, phone_type, consignee); becoming the primary contact carries the phones to the customer. My Account has Office Number. Customer page has a Mailchimp card (reading only). Home Job Revenue counts the deposit kept from a cancelled job on the day it was cancelled, the rule Smart Moving uses (its March and April 2026 totals match). Migration 20261230070000, applied.
+
+## Dec 29, 2026: scheduled crew breaks
+- Job page in Accounting, Job Notes, Accounting: "Scheduled breaks" (15 minutes paid every 3 hours from the crew start, a 30 minute meal break before the end of the 5th hour, a second one before the end of the 10th). The same times are in the crew app. Worked out from the crew start and the estimated hours (`brkPlan`, the same rule in accounting.js and crew.html).
+- It is a plan and says so. Nothing is written as taken, payroll takes nothing off, jobs before Dec 30, 2026 show nothing.
+
+- Text Results opens in about 2 s instead of 7: migration 20261230061000, applied. In a CTE used once per row, write "as materialized".
+
+- 2026-12-29 PT: signed estimates are kept as a PDF in the job's Files (Job record), the same paper a click in Documents opens. smdoc.js saveSignedFiles runs in the office browser 15 s after opening the CRM and every 5 minutes; RPC crm_signed_files lists what is missing; tracked in crm_job_backup kind "estimate".
+## 2026-12-30: Settings that were saved but did nothing, and report totals (setlists.js, portal.js, smset.js, dispatch.js, estimate.js, calendars.js, sales.js, invoice.js, smdoc.js, crew.html)
+- Rule for all of them: nothing looks different until an admin saves that Settings page in the CRM.
+- Customer Portal, Online Estimates: hourly rate or rate details, price for minimum hours, amounts per line, contracts, payments and choosing another valuation can be hidden on the customer's page. A type gets the mark crmShow with its first save; before that the page shows everything, and Settings says so. A signed estimate keeps the prices as signed. Common, "Enable customer deposits" off: no deposit is asked for on the page.
+- Dispatch, Common: Default Time to Arrive (moves the 7:45 AM / 12:45 PM meeting time), one slot a day for a truck or person, crew roles off, role colors. Service Types: list, order and card colors. Tags: the list on an estimate and in the Dispatch filter. Accounting, Common: invoice date.
+- Crew App: tip box off, cash / check / Zelle per Payment Settings (crm_crew_prefs, no private data).
+- Database, both applied live: 20261230013453_reports_totals_like_smartmoving (commission, profit, outstanding, unapplied storage payments) and 20261230014020_settings_take_effect (crm_portal_type, crm_crew_prefs).
+- 2026-12-29 PT: a contract whose Finish was pressed on the link says so in the CRM ("Finish pressed on the link, office Finish still needed") and names the place of the admin's Finish.
+- 2026-12-29 PT: the orange "Estimate has changed since signed" line on the Estimate tab is gone (Daniel: a signed estimate needs no new signature); a green "Signed for $X. ..." line instead.
+
+## 2026-12-30: Two-step sign-in, unsubscribe on a job, search by custom fields, room presets, a fuller duplicate, fewer details on the customer's link
+- Migration 20261230062000_two_step_search_duplicate_portal is APPLIED. Two-step sign-in is Supabase's own second step (code app). `crm_gate()` runs before EVERY REST call (role setting pgrst.db_pre_request on authenticator) and refuses a signed-in person who has a verified factor but a sign-in without the code (aal1): "Two-step code needed". crm_is_user() (files) checks the same. Nobody had it on when this went live. If REST ever breaks because of it: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
+- index.html: `showCode()` asks for the code (at sign-in and in an open tab), `authCall`, `codeOk`. My Account has the card: set up, turn off, and for admins the people who have it on with "Take off" (crm_two_step). Known limit: edge functions check only that a person is signed in, not the second step.
+- Sales tab, Mailchimp card: Unsubscribe (mc-sync `do=unsub`, any active office user, only for a person Mailchimp lists as subscribed). Not tried on a real person.
+- Search at the top: the custom fields named in Settings are choices next to the box (crm_search_fields, window.crmCustomLabels).
+- roompresets.js (new): Inventory page, "Room presets": 9 typical rooms from our own item list, numbers editable, admins keep a room as their own preset (setting `room_presets`).
+- Duplicate a job keeps the other phone numbers, custom fields, referral partner, branch, miles, declared value and the job's contacts.
+- crm_portal_payload sends only the `extra` keys the customer page and documents use (crm_private.portal_extra). A NEW key needed on the customer page must be added to that list, or it arrives empty. Address notes do not go to the customer's page.

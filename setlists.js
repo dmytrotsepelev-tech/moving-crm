@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 if(typeof ACT==="undefined"||typeof SET==="undefined")return;
-const COPY={"job-cancellation":["Didn't close on house","Unable to confirm move date","Decided to go with another mover"],
+const COPY={"job-attributes":["Piano Move","Repeat Customer","VIP"],"job-cancellation":["Didn't close on house","Unable to confirm move date","Decided to go with another mover"],
  "profitability/manual-expense-categories":["Claims","Equipment Rental","Parking Fees, Tickets and Tolls","Parking Permits","Per Diem, Hotel, Airfare","Subcontractors","Weight Tickets"],
  "time-deduction-reasons":["Clock-out","Lunch break","Other"],
  "parking-options":["Private Driveway","Garage","Street","Other","Parking Lot"],
@@ -38,10 +38,23 @@ window.crmDeposit=(type,total)=>{const L=SET["smx:deposits"],x=Array.isArray(L)&
    labels: names of the three crew roles, off: roles switched off, cards: fields of a job card for a kind of job, hours: length of the working day */
 window.crmDisp={get v(){return SET["smx:dispatch-common"]||{}},
  labels(){const v=this.v,o={};["crewLabel","foremanLabel","driverLabel"].forEach(k=>{const t=String(v[k]||"").trim();if(t)o[k]=t});return o},
- off(role){const v=this.v,k={dr:"isDriverLabelEnabled",fm:"isForemanLabelEnabled"}[role];return !!k&&v[k]===false},
+ off(role){const v=this.v;if((role==="dr"||role==="fm")&&v.assignCrewToDifferentRoles===false)return true;const k={dr:"isDriverLabelEnabled",fm:"isForemanLabelEnabled"}[role];return !!k&&v[k]===false},
+ /* one slot a day for a truck or a person, when "Allow Multiple Truck and Crew Assignments" is off */
+ once(){return this.v.allowMultipleDispatchAssignments===false},
+ /* hours before the first job the crew has to be there; 15 minutes until the page is saved */
+ before(){const h=parseFloat(this.v.hoursBefore);return h>=0&&h<=4?h:.25},
+ /* label color of a role: "" until the page is saved, then the board keeps its plain labels */
+ color(role){const c=this.v[{dr:"driverColor",fm:"foremanColor"}[role]];return /^#[0-9a-f]{6}$/i.test(c||"")?c:""},
  cards(type){const c=this.v.jobCardDisplaySettings;if(!c||!c.enabled)return null;const f=c[/inter/i.test(type||"")?"interstate":/intra/i.test(type||"")?"intrastate":"local"]||{};
   return [["crewTruckArrival","window"],["moveSize","size"],["volumeWeight","volume"],["cityToCity","places"],["originZip","zip"],["destinationZip","zip"],["crewTruckArrival","crew"],["totalEstimatedTime","crew"]].filter(x=>f[x[0]]).map(x=>x[1]).filter((x,i,a)=>a.indexOf(x)===i)},
  hours(){const a=(SET["smx:arrival-windows"]||{}).availability||{},h=num(a.endHour)-num(a.startHour);return h>0&&h<=24?h:10}};
+/* Settings, Service Types: the active types in their order, and the colors of the job cards. null until that page is saved in the CRM */
+window.crmServices=()=>{const v=SET["smx:service-types"],L=Array.isArray(v)?v.filter(x=>x&&x.name&&x.isActive!==false&&!x.crmDeleted).sort((a,b)=>num(a.sortOrder)-num(b.sortOrder)).map(x=>String(x.name).trim()):[];return L.length?[...new Set(L)]:null};
+window.crmServiceColor=t=>{const v=SET["smx:service-types"],x=Array.isArray(v)&&v.find(y=>y&&y.jobType===t);return x&&/^#[0-9a-f]{6}$/i.test(x.color||"")?String(x.color).toLowerCase():""};
+/* Settings, Accounting, Common, "Default Opportunity Invoice Date": the date on a job's invoice as YYYY-MM-DD, "" = the day it is made */
+window.crmInvDate=o=>{const k=(SET["smx:accounting-common"]||{}).defaultOpportunityInvoiceDate;if(!o||!k||k==="CurrentDate")return "";const d=[String(o.service_date||"").slice(0,10)];
+ if(k==="LastJobDate"){((o.estimate||{}).jobs||[]).forEach(j=>d.push(String((j&&(j.end_date||j.date))||"").slice(0,10)));d.push(String((o.extra||{}).end_date||"").slice(0,10))}
+ return d.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).sort().pop()||""};
 /* reasons come from the database (Smart Moving's copy); a list changed in Settings wins */
 const real=restCall;
 restCall=async function(fn,b){const res=await real.apply(this,arguments);

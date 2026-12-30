@@ -11,6 +11,7 @@ const NEW=[
  ["callnext","Who to call next","Open leads in order of their chance to book, learned from your own past jobs, with the reason next to each one.","Sales, Who to call next","callnext",""],
  ["callqueue","Start calling","Go through that list one lead after another. Write down the result and the next call day, and the next lead opens by itself.","Who to call next, Start calling","callnext",""],
  ["callresult","Log a call with one click","No Answer, Left Voicemail and Busy are one press on a job, with Undo. Connected opens the call log.","A job, Sales tab","","o"],
+ ["fudone","Finish the follow-up after a call","When you called a customer and the follow-up for that call is still open, the job asks if it is done or should come back tomorrow.","A job, Sales tab","","o"],
  ["surveycal","Survey and box delivery calendar","One day at a glance: who does a survey or brings boxes, and at what time. Click a free slot to add one.","A job, Estimate tab, Survey, Schedule","","o"],
  ["quicksteps","Quick Steps","One click on a job writes the note, plans the next follow-up, changes the lead status and puts a template in the box. An admin can change the list.","On a job, Sales tab, Quick Steps","",""],
  ["callguide","Call guide","The steps of your sales script and your answers to objections, beside the open job. What you type can be saved as a note.","On a job, Call Guide","",""],
@@ -68,7 +69,10 @@ const NEW=[
  ["callwords","Said on the calls","Prices, doubts, call backs and other movers the customer talked about, and the whole text of each call.","Sales tab of a job","",""],
  ["fieldlog","History of changes","Who changed the price, the date, an address and more on a job, with the old and the new value. It starts today.","Sales tab of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
- ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""]]],
+ ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""],
+ ["stcontainers","Storage containers and items","Move, mark or release many stored items at once, import an item list, add photos and damage notes, and see which account each container held before.","Storage, Containers","storage","o"],
+ ["stbilling","Storage invoices you can fix","Invoice single charges now, make a final invoice, change an unpaid one or void it and bill those days again. Every window shows the amounts first.","Storage, an account","storage","o"],
+ ["claimitems","Claim items, notes and emails","Each damaged or missing item has its own line with the offer and the payment, notes keep their author, and the claim emails open for you to read before they go out.","Customer Service, Claims","service","o"]]],
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
@@ -97,7 +101,11 @@ const NEW=[
  ["visitmsg","Message for a survey or box delivery","After you plan, change or remove one, the CRM writes the email or text for the customer. You read it and press Send.","A job, Estimate","",""],
  ["phonecal","Jobs in your phone calendar","Turn it on once and your booked jobs, surveys and box deliveries show up in Google Calendar or on your iPhone.","My Account","myaccount",""],
  ["mailbrand","Your colors, logo and footer in customer emails","What you save on the Branding page is now used in the emails the CRM sends. Until you save something the emails look the same.","Settings, Branding","","a"],
- ["booknotice","Minimum notice for online booking","Customers cannot accept online too close to the move day and are asked to call. It is off until you type the hours.","Settings, Customer Portal, Common","","a"]]]];
+ ["booknotice","Minimum notice for online booking","Customers cannot accept online too close to the move day and are asked to call. It is off until you type the hours.","Settings, Customer Portal, Common","","a"],
+ ["twostep","Two-step sign-in","After your password the CRM asks for a code from your phone, so a stolen password alone opens nothing. Each person turns it on.","My Account","","o"],
+ ["roompre","Room presets","Add a typical bedroom, kitchen or living room to an item list with one press and change the numbers. Admins can keep their own.","A job, Inventory","","o"],
+ ["cfsearch","Search by custom fields","The search at the top also finds jobs by the custom fields you named in Settings.","Search, the list next to the box","","o"],
+ ["mcunsub","Unsubscribe from marketing emails","Take a customer off your Mailchimp emails from the job.","A job, Sales, Mailchimp","","o"]]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};

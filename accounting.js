@@ -105,6 +105,7 @@ table.ac-t{width:100%;border-collapse:collapse;font-size:13px}
 .ac-jstrip .sp{flex:1}.ac-jstrip .ac-smc{color:#306eba;font-size:13px;padding:0 16px;cursor:pointer}
 .ac-notes .ac-note{border-top:1px solid #eef1f4;padding:9px 0}.ac-notes .ac-note:first-child{border-top:0}.ac-note .h{display:flex;gap:8px;align-items:baseline;font-size:13px}.ac-note .h b{font-weight:600}.ac-note .h .sp{flex:1}
 .ac-note .b{white-space:pre-wrap;font-size:14px;margin:3px 0 2px;overflow-wrap:anywhere}
+.ac-brk{border-top:1px solid #eef1f4;margin-top:12px;padding-top:10px;font-size:14px}.ac-brk b{font-weight:600}.ac-brk ul{margin:4px 0 6px;padding-left:18px}
 .acx,.acx button,.acx input,.acx textarea,.acx select{font-family:var(--body,"Nunito",system-ui,sans-serif)}
 .acx .acbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .acx .hdx .ac-btn{margin-left:2px}
@@ -281,7 +282,7 @@ function renderAccJob(){if(window.accPaySync)window.accPaySync(ACCJ);const d=ACC
     return `<div class="ac-stops"><h3>Stops</h3>${[["RT",0,1,2],["O → O",0],["O → D",1],["D → O",2],["Travel",0,2]].map(([k,...x])=>`<span><b>${k}</b> ${g?t(m(...x))+" / "+mi(...x)+" mi":"--"}</span>`).join("")}</div>`})()}
   <div class="card"><div class="hdx"><h3>Job Notes</h3><span class="sp"></span><span class="sml muted" id="aj_ncount"></span></div>
    ${(()=>{const n=(d.estimate&&d.estimate.notes)||{},X=o.extra||{},cur=ST.ajNote||"acc",tx=t=>`<p>${esc(t||"--")}</p>`,FB=(d.feedback||[]).map(f=>`<p><b>${esc(f.by||"Crew")}</b> <span class="sml muted">${esc(fts(f.at))}</span>\n${esc(f.text)}</p>`).join("");
-     const N=[["acc","Accounting",`<textarea id="aj_notes" style="min-height:90px" placeholder="Anything about the payment, payroll or the move that accounting should know">${esc(a.notes||"")}</textarea><div class="acbar"><button class="ac-btn s" data-act="ajnotes">Save Notes</button>${a.updated_by?`<span class="sml muted">Last saved ${fts(a.updated_at)} by ${esc(a.updated_by)}</span>`:""}</div>`],
+     const N=[["acc","Accounting",`<textarea id="aj_notes" style="min-height:90px" placeholder="Anything about the payment, payroll or the move that accounting should know">${esc(a.notes||"")}</textarea><div class="acbar"><button class="ac-btn s" data-act="ajnotes">Save Notes</button>${a.updated_by?`<span class="sml muted">Last saved ${fts(a.updated_at)} by ${esc(a.updated_by)}</span>`:""}</div>${brkNote(j,o)}`],
       ["int","Internal",tx(n.internal)+(o.notes?`<p class="sml muted"><b>Sales notes:</b> ${esc(o.notes)}</p>`:"")],["cus","Customer",tx(n.customer)],["crew","Crew Notes",tx(n.crew)],["fb","Crew Feedback",FB||tx("")],["dis","Dispatcher Notes",tx(X.dispatch_notes)],
       ["all","All Notes",`<textarea id="aj_newnote" style="min-height:60px" placeholder="Add a note"></textarea><div class="acbar"><button class="ac-btn s" data-act="ajaddnote">Add Note</button></div><div id="aj_notelist" class="ac-notes"><p class="sml muted">Loading notes…</p></div>`]];
      return `<div class="ac-ntab" role="tablist">${N.map(x=>`<button role="tab" class="${x[0]===cur?"on":""}" data-act="ajntab" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>${N.map(x=>`<div class="ac-np" data-np="${x[0]}" ${x[0]===cur?"":"hidden"}>${x[2]}</div>`).join("")}`})()}</div>`;
@@ -318,6 +319,13 @@ function renderAccJob(){if(window.accPaySync)window.accPaySync(ACCJ);const d=ACC
   if(window.sfAccSync)window.sfAccSync(d); /* the button on the Estimate tab follows the new stage */
   accNotes(j.id,o);
 }
+/* Scheduled breaks: a 15 minute paid break every 3 hours from the start, and an off-duty 30 minute meal break that starts before the end of the 5th hour (a second one before the end of the 10th). A plan only: nothing here says a break was taken. Same rule in crew.html */
+function brkPlan(start,hours){const L=[];for(let k=1;k<=4;k++)L.push([k*180,"15 minute paid break",k*3]);L.push([270,"30 minute meal break, off duty",5],[570,"second 30 minute meal break, off duty",10]);
+  const t=m=>{const x=start+m,h=Math.floor(x/60)%24;return (h%12||12)+":"+String(x%60).padStart(2,"0")+(h>=12?" PM":" AM")};
+  const all=L.sort((a,b)=>a[0]-b[0]).map(x=>({at:t(x[0]),what:x[1],on:hours>x[2]}));return {on:all.filter(x=>x.on),later:all.filter(x=>!x.on).slice(0,3)}}
+function brkNote(j,o){if(!j.service_date||String(j.service_date)<"2026-12-30")return ""; /* older jobs never had a break plan, so none is written on them */
+  const h=num(o.est_hours),pm=num((o.extra||{}).start_hr||8)>=12,B=brkPlan(pm?765:465,h),li=L=>L.map(x=>`<li>${x.at} ${esc(x.what)}</li>`).join("");
+  return `<div class="ac-brk"><b>Scheduled breaks</b> <span class="sml muted">Crew start ${pm?"12:45 PM":"7:45 AM"}, ${h?hm(h)+" estimated":"no estimated hours yet"}</span>${B.on.length?`<ul>${li(B.on)}</ul>`:""}${B.later.length?`<div class="sml muted">If the job runs longer: ${B.later.map(x=>x.at+" "+esc(x.what)).join(", ")}.</div>`:""}<div class="sml muted">This is the schedule shown in the crew app. It is not a record that the breaks were taken.</div></div>`}
 /* Notes, like the notes on Smart Moving's job: Smart Moving's own notes, the CRM's notes, the sales notes and the accounting note, newest first */
 const SMN=new Map(),CRMN=new Map();
 function drawNotes(id,o){const box=$("#aj_notelist");if(!box||!ACCJ||ACCJ.job.id!==id)return;
