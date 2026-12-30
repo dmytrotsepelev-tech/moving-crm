@@ -1875,3 +1875,9 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 ## 2026-12-30: Payroll splits sales pay between Eugene and Emmanuel
 
 - Daniel (Dec 29): "$4 per hour and $4 per job and 4% commission. And if they split two of them, you gotta split between two of them." A pay period, Sales tab, now shows each person's part of the jobs under a shared name such as "Eugene & Emmanuel": commission from the saved percentages, $4 a job, and the Time Tracker hours at $4. A job counts half for each until an admin picks who sold it (setting `sales_who`, job id to pay record id). Add Commission on a shared name now adds the lines for each person; before, the whole amount went to Eugene. Nothing is added without a click.
+
+## 2026-12-30: The customer's inventory link shows the price (invlink.js)
+
+- Daniel (Dec 29): "when the salespeople send an inventory to people and they click more items ... they can see the price once they added more items ... make sure it's connected." The bar at the bottom shows the price of the list on the screen and follows every tap.
+- The price comes from the database: crm_portal_inventory action "price" runs the same steps as Save (crm_inv_rerate) and writes nothing. No third copy of the price rules. crm_private.inv_price says it like the estimate page: total, range, hourly rate (never a total) or truck fee plus rate; "Call us to confirm it" when the job has no price or its "good until" day is over.
+- Not on the movers' page (&by=). Migration 20261230100000_inventory_link_price is APPLIED. Checked on a test job with the estimates of all open jobs, rolled back: price before Save = price after Save, 100 of 100.
