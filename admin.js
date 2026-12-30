@@ -48,7 +48,7 @@ const gateLeads=()=>{wrapOnce(CHG,"sxassign",el=>{const ok=mayAssign(el.value);i
   const f=VIEWS.sales;if(typeof f==="function"&&!f.nl){VIEWS.sales=async function(){if(((ST||{}).sales||{}).tab==="new"&&!can("ViewNewLeads")){ST.sales.tab="my";toast("Your role cannot open New Leads",true)}return f.apply(this,arguments)};VIEWS.sales.nl=true}};
 gateLeads();window.addEventListener("load",gateLeads);
 /* what the CRM really checks; the rest is shown on the page as not used yet */
-const USED=()=>new Set([...Object.values(PAGE).flat(),...Object.keys(GATED),"ReassignLeads","GrabLeads","ViewNewLeads","CanBookBeforeEstimateIsSigned","CanBookOnBlockedOffDay"]);
+const USED=()=>new Set([...Object.values(PAGE).flat(),...Object.keys(GATED),"ReassignLeads","GrabLeads","ViewNewLeads","CanBookBeforeEstimateIsSigned","CanBookOnBlockedOffDay","SyncCalendar"]);
 setTimeout(gateNav,500);
 
 /* ---------------- Settings pages ---------------- */
