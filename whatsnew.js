@@ -68,7 +68,7 @@ const NEW=[
  ["callwords","Said on the calls","Prices, doubts, call backs and other movers the customer talked about, and the whole text of each call.","Sales tab of a job","",""],
  ["fieldlog","History of changes","Who changed the price, the date, an address and more on a job, with the old and the new value. It starts today.","Sales tab of a job","",""],
  ["doubles","Double leads","The same customer entered twice, next to each other, so the extra lead can be closed.","Tasks, Double leads","doubles",""],
- ["jobnotice","Tell the customer","After you cancel a booked job or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Cancel Job or a new move date","",""]]],
+ ["jobnotice","Tell the customer","After you book or confirm a job, cancel it or change its move date, a small bar offers to write the customer an email or a text. You read it and press Send.","A job, after Book, Confirm, Cancel Job or a new move date","",""]]],
 ["Running the company",[
  ["leadalert","Leads stopped coming in","A line on Home and in the Morning Briefing when a lead company that normally brings leads has gone quiet.","Home","home","o"],
  ["briefing","Morning Briefing","The day on one page: jobs, money, customers who wait for an answer and jobs that could fill a truck.","Name menu, Morning Briefing","briefing","o"],
@@ -90,7 +90,10 @@ const NEW=[
  ["daysoff","Days off","Take a mover or a truck off the board for several days at once.","Dispatch","dispatch","o"],
  ["crewevents","Crew events","Plan work that is not a customer's job, such as a day in the warehouse. The movers see it in the Crew App.","Dispatch","dispatch","o"],
  ["audience","Email Lists","Lists of past customers for a Mailchimp campaign, without people who must not get one. The page sends nothing.","Marketing, Email Lists","audience","a"],
- ["health","System Check","Shows whether everything that runs by itself still works, and which errors the pages had.","Settings, System Check","health","a"]]]];
+ ["health","System Check","Shows whether everything that runs by itself still works, and which errors the pages had.","Settings, System Check","health","a"],
+ ["salescomm","Sales commission worked out","Save a person's percentages once and the commission of each pay period is worked out from their jobs. You still press Add Commission.","Payroll, a pay period, Sales","accounting","a"],
+ ["rolebox","Role boxes that really block","Giving leads to someone, opening New Leads, moving a payment, resetting or regenerating a document, sales goals and booking on a closed day now follow the role. Boxes the CRM does not use yet say so.","Settings, Roles & Permissions","settings","a"],
+ ["autoexp","Payroll taxes and workers' comp in the profit","The Profitability tab of a job adds them and the truck cost, with your own percentages from Settings.","A job, Profitability","","a"]]]];
 const role=()=>((BOOT||{}).me||{}).role||"",can=w=>w===""||(w==="a"?role()==="admin":/^(admin|dispatcher|dispatch|office)$/.test(role()));
 const all=()=>NEW.flatMap(g=>g[1]).filter(x=>can(x[5]));
 const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){return new Set()}};

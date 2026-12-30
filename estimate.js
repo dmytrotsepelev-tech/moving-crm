@@ -1039,7 +1039,7 @@ Object.assign(ACT,{
  smxjob:el=>{JOB=el.dataset.j;refreshEst()},
  /* Smart Moving's side panel: one click on a row adds the job. It starts with the date of the move */
  smxaddjob:()=>{if(!mayEdit())return;const m=modal(`<div class="nl-h"><b>Add Job</b><a href="#" data-act="closemodal" aria-label="Close">${msi("close")}</a></div><div class="jb-l">${svcTypes().map(t=>`<button data-act="smxaddjobok" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="jb-n">For example a packing day before the move. The calendar and the dispatch board still show the first job only, so tell dispatch about this day.</p>`);const b=m.querySelector(".mbox");if(innerWidth>900)b.classList.add("nl-side");b.tabIndex=-1;b.style.outline="none";b.focus({preventScroll:true})},
- smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
+ smxaddjobok:el=>{if(!mayEdit())return;ensureCharges();EST.jobs=Array.isArray(EST.jobs)?EST.jobs:[];const j={id:"j"+(Date.now()%1e6),type:el.dataset.v,date:P.opp.service_date||"",window:(P.opp.extra||{}).arrival_window||""};EST.jobs.push(j);JOB=j.id;JOBEDIT=false;closeModal();save();toast("Job added")},
  smxjobmenu:el=>{if(popSame(el))return;const main=curJob().main,why="The first job is the move itself and cannot be deleted. Mark the opportunity lost or cancel it instead.",X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
    const d=pop(el,`<button data-act="smxjobtypeq">${ic("edit")}Change Service Type</button><button data-act="smxjobdup">${ic("doc")}Duplicate</button><button data-act="smxjobdel" ${main?`aria-disabled="true" title="${why}"`:""}>${X}Delete</button>`,192);d.classList.add("jmn");popPut(d,el)},
  smxjobtypeq:()=>{popClose();if(!mayEdit())return;const J=jobsOf(),cur=curJob(),no=P.opp.quote_number+"-"+(J.findIndex(j=>j.id===cur.id)+1);const m=modal(`<h2>Change service type of job ${no}?</h2><label>New service type<select id="smx_st" data-chg="smxjobtypef"><option value="">New service type</option>${svcTypes().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="smx_strr" checked> Re-rate job ${no}</label>
@@ -1437,7 +1437,7 @@ Object.assign(CHG,{
 const _ir=ACT.invdelroom;ACT.invdelroom=el=>{IV.room="";_ir(el)};
 
 /* re-draw an open estimate / inventory with the new look */
-if(typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
+if(document.readyState!=="loading"&&typeof P!=="undefined"&&P){const h=(location.hash||"").slice(1);if(h==="opp"&&ST.otab==="estimate")renderOpp();else if(h==="inventory")route()}
 console.info("Estimate module loaded");
 })();
 

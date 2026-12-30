@@ -73,12 +73,21 @@ function jobNumbers(){
   const lp=N(((o.extra||{}).lead_price)||((o.extra||{}).xd&&o.extra.xd.lead_price));if(lp>0)lines.push({k:"lead",name:"Lead cost",amt:lp,how:"Lead price"});
   /* job expenses added by hand */
   ((o.extra||{}).job_expenses||[]).forEach((x,i)=>lines.push({k:"man",i,job:x.job,st:x.st,name:x.category||x.name||"Expense",amt:N(x.amount),how:"added by hand"+(x.note?" · "+x.note:""),real:true}));
+  /* Settings, Profitability, Automatic Expense Rules: payroll taxes, workers' comp and truck cost, the way Smart Moving adds them to a job. A switched-off rule takes its line away */
+  const RU=RULES||{},on=RU.on||{},add=[];
+  const OFF={crew:"crewPayroll",sales:"salesCommission",fuel:"fuelCost",fees:"creditCardProcessingFees",lead:"leadCost"};
+  for(let i=lines.length-1;i>=0;i--)if(OFF[lines[i].k]&&on[OFF[lines[i].k]]===false)lines.splice(i,1);
+  const wage=k=>lines.filter(l=>l.k===k).reduce((t,l)=>t+l.amt,0),W=wage("crew"),SW=wage("sales");
+  if(on.payrollTaxes&&N(RU.tax)>0&&W+SW>0)add.push({k:"tax",name:"Payroll taxes",amt:(W+SW)*N(RU.tax)/100,how:`${N(RU.tax)}% of wages and commission`});
+  if(on.workersComp&&W*N(RU.wcCrew)+SW*N(RU.wcSales)>0)add.push({k:"wc",name:"Workers' comp",amt:(W*N(RU.wcCrew)+SW*N(RU.wcSales))/100,how:`${N(RU.wcCrew)}% of crew pay, ${N(RU.wcSales)}% of commission`});
+  if(on.truckExpenses&&!lines.some(l=>l.k==="other")){const a=mi*N(RU.truckMile)+N(RU.truckFlat);if(a>0)add.push({k:"truck",name:"Truck expenses",amt:a,how:`${R(mi)} round-trip miles × ${M(RU.truckMile)}/mile`})}
+  const added=add.reduce((t,l)=>t+l.amt,0),at=lines.findIndex(l=>l.k==="man");lines.splice(at<0?lines.length:at,0,...add);
   const direct=lines.reduce((t,l)=>t+l.amt,0);
-  /* overhead share */
+  /* overhead share. Insurance, taxes and truck repairs are in the yearly bills too, so what was just counted on the job is taken off there */
   const m=monthOf(o),jm=N((pm.jobs||{})[m]),jobsM=jm>=15?jm:N(pm.jobs_avg||38),ads=N((pm.advertising||{})[m]??pm.advertising_avg),fixed=N(pm.fixed_total),yearly=N(pm.yearly_total)+N(pm.truck_purchases_yearly);
   const oh=[{name:"Office & admin",amt:fixed/jobsM,how:`${M(fixed)} fixed per month ÷ ${R(jobsM)} jobs`},
             {name:"Marketing",amt:ads/jobsM,how:`${M(ads)} advertising ${(pm.advertising||{})[m]!=null?"in "+mName(m):"(monthly average)"} ÷ ${R(jobsM)} jobs`},
-            {name:"Trucks, equipment, insurance & licenses",amt:yearly/12/jobsM,how:`${M(yearly)} per year ÷ 12 ÷ ${R(jobsM)} jobs`}];
+            {name:"Trucks, equipment, insurance & licenses",amt:Math.max(0,yearly/12/jobsM-added),how:`${M(yearly)} per year ÷ 12 ÷ ${R(jobsM)} jobs${added?`, minus ${M(added)} already counted on this job`:""}`}];
   const ohT=oh.reduce((t,l)=>t+l.amt,0);
   return {rev,revSrc,lines,direct,gross:rev-direct,oh,ohT,net:rev-direct-ohT,m,jobsM,partial:!(jm>=15)};
 }
@@ -98,13 +107,23 @@ function monthTable(){
 
 /* ---------- the tab ---------- */
 const prevTab=()=>window.tabProfitBasic;
+/* the rules live in Smart Moving's copy, a change made in our Settings wins. Read once per visit, the page is drawn again when they are in */
+let RULES=null,RUP=null;
+const avg=L=>{const v=L.map(N).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+function loadRules(){
+  if(RUP)return RUP;const B="profitability/automatic-expense-rules",ed=k=>SET["smx:"+B+(k?"/"+k:"")];
+  return RUP=restCall("crm_sm_settings",{keys:["profit:rules","page:"+B]},true).then(d=>{
+    const pr=d["profit:rules"]||{},g=k=>ed(k)||pr[k]||{},pg=((d["page:"+B]||{}).data||{})["/settings/"+B]||{},b=avg(Object.values(g("workers-comp-by-branch"))),ro=g("workers-comp-by-role"),wc=x=>!x||x.applyBranch?b:N(x.rate),T=Object.values(g("truck-expenses").trucks||{});
+    RULES={on:Object.assign({},pg,ed("")||{}),tax:avg(Object.values(g("payroll-taxes"))),wcCrew:wc(ro.crew),wcSales:wc(ro.sales),truckMile:avg(T.filter(t=>t.type!=="FlatFee").map(t=>t.perMile)),truckFlat:avg(T.filter(t=>t.type==="FlatFee").map(t=>t.flat))};
+  }).catch(()=>{RUP=null;RULES=RULES||{}})}
 function tabProfitPL(){
   const ob=$("#obody");if(!ob)return;
   const admin=typeof BOOT!=="undefined"&&BOOT&&BOOT.me&&BOOT.me.role==="admin";
   if(!admin||!PM()){if(typeof prevTab()==="function")return prevTab()();ob.innerHTML='<div class="card">Profitability is shown to admins only.</div>';return}
+  if(!RULES){const id=P.opp.id;ob.innerHTML='<div class="pf"><div class="card muted">Loading…</div></div>';loadRules().then(()=>{if(P&&P.opp&&P.opp.id===id&&ST.otab==="profit")tabProfitPL()});return}
   const o=P.opp,J=jobNumbers(),pm=PM(),D=pm.direct||{};
   const kp=(l,v,sub,cls)=>`<div class="card"><div class="lbl">${l}</div><div class="kv ${cls||""}">${v}${sub?`<small>${sub}</small>`:""}</div></div>`;
-  const CAT={crew:"Payroll",sales:"Sales Commission",fuel:"Fuel Cost",fees:"Card & Bank Fees",other:"Other Job Costs",lead:"Lead Cost"},jn=o.quote_number+"-1",svc=o.service_type||"Moving",how=l=>l.how+(l.real||/^estimated/.test(l.how)?"":" (estimate)");
+  const CAT={crew:"Payroll",sales:"Sales Commission",fuel:"Fuel Cost",fees:"Card & Bank Fees",other:"Other Job Costs",lead:"Lead Cost",tax:"Payroll Taxes",wc:"Workers' Comp",truck:"Truck Expenses"},jn=o.quote_number+"-1",svc=o.service_type||"Moving",how=l=>l.how+(l.real||/^estimated/.test(l.how)?"":" (estimate)");
   const CK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Yes"><path d="M5 13l5 5 9-11"/></svg>';
   ob.innerHTML=`<div class="pf"><div class="col">
    <div class="hd"><h2 class="t">Profitability - #${o.quote_number}</h2><span class="sp"></span><button class="btn pri" data-act="pfrecalc">Recalculate Expenses</button></div>
@@ -131,7 +150,7 @@ function tabProfitPL(){
      <tr><td>Advertising per month (avg)</td><td class="r">${money0(pm.advertising_avg)}</td></tr></tbody></table>
     <p class="muted" style="font-size:12px;margin:10px 0 0">${esc(pm.notes||"")} Source: ${esc(pm.source||"P&L")}.</p></div>
    <div class="card"><div class="hd"><h3>What goes where</h3></div><p class="muted" style="font-size:12.5px;margin:8px 0 0">
-    <b>Per job:</b> crew, sales commission, fuel, card fees, lead cost, extra expenses you add.<br><b>Every month:</b> rent & office, utilities, software, office/sales hourly staff, travel, uniforms, dump fees, plus that month's advertising, split over the month's jobs.<br><b>Every year:</b> truck repairs, moving equipment, insurance, taxes & licenses and truck purchases, spread 1/12 per month.</p></div>
+    <b>Per job:</b> crew, sales commission, fuel, card fees, lead cost, payroll taxes, workers' comp, truck cost (rates in Settings, Automatic Expense Rules), extra expenses you add.<br><b>Every month:</b> rent & office, utilities, software, office/sales hourly staff, travel, uniforms, dump fees, plus that month's advertising, split over the month's jobs.<br><b>Every year:</b> truck repairs, moving equipment, insurance, taxes & licenses and truck purchases, spread 1/12 per month.</p></div>
   </div></details></div>`;
 }
 window.tabProfit=tabProfitPL;
@@ -140,7 +159,7 @@ let SAVING=false; /* a double click must not add or delete two */
 
 Object.assign(ACT,{
  pftoggle:()=>{OPEN=!OPEN;tabProfitPL()},
- pfrecalc:()=>{tabProfitPL();toast("Expenses recalculated")},
+ pfrecalc:()=>{RULES=RUP=null;tabProfitPL();toast("Expenses recalculated")},
  pfaddexp:()=>modal(`<h2>Add expense</h2><p class="mut sml" style="margin:0 0 10px">A cost for this job only (materials, tolls, parking, extra helper …).</p><label>Name<input id="pf_n" placeholder="e.g. Parking ticket"></label><label>Amount $<input id="pf_a" type="number" step="0.01" min="0"></label><label>Note<input id="pf_note"></label>
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="pfaddexpgo">Add</button></div>`),
  pfaddexpgo:async el=>{const n=$("#pf_n").value.trim(),a=N($("#pf_a").value);if(!n||!(a>0))return toast("Type a name and an amount",true);if(SAVING)return;SAVING=true;if(el)el.disabled=true;

@@ -307,7 +307,7 @@ function blockedMsg(o){
   return {r,tf};
 }
 function showBlocked(b,o){
-  modal(`<h2>This date is closed for booking</h2><div class="banner bad" style="margin:10px 0">${fdate(o.service_date)} is closed for <b>${esc(b.tf)}</b>${b.r.tariff===ALL?" (all tariffs)":""}.${b.r.note?" Reason: "+esc(b.r.note):""}</div><p>Pick another move date with the customer${isAdmin()?", or remove the override under Calendars → Rate overrides":", or ask the owner"}.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${isAdmin()?`<button class="btn" data-act="cxbookanyway">Book anyway (admin)</button>`:""}<button class="btn pri" data-act="closemodal">OK</button></div>`);
+  modal(`<h2>This date is closed for booking</h2><div class="banner bad" style="margin:10px 0">${fdate(o.service_date)} is closed for <b>${esc(b.tf)}</b>${b.r.tariff===ALL?" (all tariffs)":""}.${b.r.note?" Reason: "+esc(b.r.note):""}</div><p>Pick another move date with the customer${isAdmin()?", or remove the override under Calendars → Rate overrides":", or ask the owner"}.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${isAdmin()||typeof can==="function"&&can("CanBookOnBlockedOffDay")?`<button class="btn" data-act="cxbookanyway">Book anyway</button>`:""}<button class="btn pri" data-act="closemodal">OK</button></div>`);
 }
 /* New Opportunity: say it at once when the chosen move date is blocked */
 if(CHG.wzdate){const wz=CHG.wzdate;CHG.wzdate=function(el){const r=wz.apply(this,arguments),c=forDay(el.value,"all").find(x=>x.type==="closed");if(c)toast(fdate(el.value)+" is blocked for booking"+(c.tariff===ALL?"":" ("+c.tariff+")")+(c.note?": "+c.note:""),true);return r}}

@@ -27,7 +27,7 @@ const SAFE={
   crm_jobtabs:any,crm_leads:any,crm_fu_list:any,crm_marketing:any,crm_mkt_daily_get:any,crm_motive2:any,crm_motive_clips:any,crm_motive_rec:any,crm_mover_rankings:any,crm_portal_options:any,crm_est_visits:any,crm_send_later:a=>a!=="add",crm_field_history:any,crm_portal_seen:any,crm_est_options:a=>a!=="add",crm_job_calls:any,
   crm_mover_sheet:any,crm_needs_attention:any,crm_portal_tpl:any,crm_portal_type:any,crm_profit:any,crm_rating_jobs:any,crm_reputation:any,crm_sales_dash_rep:any,crm_reviews:any,
   crm_sales_goal_actuals:any,crm_sales_rankings:any,crm_sales_report:any,crm_sign_proof:any,crm_signed_estimate:any,crm_sm_dispatch:any,crm_sm_sales:any,
-  crm_health:any,crm_sm_settings:any,crm_smacct:any,crm_storage_portal_info:any,crm_training_list:any,crm_web_list:any,
+  crm_health:any,crm_settings_hist:(a,p)=>((p&&p.action)||a)!=="restore",crm_sm_settings:any,crm_smacct:any,crm_storage_portal_info:any,crm_training_list:any,crm_web_list:any,
   /* whole-record saves: the second copy writes the same thing */
   crm_dispatch_save:any,crm_dispatch_meta_save:any,crm_inbox:any,crm_my_signature:any,crm_my_account:any,crm_notif:any,
   /* functions that both read and write */
