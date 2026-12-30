@@ -116,6 +116,9 @@ function signedHere(title,seen){const k=kind(title),o=(P&&P.opp)||{};
     if(x!=="n")return {st:typeof window.estAdjust==="function"&&window.estAdjust()?"changed":"signed",by:(o.signed_name||"")+" · "+whenOf(o.signed_at),stage:"estimate",acts:[{act:"signedview",data:{}}]}}
   const g=k?sigs().find(z=>!seen.has(z.id)&&(k==="con"?/contract$/.test(z.doc_id):k==="co"?/^change-order/.test(z.doc_id):k==="rel"?/^release/.test(z.doc_id):kind(z.doc_title)===k)):null;
   if(g){seen.add(g.id);return sigRow(g)}return {}}
+/* a past job of Smart Moving whose papers were never copied here: the CRM does not know if they were signed, so it does not say "Not Started" */
+const noCopy=r=>{const o=(P&&P.opp)||{};return r.st==="none"&&!r.sm&&!!o.sm_opportunity_id&&/^(closed|completed)$/.test(o.status||"")&&!((SMX().docs||{}).all||[]).length&&!o.signed_at&&!sigs().length&&!(P.drafts||[]).length&&!num0(P.box_waiting)&&!((o.extra||{}).sig_req)};
+const num0=v=>Number(v)||0;
 /* a contract that is not signed: filled in, waiting for the office or cleared (finish.js). Never counted as signed */
 const conOf=r=>r.wo||kind(r.title)!=="con"||r.st==="signed"||r.st==="changed"||typeof window.crmContractState!=="function"?null:window.crmContractState(P,r.k);
 /* the charges changed after the signature: one plain line under the signer; the document stays signed */
@@ -164,6 +167,7 @@ function badges(r){
   if(conCovers(r))return `<span class="dp-b ok">Contract Signed</span>`;
   if(reqOf(r))return `<span class="dp-b warn">Signature Requested</span>`;
   if(s&&s.status)return `<span class="dp-b">${E(s.status)}</span>`;
+  if(noCopy(r))return `<span class="dp-b">Not Copied</span>`;
   if(r.st==="none")return `<span class="dp-b">Not Started</span>`;
   if(r.stage==="extra")return `<span class="dp-b">Auto-generated</span>`;
   return "";
@@ -214,8 +218,9 @@ function drawer(){
     return `<div class="dp-row" ${p?`data-act="dpopen" data-i="${r.i}"`:'style="cursor:default"'}>${FILE}<div class="dp-tx"><h4>${E(r.title)}</h4>${sub(r)?`<p>${E(sub(r))}</p>`:""}${adjOf(r)?`<p>${E(adjOf(r))}</p>`:""}<div class="dp-bdg">${badges(r)}</div></div>
      ${m.length?`<a class="dp-kb" data-act="dpkb" data-i="${r.i}" aria-label="More">${KB}</a>`:""}</div>`};
   const body=typeof window.crmDocsReady==="function"&&!window.crmDocsReady()?'<p class="dp-note">Loading documents…</p>':secs.map(s=>`<h4 class="dp-sec">${E(s.n)}</h4>${s.rows.map(row).join("")}`).join("")||'<p class="dp-note">No documents for this job yet.</p>';
+  const nc=ROWS.some(noCopy)?'<p class="dp-note">This job was done in Smart Moving. Its signed papers were not copied to the CRM, so this list cannot show which ones were signed. The signed copies are in Smart Moving.</p>':"";
   return `<div id="smxdoc"><div class="dp-bg" data-act="smxdocclose"></div><div class="dp-pn"><div class="dp-hd"><span>Documents</span><a data-act="smxdocclose" aria-label="Close">${X}</a></div>
-   <div class="dp-bd">${body}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button>${sigs().length||(P.opp||{}).signed_at?`<button class="dp-lnk" data-act="smproof">Signed Documents Packet</button>`:""}</div></div></div>`;
+   <div class="dp-bd">${nc}${body}</div><div class="dp-ft"><button class="dp-btn" data-act="dpregen">Regenerate Documents</button>${sigs().length||(P.opp||{}).signed_at?`<button class="dp-lnk" data-act="smproof">Signed Documents Packet</button>`:""}</div></div></div>`;
 }
 function openDrawer(){const old=document.getElementById("smxdoc"),top=old&&old.querySelector(".dp-bd")?old.querySelector(".dp-bd").scrollTop:0;if(old)old.remove();
   document.body.insertAdjacentHTML("beforeend",drawer());const b=document.querySelector("#smxdoc .dp-bd");if(b)b.scrollTop=top}

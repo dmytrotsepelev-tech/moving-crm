@@ -1716,6 +1716,26 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 
 ## 2026-12-29 — Report numbers like SmartMoving (database, applied)
 - Migration 20261230010000_reports_numbers_like_smartmoving.sql changes only crm_insights: commission and job revenue count closed jobs, profit uses all expenses, newer SmartMoving payments and refunds, All Jobs with all 91 columns, Payments and Refunds filters. It checks the function's fingerprint first and does nothing if it was already applied.
+- 2026-12-29: Documents on past jobs (docpanel.js v14, smdoc.js v38): a Smart Moving job whose papers were never copied says "Not Copied" instead of "Not Started"; signed binding estimates show the initials the customer typed; clean names under "Still to sign".
 - 2026-12-29: arrival window connected to the Dispatch board (Daniel). Every open job gets the standard window by itself (trigger crm_zz_window: local = first window in Settings, shared / dedicated / long distance = the 8am - 8pm one; extra.arrival_auto = picked by the CRM, a hand pick stays). The board follows it (dispatch.js v30 winSt, trigger on crm_dispatch_days): 8-10 and 1-5 jobs always stand at the start of their window, a drag changes only the team; inside the all-day window a job can be moved later. Changing the window moves the job. The CRM's window now wins over the Smart Moving copy. Migration 20261230020000.
+
+## 2026-12-30: Marketing part 7, template edits count (database applied)
+- Settings, Email / SMS Templates: the templates the CRM sends itself (Send Quote, New Estimate Request Response, Estimate Signed, Opportunity Booked, Send Document, Send Invoice, Payment Receipt) open with the CRM's own words (`TPL_MT` in smset.js, stored in `mail_tpl`, the same place as CRM Customer Emails) and a save changes what customers get. Smart Moving's words are on their own tab. Templates nothing in the CRM uses say so.
+- The saved text of Move Review Survey, Request Inventory and Crew En Route is used by the review request, the inventory link window (now with Send text / Send by email, by hand) and the crew page. `window.crmTplSms(id,job,more)` returns "" when nobody changed the text or a tag has no value, and the caller keeps its standard text.
+- Send Test Email: `crm_tpl_mail_test`, admin only, always to the signed-in person's own address, 20 an hour. Migration 20261230030000.
+- Crew Scoreboard averages always have two decimals.
+## 2026-12-30 Phone size, look part 34
+- Checked all pages and job tabs with sample data (light, dark, 390 wide). Page numbers under lists wrap, and the Storage schedule cards stay inside a phone screen.
+
+## 2026-12-30: automation events, estimate attachments and team emails (migration 20261230010506, applied)
+- Automation rules now run on 10 more events (Lead Reassigned, Estimate Signed, Opportunity Cancelled, Paid in Full, Deposit Completed, Claim Created, Customer Confirmed Move, Dispatch Hold Placed, Survey Scheduled, View Customer Portal). Conditions save the chosen name, so the database can check them. A rule that fails never stops the payment or signature (crm_auto_fire_safe).
+- Attachments in Settings, Online Estimates reach the customer page (crm_portal_type.attachments).
+- Eight emails to our own team that only SmartMoving sends (new lead, payment, inventory submitted twice, low review, customer reply, booked, cancelled): switches work in Settings, Email and SMS Templates, all OFF. Queue crm_office_mail_queue, function crm_office_mail, every minute.
+- crm_auto_fire holds two "tasks" branches: the one from home_tasks_customers_inbox runs, crm_auto_tasks is a spare.
+
 - 2026-12-29: Home, Tasks, Customers and inbox database part applied (20261230002000, 20261230003000, both live): tasks without a job and stages, Home counts CRM jobs, Customers from live jobs, inbox counts texts, voicemails and emails one by one, saved cards on the customer page, My Account. A new customer lookup by phone must use right(crm_digits(phone),10)=... alone, not inside an OR: the OR skips the index (2.6 s).
 | 2026-12-30 | tech-late ("Make the CRM faster and more reliable" thread) | crew-sw.js also keeps the office files on the computer (any `file.js?v=N` of index.html): opened from there once a second download 20+ minutes later was the same, looked at again every 30 minutes. ALWAYS raise `?v=` when a file changes; one missed bump is right at the next opening. To switch it off: take the `office(e)` line out of crew-sw.js. Slow connections: allParts() draws an open job again when all files are here, sales.js and estimate.js no longer draw half a page | live |
+
+## 2026-12-29: Notify after Book and Confirm, sales commission from saved percentages
+- "Choose which contact(s) to notify" in Book and Confirm now does something: when ticked, jobnotice.js offers the customer message (window.crmTell(kind, opp)). A person reads it and presses Send, nothing goes out by itself. Template names that replace the wording: "Move booked", "Move confirmed". The existing "Booking confirmation" template is not used on purpose, it says "Guaranteed price".
+- Pay period, Sales: an empty % uses the percentages of that person in Settings, User Management, Commission (local, intrastate, interstate, job by job). It warns before a second commission for the same person in one period.
