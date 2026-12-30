@@ -2040,12 +2040,15 @@ async function enter(){
   try{const q=new URLSearchParams(location.search),j=q.get("job"),t=q.get("t");if(j&&/^[0-9a-f-]{36}$/i.test(j)){ST.oppId=j;if(/^[a-z]{2,20}$/.test(t||""))ST.otab=t;history.replaceState(null,"",location.pathname+"#opp")}}catch(_){}
   await allParts();
   shell();route();seedSettings();
+  /* keeps the CRM's files on this computer, so it opens fast on slow internet (crew-sw.js; one worker for the whole site) */
+  if(MODE==="rest")setTimeout(()=>{try{if("serviceWorker" in navigator)navigator.serviceWorker.register("crew-sw.js").catch(()=>{})}catch(_){}},4000);
 }
 /* The server often answers before the last script of the page has arrived. Drawing then opens Home instead of a page that lives in a later file
    (#health, #doubles) and draws the others without their newer parts, so wait for the files. After 12 seconds it opens with what is there and goes to the right page when the rest arrives. */
+window.crmSources=window.crmSources||(()=>{const v=typeof P!=="undefined"&&P&&P.opp&&P.opp.source;return v?[v]:[]}); /* until setlists.js brings the list from Settings */
 function allParts(){if(document.readyState!=="loading")return Promise.resolve();
   return new Promise(ok=>{let late=false;const t=setTimeout(()=>{late=true;ok()},12000);
-    document.addEventListener("DOMContentLoaded",()=>{clearTimeout(t);if(late){const r=(location.hash||"#home").slice(1);if(VIEWS[r]&&$("#view")&&$("#view").dataset.cur!==r)route()}else ok()},{once:true})})}
+    document.addEventListener("DOMContentLoaded",()=>{clearTimeout(t);if(late){const r=(location.hash||"#home").slice(1);const ae=document.activeElement,busy=$("#modal.open")||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.closest("#view"));if(VIEWS[r]&&$("#view")&&($("#view").dataset.cur!==r||!busy))route()}else ok()},{once:true})})}
 /* ?estview=1 inside the CRM (client.js): draws the customer's estimate page from a kept copy. Nothing is signed, paid, changed or
    counted as opened: the only calls that go out are the two that read the page's layout, and buttons and links do nothing. */
 function estView(){
