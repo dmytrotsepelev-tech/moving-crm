@@ -3,15 +3,15 @@
    Screen 2 a room: Selected Only / Boxes / the room type's categories / All Items (left list on a computer, a swipe
    row on a phone), item cards with a picture, size and − qty +, search over the whole item list, Add Custom Item.
    Items, sizes and categories come from inv-catalog.json (Elite's own Smart Moving list, 412 items). The pictures are
-   Smart Moving's own (see inventory.js); rooms, and items it has no picture for, use the catalog's icons
-   (Material Design Icons, Apache 2.0, plus our own drawings).
+   Smart Moving's own (see inventory.js); rooms use the picture of a thing that stands in them. The catalog's
+   icons (Material Design Icons, Apache 2.0, plus our own drawings) show only when the picture file cannot be loaded.
    The bar at the bottom shows the price of the list as it is on the screen (action "price").
    Saving: every change is kept as a draft (action "save"); the Save button puts the list on the job (action "submit").
    The crew app opens the same page with &by=<name>. Needs inventory.js (window.crmInv). ============ */
 (function(){
 "use strict";
 const T=window.crmInv;if(!T)return;
-const {N,R1,full,split,cat,roomKind,pic}=T;
+const {N,R1,full,split,cat,roomKind,pic,roomPic}=T;
 const css=document.createElement("style");
 css.textContent=`
 .il{--b:#306eba;--b2:#e8f1fb;--ln:#e1e6ec;--mut:#5d6875;--ink:#1d2733;color:var(--ink);font-size:15px;line-height:1.4;max-width:1180px;margin:0 auto;padding:0 14px 120px;min-height:100vh}
@@ -21,7 +21,7 @@ css.textContent=`
 .il-st{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--ln);border-radius:10px;margin:16px 0}.il-st div{padding:10px 12px;border-left:1px solid var(--ln);min-width:0}.il-st div:first-child{border-left:0}.il-st span{display:block;color:var(--mut);font-size:12px}.il-st b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .il-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .il-room{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;min-height:76px;width:100%}.il-room:hover{border-color:var(--b)}
-.il-room .ic{flex:none;width:46px;height:46px;border-radius:10px;background:var(--b2);color:var(--b);display:grid;place-items:center;font-size:26px}.il-room .tx{flex:1;min-width:0}.il-room .tx b{display:block;font-weight:600;font-size:16px}.il-room .tx small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.il-room .go{color:var(--b);font-size:22px;flex:none}
+.il-room .ic{flex:none;width:58px;height:58px;border-radius:10px;background:#f4f7fa;color:var(--b);display:grid;place-items:center;font-size:26px}.il-room .tx{flex:1;min-width:0}.il-room .tx b{display:block;font-weight:600;font-size:16px}.il-room .tx small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.il-room .go{color:var(--b);font-size:22px;flex:none}
 .il-room.add{border-style:dashed;border-color:#a9bfda;color:var(--b);background:transparent}.il-room.add .tx b{font-size:15px}
 .il-note{margin-top:18px}.il-note label{display:block;font-weight:600;margin-bottom:6px}.il textarea,.il input[type=text],.il input[type=search],.il input[type=number],.il select{font:inherit;font-size:16px;width:100%;border:1px solid #c5ced8;border-radius:8px;padding:10px 12px;background:#fff;color:var(--ink)}.il textarea{min-height:76px;resize:vertical}
 .il :focus-visible{outline:2px solid var(--b);outline-offset:1px}
@@ -40,7 +40,7 @@ css.textContent=`
 .il-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -3px 12px rgba(25,45,70,.08);z-index:6;padding:9px 14px calc(9px + env(safe-area-inset-bottom))}.il-bar>div{max-width:1152px;margin:0 auto;display:flex;align-items:center;gap:12px}.il-bar .tx{flex:1;min-width:0}.il-bar .tx b{display:block;font-weight:600;font-variant-numeric:tabular-nums}.il-bar .tx small{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}.il-bar .tx small.bad{color:#b3261e}.il-bar .tx small.ok{color:#1e7a34}.il-bar .bt{min-width:104px}.il-pr{flex:none;text-align:right;transition:opacity .15s}.il-pr span{display:block;color:var(--mut);font-size:12.5px;line-height:1.25}.il-pr b{display:block;font-size:20px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}.il-pr b.t{font-size:14px;font-weight:600;white-space:normal;max-width:190px}.il-pr.wait{opacity:.45}
 .il-ov{position:fixed;inset:0;background:rgba(20,32,48,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}.il-sh{background:#fff;width:100%;max-width:480px;max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.il-sh h2{font-size:18px;font-weight:600;margin:0 0 10px}.il-sh p{margin:0 0 12px;color:var(--mut)}
 .il-li{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #edf0f4;background:none;text-align:left;padding:11px 4px;min-height:48px}.il-li .g{font-size:24px!important;color:var(--b)}.il-li b{flex:1;font-weight:500}.il-li.on b{font-weight:700}.il-li small{color:var(--mut);font-variant-numeric:tabular-nums}
-.il-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.il-types button{border:1px solid var(--ln);border-radius:10px;background:#fff;padding:10px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px}.il-types .g{font-size:28px!important;color:var(--b)}.il-types button.on{border-color:var(--b);background:var(--b2)}
+.il-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.il-types button{border:1px solid var(--ln);border-radius:10px;background:#fff;padding:10px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:5px}.il-types button.on{border-color:var(--b);background:var(--b2)}
 .il-f{margin-bottom:12px}.il-f>span{display:block;font-weight:600;font-size:14px;margin-bottom:5px}.il-dim{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.il-act{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.il-sz{display:grid;grid-template-columns:1fr 1fr;gap:8px}.il-sz button{border:1px solid var(--ln);border-radius:9px;background:#fff;padding:9px 10px;text-align:left}.il-sz b{display:block;font-weight:600;font-size:14px}.il-sz small{color:var(--mut);font-size:12.5px}.il-sz button.on{border-color:var(--b);background:var(--b2)}
 .il-tag{font-size:12.5px;color:var(--mut)}
 @media(max-width:599px){.il{padding-bottom:160px}.il-bar.pr>div{flex-wrap:wrap;gap:4px 12px}.il-bar.pr .il-pr{order:-2;flex:1;text-align:left;min-width:0}.il-bar.pr .bt{order:-1}.il-bar.pr .tx{flex:1 0 100%}.il-bar.pr .tx b{display:inline;font-size:13px}.il-bar.pr .tx small{display:inline;margin-left:6px}}
@@ -50,8 +50,6 @@ css.textContent=`
 @media(min-width:760px){.il-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}.il-ov{align-items:center}.il-sh{border-radius:14px}.il-st{max-width:560px}
  .il-rh{margin:0 0 14px;padding:10px 0;background:#f7f8fa}.il-rn{flex:0 1 auto;justify-content:flex-start;padding-left:10px}.il-rl .il-srch{flex:1;max-width:420px;margin:0 0 0 auto}
  .il-body{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:start}.il-nav{position:sticky;top:74px;flex-direction:column;gap:0;margin:0;padding:6px 0;background:#eef1f5;border-radius:8px;max-height:calc(100vh - 170px);overflow:auto}.il-nav button{border:0;border-left:3px solid transparent;border-radius:0;background:none;text-align:left;padding:8px 14px;white-space:normal}.il-nav button.on{background:#fff;border-left-color:var(--b);color:var(--ink);font-weight:600}.il-cat:first-child{margin-top:2px}.il-cat{scroll-margin-top:84px}}`;
-const RIC={"Bedroom":"bed-king","Dining Room":"silverware-fork-knife","Kids Room":"teddy-bear","Kitchen":"fridge","Living Room":"sofa","Office":"desk","Other":"archive","Outdoor":"tree"};
-const SPIC=[[/garage|carport/i,"garage"],[/bath/i,"shower"],[/storage|warehouse|pod\b/i,"warehouse"],[/laundry/i,"washing-machine"],[/closet/i,"hanger"],[/nursery|baby/i,"baby-carriage"],[/hall|entry|foyer/i,"door"],[/gym|fitness/i,"dumbbell"],[/bar\b/i,"bottle-wine"]];
 /* rooms offered by "Add Room": Smart Moving's 8 room types, then common names that use one of those types */
 const PLUS=["Garage","Laundry Room","Bathroom","Storage Unit","Family Room","Nursery"];
 
@@ -64,9 +62,6 @@ window.crmInvPage=async function(token){
   const [CAT,d]=await Promise.all([cat(),call("get").catch(e=>({err:e.message}))]);
   if(d.err)return fail(d.err);
   if(!CAT.items.length)return fail("The item list did not load. Please check your connection.");
-  document.body.insertAdjacentHTML("beforeend",`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(CAT.icons||{}).map(([k,p])=>`<symbol id="ig-${k}" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${p}"/></symbol>`).join("")}</svg>`);
-  const g=k=>`<svg class="g" aria-hidden="true"><use href="#ig-${k}"/></svg>`;
-  const rIcon=n=>{for(const [re,i] of SPIC)if(re.test(n))return i;return RIC[roomKind(n)]||"archive"};
   let rooms=(d.rooms||[]).map(r=>({name:r.name,items:(r.items||[]).map(i=>({n:i.n,c:N(i.c),q:N(i.q),...(i.custom?{custom:true}:{})}))}));
   if(!rooms.length)rooms=CAT.rooms.filter(r=>r.def).map(r=>({name:r.name,items:[]}));
   let cur=null,view="all",q="",note=String(d.note||""),timer=null,msg="",cls="",busy=false,chain=Promise.resolve(),pending=false;
@@ -125,7 +120,7 @@ window.crmInvPage=async function(token){
     page(`${head()}<h1>${by?"Moving inventory":"Your moving inventory"}</h1><div class="sub">Move #${esc(d.quote_number)}${d.service_date?" · "+esc(sdate(d.service_date)):""}</div>
       ${d.open?`<p class="hi">${by?"":`Hi${d.first_name?" "+esc(d.first_name):""}! `}Open each room and tap the items ${by?"that are going":"you are moving"}. ${by?"":"Your price is based on this list, so please include everything, boxes too. "}Press <b>Save</b> when you are done.</p>`:`<p class="hi" role="alert"><b>This move is closed</b>, so the inventory can't be changed here. Please call us to make a change.</p>`}
       <div class="il-st"><div><span>Rooms</span><b>${used}</b></div><div><span>Items</span><b>${t.n.toLocaleString()}</b></div><div><span>Volume</span><b>${cu(t.v)}</b></div><div><span>Weight</span><b>${t.w.toLocaleString()} lbs</b></div></div>
-      <div class="il-rooms">${rooms.map((r,i)=>{const s=sum([r]),top=r.items.filter(x=>x.q>0).map(x=>`${x.q} ${split(x.n).n}`).join(", ");return `<button class="il-room" data-il="room" data-i="${i}"><span class="ic">${g(rIcon(r.name))}</span><span class="tx"><b>${esc(r.name)}</b><small>${s.n?`${plural(s.n,"item")} · ${cu(s.v)}`:"No items yet"}</small>${top?`<small>${esc(top)}</small>`:""}</span><span class="go" aria-hidden="true">›</span></button>`}).join("")}
+      <div class="il-rooms">${rooms.map((r,i)=>{const s=sum([r]),top=r.items.filter(x=>x.q>0).map(x=>`${x.q} ${split(x.n).n}`).join(", ");return `<button class="il-room" data-il="room" data-i="${i}"><span class="ic">${roomPic(r.name,52)}</span><span class="tx"><b>${esc(r.name)}</b><small>${s.n?`${plural(s.n,"item")} · ${cu(s.v)}`:"No items yet"}</small>${top?`<small>${esc(top)}</small>`:""}</span><span class="go" aria-hidden="true">›</span></button>`}).join("")}
       ${d.open?`<button class="il-room add" data-il="addroom"><span class="ic" aria-hidden="true">+</span><span class="tx"><b>Add Room</b><small>Garage, storage unit, second bedroom</small></span></button>`:""}</div>
       ${d.open&&!by?`<div class="il-note"><label for="il_note">Anything we should know?</label><textarea id="il_note" maxlength="1000" data-il="note" placeholder="For example: the piano is upstairs, or the desk is staying">${esc(note)}</textarea></div>`:""}`)};
   const roomPage=(top)=>{const r=cur;if(!d.open)view="sel";
@@ -144,9 +139,9 @@ window.crmInvPage=async function(token){
   let back=null;const shut=()=>{const o=document.querySelector(".il-ov");if(o)o.remove();if(back&&document.contains(back))back.focus();back=null};
   const sheet=h=>{shut();back=document.activeElement;const o=document.createElement("div");o.className="il-ov";o.innerHTML=`<div class="il-sh" role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;root.querySelector(".il").appendChild(o);o.addEventListener("click",e=>{if(e.target===o)shut()});o.firstChild.focus();return o};
   document.addEventListener("keydown",e=>{if(e.key==="Escape")shut()});
-  const pick=()=>sheet(`<h2>Rooms</h2>${d.open?`<button class="il-li" data-il="addroom" style="color:#306eba"><b style="font-weight:600">+ Add Room</b></button>`:""}<button class="il-li" data-il="home"><b>Summary</b><small>${sum(rooms).n}</small></button>${rooms.map((r,i)=>`<button class="il-li ${r===cur?"on":""}" data-il="room" data-i="${i}">${g(rIcon(r.name))}<b>${esc(r.name)}</b><small>${sum([r]).n||""}</small></button>`).join("")}`);
+  const pick=()=>sheet(`<h2>Rooms</h2>${d.open?`<button class="il-li" data-il="addroom" style="color:#306eba"><b style="font-weight:600">+ Add Room</b></button>`:""}<button class="il-li" data-il="home"><b>Summary</b><small>${sum(rooms).n}</small></button>${rooms.map((r,i)=>`<button class="il-li ${r===cur?"on":""}" data-il="room" data-i="${i}">${roomPic(r.name,40)}<b>${esc(r.name)}</b><small>${sum([r]).n||""}</small></button>`).join("")}`);
   let nt=null;
-  const addRoom=()=>{nt=null;const types=CAT.rooms.map(r=>r.name).concat(PLUS);sheet(`<h2>Add Room</h2><div class="il-types">${types.map(t=>`<button data-il="type" data-v="${esc(t)}">${g(rIcon(t))}${esc(t)}</button>`).join("")}</div><div class="il-f"><span id="il_rl">Room name (optional)</span><input type="text" id="il_rn" maxlength="40" aria-labelledby="il_rl" placeholder="For example: Guest Bedroom"></div><div class="il-act"><button class="bt" data-il="shut">Cancel</button><button class="bt p" data-il="addgo">Add Room</button></div>`)};
+  const addRoom=()=>{nt=null;const types=CAT.rooms.map(r=>r.name).concat(PLUS);sheet(`<h2>Add Room</h2><div class="il-types">${types.map(t=>`<button data-il="type" data-v="${esc(t)}">${roomPic(t,64)}${esc(t)}</button>`).join("")}</div><div class="il-f"><span id="il_rl">Room name (optional)</span><input type="text" id="il_rn" maxlength="40" aria-labelledby="il_rl" placeholder="For example: Guest Bedroom"></div><div class="il-act"><button class="bt" data-il="shut">Cancel</button><button class="bt p" data-il="addgo">Add Room</button></div>`)};
   const addGo=()=>{const typed=document.getElementById("il_rn").value.trim();if(!nt&&!typed){document.getElementById("il_rl").textContent="Pick a room above, or type its name";return}
     let name=typed||nt;if(typed&&nt&&roomKind(typed)!==roomKind(nt))name=`${typed} (${nt})`; /* the type stays readable in the name, so the right items show */
     if(rooms.length>=40)return;const has=x=>rooms.some(r=>r.name.toLowerCase()===x.toLowerCase());const base=name;let n=2;while(has(name))name=`${base} ${n++}`;

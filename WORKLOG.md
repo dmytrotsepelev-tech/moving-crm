@@ -1900,6 +1900,11 @@ Part 3: a note typed in one Job Notes tab could be saved in another, and the fir
 - LESSON: customers' texts to Smart Moving's number (619-777-5680) are NOT in comm_events, and cust_sm_activity stopped on Dec 19. Before any follow-up, read Smart Moving's GET api/opportunities/{id}/activity. Said no there and must not be messaged: 17249, 17245, 17246, 17255, 17256, 17139, 17279, 17294, 17299, 17326, 16265.
 - Smart Moving sends with POST api/opportunities/{id}/texts {name, recipient, message} and /emails {subject, body, recipients[], attachmentFileIds[]}.
 
+## 2026-12-30: No flat icons left on the inventory page (inventory.js, invlink.js, inv-catalog.json, inv-own.webp)
+
+- Daniel (Dec 29): the little icons are garbage. 11 items Smart Moving has no fitting picture for (aquarium, bar, car engine, dolly, packed furniture, generator, umbrella, wheels, table saw, workout bench, workout machine) have our own drawings in the same style: inv-own.webp, 4x3 tiles, catalog p=[col,row,1].
+- Rooms on the customer's page show a picture too (crmInv.roomPic).
+- The picture sheet is tried three times before the page falls back to the flat icons.
 ## Dec 30, 2026: the price follows every change on a booked job
 - Daniel (Dec 29): "once I click to more inventory and then I exit the inventory page, then the charges need to be updated, and then the contract ... your payment links and everything ... on the estimate page, it's gonna be walking distance and handicap, and addresses for the type of the move, and the tariff."
 - estimate.js follow(): stairs, elevator, walk, stops, miles, crew, volume and tariff changed on an open booked job re-rate the charges at once, without "Re-rate shipment". Opening a job never changes its price. Completed and closed jobs still wait for the button. Typed numbers stay.
