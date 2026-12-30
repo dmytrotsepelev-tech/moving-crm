@@ -533,7 +533,7 @@ function crmAudit(a){let d=null;try{d=JSON.parse(a.detail||"")}catch(_){}const q
  const verb=/add|create|new/.test(a.action)?"Created":/del|remove/.test(a.action)?"Deleted":"Edited";
  return {d:`${String(a.action).replace(/_/g," ")}${q?" on quote "+q:""}.`,t:verb,c:q?"Sales":"Other"}}
 const CATW={CrewAppGeneralSettings:"Crew App Settings","Storage:DeleteAccount":"Storage",TariffPeriods:"Tariff Periods",QuickBooks:"QuickBooks"};
-HEAD["company-audit-activity"]=()=>isAdm()&&VIEWS.health?`<button class="btn" data-act="hlopen">System Check</button>`:" ";
+HEAD["company-audit-activity"]=()=>isAdm()&&VIEWS.health?(VIEWS.sethist?`<button class="btn" data-act="sthopen">Settings History</button> `:"")+`<button class="btn" data-act="hlopen">System Check</button>`:" ";
 OWN["company-audit-activity"]=async r=>{const adm=BOOT.me&&BOOT.me.role==="admin";let crm=[],bad=false;if(adm){try{crm=await api("audit_list",{limit:500,q:""});if(!Array.isArray(crm)){crm=[];bad=true}}catch(_){bad=true}}
  const sm=((SMS&&SMS.audit&&SMS.audit.rows)||[]).map(x=>({at:x[0],d:x[1]||"",t:x[2]||"",c:CATW[x[3]]||x[3]||"",by:x[4]||"",src:"sm"}));
  const rows=crm.map(a=>{const h=crmAudit(a);return {at:a.at,d:h.d,t:h.t,c:h.c,by:a.who||"",src:"crm"}}).concat(sm).sort((a,b)=>String(b.at).localeCompare(String(a.at)));

@@ -1207,6 +1207,9 @@ Smart Reputation: Reviews is an inbox with the review on the right, Affiliates a
 - Add Expense on the Profitability tab uses Settings, Manual Expense Categories. Job time deductions in Accounting suggest Settings, Time Deduction Reasons (free text still works). Job Notes on an estimate open on the note type picked in Settings, Estimates, Common.
 - Until a list is saved in the CRM, Smart Moving's copied list is used. The office arrival time stays on our own rule in dispatch.js (7:45 AM, 12:45 PM for afternoon jobs), not Smart Moving's setting.
 
+## 2026-12-26 — Settings history (sethist.js)
+- Settings, Company Audit Activity, "Settings History" (#sethist, admins): every change to a CRM setting keeps the version before it, shows what was different and can be put back. Table crm_settings_hist, trigger crm_settings_keep, function crm_settings_hist (migration 20261226450000).
+- 40 versions for each setting; saves by one person within 10 minutes count as one. Keys starting with __ or mkt: and values the server writes by itself are left out. No more hand-made __backup_ keys needed.
 ## 2026-12-26: Office screen for a TV (tvboard.js, route #tv)
 - "Office screen" on Who to call next (and Ctrl+K) fills the screen: leads, estimates, bookings and jobs today, leads waiting for a first answer with a running clock, customers who wrote or called last, the month against the saved goal, and who booked what. Refreshes every 2 minutes and keeps the screen awake. First names only, no phone numbers. Reads only, no new database function.
 
