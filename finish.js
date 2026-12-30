@@ -72,11 +72,10 @@ window.cpFinishWrap=function(inner){
   Promise.resolve(st&&box.__cpRestore?box.__cpRestore(st):null).catch(()=>{}).then(()=>{paint();if(box.__cpState&&dr&&!keep){const s=box.__cpState();F.last=""}setTimeout(()=>{F.busy=false;if(keep){F.n++;F.edit=true;later()}},300)});
   /* the office changed the amount, or the contract was finished on another phone, while this page is open */
   /* rev: another phone or the office changed what is saved (a signature, a choice, a cleared box): this page shows it too */
-  box.addEventListener("cp:box",()=>{F.rev=null},{signal:F.ac.signal});
   const look=async()=>{if(document.hidden||F.busy||box.__fin!==F||document.querySelector("#sw_s,#mb_s"))return;
    try{const t=await call("doc_total",{doc:did});if(box.__fin!==F)return;if(t.signed||(t.total!=null&&Math.abs(num(t.total)-shown)>=0.01))await fresh(t.signed?undefined:num(t.total));
     else if(t.rev){const typing=box.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&!/^(radio|checkbox)$/.test(document.activeElement.type);if(F.rev&&F.rev!==t.rev&&F.n===F.sent&&!typing&&!F.busy&&!document.querySelector("#sw_s,#mb_s"))await fresh();else if(!F.rev&&F.n===F.sent)F.rev=t.rev}}catch(_){}};
-  if(cn){setTimeout(look,1200);F.poll=setInterval(look,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)look()},{signal:F.ac.signal})}
+  if(cn){F.rev=(d.contract_revs||{})[did]||null;F.poll=setInterval(look,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)look()},{signal:F.ac.signal})}
   return out}
  return wrapped};
 

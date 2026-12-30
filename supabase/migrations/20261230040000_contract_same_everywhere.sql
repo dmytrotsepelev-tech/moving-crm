@@ -88,3 +88,13 @@ begin
 end $f$;
 revoke all on function public.crm_contract_draft(jsonb) from public, anon;
 grant execute on function public.crm_contract_draft(jsonb) to authenticated;
+
+-- 5) the link gets the same short text together with the contract itself, so no change in between is missed
+do $do$
+declare f text := pg_get_functiondef('public.crm_portal(uuid,text,jsonb)'::regprocedure); a text := 'jsonb_build_object(''drafts'', coalesce(';
+begin
+  if position('contract_revs' in f) = 0 then
+    if position(a in f) = 0 then raise exception 'crm_portal has changed'; end if;
+    execute replace(f, a, 'jsonb_build_object(''contract_revs'', (select jsonb_object_agg(v, public.crm_contract_rev(r.id, v)) from unnest(array[''local-contract'',''binding-contract'',''nonbinding-contract'',''ld-contract'',''shared-contract'']) v), ''drafts'', coalesce(');
+  end if;
+end $do$;
