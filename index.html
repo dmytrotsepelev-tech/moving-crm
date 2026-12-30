@@ -269,7 +269,7 @@ th.srt{cursor:pointer;user-select:none} th.srt i{font-style:normal;margin-left:4
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <!-- Connection guard: must load before everything else -->
-<script src="net.js?v=29"></script>
+<script src="net.js?v=30"></script>
 <script src="errlog.js?v=1"></script>
 <script>
 /* Contract terms copied word for word from the Smart Moving "Binding Estimate" document (20 Nov 2026). Only line breaks were added. */
@@ -2054,7 +2054,7 @@ function allParts(){if(document.readyState!=="loading")return Promise.resolve();
 function estView(){
   let v=null;try{v=window.parent!==window&&window.parent.__estView}catch(_){}
   if(!v||!v.token||!v.payload){$("#root").innerHTML='<p class="mut" style="padding:20px">Open this from a job in the CRM.</p>';return}
-  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
+  const real=restCall;restCall=(fn,b)=>/^crm_portal_(tpl|type|options)$/.test(fn)?real(fn,b,false):Promise.reject(new Error("This is only a preview."));
   ["click","submit","pointerdown"].forEach(t=>document.addEventListener(t,e=>{const a=e.target.closest&&e.target.closest("a,button,input,textarea,select,canvas,label");if(a){e.preventDefault();e.stopPropagation()}},true));
   window.__estPortal=v.token;window.__estGet=Promise.resolve(JSON.parse(JSON.stringify(v.payload)));window.__estType=restCall("crm_portal_type",{token:v.token}).catch(()=>({}));
   if(window.crmPortalStart)window.crmPortalStart(v.token);
@@ -2068,6 +2068,9 @@ function estView(){
     if(window.crmPortalStart)window.crmPortalStart(tok);setTimeout(()=>{if(!document.querySelector(".cp"))portalPage(tok)},6000);return}
   let stok=null; try{stok=new URLSearchParams(location.search).get("s")}catch(_){}
   if(stok&&/^[0-9a-f-]{36}$/i.test(stok)){window.__storagePortal=stok;return} /* customer storage page, drawn by storage.js */
+  let mtok=null; try{mtok=new URLSearchParams(location.search).get("m")}catch(_){}
+  if(mtok&&/^[0-9a-f-]{36}$/i.test(mtok)){window.__meetPortal=mtok;return} /* the customer picks a time for a call, drawn by meet.js */
+  if(/[?&]quote=1(&|$)/.test(location.search)){window.__quoteForm=1;return} /* customer quote form, drawn by quoteform.js */
   let itok=null; try{itok=new URLSearchParams(location.search).get("i")}catch(_){}
   if(itok&&/^[0-9a-f-]{36}$/i.test(itok)){window.__invPortal=itok;return} /* customer inventory page, drawn by inventory.js */
   if(window.claude&&typeof window.claude.use==="function"){
@@ -2083,21 +2086,23 @@ function estView(){
 </script>
 <!-- Customer estimate page on phones (?e=); falls back to the old page if it cannot load -->
 <script src="moveready.js?v=1"></script>
+<script src="askus.js?v=1"></script>
+<script src="custphotos.js?v=1"></script>
 <script src="custreviews.js?v=1"></script>
 <script src="custfaq.js?v=1"></script>
 <script src="finish.js?v=7"></script>
-<script src="portal.js?v=61" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
+<script src="portal.js?v=62" onerror="if(window.__estPortal)portalPage(window.__estPortal)"></script>
 <script src="sales.js?v=91"></script>
 <script src="settings.js?v=18"></script>
 <!-- Settings laid out like Smart Moving (menu, pages, Email/SMS templates with on/off) -->
 <script src="smset.js?v=57"></script>
 <script src="tpltags.js?v=2"></script>
-<script src="calendars.js?v=28"></script>
+<script src="calendars.js?v=29"></script>
 <script src="tasks.js?v=6"></script>
 <script src="service.js?v=24"></script>
 <script src="documents.js?v=5"></script>
 <script src="payments.js?v=17"></script>
-<script src="notify.js?v=11"></script>
+<script src="notify.js?v=12"></script>
 <script src="storage.js?v=19"></script>
 <script src="insights.js?v=28"></script>
 <script src="crewapp.js?v=3"></script>
@@ -2123,7 +2128,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="sethist.js?v=1"></script>
 <script src="smacct.js?v=3"></script>
 <!-- Smart Moving-style estimate tab, Add Charge panel and inventory editor (loads last) -->
-<script src="estimate.js?v=67"></script>
+<script src="estimate.js?v=68"></script>
 <!-- Smart Moving-style Payments card, Documents panel and Accounting tab -->
 <script src="smx.js?v=19"></script>
 <script src="invdoc.js?v=1"></script>
@@ -2134,7 +2139,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="docpdf.js?v=5"></script>
 <script src="smdoc.js?v=38"></script>
 <script src="inventory.js?v=13"></script>
-<script src="typelist.js?v=3"></script>
+<script src="typelist.js?v=4"></script>
 <script src="askitems.js?v=2"></script>
 <script src="invlink.js?v=4"></script>
 <!-- Dispatch: Smart Moving's board, copied read-only (loads last; overrides the built-in Dispatch view) -->
@@ -2143,14 +2148,14 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="bonussheet.js?v=1"></script>
 <!-- Sales tab laid out like Smart Moving (loads last; replaces the job Sales tab) -->
 <script src="starred.js?v=1"></script>
-<script src="salestab.js?v=53"></script>
+<script src="salestab.js?v=54"></script>
 <script src="checklist.js?v=1"></script>
 <script src="holds.js?v=2"></script>
 <!-- Job Files & Photos, Storage and Claims tabs laid out like Smart Moving -->
 <script src="zipfiles.js?v=1"></script>
 <script src="jobtabs.js?v=12"></script>
 <!-- Sales lead lists, Customer Profiles and top-bar search laid out like Smart Moving (before admin.js, so roles still gate them) -->
-<script src="leads.js?v=23"></script>
+<script src="leads.js?v=24"></script>
 <script src="listcols.js?v=1"></script>
 <!-- Roles & Permissions (Smart Moving roles) and Automation Rules editor; wraps the other views, so it loads last -->
 <script src="admin.js?v=5"></script>
@@ -2159,6 +2164,9 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="home.js?v=13"></script>
 <script src="marketing.js?v=12"></script>
 <script src="directmail.js?v=2"></script>
+<script src="textresults.js?v=1"></script>
+<script src="emailresults.js?v=1"></script>
+<script src="phonelines.js?v=1"></script>
 <script src="salesrep.js?v=2"></script>
 <script src="reputation.js?v=11"></script>
 <script src="vmdrop.js?v=5"></script>
@@ -2194,7 +2202,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobnotice.js?v=3"></script>
 <script src="pastdate.js?v=1"></script>
 <script src="drafts.js?v=1"></script>
-<script src="noanswer.js?v=4"></script>
+<script src="noanswer.js?v=5"></script>
 <script src="doubles.js?v=2"></script>
 <script src="nextstep.js?v=2"></script>
 <script src="audience.js?v=3"></script>
@@ -2202,8 +2210,15 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="briefing.js?v=7"></script>
 <script src="crewchecks.js?v=3"></script>
 <script src="health.js?v=2"></script>
-<script src="salesbrain.js?v=7"></script>
+<script src="salesbrain.js?v=8"></script>
+<script src="estoptions.js?v=1"></script>
+<script src="estviews.js?v=1"></script>
+<script src="similar.js?v=1"></script>
+<script src="meet.js?v=1"></script>
+<script src="fieldlog.js?v=1"></script>
+<script src="sendlater.js?v=1"></script>
 <script src="filltruck.js?v=3"></script>
+<script src="callwords.js?v=1"></script>
 <script src="goingcold.js?v=3"></script>
 <script src="goodtil.js?v=1"></script>
 <script src="slash.js?v=2"></script>
@@ -2212,7 +2227,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="jobbrief.js?v=3"></script>
 <script src="leadalert.js?v=1"></script>
 <script src="keys.js?v=1"></script>
-<script src="whatsnew.js?v=28"></script>
+<script src="whatsnew.js?v=29"></script>
 <script src="pastelead.js?v=3"></script>
 <script src="keepnew.js?v=3"></script>
 <script src="callresult.js?v=3"></script>
@@ -2224,16 +2239,17 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="repeatcheck.js?v=1"></script>
 <script src="actsearch.js?v=1"></script>
 <script src="writequeue.js?v=2"></script>
-<script src="quickprice.js?v=1"></script>
+<script src="quickprice.js?v=2"></script>
 <script src="tvboard.js?v=1"></script>
 <script src="callqueue.js?v=1"></script>
 <script src="quicksteps.js?v=1"></script>
 <script src="callguide.js?v=1"></script>
-<script src="ownreports.js?v=2"></script>
+<script src="ownreports.js?v=3"></script>
+<script src="talksearch.js?v=1"></script>
 <script src="charts.js?v=1"></script>
 <script src="weekreview.js?v=1"></script>
 <script src="lostinfo.js?v=1"></script>
-<script src="quickgo.js?v=18"></script>
+<script src="quickgo.js?v=19"></script>
 <script src="stopmap.js?v=1"></script>
 <script src="esttotal.js?v=2"></script>
 <script src="surveycal.js?v=2"></script>
@@ -2242,6 +2258,7 @@ if(typeof VIEWS!=="undefined")VIEWS.training=async()=>{try{if(typeof reboot==="f
 <script src="saleslook.js?v=3"></script>
 <script src="smlook.js?v=39"></script>
 <script src="mailchimp.js?v=1"></script>
+<script src="quoteform.js?v=1"></script>
 <script src="listnav.js?v=2"></script>
 <script src="peek.js?v=2"></script>
 </body>
